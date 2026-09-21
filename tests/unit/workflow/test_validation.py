@@ -1,0 +1,340 @@
+"""Unit tests for app/workflow/validation.py (spec-p1 TC-P1-01b).
+
+Covers the save-time validation entry point: ValidationReport semantics,
+check_structure issue codes, and the pass-through skeleton for the
+P2/P4/P5 sub-checkers. Zero network / zero LLM / zero external services.
+"""
+
+import pytest
+from pydantic import BaseModel
+
+from app.workflow.dsl import (
+    FieldDef,
+    FieldType,
+    FeaturesConfig,
+    MemoryConfig,
+    Node,
+    WorkflowDefinition,
+)
+from app.workflow.validation import (
+    ISSUE_CODES,
+    Phase,
+    Severity,
+    ValidationContext,
+    ValidationIssue,
+    ValidationReport,
+    WorkflowMeta,
+    check_contracts,
+    check_nesting,
+    check_publish_gate,
+    check_refs,
+    check_structure,
+    validate_definition,
+)
+
+pytestmark = pytest.mark.unit
+
+
+def _task_definition() -> WorkflowDefinition:
+    return WorkflowDefinition(
+        workflow_id="demo",
+        kind="task",
+        entry_point="greet",
+        nodes=[Node(key="greet", type="llm")],
+        outputs=[FieldDef(key="response", type=FieldType.str)],
+    )
+
+
+def _make_issue(**kwargs: object) -> ValidationIssue:
+    return ValidationIssue(code="ENTRY_MISSING", message="x", **kwargs)  # type: ignore[arg-type]
+
+
+class TestValidationIssue:
+    def test_defaults(self) -> None:
+        issue = _make_issue()
+        assert issue.path is None
+        assert issue.severity is Severity.error
+        assert issue.phase is Phase.save
+
+
+class TestValidationReport:
+    def test_ok_with_no_issues(self) -> None:
+        assert ValidationReport().ok is True
+
+    def test_ok_false_with_error(self) -> None:
+        report = ValidationReport(issues=[_make_issue()])
+        assert report.ok is False
+
+    def test_ok_true_with_warning_only(self) -> None:
+        report = ValidationReport(
+            issues=[_make_issue(severity=Severity.warning)],
+        )
+        assert report.ok is True
+
+    def test_by_severity(self) -> None:
+        report = ValidationReport(
+            issues=[
+                _make_issue(),
+                _make_issue(severity=Severity.warning),
+            ],
+        )
+        assert len(report.by_severity(Severity.error)) == 1
+        assert len(report.by_severity(Severity.warning)) == 1
+
+    def test_to_http_422_error_only(self) -> None:
+        report = ValidationReport(
+            issues=[
+                _make_issue(path=("nodes", "3", "key")),
+                _make_issue(severity=Severity.warning, path=("entry_point",)),
+            ],
+        )
+        payload = report.to_http_422()
+        assert len(payload) == 1
+        assert payload[0] == {
+            "field": "nodes/3/key",
+            "message": "x",
+            "code": "ENTRY_MISSING",
+        }
+
+    def test_to_http_422_without_path(self) -> None:
+        report = ValidationReport(issues=[_make_issue()])
+        assert report.to_http_422()[0]["field"] == ""
+
+
+class TestIssueCodes:
+    def test_p1_structure_codes_present(self) -> None:
+        for code in (
+            "NODE_KEY_INVALID",
+            "NODE_KEY_DUP",
+            "ENTRY_MISSING",
+            "KIND_INPUTS_FORBIDDEN",
+            "KIND_OUTPUTS_REQUIRED",
+            "SECRET_PLAINTEXT",
+            "SECRET_REF_AMBIGUOUS",
+            "MEMORY_WINDOW_INVALID",
+            "MEMORY_ON_TASK",
+            "FIELDS_DEPTH_INVALID",
+            "JSON_FIELDS_FORBIDDEN",
+        ):
+            assert code in ISSUE_CODES
+
+    def test_migration_codes_removed(self) -> None:
+        for code in (
+            "MIGRATION_MANUAL_LOOP",
+            "MIGRATION_INHERIT_INPUT",
+            "MIGRATION_PLAINTEXT_SECRET",
+        ):
+            assert code not in ISSUE_CODES
+
+
+class TestContextModels:
+    def test_workflow_meta_defaults(self) -> None:
+        meta = WorkflowMeta(workflow_id="wf", kind="task")
+        assert meta.inputs == []
+        assert meta.versions == []
+        assert meta.status == "draft"
+
+    def test_validation_context_defaults(self) -> None:
+        ctx = ValidationContext()
+        assert ctx.phase is Phase.save
+        assert ctx.known_workflows == {}
+        assert ctx.chat_workflow_ids == set()
+
+
+class TestCheckStructure:
+    def test_valid_definition_no_issues(self) -> None:
+        report = validate_definition(_task_definition(), ValidationContext())
+        assert report.issues == []
+        assert report.ok is True
+
+    def test_node_key_invalid(self) -> None:
+        defn = _task_definition()
+        defn.nodes[0].key = "Bad-Key"
+        report = validate_definition(defn, ValidationContext())
+        codes = [issue.code for issue in report.issues]
+        assert "NODE_KEY_INVALID" in codes
+        assert report.ok is False
+
+    def test_entry_missing(self) -> None:
+        defn = _task_definition()
+        object.__setattr__(defn, "entry_point", "nowhere")
+        report = validate_definition(defn, ValidationContext())
+        codes = [issue.code for issue in report.issues]
+        assert "ENTRY_MISSING" in codes
+
+    def test_chat_with_inputs_forbidden(self) -> None:
+        defn = WorkflowDefinition(
+            workflow_id="demo",
+            kind="chat",
+            entry_point="greet",
+            nodes=[Node(key="greet", type="llm")],
+            inputs=[FieldDef(key="q", type=FieldType.str)],
+        )
+        report = validate_definition(defn, ValidationContext())
+        codes = [issue.code for issue in report.issues]
+        assert "KIND_INPUTS_FORBIDDEN" in codes
+
+    def test_task_requires_outputs(self) -> None:
+        defn = WorkflowDefinition(
+            workflow_id="demo",
+            kind="task",
+            entry_point="greet",
+            nodes=[Node(key="greet", type="llm")],
+            outputs=[],
+        )
+        report = validate_definition(defn, ValidationContext())
+        codes = [issue.code for issue in report.issues]
+        assert "KIND_OUTPUTS_REQUIRED" in codes
+
+    @pytest.mark.parametrize("window", [None, 0, -1])
+    def test_memory_window_invalid(self, window: int | None) -> None:
+        defn = WorkflowDefinition(
+            workflow_id="demo",
+            kind="chat",
+            entry_point="greet",
+            nodes=[Node(key="greet", type="llm")],
+            features=FeaturesConfig(
+                memory=MemoryConfig(enabled=True, strategy="window", window=window),
+            ),
+        )
+        report = validate_definition(defn, ValidationContext())
+        codes = [issue.code for issue in report.issues]
+        assert "MEMORY_WINDOW_INVALID" in codes
+
+    def test_memory_on_task_forbidden(self) -> None:
+        defn = WorkflowDefinition(
+            workflow_id="demo",
+            kind="task",
+            entry_point="greet",
+            nodes=[Node(key="greet", type="llm")],
+            outputs=[FieldDef(key="response", type=FieldType.str)],
+            features=FeaturesConfig(memory=MemoryConfig(enabled=True)),
+        )
+        report = validate_definition(defn, ValidationContext())
+        codes = [issue.code for issue in report.issues]
+        assert "MEMORY_ON_TASK" in codes
+
+    def test_memory_on_chat_allowed(self) -> None:
+        defn = WorkflowDefinition(
+            workflow_id="demo",
+            kind="chat",
+            entry_point="greet",
+            nodes=[Node(key="greet", type="llm")],
+            features=FeaturesConfig(
+                memory=MemoryConfig(enabled=True, strategy="window", window=6),
+            ),
+        )
+        report = validate_definition(defn, ValidationContext())
+        assert report.ok is True
+
+    def test_fields_depth_invalid(self) -> None:
+        leaf = FieldDef(key="leaf", type=FieldType.str)
+        depth4 = FieldDef(
+            key="l4",
+            type=FieldType.object,
+            fields=[leaf],
+        )
+        for _ in range(3):
+            depth4 = FieldDef(key="l_up", type=FieldType.object, fields=[depth4])
+        defn = WorkflowDefinition(
+            workflow_id="demo",
+            kind="task",
+            entry_point="greet",
+            nodes=[Node(key="greet", type="llm")],
+            outputs=[depth4],
+        )
+        report = validate_definition(defn, ValidationContext())
+        codes = [issue.code for issue in report.issues]
+        assert "FIELDS_DEPTH_INVALID" in codes
+
+    def test_fields_depth_at_limit_ok(self) -> None:
+        nested = FieldDef(
+            key="level3",
+            type=FieldType.object,
+            fields=[
+                FieldDef(
+                    key="inner",
+                    type=FieldType.object,
+                    fields=[FieldDef(key="leaf", type=FieldType.str)],
+                ),
+            ],
+        )
+        defn = WorkflowDefinition(
+            workflow_id="demo",
+            kind="task",
+            entry_point="greet",
+            nodes=[Node(key="greet", type="llm")],
+            outputs=[nested],
+        )
+        report = validate_definition(defn, ValidationContext())
+        assert report.ok is True
+
+    def test_json_fields_forbidden(self) -> None:
+        bad_field = FieldDef.model_construct(
+            key="blob",
+            type=FieldType.json,
+            required=True,
+            default=None,
+            description="",
+            fields=[FieldDef(key="inner", type=FieldType.str)],
+        )
+        node = Node.model_construct(
+            key="fetch",
+            type="http",
+            name="",
+            inputs={},
+            config={},
+            outputs=[bad_field],
+            is_answer=False,
+        )
+        defn = WorkflowDefinition(
+            workflow_id="demo",
+            kind="task",
+            entry_point="fetch",
+            nodes=[node],
+            outputs=[FieldDef(key="response", type=FieldType.str)],
+        )
+        report = validate_definition(defn, ValidationContext())
+        codes = [issue.code for issue in report.issues]
+        assert "JSON_FIELDS_FORBIDDEN" in codes
+
+    def test_issue_message_contains_key_and_path(self) -> None:
+        defn = _task_definition()
+        defn.nodes[0].key = "Bad-Key"
+        report = validate_definition(defn, ValidationContext())
+        issue = next(i for i in report.issues if i.code == "NODE_KEY_INVALID")
+        assert "Bad-Key" in issue.message
+        assert issue.path is not None
+        assert "nodes" in issue.path
+        assert issue.severity is Severity.error
+
+
+class TestStubCheckers:
+    """P2/P4/P5 sub-checkers are pass-through stubs in this milestone."""
+
+    def test_check_structure_valid_definition_returns_empty(self) -> None:
+        ctx = ValidationContext()
+        assert check_structure(_task_definition(), ctx) == []
+
+    def test_stub_checkers_return_empty(self) -> None:
+        defn = _task_definition()
+        ctx = ValidationContext()
+        assert check_contracts(defn, ctx) == []
+        assert check_refs(defn, ctx) == []
+        assert check_nesting(defn, ctx) == []
+        assert check_publish_gate(defn, ctx) == []
+
+    def test_validate_definition_aggregates_structure_issues(self) -> None:
+        defn = _task_definition()
+        object.__setattr__(defn, "entry_point", "nowhere")
+        object.__setattr__(defn, "outputs", [])
+        report = validate_definition(defn, ValidationContext())
+        codes = {issue.code for issue in report.issues}
+        assert "ENTRY_MISSING" in codes
+        assert "KIND_OUTPUTS_REQUIRED" in codes
+        assert len(report.to_http_422()) == 2
+
+
+class TestBaseModelConformance:
+    def test_report_is_pydantic_model(self) -> None:
+        assert issubclass(ValidationReport, BaseModel)
