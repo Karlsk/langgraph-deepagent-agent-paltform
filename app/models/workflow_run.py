@@ -1,13 +1,15 @@
-"""Persistence model for workflow execution history.
+"""Persistence models for workflow execution audit (run tree, spec-p3 columns).
 
 Every workflow run (success or failure) is stored as a ``WorkflowRun`` row
-carrying the input, output, execution logs and timing data. This enables
-the Dify-like trace viewing feature where users can inspect past runs.
+carrying input, output, execution logs and timing data, plus the run-tree
+columns (root/parent/session/trace) landed ahead of spec-p3. Per-node
+audit rows live in ``WorkflowNodeRunAsset``.
 """
 
+from datetime import datetime
 from typing import Any, Optional
 
-from sqlalchemy import JSON, Column, Index, Text
+from sqlalchemy import JSON, Column, DateTime, ForeignKey, Index, String, Text
 from sqlmodel import Field
 
 from app.models.base import BaseModel
@@ -28,11 +30,21 @@ class WorkflowRun(BaseModel, table=True):
         duration_ms: Wall-clock duration in milliseconds.
         node_count: Number of nodes in the workflow definition at run time.
         created_by: Audit-only identifier of the user who triggered the run.
+        root_run_id: Top of the run tree; equals run_id for root runs.
+        parent_run_id: Parent workflow run id for sub-workflow runs.
+        parent_node_key: Node key in the parent that invoked this run.
+        session_id: Chat session id when triggered through an AgentApp session.
+        trace_id: Distributed trace id (Langfuse/W3C).
+        workflow_version: Definition version pinned by this run.
+        kind: Workflow kind at run time ("task" | "chat").
+        mode: Execution mode ("debug" | "release").
+        trigger: What started the run ("api" | "session" | "schedule").
+        definition_snapshot: Rendered definition body at run time.
     """
 
-    __tablename__ = "workflow_run"  # pyright: ignore[reportAssignmentType]
+    __tablename__ = "workflow_runs"  # pyright: ignore[reportAssignmentType]
     __table_args__ = (
-        Index("ix_workflow_run_created_at", "created_at"),
+        Index("ix_workflow_runs_created_at", "created_at"),
     )
 
     id: int = Field(default=None, primary_key=True)
@@ -46,3 +58,61 @@ class WorkflowRun(BaseModel, table=True):
     duration_ms: float = 0.0
     node_count: int = 0
     created_by: Optional[str] = Field(default=None)
+    root_run_id: Optional[str] = Field(default=None, index=True)
+    parent_run_id: Optional[str] = Field(default=None)
+    parent_node_key: Optional[str] = Field(default=None, max_length=128)
+    session_id: Optional[str] = Field(default=None, index=True)
+    trace_id: Optional[str] = Field(default=None)
+    workflow_version: int = Field(default=1)
+    kind: str = Field(default="task", max_length=8)
+    mode: str = Field(default="release", max_length=16)
+    trigger: str = Field(default="api", max_length=16)
+    definition_snapshot: Optional[str] = Field(default=None, sa_column=Column(Text))
+
+
+class WorkflowNodeRunAsset(BaseModel, table=True):
+    """One recorded node execution inside a workflow run (spec-p3 audit).
+
+    Attributes:
+        id: Autoincrement primary key.
+        run_id: Owning workflow run id (FK CASCADE).
+        node_key: Node key from the definition.
+        node_type: Node type string.
+        attempt: Retry attempt number (1-based).
+        iteration_index: Loop iteration index (NULL outside loops).
+        sub_run_id: Sub-workflow run id for subworkflow nodes.
+        status: Node outcome ("success" | "failed" | "skipped").
+        inputs: Sanitized node inputs (keys capped at 500).
+        outputs: Truncated node outputs (capped at 10000).
+        error: Failure reason (NULL on success).
+        span_id: Observability span id.
+        started_at / finished_at: Node execution window.
+        duration_ms: Wall-clock duration in milliseconds.
+        tokens: Token usage dict when the node called an LLM.
+    """
+
+    __tablename__ = "workflow_node_runs"  # pyright: ignore[reportAssignmentType]
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    run_id: str = Field(
+        sa_column=Column(
+            String,
+            ForeignKey("workflow_runs.run_id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    node_key: str = Field(max_length=128)
+    node_type: str = Field(max_length=64)
+    attempt: int = Field(default=1)
+    iteration_index: Optional[int] = Field(default=None)
+    sub_run_id: Optional[str] = Field(default=None, index=True)
+    status: str = Field(max_length=16)
+    inputs: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False, server_default="{}"))
+    outputs: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False, server_default="{}"))
+    error: Optional[str] = Field(default=None, sa_column=Column(Text))
+    span_id: Optional[str] = Field(default=None)
+    started_at: Optional[datetime] = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
+    finished_at: Optional[datetime] = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
+    duration_ms: Optional[float] = Field(default=None)
+    tokens: Optional[dict[str, Any]] = Field(default=None, sa_column=Column(JSON, nullable=True))

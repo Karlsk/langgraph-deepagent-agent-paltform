@@ -15,7 +15,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 import structlog
 import yaml
@@ -181,7 +181,6 @@ def save_definition_to_db(
     existing = session.get(WorkflowDefinitionAsset, definition.workflow_id)
     if existing is not None:
         existing.entry_point = definition.entry_point
-        existing.allow_private_networks = definition.allow_private_networks
         existing.body = body
         existing.content_hash = content_hash
         existing.version += 1
@@ -190,7 +189,6 @@ def save_definition_to_db(
         asset = WorkflowDefinitionAsset(
             workflow_id=definition.workflow_id,
             entry_point=definition.entry_point,
-            allow_private_networks=definition.allow_private_networks,
             body=body,
             content_hash=content_hash,
         )
@@ -220,7 +218,9 @@ def save_definition_to_db(
             workflow_id=definition.workflow_id,
             source=edge_def.source,
             target=edge_def.target,
-            condition=edge_def.condition,
+            # Transitional: legacy v1 condition strings ride in the JSON column
+            # until the v2 store rewrite replaces this code path.
+            condition=cast(dict[str, Any] | None, edge_def.condition),
         )
         session.add(edge_row)
 
@@ -285,7 +285,7 @@ def _asset_to_definition(asset: WorkflowDefinitionAsset) -> WorkflowDefinition:
         for n in sorted(asset.nodes, key=lambda n: n.id or 0)
     ]
     edges = [
-        EdgeDefinition(source=e.source, target=e.target, condition=e.condition)
+        EdgeDefinition(source=e.source, target=e.target, condition=cast(str | None, e.condition))
         for e in sorted(asset.edges, key=lambda e: e.id or 0)
     ]
     return WorkflowDefinition(
@@ -294,7 +294,6 @@ def _asset_to_definition(asset: WorkflowDefinitionAsset) -> WorkflowDefinition:
         nodes=nodes,
         edges=edges,
         state_schema={},
-        allow_private_networks=asset.allow_private_networks,
     )
 
 
