@@ -36,6 +36,7 @@ from app.workflow.dsl import (
     load_dsl_from_yaml,
 )
 from app.workflow.store import (
+    backfill_workflows_from_disk,
     load_definition,
     save_definition,
     save_version_snapshot,
@@ -147,9 +148,16 @@ def test_save_writes_three_tables_and_snapshot(session: Session) -> None:
     assert asset.version == 1
     assert asset.inputs == []
     assert asset.outputs == [
-        {"key": "result", "type": "object", "required": True, "default": None,
-         "description": "", "fields": [{"key": "label", "type": "str", "required": True,
-                                        "default": None, "description": "", "fields": None}]},
+        {
+            "key": "result",
+            "type": "object",
+            "required": True,
+            "default": None,
+            "description": "",
+            "fields": [
+                {"key": "label", "type": "str", "required": True, "default": None, "description": "", "fields": None}
+            ],
+        },
     ]
     assert asset.features["memory"] == {"enabled": True, "strategy": "window", "window": 10}
     assert asset.config == {"retries": 2}
@@ -168,8 +176,9 @@ def test_save_writes_three_tables_and_snapshot(session: Session) -> None:
     assert classify.type == "llm"
     assert classify.inputs == {"system_prompt": "you are a classifier"}
     assert classify.config == {}
-    assert classify.outputs == [{"key": "label", "type": "str", "required": True,
-                                 "default": None, "description": "", "fields": None}]
+    assert classify.outputs == [
+        {"key": "label", "type": "str", "required": True, "default": None, "description": "", "fields": None}
+    ]
     assert classify.is_answer is False
     fetch = by_key["fetch"]
     assert fetch.type == "http"
@@ -194,9 +203,7 @@ def test_save_writes_three_tables_and_snapshot(session: Session) -> None:
     assert snapshots[0].body_hash == asset.content_hash
 
 
-def test_save_writes_disk_mirror_loadable_as_dsl(
-    session: Session, isolated_user_workflow_dir: Path
-) -> None:
+def test_save_writes_disk_mirror_loadable_as_dsl(session: Session, isolated_user_workflow_dir: Path) -> None:
     """The YAML disk mirror round-trips through load_dsl_from_yaml."""
     defn = _sample_definition()
     target = save_definition(defn, session=session)
@@ -227,9 +234,7 @@ def test_save_version_snapshot_inserts_next_version(session: Session) -> None:
     """save_version_snapshot computes max(version)+1 and updates the parent."""
     save_definition(_sample_definition(), session=session)
 
-    snapshot = save_version_snapshot(
-        session, "rt_sample", "body-v2", created_by="alice", comment="manual snapshot"
-    )
+    snapshot = save_version_snapshot(session, "rt_sample", "body-v2", created_by="alice", comment="manual snapshot")
 
     assert snapshot.version == 2
     assert snapshot.body == "body-v2"
@@ -281,3 +286,78 @@ def test_load_corrupted_definition_raises_value_error(session: Session) -> None:
 
     with pytest.raises(ValueError):
         load_definition(session, "rt_sample")
+
+
+# ---------------------------------------------------------------------------
+# Startup backfill: disk -> DB dispatch on schema_version
+# ---------------------------------------------------------------------------
+
+_DSL_YAML = """
+schema_version: "2"
+workflow_id: disk_dsl
+kind: chat
+name: Disk DSL
+entry_point: ask
+nodes:
+  - key: ask
+    type: llm
+    inputs:
+      user_prompt: "${input}"
+edges:
+  - source: ask
+    target: END
+"""
+
+_LEGACY_YAML = """
+workflow_id: disk_legacy
+entry_point: greet
+nodes:
+  - name: greet
+    type: echo
+    config:
+      output: hello
+edges:
+  - source: greet
+    target: END
+state_schema:
+  input:
+    type: str
+    description: user input
+"""
+
+
+def test_backfill_dispatches_dsl_file_to_three_tables(session: Session, isolated_user_workflow_dir: Path) -> None:
+    """A schema-2 file on disk is imported through the DSL writer (columns + snapshot)."""
+    (isolated_user_workflow_dir / "disk_dsl.yaml").write_text(_DSL_YAML, encoding="utf-8")
+
+    assert backfill_workflows_from_disk(session) == 1
+
+    asset = session.get(WorkflowDefinitionAsset, "disk_dsl")
+    assert asset is not None
+    assert asset.schema_version == "2"
+    assert asset.kind == "chat"
+    assert asset.name == "Disk DSL"
+
+    nodes = list(session.exec(select(WorkflowNodeAsset)).all())
+    assert [(n.name, n.type, n.inputs) for n in nodes] == [("ask", "llm", {"user_prompt": "${input}"})]
+
+    snapshots = list(session.exec(select(WorkflowVersionAsset)).all())
+    assert [s.version for s in snapshots] == [1]
+
+    assert load_definition(session, "disk_dsl") == load_dsl_from_yaml(isolated_user_workflow_dir / "disk_dsl.yaml")
+
+
+def test_backfill_dispatches_legacy_file_to_v1_writer(session: Session, isolated_user_workflow_dir: Path) -> None:
+    """A file without schema_version 2 keeps going through the v1 writer (no DSL columns)."""
+    (isolated_user_workflow_dir / "disk_legacy.yaml").write_text(_LEGACY_YAML, encoding="utf-8")
+
+    assert backfill_workflows_from_disk(session) == 1
+
+    asset = session.get(WorkflowDefinitionAsset, "disk_legacy")
+    assert asset is not None
+    assert asset.entry_point == "greet"
+    assert asset.name == ""
+
+    nodes = list(session.exec(select(WorkflowNodeAsset)).all())
+    assert [(n.name, n.type, n.config) for n in nodes] == [("greet", "echo", {"output": "hello"})]
+    assert list(session.exec(select(WorkflowVersionAsset)).all()) == []

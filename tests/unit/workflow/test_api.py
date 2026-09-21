@@ -13,21 +13,32 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+import yaml
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from sqlmodel import Session as DBSession
-from sqlmodel import SQLModel, create_engine
+from sqlmodel import SQLModel, col, create_engine, select
+from sqlalchemy.engine import Engine
 from sqlalchemy.pool import StaticPool
 
 from app.api.v1.agent_assets_common import get_db_session
 from app.core.config import settings
 from app.core.logging import get_structlog_processors
+from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.workflow import api as workflow_api
+from app.workflow import dsl
+from app.workflow import store as workflow_store
 from app.workflow.cli import build_registry
+from app.workflow.dsl import load_dsl_from_yaml
 from app.workflow.logging_conf import redact_processor
-from app.workflow.models import EdgeDefinition, NodeDefinition, WorkflowDefinition
+from app.workflow.models import (
+    EdgeDefinition,
+    NodeDefinition,
+    WorkflowDefinition,
+    WorkflowValidationError,
+)
 from app.workflow.nodes.factory import register_node_type
 from tests.unit.workflow.test_cli import _ECHO_YAML, _FAIL_YAML, _PROBE_YAML, _FailNode, _MessageProbeNode
 
@@ -163,8 +174,15 @@ state_schema:
 """
 
 
+@pytest.fixture(autouse=True)
+def _reset_rate_limits() -> Generator[None, None, None]:
+    """Clear the shared slowapi counters — the module-level limiter outlives a single test."""
+    workflow_api.limiter.reset()
+    yield
+
+
 @pytest.fixture()
-def client(tmp_path: Path) -> Generator[TestClient, None, None]:
+def client(tmp_path: Path, db_engine: Engine) -> Generator[TestClient, None, None]:
     """Minimal FastAPI app hosting the workflow router with an app.state-injected registry."""
     (tmp_path / "echo_demo.yaml").write_text(_ECHO_YAML, encoding="utf-8")
     (tmp_path / "detail_test.yaml").write_text(_DETAIL_YAML, encoding="utf-8")
@@ -176,15 +194,8 @@ def client(tmp_path: Path) -> Generator[TestClient, None, None]:
     app.include_router(workflow_api.router)
     _add_mock_auth(app, username="admin_user")
 
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    SQLModel.metadata.create_all(engine)
-
     def _override_get_db_session() -> Generator[DBSession, None, None]:
-        with DBSession(engine) as session:
+        with DBSession(db_engine) as session:
             yield session
 
     app.dependency_overrides[get_db_session] = _override_get_db_session
@@ -362,8 +373,6 @@ def test_get_workflow_json_ui_layout_preserved(client: TestClient) -> None:
 
 def test_get_workflow_yaml_roundtrip(client: TestClient) -> None:
     """format=yaml: data.yaml_text round-trips back to the same dict as json projection."""
-    import yaml  # safe_load only (S16)
-
     json_resp = client.get("/workflows/detail_test?format=json")
     yaml_resp = client.get("/workflows/detail_test?format=yaml")
     assert yaml_resp.status_code == 200
@@ -596,206 +605,434 @@ def test_serialize_execution_logs_unit() -> None:
     assert serialized[0]["timestamp"] == "2026-01-01T12:00:00"
 
 
-# -- spec-16: PUT /workflows/{workflow_id} ------------------------------------
+# ---------------------------------------------------------------------------
+# spec-p1 TC-P1-05: PUT takes the schema-2 DSL only and saves without compiling
+# ---------------------------------------------------------------------------
 
-_SAVE_PAYLOAD: dict[str, Any] = {
+_DSL_PAYLOAD: dict[str, Any] = {
+    "schema_version": "2",
     "workflow_id": "save_test",
+    "kind": "task",
+    "name": "Save test",
+    "description": "PUT happy path",
     "entry_point": "classify",
+    "inputs": [{"key": "query", "type": "str", "description": "user question"}],
+    "outputs": [{"key": "answer", "type": "str", "description": "final answer"}],
     "nodes": [
-        {"name": "classify", "type": "llm", "config": {}},
-        {"name": "fetch", "type": "http", "config": {"url": "https://example.com", "method": "GET"}},
+        {
+            "key": "classify",
+            "type": "llm",
+            "name": "Classify",
+            "inputs": {"system_prompt": "Classify the question.", "user_prompt": "${query}"},
+            "outputs": [{"key": "label", "type": "str"}],
+        },
+        {
+            "key": "fetch",
+            "type": "http",
+            "name": "Fetch",
+            "inputs": {"url": "https://example.com", "method": "GET"},
+        },
     ],
     "edges": [
         {"source": "classify", "target": "fetch"},
         {"source": "fetch", "target": "END"},
     ],
-    "state_schema": {
-        "input": {"type": "str", "description": "user input"},
-    },
+}
+
+_LEGACY_PAYLOAD: dict[str, Any] = {
+    "workflow_id": "save_test",
+    "entry_point": "classify",
+    "nodes": [{"name": "classify", "type": "llm", "config": {}}],
+    "edges": [{"source": "classify", "target": "END"}],
+    "state_schema": {"input": {"type": "str", "description": "user input"}},
 }
 
 
+def _dsl_payload(**overrides: Any) -> dict[str, Any]:
+    """Shallow-clone the base DSL payload with top-level overrides."""
+    return {**_DSL_PAYLOAD, **overrides}
+
+
 @pytest.fixture()
-def save_client(tmp_path: Path) -> Generator[TestClient, None, None]:
-    """FastAPI app with an empty registry for PUT handler tests."""
+def db_engine() -> Engine:
+    """In-memory SQLite with the full metadata (zero external services, R7)."""
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    SQLModel.metadata.create_all(engine)
+    return engine
+
+
+@pytest.fixture()
+def save_client(tmp_path: Path, db_engine: Engine) -> Generator[TestClient, None, None]:
+    """FastAPI app with an empty registry and a real DB session for PUT tests."""
     app = FastAPI()
     app.state.limiter = workflow_api.limiter
     app.state.workflow_registry = build_registry(tmp_path)
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(workflow_api.router)
     _add_mock_auth(app, username="admin_user")
+
+    def _override_get_db_session() -> Generator[DBSession, None, None]:
+        with DBSession(db_engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db_session] = _override_get_db_session
+
     with TestClient(app) as test_client:
         yield test_client
 
 
+def _put(client: TestClient, workflow_id: str, payload: dict[str, Any]) -> Any:
+    """PUT one definition as an allowlisted admin."""
+    with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
+        return client.put(f"/workflows/{workflow_id}", json=payload)
+
+
+def _snapshots(db_engine: Engine, workflow_id: str) -> list[WorkflowVersionAsset]:
+    with DBSession(db_engine) as session:
+        return list(
+            session.exec(
+                select(WorkflowVersionAsset)
+                .where(col(WorkflowVersionAsset.workflow_id) == workflow_id)
+                .order_by(col(WorkflowVersionAsset.version))
+            ).all()
+        )
+
+
 def test_save_workflow_happy_path(save_client: TestClient) -> None:
-    """Valid definition → 200, has_workflow True, _definition_view returned."""
-    from unittest.mock import patch
+    """A schema-2 DSL body saves into the uncompiled set; nothing is compiled in P1."""
+    response = _put(save_client, "save_test", _DSL_PAYLOAD)
 
-    from app.core.config import settings
-
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        mock_save.return_value = Path("/fake/save_test.yaml")
-        response = save_client.put("/workflows/save_test", json=_SAVE_PAYLOAD)
     assert response.status_code == 200
     envelope = response.json()
     assert envelope["code"] == 200
     assert envelope["message"] == "success"
     data = envelope["data"]
+    assert data["schema_version"] == "2"
     assert data["workflow_id"] == "save_test"
+    assert data["kind"] == "task"
     assert data["entry_point"] == "classify"
-    assert len(data["nodes"]) == 2
-    assert "execution_history" not in data
+    assert [node["key"] for node in data["nodes"]] == ["classify", "fetch"]
+
     registry = save_client.app.state.workflow_registry
-    assert registry.has_workflow("save_test")
+    assert registry.list_uncompiled() == ["save_test"]
+    assert not registry.has_workflow("save_test")
+    stored = registry.get_uncompiled("save_test")
+    assert isinstance(stored, dsl.WorkflowDefinition)
+    assert stored.outputs[0].key == "answer"
+
+
+def test_save_workflow_persists_three_tables_and_snapshot(save_client: TestClient, db_engine: Engine) -> None:
+    """TC-P1-06: one PUT writes the three definition tables plus one version snapshot."""
+    assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
+
+    with DBSession(db_engine) as session:
+        asset = session.get(WorkflowDefinitionAsset, "save_test")
+        assert asset is not None
+        assert asset.schema_version == "2"
+        assert asset.kind == "task"
+        assert asset.status == "draft"
+        assert asset.version == 1
+        assert [(n.name, n.type) for n in asset.nodes] == [("classify", "llm"), ("fetch", "http")]
+        assert [(e.source, e.target) for e in asset.edges] == [("classify", "fetch"), ("fetch", "END")]
+
+    versions = [snapshot.version for snapshot in _snapshots(db_engine, "save_test")]
+    assert versions == [1]
+
+    mirror = load_dsl_from_yaml(workflow_store.user_workflow_dir() / "save_test.yaml")
+    assert mirror.workflow_id == "save_test"
+
+
+def test_save_workflow_second_put_bumps_version(save_client: TestClient, db_engine: Engine) -> None:
+    """TC-P1-06: consecutive PUTs produce version 1 then 2, snapshots are insert-only."""
+    assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
+    second = _put(save_client, "save_test", _dsl_payload(name="Save test v2"))
+
+    assert second.status_code == 200
+    assert second.json()["data"]["version"] == 2
+    assert second.json()["data"]["name"] == "Save test v2"
+    assert [snapshot.version for snapshot in _snapshots(db_engine, "save_test")] == [1, 2]
+    with DBSession(db_engine) as session:
+        asset = session.get(WorkflowDefinitionAsset, "save_test")
+        assert asset is not None
+        assert asset.version == 2
 
 
 def test_save_workflow_atomic_replace(save_client: TestClient) -> None:
-    """S13: re-PUT with same id replaces; node count does not double."""
-    from unittest.mock import patch
+    """S13: re-PUT with the same id replaces the uncompiled entry, never doubles it."""
+    assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
+    replacement = _dsl_payload(
+        entry_point="only_llm",
+        nodes=[{"key": "only_llm", "type": "llm", "inputs": {"user_prompt": "${query}"}}],
+        edges=[{"source": "only_llm", "target": "END"}],
+    )
+    assert _put(save_client, "save_test", replacement).status_code == 200
 
-    from app.core.config import settings
-
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        mock_save.return_value = Path("/fake/save_test.yaml")
-        save_client.put("/workflows/save_test", json=_SAVE_PAYLOAD)
-        replacement = {
-            "workflow_id": "save_test",
-            "entry_point": "only_llm",
-            "nodes": [{"name": "only_llm", "type": "llm", "config": {}}],
-            "edges": [{"source": "only_llm", "target": "END"}],
-            "state_schema": {"input": {"type": "str", "description": "x"}},
-        }
-        save_client.put("/workflows/save_test", json=replacement)
     registry = save_client.app.state.workflow_registry
-    stats = registry.get_registry_stats()
-    assert stats["workflow_count"] == 1
-    definition = registry.get_workflow_definition("save_test")
-    assert definition is not None
-    assert len(definition.nodes) == 1
-    assert definition.entry_point == "only_llm"
+    assert registry.list_uncompiled() == ["save_test"]
+    stored = registry.get_uncompiled("save_test")
+    assert stored is not None
+    assert len(stored.nodes) == 1
+    assert stored.entry_point == "only_llm"
+    assert registry.get_registry_stats()["workflow_count"] == 0
+
+
+def test_save_workflow_supersedes_compiled_legacy_graph(save_client: TestClient) -> None:
+    """Saving a DSL definition over a same-id compiled v1 graph drops the graph (C6/H7)."""
+    registry = save_client.app.state.workflow_registry
+    registry.register_workflow(
+        WorkflowDefinition(
+            workflow_id="save_test",
+            entry_point="greet",
+            nodes=[NodeDefinition(name="greet", type="echo", config={})],
+            edges=[EdgeDefinition(source="greet", target="END")],
+            state_schema={},
+        )
+    )
+    assert registry.has_workflow("save_test")
+
+    assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
+    assert not registry.has_workflow("save_test")
+    assert registry.list_uncompiled() == ["save_test"]
+
+
+@pytest.mark.parametrize("schema_version", [None, "1", 1, "2.0"])
+def test_save_workflow_rejects_non_dsl_payload(save_client: TestClient, schema_version: Any) -> None:
+    """PUT only accepts schema_version "2": anything else is 422 with a recreate hint."""
+    payload = dict(_LEGACY_PAYLOAD)
+    if schema_version is not None:
+        payload["schema_version"] = schema_version
+
+    with patch("app.workflow.api.save_definition") as mock_save:
+        response = _put(save_client, "save_test", payload)
+
+    assert response.status_code == 422
+    message = response.json()["message"]
+    assert "schema_version" in message
+    assert "recreate" in message
+    mock_save.assert_not_called()
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+
+
+def test_save_workflow_rejects_legacy_node_shape(save_client: TestClient) -> None:
+    """schema_version 2 with v1 ``name``-keyed nodes → 422 pointing at the missing ``key``."""
+    payload = _dsl_payload(
+        nodes=[{"name": "classify", "type": "llm", "config": {}}],
+        edges=[{"source": "classify", "target": "END"}],
+    )
+    with patch("app.workflow.api.save_definition") as mock_save:
+        response = _put(save_client, "save_test", payload)
+
+    assert response.status_code == 422
+    assert "key" in response.json()["message"]
+    mock_save.assert_not_called()
 
 
 def test_save_workflow_missing_entry_point_returns_422(save_client: TestClient) -> None:
-    """Payload missing entry_point → 422, no registry side-effect."""
-    from unittest.mock import patch
+    """Payload missing entry_point → 422, no registry or DB side-effect."""
+    payload = {k: v for k, v in _DSL_PAYLOAD.items() if k != "entry_point"}
+    payload["workflow_id"] = "bad_ep"
+    with patch("app.workflow.api.save_definition") as mock_save:
+        response = _put(save_client, "bad_ep", payload)
 
-    bad_payload = {**_SAVE_PAYLOAD, "workflow_id": "bad_ep"}
-    bad_payload = {k: v for k, v in bad_payload.items() if k != "entry_point"}
-    from app.core.config import settings
-
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        response = save_client.put("/workflows/bad_ep", json=bad_payload)
     assert response.status_code == 422
+    assert "entry_point" in response.json()["message"]
     registry = save_client.app.state.workflow_registry
-    assert not registry.has_workflow("bad_ep")
+    assert registry.list_uncompiled() == []
     mock_save.assert_not_called()
 
 
 def test_save_workflow_empty_nodes_returns_422(save_client: TestClient) -> None:
     """Empty nodes list → 422, no registry side-effect."""
-    from unittest.mock import patch
+    with patch("app.workflow.api.save_definition") as mock_save:
+        response = _put(save_client, "no_nodes", _dsl_payload(workflow_id="no_nodes", nodes=[]))
 
-    bad_payload = {**_SAVE_PAYLOAD, "workflow_id": "no_nodes", "nodes": []}
-    from app.core.config import settings
-
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        response = save_client.put("/workflows/no_nodes", json=bad_payload)
     assert response.status_code == 422
-    registry = save_client.app.state.workflow_registry
-    assert not registry.has_workflow("no_nodes")
+    assert "node" in response.json()["message"]
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
     mock_save.assert_not_called()
 
 
 def test_save_workflow_id_mismatch_returns_422(save_client: TestClient) -> None:
     """body.workflow_id != path id → 422."""
-    from unittest.mock import patch
+    with patch("app.workflow.api.save_definition") as mock_save:
+        response = _put(save_client, "save_test", _dsl_payload(workflow_id="other_id"))
 
-    mismatched = {**_SAVE_PAYLOAD, "workflow_id": "other_id"}
-    from app.core.config import settings
-
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        response = save_client.put("/workflows/save_test", json=mismatched)
     assert response.status_code == 422
-    registry = save_client.app.state.workflow_registry
-    assert not registry.has_workflow("other_id")
+    message = response.json()["message"]
+    assert "other_id" in message
+    assert "save_test" in message
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
     mock_save.assert_not_called()
+
+
+def test_save_workflow_fills_defaults_when_new_fields_absent(save_client: TestClient) -> None:
+    """A body carrying only the structural minimum gets every DSL default filled in."""
+    minimal: dict[str, Any] = {
+        "schema_version": "2",
+        "workflow_id": "minimal_wf",
+        "entry_point": "start",
+        "outputs": [{"key": "answer", "type": "str"}],
+        "nodes": [{"key": "start", "type": "llm", "inputs": {"user_prompt": "hi"}}],
+        "edges": [{"source": "start", "target": "END"}],
+    }
+    response = _put(save_client, "minimal_wf", minimal)
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["kind"] == "task"
+    assert data["status"] == "draft"
+    assert data["version"] == 1
+    assert data["max_cycles"] == 25
+    assert data["secrets"] == {}
+    assert data["state"] == {}
+    assert data["features"]["timeout"] == 600
+    assert data["features"]["allow_private_networks"] is True
+    assert data["nodes"][0]["is_answer"] is False
+
+
+def test_save_workflow_reports_validation_issues(save_client: TestClient) -> None:
+    """AD-V2-16: an error-severity issue from validate_definition is a hard 422 with the issue list."""
+    payload = _dsl_payload(workflow_id="no_outputs", outputs=[])
+    with patch("app.workflow.api.save_definition") as mock_save:
+        response = _put(save_client, "no_outputs", payload)
+
+    assert response.status_code == 422
+    envelope = response.json()
+    issues = envelope["data"]["metadata"]["issues"]
+    assert [issue["code"] for issue in issues] == ["KIND_OUTPUTS_REQUIRED"]
+    assert issues[0]["field"] == "outputs"
+    assert "outputs" in envelope["message"]
+    mock_save.assert_not_called()
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+
+
+def test_save_workflow_rejects_bad_node_key(save_client: TestClient) -> None:
+    """NODE_KEY_INVALID surfaces as 422 with the node locator in the issue path."""
+    payload = _dsl_payload(
+        workflow_id="bad_key",
+        entry_point="Classify",
+        nodes=[{"key": "Classify", "type": "llm", "inputs": {"user_prompt": "hi"}}],
+        edges=[{"source": "Classify", "target": "END"}],
+    )
+    response = _put(save_client, "bad_key", payload)
+
+    assert response.status_code == 422
+    issues = response.json()["data"]["metadata"]["issues"]
+    assert "NODE_KEY_INVALID" in [issue["code"] for issue in issues]
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+
+
+def test_save_workflow_rejects_unknown_entry_point(save_client: TestClient) -> None:
+    """ENTRY_MISSING: entry_point must name a declared node key."""
+    response = _put(save_client, "bad_entry", _dsl_payload(workflow_id="bad_entry", entry_point="ghost"))
+
+    assert response.status_code == 422
+    issues = response.json()["data"]["metadata"]["issues"]
+    assert [issue["code"] for issue in issues] == ["ENTRY_MISSING"]
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+
+
+def test_save_workflow_plaintext_secret_rejected(save_client: TestClient) -> None:
+    """A plaintext secret value is refused and never echoed back (H6)."""
+    payload = _dsl_payload(workflow_id="secret_wf", secrets={"api_key": {"value": "super-plain-123"}})
+    with patch("app.workflow.api.save_definition") as mock_save:
+        response = _put(save_client, "secret_wf", payload)
+
+    assert response.status_code == 422
+    assert "secrets" in response.json()["message"]
+    assert "super-plain-123" not in response.text
+    mock_save.assert_not_called()
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+
+
+def test_save_workflow_env_secret_ref_accepted(save_client: TestClient) -> None:
+    """An env-backed SecretRef is the only accepted secret shape and round-trips."""
+    payload = _dsl_payload(workflow_id="secret_wf", secrets={"api_key": {"env": "API_KEY"}})
+    response = _put(save_client, "secret_wf", payload)
+
+    assert response.status_code == 200
+    assert response.json()["data"]["secrets"] == {"api_key": {"env": "API_KEY", "provider": None}}
+    stored = save_client.app.state.workflow_registry.get_uncompiled("secret_wf")
+    assert stored is not None
+    assert stored.secrets["api_key"].env == "API_KEY"
+
+
+def test_save_workflow_persist_failure_returns_500(save_client: TestClient) -> None:
+    """Persistence failure → 500 and nothing registered (save happens before registration)."""
+    with patch("app.workflow.api.save_definition", side_effect=OSError("disk full")):
+        response = _put(save_client, "save_test", _DSL_PAYLOAD)
+
+    assert response.status_code == 500
+    assert "save_test" in response.json()["message"]
+    registry = save_client.app.state.workflow_registry
+    assert registry.list_uncompiled() == []
+    assert not registry.has_workflow("save_test")
+
+
+def test_save_workflow_accepts_unknown_node_type(save_client: TestClient) -> None:
+    """R4: node types stay unconstrained at save time; the compile phase (spec-p2) rejects unknowns."""
+    payload = _dsl_payload(
+        workflow_id="plugin_wf",
+        entry_point="custom",
+        nodes=[{"key": "custom", "type": "shell", "config": {"command": "ls"}}],
+        edges=[{"source": "custom", "target": "END"}],
+    )
+    response = _put(save_client, "plugin_wf", payload)
+
+    assert response.status_code == 200
+    assert save_client.app.state.workflow_registry.list_uncompiled() == ["plugin_wf"]
 
 
 def _python_payload(config: dict[str, Any], workflow_id: str = "py_test") -> dict[str, Any]:
-    """A minimal single-node definition carrying one ``python`` node."""
+    """A minimal single-node DSL definition carrying one ``python`` node."""
     return {
+        "schema_version": "2",
         "workflow_id": workflow_id,
+        "kind": "task",
         "entry_point": "transform",
-        "nodes": [{"name": "transform", "type": "python", "config": config}],
+        "outputs": [{"key": "upper", "type": "str"}],
+        "nodes": [
+            {
+                "key": "transform",
+                "type": "python",
+                "config": config,
+                "outputs": [{"key": "upper", "type": "str"}],
+            }
+        ],
         "edges": [{"source": "transform", "target": "END"}],
-        "state_schema": {"input": {"type": "str", "description": "x"}},
     }
 
 
-def test_save_workflow_unknown_node_type_rejected(save_client: TestClient) -> None:
-    """S18: a type outside {llm, http, python} is still refused."""
-    from unittest.mock import patch
-
-    from app.core.config import settings
-
-    payload = {**_SAVE_PAYLOAD, "workflow_id": "unknown_type"}
-    payload["nodes"] = [{"name": "classify", "type": "shell", "config": {}}]
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        response = save_client.put("/workflows/unknown_type", json=payload)
-    assert response.status_code == 422
-    assert "shell" in response.json()["message"]
-    assert not save_client.app.state.workflow_registry.has_workflow("unknown_type")
-    mock_save.assert_not_called()
+def _saved_config(save_client: TestClient, workflow_id: str) -> dict[str, Any]:
+    """Read back the stored definition's first node config from the uncompiled set."""
+    stored = save_client.app.state.workflow_registry.get_uncompiled(workflow_id)
+    assert stored is not None
+    return stored.nodes[0].config
 
 
 def test_save_workflow_python_code_node_accepted(save_client: TestClient) -> None:
     """S18: code-only python is allowed, and the server forces sandboxed=true."""
-    payload = _python_payload({"code": 'return {"upper": state["input"].upper()}'})
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        mock_save.return_value = Path("/fake/py_test.yaml")
-        response = save_client.put("/workflows/py_test", json=payload)
+    response = _put(save_client, "py_test", _python_payload({"code": 'return {"upper": state["input"].upper()}'}))
 
     assert response.status_code == 200
-    config = response.json()["data"]["nodes"][0]["config"]
-    assert config["sandboxed"] is True
-    assert save_client.app.state.workflow_registry.has_workflow("py_test")
-    persisted = mock_save.call_args[0][0]
-    assert persisted.nodes[0].config["sandboxed"] is True
+    assert response.json()["data"]["nodes"][0]["config"]["sandboxed"] is True
+    assert _saved_config(save_client, "py_test")["sandboxed"] is True
 
 
 def test_save_workflow_python_entry_node_rejected(save_client: TestClient) -> None:
     """S18 condition 1: entry mode can load arbitrary repo modules, so it cannot be sandboxed."""
-    payload = _python_payload({"entry": "app.utils:helper"}, workflow_id="entry_test")
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        response = save_client.put("/workflows/entry_test", json=payload)
+    with patch("app.workflow.api.save_definition") as mock_save:
+        response = _put(
+            save_client, "entry_test", _python_payload({"entry": "app.utils:helper"}, workflow_id="entry_test")
+        )
+
     assert response.status_code == 422
     assert "entry" in response.json()["message"]
-    assert not save_client.app.state.workflow_registry.has_workflow("entry_test")
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
     mock_save.assert_not_called()
 
 
@@ -806,190 +1043,200 @@ def test_save_workflow_python_unusable_code_rejected(save_client: TestClient, co
     Reachable in practice: the designer's default python config is an empty code
     string, and the frontend pre-check is not the security boundary.
     """
-    payload = _python_payload(config, workflow_id="blank_code")
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        response = save_client.put("/workflows/blank_code", json=payload)
+    with patch("app.workflow.api.save_definition") as mock_save:
+        response = _put(save_client, "blank_code", _python_payload(config, workflow_id="blank_code"))
+
     assert response.status_code == 422
     assert "code" in response.json()["message"]
-    assert not save_client.app.state.workflow_registry.has_workflow("blank_code")
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
     mock_save.assert_not_called()
 
 
 def test_save_workflow_python_illegal_code_rejected(save_client: TestClient) -> None:
     """S18 condition 2: AST pre-check rejects, naming the rule but never the code (H6)."""
     payload = _python_payload({"code": 'secret_marker = "hunter2"\nimport os\nreturn {}'}, workflow_id="ast_test")
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        response = save_client.put("/workflows/ast_test", json=payload)
+    with patch("app.workflow.api.save_definition") as mock_save:
+        response = _put(save_client, "ast_test", payload)
+
     assert response.status_code == 422
     message = response.json()["message"]
     assert "no-import" in message
     assert "hunter2" not in message
     assert "secret_marker" not in message
-    assert not save_client.app.state.workflow_registry.has_workflow("ast_test")
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
     mock_save.assert_not_called()
 
 
 def test_save_workflow_python_sandboxed_flag_is_forced(save_client: TestClient) -> None:
     """S18 condition 3: sandboxed is a security property, so the client value is overwritten."""
-    payload = _python_payload({"code": "return {}", "sandboxed": False}, workflow_id="forced_test")
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        mock_save.return_value = Path("/fake/forced_test.yaml")
-        response = save_client.put("/workflows/forced_test", json=payload)
+    response = _put(
+        save_client,
+        "forced_test",
+        _python_payload({"code": "return {}", "sandboxed": False}, workflow_id="forced_test"),
+    )
 
     assert response.status_code == 200
     assert response.json()["data"]["nodes"][0]["config"]["sandboxed"] is True
-    assert mock_save.call_args[0][0].nodes[0].config["sandboxed"] is True
+    assert _saved_config(save_client, "forced_test")["sandboxed"] is True
+
+
+# ---------------------------------------------------------------------------
+# spec-20 SSRF guard on the http node url input
+# ---------------------------------------------------------------------------
+
+
+def _http_payload(
+    url: Any | None,
+    *,
+    workflow_id: str = "http_wf",
+    allow_private_networks: bool = True,
+    config: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """A single-http-node DSL definition; ``url=None`` omits the url input."""
+    inputs: dict[str, Any] = {"method": "GET"}
+    if url is not None:
+        inputs["url"] = url
+    return {
+        "schema_version": "2",
+        "workflow_id": workflow_id,
+        "kind": "task",
+        "entry_point": "fetch",
+        "outputs": [{"key": "answer", "type": "str"}],
+        "features": {"allow_private_networks": allow_private_networks},
+        "nodes": [{"key": "fetch", "type": "http", "inputs": inputs, "config": config or {}}],
+        "edges": [{"source": "fetch", "target": "END"}],
+    }
+
+
+def _fake_validate_http_url(url: str, *, allow_private_networks: bool = True) -> None:
+    """Stand-in for the spec-20 guard: refuses private addresses unless allowed."""
+    if not allow_private_networks and "169.254" in url:
+        raise WorkflowValidationError(f"URL targets a blocked address range: {url}")
+
+
+def test_save_workflow_http_private_url_rejected_when_strict(save_client: TestClient) -> None:
+    """features.allow_private_networks=false + literal private url → 422."""
+    payload = _http_payload("http://169.254.169.254/latest/meta-data", allow_private_networks=False)
+    with (
+        patch("app.workflow.api.validate_http_url", side_effect=_fake_validate_http_url) as mock_validate,
+        patch("app.workflow.api.save_definition") as mock_save,
+    ):
+        response = _put(save_client, "http_wf", payload)
+
+    assert response.status_code == 422
+    assert "169.254.169.254" in response.json()["message"]
+    mock_validate.assert_called_once_with("http://169.254.169.254/latest/meta-data", allow_private_networks=False)
+    mock_save.assert_not_called()
+
+
+def test_save_workflow_http_private_url_allowed_by_default(save_client: TestClient) -> None:
+    """The permissive default (internal targets) lets the same url through."""
+    payload = _http_payload("http://169.254.169.254/latest/meta-data")
+    with patch("app.workflow.api.validate_http_url", side_effect=_fake_validate_http_url) as mock_validate:
+        response = _put(save_client, "http_wf", payload)
+
+    assert response.status_code == 200
+    mock_validate.assert_called_once_with("http://169.254.169.254/latest/meta-data", allow_private_networks=True)
+
+
+def test_save_workflow_http_template_url_skips_registration_check(save_client: TestClient) -> None:
+    """An unresolved ``${}`` template has no host to resolve; the runtime check still applies."""
+    payload = _http_payload("${api_base}/items", allow_private_networks=False)
+    with patch("app.workflow.api.validate_http_url") as mock_validate:
+        response = _put(save_client, "http_wf", payload)
+
+    assert response.status_code == 200
+    mock_validate.assert_not_called()
+
+
+def test_save_workflow_http_ref_url_skips_registration_check(save_client: TestClient) -> None:
+    """A url supplied as a ``{ref: [...]}`` value is not a literal, so nothing is checked."""
+    payload = _http_payload({"ref": ["inputs", "endpoint"]}, allow_private_networks=False)
+    with patch("app.workflow.api.validate_http_url") as mock_validate:
+        response = _put(save_client, "http_wf", payload)
+
+    assert response.status_code == 200
+    mock_validate.assert_not_called()
+
+
+def test_save_workflow_http_mock_enabled_skips_check(save_client: TestClient) -> None:
+    """mock_enabled nodes never send a request, so the SSRF guard is skipped (CONTRACT §4.7)."""
+    payload = _http_payload(
+        "http://169.254.169.254/latest/meta-data",
+        allow_private_networks=False,
+        config={"mock_enabled": True, "mock_responses": {"200": {"ok": True}}},
+    )
+    with patch("app.workflow.api.validate_http_url") as mock_validate:
+        response = _put(save_client, "http_wf", payload)
+
+    assert response.status_code == 200
+    mock_validate.assert_not_called()
+
+
+def test_save_workflow_http_without_url_skips_check(save_client: TestClient) -> None:
+    """No url input at all → the guard has nothing to look at (contract checks land in spec-p2)."""
+    payload = _http_payload(None, allow_private_networks=False)
+    with patch("app.workflow.api.validate_http_url") as mock_validate:
+        response = _put(save_client, "http_wf", payload)
+
+    assert response.status_code == 200
+    mock_validate.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# subworkflow nodes: config passes through, referential existence stays runtime
+# ---------------------------------------------------------------------------
 
 
 def _subworkflow_payload(config: dict[str, Any], workflow_id: str = "wf_outer") -> dict[str, Any]:
-    """A minimal single-node definition carrying one ``subworkflow`` node."""
+    """A minimal single-node DSL definition carrying one ``subworkflow`` node."""
     return {
+        "schema_version": "2",
         "workflow_id": workflow_id,
+        "kind": "task",
         "entry_point": "call_inner",
-        "nodes": [{"name": "call_inner", "type": "subworkflow", "config": config}],
+        "outputs": [{"key": "answer", "type": "str"}],
+        "nodes": [{"key": "call_inner", "type": "subworkflow", "config": config}],
         "edges": [{"source": "call_inner", "target": "END"}],
-        "state_schema": {"input": {"type": "str", "description": "x"}},
     }
 
 
 def test_save_workflow_subworkflow_node_accepted(save_client: TestClient) -> None:
-    """S18 second revision: subworkflow is whitelisted, and its config passes through untouched."""
-    payload = _subworkflow_payload({"workflow_id": "wf_inner", "inherit_input": True})
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        mock_save.return_value = Path("/fake/wf_outer.yaml")
-        response = save_client.put("/workflows/wf_outer", json=payload)
+    """The subworkflow config passes through untouched (nesting rules land in spec-p4)."""
+    payload = _subworkflow_payload({"workflow_id": "wf_inner", "input_mapping": {"query": "${query}"}})
+    response = _put(save_client, "wf_outer", payload)
 
     assert response.status_code == 200
     config = response.json()["data"]["nodes"][0]["config"]
-    assert config == {"workflow_id": "wf_inner", "inherit_input": True}
-    assert save_client.app.state.workflow_registry.has_workflow("wf_outer")
+    assert config == {"workflow_id": "wf_inner", "input_mapping": {"query": "${query}"}}
+    assert save_client.app.state.workflow_registry.list_uncompiled() == ["wf_outer"]
 
 
 def test_save_workflow_subworkflow_dangling_reference_accepted(save_client: TestClient) -> None:
-    """S18: referential existence is a *runtime* check, so saving the outer first must work.
+    """Referential existence stays a runtime/publish concern, so saving the outer first works.
 
-    A registration-time existence check would force topological save order and turn
-    ordering into an implicit contract; the run reports WorkflowNotFoundError instead.
+    An existence check at save time would force topological save order and turn
+    ordering into an implicit contract; spec-p4 owns SUBWORKFLOW_NOT_FOUND.
     """
     payload = _subworkflow_payload({"workflow_id": "wf_not_registered_yet"}, workflow_id="wf_dangling")
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        mock_save.return_value = Path("/fake/wf_dangling.yaml")
-        response = save_client.put("/workflows/wf_dangling", json=payload)
+    response = _put(save_client, "wf_dangling", payload)
 
     assert response.status_code == 200
-    assert save_client.app.state.workflow_registry.has_workflow("wf_dangling")
+    assert save_client.app.state.workflow_registry.list_uncompiled() == ["wf_dangling"]
 
 
-@pytest.mark.parametrize("config", [{}, {"workflow_id": ""}, {"workflow_id": "   "}, {"workflow_id": 123}])
-def test_save_workflow_subworkflow_bad_id_rejected(save_client: TestClient, config: dict[str, Any]) -> None:
-    """S18 structural validation: workflow_id must be a non-empty string, else 422."""
-    payload = _subworkflow_payload(config, workflow_id="wf_bad")
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        response = save_client.put("/workflows/wf_bad", json=payload)
+def test_save_workflow_dangling_edge_deferred_to_compile_phase(save_client: TestClient) -> None:
+    """Graph-level edge checks belong to the compile phase (spec-p2), not to save."""
+    payload = _dsl_payload(
+        workflow_id="dangling",
+        entry_point="step_a",
+        nodes=[{"key": "step_a", "type": "llm", "inputs": {"user_prompt": "hi"}}],
+        edges=[{"source": "step_a", "target": "nonexistent"}],
+    )
+    response = _put(save_client, "dangling", payload)
 
-    assert response.status_code == 422
-    assert "workflow_id" in response.json()["message"]
-    assert not save_client.app.state.workflow_registry.has_workflow("wf_bad")
-    mock_save.assert_not_called()
-
-
-def test_save_workflow_dangling_edge_returns_422(save_client: TestClient) -> None:
-    """S6: dangling edge (target not in nodes, not END) → 422."""
-    from unittest.mock import patch
-
-    dangling = {
-        "workflow_id": "dangling",
-        "entry_point": "step_a",
-        "nodes": [{"name": "step_a", "type": "llm", "config": {}}],
-        "edges": [{"source": "step_a", "target": "nonexistent"}],
-        "state_schema": {"input": {"type": "str", "description": "x"}},
-    }
-    from app.core.config import settings
-
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        response = save_client.put("/workflows/dangling", json=dangling)
-    assert response.status_code == 422
-    registry = save_client.app.state.workflow_registry
-    assert not registry.has_workflow("dangling")
-    mock_save.assert_not_called()
-
-
-def test_save_workflow_entry_point_not_in_nodes_returns_422(save_client: TestClient) -> None:
-    """S6: entry_point not in nodes → 422."""
-    from unittest.mock import patch
-
-    bad_entry = {
-        "workflow_id": "bad_entry",
-        "entry_point": "ghost",
-        "nodes": [{"name": "step_a", "type": "llm", "config": {}}],
-        "edges": [{"source": "step_a", "target": "END"}],
-        "state_schema": {"input": {"type": "str", "description": "x"}},
-    }
-    from app.core.config import settings
-
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        response = save_client.put("/workflows/bad_entry", json=bad_entry)
-    assert response.status_code == 422
-    registry = save_client.app.state.workflow_registry
-    assert not registry.has_workflow("bad_entry")
-    mock_save.assert_not_called()
-
-
-def test_save_workflow_calls_save_definition_yaml(save_client: TestClient) -> None:
-    """After successful registration, save_definition_yaml is called (spec-17 integration)."""
-    from unittest.mock import patch
-
-    from app.core.config import settings
-
-    with (
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        mock_save.return_value = Path("/fake/save_test.yaml")
-        save_client.put("/workflows/save_test", json=_SAVE_PAYLOAD)
-    mock_save.assert_called_once()
-    call_arg = mock_save.call_args[0][0]
-    assert call_arg.workflow_id == "save_test"
-
-
-def test_save_workflow_persist_failure_rolls_back(save_client: TestClient) -> None:
-    """save_definition_yaml raises → 500, registry rolled back (has_workflow False)."""
-    from unittest.mock import patch
-
-    from app.core.config import settings
-
-    with (
-        patch("app.workflow.api.save_definition_yaml", side_effect=OSError("disk full")),
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
-        response = save_client.put("/workflows/save_test", json=_SAVE_PAYLOAD)
-    assert response.status_code == 500
-    registry = save_client.app.state.workflow_registry
-    assert not registry.has_workflow("save_test")
+    assert response.status_code == 200
+    assert save_client.app.state.workflow_registry.list_uncompiled() == ["dangling"]
 
 
 def test_delete_workflow_happy_path(client: TestClient) -> None:
@@ -1078,25 +1325,25 @@ def test_delete_workflow_registry_stats_decrement(client: TestClient) -> None:
 
 
 # ---------------------------------------------------------------------------
-# S20: provider_ref registration-time validation (S6 build-time first)
+# S20: provider_ref save-time validation (S6 build-time first)
 # ---------------------------------------------------------------------------
 
 
 def _payload_with_provider_ref(ref: str | None) -> dict[str, Any]:
-    """Clone the save payload and set provider_ref on its llm node."""
-    payload = dict(_SAVE_PAYLOAD)
+    """Clone the base DSL payload and set provider_ref on its llm node config."""
+    payload = _dsl_payload()
     config: dict[str, Any] = {"model_name": "gpt-4o-mini"}
     if ref is not None:
         config["provider_ref"] = ref
     payload["nodes"] = [
-        {"name": "classify", "type": "llm", "config": config},
-        {"name": "fetch", "type": "http", "config": {"url": "https://example.com", "method": "GET"}},
+        {"key": "classify", "type": "llm", "config": config, "inputs": {"user_prompt": "${query}"}},
+        {"key": "fetch", "type": "http", "inputs": {"url": "https://example.com", "method": "GET"}},
     ]
     return payload
 
 
 def test_save_workflow_rejects_unresolvable_provider_ref(save_client: TestClient) -> None:
-    """A dangling provider_ref is rejected at registration with 422, not at execution (S6/S20)."""
+    """A dangling provider_ref is rejected at save time with 422, not at execution (S6/S20)."""
 
     def fake_validate(reference: str) -> None:
         msg = f"model config '{reference}' not found or disabled. available models: acme/gpt-4o"
@@ -1104,7 +1351,7 @@ def test_save_workflow_rejects_unresolvable_provider_ref(save_client: TestClient
 
     with (
         patch("app.workflow.api.validate_reference", side_effect=fake_validate) as mock_validate,
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
+        patch("app.workflow.api.save_definition") as mock_save,
         patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
     ):
         response = save_client.put("/workflows/save_test", json=_payload_with_provider_ref("acme/missing"))
@@ -1125,18 +1372,15 @@ def test_save_workflow_accepts_resolvable_provider_ref(save_client: TestClient) 
     """A valid provider_ref passes validation and the definition round-trips it (S20)."""
     with (
         patch("app.workflow.api.validate_reference") as mock_validate,
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
         patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
     ):
-        mock_save.return_value = Path("/fake/save_test.yaml")
         response = save_client.put("/workflows/save_test", json=_payload_with_provider_ref("acme/gpt-4o"))
 
     assert response.json()["code"] == 200
     mock_validate.assert_called_once_with("acme/gpt-4o")
-    mock_save.assert_called_once()
 
     stored = save_client.get("/workflows/save_test").json()["data"]
-    llm_node = next(n for n in stored["nodes"] if n["name"] == "classify")
+    llm_node = next(n for n in stored["nodes"] if n["key"] == "classify")
     assert llm_node["config"]["provider_ref"] == "acme/gpt-4o"
 
 
@@ -1144,10 +1388,8 @@ def test_save_workflow_without_provider_ref_skips_validation(save_client: TestCl
     """No provider_ref -> the facade is never touched, so env-only workflows need no DB (S20)."""
     with (
         patch("app.workflow.api.validate_reference") as mock_validate,
-        patch("app.workflow.api.save_definition_yaml") as mock_save,
         patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
     ):
-        mock_save.return_value = Path("/fake/save_test.yaml")
         response = save_client.put("/workflows/save_test", json=_payload_with_provider_ref(None))
 
     assert response.json()["code"] == 200
@@ -1157,19 +1399,19 @@ def test_save_workflow_without_provider_ref_skips_validation(save_client: TestCl
 def test_validate_provider_refs_only_checks_llm_nodes() -> None:
     """The type filter skips non-llm nodes.
 
-    Asserted against the helper directly: NodeDefinition.config is a loose dict at
-    this layer, whereas routing an http node carrying provider_ref through PUT would
-    422 for an unrelated reason (HTTPNodeConfig is extra="forbid", S14).
+    Asserted against the helper directly: ``Node.config`` is a loose dict at this
+    layer, so which keys are meaningful for a given type is decided by the node
+    contracts of spec-p2, not here.
     """
-    definition = WorkflowDefinition(
+    definition = dsl.WorkflowDefinition(
         workflow_id="wf_filter",
         entry_point="ask",
+        outputs=[dsl.FieldDef(key="answer")],
         nodes=[
-            NodeDefinition(name="fetch", type="http", config={"url": "https://x.test", "provider_ref": "acme/nope"}),
-            NodeDefinition(name="ask", type="llm", config={"provider_ref": "acme/gpt-4o"}),
+            dsl.Node(key="fetch", type="http", config={"provider_ref": "acme/nope"}),
+            dsl.Node(key="ask", type="llm", config={"provider_ref": "acme/gpt-4o"}),
         ],
-        edges=[EdgeDefinition(source="fetch", target="ask"), EdgeDefinition(source="ask", target="END")],
-        state_schema={},
+        edges=[dsl.Edge(source="fetch", target="ask"), dsl.Edge(source="ask", target="END")],
     )
 
     with patch("app.workflow.api.validate_reference") as mock_validate:
@@ -1184,3 +1426,98 @@ def test_api_module_never_touches_the_store_layer() -> None:
     assert "provider_service" in source
     assert not re.search(r"^\s*(?:from|import)\s+app\.services\.llm\.llm_store\b", source, re.MULTILINE)
     assert not re.search(r"^\s*(?:from|import)\s+app\.services\.database\b", source, re.MULTILINE)
+
+
+# ---------------------------------------------------------------------------
+# spec-p1: a saved DSL definition is readable, listable, but not yet executable
+# ---------------------------------------------------------------------------
+
+
+def test_list_workflows_returns_uncompiled_dsl(save_client: TestClient) -> None:
+    """A saved DSL definition shows up in the list with its own metadata."""
+    assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
+
+    data = save_client.get("/workflows").json()["data"]
+    assert len(data) == 1
+    assert data[0] == {
+        "workflow_id": "save_test",
+        "node_count": 2,
+        "entry_point": "classify",
+        "schema_version": "2",
+        "kind": "task",
+        "name": "Save test",
+        "status": "draft",
+        "version": 1,
+    }
+
+
+def test_list_workflows_merges_compiled_and_uncompiled(client: TestClient) -> None:
+    """The list merges compiled v1 graphs and uncompiled DSL definitions, sorted by id."""
+    assert _put(client, "save_test", _DSL_PAYLOAD).status_code == 200
+
+    data = client.get("/workflows").json()["data"]
+    assert [item["workflow_id"] for item in data] == ["detail_test", "echo_demo", "save_test"]
+    legacy = data[0]
+    assert legacy["schema_version"] == "1"
+    assert (legacy["kind"], legacy["status"], legacy["version"]) == ("task", "draft", 1)
+    assert data[2]["schema_version"] == "2"
+    assert data[2]["name"] == "Save test"
+
+
+def test_get_workflow_uncompiled_json(save_client: TestClient) -> None:
+    """GET detail of a saved DSL definition returns the full DSL projection."""
+    assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
+
+    response = save_client.get("/workflows/save_test")
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["schema_version"] == "2"
+    assert data["kind"] == "task"
+    assert data["status"] == "draft"
+    assert data["version"] == 1
+    assert [field["key"] for field in data["inputs"]] == ["query"]
+    assert [field["key"] for field in data["outputs"]] == ["answer"]
+    assert [node["key"] for node in data["nodes"]] == ["classify", "fetch"]
+    assert data["edges"][1] == {"source": "fetch", "target": "END", "condition": None, "label": None}
+
+
+def test_get_workflow_uncompiled_yaml_roundtrip(save_client: TestClient) -> None:
+    """format=yaml on a DSL definition round-trips to the same dict as the json projection."""
+    assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
+
+    json_data = save_client.get("/workflows/save_test?format=json").json()["data"]
+    yaml_response = save_client.get("/workflows/save_test?format=yaml")
+    assert yaml_response.status_code == 200
+    yaml_text = yaml_response.json()["data"]["yaml_text"]
+    # ``metadata`` is folded into dict payloads by the host envelope projection,
+    # not part of the definition itself, so it only shows up on the json side.
+    assert yaml.safe_load(yaml_text) == {key: value for key, value in json_data.items() if key != "metadata"}
+
+
+def test_execute_uncompiled_dsl_returns_409(save_client: TestClient) -> None:
+    """P1 saves without compiling, so executing a DSL definition is a 409 until spec-p2."""
+    assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
+
+    response = save_client.post("/workflows/save_test/execute", json={"input": {"query": "hi"}})
+    assert response.status_code == 409
+    envelope = response.json()
+    assert envelope["code"] == 409
+    assert "save_test" in envelope["message"]
+    assert envelope["data"] is None
+
+
+def test_execute_unknown_workflow_still_returns_404(save_client: TestClient) -> None:
+    """409 is reserved for saved-but-uncompiled ids; unknown ids stay 404."""
+    assert save_client.post("/workflows/never_saved/execute", json={}).status_code == 404
+
+
+def test_delete_workflow_removes_uncompiled_entry(save_client: TestClient) -> None:
+    """DELETE drops an uncompiled DSL definition from the registry (C6/H7 sole deletion entry)."""
+    assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
+
+    with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
+        response = save_client.delete("/workflows/save_test")
+
+    assert response.status_code == 200
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+    assert save_client.get("/workflows/save_test").status_code == 404

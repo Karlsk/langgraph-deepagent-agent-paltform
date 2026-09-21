@@ -3,18 +3,31 @@
 覆盖：
 - validate_http_url() 纯函数：scheme 拦截 + host 缺失 + 白名单 + IP 段校验（条件）
 - 注册期校验：PUT 含非法 url（mock 关闭）→ 422
-- 注册期豁免：url 含未解析 `{占位符}`（模板）→ 跳过，由执行期渲染后校验兜住
+- 注册期豁免：url 含未解析 `${占位符}`（模板）→ 跳过，由执行期渲染后校验兜住
 - 执行期校验：http 节点请求前二次校验（defense in depth）
 - mock_enabled=true 豁免（零网络，S9）
 - allow_private_networks 字段：默认 True（允许内网），False 时启用 IP 段校验
 """
-from unittest.mock import patch
 
-import pytest
+from unittest.mock import MagicMock, patch
+
 import httpx
+import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from sqlalchemy.pool import StaticPool
+from sqlmodel import SQLModel
+from sqlmodel import Session as DBSession
+from sqlmodel import create_engine
 
+from app.api.v1.agent_assets_common import get_db_session
+from app.api.v1.auth import get_current_user
 from app.core.config import settings
+from app.workflow import api as workflow_api
+from app.workflow import store
+from app.workflow.cli import build_registry
 from app.workflow.models import WorkflowValidationError
 from app.workflow.security import validate_http_url
 
@@ -23,6 +36,7 @@ pytestmark = pytest.mark.unit
 
 
 # ─── spec-20 §4: 拦截规则 ─────────────────────────────────────────────
+
 
 class TestSchemeValidation:
     """scheme 仅允许 http/https."""
@@ -139,161 +153,99 @@ class TestHostAllowlist:
                 validate_http_url("https://other.com/api")
 
 
-# ─── 注册期校验（spec-16 链） ──────────────────────────────────────────
+# ─── 注册期校验（spec-16 链；DSL 数据源：http 节点的 inputs.url） ────────
+
+
+def _http_dsl_payload(
+    workflow_id,
+    url,
+    *,
+    mock_enabled=False,
+    allow_private_networks=True,
+):
+    """构造单 http 节点的 schema-2 DSL 定义（url/method 走 inputs，CONTRACT §4.7）."""
+    config = {"mock_enabled": mock_enabled}
+    if mock_enabled:
+        config["mock_responses"] = {"200": {"ok": True}}
+    return {
+        "schema_version": "2",
+        "workflow_id": workflow_id,
+        "kind": "task",
+        "entry_point": "fetch",
+        "outputs": [{"key": "answer", "type": "str"}],
+        "features": {"allow_private_networks": allow_private_networks},
+        "nodes": [
+            {
+                "key": "fetch",
+                "type": "http",
+                "inputs": {"url": url, "method": "GET"},
+                "config": config,
+            }
+        ],
+        "edges": [{"source": "fetch", "target": "END"}],
+    }
+
+
+def _put(client, workflow_id, payload):
+    """以白名单管理员身份 PUT 一份定义."""
+    with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
+        return client.put(f"/workflows/{workflow_id}", json=payload)
+
 
 class TestRegistrationTimeValidation:
-    """PUT 注册时校验 http 节点 url."""
+    """PUT 保存时校验 http 节点 inputs.url（真实 guard，非 mock）."""
 
     def test_put_with_invalid_scheme_rejected_422(self, client):
         """PUT 含非法 scheme（mock 关闭）→ 422."""
-        payload = {
-            "workflow_id": "ssrf_test",
-            "nodes": [
-                {
-                    "name": "fetch",
-                    "type": "http",
-                    "config": {
-                        "url": "file:///etc/passwd",
-                        "method": "GET",
-                        "mock_enabled": False,
-                    },
-                }
-            ],
-            "entry_point": "fetch",
-            "state_schema": {"input": {"type": "str", "description": "user input"}},
-        }
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.put("/workflows/ssrf_test", json=payload)
+        response = _put(client, "ssrf_test", _http_dsl_payload("ssrf_test", "file:///etc/passwd"))
         assert response.status_code == 422
         assert "scheme" in response.json()["message"].lower()
 
     def test_put_with_private_url_allowed_by_default(self, client):
         """PUT 含私网 url（默认 allow_private_networks=True）→ 通过."""
-        payload = {
-            "workflow_id": "private_test",
-            "nodes": [
-                {
-                    "name": "fetch",
-                    "type": "http",
-                    "config": {
-                        "url": "http://192.168.1.1/api",
-                        "method": "GET",
-                        "mock_enabled": False,
-                    },
-                }
-            ],
-            "entry_point": "fetch",
-            "state_schema": {"input": {"type": "str", "description": "user input"}},
-        }
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.put("/workflows/private_test", json=payload)
+        response = _put(client, "private_test", _http_dsl_payload("private_test", "http://192.168.1.1/api"))
         assert response.status_code == 200
 
     def test_put_with_private_url_blocked_when_disabled(self, client, monkeypatch):
-        """PUT 含私网 url + allow_private_networks=False → 422."""
+        """PUT 含私网 url + features.allow_private_networks=False → 422."""
         monkeypatch.setattr(
-            "socket.getaddrinfo",
-            lambda *args: [(2, 1, 6, "", ("192.168.1.1", 0))],
+            "app.workflow.security.socket.getaddrinfo",
+            lambda *args, **kwargs: [(2, 1, 6, "", ("192.168.1.1", 0))],
         )
-        payload = {
-            "workflow_id": "private_blocked_test",
-            "nodes": [
-                {
-                    "name": "fetch",
-                    "type": "http",
-                    "config": {
-                        "url": "http://192.168.1.1/api",
-                        "method": "GET",
-                        "mock_enabled": False,
-                    },
-                }
-            ],
-            "entry_point": "fetch",
-            "state_schema": {"input": {"type": "str", "description": "user input"}},
-            "allow_private_networks": False,
-        }
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.put("/workflows/private_blocked_test", json=payload)
+        payload = _http_dsl_payload("private_blocked_test", "http://192.168.1.1/api", allow_private_networks=False)
+        response = _put(client, "private_blocked_test", payload)
         assert response.status_code == 422
         assert "private/loopback" in response.json()["message"].lower()
 
     def test_put_with_mock_enabled_true_skips_validation(self, client):
         """PUT 含非法 url 但 mock_enabled=true → 通过（零网络，S9）."""
-        payload = {
-            "workflow_id": "mock_test",
-            "nodes": [
-                {
-                    "name": "fetch",
-                    "type": "http",
-                    "config": {
-                        "url": "file:///etc/passwd",
-                        "method": "GET",
-                        "mock_enabled": True,
-                        "mock_responses": {
-                            "GET file:///etc/passwd": '{"data": "mocked"}'
-                        },
-                    },
-                }
-            ],
-            "entry_point": "fetch",
-            "state_schema": {"input": {"type": "str", "description": "user input"}},
-        }
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.put("/workflows/mock_test", json=payload)
+        payload = _http_dsl_payload("mock_test", "file:///etc/passwd", mock_enabled=True)
+        response = _put(client, "mock_test", payload)
         assert response.status_code == 200
 
     def test_put_with_public_url_allowed(self, client):
         """PUT 含公网 url（mock 关闭）→ 通过."""
-        payload = {
-            "workflow_id": "public_test",
-            "nodes": [
-                {
-                    "name": "fetch",
-                    "type": "http",
-                    "config": {
-                        "url": "https://api.example.com/v1",
-                        "method": "GET",
-                        "mock_enabled": False,
-                    },
-                }
-            ],
-            "entry_point": "fetch",
-            "state_schema": {"input": {"type": "str", "description": "user input"}},
-        }
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.put("/workflows/public_test", json=payload)
+        response = _put(client, "public_test", _http_dsl_payload("public_test", "https://api.example.com/v1"))
         assert response.status_code == 200
 
     @pytest.mark.parametrize(
         ("workflow_id", "url"),
         [
-            ("tpl_host", "{sdn_base_url}/oauth/token"),
-            ("tpl_path", "https://unresolvable.invalid/{version}/v1"),
-            ("tpl_query", "https://unresolvable.invalid/api?pageNumber={page}"),
+            ("tpl_host", "${sdn_base_url}/oauth/token"),
+            ("tpl_path", "https://unresolvable.invalid/${version}/v1"),
+            ("tpl_query", "https://unresolvable.invalid/api?pageNumber=${page}"),
         ],
     )
     def test_put_with_template_url_skips_registration_validation(self, client, workflow_id, url):
-        """含 `{占位符}` 的 url 是模板：host 要到运行期才知道，注册期无从校验（spec-20 修订）."""
-        payload = {
-            "workflow_id": workflow_id,
-            "nodes": [
-                {
-                    "name": "fetch",
-                    "type": "http",
-                    "config": {"url": url, "method": "GET", "mock_enabled": False},
-                }
-            ],
-            "entry_point": "fetch",
-            "state_schema": {"input": {"type": "str", "description": "user input"}},
-        }
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            with patch("app.workflow.api.validate_http_url") as spy:
-                response = client.put(f"/workflows/{workflow_id}", json=payload)
+        """含 `${占位符}` 的 url 是模板：host 要到运行期才知道，注册期无从校验（CONTRACT §4.3）."""
+        with patch("app.workflow.api.validate_http_url") as spy:
+            response = _put(client, workflow_id, _http_dsl_payload(workflow_id, url))
         assert response.status_code == 200
         spy.assert_not_called()
 
 
 # ─── 执行期校验（defense in depth） ────────────────────────────────────
+
 
 class TestExecutionTimeValidation:
     """执行期二次校验（即使绕过注册）."""
@@ -380,28 +332,18 @@ class TestExecutionTimeValidation:
 
 # ─── Fixtures ──────────────────────────────────────────────────────────
 
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    """FastAPI TestClient（最小化应用，带 admin 鉴权覆盖）。."""
-    from fastapi import FastAPI
-    from slowapi import _rate_limit_exceeded_handler
-    from slowapi.errors import RateLimitExceeded
-    from app.workflow import api as workflow_api
-    from app.workflow.cli import build_registry
-    from app.api.v1.auth import get_current_user
-    from unittest.mock import MagicMock
+    """FastAPI TestClient：最小化应用 + 内存 SQLite + 隔离的用户 YAML 目录 + admin 鉴权覆盖."""
+    user_dir = tmp_path / "user_workflows"
+    user_dir.mkdir()
+    monkeypatch.setattr(store, "user_workflow_dir", lambda: user_dir)
 
-    # Mock save_definition_yaml 写入 tmp_path 而非共享的 user 目录，防止测试污染
-    def mock_save_definition(definition, *, session=None):
-        import yaml
-        path = tmp_path / f"{definition.workflow_id}.yaml"
-        with open(path, "w", encoding="utf-8") as f:
-            yaml.safe_dump(definition.model_dump(exclude={"execution_history"}), f, allow_unicode=True, sort_keys=False)
-        return path
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    SQLModel.metadata.create_all(engine)
+    workflow_api.limiter.reset()
 
-    monkeypatch.setattr("app.workflow.api.save_definition_yaml", mock_save_definition)
-
-    # 创建最小化 FastAPI 应用
     app = FastAPI()
     app.state.limiter = workflow_api.limiter
     app.state.workflow_registry = build_registry(tmp_path)
@@ -409,7 +351,12 @@ def client(tmp_path, monkeypatch):
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(workflow_api.router)
 
-    # 覆盖 admin 鉴权依赖
+    def _override_get_db_session():
+        with DBSession(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db_session] = _override_get_db_session
+
     mock_user = MagicMock()
     mock_user.id = 1
     mock_user.username = "admin_user"

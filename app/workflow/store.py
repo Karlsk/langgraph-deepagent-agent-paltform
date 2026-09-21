@@ -94,9 +94,7 @@ def _render_yaml_body(definition: WorkflowDefinition) -> str:
 # ---------------------------------------------------------------------------
 
 
-def save_definition_yaml(
-    definition: WorkflowDefinition, *, session: Session | None = None
-) -> Path:
+def save_definition_yaml(definition: WorkflowDefinition, *, session: Session | None = None) -> Path:
     """Save workflow definition to YAML with atomic write + optional DB sync.
 
     When ``session`` is provided, the definition is also upserted into the DB
@@ -310,9 +308,7 @@ def _render_dsl_body(definition: dsl.WorkflowDefinition) -> str:
     return yaml.safe_dump(definition.model_dump(mode="json"), allow_unicode=True, sort_keys=False)
 
 
-def _dsl_parent_values(
-    definition: dsl.WorkflowDefinition, *, body: str, content_hash: str
-) -> dict[str, Any]:
+def _dsl_parent_values(definition: dsl.WorkflowDefinition, *, body: str, content_hash: str) -> dict[str, Any]:
     """Column values shared by the insert and update paths of the parent row."""
     return {
         "schema_version": definition.schema_version,
@@ -334,9 +330,7 @@ def _dsl_parent_values(
     }
 
 
-def save_definition(
-    definition: dsl.WorkflowDefinition, *, session: Session | None = None
-) -> Path:
+def save_definition(definition: dsl.WorkflowDefinition, *, session: Session | None = None) -> Path:
     """Persist a schema-2 DSL definition: disk mirror + 3-table upsert + snapshot.
 
     Args:
@@ -363,9 +357,7 @@ def save_definition(
     return target
 
 
-def _upsert_dsl_definition(
-    session: Session, definition: dsl.WorkflowDefinition, body: str
-) -> WorkflowDefinitionAsset:
+def _upsert_dsl_definition(session: Session, definition: dsl.WorkflowDefinition, body: str) -> WorkflowDefinitionAsset:
     """Upsert a DSL definition into the three tables + insert a snapshot row."""
     content_hash = _sha256(body)
 
@@ -378,9 +370,7 @@ def _upsert_dsl_definition(
         )
         session.add(existing)
     else:
-        for column, value in _dsl_parent_values(
-            definition, body=body, content_hash=content_hash
-        ).items():
+        for column, value in _dsl_parent_values(definition, body=body, content_hash=content_hash).items():
             setattr(existing, column, value)
     existing.version = 1 if is_new else existing.version + 1
     session.flush()
@@ -410,9 +400,7 @@ def _upsert_dsl_definition(
                 workflow_id=definition.workflow_id,
                 source=edge.source,
                 target=edge.target,
-                condition=(
-                    edge.condition.model_dump(mode="json") if edge.condition is not None else None
-                ),
+                condition=(edge.condition.model_dump(mode="json") if edge.condition is not None else None),
                 label=edge.label,
             )
         )
@@ -428,9 +416,7 @@ def _upsert_dsl_definition(
 
     session.commit()
     session.refresh(existing)
-    logger.info(
-        "workflow_dsl_saved", workflow_id=definition.workflow_id, version=existing.version
-    )
+    logger.info("workflow_dsl_saved", workflow_id=definition.workflow_id, version=existing.version)
     return existing
 
 
@@ -530,9 +516,7 @@ def save_version_snapshot(
         raise ValueError(msg)
 
     current = session.exec(
-        select(func.max(WorkflowVersionAsset.version)).where(
-            WorkflowVersionAsset.workflow_id == workflow_id
-        )
+        select(func.max(WorkflowVersionAsset.version)).where(WorkflowVersionAsset.workflow_id == workflow_id)
     ).one()
     version = (current or 0) + 1
 
@@ -562,11 +546,7 @@ def scan_user_workflow_dir() -> list[str]:
     d = user_workflow_dir()
     if not d.is_dir():
         return []
-    return sorted(
-        p.stem
-        for p in d.iterdir()
-        if p.is_file() and p.suffix == ".yaml" and _WORKFLOW_ID_RE.match(p.stem)
-    )
+    return sorted(p.stem for p in d.iterdir() if p.is_file() and p.suffix == ".yaml" and _WORKFLOW_ID_RE.match(p.stem))
 
 
 def refresh_disk_from_db(session: Session, workflow_id: str | None = None) -> int:
@@ -607,7 +587,9 @@ def refresh_disk_from_db(session: Session, workflow_id: str | None = None) -> in
 def backfill_workflows_from_disk(session: Session) -> int:
     """Import orphan YAML files from disk into DB (one-shot startup bootstrap).
 
-    Only imports files whose workflow_id does not already exist in DB.
+    Only imports files whose workflow_id does not already exist in DB. Files are
+    dispatched on ``schema_version``: DSL files ("2") go through the three-table
+    ``save_definition``, everything else through the legacy v1 writer.
 
     Args:
         session: SQLModel DB session.
@@ -619,10 +601,7 @@ def backfill_workflows_from_disk(session: Session) -> int:
     if not disk_ids:
         return 0
 
-    db_ids = {
-        row[0]
-        for row in session.exec(select(WorkflowDefinitionAsset.workflow_id)).all()
-    }
+    db_ids = {row[0] for row in session.exec(select(WorkflowDefinitionAsset.workflow_id)).all()}
     orphans = disk_ids - db_ids
 
     imported = 0
@@ -633,8 +612,10 @@ def backfill_workflows_from_disk(session: Session) -> int:
                 data = yaml.safe_load(f)
             if not isinstance(data, dict):
                 continue
-            definition = WorkflowDefinition.model_validate(data)
-            save_definition_to_db(session, definition)
+            if data.get("schema_version") == "2":
+                save_definition(dsl.WorkflowDefinition.model_validate(data), session=session)
+            else:
+                save_definition_to_db(session, WorkflowDefinition.model_validate(data))
             imported += 1
         except Exception:  # noqa: BLE001
             logger.warning("workflow_backfill_skipped", workflow_id=wf_id, exc_info=True)

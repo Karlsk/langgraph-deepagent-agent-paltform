@@ -14,6 +14,7 @@ no module-level cache or mutable globals.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Literal
 
 import structlog
@@ -35,21 +36,21 @@ from app.models.workflow_run import WorkflowRun
 from app.schemas.base import ApiResponse as HostApiResponse
 from app.schemas.base import PageResult
 from app.services.llm.provider_service import validate_reference
+from app.workflow import dsl
 from app.workflow.auth import require_workflow_admin
 from app.workflow.cli import ApiResponse
 from app.workflow.logging_conf import redact, redact_processor
 from app.workflow.models import (
     ExecutionLog,
-    NodeDefinition,
     WorkflowDefinition,
-    WorkflowEngineError,
     WorkflowNotFoundError,
     WorkflowValidationError,
 )
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.sandbox import validate_code_ast
 from app.workflow.security import validate_http_url
-from app.workflow.store import delete_definition_yaml, save_definition_yaml
+from app.workflow.store import delete_definition_yaml, load_definition, save_definition
+from app.workflow.validation import Phase, ValidationContext, validate_definition
 
 logger = structlog.get_logger(__name__)
 
@@ -99,13 +100,36 @@ def _project_to_host_envelope(response: ApiResponse, status_code: int) -> JSONRe
     return JSONResponse(status_code=status_code, content=_host_envelope_content(response, status_code))
 
 
-def _workflow_summary(registry: WorkflowRegistry, wf_id: str) -> dict[str, Any]:
-    """Build a workflow summary dict (CONTRACT §4.13)."""
+def _compiled_summary(registry: WorkflowRegistry, wf_id: str) -> dict[str, Any]:
+    """Build a list-view summary for a compiled (legacy v1) workflow.
+
+    v1 definitions carry none of the DSL metadata, so the constants keep the list
+    DTO uniform until spec-p2 replaces the v1 engine and these entries disappear.
+    """
     definition = registry.get_workflow_definition(wf_id)
     return {
         "workflow_id": wf_id,
         "node_count": len(definition.nodes) if definition else 0,
         "entry_point": definition.entry_point if definition else "",
+        "schema_version": "1",
+        "kind": "task",
+        "name": "",
+        "status": "draft",
+        "version": 1,
+    }
+
+
+def _uncompiled_summary(definition: dsl.WorkflowDefinition) -> dict[str, Any]:
+    """Build a list-view summary for a saved-but-uncompiled DSL definition."""
+    return {
+        "workflow_id": definition.workflow_id,
+        "node_count": len(definition.nodes),
+        "entry_point": definition.entry_point,
+        "schema_version": definition.schema_version,
+        "kind": definition.kind,
+        "name": definition.name,
+        "status": definition.status,
+        "version": definition.version,
     }
 
 
@@ -122,6 +146,14 @@ def _definition_to_json(definition: WorkflowDefinition) -> dict[str, Any]:
 def _definition_to_yaml_text(definition: WorkflowDefinition) -> str:
     """CONTRACT §4.13 frozen: YAML text via yaml.safe_dump for read-only preview."""
     return yaml_safe_dump(_definition_view(definition), allow_unicode=True, sort_keys=False)
+
+
+def _dsl_to_view(definition: dsl.WorkflowDefinition, *, as_yaml: bool = False) -> dict[str, Any]:
+    """Project a DSL definition for the wire: JSON dict, or ``{"yaml_text": ...}``."""
+    view = definition.model_dump(mode="json")
+    if as_yaml:
+        return {"yaml_text": yaml_safe_dump(view, allow_unicode=True, sort_keys=False)}
+    return view
 
 
 def _serialize_execution_logs(logs: list[ExecutionLog]) -> list[dict[str, Any]]:
@@ -178,21 +210,52 @@ def _persist_workflow_run(
         db.rollback()
 
 
-ALLOWED_NODE_TYPES: frozenset[str] = frozenset({"llm", "http", "python", "subworkflow", "react"})
-# `subworkflow` needs no check of its own here (S18 structural validation):
-# SubWorkflowNodeConfig already rejects a missing/blank/non-string workflow_id, and
-# that runs during register_workflow below — inside this same handler, so the 422
-# S18 requires still comes from one source of truth instead of two.
-# `python` does need _enforce_python_node_policy because PythonNodeConfig accepts
-# any code string, and because sandboxed must be forced regardless of the body.
+_UNSUPPORTED_SCHEMA_HINT = (
+    "this endpoint only accepts the workflow DSL (schema_version '2'); recreate the definition in the new DSL"
+)
+
+# Unified value syntax (CONTRACT §4.3): ``${...}`` marks a template whose host is
+# only known once the run renders it, so a registration-time SSRF check has
+# nothing to resolve.
+_TEMPLATE_RE = re.compile(r"\$\{")
 
 
-def _enforce_python_node_policy(node: NodeDefinition) -> None:
+def _validation_error_summary(exc: ValidationError) -> str:
+    """Flatten a pydantic ValidationError into loc+msg pairs, never echoing inputs (H6).
+
+    ``include_input=False`` matters: the raw rendering of an ``extra_forbidden``
+    error carries the offending value, which for ``secrets`` would be plaintext.
+    """
+    return "; ".join(
+        f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
+        for error in exc.errors(include_url=False, include_context=False, include_input=False)
+    )
+
+
+def _parse_dsl_payload(payload: dict[str, Any], workflow_id: str) -> dsl.WorkflowDefinition:
+    """Parse a PUT body as a schema-2 DSL document and check it against the path id.
+
+    Raises:
+        ValueError: If schema_version is not ``"2"`` or the body id mismatches.
+        ValidationError: If the document violates the DSL model constraints.
+    """
+    schema_version = payload.get("schema_version")
+    if schema_version != "2":
+        msg = f"unsupported schema_version {schema_version!r}: {_UNSUPPORTED_SCHEMA_HINT}"
+        raise ValueError(msg)
+    definition = dsl.WorkflowDefinition.model_validate(payload)
+    if definition.workflow_id != workflow_id:
+        msg = f"body workflow_id '{definition.workflow_id}' does not match path id '{workflow_id}'"
+        raise ValueError(msg)
+    return definition
+
+
+def _enforce_python_node_policy(node: dsl.Node) -> None:
     """S18: admit a python node over HTTP only as sandboxed, statically-checked code.
 
     Mutates ``node.config`` to force ``sandboxed=true`` so both the registry
-    entry and the persisted YAML carry it — the flag is a security property,
-    not a user preference, so the request body never decides it.
+    entry and the persisted definition carry it — the flag is a security
+    property, not a user preference, so the request body never decides it.
 
     Raises:
         ValueError: If the node uses ``entry`` mode or has no usable ``code``.
@@ -200,71 +263,61 @@ def _enforce_python_node_policy(node: NodeDefinition) -> None:
     """
     config = node.config
     if "entry" in config:
-        msg = f"node '{node.name}': python 'entry' mode cannot be registered over HTTP; use 'code'"
+        msg = f"node '{node.key}': python 'entry' mode cannot be registered over HTTP; use 'code'"
         raise ValueError(msg)
     code = config.get("code")
     if not isinstance(code, str) or not code.strip():
-        msg = f"node '{node.name}': python node requires a non-empty 'code' string"
+        msg = f"node '{node.key}': python node requires a non-empty 'code' string"
         raise ValueError(msg)
     validate_code_ast(code)
     config["sandboxed"] = True
 
 
-def _validate_http_node_url(config: dict[str, Any], *, allow_private_networks: bool = True) -> None:
-    """Run the spec-20 SSRF check, skipping mock runs and unresolved templates.
+def _validate_http_node_url(node: dsl.Node, *, allow_private_networks: bool) -> None:
+    """Run the spec-20 SSRF check on the node's ``url`` input.
 
-    ``"{" in url`` marks a template: its host does not exist yet, so registration
-    has nothing to resolve. Skipping here opens no hole — the execution-time check
-    on the *rendered* URL (``http_node.py``, before the request is sent) applies
-    to literal and template URLs alike.
+    Skipped for mock nodes (they never send a request) and for values that are
+    not literal strings — an unresolved ``${...}`` template or a ``{ref: [...]}``
+    has no host yet. Skipping opens no hole: the execution-time check on the
+    *rendered* URL applies to literal and template URLs alike.
     """
-    if config.get("mock_enabled", False):
+    if node.config.get("mock_enabled", False):
         return
-    url = config.get("url")
-    if not url or "{" in url:
+    url = node.inputs.get("url")
+    if not isinstance(url, str) or not url or _TEMPLATE_RE.search(url):
         return
     validate_http_url(url, allow_private_networks=allow_private_networks)
 
 
-def _validate_definition_payload(payload: dict[str, Any], workflow_id: str) -> WorkflowDefinition:
-    """Parse and validate a PUT body: pydantic → id match → node-type whitelist → per-type guards.
+def _guard_dsl_nodes(definition: dsl.WorkflowDefinition) -> None:
+    """Per-node save guards: the SSRF check for http, the sandbox policy for python.
 
-    Per-type guards are the SSRF check for http nodes (spec-20, skipped for
-    template URLs) and the sandbox policy for python nodes (S18).
+    Node types are deliberately *not* whitelisted here (R4): plugin types are
+    unconstrained, and unknown types are rejected by the compiler in spec-p2.
 
     Raises:
-        ValidationError: If pydantic model validation fails.
-        ValueError: If workflow_id mismatches, a node type is not whitelisted,
-            or a python node violates the S18 code-only rule.
-        WorkflowValidationError: If an HTTP node URL fails SSRF validation (spec-20)
-            or python node code fails the AST pre-check (S18/S22).
+        ValueError: If a python node violates the S18 code-only rule.
+        WorkflowValidationError: If an http URL fails SSRF validation (spec-20)
+            or python code fails the AST pre-check (S18/S22).
     """
-    definition = WorkflowDefinition.model_validate(payload)
-    if definition.workflow_id != workflow_id:
-        msg = f"body workflow_id '{definition.workflow_id}' does not match path id '{workflow_id}'"
-        raise ValueError(msg)
     for node in definition.nodes:
-        if node.type not in ALLOWED_NODE_TYPES:
-            msg = f"node type '{node.type}' is not allowed; allowed types: {sorted(ALLOWED_NODE_TYPES)}"
-            raise ValueError(msg)
         if node.type == "http":
-            _validate_http_node_url(node.config, allow_private_networks=definition.allow_private_networks)
+            _validate_http_node_url(node, allow_private_networks=definition.features.allow_private_networks)
         elif node.type == "python":
             _enforce_python_node_policy(node)
-    return definition
 
 
-def _validate_provider_refs(definition: WorkflowDefinition) -> None:
+def _validate_provider_refs(definition: dsl.WorkflowDefinition) -> None:
     """Reject llm nodes whose provider_ref cannot resolve (S6 build-time first, S20).
 
-    Kept separate from ``_validate_definition_payload`` because it performs sync
-    DB I/O through the provider service facade, whereas that helper stays pure.
+    Kept separate from ``_guard_dsl_nodes`` because it performs sync DB I/O
+    through the provider service facade, whereas those guards stay pure.
 
     Raises:
         ValueError: Naming the offending node and reference.
     """
     for node in definition.nodes:
-        if node.type not in ("llm", "LLM"):
+        if node.type != "llm":
             continue
         ref = node.config.get("provider_ref")
         if not ref:
@@ -272,8 +325,19 @@ def _validate_provider_refs(definition: WorkflowDefinition) -> None:
         try:
             validate_reference(str(ref))
         except ValueError as exc:
-            msg = f"node '{node.name}': provider_ref '{ref}' is not usable: {exc}"
+            msg = f"node '{node.key}': provider_ref '{ref}' is not usable: {exc}"
             raise ValueError(msg) from exc
+
+
+def _save_and_reload(db: DBSession, definition: dsl.WorkflowDefinition) -> dsl.WorkflowDefinition:
+    """Persist the definition, then read it back from the three definition tables.
+
+    The DB is the source of truth, so the registry entry and the response are
+    built from what was actually stored — including the version the store
+    assigned, which the client cannot set.
+    """
+    save_definition(definition, session=db)
+    return load_definition(db, definition.workflow_id)
 
 
 @router.get(
@@ -305,7 +369,13 @@ async def list_workflows(
     except RuntimeError as exc:
         logger.exception("api_workflow_registry_missing")
         return _project_to_host_envelope(ApiResponse(success=False, error=str(exc)), 500)
-    summaries = [_workflow_summary(registry, wf_id) for wf_id in registry.list_workflows()]
+    summaries = [_compiled_summary(registry, wf_id) for wf_id in registry.list_workflows()]
+    summaries.extend(
+        _uncompiled_summary(definition)
+        for definition in (registry.get_uncompiled(wf_id) for wf_id in registry.list_uncompiled())
+        if definition is not None
+    )
+    summaries.sort(key=lambda summary: summary["workflow_id"])
     return _project_to_host_envelope(ApiResponse(success=True, data=summaries), 200)
 
 
@@ -371,6 +441,11 @@ async def get_workflow(
 
     definition = registry.get_workflow_definition(workflow_id)
     if definition is None:
+        uncompiled = registry.get_uncompiled(workflow_id)
+        if uncompiled is not None:
+            return _project_to_host_envelope(
+                ApiResponse(success=True, data=_dsl_to_view(uncompiled, as_yaml=format == "yaml")), 200
+            )
         logger.warning("api_workflow_definition_not_found", workflow_id=workflow_id)
         return _project_to_host_envelope(
             ApiResponse(success=False, error=_redacted_summary(f"workflow not found: {workflow_id}")),
@@ -397,6 +472,10 @@ async def get_workflow(
             "model": HostApiResponse[None],
             "description": "Unknown workflow_id: envelope with code=404, message=redacted summary, data=null",
         },
+        409: {
+            "model": HostApiResponse[None],
+            "description": "Saved as DSL but not compiled (spec-p1 saves without compiling): code=409, data=null",
+        },
         500: {
             "model": HostApiResponse[None],
             "description": "Execution failure: envelope with code=500, message=redacted summary, data=null",
@@ -421,7 +500,7 @@ async def execute_workflow(
         user: Current authenticated user (auth gate + audit trail).
 
     Returns:
-        JSONResponse carrying the host unified envelope ``{code, message, data}`` (200/404/500).
+        JSONResponse carrying the host unified envelope ``{code, message, data}`` (200/404/409/500).
     """
     logger.info("api_workflow_execution_requested", workflow_id=workflow_id)
     # Frontend sends {"input": {...state fields...}}; extract the inner dict.
@@ -432,6 +511,17 @@ async def execute_workflow(
     try:
         # Resolved inside the try block so a missing injection lands in the envelope (R6).
         registry = get_registry(request)
+        if not registry.has_workflow(workflow_id) and registry.get_uncompiled(workflow_id) is not None:
+            logger.warning("api_workflow_not_compiled", workflow_id=workflow_id)
+            return _project_to_host_envelope(
+                ApiResponse(
+                    success=False,
+                    error=_redacted_summary(
+                        f"workflow '{workflow_id}' is saved as DSL (schema_version 2) but is not compiled yet"
+                    ),
+                ),
+                409,
+            )
         result = await run_in_threadpool(registry.execute_workflow, workflow_id, input_data)
     except WorkflowNotFoundError as exc:
         logger.warning("api_workflow_not_found", workflow_id=workflow_id)
@@ -592,9 +682,7 @@ async def get_workflow_run(
     )
     row = db.exec(stmt).first()
     if row is None:
-        return _project_to_host_envelope(
-            ApiResponse(success=False, error=f"run not found: {run_id}"), 404
-        )
+        return _project_to_host_envelope(ApiResponse(success=False, error=f"run not found: {run_id}"), 404)
     return _project_to_host_envelope(ApiResponse(success=True, data=_run_to_detail(row)), 200)
 
 
@@ -604,7 +692,10 @@ async def get_workflow_run(
     responses={
         422: {
             "model": HostApiResponse[None],
-            "description": "Validation or build-time error: envelope with code=422, message=redacted summary, data=null",
+            "description": (
+                "Validation error: envelope with code=422, message=redacted summary, "
+                "data={'metadata': {'issues': [...]}} when the DSL validator reported issues"
+            ),
         },
         500: {
             "model": HostApiResponse[None],
@@ -621,27 +712,53 @@ async def save_workflow(
     db: DBSession = Depends(get_db_session),
     _admin: User = Depends(require_workflow_admin),
 ) -> JSONResponse:
-    """Full-replace register a workflow definition (spec-16, S13 atomic replacement).
+    """Full-replace save a workflow DSL definition (spec-16, S13 atomic replacement).
 
-    Processing order: parse → id match → whitelist → per-type guards (http SSRF,
-    python sandbox policy) → provider_ref → register → persist → return. On
-    persist failure the registry entry is rolled back to keep registry = disk.
+    Processing order: parse DSL → structural validation → per-type guards (http
+    SSRF, python sandbox policy) → provider_ref → persist (three tables + version
+    snapshot) → register as uncompiled. spec-p1 saves without compiling, so the
+    definition lands in the registry's uncompiled set and executes 409 until
+    spec-p2 ships the compiler. No registry rollback is needed: registration
+    happens only after persistence succeeded.
     """
     try:
-        definition = _validate_definition_payload(payload, workflow_id)
+        definition = _parse_dsl_payload(payload, workflow_id)
     except ValidationError as exc:
         logger.warning("api_save_workflow_validation_failed", workflow_id=workflow_id)
         return _project_to_host_envelope(
-            ApiResponse(success=False, error=_redacted_summary(f"invalid definition: {exc}")), 422
+            ApiResponse(
+                success=False,
+                error=_redacted_summary(f"invalid definition: {_validation_error_summary(exc)}"),
+            ),
+            422,
         )
     except ValueError as exc:
-        logger.warning("api_save_workflow_id_mismatch_or_blocked", workflow_id=workflow_id)
+        logger.warning("api_save_workflow_payload_rejected", workflow_id=workflow_id)
         return _project_to_host_envelope(ApiResponse(success=False, error=_redacted_summary(str(exc))), 422)
+
+    report = validate_definition(definition, ValidationContext(phase=Phase.save))
+    if not report.ok:
+        issues = report.to_http_422()
+        logger.warning("api_save_workflow_issues", workflow_id=workflow_id, issue_count=len(issues))
+        return _project_to_host_envelope(
+            ApiResponse(
+                success=False,
+                error=_redacted_summary(issues[0]["message"]),
+                metadata={"issues": issues},
+            ),
+            422,
+        )
+
+    try:
+        await run_in_threadpool(_guard_dsl_nodes, definition)
     except WorkflowValidationError as exc:
         logger.warning("api_save_workflow_definition_rejected", workflow_id=workflow_id)
         return _project_to_host_envelope(
             ApiResponse(success=False, error=_redacted_summary(f"definition rejected: {exc}")), 422
         )
+    except ValueError as exc:
+        logger.warning("api_save_workflow_node_policy_failed", workflow_id=workflow_id)
+        return _project_to_host_envelope(ApiResponse(success=False, error=_redacted_summary(str(exc))), 422)
 
     try:
         await run_in_threadpool(_validate_provider_refs, definition)
@@ -652,22 +769,15 @@ async def save_workflow(
         )
 
     try:
-        await run_in_threadpool(registry.register_workflow, definition)
-    except (ValueError, WorkflowEngineError) as exc:
-        logger.warning("api_save_workflow_build_failed", workflow_id=workflow_id)
-        return _project_to_host_envelope(
-            ApiResponse(success=False, error=_redacted_summary(f"build-time error: {exc}")), 422
-        )
-
-    try:
-        await run_in_threadpool(save_definition_yaml, definition, session=db)
-    except Exception as exc:  # noqa: BLE001 — rollback on any persist failure
+        stored = await run_in_threadpool(_save_and_reload, db, definition)
+    except Exception as exc:  # noqa: BLE001 — any persist failure surfaces as 500
         logger.exception("api_save_workflow_persist_failed", workflow_id=workflow_id)
-        registry.delete_workflow(workflow_id)
         summary = f"persistence failed for '{workflow_id}': {type(exc).__name__}: {exc}"
         return _project_to_host_envelope(ApiResponse(success=False, error=_redacted_summary(summary)), 500)
 
-    return _project_to_host_envelope(ApiResponse(success=True, data=_definition_view(definition)), 200)
+    registry.register_uncompiled(stored)
+    logger.info("api_workflow_saved", workflow_id=workflow_id, version=stored.version)
+    return _project_to_host_envelope(ApiResponse(success=True, data=stored.model_dump(mode="json")), 200)
 
 
 def _remove_workflow(registry: WorkflowRegistry, workflow_id: str, *, session: DBSession | None = None) -> bool:
