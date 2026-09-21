@@ -24,8 +24,10 @@ from pathlib import Path
 from typing import Any, Literal
 
 import structlog
+import yaml
 from pydantic import ValidationError
 
+from app.workflow import dsl
 from app.workflow.graph_builder import GraphBuilder
 from app.workflow.models import (
     ExecutionLog,
@@ -153,6 +155,7 @@ class WorkflowRegistry:
         self._definitions: dict[str, WorkflowDefinition] = {}
         self._nodes_map: dict[str, dict[str, BaseNode]] = {}
         self._run_locks: dict[str, threading.RLock] = {}
+        self._uncompiled: dict[str, dsl.WorkflowDefinition] = {}
         self._meta_lock = threading.RLock()
         self._max_nesting_depth = max_nesting_depth
         self._builder = GraphBuilder(
@@ -186,15 +189,31 @@ class WorkflowRegistry:
             self._nodes_map[workflow_id] = result.nodes_map
         return workflow_id
 
-    def delete_workflow(self, workflow_id: str) -> bool:
-        """Sole deletion entry (C6/H7): drop all four internal map entries atomically."""
+    def register_uncompiled(self, definition: dsl.WorkflowDefinition) -> str:
+        """Store a schema-2 DSL definition without compiling it (TC-P1-05).
+
+        Until the DSL compiler lands (P2), such definitions stay listable and
+        readable but are not executable (``execute_workflow`` refuses them).
+        A compiled v1 graph under the same id is superseded, mirroring the
+        atomic replace of ``register_workflow`` (S13).
+        """
+        workflow_id = definition.workflow_id
         with self._meta_lock:
-            if workflow_id not in self._registry:
+            if workflow_id in self._registry:
+                self.delete_workflow(workflow_id)
+            self._uncompiled[workflow_id] = definition
+        return workflow_id
+
+    def delete_workflow(self, workflow_id: str) -> bool:
+        """Sole deletion entry (C6/H7): drop all internal map entries atomically."""
+        with self._meta_lock:
+            if workflow_id not in self._registry and workflow_id not in self._uncompiled:
                 return False
-            del self._registry[workflow_id]
+            self._registry.pop(workflow_id, None)
             self._definitions.pop(workflow_id, None)
             self._nodes_map.pop(workflow_id, None)
             self._run_locks.pop(workflow_id, None)
+            self._uncompiled.pop(workflow_id, None)
         return True
 
     # -- core access ----------------------------------------------------------
@@ -340,6 +359,14 @@ class WorkflowRegistry:
         """Return the stored definition, or None for unknown ids."""
         return self._definitions.get(workflow_id)
 
+    def get_uncompiled(self, workflow_id: str) -> dsl.WorkflowDefinition | None:
+        """Return the stored DSL definition, or None when not uncompiled-registered."""
+        return self._uncompiled.get(workflow_id)
+
+    def list_uncompiled(self) -> list[str]:
+        """Return uncompiled-registered workflow ids in sorted order."""
+        return sorted(self._uncompiled)
+
     def get_operator_logs(self, workflow_id: str) -> dict[str, OperatorLog]:
         """Return the definition's operator logs (empty dict for unknown ids)."""
         definition = self._definitions.get(workflow_id)
@@ -390,22 +417,42 @@ class WorkflowRegistry:
             return self._run_locks[workflow_id]
 
 
-def load_definitions_from_dir(directory: str | Path) -> list[WorkflowDefinition]:
+def load_definitions_from_dir(
+    directory: str | Path,
+) -> tuple[list[WorkflowDefinition], list[dsl.WorkflowDefinition]]:
     """Recursively load workflow definitions from *.yaml/*.yml files.
 
+    Files declaring ``schema_version: "2"`` parse as DSL definitions and are
+    returned uncompiled; every other file goes through the legacy v1 loader.
     Files are parsed in file-name order (full path breaks ties). Any single
     file failure raises ValueError carrying the file path (fail fast); an
-    empty or missing directory logs a warning and returns an empty list.
+    empty or missing directory logs a warning and returns two empty lists.
     """
     root = Path(directory)
     paths = sorted([*root.rglob("*.yaml"), *root.rglob("*.yml")], key=lambda path: (path.name, str(path)))
     if not paths:
         logger.warning("no_workflow_definitions_found", directory=str(root))
-        return []
-    definitions: list[WorkflowDefinition] = []
+        return [], []
+    legacy: list[WorkflowDefinition] = []
+    dsl_definitions: list[dsl.WorkflowDefinition] = []
     for path in paths:
-        try:
-            definitions.append(load_definition_from_yaml(path))
-        except ValidationError as exc:
-            raise ValueError(f"failed to load workflow definition from {path}: {exc}") from exc
-    return definitions
+        if _is_dsl_file(path):
+            try:
+                dsl_definitions.append(dsl.load_dsl_from_yaml(path))
+            except (ValueError, ValidationError) as exc:
+                raise ValueError(f"failed to load workflow definition from {path}: {exc}") from exc
+        else:
+            try:
+                legacy.append(load_definition_from_yaml(path))
+            except ValidationError as exc:
+                raise ValueError(f"failed to load workflow definition from {path}: {exc}") from exc
+    return legacy, dsl_definitions
+
+
+def _is_dsl_file(path: Path) -> bool:
+    """Return True when the file declares ``schema_version: "2"`` (TC-P1-05)."""
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return False  # let the loader raise the fail-fast error instead
+    return isinstance(data, dict) and data.get("schema_version") == "2"

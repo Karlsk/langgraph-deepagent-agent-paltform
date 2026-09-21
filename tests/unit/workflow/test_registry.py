@@ -12,6 +12,7 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import Runnable
 
+from app.workflow import dsl
 from app.workflow.cli import build_registry
 from app.workflow.models import (
     EdgeDefinition,
@@ -284,8 +285,9 @@ def test_load_definitions_from_dir(tmp_path: Path) -> None:
     sub = tmp_path / "sub"
     sub.mkdir()
     (sub / "a.yaml").write_text(_YAML_TEMPLATE.format(workflow_id="wf_a"))
-    definitions = load_definitions_from_dir(tmp_path)
-    assert [definition.workflow_id for definition in definitions] == ["wf_a", "wf_b"]
+    legacy, dsl_defs = load_definitions_from_dir(tmp_path)
+    assert [definition.workflow_id for definition in legacy] == ["wf_a", "wf_b"]
+    assert dsl_defs == []
 
 
 def test_load_definitions_bad_file_fails_fast(tmp_path: Path) -> None:
@@ -297,9 +299,112 @@ def test_load_definitions_bad_file_fails_fast(tmp_path: Path) -> None:
 
 
 def test_load_definitions_empty_dir(tmp_path: Path) -> None:
-    """Empty (or missing) directory yields an empty list."""
-    assert load_definitions_from_dir(tmp_path / "nowhere") == []
-    assert load_definitions_from_dir(tmp_path) == []
+    """Empty (or missing) directory yields two empty lists."""
+    assert load_definitions_from_dir(tmp_path / "nowhere") == ([], [])
+    assert load_definitions_from_dir(tmp_path) == ([], [])
+
+
+_DSL_YAML_TEMPLATE = """schema_version: "2"
+workflow_id: {workflow_id}
+kind: task
+entry_point: start
+outputs:
+  - key: answer
+    type: str
+nodes:
+  - key: start
+    type: llm
+edges:
+  - source: start
+    target: END
+"""
+
+
+def test_load_definitions_dispatches_by_schema_version(tmp_path: Path) -> None:
+    """schema_version "2" files parse as DSL; everything else stays legacy."""
+    (tmp_path / "legacy.yaml").write_text(_YAML_TEMPLATE.format(workflow_id="wf_legacy"))
+    (tmp_path / "new.yaml").write_text(_DSL_YAML_TEMPLATE.format(workflow_id="wf_new"))
+    legacy, dsl_defs = load_definitions_from_dir(tmp_path)
+    assert [d.workflow_id for d in legacy] == ["wf_legacy"]
+    assert [d.workflow_id for d in dsl_defs] == ["wf_new"]
+    assert dsl_defs[0].schema_version == "2"
+
+
+def test_load_definitions_dsl_bad_file_fails_fast(tmp_path: Path) -> None:
+    """A schema-2 file violating the model raises ValueError with the path."""
+    bad = tmp_path / "bad_dsl.yaml"
+    bad.write_text('schema_version: "2"\nworkflow_id: wf_bad\nentry_point: start\nnodes: []\n')
+    with pytest.raises(ValueError, match=str(bad)):
+        load_definitions_from_dir(tmp_path)
+
+
+def make_dsl_definition(workflow_id: str = "wf_dsl") -> dsl.WorkflowDefinition:
+    """Minimal valid schema-2 definition for uncompiled-container tests."""
+    return dsl.WorkflowDefinition(
+        workflow_id=workflow_id,
+        entry_point="start",
+        outputs=[dsl.FieldDef(key="answer", type=dsl.FieldType.str)],
+        nodes=[dsl.Node(key="start", type="llm")],
+        edges=[dsl.Edge(source="start", target="END")],
+    )
+
+
+def test_uncompiled_container_register_get_list() -> None:
+    """register_uncompiled stores the definition without compiling a graph."""
+    registry = WorkflowRegistry()
+    definition = make_dsl_definition()
+
+    assert registry.register_uncompiled(definition) == "wf_dsl"
+    assert registry.get_uncompiled("wf_dsl") == definition
+    assert registry.list_uncompiled() == ["wf_dsl"]
+    assert registry.get_uncompiled("wf_other") is None
+    assert not registry.has_workflow("wf_dsl")
+
+
+def test_uncompiled_re_register_replaces() -> None:
+    """Re-registering the same id replaces the stored definition."""
+    registry = WorkflowRegistry()
+    first = make_dsl_definition()
+    second = make_dsl_definition()
+    second.name = "second"
+
+    registry.register_uncompiled(first)
+    registry.register_uncompiled(second)
+
+    assert registry.get_uncompiled("wf_dsl") == second
+    assert registry.list_uncompiled() == ["wf_dsl"]
+
+
+def test_register_uncompiled_supersedes_compiled_graph() -> None:
+    """A same-id compiled v1 graph is dropped when the DSL definition arrives."""
+    legacy = WorkflowDefinition(
+        workflow_id="wf_dsl",
+        entry_point="n",
+        nodes=[NodeDefinition(name="n", type="echo")],
+        edges=[EdgeDefinition(source="n", target="END")],
+        state_schema={},
+        operator_logs={},
+        execution_history=[],
+    )
+    registry = WorkflowRegistry()
+    registry.register_workflow(legacy)
+    assert registry.has_workflow("wf_dsl")
+
+    registry.register_uncompiled(make_dsl_definition())
+
+    assert not registry.has_workflow("wf_dsl")
+    assert registry.get_workflow_definition("wf_dsl") is None
+    assert registry.get_uncompiled("wf_dsl") is not None
+
+
+def test_delete_workflow_removes_uncompiled_entry() -> None:
+    """delete_workflow stays the sole deletion entry across both containers."""
+    registry = WorkflowRegistry()
+    registry.register_uncompiled(make_dsl_definition())
+
+    assert registry.delete_workflow("wf_dsl") is True
+    assert registry.get_uncompiled("wf_dsl") is None
+    assert registry.delete_workflow("wf_dsl") is False
 
 
 # ---------------------------------------------------------------------------
@@ -367,6 +472,22 @@ def test_build_registry_forwards_factory(tmp_path: Path) -> None:
     sentinel = object()
     registry = build_registry(tmp_path, user_dir=tmp_path, chat_model_factory=sentinel)  # type: ignore[arg-type]
     assert registry._builder._chat_model_factory is sentinel  # noqa: SLF001
+
+
+def test_build_registry_wires_dsl_files_as_uncompiled(tmp_path: Path) -> None:
+    """schema-2 YAMLs land in the uncompiled set instead of being compiled (TC-P1-05)."""
+    examples = tmp_path / "examples"
+    user = tmp_path / "user"
+    examples.mkdir()
+    user.mkdir()
+    (examples / "legacy.yaml").write_text(_YAML_TEMPLATE.format(workflow_id="wf_legacy"))
+    (user / "new.yaml").write_text(_DSL_YAML_TEMPLATE.format(workflow_id="wf_new"))
+
+    registry = build_registry(examples, user_dir=user)
+
+    assert registry.list_workflows() == ["wf_legacy"]
+    assert registry.list_uncompiled() == ["wf_new"]
+    assert registry.get_uncompiled("wf_new") is not None
 
 
 # --- TC: S21 run-input synthesis --------------------------------------------

@@ -67,13 +67,20 @@ def build_registry(
     from app.workflow.store import user_workflow_dir as _default_user_dir
 
     registry = WorkflowRegistry(chat_model_factory=chat_model_factory, tool_resolver=tool_resolver)
-    for definition in load_definitions_from_dir(directory):
-        registry.register_workflow(definition)
+    _load_into(registry, directory)
     resolved_user_dir = Path(user_dir) if user_dir is not None else _default_user_dir()
     if resolved_user_dir.is_dir():
-        for definition in load_definitions_from_dir(resolved_user_dir):
-            registry.register_workflow(definition)
+        _load_into(registry, resolved_user_dir)
     return registry
+
+
+def _load_into(registry: WorkflowRegistry, directory: str | Path) -> None:
+    """Register one directory's definitions: v1 compiled, schema-2 uncompiled."""
+    legacy, dsl_definitions = load_definitions_from_dir(directory)
+    for definition in legacy:
+        registry.register_workflow(definition)
+    for definition in dsl_definitions:
+        registry.register_uncompiled(definition)
 
 
 def build_parser() -> argparse.ArgumentParser:
