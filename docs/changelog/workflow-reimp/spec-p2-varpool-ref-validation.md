@@ -1,0 +1,525 @@
+# Spec-P2 · VarPool + 统一值语法 + 结构化 Ref + 条件树 + Loop/并发编排
+
+> 阶段：P2（**与 spec-p1 合并为同一交付里程碑**，CONTRACT v2 AD-V2-13；
+> 含 loop 与并发编排，原 P6 项经评审前移到本阶段）
+> 前置依赖：[CONTRACT v2 §4.2/4.3](CONTRACT-v2.md)（签名逐字冻结）；spec-p1
+> 的 NodeV2.key / FieldDef / config / secrets / 迁移器（同里程碑先行合入）
+> 上游文档：[analysis-05 §1.a §1.b](2026-09-20-analysis-05-issues-and-backend-redesign.md)
+> 修订记录：v2（三轮评审后定稿）——删除 ConstSpec/TemplateSpec 三形态并存，值语法统一为
+> 递归解析器；outputs 契约支持嵌套声明；loop（串行/while）与 fan-out/for-each 并发纳入
+> 本阶段；python 节点返回值契约校验；llm prompt 升级为可引用的 inputs
+> 修订记录：v2.1.0（随契约第二轮评审）——VarPool 增 `state.*` 保留根与
+> `set_state` 写口（spec-p8 state 通道）；check_refs 增第 8 条 dispatch 环
+> 作用域规则（V-22）；catalog 增 state 段
+> 状态：已冻结（随 CONTRACT v2.1.0，2026-09-21）
+
+## 1. 阶段目标
+
+1. 运行时变量收敛为**有保留根的逻辑树 VarPool**（实现仍基于 LangGraph channels，
+   对外只暴露 VarPool 抽象）：`sys.* / input.* / nodes.<key>.outputs.* /
+   nodes.<key>.meta / output.* / config.* / secrets.* / state.*（v2.1.0，受限
+   全局变量，spec-p8）`。
+2. **值语法统一为单一递归解析器**：整份 DSL 只剩一种引用对象 `{ref: [...]}`；
+   字符串一律按模板处理，非字符串按 YAML 字面量处理（**ConstSpec / TemplateSpec
+   两个显式类型从 DSL 中删除**）。
+3. **引用规范形态唯一**：路径段数组是规范形态（规范形式 `nodes.<key>.outputs.<field>`
+   只是它的点分序列化），模板 `${}` 内嵌同文法，校验器只有一个。
+4. 各节点类型登记 **outputs 契约**（升级空壳 operator_logs），支持嵌套字段声明；
+   节点只能写自己的 `nodes.<key>.outputs.*`，删除 dual_write / state_keys 通道。
+5. 条件边升级为**结构化条件树**，废弃 `"path == 'literal'"` 字符串解析。
+6. **loop 节点（items / while）纳入本阶段**：游标 + 迭代注入 + collected 聚合 +
+   三通道退出（游标耗尽 / max_iterations / exit_when），全部基于 LangGraph 原生
+   图环与条件边实现。
+7. **并发编排纳入本阶段**：分支并行 fan-out（零新语法，只加校验规则）与
+   for-each 并行（`loop.parallel: true`，Send API，前置 EXP 探索项）。
+8. python 节点：`config.code` 的 `def main` 形参 ↔ inputs、返回值 ↔ outputs 契约
+   的保存期（AST best-effort）与运行期（强校验）一致性。
+9. 新增 `GET /workflows/{id}/catalog` 变量目录 API（含循环作用域可见性标注）。
+
+## 2. 范围外（本阶段不做）
+
+- subworkflow 契约映射（P4，但引用校验复用本阶段 check_refs）
+- 审计表结构（P3；本阶段保证循环迭代上下文可被 recorder 消费）
+- 发布门禁 / 记忆开关 / 端点分流（P5）
+- SSE 流式、单节点调试、snippet（P6）
+
+## 3. 冻结契约
+
+### 3.1 VarPool
+
+```python
+# app/workflow/var_pool.py（新文件；AD-V2-14 只读视图 + 写入收集）
+
+from collections.abc import Mapping
+from typing import Any, TypeAlias
+
+RESERVED_ROOTS: tuple[str, ...] = ("sys", "input", "nodes", "output", "config", "secrets",
+                                   "state")   # v2.1.0：state.*（spec-p8 受限全局变量）
+RefPath: TypeAlias = tuple[str, ...]      # 如 ("nodes","get_token","outputs","response")
+
+def channel_name_for(path: RefPath) -> tuple[str, tuple[str, ...]]:
+    """RefPath -> (LangGraph channel 名, channel 内余下段)。唯一映射点：
+       ("sys", k…) -> ("sys", (k,…))；("input"|"config"|"secrets"|"output", …) 同理；
+       ("nodes", key, "outputs", rest…) -> (f"nodes__{key}__outputs", rest)
+       ("nodes", key, "meta", rest…)    -> (f"nodes__{key}__meta", rest)
+       ("state", var) -> (f"state__{var}", ())          # v2.1.0（spec-p8）
+       非法根 / 节点段缺失 -> InvalidRefError"""
+
+class VarPool:
+    """LangGraph state 的只读视图 + 当前节点写入收集器。
+    不持有跨节点可变共享状态；fan-out 各节点池实例互不可见对方 pending。"""
+
+    def __init__(self, state: Mapping[str, Any], *,
+                 writer_key: str | None = None,
+                 overlay: Mapping[str, Any] | None = None) -> None: ...
+    # writer_key=None 为只读池（校验/审计/条件求值/调试）
+
+    # --- 读 ---
+    def get(self, path: RefPath) -> Any: ...              # MissingRefError（消息含路径）
+    def get_or(self, path: RefPath, default: Any = None) -> Any: ...
+    def has(self, path: RefPath) -> bool: ...
+    def snapshot(self) -> dict[str, Any]: ...             # 审计导出（嵌套副本）
+
+    # --- 写（收集到 pending，不落 state）---
+    def set(self, field: str, value: Any) -> None: ...    # 仅 nodes.<writer_key>.outputs.<field>
+    def set_meta(self, key: str, value: Any) -> None: ... # 仅 nodes.<writer_key>.meta.<key>
+    def set_system(self, key: str, value: Any) -> None: ...  # 仅游标/引擎引导节点
+    def set_state(self, var: str, value: Any) -> None: ...   # v2.1.0：仅 state.<var>；写入
+    #   唯一合法调用者为 assign 节点（V-19，spec-p8）；其余节点 -> WriteOutOfScopeError
+    def drain(self) -> dict[str, Any]: ...                # 交出 pending（channel 名 -> 值）并清空
+
+    # --- 派生视图 ---
+    def iteration_overlay(self, index: int, item: Any) -> VarPool: ...
+    # 只读叠加：遮蔽 sys.iteration_index / sys.iteration_item；writer_key=None
+    def scoped(self, writer_key: str) -> VarPool: ...     # 换写入身份（子流根/调试替身）
+
+class MissingRefError(WorkflowEngineError): ...       # 运行期未命中（替代静默 None）
+class WriteOutOfScopeError(WorkflowEngineError): ...  # 越界写
+class InvalidRefError(WorkflowEngineError): ...       # 运行期引用形态非法（ref 段非 str 等）；
+                                                      # 保存期违规走 ValidationIssue，不抛此异常
+class ContractMismatchError(WorkflowEngineError): ...  # 运行期：返回值与 outputs 契约不符
+class LoopLimitExceededError(WorkflowEngineError): ... # max_iterations 命中且策略为 raise 时
+```
+
+与初稿的差异（CONTRACT v2 §11.3）：`set(node_key, field, value)` → `set(field, value)`
+（写入身份构造期绑定，跨节点伪造写结构上不可能）；`init_inputs / init_static` 收敛为
+`build_initial_state(defn, payload, *, secrets_env)` 纯函数（graph_builder 侧，
+CONTRACT v2 §4.9）；新增 `has / drain / scoped`。异常基类为 v1 已上线的
+`WorkflowEngineError`（不重命名，AD-V2-18）。
+
+### 3.2 值语法（单一递归解析器）
+
+DSL 中**任何节点入参/映射值**都是一个递归解析器处理的 JSON/YAML 值。叶子仅三种：
+
+| 叶子 | 形态 | 语义 |
+| --- | --- | --- |
+| 引用 | `{ref: [seg, seg, ...]}` | 类型保真取值（唯一引用语法） |
+| 字符串 | `"任意文本"` | **一律按模板处理**：`${a.b.c}` 为引用插值，不含 `${}` 即字面量；转义 `$${` |
+| 字面量 | `true / 10 / [..] / {..}` 内部结构 | 原样传递（对象/数组递归解析其叶子） |
+
+```python
+# app/workflow/value_resolver.py（新文件）
+
+def resolve_value(value: Any, pool: VarPool) -> Any:
+    """递归解析（所有节点类型、inputs_mapping、prompt、url 共用同一个函数）"""
+    if isinstance(value, dict) and set(value.keys()) == {"ref"}:
+        return pool.get(tuple(value["ref"]))                    # 叶子1：类型保真引用
+    if isinstance(value, str):
+        return render_template(value, pool)                     # 叶子2：字符串=模板
+    if isinstance(value, list):
+        return [resolve_value(v, pool) for v in value]          # 复合结构递归
+    if isinstance(value, dict):
+        return {k: resolve_value(v, pool) for k, v in value.items()}
+    return value                                                # 叶子3：YAML 字面量
+
+def extract_ref_paths(value: Any) -> list[RefPath]:
+    """保存期用：递归收集值内全部引用（含模板内 ${}），供 check_refs 逐个校验"""
+
+def render_template(s: str, pool: VarPool) -> str: ...          # 未命中 raise MissingRefError
+```
+
+规则：
+- **点分文本永不作为独立值出现**，只允许出现在 `${}` 内（`${nodes.x.outputs.y}`）；
+- 需要 list/int/object 原类型传递时用 `{ref: [...]}`（模板插值会 str 化）；
+- 校验只有一个入口：`extract_ref_paths` 收集 → `check_refs`（validation.py）逐个吃路径段数组。
+
+### 3.3 ConditionTree
+
+```python
+# app/workflow/models_v2.py（模型定义；数据/行为分离，CONTRACT v2 §11.3）
+# app/workflow/conditions.py（求值行为）
+
+class ConditionTree(BaseModel):
+    op: Literal["eq", "ne", "contains", "not_contains", "gt", "ge", "lt", "le",
+                "is_empty", "not_empty", "truthy", "in", "not_in"]
+    # 实现冻结为 models_v2.ConditionOp（StrEnum；Python 成员名 in_，YAML 值 "in"），
+    # 上例 Literal 仅为取值示意（CONTRACT v2 §4.1）
+    left: Any            # 值语法：{ref:[...]} 或模板字符串或字面量
+    right: Any | None = None       # 一元 op（is_empty/truthy 等）为 None
+
+def evaluate_condition(cond: ConditionTree, pool: VarPool) -> bool:
+    """左/右值均先经 resolve_value；未命中抛 MissingRefError（不静默 False）"""
+```
+
+### 3.4 节点 outputs 契约（含嵌套与黑盒规则）
+
+```python
+# spec-p1 的 FieldDef 扩展（见 spec-p1 §3 修订）
+class FieldDef(BaseModel):
+    key: str
+    type: FieldType = FieldType.str
+    required: bool = True
+    default: Any | None = None
+    description: str = ""
+    fields: list[FieldDef] | None = None   # type=object 时的子字段显式声明
+```
+
+消灭隐藏参数的两条硬规则：
+
+1. **引用深度不得超过契约声明深度**：`nodes.get_alerts.outputs.response.data`
+   合法的前提是 `response.fields` 里声明了 `data`；未声明层级 → 保存期
+   ValidationIssue（`REF_DEPTH_EXCEEDED`，AD-V2-16，不抛异常）；
+2. **`type: json` 为黑盒逃生舱**：可整体引用/传递，**禁止对其做子路径引用**；
+   要拆字段必须过 python 节点投影为自己的 outputs。
+
+### 3.5 节点 inputs/outputs 登记表（v2 终态）
+
+| 节点 | inputs（值语法） | outputs 契约 |
+| --- | --- | --- |
+| llm | `system_prompt` / `user_prompt`：模板或引用；可选 `messages: [{role, content}]`（显式逃生舱，替代魔法 context） | `response: str`, `model: str`, `tokens: object`（fields 显式声明 `in` / `out` / `total`，CONTRACT v2 §11.3） |
+| http | `url/method/headers/body/params/query` 全部值语法；无独立模板语法 | `status_code: int`, `url: str`, `response: json` 或 `object + fields` |
+| python | 形参名 = inputs 的 key | 必须声明 `outputs: [FieldDef]`（返回值强校验） |
+| react | 同 llm + `tools` 引用 | `result: str`, `messages: list` |
+| loop | 见 §5 | `collected: list`（迭代聚合） |
+| subworkflow | 见 spec-p4 | 子流 outputs 契约（P4 自动同步） |
+
+### 3.6 变量目录
+
+```python
+# app/workflow/catalog.py（新文件）
+
+def build_catalog(defn: WorkflowDefinitionV2) -> VariableCatalog: ...
+
+class CatalogEntry(BaseModel):
+    path: list[str]; type: str; description: str = ""
+
+class NodeCatalog(BaseModel):
+    key: str
+    kind: str                                   # llm/http/python/loop/...
+    outputs: list[CatalogEntry]
+    meta: list[CatalogEntry]
+    scope: Literal["global", "loop_body"] = "global"
+    loop_key: str | None = None                 # scope=loop_body 时所属 loop
+
+class VariableCatalog(BaseModel):
+    sys: list[CatalogEntry]                     # 含 iteration_index/iteration_item（loop 内）
+    input: list[CatalogEntry]
+    config: list[CatalogEntry]
+    state: list[CatalogEntry]                   # v2.1.0：受限全局变量（含 reducer 标注）
+    nodes: dict[str, NodeCatalog]
+```
+
+## 4. 保存期校验规则（validation.check_refs，PUT 失败 422）
+
+> 实现位置为 `app/workflow/validation.py` 的 `check_refs(defn, ctx) -> list[ValidationIssue]`
+> （CONTRACT v2 §2.1 白名单 / §4.5 冻结签名；**不新建 ref_validator.py**，
+> 早期版本的 `validate_definition -> list[InvalidRefError]` 形态已随 AD-V2-16 废弃）。
+
+```python
+# app/workflow/validation.py 中的 check_refs（八条规则，违反即 ValidationIssue）
+
+def check_refs(defn: WorkflowDefinitionV2, ctx: ValidationContext) -> list[ValidationIssue]:
+    """
+    1. 引用存在性：node_key / 字段必须在契约内（含嵌套深度，§3.4）→ REF_NOT_FOUND
+    2. 类型兼容：ref 目标类型 ↔ 参数声明类型（int→float 放宽；json→str 需 str 化提示）
+       → REF_TYPE_INCOMPATIBLE
+    3. 拓扑规则：禁止引用下游节点 → REF_DOWNSTREAM；
+       **并行兄弟分支互不可见**（无拓扑序关系即互不可见）→ REF_SIBLING_INVISIBLE
+    4. 循环作用域：loop body 节点的 outputs 只能被 body 内引用；
+       body 外只能引用 nodes.<loop_key>.outputs.collected（§5.4）→ REF_LOOP_SCOPE
+    5. json 黑盒：禁止对 type=json 的字段做子路径引用 → JSON_BLACKBOX_PATH
+    6. while 模式必须显式配 max_iterations（§5.3）→ WHILE_MAX_ITERATIONS_REQUIRED
+    7. 模板内 ${} 与 {ref} 走同一收集-校验管线（extract_ref_paths）
+    8. dispatch 环作用域（v2.1.0，V-22，细化见 spec-p8 §2.4）：
+       环成员引用环内拓扑序在后的成员 → CYCLE_MEMBER_INVISIBLE（跨轮上下文
+       必须走 state + assign，禁止直接引用）；环外节点引用环成员 → 仅离环条件
+       出边的 source 节点（exit 节点）末轮 outputs 可见，其余 → CYCLE_MEMBER_INVISIBLE
+    """
+```
+
+## 5. Loop 节点：编排与实现
+
+### 5.1 YAML 终态
+
+```yaml
+# foreach 模式（items 驱动）
+- key: loop_alerts
+  type: loop
+  config:
+    items: {ref: [nodes, get_alerts, outputs, response, data]}   # list；或模板字符串
+    body: [inspect_interface, enrich]                             # 显式成员（禁止靠边推断）
+    max_iterations: 50                                            # 默认 100
+    exit_when:                                                    # 可选：业务提前退出
+      op: le
+      left: {ref: [nodes, enrich, outputs, remaining_count]}      # 可引用 body 节点 outputs
+      right: 0
+    parallel: false
+  outputs:
+    - {key: collected, type: list}    # [{iteration_index, outputs: {<body_key>: {...}}}, ...]
+
+edges:
+  - {source: get_alerts, target: loop_alerts}     # loop 节点像普通节点一样接入图
+  - {source: inspect_interface, target: enrich}   # body 内部边照常声明
+  - {source: loop_alerts, target: llm_summary}    # loop 完成后的唯一下游
+
+# while 模式（条件驱动）
+- key: poll_until_done
+  type: loop
+  config:
+    while: {op: eq, left: {ref: [nodes, poll, outputs, response, status]}, right: "RUNNING"}
+    body: [poll]
+    max_iterations: 30                              # while 模式必填（保存期强制）
+```
+
+### 5.2 LangGraph 编译：游标节点 + 图环 + 条件路由
+
+```
+get_alerts ─→ loop_alerts.__cursor__ ─→ <body 首节点> ─→ ... ─→ <body 末节点>
+                    ▲                                                │
+                    └───────────── router="continue"（回边=迭代） ◄───┘
+             loop_alerts.__cursor__ ──router="exit"──→ llm_summary
+```
+
+```python
+# 编译期伪代码
+def compile_loop(node, graph, pool_spec):
+    cursor = f"{node.key}.__cursor__"
+    graph.add_node(cursor, make_cursor_fn(node))        # 私有 channel: {index, items}
+    graph.add_conditional_edges(cursor,
+        router_fn,                                      # §5.3，条件树求值器复用
+        {"continue": node.config.body[0], "exit": loop_downstream(node)})
+    graph.add_edge(last_body_node(node), cursor)        # 回边 → LangGraph 图环 = 迭代
+
+def cursor_fn(state):
+    idx = state.cursor.index + 1
+    pool.set_system("iteration_index", idx)
+    if node.config.items:                               # foreach 模式
+        pool.set_system("iteration_item", items[idx])
+    return {"cursor": {"index": idx}}                   # while 模式不注入 item
+```
+
+### 5.3 退出条件（配置位置 + 求值时机）
+
+`loop.config` 三通道，router 按序判定（每轮 body 完成后、下一轮开始前求值）：
+
+| 通道 | 配置 | 触发 | 备注 |
+| --- | --- | --- | --- |
+| ① 游标耗尽 | `items`（foreach 主路径） | `index >= len(items)` | 无需额外配置 |
+| ② 安全阀 | `max_iterations`（默认 100；while 必填） | 超限 | 记 `loop_max_iterations_hit` warning 后正常退出；配 `raise_on_max` 则抛错 |
+| ③ 业务提前退出 | `exit_when`（ConditionTree，可选） / while 模式即 `while` 取反 | 条件树求值 | **do-while 语义：首轮 body 之后才求值**（首轮前求值必然引用不到 body outputs） |
+
+需要零轮执行语义时再开 `check_before_first: true`（该模式下 exit_when/while 只允许引用
+body 外变量，保存期强制）；默认不启用。
+
+### 5.4 运行期语义与作用域规则
+
+```python
+# 每轮迭代：cursor 通过 iteration_overlay 注入只读 sys.iteration_index / sys.iteration_item
+# body 节点正常读写自己的 outputs（写守卫不变）；每轮结束聚合：
+collected.append({"iteration_index": idx,
+                  "outputs": {bk: pool.nodes[bk].outputs for bk in body}})
+# 每轮 body 每个节点落一行 workflow_node_run(iteration_index=idx)（recorder 由 P3 接入）
+```
+
+- **body 节点的 outputs 只能在 body 内引用**；body 外可见的唯一循环产物是
+  `nodes.<loop_key>.outputs.collected`（想取单字段 → python 节点投影）；
+- 嵌套 loop：body 成员可为 loop 节点（保存期按 body 包含树校验，不允许交叉包含）；
+- loop 节点自身不可被条件边回流（避免双环混淆 → 保存期 ValidationIssue
+  `LOOP_EDGE_BACK_TO_LOOP`）。
+
+## 6. 并发编排
+
+### 6.1 分支并行（fan-out）：零新语法
+
+```yaml
+edges:
+  - {source: classify, target: check_a}     # 同一 source 多条无条件出边
+  - {source: classify, target: check_b}     # LangGraph 原生并发执行
+  - {source: check_a, target: merge}
+  - {source: check_b, target: merge}        # 汇合节点等待全部分支（原生 join）
+```
+
+- 实现零成本（多出边 = LangGraph 原生并行；每节点私有 outputs channel 天然无写冲突）；
+- 唯一新增的是 §4 规则 3：**兄弟分支互不可见**（check_a ↔ check_b 不能互相引用）；
+- 测试覆盖：并发分支写守卫、join 后才可读双方。
+
+### 6.2 for-each 并行：`loop.parallel: true` + Send API
+
+```yaml
+- key: enrich_all
+  type: loop
+  config:
+    items: {ref: [nodes, get_alerts, outputs, response, data]}
+    body: [inspect_interface]
+    parallel: true
+    max_concurrency: 5            # LLM 限流保护，默认 5
+  outputs: [{key: collected, type: list}]
+```
+
+```python
+# 编译期：parallel loop 的 cursor 改为分发器
+def dispatch(state):
+    return [Send(node.config.body[0], {"__iteration__": {"index": i, "item": it}})
+            for i, it in enumerate(items)]        # 每项一个 body 实例，LangGraph 并发调度
+
+# 汇合（finalize 节点）：
+#   - 所有实例完成后进入 loop 唯一下游
+#   - collected 按 iteration_index 排序聚合（结果顺序确定，与完成顺序无关）
+#   - max_concurrency 信号量在 LLM 节点 acquire/release
+# VarPool 隔离：每个 Send 实例带独立 iteration overlay；body 节点 outputs 写进
+#   自己实例的 overlay，finalize 统一收进 collected —— §5.4 的 body 作用域规则
+#   的第二重作用：并行实例互不干扰
+```
+
+**前置 EXP 项（R-EXP 红线，先探索后编码）**：`EXP-SEND` —— LangGraph 1.x 的
+`Send`/map-reduce 语义与 checkpointer 重放、recorder 的 NodeMeta.iteration_index
+注入、条件路由组合边界的实测记录（写入 `docs/workflow-reimpl-plan/spec/
+api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
+
+## 7. 任务卡（TC）
+
+### TC-P2-01 VarPool 与读写守卫
+- RED：`tests/unit/workflow/test_var_pool.py`
+  - `set` 越界（写他人命名空间/顶层任意键如 `messages`）→ WriteOutOfScopeError
+  - `get` 未命中 → MissingRefError；`get_or` 返回默认值
+  - 只读池（writer_key=None）调用 `set` → WriteOutOfScopeError；`iteration_overlay`
+    只读且遮蔽 sys.iteration_*
+- GREEN：实现 var_pool.py；REFACTOR：守卫集中到 `_assert_writable`
+
+### TC-P2-02 递归值解析器 + 模板
+- RED：`tests/unit/workflow/test_value_resolver.py`
+  - 三种叶子各一例：`{ref}` 类型保真（list 不被 str 化）、无 `${}` 字符串字面量、
+    `$${` 转义
+  - 嵌套对象/数组的递归解析；`${nodes.a.outputs.x}` 插值
+  - 模板未命中 → MissingRefError（不是 ""）；`extract_ref_paths` 收集全部引用
+- GREEN：实现 value_resolver.py
+
+### TC-P2-03 state / graph_builder v2 通道改造
+- RED：`tests/unit/workflow/test_graph_builder_v2.py`
+  - v2 定义编译后节点读写走 VarPool；`{node}_result` 预声明槽位与
+    dual_write/state_keys 通道移除
+  - 多出边（fan-out）并发执行且无写冲突（§6.1 用例）
+- GREEN：state.py 提供 `create_v2_state()`（每节点 outputs 私有 channel + meta），
+  graph_builder 写路径经 VarPool 适配层
+
+### TC-P2-04 check_refs 保存期校验
+- RED：`tests/unit/workflow/test_validation_refs.py`
+  - §4 七条规则各至少 1 个正/反用例（存在性/深度/类型/下游/兄弟/loop 作用域/json 黑盒）
+  - 错误信息含：节点 key + 完整路径 + 违例规则编号
+- GREEN：实现 validation.check_refs，经 validate_definition 接入 PUT 校验链
+  （api 层编排，引擎不 import app.core）
+
+### TC-P2-05 条件树
+- RED：`tests/unit/workflow/test_condition_tree.py`
+  - 全 op 求值；left/right 经 resolve_value；未命中抛 MissingRefError
+  - v1 `"check_result.response == 'OK'"` 由迁移器转为 ConditionTree
+  - 条件边编译为 router_fn；no_match_policy（raise/default_edges）语义保留
+- GREEN：conditions.py + graph_builder 接入
+
+### TC-P2-06 llm 节点 prompt 显式化
+- RED：`tests/unit/workflow/nodes/test_llm_node_v2.py`
+  - `inputs.system_prompt / user_prompt` 支持模板与引用；最终 messages 恰为
+    [SystemMessage, HumanMessage] 两条（**不再隐式读全局 messages**）
+  - `inputs.messages: [{role, content}]` 逃生舱按声明顺序构造
+  - 删除 v1 隐式 `state["messages"]` 读取路径
+- GREEN：llm_node v2 分支改造
+
+### TC-P2-07 python 节点代码契约
+- RED：`tests/unit/workflow/nodes/test_python_node_v2.py`
+  - 保存期 AST：`def main` 缺失 → ValidationIssue（`PYTHON_MAIN_MISSING`）；
+    形参 ⊄ inputs keys → `PYTHON_PARAMS_MISMATCH`；
+    return 字面量 key ⊄ outputs → 报错（静态可见部分）
+  - 运行期：返回 key 集合 ≠ 声明 outputs → ContractMismatchError（错误信息列出
+    多/缺哪些 key）；类型不符同样报错
+- GREEN：python_node v2（state_keys 通道删除）
+
+### TC-P2-08 v1 引用语法迁移
+- RED：`tests/unit/workflow/test_migration_refs.py`
+  - `{extract_token_result.access_token}` → `{ref: [nodes, extract_token, outputs, access_token]}`
+  - http body 裸 `{var}` 字符串 → `${var}` 模板
+  - 指向不存在字段 → MigrationReport.errors；v1 未声明 schema 的 http 响应默认
+    `response: json`（黑盒），引用其子路径 → 迁移报告 error（需声明或 python 投影）
+- GREEN：扩展 spec-p1 迁移器（规则编号续排）
+
+### TC-P2-09 loop（串行）编译与运行
+- RED：`tests/unit/workflow/test_loop_node.py`
+  - items 3 项 → body 执行 3 次；`sys.iteration_index/iteration_item` 逐轮正确
+  - 三通道退出各一例：游标耗尽 / max_iterations 命中（含 warning 断言）/
+    exit_when 提前命中（引用 body 节点 outputs）
+  - while 模式：首轮必执行（do-while 语义断言）、条件取反退出、max_iterations 必填
+  - `collected` 聚合结构与顺序
+- GREEN：loop 编译（§5.2）+ cursor 节点 + 聚合 reducer
+
+### TC-P2-10 fan-out 校验与并发测试
+- RED：`tests/unit/workflow/test_fanout.py`
+  - 多出边并发（asyncio 时序断言：两分支重叠执行）
+  - 兄弟分支互引用 → 保存期 ValidationIssue（`REF_SIBLING_INVISIBLE`）；
+    join 后下游可读双方
+- GREEN：§4 规则 3 + graph_builder 多出边路由
+
+### TC-P2-11 EXP-SEND 探索（阻塞 TC-P2-12）
+- 内容：`Send` 与 checkpointer 重放、recorder 迭代标签注入、`returnDirect`/条件路由
+  组合边界实测，记录进 api-exploration 文档体系
+- DoD：探索项关闭 + 结论（可行/降级方案：编译为串行 map）回写本 spec
+
+### TC-P2-12 for-each 并行
+- RED：`tests/unit/workflow/test_loop_parallel.py`
+  - N 项 body 并发、`collected` 按 index 排序（乱序完成仍有序）
+  - `max_concurrency` 信号量上限断言
+  - 实例隔离：body outputs 互不串写（overlay 断言）
+- GREEN：Send 分发 + finalize 聚合（依赖 TC-P2-11 结论）
+
+### TC-P2-13 变量目录 API
+- RED：`tests/unit/api/v1/test_workflow_catalog.py`
+  - GET /workflows/{id}/catalog 返回 §3.6 结构；loop body 节点 scope=loop_body；
+    未保存草稿用内存定义计算
+- GREEN：路由 + build_catalog
+
+## 8. DoD
+
+- [ ] `uv run pytest -m unit tests/unit/workflow` 全绿；新增文件覆盖率 ≥ 80%
+- [ ] `resolve_dot_path` 静默 None 从 v2 执行路径消失；`{node}_result` 魔法键消失
+- [ ] sdn 样例（明文密码已按 spec-p1 §6 改为 env 引用）经迁移器产出零 error 级
+      issue（手工循环保留原模式 + warning 级 `MIGRATION_MANUAL_LOOP`），改写为
+      loop 节点后 integration 行为与 v1 对拍等价（mock http/LLM）
+- [ ] fan-out 并发测试通过；loop 三通道退出各有用例；while 缺 max_iterations 保存失败
+- [ ] `make lint && make typecheck` 通过；EXP-SEND 关闭后 parallel loop 才合入
+
+## 9. 验收命令
+
+```bash
+uv run pytest -m unit tests/unit/workflow
+uv run pytest -m integration tests/integration/workflow
+make lint && make typecheck
+```
+
+## 10. 前端对接契约预告
+
+- 节点表单字段提交**统一值语法**：字符串输入框即模板编辑器（`${}` 高亮/补全），
+  类型保真场景切换为 ref 选择器；不再有 const/template 两种控件形态
+- 变量选择器数据源 = catalog：按节点分组 + 类型 + scope 过滤
+  （loop body 内才可选 body 节点 outputs；body 外只给 collected）
+- 条件编辑器：左值（ref 选择）+ op 下拉 + 右值（常量/引用），ConditionTree 直通
+- loop 节点面板：items/while 模式切换、body 成员勾选、max_iterations、
+  parallel 开关（+max_concurrency）、exit_when 条件编辑器
+- http 响应字段声明 UI：从样例响应推断 fields（便利性），落库仍显式声明
+
+## 11. 风险与决策记录
+
+- **do-while 默认语义**：exit_when/while 首轮 body 后才求值（评审定稿，analysis 阶段
+  §5.3）；需要零轮语义再开 `check_before_first`
+- **body 作用域规则**（body outputs 仅体内可见）同时服务于 loop 正确性与
+  for-each 实例隔离，是本阶段最关键的单一取舍
+- 迁移器**不自动**把 v1 手工循环改写为 loop 节点（结构变换风险高），只给 warning +
+  改写建议文案
+- `json` 黑盒与嵌套 fields 二选一由用户声明；HTTP 节点不强制建模动态第三方响应

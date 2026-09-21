@@ -47,3 +47,4 @@ mcp-servers/*.py
 # app container): machine-local SKILL.md copies; the DB body column is the
 # source of truth, so this directory must NOT be committed.
 data/
+.research
