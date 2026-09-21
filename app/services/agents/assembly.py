@@ -449,9 +449,6 @@ def resolve_interrupt_on(session: Session, app_cfg: AgentApp) -> Optional[dict[s
     Returns:
         The resolved interrupt_on dict, or None if no permission layer is set.
     """
-    # Priority: permission_group_id > permission_preset > interrupt_on (legacy)
-    # At most one layer takes effect; the first match short-circuits.
-
     if app_cfg.permission_group_id is not None:
         group = session.get(PermissionGroup, app_cfg.permission_group_id)
         if group is not None:
