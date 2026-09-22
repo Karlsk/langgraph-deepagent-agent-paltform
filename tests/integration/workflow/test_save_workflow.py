@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
+from app.api.v1.auth import get_current_user
 from app.workflow import api as workflow_api
 from app.workflow.auth import require_workflow_admin
 from app.workflow.cli import build_registry
@@ -56,10 +57,11 @@ _SAVE_PAYLOAD: dict[str, Any] = {
 
 @pytest.fixture()
 def integ_client(tmp_path: Path) -> TestClient:
-    """FastAPI app with the real save pipeline (user dir = tmp_path) and an admin caller.
+    """FastAPI app with the real save pipeline (user dir = tmp_path) and stubbed auth.
 
-    PUT is admin-gated (S19); this suite exercises the persistence pipeline, so
-    the gate is stubbed rather than tested (``test_api_auth`` covers it).
+    PUT is admin-gated (S19) and GET is user-gated; ``test_api_auth`` covers both
+    gates, so they are stubbed here rather than tested — this suite exercises the
+    persistence pipeline.
     """
     app = FastAPI()
     app.state.limiter = workflow_api.limiter
@@ -73,6 +75,7 @@ def integ_client(tmp_path: Path) -> TestClient:
         return admin
 
     app.dependency_overrides[require_workflow_admin] = stub_admin
+    app.dependency_overrides[get_current_user] = stub_admin
     return TestClient(app)
 
 
