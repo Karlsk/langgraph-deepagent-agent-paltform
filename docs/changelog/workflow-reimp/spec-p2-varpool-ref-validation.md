@@ -25,6 +25,9 @@
 > 改为**双层口径**（dsl 模型层 pydantic `ValidationError` + `evaluate_condition` 运行期
 > `InvalidRefError`）；§12 output 投影缺口经用户裁决闭合为「同名投影」（CONTRACT
 > V-23 + `OUTPUT_KEY_UNPROJECTED`，TC-P2-04 附用例）
+> 修订记录（2026-09-22，TC-P2-01 开工歧义裁决，随 CONTRACT v2.2.2）：`VarPool.__init__`
+> 增可选 `state_vars` / `writer_kind`（set_state 的 add/last 判定与「仅 assign」运行期
+> 守卫的信息来源）；违例统一 `WriteOutOfScopeError`（§3.1 同步）
 > 状态：已冻结（随 CONTRACT v2.1.0，2026-09-21）
 
 ## 1. 阶段目标
@@ -85,8 +88,12 @@ class VarPool:
 
     def __init__(self, state: Mapping[str, Any], *,
                  writer_key: str | None = None,
-                 overlay: Mapping[str, Any] | None = None) -> None: ...
+                 overlay: Mapping[str, Any] | None = None,
+                 state_vars: Mapping[str, StateVar] | None = None,
+                 writer_kind: str | None = None) -> None: ...
     # writer_key=None 为只读池（校验/审计/条件求值/调试）
+    # v2.2.2：state_vars = state 变量声明（set_state 判 add/last）；
+    #         writer_kind = 写者节点类型（set_state 仅 "assign" 放行）
 
     # --- 读 ---
     def get(self, path: RefPath) -> Any: ...              # MissingRefError（消息含路径）
@@ -100,6 +107,8 @@ class VarPool:
     def set_system(self, key: str, value: Any) -> None: ...  # 仅游标/引擎引导节点
     def set_state(self, var: str, value: Any) -> None: ...   # v2.1.0：仅 state.<var>；写入
     #   唯一合法调用者为 assign 节点（V-19，spec-p8）；其余节点 -> WriteOutOfScopeError
+    #   （v2.2.2 运行期守卫：writer_kind != "assign" / 只读池 / var ∉ state_vars）；
+    #   add = wrap 成 [value] 追加，last = 覆盖（按 state_vars[var].reducer）
     def drain(self) -> dict[str, Any]: ...                # 交出 pending（channel 名 -> 值）并清空
 
     # --- 派生视图 ---

@@ -262,8 +262,12 @@ class VarPool:
 
     def __init__(self, state: Mapping[str, Any], *,
                  writer_key: str | None = None,
-                 overlay: Mapping[str, Any] | None = None) -> None: ...
+                 overlay: Mapping[str, Any] | None = None,
+                 state_vars: Mapping[str, StateVar] | None = None,
+                 writer_kind: str | None = None) -> None: ...
     # writer_key=None 为只读池（校验/审计/条件求值/调试）
+    # state_vars：state 变量声明（dsl.StateVar），set_state 判 add/last 的唯一依据（v2.2.2）
+    # writer_kind：写者节点类型（Node.type）；set_state 仅 writer_kind="assign" 放行（v2.2.2）
 
     # --- 读 ---
     def get(self, path: RefPath) -> Any: ...              # MissingRefError（消息含路径）
@@ -276,16 +280,20 @@ class VarPool:
     def set_meta(self, key: str, value: Any) -> None: ... # 仅 nodes.<writer_key>.meta.<key>
     def set_system(self, key: str, value: Any) -> None: ...  # 仅游标/引擎引导节点
     def set_state(self, var: str, value: Any) -> None: ...    # v2.1.0：仅 assign 节点（V-19）
-    # add：value wrap 成 [value] 追加；last：覆盖。drain 交出 state__{var} channel 更新。
+    #   运行期守卫（v2.2.2）：writer_kind != "assign" / 只读池 / var ∉ state_vars
+    #   → WriteOutOfScopeError
+    # add：value wrap 成 [value] 追加；last：覆盖（按 state_vars[var].reducer）。
+    # drain 交出 state__{var} channel 更新。
     def drain(self) -> dict[str, Any]: ...                # 交出 pending（channel 名 -> 值）并清空
 
     # --- 派生视图 ---
     def iteration_overlay(self, index: int, item: Any) -> VarPool: ...
     # 只读叠加：遮蔽 sys.iteration_index / sys.iteration_item；writer_key=None
     def scoped(self, writer_key: str) -> VarPool: ...     # 换写入身份（子流根/调试替身）
+    # 派生视图继承 state_vars；writer_kind 一律退化为 None（派生视图不得写 state，v2.2.2）
 ```
 
-与 spec-p2 §3.1 的差异（§11.3 回写）：`set(node_key, field, value)` → `set(field, value)`（写入身份构造期绑定，跨节点伪造写结构上不可能）；`init_inputs / init_static` 收敛为 §4.9 `build_initial_state` 纯函数；新增 `has / drain / scoped`。
+与 spec-p2 §3.1 的差异（§11.3 回写）：`set(node_key, field, value)` → `set(field, value)`（写入身份构造期绑定，跨节点伪造写结构上不可能）；`init_inputs / init_static` 收敛为 §4.9 `build_initial_state` 纯函数；新增 `has / drain / scoped`；v2.2.2 构造器增 `state_vars` / `writer_kind`（set_state 的 add/last 判定与 assign 守卫的信息来源，用户裁决 2026-09-22）。
 
 ### 4.3 `app/workflow/value_resolver.py`（统一值语法）
 
@@ -967,7 +975,7 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 | 保存期校验失败（结构/引用/嵌套/发布门禁） | `ValidationReport`（含 error 级 issue）→ api 层 422（**不抛**） | 保存期 |
 | 定义内引用形态非法（ref 段非 str 等） | `InvalidRefError` | 运行期兜底 |
 | 节点返回 key ⊄ outputs 契约 / 类型不符 | `ContractMismatchError` | 执行期 → 500（run failed） |
-| 只读池调 set / 写顶层键 | `WriteOutOfScopeError` | 执行期（编程错误） |
+| 只读池调 set / set_state、写顶层键、非 assign 调 set_state、set_state 未声明 var | `WriteOutOfScopeError` | 执行期（编程错误） |
 | while 缺 max_iterations / json 黑盒子路径 | `ValidationIssue`（WHILE_MAX_ITERATIONS_REQUIRED / JSON_BLACKBOX_PATH） | 保存期 422 |
 | max_iterations 命中且 raise_on_max | `LoopLimitExceededError` | 执行期 |
 | task 出参契约不符 | `validate_outputs` → run status=failed + 明确错误 | 执行期（P5） |
@@ -1171,7 +1179,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 
 ## 13. 变更管理与 Phase 自检
 
-- 变更记录：2026-09-20 草案；2026-09-21 全量文档审计修正 + **v2.0.0 冻结**（§0 四项裁决 + 补充裁决、§12 已决项）；同日第二轮评审（spec-p7/p8 + 四项歧义裁决：assign=set_state+覆写模板 / 环引用=方案 C / 禁无条件离环 / M9 升级）→ **v2.1.0 冻结**（新增 §4.1 StateVar 与两顶层字段、§4.2 state 根与 set_state、§4.5 十四个新 issue code、§4.6 state 区、§4.7 覆写例外、§4.8 三节点行、§4.9/4.10/4.12/4.13 扩展、V-19..V-22、§11.1 一行）。同日 spec-p7 §6 参考代码回填（neo4j 查询语义定稿：PLAN_JSON 形状 / Cypher / supervision 游标 = 可选输入键 `current_node` + `run()` 增同名形参 / next-node 失败回退完整 DAG）→ **v2.1.1**（签名扩展：Neo4jQueryPort.run 增 `current_node: str | None = None` 形参 + §4.8 neo4j 行增可选 inputs 键；spec-p7 §6 由待补转冻结）。2026-09-22 **P1 落地回写 → v2.2.0 冻结**（第三轮裁决，六项）：①**迁移器整体删除**（§4.13 整节作废、§2.1 白名单去 `migrate.py`、§4.5 去 `MIGRATION_*` 三码、§4.1 `status` 去 `needs_migration`、AD-V2-20 与 §11.2/§11.3/§12-7 相应改写；TC-P1-02/03 取消）；②**§4.17 重写**为「五表布局 + 定义三表 = 唯一真源」（`workflows`/`workflow_nodes`/`workflow_edges` 全列化，`body` 列与磁盘 YAML 降为运行态镜像，`workflow_runs`/`workflow_node_runs` 审计双表本轮建表，revision `r5a8c2e9d4f1` 删表重建、无回填）；③**全局去 v2 代码命名**（`models_v2.py→dsl.py`、`WorkflowDefinitionV2→WorkflowDefinition`、`NodeV2→Node`、`EdgeV2→Edge`、`StateVarV2→StateVar`、`*NodeConfigV2→*NodeConfig`、`load_definition_v2_from_yaml→load_dsl_from_yaml`、`create_v2_state→create_state`、`test_models_v2.py→test_dsl.py`；v1 同名类靠模块路径区分至 P2 删除）；④**§4.5 三处口径修正**（`ValidationIssue.path` 段一律 `str`、冻结 `MAX_FIELDS_DEPTH = 3`、`MEMORY_ON_TASK` 触发条件改为 `kind=task 且 memory.enabled=true`）；⑤**P1 过渡期运行态**入契约（§4.16：保存不编译 → registry 未编译集，`execute` 返回 409，GET 列表/详情合并两集）；⑥记录**遗留缺口**：流级 `output` 通道投影规则未冻结（§12-9，须由 P2 或 P5 闭合）。同步回写 spec-p1/p2/p3/p4/p5/p6/p7/p8 + README；spec-p8 §2.4 边条件示例由 `{op,path,value}` 修正为冻结形态 `{op,left,right}`。P1 实现偏差三项记入 spec-p1 §10。2026-09-22 **P2 开工前契约-spec 差异审计 → v2.2.1**（四项回写）：① `check_refs` 计数修正为**八规则**（含 dispatch 环 V-22；§4.5 注释与 spec-p2 TC-P2-04 同步）；② **output 同名投影冻结**（新增 V-23 + `OUTPUT_KEY_UNPROJECTED` 入 ISSUE_CODES + §11.3/§12-9 缺口闭合；用户裁决 2026-09-22：同名投影为规范形态 + 保存期校验，不引入显式映射声明）；③ **一元 op 违例双层口径定稿**（dsl 模型层 pydantic `ValidationError` + `evaluate_condition` 运行期 `InvalidRefError`，spec-p2 TC-P2-05 回写）；④ **v1 退役口径修正**（§4.10/§11.2 的「`StateModelFactory`/`utils.map_output_to_state`/`synthesize_run_input` P6 清理」与 §10 门禁冲突作废，改为随 P2 切换日一并删除）。此后任何签名改动仍走本节变更流程（提案 + 影响面 + 评审），禁止静默修改。
+- 变更记录：2026-09-20 草案；2026-09-21 全量文档审计修正 + **v2.0.0 冻结**（§0 四项裁决 + 补充裁决、§12 已决项）；同日第二轮评审（spec-p7/p8 + 四项歧义裁决：assign=set_state+覆写模板 / 环引用=方案 C / 禁无条件离环 / M9 升级）→ **v2.1.0 冻结**（新增 §4.1 StateVar 与两顶层字段、§4.2 state 根与 set_state、§4.5 十四个新 issue code、§4.6 state 区、§4.7 覆写例外、§4.8 三节点行、§4.9/4.10/4.12/4.13 扩展、V-19..V-22、§11.1 一行）。同日 spec-p7 §6 参考代码回填（neo4j 查询语义定稿：PLAN_JSON 形状 / Cypher / supervision 游标 = 可选输入键 `current_node` + `run()` 增同名形参 / next-node 失败回退完整 DAG）→ **v2.1.1**（签名扩展：Neo4jQueryPort.run 增 `current_node: str | None = None` 形参 + §4.8 neo4j 行增可选 inputs 键；spec-p7 §6 由待补转冻结）。2026-09-22 **P1 落地回写 → v2.2.0 冻结**（第三轮裁决，六项）：①**迁移器整体删除**（§4.13 整节作废、§2.1 白名单去 `migrate.py`、§4.5 去 `MIGRATION_*` 三码、§4.1 `status` 去 `needs_migration`、AD-V2-20 与 §11.2/§11.3/§12-7 相应改写；TC-P1-02/03 取消）；②**§4.17 重写**为「五表布局 + 定义三表 = 唯一真源」（`workflows`/`workflow_nodes`/`workflow_edges` 全列化，`body` 列与磁盘 YAML 降为运行态镜像，`workflow_runs`/`workflow_node_runs` 审计双表本轮建表，revision `r5a8c2e9d4f1` 删表重建、无回填）；③**全局去 v2 代码命名**（`models_v2.py→dsl.py`、`WorkflowDefinitionV2→WorkflowDefinition`、`NodeV2→Node`、`EdgeV2→Edge`、`StateVarV2→StateVar`、`*NodeConfigV2→*NodeConfig`、`load_definition_v2_from_yaml→load_dsl_from_yaml`、`create_v2_state→create_state`、`test_models_v2.py→test_dsl.py`；v1 同名类靠模块路径区分至 P2 删除）；④**§4.5 三处口径修正**（`ValidationIssue.path` 段一律 `str`、冻结 `MAX_FIELDS_DEPTH = 3`、`MEMORY_ON_TASK` 触发条件改为 `kind=task 且 memory.enabled=true`）；⑤**P1 过渡期运行态**入契约（§4.16：保存不编译 → registry 未编译集，`execute` 返回 409，GET 列表/详情合并两集）；⑥记录**遗留缺口**：流级 `output` 通道投影规则未冻结（§12-9，须由 P2 或 P5 闭合）。同步回写 spec-p1/p2/p3/p4/p5/p6/p7/p8 + README；spec-p8 §2.4 边条件示例由 `{op,path,value}` 修正为冻结形态 `{op,left,right}`。P1 实现偏差三项记入 spec-p1 §10。2026-09-22 **P2 开工前契约-spec 差异审计 → v2.2.1**（四项回写）：① `check_refs` 计数修正为**八规则**（含 dispatch 环 V-22；§4.5 注释与 spec-p2 TC-P2-04 同步）；② **output 同名投影冻结**（新增 V-23 + `OUTPUT_KEY_UNPROJECTED` 入 ISSUE_CODES + §11.3/§12-9 缺口闭合；用户裁决 2026-09-22：同名投影为规范形态 + 保存期校验，不引入显式映射声明）；③ **一元 op 违例双层口径定稿**（dsl 模型层 pydantic `ValidationError` + `evaluate_condition` 运行期 `InvalidRefError`，spec-p2 TC-P2-05 回写）；④ **v1 退役口径修正**（§4.10/§11.2 的「`StateModelFactory`/`utils.map_output_to_state`/`synthesize_run_input` P6 清理」与 §10 门禁冲突作废，改为随 P2 切换日一并删除）。2026-09-22 **TC-P2-01 开工歧义裁决 → v2.2.2**（第五轮裁决，一项）：`VarPool.__init__` 增可选关键字 **`state_vars: Mapping[str, StateVar] | None = None` + `writer_kind: str | None = None`**（`set_state` 的 add/last 判定与「仅 assign」运行期守卫在原冻结签名下无信息来源，用户拍板取「扩构造器」方案）；`set_state` 违例统一 `WriteOutOfScopeError`（非 assign / 只读池 / var ∉ state_vars）；派生视图（`iteration_overlay`/`scoped`）继承 `state_vars`、`writer_kind` 退化为 `None`。§4.2/§5 同步；spec-p2 §3.1 与 spec-p8 §2.2 回写。此后任何签名改动仍走本节变更流程（提案 + 影响面 + 评审），禁止静默修改。
 - 每 Phase 交付自检（逐项打勾）：
   1. `uv run pytest -m unit tests/unit/workflow` 全绿；新增文件覆盖率 ≥ 80%
   2. `uv run pytest -m integration tests/integration/workflow` 全绿

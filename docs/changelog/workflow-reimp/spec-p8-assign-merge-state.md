@@ -71,7 +71,8 @@ class AssignNodeConfig(BaseModel):
 - **写入机制（裁决 ①，V-19）**：`AssignNode` **覆写** `build_runnable`（CONTRACT §4.7
   唯一例外）——execute 内经 `pool.set_state(var, value)` 收集进 pending，
   `drain()` 交出 `state__{var}` channel 更新；`VarPool.set_state` 的写入守卫只对
-  assign 节点放行（其余节点调用 → `WriteOutOfScopeError`）。
+  assign 节点放行（其余节点调用 → `WriteOutOfScopeError`；v2.2.2：reducer 判定经
+  `VarPool` 构造器 `state_vars`，assign 守卫经 `writer_kind="assign"`）。
 - reducer 语义：
   - `add`：写入值 **wrap 成单元素 list** 追加（`old + [value]`，杜绝嵌套歧义）；
   - `last`：直接覆盖。
