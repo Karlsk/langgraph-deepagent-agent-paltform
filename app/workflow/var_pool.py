@@ -82,8 +82,12 @@ class VarPool:
         state_vars: Mapping[str, StateVar] | None = None,
         writer_kind: str | None = None,
     ) -> None:
-        """Bind the state view, write identity and optional state-var declarations."""
-        self._state = state
+        """Bind the state view, write identity and optional state-var declarations.
+
+        EXP-VARCHAN 备忘 1: LangGraph hands nodes the state *model instance*, not a
+        Mapping; normalize via ``dict(state)`` so the frozen §4.2 signature stands.
+        """
+        self._state = state if isinstance(state, Mapping) else dict(state)
         self._writer_key = writer_key
         self._overlay = dict(overlay) if overlay else {}
         self._state_vars = state_vars

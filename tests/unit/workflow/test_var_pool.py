@@ -6,6 +6,7 @@ overwrite / assign-only). Zero network / zero LLM / zero external services.
 """
 
 import pytest
+from pydantic import BaseModel, create_model
 
 from app.workflow.dsl import StateVar
 from app.workflow.models import (
@@ -155,6 +156,23 @@ class TestReads:
         assert pool.get(("sys", "iteration_index")) == 7
         assert pool.get(("sys", "iteration_item")) == "item-7"
         assert pool.get(("sys", "trace_id")) == "tr-1"
+
+
+class TestNonMappingState:
+    """EXP-VARCHAN finding 5: node input is the state model instance (not a Mapping)."""
+
+    def test_model_instance_is_normalized_to_its_channel_map(self) -> None:
+        model = create_model(  # pyright: ignore[reportCallIssue]
+            "ChanState",
+            __base__=BaseModel,
+            nodes__a__outputs=(dict, {"x": [1, 2]}),
+            state__evidence=(list, ["seed"]),
+        )(nodes__a__outputs={"x": [1, 2]}, state__evidence=["seed"])
+        pool = VarPool(model, writer_key="a")  # pyright: ignore[reportArgumentType]
+        assert pool.get(("nodes", "a", "outputs", "x")) == [1, 2]
+        assert pool.get(("state", "evidence")) == ["seed"]
+        pool.set("flag", True)
+        assert pool.drain() == {"nodes__a__outputs": {"flag": True}}
 
 
 class TestWrites:
