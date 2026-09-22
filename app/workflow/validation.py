@@ -5,12 +5,13 @@ frozen order and aggregates issues into a structured `ValidationReport`.
 Any error-severity issue must surface as a hard 422 at the API layer via
 `ValidationReport.to_http_422` (AD-V2-16).
 
-In this milestone (spec-p1) only `check_structure` carries rules; the other
-sub-checkers are pass-through stubs landing with their owner specs
-(check_contracts/check_refs -> spec-p2, check_nesting -> spec-p4,
-check_publish_gate -> spec-p5).
+Rules landed so far: `check_structure` (spec-p1) and `check_contracts` (spec-p2
+python code contract). The remaining sub-checkers are pass-through stubs landing
+with their owner specs (check_refs -> spec-p2 ref rules, check_nesting ->
+spec-p4, check_publish_gate -> spec-p5).
 """
 
+import ast
 from collections.abc import Callable, Iterator
 from enum import StrEnum
 
@@ -20,6 +21,7 @@ from app.workflow.dsl import (
     NODE_KEY_RE,
     FieldDef,
     FieldType,
+    Node,
     WorkflowDefinition,
 )
 
@@ -173,8 +175,19 @@ def check_contracts(
     defn: WorkflowDefinition,
     ctx: ValidationContext,  # noqa: ARG001 (frozen signature)
 ) -> list[ValidationIssue]:
-    """Node inputs/AST/outputs contract checks. Landed with spec-p2."""
-    return []
+    """Node inputs/AST/outputs contract checks (spec-p2 §3.5/§4.8).
+
+    Currently: the python node's code contract — ``def main`` presence
+    (PYTHON_MAIN_MISSING), ``main`` params vs ``inputs`` keys
+    (PYTHON_PARAMS_MISMATCH) and literal ``return`` keys outside the declared
+    outputs (PYTHON_RETURN_KEYS). NODE_INPUTS_UNKNOWN_KEY / OUTPUT_KEY_UNPROJECTED
+    land with the same spec's ref/projection cards.
+    """
+    issues: list[ValidationIssue] = []
+    for i, node in enumerate(defn.nodes):
+        if node.type == "python":
+            issues.extend(_check_python_contract(node, i))
+    return issues
 
 
 def check_refs(
@@ -366,4 +379,101 @@ def _check_field_defs(defn: WorkflowDefinition) -> list[ValidationIssue]:
                     path=path,
                 ),
             )
+    return issues
+
+
+def _iter_scope_returns(node: ast.AST) -> Iterator[ast.Return]:
+    """Yield ``return`` statements of one scope, skipping nested scopes."""
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef | ast.Lambda):
+            continue
+        if isinstance(child, ast.Return):
+            yield child
+        yield from _iter_scope_returns(child)
+
+
+def _check_python_contract(node: Node, index: int) -> list[ValidationIssue]:
+    """Python code contract (spec-p2 TC-P2-07): main / params / literal return keys."""
+    path = ("nodes", str(index), "config", "code")
+    locator = "/".join(path)
+    code = node.config.get("code")
+    if not isinstance(code, str):
+        return [
+            ValidationIssue(
+                code="PYTHON_MAIN_MISSING",
+                message=(
+                    f"节点 {node.key!r} 的 config.code 缺失或非字符串（{locator}），"
+                    "无法确认 def main 定义"
+                ),
+                path=path,
+            ),
+        ]
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as exc:
+        return [
+            ValidationIssue(
+                code="PYTHON_MAIN_MISSING",
+                message=(
+                    f"节点 {node.key!r} 的代码无法解析（{locator}，SyntaxError 第 {exc.lineno} 行："
+                    f"{exc.msg}），无法确认 def main 定义"
+                ),
+                path=path,
+            ),
+        ]
+    main_fn = next(
+        (item for item in ast.walk(tree) if isinstance(item, ast.FunctionDef) and item.name == "main"),
+        None,
+    )
+    if main_fn is None:
+        return [
+            ValidationIssue(
+                code="PYTHON_MAIN_MISSING",
+                message=(
+                    f"节点 {node.key!r} 未定义 def main（{locator}）："
+                    "python 节点代码必须定义 main(...)"
+                ),
+                path=path,
+            ),
+        ]
+    issues: list[ValidationIssue] = []
+    args = main_fn.args
+    param_names = [arg.arg for arg in [*args.posonlyargs, *args.args, *args.kwonlyargs]]
+    expected, actual = set(node.inputs), set(param_names)
+    if expected != actual:
+        parts: list[str] = []
+        if expected - actual:
+            parts.append(f"缺少形参: {sorted(expected - actual)}")
+        if actual - expected:
+            parts.append(f"多余形参: {sorted(actual - expected)}")
+        issues.append(
+            ValidationIssue(
+                code="PYTHON_PARAMS_MISMATCH",
+                message=(
+                    f"节点 {node.key!r} 的 main() 形参与 inputs key 不一致（{locator}）："
+                    f"{'；'.join(parts)}"
+                ),
+                path=path,
+            ),
+        )
+    declared_keys = {field.key for field in node.outputs}
+    stray: list[str] = []
+    for stmt in _iter_scope_returns(main_fn):
+        if not isinstance(stmt.value, ast.Dict):
+            continue
+        for key_node in stmt.value.keys:
+            if isinstance(key_node, ast.Constant) and isinstance(key_node.value, str):
+                if key_node.value not in declared_keys and key_node.value not in stray:
+                    stray.append(key_node.value)
+    if stray:
+        issues.append(
+            ValidationIssue(
+                code="PYTHON_RETURN_KEYS",
+                message=(
+                    f"节点 {node.key!r} 的 return 字面量 key 超出声明 outputs（{locator}）："
+                    f"{sorted(stray)}，动态拼装的 key 须经 outputs 显式声明"
+                ),
+                path=path,
+            ),
+        )
     return issues

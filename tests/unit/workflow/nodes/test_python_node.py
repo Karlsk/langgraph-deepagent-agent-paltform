@@ -1,10 +1,13 @@
-"""Unit tests for the generic ``python`` code node (plugin-registered type).
+"""Unit tests for app.workflow.nodes.python_node (spec-p2 TC-P2-07, CONTRACT §4.8).
 
-Covers: config exclusivity (code XOR entry), inline code execution with
-state access and local imports, entry loading, non-dict output rejection,
-exception propagation, R3 dual-write pipeline, the factory plugin path, and
-the S22 sandboxed routing (``sandboxed=true`` -> subprocess sandbox).
-Zero network / zero LLM: ``run_sandboxed`` is stubbed, no child is spawned.
+Save-time AST contract: ``def main`` missing -> ``PYTHON_MAIN_MISSING``, params
+vs inputs keys mismatch -> ``PYTHON_PARAMS_MISMATCH``, literal ``return`` keys
+outside the declared outputs -> ``PYTHON_RETURN_KEYS`` (statically visible part),
+all as ValidationIssues from ``validation.check_contracts``. Runtime contract:
+``main(**inputs)`` receives value-syntax-resolved parameters and the returned key
+set / types are gated by the frozen §4.7 template (ContractMismatchError lists
+missing/unexpected keys). The v1 entry module loader, state dot-path inputs and
+the state_keys write channel are gone.
 """
 
 from typing import Any
@@ -12,304 +15,272 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from app.workflow.nodes.factory import create_node
-from app.workflow.models import NodeDefinition, PythonNodeError
-from app.workflow.nodes.python_node import PythonNode, PythonNodeConfig
+from app.workflow.dsl import Edge, FieldDef, FieldType, Node, WorkflowDefinition
+from app.workflow.models import ContractMismatchError, PythonNodeError, WorkflowValidationError
+from app.workflow.nodes.python_node import PythonConfig, PythonNode
+from app.workflow.validation import ValidationContext, validate_definition
 
 pytestmark = pytest.mark.unit
 
 
-def _node(config: dict, name: str = "py") -> PythonNode:
-    return PythonNode(name=name, config=config)
+class FakeCollector:
+    """Duck-typed run-level collector recording added logs."""
+
+    def __init__(self) -> None:
+        """Open an empty log list."""
+        self.logs: list[Any] = []
+
+    def add(self, log: Any) -> None:
+        self.logs.append(log)
 
 
-def _run(node: PythonNode, state: dict) -> dict:
-    return node.build_runnable().invoke(state)
+def make_node(
+    code: str = "def main():\n    return {'result': 'ok'}\n",
+    inputs: dict[str, Any] | None = None,
+    outputs: list[FieldDef] | None = None,
+    *,
+    config: dict[str, Any] | None = None,
+    key: str = "py1",
+) -> PythonNode:
+    """Build a PythonNode with explicit outputs unless the caller overrides them."""
+    contract = outputs if outputs is not None else [FieldDef(key="result", type=FieldType.str)]
+    cfg = {"code": code, **(config or {})}
+    return PythonNode(key=key, config=cfg, inputs=inputs or {}, outputs=contract)
 
 
-class TestConfigExclusivity:
-    """PythonNodeConfig requires exactly one of code / entry (S14 forbid extras)."""
+def _state(key: str = "py1", **channels: Any) -> dict[str, Any]:
+    state = {
+        "sys": {"trace_id": "tr-1", "run_id": "rn-1"},
+        "input": {},
+        "config": {},
+        "secrets": {},
+        "output": {},
+        "nodes__" + key + "__outputs": {},
+        "nodes__" + key + "__meta": {},
+    }
+    state.update(channels)
+    return state
 
-    def test_neither_raises(self) -> None:
-        """Empty config is rejected with 'exactly one' message."""
-        with pytest.raises(ValueError, match="exactly one"):
-            PythonNodeConfig()
 
-    def test_both_raises(self) -> None:
-        """Providing both code and entry is rejected."""
-        with pytest.raises(ValueError, match="exactly one"):
-            PythonNodeConfig(code="return {}", entry="mod:fn")
+def run_node(node: PythonNode, state: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Invoke the frozen build_runnable template against a channel-map state."""
+    return node.build_runnable().invoke(state if state is not None else _state(node.key))
 
-    def test_code_only_ok(self) -> None:
-        """Code-only config passes validation."""
-        assert PythonNodeConfig(code="return {}").code == "return {}"
 
-    def test_entry_only_ok(self) -> None:
-        """Entry-only config passes validation."""
-        assert PythonNodeConfig(entry="app.workflow.utils:convert_state_to_dict").entry
+def py_definition(
+    code: str,
+    *,
+    node_inputs: dict[str, Any] | None = None,
+    node_outputs: list[FieldDef] | None = None,
+) -> WorkflowDefinition:
+    """One-node python workflow whose workflow outputs mirror the node contract."""
+    outputs = node_outputs if node_outputs is not None else [FieldDef(key="result", type=FieldType.str)]
+    return WorkflowDefinition(
+        workflow_id="wf_py",
+        entry_point="py1",
+        inputs=[FieldDef(key="payload", type=FieldType.str, required=False)],
+        outputs=[FieldDef(key="result", type=FieldType.str)],
+        nodes=[
+            Node(
+                key="py1",
+                type="python",
+                inputs=node_inputs or {},
+                config={"code": code},
+                outputs=outputs,
+            )
+        ],
+        edges=[Edge(source="py1", target="END")],
+    )
 
-    def test_extra_field_forbidden(self) -> None:
-        """Unknown config keys are rejected (extra='forbid', S14)."""
-        with pytest.raises(ValueError):
-            PythonNodeConfig(code="return {}", unknown_key=1)  # pyright: ignore[reportCallIssue]
+
+def contract_issues(defn: WorkflowDefinition) -> list[Any]:
+    """Run the save-time chain and keep only the python contract issues."""
+    report = validate_definition(defn, ValidationContext())
+    return [issue for issue in report.issues if issue.code.startswith("PYTHON_")]
+
+
+class TestConfig:
+    def test_extra_forbid_rejects_v1_fields(self) -> None:
+        for legacy in ({"entry": "m:f"}, {"state_keys": ["a"]}, {"inputs": {"a": "b"}}):
+            with pytest.raises(ValidationError):
+                PythonConfig(code="def main():\n    return {}\n", **legacy)  # type: ignore[call-arg]
+
+    def test_code_is_required(self) -> None:
+        with pytest.raises(ValidationError):
+            PythonConfig()
+
+    def test_syntax_error_rejected(self) -> None:
+        with pytest.raises(ValidationError):
+            PythonConfig(code="def main(:")
 
     def test_sandboxed_defaults_false(self) -> None:
-        """Existing trusted-repository YAML keeps the in-process path (S22)."""
-        assert PythonNodeConfig(code="return {}").sandboxed is False
-
-    def test_sandboxed_with_code_ok(self) -> None:
-        """sandboxed=True is accepted in code mode."""
-        assert PythonNodeConfig(code="return {}", sandboxed=True).sandboxed is True
-
-    def test_sandboxed_with_entry_raises(self) -> None:
-        """The ``entry`` mode cannot be sandboxed, so the combination is rejected rather than ignored (§2.3)."""
-        with pytest.raises(ValidationError, match="cannot be sandboxed"):
-            PythonNodeConfig(entry="app.workflow.utils:convert_state_to_dict", sandboxed=True)
+        assert PythonConfig(code="def main():\n    return {}\n").sandboxed is False
 
 
-class TestInlineCode:
-    """Inline ``code`` runs wrapped with a state dict injected."""
+class TestSaveTimeAst:
+    def test_missing_main_flagged(self) -> None:
+        issues = contract_issues(py_definition("x = 1\n"))
+        codes = [issue.code for issue in issues]
+        assert "PYTHON_MAIN_MISSING" in codes
+        issue = next(i for i in issues if i.code == "PYTHON_MAIN_MISSING")
+        assert "py1" in issue.message
+        assert "nodes/0/config/code" in issue.message
 
-    def test_reads_state_and_returns_dict(self) -> None:
-        """Inline code reads the injected state dict and returns a dict."""
-        node = _node({"code": 'return {"doubled": state["value"] * 2}'})
-        assert _run(node, {"value": 21})["py_result"]["doubled"] == 42
+    def test_param_not_in_inputs_flagged(self) -> None:
+        defn = py_definition(
+            "def main(a, b):\n    return {'result': a}\n",
+            node_inputs={"a": {"ref": ["input", "payload"]}},
+        )
+        issues = contract_issues(defn)
+        assert [issue.code for issue in issues] == ["PYTHON_PARAMS_MISMATCH"]
+        assert "b" in issues[0].message
+        assert "py1" in issues[0].message
 
-    def test_local_imports_work(self) -> None:
-        """Function-wrapped code supports local imports."""
-        code = "import json\nreturn {'n': len(json.loads(state['payload']))}"
-        node = _node({"code": code})
-        assert _run(node, {"payload": "[1, 2, 3]"})["py_result"]["n"] == 3
+    def test_inputs_key_without_param_flagged(self) -> None:
+        defn = py_definition(
+            "def main(a):\n    return {'result': a}\n",
+            node_inputs={"a": 1, "b": 2},
+        )
+        issues = contract_issues(defn)
+        assert [issue.code for issue in issues] == ["PYTHON_PARAMS_MISMATCH"]
+        assert "b" in issues[0].message
 
-    def test_non_dict_output_raises(self) -> None:
-        """Non-dict return values are rejected."""
-        node = _node({"code": "return 42"})
+    def test_return_literal_key_outside_outputs_flagged(self) -> None:
+        defn = py_definition("def main():\n    return {'stray': 1, 'result': 'ok'}\n")
+        issues = contract_issues(defn)
+        assert [issue.code for issue in issues] == ["PYTHON_RETURN_KEYS"]
+        assert "stray" in issues[0].message
+        assert "result" not in issues[0].message or "stray" in issues[0].message
+
+    def test_dynamic_return_not_flagged(self) -> None:
+        defn = py_definition("def main():\n    return compute()\n")
+        assert contract_issues(defn) == []
+
+    def test_valid_code_reports_no_contract_issues(self) -> None:
+        defn = py_definition(
+            "def main(a):\n    return {'result': str(a)}\n",
+            node_inputs={"a": {"ref": ["input", "payload"]}},
+        )
+        assert contract_issues(defn) == []
+
+
+class TestValidateConfig:
+    def test_outputs_declaration_required(self) -> None:
+        node = make_node(outputs=[])
+        with pytest.raises(WorkflowValidationError, match="outputs"):
+            node.validate_config()
+
+    def test_valid_config_returns_none(self) -> None:
+        assert make_node().validate_config() is None
+
+
+class TestRuntime:
+    def test_main_receives_resolved_inputs(self) -> None:
+        node = make_node(
+            "def main(a, b):\n    return {'result': f'{a}-{b}'}\n",
+            inputs={"a": {"ref": ["input", "x"]}, "b": "v-${input.y}"},
+        )
+        result = run_node(node, _state(input={"x": 7, "y": "eight"}))
+        assert result["nodes__py1__outputs"]["result"] == "7-v-eight"
+
+    def test_contract_error_lists_missing_and_extra_keys(self) -> None:
+        node = make_node("def main():\n    return {'result': 1, 'stray': 2}\n")
+        with pytest.raises(ContractMismatchError) as excinfo:
+            run_node(node)
+        message = str(excinfo.value)
+        assert "stray" in message
+        assert "unexpected keys" in message
+
+    def test_missing_required_key_raises(self) -> None:
+        outputs = [
+            FieldDef(key="result", type=FieldType.str),
+            FieldDef(key="extra", type=FieldType.str),
+        ]
+        node = make_node("def main():\n    return {'result': 'ok'}\n", outputs=outputs)
+        with pytest.raises(ContractMismatchError) as excinfo:
+            run_node(node)
+        message = str(excinfo.value)
+        assert "extra" in message
+        assert "missing keys" in message
+
+    def test_optional_key_may_be_absent(self) -> None:
+        outputs = [
+            FieldDef(key="result", type=FieldType.str),
+            FieldDef(key="maybe", type=FieldType.str, required=False),
+        ]
+        node = make_node("def main():\n    return {'result': 'ok'}\n", outputs=outputs)
+        result = run_node(node)
+        assert result["nodes__py1__outputs"] == {"result": "ok"}
+
+    def test_type_mismatch_raises(self) -> None:
+        outputs = [FieldDef(key="count", type=FieldType.int)]
+        node = make_node("def main():\n    return {'count': 'x'}\n", outputs=outputs)
+        with pytest.raises(ContractMismatchError, match="expects int"):
+            run_node(node)
+
+    def test_non_dict_return_raises(self) -> None:
+        node = make_node("def main():\n    return 42\n")
         with pytest.raises(PythonNodeError, match="dict"):
-            _run(node, {})
+            run_node(node)
 
-    def test_missing_return_raises(self) -> None:
-        """Code without a return statement (None output) is rejected."""
-        node = _node({"code": "x = 1"})
-        with pytest.raises(PythonNodeError, match="return"):
-            _run(node, {})
+    def test_none_return_raises(self) -> None:
+        node = make_node("def main():\n    return None\n")
+        with pytest.raises(PythonNodeError):
+            run_node(node)
 
-    def test_code_exception_propagates(self) -> None:
-        """User exceptions propagate unchanged (H2/R6)."""
-        node = _node({"code": "raise RuntimeError('boom')"})
-        with pytest.raises(RuntimeError, match="boom"):
-            _run(node, {})
+    def test_sandboxed_routes_through_sandbox(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        captured: dict[str, Any] = {}
 
-    def test_syntax_error_raises_python_node_error(self) -> None:
-        """Un-compilable code raises PythonNodeError."""
-        node = _node({"code": "return {"})
-        with pytest.raises(PythonNodeError, match="compile"):
-            _run(node, {})
+        def fake_sandbox(code: str, state: dict[str, Any], *, inputs: dict[str, Any] | None = None) -> dict[str, Any]:
+            captured["code"] = code
+            captured["state"] = state
+            captured["inputs"] = inputs
+            return {"result": "sandboxed"}
 
+        monkeypatch.setattr("app.workflow.nodes.python_node.run_sandboxed", fake_sandbox)
+        node = make_node(
+            "def main(a):\n    return {'result': str(a)}\n",
+            inputs={"a": {"ref": ["input", "x"]}},
+            config={"sandboxed": True},
+        )
+        result = run_node(node, _state(input={"x": 3}))
+        assert result["nodes__py1__outputs"]["result"] == "sandboxed"
+        assert captured["inputs"] == {"a": 3}
 
-class TestEntry:
-    """``entry`` loads a repository function as module:function."""
+    def test_user_code_error_recorded_and_reraised(self) -> None:
+        from app.workflow.nodes.base import set_run_collector
 
-    def test_entry_function_invoked_with_state(self) -> None:
-        """Entry function receives the state dict; output goes to {node}_result."""
-        node = _node({"entry": "app.workflow.utils:convert_state_to_dict"})
-        out = _run(node, {"a": 1})
-        assert out["py_result"]["a"] == 1
-        assert out["py_result"] == {"a": 1}
+        collector = FakeCollector()
+        set_run_collector(collector)
+        try:
+            node = make_node("def main():\n    raise ValueError('boom')\n")
+            with pytest.raises(ValueError, match="boom"):
+                run_node(node)
+        finally:
+            set_run_collector(None)
+        assert len(collector.logs) == 1
+        assert collector.logs[0].error is not None
 
-    def test_entry_missing_colon_raises(self) -> None:
-        """Entry without ':' separator is rejected."""
-        node = _node({"entry": "no_colon_here"})
-        with pytest.raises(PythonNodeError, match="module:function"):
-            _run(node, {})
+    def test_logs_are_summary_only(self) -> None:
+        from app.workflow.nodes.base import set_run_collector
 
-    def test_entry_unknown_module_raises(self) -> None:
-        """Unknown module raises PythonNodeError mentioning import."""
-        node = _node({"entry": "no.such.module:fn"})
-        with pytest.raises(PythonNodeError, match="import"):
-            _run(node, {})
-
-    def test_entry_unknown_attr_raises(self) -> None:
-        """Unknown attribute raises PythonNodeError naming the attribute."""
-        node = _node({"entry": "app.workflow.utils:no_such_function"})
-        with pytest.raises(PythonNodeError, match="no_such_function"):
-            _run(node, {})
-
-
-class TestPipelineAndLogging:
-    """R3 out-pipeline: dual write + history increment; summary-only logs."""
-
-    def test_result_write_and_history_increment(self) -> None:
-        """Output writes to {node}_result and history (dual_write off by default)."""
-        node = _node({"code": 'return {"flag": "on"}'}, name="py_node")
-        out = _run(node, {"history": ["h0"]})
-        assert out["py_node_result"] == {"flag": "on"}
-        assert "flag" not in out
-        assert len(out["history"]) == 1 and out["history"][0].startswith("py_node:")
-
-    def test_execution_log_is_summary_only(self) -> None:
-        """ExecutionLog.input_data never contains the code body (H6/S15)."""
-        secret_code = 'return {"token": "sk-super-secret-value"}'  # noqa: S105 — dummy literal for leak assertion
-        node = _node({"code": secret_code})
-        _run(node, {})
-        log = node.get_execution_history()[0]
-        assert log.input_data == {"mode": "code", "code_chars": len(secret_code), "sandboxed": False}
-        assert secret_code not in str(log.input_data)
-        assert log.error is None
-
-    def test_error_path_records_error(self) -> None:
-        """Failed executions record the error before re-raising."""
-        node = _node({"code": "raise ValueError('bad')"})
-        with pytest.raises(ValueError, match="bad"):
-            _run(node, {})
-        assert node.get_execution_history()[0].error is not None
-
-
-class TestSandboxedRouting:
-    """S22: ``sandboxed=true`` runs the code in the subprocess sandbox, never in-process."""
-
-    @staticmethod
-    def _stub(monkeypatch: pytest.MonkeyPatch, result: dict[str, Any]) -> list[tuple[Any, ...]]:
-        calls: list[tuple[Any, ...]] = []
-
-        def fake_run_sandboxed(code: str, state: dict[str, Any], *args: Any, **kwargs: Any) -> dict[str, Any]:
-            calls.append((code, state))
-            return result
-
-        monkeypatch.setattr("app.workflow.nodes.python_node.run_sandboxed", fake_run_sandboxed)
-        return calls
-
-    def test_sandboxed_code_routes_to_run_sandboxed(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """The sandbox call receives the code and a plain state dict (R3 in-pipeline unchanged)."""
-        calls = self._stub(monkeypatch, {"upper": "ABC"})
-        node = _node({"code": 'return {"upper": state["input"].upper()}', "sandboxed": True}, name="py")
-        out = _run(node, {"input": "abc"})
-        assert len(calls) == 1
-        assert calls[0][0] == 'return {"upper": state["input"].upper()}'
-        assert calls[0][1] == {"input": "abc"}
-        assert isinstance(calls[0][1], dict)
-        assert out["py_result"]["upper"] == "ABC"
-
-    def test_sandboxed_output_writes_result_and_history(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Sandbox results go through the same out-pipeline as the in-process path."""
-        self._stub(monkeypatch, {"flag": "on"})
-        node = _node({"code": "return {'flag': 'on'}", "sandboxed": True}, name="py_node")
-        out = _run(node, {"history": []})
-        assert out["py_node_result"] == {"flag": "on"}
-        assert "flag" not in out
-        assert len(out["history"]) == 1
-
-    def test_unsandboxed_code_never_touches_the_sandbox(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Regression protection: the trusted in-process exec path is byte-for-byte unchanged."""
-        calls = self._stub(monkeypatch, {"should": "not be used"})
-        node = _node({"code": 'return {"doubled": state["value"] * 2}'})
-        assert _run(node, {"value": 21})["py_result"]["doubled"] == 42
-        assert calls == []
-
-    def test_entry_mode_never_touches_the_sandbox(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """The entry path is unaffected by the sandbox branch (§2.3)."""
-        calls = self._stub(monkeypatch, {"should": "not be used"})
-        node = _node({"entry": "app.workflow.utils:convert_state_to_dict"})
-        assert _run(node, {"a": 1})["py_result"]["a"] == 1
-        assert calls == []
-
-    def test_sandbox_failure_is_recorded_and_propagated(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """A sandbox error is logged then re-raised (H2/R6, no dead except)."""
-
-        def exploding(code: str, state: dict[str, Any], *args: Any, **kwargs: Any) -> dict[str, Any]:
-            raise PythonNodeError("sandboxed code timed out after 10.0s")
-
-        monkeypatch.setattr("app.workflow.nodes.python_node.run_sandboxed", exploding)
-        node = _node({"code": "while True: pass", "sandboxed": True})
-        with pytest.raises(PythonNodeError, match="timed out"):
-            _run(node, {})
-        assert node.get_execution_history()[0].error is not None
-
-    def test_sandboxed_log_summary(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """The summary carries sandboxed=True and never the code body (H6/S15)."""
-        secret_code = 'return {"token": "sk-super-secret-value"}'  # noqa: S105 — dummy literal for leak assertion
-        self._stub(monkeypatch, {"token": "redacted"})
-        node = _node({"code": secret_code, "sandboxed": True})
-        _run(node, {})
-        log = node.get_execution_history()[0]
-        assert log.input_data == {"mode": "code", "code_chars": len(secret_code), "sandboxed": True}
-        assert secret_code not in str(log.input_data)
-
-
-class TestInputsMode:
-    """Dify-style ``inputs`` mapping: var_name → state dot-path, code defines ``def main(...)``."""
-
-    def test_inputs_inline_happy_path(self) -> None:
-        """Inputs resolves dot-paths and calls main(**resolved)."""
-        code = "def main(token_resp):\n    return {'access_token': token_resp.get('token', '')}"
-        node = _node({"code": code, "inputs": {"token_resp": "get_token_result.response"}, "sandboxed": False})
-        state = {"get_token_result": {"response": {"token": "abc123"}}}
-        out = _run(node, state)
-        assert out["py_result"]["access_token"] == "abc123"  # noqa: S105
-
-    def test_inputs_sandboxed_forwards_inputs(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """sandboxed=True forwards resolved inputs to run_sandboxed."""
-        calls: list[tuple[Any, ...]] = []
-
-        def fake_run_sandboxed(code: str, state: dict[str, Any], *args: Any, **kwargs: Any) -> dict[str, Any]:
-            calls.append((code, state, kwargs.get("inputs")))
-            return {"doubled": 42}
-
-        monkeypatch.setattr("app.workflow.nodes.python_node.run_sandboxed", fake_run_sandboxed)
-        code = "def main(value):\n    return {'doubled': value * 2}"
-        node = _node({"code": code, "inputs": {"value": "data.count"}, "sandboxed": True})
-        out = _run(node, {"data": {"count": 21}})
-        assert out["py_result"]["doubled"] == 42
-        assert len(calls) == 1
-        assert calls[0][2] == {"value": 21}
-
-    def test_inputs_without_main_raises(self) -> None:
-        """Inputs non-empty but code has no def main → ValidationError at config time."""
-        with pytest.raises(ValidationError, match="def main"):
-            PythonNodeConfig(
-                code="return {'x': 1}",
-                inputs={"x": "some.path"},
-            )
-
-    def test_inputs_param_mismatch_raises(self) -> None:
-        """Inputs keys don't match main() params → ValidationError."""
-        code = "def main(alpha, beta):\n    return {}"
-        with pytest.raises(ValidationError, match="signature mismatch"):
-            PythonNodeConfig(
-                code=code,
-                inputs={"alpha": "a.path", "gamma": "b.path"},
-            )
-
-    def test_empty_inputs_preserves_legacy(self) -> None:
-        """inputs={} (default) keeps the legacy state.get() path working."""
-        node = _node({"code": 'return {"doubled": state["value"] * 2}'})
-        assert _run(node, {"value": 21})["py_result"]["doubled"] == 42
-
-    def test_inputs_with_entry_rejected(self) -> None:
-        """Inputs + entry is rejected (inputs requires code mode)."""
-        with pytest.raises(ValidationError, match="inputs.*requires.*code"):
-            PythonNodeConfig(entry="app.workflow.utils:convert_state_to_dict", inputs={"x": "y.z"})
-
-    def test_dot_path_miss_resolves_to_none(self) -> None:
-        """A non-existent dot-path resolves to None (not an error)."""
-        code = "def main(maybe):\n    return {'got': maybe}"
-        node = _node({"code": code, "inputs": {"maybe": "no.such.path"}, "sandboxed": False})
-        out = _run(node, {"other": "data"})
-        assert out["py_result"]["got"] is None
-
-    def test_inputs_multiple_params(self) -> None:
-        """Multiple inputs resolve independently and pass as keyword args."""
-        code = "def main(a, b):\n    return {'sum': a + b}"
-        node = _node({"code": code, "inputs": {"a": "x.val", "b": "y.val"}, "sandboxed": False})
-        out = _run(node, {"x": {"val": 10}, "y": {"val": 32}})
-        assert out["py_result"]["sum"] == 42
-
-
-class TestFactoryPluginPath:
-    """create_node resolves type 'python' through the plugin registry (R4)."""
-
-    def test_create_node_python_type(self) -> None:
-        """create_node resolves 'python' via the plugin registry (R4)."""
-        definition = NodeDefinition(name="step", type="python", config={"code": "return {}"})
-        node = create_node(definition)
-        assert isinstance(node, PythonNode)
-        assert node.build_runnable().invoke({"history": []})["step_result"] == {}
+        sentinel = "SENTINEL_CODE_BODY_MARKER"
+        code = f"def main():\n    x = '{sentinel}'\n    return {{'result': x}}\n"
+        collector = FakeCollector()
+        set_run_collector(collector)
+        try:
+            node = make_node(code, outputs=[FieldDef(key="result", type=FieldType.str)])
+            result = run_node(node)
+        finally:
+            set_run_collector(None)
+        assert result["nodes__py1__outputs"]["result"] == sentinel
+        assert len(collector.logs) == 1
+        log = collector.logs[0]
+        assert log.input_data == {
+            "mode": "code",
+            "code_chars": len(code),
+            "sandboxed": False,
+        }
+        assert log.output_data == {"output_keys": ["result"]}
+        serialized = log.model_dump_json()
+        assert sentinel not in serialized
