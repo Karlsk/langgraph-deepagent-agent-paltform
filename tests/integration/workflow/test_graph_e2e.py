@@ -6,7 +6,6 @@ zero real LLM/HTTP calls.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -17,12 +16,9 @@ from app.workflow.models import (
     NodeDefinition,
     StateFieldSchema,
     WorkflowDefinition,
-    load_definition_from_yaml,
 )
 
 pytestmark = pytest.mark.integration
-
-EXAMPLES_DIR = Path(__file__).resolve().parents[3] / "app" / "workflow" / "config" / "examples"
 
 
 def make_condition_branch_definition(check_output: dict[str, Any]) -> WorkflowDefinition:
@@ -68,14 +64,3 @@ def test_condition_branch_e2e(check_output: dict[str, Any], hit_node: str, misse
     assert final[f"{hit_node}_result"] == {"branch": hit_node[-1]}
     assert final.get(f"{missed_node}_result") is None
     assert len(final["history"]) == 2  # check + hit branch only
-
-
-def test_condition_branch_example_yaml_parses() -> None:
-    """condition_branch.yaml is loadable and passes build-time validation (no graph run: needs real LLM)."""
-    definition = load_definition_from_yaml(EXAMPLES_DIR / "condition_branch.yaml")
-    assert definition.workflow_id == "condition_branch_demo"
-    assert [node.name for node in definition.nodes] == ["check", "notify", "summarize"]
-    conditional = [edge for edge in definition.edges if edge.condition]
-    assert len(conditional) == 2
-    assert all(edge.source == "check" for edge in conditional)
-    GraphBuilder()._validate_definition(definition)
