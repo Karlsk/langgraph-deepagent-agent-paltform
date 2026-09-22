@@ -1,180 +1,233 @@
-# Spec-P1 · DSL v2 骨架：schema_version / kind / inputs-outputs / v1 迁移
+# Spec-P1 · DSL v2 骨架：schema_version / kind / inputs-outputs / 三表落库
 
 > 阶段：P1（**与 spec-p2 合并为同一交付里程碑**，CONTRACT v2 AD-V2-13；
-> 里程碑内先行交付本 spec：模型/迁移器/快照表，VarPool/执行链随后）
+> 里程碑内先行交付本 spec：模型/五表落库/快照表，VarPool/执行链随后）
 > 前置依赖：[CONTRACT v2](CONTRACT-v2.md)（冻结签名以契约为准）
 > 上游文档：[analysis-05 §2 DSL v2 草案](2026-09-20-analysis-05-issues-and-backend-redesign.md)
-> 状态：已冻结（随 CONTRACT v2.1.0，2026-09-21；本版修订：TC-P1-02 / §6 DoD / §9
-> 的 sdn 手工循环条目按 M9 分级裁决更新——「python 写 state_schema 累积」形态为
-> error 级 MIGRATION_MANUAL_LOOP，sdn 样例在本里程碑内顺带改写为 dispatch 回边 +
-> state/assign 规范形态，详见 spec-p8）
+> 状态：已冻结（随 CONTRACT v2.1.0，2026-09-21）
+> 本版修订（2026-09-22，T9 文档同步）：按已落地代码回写——迁移器整体删除，
+> TC-P1-02 / TC-P1-03 取消，§1 / §3 / §4 / §5 / §6 / §7 / §8 / §9 的迁移相关条目
+> 改为「存量 v1 以新 DSL 重建 + 样例全绿」口径，并新增 §10 实现偏差记录与
+> §11 P1 过渡期运行态。文中涉及迁移器 / `MIGRATION_*` / `needs_migration` 的
+> 旧条目（含 M9 手工循环分级裁决）仅作为历史记录保留，不再代表当前实现。
 
 ## 1. 阶段目标
 
 1. 引入 DSL v2 顶层骨架字段：`schema_version`、`kind: chat|task`、`name`、`status`、
    `inputs` / `outputs`（类型化契约）、`features`、`config`、`secrets`。
-2. v1 定义在**切换日一次性批量迁移**为 v2（`migrate_v1_to_v2` 全量 + 迁移报告落档）；
-   PUT 一律写 v2。报告含 error 的流置 `status=needs_migration`（列表可见、
-   GET 返回 v1 详情 + 报告摘要、不可执行、不可发布），人工修复后重新保存。
-   **不做惰性迁移**（读路径不自动改写，DB 内禁止长期双规范共存）。
-3. 修复 store 已知缺陷：DB 重建丢 `state_schema`（store.py:296 写死 `{}`）、
-   `ui_layout` / `operator_logs` 同样不落表导致回读丢失。
-4. API GET/PUT DTO 增量扩展，旧前端不传新字段时行为不变（向后兼容一个迁移周期）。
+2. **不做 v1 → v2 迁移**（2026-09-21 裁决：无线上数据、无历史包袱，迁移器整体删除）：
+   存量 v1 定义不迁移，需以新 DSL 重建；PUT 一律只接受 `schema_version: "2"` 的 DSL，
+   校验不过直接硬 422。（历史方案「切换日一次性批量迁移 + 报告含 error 置
+   `status=needs_migration` 隔离 + 人工修复」已废弃，仅作记录保留。）
+3. 落库形态改为**五表重设计**：定义三表（`workflows` / `workflow_nodes` /
+   `workflow_edges`）为唯一真源，`body` 列与磁盘 YAML（`app/workflow/config/user/`）
+   为运行期镜像；审计两表（`workflow_runs` / `workflow_node_runs`）本阶段只建表，
+   由 spec-p3 填充；快照表 `workflow_version`。原「DB 重建丢 `state_schema`
+   （store.py:296 写死 `{}`）、`ui_layout` / `operator_logs` 不落表导致回读丢失」缺陷
+   随三表全列落库消除（v1 store 函数原样保留给 v1 引擎，P2 随 v1 一并删除）。
+4. API GET/PUT DTO 切换到 DSL：PUT 只收 `schema_version: "2"`，保存期跑
+   `validate_definition`（error 级 → 硬 422），**保存不编译**并注册进 registry
+   「未编译集」；GET 列表合并已编译（legacy）与未编译（DSL）两集，GET 详情走
+   `model_dump`。
 
 ## 2. 范围外（本阶段不做）
 
+- v1 → v2 迁移器（2026-09-21 裁决整体删除：无线上数据、无历史包袱；存量 v1 定义
+  需以新 DSL 手工重建）
 - VarPool 运行时命名空间与结构化 Ref（同一里程碑后半段，[spec-p2](spec-p2-varpool-ref-validation.md)）
-- 审计 run 树（P3）
+- 审计 run 树（P3；本阶段只建 `workflow_runs` / `workflow_node_runs` 两表）
 - subworkflow 契约化（P4）
 - 发布门禁与 draft/published 状态机（P5；本阶段只落 `status` 字段与不可变版本快照表）
+- DSL 定义的编译与执行链（P2；本阶段保存后进入「未编译集」，execute 返回 409，见 §11）
 - 前端改动（下阶段）
 
 ## 3. 冻结契约（CONTRACT v2 条目，实现须逐字匹配）
 
 **数据模型不在本 spec 内嵌副本**：`FieldType / FieldDef / MemoryConfig / FeaturesConfig /
-SecretRef / ConditionTree / EdgeV2 / NodeV2 / WorkflowDefinitionV2` 全部冻结于
-[CONTRACT v2 §4.1](CONTRACT-v2.md)，以其为单一事实源（含 `NodeV2.is_answer`、
-组件级 `extra="forbid"`、`status` 含 `needs_migration`；**无** `state_keys` 兼容位、
-**无** 顶层 `subworkflow` 字段——两者已废弃，见契约 §10 机器门禁与 AD-V2-13）。
+SecretRef / ConditionTree / ConditionOp / UNARY_OPS / StateVar / Edge / Node /
+WorkflowDefinition / NODE_KEY_RE / load_dsl_from_yaml` 全部冻结于
+[CONTRACT v2 §4.1](CONTRACT-v2.md)，以其为单一事实源（含 `Node.is_answer`、
+组件级 `extra="forbid"`、`status` 仅 `draft|published`（**无** `needs_migration`）；
+**无** `state_keys` 兼容位、**无** 顶层 `subworkflow` 字段——两者已废弃，
+见契约 §10 机器门禁与 AD-V2-13）。
 本 spec 早期版本内嵌的模型副本已删除，避免双源漂移。
+
+落地位置（代码事实，2026-09-22）：模型全部落在 `app/workflow/dsl.py`
+（`Node.type` 为无枚举约束的 `str`，插件类型不设 `NodeType`），与 v1
+`app/workflow/models.py` 过渡期同名类共存，**以模块路径区分（P2 删 v1 后唯一化）**。
 
 本 spec 独有的冻结条目（同步冻结于 CONTRACT v2 §4.13）：
 
 ```python
-# app/workflow/migrate.py（新文件；migrate_v1_to_v2 与 MigrationReport 逐字见契约 §4.13）
-
-# MigrationReport.issues: list[ValidationIssue] —— error 级 = 无法自动转换
-#   （明文密钥 / inherit_input / 引用悬空），warning 级 = 自动转换需人工复核。
-# 本 spec 及 spec-p2/p4 后文出现的「迁移报告 errors / warnings 清单」字样，
-# 均指 report 中 severity=error / warning 的 issue 集合，不再有独立字段。
+# 迁移器条目已作废：app/workflow/migrate.py 不存在，migrate_v1_to_v2 / MigrationReport /
+# needs_migration / MIGRATION_* issue code 全部删除（2026-09-21 裁决）。
+# 本 spec 及 spec-p2/p4 后文出现的「迁移报告 errors / warnings 清单」字样均为历史记录。
 
 # 保存期校验唯一入口（CONTRACT v2 AD-V2-16 / §4.5）：
 # validate_definition(defn, ctx) -> ValidationReport   # app/workflow/validation.py
 # 子检查器返回 ValidationIssue（code/message/path/severity/phase），
 # error 级 issue -> PUT 硬 422（ValidationReport.to_http_422）。
 # 本 spec 的 `validate_v2 -> list[str]` 形态已废弃删除。
+# P1 只实现 check_structure；check_contracts / check_refs / check_nesting /
+# check_publish_gate 为返回 [] 的透传桩，分别随 P2 / P4 / P5 落地。
 ```
 
 ## 4. 数据模型变更（Alembic migration）
 
-`workflow_definition` 表加列（body YAML 仍是磁盘同步真源，列用于查询与钉选）：
+**五表重设计**（revision `r5a8c2e9d4f1_workflow_five_table_redesign.py`，
+down_revision `q2e5f7g9h3i4`）：DROP legacy 三表（`workflow_definition` /
+`workflow_node` / `workflow_edge`，存量行随表丢弃）+ CREATE 新定义三表；旧
+`workflow_run` 历史行同样丢弃，换成审计两表。裁决为破坏性变更：无线上数据、
+无业务价值；downgrade 只重建 legacy 表结构、不含数据。
 
-```
-schema_version VARCHAR(8)  NOT NULL DEFAULT '1'   -- 存量为 1，切换日批量迁移后变 2
-kind           VARCHAR(8)  NOT NULL DEFAULT 'task'
-name           VARCHAR(128) NOT NULL DEFAULT ''
-status         VARCHAR(16) NOT NULL DEFAULT 'draft'
-inputs         JSON NOT NULL DEFAULT '[]'
-outputs        JSON NOT NULL DEFAULT '[]'
-```
+- **定义三表（唯一真源）**
+  - `workflows`（parent）：`workflow_id`(PK) / `schema_version`(默认 '2') / `kind` /
+    `name` / `description` / `status` / `entry_point` / `version` / `inputs` / `outputs` /
+    `features` / `config` / `secrets` / `state` / `ui_layout` / `max_cycles` / `body` /
+    `content_hash` / `scope` / `created_at` / `updated_at`
+  - `workflow_nodes`：`key`（列名 `name`）/ `type` / `name`（列名 `label`）/ `config` /
+    `inputs` / `outputs` / `is_answer`
+  - `workflow_edges`：`source` / `target` / `condition`（ConditionTree JSON）/ `label`
+- **审计两表（本阶段只建表，spec-p3 填充）**：`workflow_runs`、`workflow_node_runs`
+- **快照表**：`workflow_version(workflow_id, version, body_hash, body, created_at,
+  created_by, comment)`，`(workflow_id, version)` 唯一
 
-修复 `WorkflowNodeAsset` / `WorkflowEdgeAsset` 回读：`store._asset_to_definition`
-改为从 `body` YAML 反序列化（不再手拼 dict），缺失 body 时回退到表字段拼装并在
-日志中告警 `workflow_body_missing`。
+真源与镜像：三表是唯一事实源，`body` 列与 `app/workflow/config/user/` 下的磁盘 YAML
+均为运行期镜像（镜像供 CLI / registry 冷启动加载，`backfill_workflows_from_disk(session)`
+按 `schema_version` 分派回填）。DSL 读路径 `load_definition(session, workflow_id)`
+由三表全列组装，不依赖 body 反序列化；v1 的 `store._asset_to_definition`
+（仍按表字段手拼、`state_schema={}`）原样保留供 v1 引擎使用，P2 随 v1 一并删除。
 
 ## 5. 任务卡（TC）
 
-### TC-P1-01 v2 模型与校验器
-- RED：`tests/unit/workflow/test_models_v2.py`
+### TC-P1-01 DSL 模型与校验器
+- RED：`tests/unit/workflow/test_dsl.py` + `tests/unit/workflow/test_validation.py`
   - FieldDef key 非法标识符、非法 type 报 `ValidationError`
   - `validate_definition`：kind=chat 且 inputs 非空 → error issue；kind=task 且
     outputs 为空 → error issue；`secrets` 值含明文 value 字段 → error issue
     （只允许 env/provider 引用）
-- GREEN：实现 `models_v2.py` + `validation.py` 的结构/契约子检查器
-- REFACTOR：校验规则表驱动
+- GREEN：实现 `dsl.py` + `validation.py` 的结构子检查器 `check_structure`
+  （`NODE_KEY_INVALID` / `NODE_KEY_DUP` / `ENTRY_MISSING` / `KIND_INPUTS_FORBIDDEN` /
+  `KIND_OUTPUTS_REQUIRED` / `SECRET_PLAINTEXT` / `SECRET_REF_AMBIGUOUS` /
+  `MEMORY_ON_TASK` / `MEMORY_WINDOW_INVALID` / `FIELDS_DEPTH_INVALID` /
+  `JSON_FIELDS_FORBIDDEN`）；`check_contracts` / `check_refs` / `check_nesting` /
+  `check_publish_gate` 为返回 `[]` 的透传桩（分别随 P2 / P4 / P5 落地）
+- REFACTOR：校验规则表驱动（`_structure_rules()`）
 
-### TC-P1-02 v1→v2 迁移器
-- RED：`tests/unit/workflow/test_migration_v1_v2.py`
-  - `config/examples/condition_branch.yaml` 迁移后 kind=task、entry_point 不变
-  - state_schema 无 default 的字段迁入 inputs（type 映射 str/int/float/bool/list→json）
-  - state_schema 有 default 的常量迁入 config
-  - sdn 样例：`sdn_password` 有明文 default → MigrationReport.errors 包含该项，
-    且 v2.secrets 不含明文
-  - nodes[].name → nodes[].key 同步改写 edges / condition 字符串中的引用
-    （`{node}_result` 前缀保持原样，P2 才改写引用语法）
-  - **手工循环检测（M9，v2.1.0 分级）**：定义中存在"python 节点写游标 + 条件边回流"结构
-    （如 sdn 的 prepare_check/parse_result + `has_next == 'true'` 回边）→
-    **环内 python 写 state_schema 字段（累积写入）→ MigrationReport 含 error 级
-    `MIGRATION_MANUAL_LOOP`**（v2 下该累积语义静默破损：M2/M3 把 state_schema 字段
-    迁为静态 inputs/config；人工改写为 dispatch 回边 + state/assign 形态，
-    见 spec-p8 / CONTRACT V-19..V-22）；
-    纯游标判断、无累积写入 → warning 级 `MIGRATION_MANUAL_LOOP` + 改写建议文案；
-    两种情况均**不自动改写**（结构变换风险高；v2 下回边本来就合法）
-  - v1 llm `config.system_prompt` → v2 `inputs.system_prompt`（字符串语义统一：
-    无 `${}` 即字面量）；v1 隐式读全局 `messages` 的行为在 v2 由 P2 显式化取代
-- GREEN：实现 `migrate_v1_to_v2`（纯函数）
-- REFACTOR：规则拆分为独立小函数（constant→config / field→inputs / secret 报错）
+> **TC-P1-02 / TC-P1-03（已取消）**：迁移器已整体删除（2026-09-21 裁决：无线上数据、
+> 无历史包袱；存量 v1 定义不迁移，需以新 DSL 重建），TC-P1-02/03 取消。
+> 其余 TC 编号保持不变。
 
-### TC-P1-03 kind 推断
-- RED：被任一 AgentApp（engine="workflow"）绑定的 workflow_id → 迁移时 kind=chat
-  并记 warning `kind_inferred_chat_by_agent_app`；其余 → task
-- GREEN：迁移器接受可选参数 `chat_workflow_ids: set[str]`（由 api 层查询后传入，
-  引擎层不 import app.models）
-
-### TC-P1-04 store 双向同步修复
+### TC-P1-04 store 三表往返
 - RED：`tests/integration/workflow/test_store_roundtrip.py`
-  - save → load 后 state_schema / ui_layout / operator_logs 与原定义相等
-  - DB 记录缺 body（旧数据）→ 回退拼装 + 结构化日志告警，不抛异常
-- GREEN：`_asset_to_definition` 改为 body 反序列化优先
-  - 注意：v2 定义 load 时 `schema_version=2` 直接用；`=1` 仅允许出现在
-    `needs_migration` 流（GET 返回 v1 详情 + 迁移报告摘要），**不做惰性自动改写**
+  - `save_definition(defn, session=...)` → `load_definition(session, workflow_id)`
+    必须逐列复现原定义：
+    - parent：`features` / `config` / `secrets` / `state` / `ui_layout` / `max_cycles` /
+      `kind` / `status` / `version` / `body` / `content_hash`
+    - node：`key` / `type` / `name` / `config` / `inputs` / `outputs` / `is_answer`
+    - edge：`source` / `target` / `condition`（ConditionTree JSON）/ `label`
+  - `workflow_version` 快照随每次保存自增（version=1,2,…）
+- GREEN：`save_definition` = 磁盘镜像原子写 + 三表 upsert（子表先 DELETE 后 INSERT）+
+  快照插入；`load_definition` 由三表全列组装（fail fast：未知 id / 行损坏 → `ValueError`）
+  - DSL 路径不再有「body 缺失回退拼装」分支（三表即真源）；v1 的
+    `_asset_to_definition` 保留原样供 v1 引擎使用，P2 随 v1 删除
 
-### TC-P1-05 API DTO 扩展
-- RED：`tests/unit/api/v1/test_workflow_api.py` 增用例
-  - GET 返回新增字段（kind/name/status/inputs/outputs）
-  - PUT 不带新字段 → 默认值填充成功（旧前端兼容）
-  - PUT 带 `secrets: {x: {value: "abc"}}` → 422
-- GREEN：schema 与路由更新；PUT 校验链接入 `validate_definition`（error 级
-  issue → 硬 422，AD-V2-16）
+### TC-P1-05 API DTO 切换到 DSL
+- RED：`tests/unit/workflow/test_api.py` 增用例
+  - PUT 只接受 `schema_version: "2"` 的 DSL；v1 形态 payload → 422
+  - PUT 校验链接入 `validate_definition`：error 级 issue → 硬 422
+    （`ValidationReport.to_http_422`，AD-V2-16）
+  - PUT 成功后**保存不编译**，定义注册进 registry「未编译集」；GET 列表合并
+    已编译 + 未编译两集；GET 详情返回 `model_dump`
+  - 对未编译 id 调 execute → 409（P1 过渡态，见 §11）
+- GREEN：schema 与路由更新；`registry.register_uncompiled / get_uncompiled /
+  list_uncompiled / delete_workflow` + `load_definitions_from_dir(dir) -> (legacy, dsl)`
+  （按 `schema_version` 分派）
 
 ### TC-P1-06 版本快照表（为 P4/P5 预埋）
 - 新表 `workflow_version(workflow_id, version, body_hash, body, created_at,
-  created_by, comment)`，`(workflow_id, version)` 唯一
+  created_by, comment)`，`(workflow_id, version)` 唯一（五表之一，见 §4）
 - P1 行为：每次 PUT 成功后写入一条不可变快照（version 自增）；不做发布语义
+  （`save_version_snapshot(session, workflow_id, body, *, created_by, comment)`）
 - RED：连续两次 PUT 产生 version=1,2 两条快照；快照不可 UPDATE（无更新路径）
 
 ## 6. DoD
 
-- [ ] `uv run pytest -m unit tests/unit/workflow/test_models_v2.py
-      tests/unit/workflow/test_migration_v1_v2.py` 全绿，新增文件覆盖率 ≥ 80%
+- [ ] `uv run pytest -m unit tests/unit/workflow/test_dsl.py
+      tests/unit/workflow/test_validation.py tests/unit/workflow/test_samples.py`
+      全绿，新增文件覆盖率 ≥ 80%
 - [ ] `uv run pytest -m integration tests/integration/workflow/` 全绿
+      （`test_store_roundtrip.py` / `test_save_workflow.py` / `test_examples.py`）
 - [ ] `make lint && make typecheck` 通过
 - [ ] **sdn 样例修正**（本里程碑内完成）：`config/user/sdn_alert_inspection.yaml`
-      明文密码改为 env 引用（`SDN_PASSWORD`，v2 secrets 为
-      `{sdn_password: {env: SDN_PASSWORD}}`），部署文档同步注明环境变量
-- [ ] `config/examples/` 与 `config/user/`（含修正后的 sdn 样例）迁移报告
-      零 error 级 issue（sdn 手工循环属「python 写 state_schema 累积」形态，
-      M9 报 error——**sdn 样例在本里程碑内顺带改写为 dispatch 回边 + state/assign
-      规范形态**（与 sdn_password 改 env 引用同批处理），使迁移报告零 error；
-      其余纯游标手工循环保留原模式，记 warning 级 `MIGRATION_MANUAL_LOOP`）
-- [ ] Alembic migration 在 dev 库 `make migrate` 成功，存量行 schema_version=1 可读
+      明文密码改为 env 引用（`SDN_PASSWORD`，DSL secrets 为
+      `{sdn_password: {env: SDN_PASSWORD}}`，红线 R5），部署文档同步注明环境变量
+- [ ] 7 个样例 `load_dsl_from_yaml` + `validate_definition` 全绿（sdn 样例位于
+      gitignore 目录，单测以 skipif 守卫）
+      —— 已跟踪样例：`config/examples/{minimal,http_demo,condition_branch}.yaml`；
+      gitignore 运行期目录：`config/user/{demo_minimal,demo-trace,
+      condition_branch_demo,sdn_alert_inspection}.yaml`
+- [ ] Alembic migration 在 dev 库 `make migrate` 成功（`r5a8c2e9d4f1` 五表重设计，
+      破坏性 DROP+CREATE 定义三表并清空 legacy 行）
 
 ## 7. 验收命令
 
 ```bash
-uv run pytest -m unit tests/unit/workflow -k "models_v2 or migration"
+uv run pytest -m unit tests/unit/workflow -k "dsl or validation or samples"
+uv run pytest -m integration tests/integration/workflow
 make lint && make typecheck
-make migrate && uv run python -c "from app.workflow.store import WorkflowStore; ..."
+make migrate && uv run python -c "from app.workflow.store import save_definition, load_definition; ..."
 ```
 
 ## 8. 前端对接契约预告
 
-- GET/PUT DTO 增 `kind/name/status/inputs/outputs/config/secrets` 字段；
-  旧字段全部保留，旧前端零改动可用
+- GET/PUT DTO 为 DSL 形态：`schema_version/kind/name/status/inputs/outputs/config/
+  secrets/features/state/max_cycles/ui_layout`；PUT **只接受 `schema_version: "2"`**，
+  v1 形态 payload 直接 422（原「旧前端零改动可用、向后兼容一个迁移周期」的口径随
+  迁移器删除作废，前端需同批改造）
+- GET 列表合并已编译（legacy）与未编译（DSL）两集；legacy 项填常量默认值
+  （kind=task / status=draft / version=1），P2 删 v1 引擎后这些项消失
 - 前端后续按 `kind` 渲染不同表单（执行对话框 task=结构化表单 / chat=对话）
 - `inputs[].type` 枚举与前端 ExecuteInputFields 现有类型映射对齐
   （str/int/float/bool/list/json）
 
 ## 9. 风险与决策点引用
 
-- 存量 sdn 样例含明文密钥：迁移器必须报 error 而非静默吞掉（analysis-05 §4.1）；
-  **已裁决（2026-09-21，CONTRACT v2 §12-7）**：不给豁免开关，sdn 样例在本里程碑
-  内改为 env 引用（§6 DoD），其余用户流如遇同类 error 仍按 `needs_migration`
-  隔离 + 人工修复（AD-V2-20）
-- **sdn 手工循环（M9，v2.1.0 升级裁决）**：python 写 state_schema 的累积形态报
-  error（v2 迁移后语义静默破损），sdn 样例随本里程碑顺带改写为 dispatch 回边 +
-  state/assign 形态（spec-p8）；纯游标形态维持 warning + 建议文案，不自动改写
+- 存量 sdn 样例含明文密钥：**已裁决（2026-09-21，CONTRACT v2 §12-7）**不给豁免开关；
+  已按裁决改为 env 引用（`secrets.sdn_password.env: SDN_PASSWORD`，§6 DoD，红线 R5），
+  全库不落明文。原「迁移器报 error + `needs_migration` 隔离 + 人工修复（AD-V2-20）」
+  路径随迁移器删除作废，仅作历史记录
+- **sdn 手工循环（M9，v2.1.0 升级裁决）**：已按 spec-p8 规范形态手工重写为
+  dispatch 回边 + state/assign（`config/user/sdn_alert_inspection.yaml`：
+  `state.accumulated_checks`(reducer add) / `state.remaining_alerts`(reducer last)，
+  环内唯一写入口 `assign_round`，回边 `assign_round → prepare_check`
+  on `has_next eq "true"`，出口 → `prep` → `llm_summary` → `report` → END，
+  `max_cycles: 25`）。`MIGRATION_MANUAL_LOOP` 分级随迁移器删除作废。
+  **遗留项**：该文件位于 gitignore 的运行期目录，单测以 skipif 守卫；v1 平行副本
+  `app/sdn/config/sdn_alert_inspection.template.yaml` 保留 v1 形态，至 P2 删除
+  v1 引擎时一并处理
 - `(workflow_id, version)` 唯一化影响 PK 语义：本阶段 workflow_id 仍为主键，
   版本只存在于快照表，P5 再评估是否改复合键（analysis-05 §4.3）
 - **切换与回滚**（AD-V2-13）：合并交付无中间态可退——切换失败回滚 =
-  里程碑整体 revert（git）+ DB 用切换前备份恢复；切换前必须完成 DB 全量备份
+  里程碑整体 revert（git）+ `alembic downgrade`（只重建 legacy 表结构，不含数据；
+  迁移为裁决过的破坏性变更，legacy 行已清空且无业务价值）
+
+## 10. 实现偏差记录（2026-09-22）
+
+以下为已落地实现相对本文/契约文本的三处经裁决偏差（代码为准）：
+
+1. `ValidationIssue.path` 段全为 `str`（以契约 §4.5 注解为准；示例中的 int 下标已修正，
+   如 `("nodes", "3", "inputs", "url")`），`to_http_422` 输出的 `field` 文本不变。
+2. `FIELDS_DEPTH_INVALID` 的上限取 `MAX_FIELDS_DEPTH = 3`（与契约 §4.3 引用的
+   `MAX_DEPTH=3` 对齐）。
+3. `MEMORY_ON_TASK` 触发口径为 kind=task 且 `features.memory.enabled is true`
+   （inert 的 `{enabled: false}` 不报）。
+
+## 11. P1 过渡期运行态（保存不编译）
+
+- DSL 保存后进入 registry「未编译集」（`register_uncompiled`），可被 list / GET 详情
+  读取，但**不编译**；对其 id 调 execute 返回 **409**，直至 P2 的 v2 执行链落地。
+- GET 列表把 legacy（已编译 v1）项填常量默认值（kind=task / status=draft / version=1），
+  与未编译 DSL 项合并返回；P2 删 v1 引擎后 legacy 项消失。
+- 冷启动加载：`load_definitions_from_dir(dir) -> (legacy, dsl)` 按文件内
+  `schema_version` 是否为 `"2"` 分派；单文件解析失败 fail fast（抛 `ValueError` 带路径）。

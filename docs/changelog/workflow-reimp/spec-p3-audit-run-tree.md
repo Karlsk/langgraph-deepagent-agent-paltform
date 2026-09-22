@@ -9,9 +9,13 @@
 
 ## 1. 阶段目标
 
-1. `workflow_run` 扩列为 **run 树**：root_run_id / parent_run_id / parent_node_key /
-   session_id / trace_id / workflow_version / mode / trigger / definition_snapshot。
-2. 新增 `workflow_node_run` 表：节点级一行（attempt / iteration_index / sub_run_id）。
+1. run 树审计表 `workflow_runs`：**已随 P1 五表重构建齐全部列**（root_run_id /
+   parent_run_id / parent_node_key / session_id / trace_id / workflow_version /
+   mode / trigger / definition_snapshot，Alembic revision
+   `r5a8c2e9d4f1_workflow_five_table_redesign.py`）；P3 只负责写入/读取，
+   不再做任何 schema 迁移。
+2. `workflow_node_runs` 表（节点级一行：attempt / iteration_index / sub_run_id）：
+   **同样已由 P1 revision `r5a8c2e9d4f1` 建齐全部列**，P3 只写/读。
 3. 持久化**下沉到引擎层**：`ports.py` 新增 RunRecorder 端口，宿主注入 DB 实现，
    覆盖三条路径（API execute / subworkflow 嵌套 / chatflow 包装），子流独立落库，
    废弃"日志字符串前缀拍平"（registry.py:324-335）。
@@ -67,11 +71,17 @@ class NodeMeta:
     tokens: dict[str, int] | None = None
 ```
 
-## 4. 数据模型变更（Alembic migration）
+## 4. 数据模型（已由 P1 交付，本阶段无 Alembic migration）
+
+> 裁决回写（2026-09-21）：审计两表 **`workflow_runs`（复数）与 `workflow_node_runs`
+> 已随 P1 五表 redesign 由 Alembic revision `r5a8c2e9d4f1_workflow_five_table_redesign.py`
+> 建齐全部 P3 列集**。原「workflow_run 扩列 / 新表 workflow_node_run / 存量回填
+> （root_run_id = run_id）」的建表类任务视为 **P1 已交付**，P3 不再有 schema 迁移；
+> 迁移器已删除、无生产存量数据，回填项一并作废。P3 只写/读这两张表。
 
 ```
-workflow_run 加列：
-  root_run_id       VARCHAR NULL   索引（回填：存量行 root_run_id = run_id）
+workflow_runs（已存在，列集齐备）：
+  root_run_id       VARCHAR NULL   索引
   parent_run_id     VARCHAR NULL
   parent_node_key   VARCHAR(128) NULL
   session_id        VARCHAR NULL   索引
@@ -82,9 +92,9 @@ workflow_run 加列：
   trigger           VARCHAR(16) NOT NULL DEFAULT 'api'
   definition_snapshot TEXT NULL
 
-新表 workflow_node_run：
+workflow_node_runs（已存在，列集齐备）：
   id            PK autoincrement
-  run_id        VARCHAR NOT NULL  索引, FK workflow_run.run_id CASCADE
+  run_id        VARCHAR NOT NULL  索引, FK workflow_runs CASCADE
   node_key      VARCHAR(128)
   node_type     VARCHAR(64)
   attempt       INT NOT NULL DEFAULT 1
@@ -103,8 +113,8 @@ workflow_run 加列：
 
 ### TC-P3-01 RunRecorder DB 实现
 - RED：`tests/integration/workflow/test_run_recorder.py`
-  - start_run + finish_run 落一行 workflow_run（全部新列断言）
-  - start_node/finish_node 落 workflow_node_run；error 非空时 status=failed
+  - start_run + finish_run 落一行 workflow_runs（全部列断言）
+  - start_node/finish_node 落 workflow_node_runs；error 非空时 status=failed
   - inputs 脱敏（Authorization/password 头打码）与截断
 - GREEN：`app/services/workflow/db_run_recorder.py`（宿主侧实现，实现端口协议）
 
@@ -121,7 +131,7 @@ workflow_run 加列：
 
 ### TC-P3-03 chatflow 路径落库
 - RED：`tests/unit/services/agents/test_chatflow_recorder.py`
-  - WorkflowAppRuntime 走 workflow 引擎的每一轮对话产生 workflow_run：
+  - WorkflowAppRuntime 走 workflow 引擎的每一轮对话产生 workflow_runs 行：
     trigger=chat、session_id=会话 id、mode=release
 - GREEN：chatflow_graph 通过 workflow_bridge 传入 recorder + session 上下文
 
@@ -139,7 +149,7 @@ workflow_run 加列：
 - GREEN：llm_node.py 改造 + api.py 组合根注入 Langfuse CallbackHandler
 
 ### TC-P3-06 runs API v2
-- RED：`tests/unit/api/v1/test_workflow_runs_v2.py`
+- RED：`tests/unit/workflow/test_api.py` 增 runs 用例（AD-08）
   - `GET /workflows/{id}/runs?root_run_id=` 返回 run 树（父 + 嵌套子 run 列表，
     每个子 run 带 parent_node_key）
   - `GET /runs?session_id=` 跨 workflow 查会话数据流
@@ -156,7 +166,7 @@ workflow_run 加列：
 
 ### TC-P3-08 loop / 并发实例的审计标注（依赖 spec-p2 §5/§6）
 - RED：`tests/integration/workflow/test_loop_audit.py`
-  - loop（串行）N 轮：body 每个节点落 N 行 workflow_node_run，
+  - loop（串行）N 轮：body 每个节点落 N 行 workflow_node_runs，
     `iteration_index=0..N-1` 连续无缺
   - loop（parallel，Send）：同一 node_key 多实例的行按 iteration_index 唯一，
     `started_at/finished_at` 可体现并发重叠；失败实例单独成行 status=failed
@@ -176,19 +186,20 @@ workflow_run 加列：
 ## 6. DoD
 
 - [ ] 三条路径（API/subworkflow/chatflow）各有一条 integration 测试证明
-      workflow_run 落库且 root_run_id 串联正确
+      workflow_runs 落库且 root_run_id 串联正确
 - [ ] 一次含子流的执行：`?root_run_id=` 查询返回完整树；子流节点行 sub_run_id
       指向子 run
 - [ ] definition_snapshot 存本次执行所用完整 YAML（改定义后再跑不影响旧 run）
-- [ ] Langfuse 中能看到 LLM 节点 span 且 trace_id 与 workflow_run.trace_id 一致
+- [ ] Langfuse 中能看到 LLM 节点 span 且 trace_id 与 workflow_runs.trace_id 一致
 - [ ] `make lint && make typecheck`；新增代码覆盖率 ≥ 80%
-- [ ] Alembic migration 含存量回填（root_run_id = run_id）
+- [ ] 无新增 Alembic migration：审计两表已由 P1 revision `r5a8c2e9d4f1` 建齐
+      （迁移器已删除，无存量数据回填项）
 - [ ] loop 串行/并行与 fan-out 分支的 node_run 行齐全、iteration_index 正确（TC-P3-08）
 
 ## 7. 验收命令
 
 ```bash
-uv run pytest -m unit tests/unit/workflow tests/unit/api/v1/test_workflow_runs_v2.py
+uv run pytest -m unit tests/unit/workflow -k "api or runs"
 uv run pytest -m integration tests/integration/workflow
 make lint && make typecheck
 make migrate
@@ -205,5 +216,5 @@ make migrate
 
 - recorder 写库失败的容错：审计写失败不应中断业务 run（结构化日志告警 +
   best-effort），测试需覆盖"DB 不可用时 run 仍完成"
-- execution_logs（JSON 列）与 workflow_node_run 并存一个周期：迁移期前端旧
+- execution_logs（JSON 列）与 workflow_node_runs 并存一个周期：迁移期前端旧
   渲染继续用 execution_logs，新前端用 node_run 行；P6 后清理旧列

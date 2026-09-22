@@ -40,13 +40,13 @@ class FieldError(BaseModel):
     message: str
     code: str = "FIELD_INVALID"
 
-def validate_inputs(defn: WorkflowDefinitionV2, payload: dict) -> list[FieldError]:
+def validate_inputs(defn: WorkflowDefinition, payload: dict) -> list[FieldError]:
     """task 执行前入参契约校验（key/type/required/default 填充）。"""
 
-def validate_outputs(defn: WorkflowDefinitionV2, output: dict) -> list[FieldError]:
+def validate_outputs(defn: WorkflowDefinition, output: dict) -> list[FieldError]:
     """task 结束出参契约校验；缺失/多余/类型不符均报错。"""
 
-def extract_answer(defn: WorkflowDefinitionV2, pool_snapshot: dict) -> str:
+def extract_answer(defn: WorkflowDefinition, pool_snapshot: dict) -> str:
     """chat 回复出口（按优先级）：
     1. 定义了 outputs 契约含 answer 字段 -> 取 output.answer
     2. LLM/react 节点配置 is_answer: true（可多个时取最后一个执行者）-> 该节点 response
@@ -69,7 +69,7 @@ def extract_answer(defn: WorkflowDefinitionV2, pool_snapshot: dict) -> str:
 ## 4. 任务卡（TC）
 
 ### TC-P5-01 task 端点与契约校验
-- RED：`tests/unit/api/v1/test_workflow_tasks.py`
+- RED：`tests/unit/workflow/test_api_tasks.py`
   - 合法 inputs → 200，outputs 字段与契约一致
   - 缺 required 字段 / 类型错 / 多余键 → 422 字段级错误
   - outputs 校验失败（工作流产出缺字段）→ run 落库 status=failed + 明确错误
@@ -77,7 +77,7 @@ def extract_answer(defn: WorkflowDefinitionV2, pool_snapshot: dict) -> str:
 - GREEN：端点 + validate_inputs/validate_outputs 接入 registry 执行链
 
 ### TC-P5-02 execute 端点分流与废弃
-- RED：`tests/unit/api/v1/test_workflow_execute_split.py`
+- RED：`tests/unit/workflow/test_api_execute_split.py`
   - kind=task 的旧 execute → 内部转发 /tasks 逻辑，响应加
     `Deprecation: version="workflow.execute"` header
   - kind=chat 的旧 execute → 409 + 引导信息
@@ -104,7 +104,7 @@ def extract_answer(defn: WorkflowDefinitionV2, pool_snapshot: dict) -> str:
   PUT 校验链加「chat 必须定义 answer 出口」规则
 
 ### TC-P5-05 发布状态机
-- RED：`tests/unit/api/v1/test_workflow_publish.py`
+- RED：`tests/unit/workflow/test_api_publish.py`
   - publish 生成新版本快照，status=published，version 自增；重复 publish 幂等
     （无变更时报错或返回当前版本——选定：返回当前版本 + no_change: true）
   - publish 门禁：outputs 契约不完整 / 引用未发布流 / 嵌套 chat → 422 清单
@@ -134,8 +134,8 @@ def extract_answer(defn: WorkflowDefinitionV2, pool_snapshot: dict) -> str:
 ## 6. 验收命令
 
 ```bash
-uv run pytest -m unit tests/unit/api/v1/test_workflow_tasks.py \
-  tests/unit/api/v1/test_workflow_publish.py tests/unit/services/agents/test_chatflow_memory.py
+uv run pytest -m unit tests/unit/workflow/test_api_tasks.py \
+  tests/unit/workflow/test_api_publish.py tests/unit/services/agents/test_chatflow_memory.py
 uv run pytest -m integration tests/integration/workflow
 make lint && make typecheck
 ```

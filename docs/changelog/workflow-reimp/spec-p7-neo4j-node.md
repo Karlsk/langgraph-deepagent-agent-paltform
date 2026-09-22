@@ -76,11 +76,11 @@ class Neo4jQueryPort(Protocol):
 ### 3.2 `app/workflow/nodes/neo4j_node.py`
 
 ```python
-class Neo4jNodeConfigV2(BaseModel):
+class Neo4jNodeConfig(BaseModel):
     graph_db: Literal["neo4j"] = "neo4j"
     function: Literal["plan_supervision", "plan_simple"]
 
-class Neo4jNodeV2(BaseNode):
+class Neo4jNode(BaseNode):
     """build_runnable：解析 inputs 三键（统一值语法；current_node 可选，缺省 None）
        → deps.neo4j.run(graph_db=..., function=..., graph_db_name=...,
          event_name=..., current_node=...)
@@ -113,7 +113,7 @@ class Neo4jClient:
 
 驱动管理：v1 每次调用建一次性 driver（connection_timeout=3）；v2 允许实现侧
 选择一次性 driver 或进程级复用 driver（实现细节，不冻结）。阻塞同步实现由
-`Neo4jNodeV2.build_runnable` 侧 `asyncio.to_thread` 驱动（对齐 v1 plan_node
+`Neo4jNode.build_runnable` 侧 `asyncio.to_thread` 驱动（对齐 v1 plan_node
 的 to_thread 模式），helper 本身不引入 async。
 
 依赖方向：`app/workflow/nodes/neo4j_node.py` 仅 import `ports.py` 协议；
@@ -137,7 +137,7 @@ class Neo4jClient:
 | TC | 层 | 内容 |
 | --- | --- | --- |
 | TC-P7-01 | unit | DSL 模型：合法/非法 function、graph_db、inputs/outputs 形状 → ValidationIssue 断言（含 REF_DEPTH_EXCEEDED 拦截 `json_str` 子路径引用） |
-| TC-P7-02 | unit | Neo4jNodeV2.build_runnable：fake Neo4jQueryPort 注入，断言 outputs.json_str 透传、inputs 模板解析 |
+| TC-P7-02 | unit | Neo4jNode.build_runnable：fake Neo4jQueryPort 注入，断言 outputs.json_str 透传、inputs 模板解析 |
 | TC-P7-03 | unit | `app/utils/neo4j_helper.py`（fake driver/session，零真实连接）：PLAN_JSON 形状/序列化、两 function 全语义（§6.5 清单：simple 同名失败+悬空补齐；supervision 游标优先级+排除当前节点+失败回退） |
 | TC-P7-04 | integration | sop_diagnosis_flow v2 样例保存校验全绿（配合 spec-p8 的 state/回边规则） |
 
@@ -146,7 +146,7 @@ class Neo4jClient:
 > 参考代码：`PML/aiops-workflow/backend/app/workflow/utils.py`（`generate_plan_json`
 > 函数族：`_query_sop_nodes` / `_query_sop_edges` / `_detect_dangling_nodes` /
 > `_fetch_next_node_direct` / `_transform_next_node_response`）与
-> `node/plan_node.py`（v1 节点示例，已由 Neo4jNodeV2 取代；其 `planner_result` /
+> `node/plan_node.py`（v1 节点示例，已由 Neo4jNode 取代；其 `planner_result` /
 > `status` / `step` / `current_node` 四输出在 v2 收敛为单输出 `json_str`，
 > 游标推进职责移交 spec-p8 的 state + assign）。
 
@@ -232,5 +232,5 @@ class Neo4jClient:
 2. `uv run pytest -m integration tests/integration/workflow` 全绿（TC-P7-04）
 3. `make lint && make typecheck` 通过
 4. TC-P7-01/02/03/04 全部关闭（TC-P7-03 依据已随 §6 回填冻结，v2.1.1）
-5. ~~CONTRACT 回填~~已完成（v2.1.0：StateVarV2 无关本节点；本节点回填项 = Neo4jQueryPort /
-   Neo4jNodeConfigV2 / ISSUE_CODES 四项 / §4.8 表行 / NodeDeps.neo4j 注入位）
+5. ~~CONTRACT 回填~~已完成（v2.1.0：StateVar 无关本节点；本节点回填项 = Neo4jQueryPort /
+   Neo4jNodeConfig / ISSUE_CODES 四项 / §4.8 表行 / NodeDeps.neo4j 注入位）

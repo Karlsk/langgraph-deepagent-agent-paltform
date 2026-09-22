@@ -3,7 +3,7 @@
 > 阶段：P8（核心编排扩展；与 P7 并行，排在 P1+P2 合并里程碑之后）
 > 前置依赖：P1（DSL 骨架）、P2（VarPool / 统一值语法 / validate_definition / graph 校验）
 > 上游文档：CONTRACT-v2 §13 变更流程（本文件即变更提案，评审通过后回填 CONTRACT 并冻结）
-> 状态：**已冻结（随 CONTRACT v2.1.0，2026-09-21 第二轮评审通过；四项歧义已裁决：① assign 写入 = set_state + 覆写 build_runnable；② 环引用规则 = 方案 C（V-22）；③ 环内节点无条件出边禁止离环；④ M9 迁移 warning→error 升级）**
+> 状态：**已冻结（随 CONTRACT v2.1.0，2026-09-21 第二轮评审通过；四项歧义已裁决：① assign 写入 = set_state + 覆写 build_runnable；② 环引用规则 = 方案 C（V-22）；③ 环内节点无条件出边禁止离环；④ 迁移器已删除；存量 v1 定义不迁移。sdn 巡检流已在本里程碑内手工重写为新 DSL 的规范环形态（见 §2.5），明文凭据改为 `secrets.sdn_password.env: SDN_PASSWORD`（R5））**
 > 关闭缺口：#2（跨轮累积）、#4（条件分支未执行侧 ref）、#5（state 通道 + dispatch 回边）
 
 ## 1. 定位与动机
@@ -31,7 +31,7 @@
 
 ## 2. DSL 契约（草案）
 
-### 2.1 顶层 `state` 声明（WorkflowDefinitionV2 新增字段）
+### 2.1 顶层 `state` 声明（WorkflowDefinition 新增字段）
 
 ```yaml
 state:
@@ -40,7 +40,7 @@ state:
 ```
 
 ```python
-class StateVarV2(BaseModel):
+class StateVar(BaseModel):
     type: Literal["str", "int", "float", "bool", "list", "json"]
     default: Any = None
     reducer: Literal["add", "last"] = "last"
@@ -63,12 +63,12 @@ class StateVarV2(BaseModel):
 ```
 
 ```python
-class AssignNodeConfigV2(BaseModel):
+class AssignNodeConfig(BaseModel):
     values: dict[str, Any]   # key = state 变量名；value = 统一值语法（{ref}/模板/字面量）
 ```
 
 - **无 outputs**（节点 outputs 通道恒为空 dict）；效果即 state 写入。
-- **写入机制（裁决 ①，V-19）**：`AssignNodeV2` **覆写** `build_runnable`（CONTRACT §4.7
+- **写入机制（裁决 ①，V-19）**：`AssignNode` **覆写** `build_runnable`（CONTRACT §4.7
   唯一例外）——execute 内经 `pool.set_state(var, value)` 收集进 pending，
   `drain()` 交出 `state__{var}` channel 更新；`VarPool.set_state` 的写入守卫只对
   assign 节点放行（其余节点调用 → `WriteOutOfScopeError`）。
@@ -94,7 +94,7 @@ class AssignNodeConfigV2(BaseModel):
 ```
 
 ```python
-class MergeNodeConfigV2(BaseModel):
+class MergeNodeConfig(BaseModel):
     strategy: Literal["first_non_null"] = "first_non_null"
 ```
 
@@ -113,7 +113,7 @@ edges:
   - {source: commit_round, target: fetch_plan}          # 回边（构成环）
   - source: reflection_scheduler                        # 环的条件出边（退出路径）
     target: prepare_analysis_context
-    condition: {op: eq, path: [nodes, reflection_scheduler, outputs, target_type], value: final}
+    condition: {op: eq, left: {ref: [nodes, reflection_scheduler, outputs, target_type]}, right: final}
 ```
 
 顶层新增：
@@ -137,23 +137,40 @@ max_cycles: 20        # 每个 dispatch 环的最大轮次；默认 25（见 §4
 - **环内节点无条件出边禁止离环（裁决 ③）**：环内节点的出边只能指向环内，或为
   条件边离开环（退出路径必须显式是条件判定）——否则每轮都会 fork 一份执行流到
   环外（`CYCLE_UNCONDITIONAL_EXIT`）。
-- 审计：轮次写入 `workflow_node_run.iteration_index`（P3 NodeMeta 预留位复用）。
+- 审计：轮次写入 `workflow_node_runs.iteration_index`（P3 NodeMeta 预留位复用）。
+
+### 2.5 规范形态参考实现（2026-09-22）
+
+sdn 巡检流已手工重写为本 spec 的规范 dispatch 环形态（裁决④），作为参考实现：
+`app/workflow/config/user/sdn_alert_inspection.yaml`（gitignored 运行期目录）。
+
+- 明文凭据改 `secrets.sdn_password.env: SDN_PASSWORD`（R5，一次性豁免作废）；
+- `state`：`accumulated_checks: list + reducer add`、`remaining_alerts: list + reducer last`；
+- **环内唯一 state 写端口 = 单个 assign 节点 `assign_round`**（`config.values`
+  用统一值语法 `{ref: [...]}`）；
+- dispatch 回边 `assign_round → prepare_check`（条件 `has_next eq "true"`），
+  退出边 `assign_round → prep`（`eq "false"`）；零告警短路 `prepare_check → prep`
+  （`is_empty`）；尾部 `prep → llm_summary → report → END`；`max_cycles: 25`；
+- 所有环成员的离环出边均为条件边（裁决③）；
+- 样例位于 gitignored user 目录，其单测断言以 `skipif` 守护；tracked 的 v1 平行
+  副本 `app/sdn/config/sdn_alert_inspection.template.yaml` 保持 v1 形态，直至
+  P2 删除 v1 引擎（记录为遗留项）。
 
 ## 3. 代码契约（冻结签名草案）
 
-### 3.1 `app/workflow/models.py` / `dsl.py`
+### 3.1 `app/workflow/dsl.py`
 
-`WorkflowDefinitionV2` 追加：
+`WorkflowDefinition` 追加：
 
 ```python
-state: dict[str, StateVarV2] = {}
+state: dict[str, StateVar] = {}
 max_cycles: int = 25
 ```
 
 ### 3.2 `app/workflow/state.py` 扩展（§4.10 对应）
 
 ```python
-def create_v2_state(defn: WorkflowDefinitionV2) -> type[BaseModel]:
+def create_state(defn: WorkflowDefinition) -> type[BaseModel]:
     """在 §4.10 基础上追加：
        state__{var}: reducer=add → Annotated[list, operator.add]（单元素追加）；
                      reducer=last → LastValue。default 进 build_initial_state。"""
@@ -164,11 +181,11 @@ def create_v2_state(defn: WorkflowDefinitionV2) -> type[BaseModel]:
 ### 3.3 `app/workflow/nodes/assign_node.py` / `merge_node.py`
 
 ```python
-class AssignNodeV2(BaseNode):
+class AssignNode(BaseNode):
     """build_runnable：解析 config.values（统一值语法）→ 写 state__{var}
        （add: state + [value]；last: 覆盖）→ outputs = {}。"""
 
-class MergeNodeV2(BaseNode):
+class MergeNode(BaseNode):
     """build_runnable：容忍缺省地解析 inputs（未执行侧 → None）→
        first_non_null → outputs 首字段。"""
 ```
@@ -222,7 +239,7 @@ S17–S19 编号已废弃，以契约为准）
 
 | TC | 层 | 内容 |
 | --- | --- | --- |
-| TC-P8-01 | unit | StateVarV2 模型 + create_v2_state state__ 通道（add/last 两个 channel 形状、default 注入） |
+| TC-P8-01 | unit | StateVar 模型 + create_state state__ 通道（add/last 两个 channel 形状、default 注入） |
 | TC-P8-02 | unit | assign：add 追加单元素 / last 覆盖 / 未声明变量保存期 STATE_UNDECLARED_WRITE |
 | TC-P8-03 | unit | merge：first_non_null 取值顺序；未执行侧 None 不抛错；其他节点同场景抛 InvalidRefError（对照） |
 | TC-P8-04 | unit | 环校验：CYCLE_NO_CONDITIONAL_EXIT / CYCLE_UNCONDITIONAL_EXIT / CYCLE_MEMBER_INVISIBLE / MAX_CYCLES_RANGE / STATE_PARALLEL_LAST |
@@ -237,7 +254,7 @@ S17–S19 编号已废弃，以契约为准）
 2. `uv run pytest -m integration tests/integration/workflow` 全绿（TC-P8-06/07/08）
 3. `make lint && make typecheck` 通过
 4. TC-P8-01..08 全部关闭
-5. ~~CONTRACT 回填~~已完成（v2.1.0：StateVarV2 + WorkflowDefinitionV2 两字段 / set_state +
+5. ~~CONTRACT 回填~~已完成（v2.1.0：StateVar + WorkflowDefinition 两字段 / set_state +
    RESERVED_ROOTS 含 state / ISSUE_CODES 十项 / VariableCatalog.state 区 / §4.7 覆写例外 /
    §4.8 三节点行 / §4.9-4.10 公式与 channel 扩展 / V-19..V-22 / §11.1 一行 / §13 变更记录）
 

@@ -26,7 +26,7 @@
 ```python
 # app/workflow/nodes/subworkflow_node.py（v2 配置）
 
-class SubWorkflowNodeConfigV2(BaseModel):
+class SubWorkflowNodeConfig(BaseModel):
     workflow_id: str
     version: int | None = None      # None => 解析为该流当前最新快照（保存时固化）
     inputs_mapping: dict[str, Any]  # 子 inputs key -> 值（spec-p2 §3.2 统一值语法：
@@ -102,7 +102,7 @@ def assert_deletable(workflow_id: str) -> list[str]:   # 被引用则返回影�
 - GREEN：PUT 校验链接入（api 层编排：load 子流快照 → validate_inputs_mapping）
 
 ### TC-P4-03 运行期契约执行
-- RED：`tests/unit/workflow/nodes/test_subworkflow_node_v2.py`
+- RED：`tests/unit/workflow/nodes/test_subworkflow_node.py`
   - 子流只收到 `{input: {mapping 解析值}}` + `sys`（含 parent_run_id/parent_node_key）
   - **外层 messages / 其他节点 outputs 不出现在子流 VarPool**（inherit_input 删除
     的回归断言）
@@ -116,17 +116,18 @@ def assert_deletable(workflow_id: str) -> list[str]:   # 被引用则返回影�
 - RED：`tests/unit/workflow/test_version_pinning.py`
   - 节点 version=3 → 运行时加载 workflow_version 快照 3 的 body 编译执行
   - 子流 PUT 产生 version=4 后，父流运行仍用 version=3 快照
-  - version=None 保存时：解析当时最新快照并把数字固化进定义（migration 报告
-    记 warning `subworkflow_version_pinned`）
+  - version=None 保存时：解析当时最新快照并把数字固化进定义（保存期校验
+    记 warning `subworkflow_version_pinned`；迁移器已删除，无迁移报告环节）
 - GREEN：registry 按 (id, version) 解析编译产物（缓存 key 加版本）
 
-### TC-P4-05 inherit_input 迁移
-- RED：`tests/unit/workflow/test_migration_v1_v2.py` 增用例
-  - v1 `inherit_input: true` → 迁移器输出 error（无法安全自动展开为逐字段映射），
-    报告建议人工改写为显式 inputs_mapping
-  - v1 `input_map`（合法键）→ 自动转为 inputs_mapping（值按 spec-p2 §3.2 统一值语法改写：
-    `{node}_result.x` → `{ref: [nodes, node, outputs, x]}`，裸字符串 → 模板）
-- GREEN：迁移规则 + 报告文案
+### TC-P4-05 inherit_input 排除断言（迁移器已删除）
+- RED：`tests/unit/workflow/test_dsl.py` 增用例
+  - DSL 无 `inherit_input` 字段（组件级 `extra="forbid"` 在解析期即拦截），
+    无需迁移期兼容：含 `inherit_input: true` 的 YAML → 解析期 ValidationError
+  - 存量 v1 定义（`inherit_input` / `input_map`）**不迁移**（2026-09-21 裁决：
+    迁移器已删除）——须按新 DSL 手工改写为显式 inputs_mapping
+    （值按 spec-p2 §3.2 统一值语法：`{node}_result.x` → `{ref: [nodes, node, outputs, x]}`）
+- GREEN：无新码（DSL 现状已满足；本卡为防回归断言 + 改写指引文案）
 
 ### TC-P4-06 workflow_reference 表与删除拦截
 - RED：`tests/integration/workflow/test_workflow_reference.py`
@@ -137,8 +138,9 @@ def assert_deletable(workflow_id: str) -> list[str]:   # 被引用则返回影�
 
 ## 6. DoD
 
-- [ ] 上述测试全绿；`inherit_input` 字段从 v2 DSL 中移除（v1 迁移报告覆盖）
-- [ ] 一次父→子执行：父节点 workflow_node_run.sub_run_id 指向子 run（与 P3 联测）
+- [ ] 上述测试全绿；DSL 无 `inherit_input` 字段（组件级 `extra="forbid"` 在解析期
+      即拦截，无需迁移期兼容——迁移器已删除）
+- [ ] 一次父→子执行：父节点 workflow_node_runs.sub_run_id 指向子 run（与 P3 联测）
 - [ ] 环 / 深度 / 禁嵌 chat 三项规则在保存期即可报错（构造非法 YAML 无法 PUT）
 - [ ] `make lint && make typecheck`；新增代码覆盖率 ≥ 80%
 
@@ -162,5 +164,6 @@ make lint && make typecheck
 - 版本快照在 P1 只是"PUT 即快照"，尚无发布语义：钉选可能钉到未验证的草稿版本；
   P5 发布门禁合入后，规则升级为"父流发布时子依赖必须为 published 版本"
   （本阶段先在 API 文档中注明该限制）
-- sdn 样例不含 subworkflow，存量迁移压力小；若未来用户流用了 inherit_input，
-  迁移报告的 error 清单必须给出逐字段改写示例文案
+- sdn 样例不含 subworkflow；DSL 无 `inherit_input` 字段（组件级 `extra="forbid"`
+  在解析期即拦截），无需迁移期兼容（迁移器已删除，存量 v1 流不迁移，
+  须手工改写为显式 inputs_mapping）

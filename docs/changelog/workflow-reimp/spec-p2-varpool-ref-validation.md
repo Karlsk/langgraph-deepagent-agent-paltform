@@ -2,8 +2,13 @@
 
 > 阶段：P2（**与 spec-p1 合并为同一交付里程碑**，CONTRACT v2 AD-V2-13；
 > 含 loop 与并发编排，原 P6 项经评审前移到本阶段）
-> 前置依赖：[CONTRACT v2 §4.2/4.3](CONTRACT-v2.md)（签名逐字冻结）；spec-p1
-> 的 NodeV2.key / FieldDef / config / secrets / 迁移器（同里程碑先行合入）
+> 前置依赖：[CONTRACT v2 §4.2/4.3](CONTRACT-v2.md)（签名逐字冻结）；**spec-p1 骨架
+> 已落地**（`app/workflow/dsl.py` 的 `Node.key` / `FieldDef` / `config` / `secrets` +
+> `app/workflow/validation.py` 的 `validate_definition` 与 `check_structure`；
+> 其中 `check_contracts` / `check_refs` / `check_nesting` / `check_publish_gate`
+> 目前是返回 `[]` 的透传桩，`check_contracts` / `check_refs` 由本阶段填充）。
+> **无迁移器前置**：迁移器已整体删除（2026-09-21 裁决：无线上数据、无历史包袱），
+> P2 直接建在 spec-p1 骨架上，样例一律为手写 DSL。
 > 上游文档：[analysis-05 §1.a §1.b](2026-09-20-analysis-05-issues-and-backend-redesign.md)
 > 修订记录：v2（三轮评审后定稿）——删除 ConstSpec/TemplateSpec 三形态并存，值语法统一为
 > 递归解析器；outputs 契约支持嵌套声明；loop（串行/while）与 fan-out/for-each 并发纳入
@@ -11,6 +16,10 @@
 > 修订记录：v2.1.0（随契约第二轮评审）——VarPool 增 `state.*` 保留根与
 > `set_state` 写口（spec-p8 state 通道）；check_refs 增第 8 条 dispatch 环
 > 作用域规则（V-22）；catalog 增 state 段
+> 修订记录（2026-09-22，T9 文档同步）：按 spec-p1 已落地代码回写——去 v2 命名
+> （`dsl.py` / `WorkflowDefinition` / `create_state` 等）、删除全部迁移器依赖
+> （TC-P2-05 / TC-P2-08 / §8 DoD / §11 改为手写样例口径）、§12 新增 workflow 级
+> `output` 通道投影缺口
 > 状态：已冻结（随 CONTRACT v2.1.0，2026-09-21）
 
 ## 1. 阶段目标
@@ -146,14 +155,15 @@ def render_template(s: str, pool: VarPool) -> str: ...          # 未命中 rais
 ### 3.3 ConditionTree
 
 ```python
-# app/workflow/models_v2.py（模型定义；数据/行为分离，CONTRACT v2 §11.3）
+# app/workflow/dsl.py（模型定义，spec-p1 已落地；数据/行为分离，CONTRACT v2 §11.3）
 # app/workflow/conditions.py（求值行为）
 
 class ConditionTree(BaseModel):
     op: Literal["eq", "ne", "contains", "not_contains", "gt", "ge", "lt", "le",
                 "is_empty", "not_empty", "truthy", "in", "not_in"]
-    # 实现冻结为 models_v2.ConditionOp（StrEnum；Python 成员名 in_，YAML 值 "in"），
-    # 上例 Literal 仅为取值示意（CONTRACT v2 §4.1）
+    # 实现冻结为 dsl.ConditionOp（StrEnum；Python 成员名 in_，YAML 值 "in"），
+    # 上例 Literal 仅为取值示意（CONTRACT v2 §4.1）；一元 op 集合冻结为 dsl.UNARY_OPS
+    # （is_empty / not_empty / truthy），此时 right 必须为 None
     left: Any            # 值语法：{ref:[...]} 或模板字符串或字面量
     right: Any | None = None       # 一元 op（is_empty/truthy 等）为 None
 
@@ -164,7 +174,8 @@ def evaluate_condition(cond: ConditionTree, pool: VarPool) -> bool:
 ### 3.4 节点 outputs 契约（含嵌套与黑盒规则）
 
 ```python
-# spec-p1 的 FieldDef 扩展（见 spec-p1 §3 修订）
+# spec-p1 的 FieldDef（已落地于 app/workflow/dsl.py，见 spec-p1 §3；本阶段只新增
+# 下面两条硬规则的保存期校验，模型本身不再改动）
 class FieldDef(BaseModel):
     key: str
     type: FieldType = FieldType.str
@@ -197,8 +208,10 @@ class FieldDef(BaseModel):
 
 ```python
 # app/workflow/catalog.py（新文件）
+# 全文出现的 WorkflowDefinition 均指 app/workflow/dsl.py 的定义（与 v1 同名类
+# 以模块路径区分，本阶段删除 v1 引擎后唯一化）
 
-def build_catalog(defn: WorkflowDefinitionV2) -> VariableCatalog: ...
+def build_catalog(defn: WorkflowDefinition) -> VariableCatalog: ...
 
 class CatalogEntry(BaseModel):
     path: list[str]; type: str; description: str = ""
@@ -224,11 +237,14 @@ class VariableCatalog(BaseModel):
 > 实现位置为 `app/workflow/validation.py` 的 `check_refs(defn, ctx) -> list[ValidationIssue]`
 > （CONTRACT v2 §2.1 白名单 / §4.5 冻结签名；**不新建 ref_validator.py**，
 > 早期版本的 `validate_definition -> list[InvalidRefError]` 形态已随 AD-V2-16 废弃）。
+> spec-p1 已落下该函数的透传桩（返回 `[]`）并接入 `validate_definition` 的固定调用序
+> （check_structure → check_contracts → check_refs → check_nesting，phase=publish 时
+> 追加 check_publish_gate）；本阶段只填充桩体，签名与调用序不变。
 
 ```python
 # app/workflow/validation.py 中的 check_refs（八条规则，违反即 ValidationIssue）
 
-def check_refs(defn: WorkflowDefinitionV2, ctx: ValidationContext) -> list[ValidationIssue]:
+def check_refs(defn: WorkflowDefinition, ctx: ValidationContext) -> list[ValidationIssue]:
     """
     1. 引用存在性：node_key / 字段必须在契约内（含嵌套深度，§3.4）→ REF_NOT_FOUND
     2. 类型兼容：ref 目标类型 ↔ 参数声明类型（int→float 放宽；json→str 需 str 化提示）
@@ -405,12 +421,13 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
 - GREEN：实现 value_resolver.py
 
 ### TC-P2-03 state / graph_builder v2 通道改造
-- RED：`tests/unit/workflow/test_graph_builder_v2.py`
+- RED：`tests/unit/workflow/test_graph_builder.py`
   - v2 定义编译后节点读写走 VarPool；`{node}_result` 预声明槽位与
     dual_write/state_keys 通道移除
   - 多出边（fan-out）并发执行且无写冲突（§6.1 用例）
-- GREEN：state.py 提供 `create_v2_state()`（每节点 outputs 私有 channel + meta），
-  graph_builder 写路径经 VarPool 适配层
+- GREEN：state.py 提供 `create_state()`（每节点 outputs 私有 channel + meta），
+  graph_builder 写路径经 VarPool 适配层；spec-p1 保存的「未编译集」定义在本阶段
+  接上编译链后，execute 的 409 过渡态随之取消（spec-p1 §11）
 
 ### TC-P2-04 check_refs 保存期校验
 - RED：`tests/unit/workflow/test_validation_refs.py`
@@ -422,12 +439,15 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
 ### TC-P2-05 条件树
 - RED：`tests/unit/workflow/test_condition_tree.py`
   - 全 op 求值；left/right 经 resolve_value；未命中抛 MissingRefError
-  - v1 `"check_result.response == 'OK'"` 由迁移器转为 ConditionTree
+  - ConditionTree **直接由手写 DSL 文档构造**（迁移器已删除，无「v1 字符串条件
+    自动转换」路径）：如 `{op: eq, left: {ref: [nodes, check_result, outputs, response]},
+    right: "OK"}`（v1 的 `"check_result.response == 'OK'"` 字符串形态已废弃，
+    仅作为历史对照）；一元 op 取 `dsl.UNARY_OPS`，带 right → `ValidationError`
   - 条件边编译为 router_fn；no_match_policy（raise/default_edges）语义保留
 - GREEN：conditions.py + graph_builder 接入
 
 ### TC-P2-06 llm 节点 prompt 显式化
-- RED：`tests/unit/workflow/nodes/test_llm_node_v2.py`
+- RED：`tests/unit/workflow/nodes/test_llm_node.py`
   - `inputs.system_prompt / user_prompt` 支持模板与引用；最终 messages 恰为
     [SystemMessage, HumanMessage] 两条（**不再隐式读全局 messages**）
   - `inputs.messages: [{role, content}]` 逃生舱按声明顺序构造
@@ -435,7 +455,7 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
 - GREEN：llm_node v2 分支改造
 
 ### TC-P2-07 python 节点代码契约
-- RED：`tests/unit/workflow/nodes/test_python_node_v2.py`
+- RED：`tests/unit/workflow/nodes/test_python_node.py`
   - 保存期 AST：`def main` 缺失 → ValidationIssue（`PYTHON_MAIN_MISSING`）；
     形参 ⊄ inputs keys → `PYTHON_PARAMS_MISMATCH`；
     return 字面量 key ⊄ outputs → 报错（静态可见部分）
@@ -443,13 +463,21 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
     多/缺哪些 key）；类型不符同样报错
 - GREEN：python_node v2（state_keys 通道删除）
 
-### TC-P2-08 v1 引用语法迁移
-- RED：`tests/unit/workflow/test_migration_refs.py`
-  - `{extract_token_result.access_token}` → `{ref: [nodes, extract_token, outputs, access_token]}`
-  - http body 裸 `{var}` 字符串 → `${var}` 模板
-  - 指向不存在字段 → MigrationReport.errors；v1 未声明 schema 的 http 响应默认
-    `response: json`（黑盒），引用其子路径 → 迁移报告 error（需声明或 python 投影）
-- GREEN：扩展 spec-p1 迁移器（规则编号续排）
+### TC-P2-08 统一值语法样例校验（原「v1 引用语法迁移」卡）
+> 迁移器已整体删除，本卡改为**以手写 DSL 样例为断言对象**校验统一值语法与引用规则；
+> TC 编号保持不变。
+- RED：`tests/unit/workflow/test_samples_refs.py`
+  - 手写样例中的引用形态即规范形态：`{ref: [nodes, extract_token, outputs, access_token]}`、
+    http body 内的 `${var}` 模板；不存在 dot-path / `{node}_result` / 裸 `{var}` 形态
+    （`extract_ref_paths` 收集结果与样例声明一致）
+  - 指向不存在字段 → `REF_NOT_FOUND`（保存期 ValidationIssue，非迁移报告）；
+    http 响应未声明 schema 时默认 `response: json`（黑盒），引用其子路径 →
+    `JSON_BLACKBOX_PATH`（需显式声明 fields 或经 python 投影）
+- GREEN：样例全绿 —— 断言对象为手写样例：
+  `app/workflow/config/examples/{minimal,http_demo,condition_branch}.yaml`（已跟踪）与
+  `app/workflow/config/user/{demo_minimal,demo-trace,condition_branch_demo,
+  sdn_alert_inspection}.yaml`（gitignore 运行期目录，缺失时以 skipif 守卫）；
+  `check_refs` 填充后经 `validate_definition` 接入 PUT 校验链
 
 ### TC-P2-09 loop（串行）编译与运行
 - RED：`tests/unit/workflow/test_loop_node.py`
@@ -480,7 +508,8 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
 - GREEN：Send 分发 + finalize 聚合（依赖 TC-P2-11 结论）
 
 ### TC-P2-13 变量目录 API
-- RED：`tests/unit/api/v1/test_workflow_catalog.py`
+- RED：`tests/unit/workflow/test_api.py` 增 catalog 用例（AD-08：workflow API 单测
+  统一落在 `tests/unit/workflow/`，不放 `tests/unit/api/v1/`）
   - GET /workflows/{id}/catalog 返回 §3.6 结构；loop body 节点 scope=loop_body；
     未保存草稿用内存定义计算
 - GREEN：路由 + build_catalog
@@ -489,9 +518,13 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
 
 - [ ] `uv run pytest -m unit tests/unit/workflow` 全绿；新增文件覆盖率 ≥ 80%
 - [ ] `resolve_dot_path` 静默 None 从 v2 执行路径消失；`{node}_result` 魔法键消失
-- [ ] sdn 样例（明文密码已按 spec-p1 §6 改为 env 引用）经迁移器产出零 error 级
-      issue（手工循环保留原模式 + warning 级 `MIGRATION_MANUAL_LOOP`），改写为
-      loop 节点后 integration 行为与 v1 对拍等价（mock http/LLM）
+- [ ] sdn 样例 `validate_definition` 全绿（明文密码已按 spec-p1 §6 改为 env 引用；
+      形态为 spec-p8 的 dispatch 回边 + state/assign，环内唯一写口 `assign_round`，
+      `max_cycles: 25`）
+- [ ] 手写样例全部通过 `check_refs`（`app/workflow/config/examples/` 与
+      `app/workflow/config/user/`；后者为 gitignore 运行期目录，单测以 skipif 守卫）
+- [ ] v1 引擎删除后，v1 平行副本 `app/sdn/config/sdn_alert_inspection.template.yaml`
+      一并处理（spec-p1 §9 记录的遗留项）
 - [ ] fan-out 并发测试通过；loop 三通道退出各有用例；while 缺 max_iterations 保存失败
 - [ ] `make lint && make typecheck` 通过；EXP-SEND 关闭后 parallel loop 才合入
 
@@ -520,6 +553,13 @@ make lint && make typecheck
   §5.3）；需要零轮语义再开 `check_before_first`
 - **body 作用域规则**（body outputs 仅体内可见）同时服务于 loop 正确性与
   for-each 实例隔离，是本阶段最关键的单一取舍
-- 迁移器**不自动**把 v1 手工循环改写为 loop 节点（结构变换风险高），只给 warning +
-  改写建议文案
 - `json` 黑盒与嵌套 fields 二选一由用户声明；HTTP 节点不强制建模动态第三方响应
+
+## 12. 待闭合缺口 / 探索项
+
+- **workflow 级 `output` 通道的投影规则未在契约中规定**：契约尚未规定 workflow 级
+  `output` 通道（`output.*` 保留根）如何由节点输出投影填充。当前样例的做法是
+  workflow `outputs` 的 key 与终端节点输出 key 同名、不新造字段（如 sdn 样例的
+  `outputs: [{key: report, type: str}]` 对应终端 `report` 节点）。P2（或 P5 发布门禁）
+  需闭合此缺口：要么在契约中冻结「同名投影」为规范形态并加保存期校验，要么引入
+  显式的 output 映射声明。

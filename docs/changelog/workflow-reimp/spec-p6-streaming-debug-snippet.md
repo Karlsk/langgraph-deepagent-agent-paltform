@@ -50,7 +50,7 @@ class EventSink(Protocol):       # ports.py 扩展
 ### 3.2 TC-P6-02 单节点调试（mode=single_node）
 
 - 范围：`POST /workflows/{id}/nodes/{key}/debug`——只执行单节点，
-  入参由调用方直接提供（变量选择器取自 P2 catalog），审计落 workflow_run
+  入参由调用方直接提供（变量选择器取自 P2 catalog），审计落 workflow_runs
   （mode=single_node，TTL 短，见 P3 TC-P3-08）
 - 设计要点：调试单节点时 VarPool 以传入值构造 `nodes.*` 替身；loop body 内的
   节点调试需同时提供 `sys.iteration_index/iteration_item` 替身
