@@ -378,6 +378,8 @@ ISSUE_CODES: frozenset[str] = frozenset({
     # 契约（spec-p2 §3.5 / §4.8）
     "PYTHON_MAIN_MISSING", "PYTHON_PARAMS_MISMATCH", "PYTHON_RETURN_KEYS",
     "NODE_INPUTS_UNKNOWN_KEY",
+    # output 同名投影（v2.2.1，V-23；spec-p2 §12 缺口闭合，2026-09-22 用户裁决）
+    "OUTPUT_KEY_UNPROJECTED",
     # 嵌套（spec-p4）
     "NEST_CHAT_FORBIDDEN", "NEST_CYCLE", "NEST_DEPTH", "SUBWORKFLOW_NOT_FOUND",
     "MAPPING_MISSING_FIELD", "MAPPING_EXTRA_KEY",
@@ -418,8 +420,8 @@ class ValidationContext(BaseModel):
 def validate_definition(defn: WorkflowDefinition,
                         ctx: ValidationContext) -> ValidationReport:
     """保存/发布期总入口。内部按序调用子检查器并聚合：
-       1 check_structure（spec-p1）2 check_contracts（节点 inputs/AST/outputs 声明）
-       3 check_refs（spec-p2 §4 七规则）4 check_nesting（spec-p4 rules）
+       1 check_structure（spec-p1）2 check_contracts（节点 inputs/AST/outputs 声明 + output 同名投影 V-23）
+       3 check_refs（spec-p2 §4 八规则，v2.2.1 计数修正）4 check_nesting（spec-p4 rules）
        5 check_publish_gate（phase=publish 时）
        任一 error → PUT/Publish 422（api 层序列化 to_http_422）。"""
 
@@ -587,7 +589,7 @@ def create_state(defn: WorkflowDefinition) -> type[BaseModel]:
        ConfigDict(extra="forbid")：channel 集合构造期冻结（EXP-G8 沿用）"""
 ```
 
-v1 `StateModelFactory.create_state_model` 切换日随 v1 引擎一并退役（P6 清理，测试删除前确认零引用）。
+v1 `StateModelFactory.create_state_model` 随 P2 切换日一并删除（v2.2.1 修正原「P6 清理」口径；测试删除前确认零引用）。
 
 ### 4.11 `app/workflow/registry.py`（v2 执行链）
 
@@ -1024,6 +1026,10 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
   兜首轮安全）；③ 环外引用仅允许 **exit 节点**（拥有离环条件出边的节点）的末轮
   outputs + state，其余环成员 → `CYCLE_MEMBER_INVISIBLE`（exit 节点角色等价于
   loop 节点的 `collected`：环对外的结论门面）。
+- **V-23 output 同名投影**（v2.2.1，spec-p2 §12 缺口闭合）：workflow `outputs` 的每个 key
+  必须在终端节点（无出边）的 outputs 契约中**唯一**命中同名 key（0 命中 / ≥2 命中均报
+  `OUTPUT_KEY_UNPROJECTED`，check_contracts）；编译期把命中节点 `nodes.<key>.outputs.<K>`
+  直投 `output.<K>`（同名直投，不新造字段、不引入显式映射声明）。
 
 ## 7. 探索先行规则（R-EXP）
 
@@ -1125,7 +1131,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 ### 11.2 v1 模块处置（合并切换）
 
 - 里程碑合入期：`dsl/validation/catalog/var_pool/value_resolver/conditions/store` 随各自 TC 卡合入。**P1 已合入**：`dsl.py`（DSL 模型）、`validation.py`（`check_structure` + 报告/422 投影，其余四检查器为 P2/P4/P5 占位）、五表模型 + revision `r5a8c2e9d4f1`、`store.py` 三表读写与快照、registry 未编译集、`api.py` DSL-only PUT/GET/execute(409)。v1 引擎（`models.py`/`graph_builder.py`/`nodes/*`/`registry` 编译路径）在 P2 交付编译器之前**保持可运行**，供里程碑内部验收与既有已编译流使用。
-- 切换日（P2 交付后）：`graph_builder/registry/nodes/*` v2 成为唯一执行路径，v1 `models.py` 及其 `WorkflowDefinition`/`NodeDefinition`/`OperatorLog` 删除，未编译集与已编译集合流。**无批量迁移步骤**（迁移器已删，§4.13）：需要保留的流以新 DSL 手工重建后 PUT 保存；DB 内 legacy 定义行已在 revision `r5a8c2e9d4f1` 删表时清空。v1 `StateModelFactory`/`utils.map_output_to_state`/`synthesize_run_input` 进退役清单，P6 清理（测试删除前先确认零引用）。
+- 切换日（P2 交付后）：`graph_builder/registry/nodes/*` v2 成为唯一执行路径，v1 `models.py` 及其 `WorkflowDefinition`/`NodeDefinition`/`OperatorLog` 删除，未编译集与已编译集合流。**无批量迁移步骤**（迁移器已删，§4.13）：需要保留的流以新 DSL 手工重建后 PUT 保存；DB 内 legacy 定义行已在 revision `r5a8c2e9d4f1` 删表时清空。v1 `StateModelFactory`/`utils.map_output_to_state`/`synthesize_run_input` **随 P2 切换日一并删除**（v2.2.1 修正：§10 门禁要求 `resolve_dot_path`/`dual_write|state_keys`/`_result\b` 在 P2 后 0 命中，原「P6 清理」口径与门禁冲突作废；测试删除前先确认零引用）。
 - 切换回滚：里程碑整体 revert（git）+ DB 用切换前备份恢复（`alembic downgrade q2e5f7g9h3i4` 会重建 legacy 四表结构，但**不恢复数据**）——无中间态可退一半，这是合并交付 + 破坏性改造的既定代价（AD-V2-13、v2.2.0 ①②）。
 
 ### 11.3 spec 回写清单（本契约对 spec 的覆盖，评审后回写）
@@ -1142,7 +1148,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 | spec-p2 §3.1 | `class RefPath = tuple[...]`（语法错误） | `RefPath: TypeAlias = tuple[str, ...]` |
 | spec-p2 §3.1/§3.3 | `WorkflowError` 基类；`ConditionTree` 定义于 conditions.py | `WorkflowEngineError`；模型移 dsl.py（数据/行为分离） |
 | spec-p2 §3.5 | llm outputs `tokens: object` | `tokens: object{in,out,total}`（fields 显式） |
-| spec-p2 §4.x | `output` 通道（流级 outputs）投影规则缺失 | **遗留缺口（v2.2.0 ⑥）**：样例做法为流级 outputs key 与终端节点输出 key 同名直投；须由 P2（编译器）或 P5（outputs 契约）明确冻结 |
+| spec-p2 §4.x/§12 | `output` 通道（流级 outputs）投影规则缺失 | **已闭合（v2.2.1）**：冻结「同名投影」为规范形态（V-23，唯一命中 + 直投），保存期校验 `OUTPUT_KEY_UNPROJECTED`（check_contracts）；投影实现归编译器，P5 `validate_outputs` 只做类型复核 |
 | spec-p3 §3 | `RunRecorder.finish_run(run_id, result: RunResult)` | 保留；`RunResult` 定义冻结于 §4.11（v1 形态 + workflow_version/root_run_id） |
 | spec-p3 §4 | 建表/回填 migration | 表已由 P1 建好（`workflow_runs`/`workflow_node_runs` 全列）；P3 无新 migration，只做读写；`root_run_id` 存量回填作废（无存量数据） |
 | spec-p4 §3 | `WorkflowRuleError(WorkflowError)`；`validate_inputs_mapping -> list[str]` | 基类改 `WorkflowEngineError`；返回沿用 list[str]（规则级，不与 ValidationIssue 混用） |
@@ -1161,11 +1167,11 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 6. react 节点 `tools` 引用在 catalog 的暴露形态。**门控遗留**：P2 catalog 实现时定稿（不影响已冻结签名）。
 7. sdn 存量明文密钥：~~切换日批量迁移将报 error，该流置 `needs_migration` 不可执行~~（迁移器删除后该路径作废）。**已裁决（2026-09-21）+ 已落地（2026-09-22，P1）**：不给一次性豁免开关；sdn 样例已按新 DSL 手工重写为 `state` + `assign` + 条件回边的 dispatch 规范形态（spec-p8 §2.5 参考实现），密钥改为 `secrets.sdn_password.env: SDN_PASSWORD`（R5，`.env.example` 已登记注释项）；保存期校验对该样例零 error 级 issue。其余用户流如遇同类 error，一律 422 拒绝 + 人工修复后重新 PUT（AD-V2-20）。
 8. sdn DSL 参考实现位于 `app/workflow/config/user/`（`.gitignore` 忽略的运行时目录），CI 不可见：`tests/unit/workflow/test_samples.py` 以 `skipif` 守卫，本地存在即校验。**遗留**：是否在 P2 前把它提升为 tracked 模板（如 `config/examples/`），由用户在 P2 立项时决定。
-9. 流级 `output` 通道的投影规则未冻结（v2.2.0 ⑥）。**门控遗留**：P1 样例采用「流级 outputs key 与终端节点输出 key 同名直投」约定，须由 P2（编译器 `graph_builder`）或 P5（`outputs_contract.validate_outputs`）明确并回写本节。
+9. 流级 `output` 通道的投影规则（v2.2.0 ⑥）。**已闭合（2026-09-22 用户裁决，v2.2.1）**：「同名投影」冻结为规范形态（V-23）——workflow `outputs` 的每个 key 必须在终端节点 outputs 契约中**唯一**命中同名 key（0 命中/多命中 → 保存期 `OUTPUT_KEY_UNPROJECTED`，check_contracts，TC-P2-04 附用例），编译期直投 `output.<key>`。投影实现归编译器（graph_builder），P5 `outputs_contract.validate_outputs` 只做运行期类型复核。
 
 ## 13. 变更管理与 Phase 自检
 
-- 变更记录：2026-09-20 草案；2026-09-21 全量文档审计修正 + **v2.0.0 冻结**（§0 四项裁决 + 补充裁决、§12 已决项）；同日第二轮评审（spec-p7/p8 + 四项歧义裁决：assign=set_state+覆写模板 / 环引用=方案 C / 禁无条件离环 / M9 升级）→ **v2.1.0 冻结**（新增 §4.1 StateVar 与两顶层字段、§4.2 state 根与 set_state、§4.5 十四个新 issue code、§4.6 state 区、§4.7 覆写例外、§4.8 三节点行、§4.9/4.10/4.12/4.13 扩展、V-19..V-22、§11.1 一行）。同日 spec-p7 §6 参考代码回填（neo4j 查询语义定稿：PLAN_JSON 形状 / Cypher / supervision 游标 = 可选输入键 `current_node` + `run()` 增同名形参 / next-node 失败回退完整 DAG）→ **v2.1.1**（签名扩展：Neo4jQueryPort.run 增 `current_node: str | None = None` 形参 + §4.8 neo4j 行增可选 inputs 键；spec-p7 §6 由待补转冻结）。2026-09-22 **P1 落地回写 → v2.2.0 冻结**（第三轮裁决，六项）：①**迁移器整体删除**（§4.13 整节作废、§2.1 白名单去 `migrate.py`、§4.5 去 `MIGRATION_*` 三码、§4.1 `status` 去 `needs_migration`、AD-V2-20 与 §11.2/§11.3/§12-7 相应改写；TC-P1-02/03 取消）；②**§4.17 重写**为「五表布局 + 定义三表 = 唯一真源」（`workflows`/`workflow_nodes`/`workflow_edges` 全列化，`body` 列与磁盘 YAML 降为运行态镜像，`workflow_runs`/`workflow_node_runs` 审计双表本轮建表，revision `r5a8c2e9d4f1` 删表重建、无回填）；③**全局去 v2 代码命名**（`models_v2.py→dsl.py`、`WorkflowDefinitionV2→WorkflowDefinition`、`NodeV2→Node`、`EdgeV2→Edge`、`StateVarV2→StateVar`、`*NodeConfigV2→*NodeConfig`、`load_definition_v2_from_yaml→load_dsl_from_yaml`、`create_v2_state→create_state`、`test_models_v2.py→test_dsl.py`；v1 同名类靠模块路径区分至 P2 删除）；④**§4.5 三处口径修正**（`ValidationIssue.path` 段一律 `str`、冻结 `MAX_FIELDS_DEPTH = 3`、`MEMORY_ON_TASK` 触发条件改为 `kind=task 且 memory.enabled=true`）；⑤**P1 过渡期运行态**入契约（§4.16：保存不编译 → registry 未编译集，`execute` 返回 409，GET 列表/详情合并两集）；⑥记录**遗留缺口**：流级 `output` 通道投影规则未冻结（§12-9，须由 P2 或 P5 闭合）。同步回写 spec-p1/p2/p3/p4/p5/p6/p7/p8 + README；spec-p8 §2.4 边条件示例由 `{op,path,value}` 修正为冻结形态 `{op,left,right}`。P1 实现偏差三项记入 spec-p1 §10。此后任何签名改动仍走本节变更流程（提案 + 影响面 + 评审），禁止静默修改。
+- 变更记录：2026-09-20 草案；2026-09-21 全量文档审计修正 + **v2.0.0 冻结**（§0 四项裁决 + 补充裁决、§12 已决项）；同日第二轮评审（spec-p7/p8 + 四项歧义裁决：assign=set_state+覆写模板 / 环引用=方案 C / 禁无条件离环 / M9 升级）→ **v2.1.0 冻结**（新增 §4.1 StateVar 与两顶层字段、§4.2 state 根与 set_state、§4.5 十四个新 issue code、§4.6 state 区、§4.7 覆写例外、§4.8 三节点行、§4.9/4.10/4.12/4.13 扩展、V-19..V-22、§11.1 一行）。同日 spec-p7 §6 参考代码回填（neo4j 查询语义定稿：PLAN_JSON 形状 / Cypher / supervision 游标 = 可选输入键 `current_node` + `run()` 增同名形参 / next-node 失败回退完整 DAG）→ **v2.1.1**（签名扩展：Neo4jQueryPort.run 增 `current_node: str | None = None` 形参 + §4.8 neo4j 行增可选 inputs 键；spec-p7 §6 由待补转冻结）。2026-09-22 **P1 落地回写 → v2.2.0 冻结**（第三轮裁决，六项）：①**迁移器整体删除**（§4.13 整节作废、§2.1 白名单去 `migrate.py`、§4.5 去 `MIGRATION_*` 三码、§4.1 `status` 去 `needs_migration`、AD-V2-20 与 §11.2/§11.3/§12-7 相应改写；TC-P1-02/03 取消）；②**§4.17 重写**为「五表布局 + 定义三表 = 唯一真源」（`workflows`/`workflow_nodes`/`workflow_edges` 全列化，`body` 列与磁盘 YAML 降为运行态镜像，`workflow_runs`/`workflow_node_runs` 审计双表本轮建表，revision `r5a8c2e9d4f1` 删表重建、无回填）；③**全局去 v2 代码命名**（`models_v2.py→dsl.py`、`WorkflowDefinitionV2→WorkflowDefinition`、`NodeV2→Node`、`EdgeV2→Edge`、`StateVarV2→StateVar`、`*NodeConfigV2→*NodeConfig`、`load_definition_v2_from_yaml→load_dsl_from_yaml`、`create_v2_state→create_state`、`test_models_v2.py→test_dsl.py`；v1 同名类靠模块路径区分至 P2 删除）；④**§4.5 三处口径修正**（`ValidationIssue.path` 段一律 `str`、冻结 `MAX_FIELDS_DEPTH = 3`、`MEMORY_ON_TASK` 触发条件改为 `kind=task 且 memory.enabled=true`）；⑤**P1 过渡期运行态**入契约（§4.16：保存不编译 → registry 未编译集，`execute` 返回 409，GET 列表/详情合并两集）；⑥记录**遗留缺口**：流级 `output` 通道投影规则未冻结（§12-9，须由 P2 或 P5 闭合）。同步回写 spec-p1/p2/p3/p4/p5/p6/p7/p8 + README；spec-p8 §2.4 边条件示例由 `{op,path,value}` 修正为冻结形态 `{op,left,right}`。P1 实现偏差三项记入 spec-p1 §10。2026-09-22 **P2 开工前契约-spec 差异审计 → v2.2.1**（四项回写）：① `check_refs` 计数修正为**八规则**（含 dispatch 环 V-22；§4.5 注释与 spec-p2 TC-P2-04 同步）；② **output 同名投影冻结**（新增 V-23 + `OUTPUT_KEY_UNPROJECTED` 入 ISSUE_CODES + §11.3/§12-9 缺口闭合；用户裁决 2026-09-22：同名投影为规范形态 + 保存期校验，不引入显式映射声明）；③ **一元 op 违例双层口径定稿**（dsl 模型层 pydantic `ValidationError` + `evaluate_condition` 运行期 `InvalidRefError`，spec-p2 TC-P2-05 回写）；④ **v1 退役口径修正**（§4.10/§11.2 的「`StateModelFactory`/`utils.map_output_to_state`/`synthesize_run_input` P6 清理」与 §10 门禁冲突作废，改为随 P2 切换日一并删除）。此后任何签名改动仍走本节变更流程（提案 + 影响面 + 评审），禁止静默修改。
 - 每 Phase 交付自检（逐项打勾）：
   1. `uv run pytest -m unit tests/unit/workflow` 全绿；新增文件覆盖率 ≥ 80%
   2. `uv run pytest -m integration tests/integration/workflow` 全绿

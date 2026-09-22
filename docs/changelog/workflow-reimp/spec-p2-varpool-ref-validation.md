@@ -20,6 +20,11 @@
 > （`dsl.py` / `WorkflowDefinition` / `create_state` 等）、删除全部迁移器依赖
 > （TC-P2-05 / TC-P2-08 / §8 DoD / §11 改为手写样例口径）、§12 新增 workflow 级
 > `output` 通道投影缺口
+> 修订记录（2026-09-22，契约-spec 差异审计 D1–D4 回写，随 CONTRACT v2.2.1）：
+> check_refs 计数统一为**八规则**（TC-P2-04，含 dispatch 环）；TC-P2-05 一元 op 违例
+> 改为**双层口径**（dsl 模型层 pydantic `ValidationError` + `evaluate_condition` 运行期
+> `InvalidRefError`）；§12 output 投影缺口经用户裁决闭合为「同名投影」（CONTRACT
+> V-23 + `OUTPUT_KEY_UNPROJECTED`，TC-P2-04 附用例）
 > 状态：已冻结（随 CONTRACT v2.1.0，2026-09-21）
 
 ## 1. 阶段目标
@@ -431,9 +436,13 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
 
 ### TC-P2-04 check_refs 保存期校验
 - RED：`tests/unit/workflow/test_validation_refs.py`
-  - §4 七条规则各至少 1 个正/反用例（存在性/深度/类型/下游/兄弟/loop 作用域/json 黑盒）
+  - §4 八条规则各至少 1 个正/反用例（存在性/深度/类型/下游/兄弟/loop 作用域/json 黑盒/
+    dispatch 环作用域）
+  - output 同名投影（V-23，v2.2.1）：workflow outputs key 在终端节点 outputs 契约中
+    0 命中/多命中同名 key → `OUTPUT_KEY_UNPROJECTED`；唯一命中 → 通过
   - 错误信息含：节点 key + 完整路径 + 违例规则编号
-- GREEN：实现 validation.check_refs，经 validate_definition 接入 PUT 校验链
+- GREEN：实现 validation.check_refs + check_contracts 的 output 同名投影校验，
+  经 validate_definition 接入 PUT 校验链
   （api 层编排，引擎不 import app.core）
 
 ### TC-P2-05 条件树
@@ -442,7 +451,9 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
   - ConditionTree **直接由手写 DSL 文档构造**（迁移器已删除，无「v1 字符串条件
     自动转换」路径）：如 `{op: eq, left: {ref: [nodes, check_result, outputs, response]},
     right: "OK"}`（v1 的 `"check_result.response == 'OK'"` 字符串形态已废弃，
-    仅作为历史对照）；一元 op 取 `dsl.UNARY_OPS`，带 right → `ValidationError`
+    仅作为历史对照）；一元 op 取 `dsl.UNARY_OPS`，带 right → 双层口径（v2.2.1）：
+    dsl 模型层 pydantic `ValidationError`（解析/保存期）+ `evaluate_condition` 运行期
+    `InvalidRefError`（CONTRACT §4.4）
   - 条件边编译为 router_fn；no_match_policy（raise/default_edges）语义保留
 - GREEN：conditions.py + graph_builder 接入
 
@@ -557,9 +568,11 @@ make lint && make typecheck
 
 ## 12. 待闭合缺口 / 探索项
 
-- **workflow 级 `output` 通道的投影规则未在契约中规定**：契约尚未规定 workflow 级
-  `output` 通道（`output.*` 保留根）如何由节点输出投影填充。当前样例的做法是
-  workflow `outputs` 的 key 与终端节点输出 key 同名、不新造字段（如 sdn 样例的
-  `outputs: [{key: report, type: str}]` 对应终端 `report` 节点）。P2（或 P5 发布门禁）
-  需闭合此缺口：要么在契约中冻结「同名投影」为规范形态并加保存期校验，要么引入
-  显式的 output 映射声明。
+- ~~**workflow 级 `output` 通道的投影规则未在契约中规定**~~ **已闭合（2026-09-22 用户
+  裁决，CONTRACT v2.2.1 V-23）**：「同名投影」冻结为规范形态——workflow `outputs` 的
+  每个 key 必须在终端节点（无出边）的 outputs 契约中**唯一**命中同名 key（0 命中/
+  多命中 → 保存期 `OUTPUT_KEY_UNPROJECTED`，check_contracts，TC-P2-04 附用例），
+  编译期把命中节点 `outputs.<key>` 直投 `output.<key>`（sdn 样例
+  `outputs: [{key: report, type: str}]` 即此形态）；**不引入显式 output 映射声明**。
+  投影实现归编译器（graph_builder），P5 `outputs_contract.validate_outputs` 只做
+  运行期类型复核。
