@@ -64,6 +64,37 @@ class NestedWorkflowError(WorkflowEngineError):
     """
 
 
+class MissingRefError(WorkflowEngineError):
+    """Runtime reference miss on a value ref / template / condition operand.
+
+    Replaces the v1 ``resolve_dot_path`` silent-None behaviour (CONTRACT §5).
+    """
+
+
+class InvalidRefError(WorkflowEngineError):
+    """Illegal reference shape (non-str segments, bad root, truncated node path).
+
+    Save-time shapes surface as ValidationIssue; this class covers runtime shape
+    errors and validator internals (CONTRACT §5).
+    """
+
+
+class WriteOutOfScopeError(WorkflowEngineError):
+    """Write on a read-only pool or outside the writer's own namespace."""
+
+
+class ContractMismatchError(WorkflowEngineError):
+    """Node return value does not match its declared outputs contract."""
+
+
+class LoopLimitExceededError(WorkflowEngineError):
+    """max_iterations hit while ``raise_on_max`` is enabled."""
+
+
+class WorkflowRuleError(WorkflowEngineError):
+    """Nesting rule violation detected at runtime (spec-p4 double check)."""
+
+
 class NodeType(str, Enum):
     """Built-in node types for this phase (trimmed set, C8).
 
