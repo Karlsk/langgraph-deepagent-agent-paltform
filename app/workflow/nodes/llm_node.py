@@ -1,9 +1,12 @@
-"""LLM node: multi-provider chat invocation with env-only secrets (spec-04).
+"""LLM node: multi-provider chat invocation with env-only secrets (CONTRACT §4.8).
 
-CONTRACT §4.7: LLMConfig + LLMNode frozen signatures. Behavior semantics:
-S5 (convert_state_to_dict in / map_output_to_state out), S8 (tenacity retry,
-EXP-L3 status_code predicate), S14 (extra="forbid"), S15 (log summaries only,
-H6). AD-03 tenacity retry, AD-04 top-level imports, AD-12 default env names.
+V-13: the default message pair is ``[SystemMessage(system_prompt),
+HumanMessage(user_prompt)]`` — both resolved through the unified value syntax;
+``inputs.messages`` overrides the pair in declared order; no global messages or
+history are ever read. V-15: no cross-run mutable instance state — the provider
+client is built per execution (K10 laziness reinterpreted). AD-03 tenacity
+retry, AD-04 top-level imports, AD-12 default env names, S20 provider_ref
+injection, H6/S15 summary-only logs.
 
 Dependency red-line: never import registry / graph_builder (nodes know nothing
 about graphs); never import app.core.* (engine self-contained).
@@ -11,24 +14,27 @@ about graphs); never import app.core.* (engine self-contained).
 
 from __future__ import annotations
 
+import json
 import os
 import time
+from collections.abc import Mapping
 from typing import Any, Literal, override
 
 import structlog
 import tenacity
 from langchain_anthropic import ChatAnthropic
-from langchain_core.messages import BaseMessage, SystemMessage
-from langchain_core.runnables import Runnable
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, ConfigDict, Field
 from tenacity import RetryError, Retrying, retry_if_exception, stop_after_attempt, wait_exponential
 
-from app.workflow.models import ConfigError, ExecutionLog, LLMNodeError, NodeType, OperatorLog
+from app.workflow.dsl import FieldDef, FieldType
+from app.workflow.models import ConfigError, ExecutionLog, LLMNodeError
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
-from app.workflow.ports import ChatModelFactory
-from app.workflow.utils import convert_state_to_dict, map_output_to_state
+from app.workflow.ports import NodeDeps
+from app.workflow.value_resolver import resolve_value
+from app.workflow.var_pool import VarPool
 
 logger = structlog.get_logger(__name__)
 
@@ -40,13 +46,36 @@ _DEFAULT_BASE_URL_ENV: dict[str, str] = {"openai": "OPENAI_BASE_URL"}
 # SDK "Streaming is required" guard; fall back to a conservative value when unset.
 _ANTHROPIC_DEFAULT_MAX_TOKENS = 4096
 
+# V-13 escape-hatch roles; unknown roles are rejected at validate_config time.
+_MESSAGE_TYPES: dict[str, type[BaseMessage]] = {
+    "system": SystemMessage,
+    "user": HumanMessage,
+    "ai": AIMessage,
+    "assistant": AIMessage,
+}
+
+DEFAULT_OUTPUTS: list[FieldDef] = [
+    FieldDef(key="response", type=FieldType.str),
+    FieldDef(key="model", type=FieldType.str),
+    FieldDef(
+        key="tokens",
+        type=FieldType.object,
+        fields=[
+            FieldDef(key="in", type=FieldType.int),
+            FieldDef(key="out", type=FieldType.int),
+            FieldDef(key="total", type=FieldType.int),
+        ],
+    ),
+]
+
 
 class LLMConfig(BaseModel):
-    """LLM node configuration (CONTRACT §4.7, S14 extra='forbid').
+    """LLM node configuration (CONTRACT §4.8, S14 extra='forbid').
 
-    No plaintext api_key field exists (H6/ADR-008): secrets are resolved from
-    environment variables via api_key_env / base_url_env or llm_type defaults,
-    or — when provider_ref is set — by the host-injected ChatModelFactory (S20).
+    Prompts live in ``inputs`` (V-13), not here. No plaintext api_key field
+    exists (H6/ADR-008): secrets come from environment variables via
+    api_key_env / base_url_env or llm_type defaults, or — when provider_ref is
+    set — the host-injected ChatModelFactory (S20).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -59,7 +88,6 @@ class LLMConfig(BaseModel):
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
     max_tokens: int | None = None
     top_p: float | None = None
-    system_prompt: str = ""
     extra_params: dict[str, Any] = Field(default_factory=dict)
     max_retries: int = Field(default=3, ge=0)
     retry_base_delay: float = Field(default=1.0, gt=0)
@@ -75,39 +103,154 @@ def _is_retryable_llm_error(exc: BaseException) -> bool:
     return isinstance(status, int) and (status == 429 or status >= 500)
 
 
+def _as_text(value: Any) -> str:
+    """Frozen message-content stringification (str as-is, containers via json)."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False)
+    return str(value)
+
+
+def _usage_count(value: Any) -> int:
+    """Coerce one usage_metadata counter to int (bool/None degrade to 0)."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
 class LLMNode(BaseNode):
-    """LLM chat node: env-resolved secrets, lazy client, tenacity 429/5xx retry."""
+    """LLM chat node: prompt-explicit messages (V-13), per-execution client (V-15)."""
 
     def __init__(
         self,
-        name: str,
-        llm_config: LLMConfig | dict[str, Any],
-        messages: list[BaseMessage] | None = None,
-        operator_log: OperatorLog | None = None,
-        chat_model_factory: ChatModelFactory | None = None,
+        key: str,
+        config: LLMConfig | dict[str, Any],
+        inputs: dict[str, Any],
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
     ) -> None:
-        """Store the validated config; the provider client is created lazily (K10)."""
-        config = llm_config if isinstance(llm_config, LLMConfig) else LLMConfig(**llm_config)
-        super().__init__(name, NodeType.LLM, config.model_dump(), operator_log)
-        self._llm_config = config
-        self.messages = messages
-        self._chat_model_factory = chat_model_factory
-        self._llm_instance: Any = None
+        """Validate config shape and materialize the default outputs contract (§4.8)."""
+        cfg = config if isinstance(config, LLMConfig) else LLMConfig(**config)
+        contract = outputs if outputs is not None else [field.model_copy(deep=True) for field in DEFAULT_OUTPUTS]
+        super().__init__(key, "llm", cfg.model_dump(), contract, deps)
+        self._llm_config = cfg
+        self.inputs = dict(inputs)
 
     @override
-    def validate_config(self) -> bool:
-        """model_name must be non-empty; otherwise raise ValueError."""
+    def validate_config(self) -> None:
+        """Static checks: non-empty model_name and legal message roles (V-13)."""
         if not self._llm_config.model_name:
-            msg = f"LLMNode '{self.name}': model_name must be a non-empty string"
+            msg = f"LLMNode '{self.key}': model_name must be a non-empty string"
             raise ValueError(msg)
-        return True
+        declared = self.inputs["messages"] if "messages" in self.inputs else None
+        if isinstance(declared, list):
+            for item in declared:
+                role = item.get("role") if isinstance(item, Mapping) else None
+                if isinstance(role, str) and role not in _MESSAGE_TYPES:
+                    msg = f"LLMNode '{self.key}': unknown message role {role!r}"
+                    raise ValueError(msg)
+
+    @override
+    def execute(self, pool: VarPool) -> dict[str, Any]:
+        """Build messages (V-13), invoke with retry (S8) and return the frozen outputs."""
+        started = time.perf_counter()
+        message_count = 0
+        output: dict[str, Any] = {}
+        try:
+            messages = self._build_messages(pool)
+            message_count = len(messages)
+            response = self._invoke_with_retry(self._build_client(), messages)
+            output = self._project_output(response)
+            self._log(message_count, output, (time.perf_counter() - started) * 1000, error=None)
+        except Exception as exc:
+            # 异常分支：记录后重抛（H2/R6，禁止死 except）
+            self._log(message_count, output, (time.perf_counter() - started) * 1000, error=str(exc))
+            logger.exception("llm_node_execution_failed", node=self.key, error=str(exc))
+            raise
+        return output
+
+    def _build_messages(self, pool: VarPool) -> list[BaseMessage]:
+        """V-13: escape hatch wins over the default [System, Human] pair."""
+        declared = self.inputs["messages"] if "messages" in self.inputs else None
+        if declared is not None:
+            return [_message_from_entry(entry) for entry in resolve_value(declared, pool)]
+        user = self.inputs["user_prompt"] if "user_prompt" in self.inputs else None
+        if user is None:
+            msg = (
+                f"LLMNode '{self.key}': inputs.user_prompt is required "
+                "when inputs.messages is not declared"
+            )
+            raise ValueError(msg)
+        system = self.inputs["system_prompt"] if "system_prompt" in self.inputs else None
+        return [
+            SystemMessage(content=_as_text(resolve_value(system, pool)) if system is not None else ""),
+            HumanMessage(content=_as_text(resolve_value(user, pool))),
+        ]
+
+    def _project_output(self, response: Any) -> dict[str, Any]:
+        """Map one provider response onto the frozen §4.8 outputs contract."""
+        usage = getattr(response, "usage_metadata", None) or {}
+        return {
+            "response": response.content,
+            "model": self._llm_config.model_name,
+            "tokens": {
+                "in": _usage_count(usage.get("input_tokens")),
+                "out": _usage_count(usage.get("output_tokens")),
+                "total": _usage_count(usage.get("total_tokens")),
+            },
+        }
+
+    def _build_client(self) -> Any:
+        """Build one provider client for this execution (V-15: never memoized).
+
+        S20 resolution: ``provider_ref`` set -> host-injected factory builds the
+        client from the provider store; ``provider_ref`` set but no factory ->
+        ConfigError (never a silent env fallback — that would call the wrong
+        endpoint with the wrong credentials); otherwise the env-var path below.
+        """
+        cfg = self._llm_config
+        if cfg.provider_ref:
+            return self._build_from_provider()
+        common: dict[str, Any] = {
+            "model": cfg.model_name,
+            "api_key": self._resolve_api_key(),
+            "temperature": cfg.temperature,
+            # EXP-L3: disable SDK built-in retries; tenacity is the single retry owner (AD-03)
+            "max_retries": 0,
+            "model_kwargs": cfg.extra_params,
+        }
+        if cfg.llm_type == "openai":
+            return ChatOpenAI(base_url=self._resolve_base_url(), **common)
+        # EXP-L1 trap 1: always pass an explicit max_tokens to anthropic.
+        # 'max_tokens' is the canonical alias (populate_by_name) of max_tokens_to_sample (EXP-L1).
+        return ChatAnthropic(
+            max_tokens=cfg.max_tokens or _ANTHROPIC_DEFAULT_MAX_TOKENS,  # pyright: ignore[reportCallIssue] — alias kwarg per EXP-L1
+            **common,
+        )
+
+    def _build_from_provider(self) -> Any:
+        """Build the client via the injected factory; node config wins over provider defaults (S20)."""
+        cfg = self._llm_config
+        factory = self.deps.chat_model_factory if self.deps is not None else None
+        if factory is None:
+            msg = (
+                f"LLMNode '{self.key}': provider_ref '{cfg.provider_ref}' requires a "
+                "chat_model_factory injected by the host composition root, but none was provided"
+            )
+            raise ConfigError(msg)
+        overrides: dict[str, Any] = {"temperature": cfg.temperature}
+        if cfg.max_tokens is not None:
+            overrides["max_tokens"] = cfg.max_tokens
+        return factory(str(cfg.provider_ref), overrides)
 
     def _resolve_api_key(self) -> str:
         """Resolve the API key from the environment; ConfigError names the env var only (H6)."""
         env_name = self._llm_config.api_key_env or _DEFAULT_API_KEY_ENV[self._llm_config.llm_type]
         api_key = os.environ.get(env_name)
         if not api_key:
-            msg = f"LLMNode '{self.name}': missing required env var '{env_name}' for llm_type '{self._llm_config.llm_type}'"
+            msg = (
+                f"LLMNode '{self.key}': missing required env var '{env_name}' "
+                f"for llm_type '{self._llm_config.llm_type}'"
+            )
             raise ConfigError(msg)
         return api_key
 
@@ -120,53 +263,7 @@ class LLMNode(BaseNode):
             return os.environ.get(env_name)
         return None
 
-    def _get_llm_instance(self) -> Any:
-        """Lazily build and memoize the provider chat client (K10).
-
-        S20 resolution: ``provider_ref`` set -> host-injected factory builds the
-        client from the provider store; ``provider_ref`` set but no factory ->
-        ConfigError (never a silent env fallback — that would call the wrong
-        endpoint with the wrong credentials); otherwise the env-var path below.
-        """
-        if self._llm_instance is None:
-            cfg = self._llm_config
-            if cfg.provider_ref:
-                self._llm_instance = self._build_from_provider()
-                return self._llm_instance
-            common: dict[str, Any] = {
-                "model": cfg.model_name,
-                "api_key": self._resolve_api_key(),
-                "temperature": cfg.temperature,
-                # EXP-L3: disable SDK built-in retries; tenacity is the single retry owner (AD-03)
-                "max_retries": 0,
-                "model_kwargs": cfg.extra_params,
-            }
-            if cfg.llm_type == "openai":
-                self._llm_instance = ChatOpenAI(base_url=self._resolve_base_url(), **common)
-            else:
-                # EXP-L1 trap 1: always pass an explicit max_tokens to anthropic.
-                # 'max_tokens' is the canonical alias (populate_by_name) of max_tokens_to_sample (EXP-L1).
-                self._llm_instance = ChatAnthropic(
-                    max_tokens=cfg.max_tokens or _ANTHROPIC_DEFAULT_MAX_TOKENS,  # pyright: ignore[reportCallIssue] — alias kwarg per EXP-L1
-                    **common,
-                )
-        return self._llm_instance
-
-    def _build_from_provider(self) -> Any:
-        """Build the client via the injected factory; node config wins over provider defaults (S20)."""
-        cfg = self._llm_config
-        if self._chat_model_factory is None:
-            msg = (
-                f"LLMNode '{self.name}': provider_ref '{cfg.provider_ref}' requires a "
-                "chat_model_factory injected by the host composition root, but none was provided"
-            )
-            raise ConfigError(msg)
-        overrides: dict[str, Any] = {"temperature": cfg.temperature}
-        if cfg.max_tokens is not None:
-            overrides["max_tokens"] = cfg.max_tokens
-        return self._chat_model_factory(str(cfg.provider_ref), overrides)
-
-    def _invoke_with_retry(self, llm: Any, messages: list[Any]) -> Any:
+    def _invoke_with_retry(self, llm: Any, messages: list[BaseMessage]) -> Any:
         """Invoke with tenacity exponential backoff on 429/5xx (AD-03, S8)."""
         cfg = self._llm_config
         retrying = Retrying(
@@ -186,59 +283,35 @@ class LLMNode(BaseNode):
         except RetryError:
             raise  # unreachable with reraise=True, but satisfies the type checker
         except Exception as exc:
-            logger.exception("llm_node_invoke_failed", node=self.name, attempts=cfg.max_retries + 1)
-            msg = f"LLMNode '{self.name}': LLM invocation failed after {cfg.max_retries + 1} attempts: {exc}"
+            attempts = cfg.max_retries + 1
+            logger.exception("llm_node_invoke_failed", node=self.key, attempts=attempts)
+            msg = f"LLMNode '{self.key}': LLM invocation failed after {attempts} attempts: {exc}"
             raise LLMNodeError(msg) from exc
 
-    @override
-    def build_runnable(self) -> Runnable:
-        """唯一执行单元（K4）：七步进出管线（S5/R3）."""
-
-        def func(state: dict[str, Any]) -> dict[str, Any]:
-            started = time.perf_counter()
-            # 1. R3 入口：state → dict（不 mutate 输入）
-            state_dict = convert_state_to_dict(state)
-            message_count = 0
-            output: dict[str, Any] = {}
-            try:
-                # 2. 取 messages：state 优先，其次实例 messages；皆空 → ValueError
-                messages = state_dict.get("messages") or self.messages
-                if not messages:
-                    msg = f"LLMNode '{self.name}': no messages provided (state and instance messages are both empty)"
-                    raise ValueError(msg)
-                message_count = len(messages)
-                # 3. system_prompt 非空 → 前置 SystemMessage
-                if self._llm_config.system_prompt:
-                    messages = [SystemMessage(content=self._llm_config.system_prompt), *messages]
-                # 4. 调用（tenacity 429/5xx 退避，S8）
-                response = self._invoke_with_retry(self._get_llm_instance(), messages)
-                # 5. 成功输出 {"response": <content>, "model": model_name}
-                output = {"response": response.content, "model": self._llm_config.model_name}
-                # 6. log_execution：input_data 仅摘要（消息条数 + 模型名），H6/S15
-                self._log(message_count, output, (time.perf_counter() - started) * 1000, error=None)
-            except Exception as exc:
-                # 异常分支：记录后重抛（H2/R6，禁止死 except）
-                self._log(message_count, output, (time.perf_counter() - started) * 1000, error=str(exc))
-                logger.exception("llm_node_execution_failed", node=self.name, error=str(exc))
-                raise
-            # 7. R3 出口：双写 + history 增量
-            return map_output_to_state(self.name, output, state_dict)
-
-        return self.wrap_runnable(func)
-
     def _log(self, message_count: int, output: dict[str, Any], execution_time_ms: float, error: str | None) -> None:
-        """Write an ExecutionLog whose input_data is a summary only (S15/H6)."""
+        """Write an ExecutionLog whose data is a summary only (S15/H6: no prompts, no content)."""
         self.log_execution(
             ExecutionLog(
-                node_name=self.name,
-                node_type=str(self.node_type.value if isinstance(self.node_type, NodeType) else self.node_type),
+                node_name=self.key,
+                node_type=self.node_type,
                 input_data={"message_count": message_count, "model": self._llm_config.model_name},
-                output_data=output,
+                output_data={"model": self._llm_config.model_name, "tokens": output.get("tokens", {})},
                 execution_time_ms=execution_time_ms,
                 error=error,
             )
         )
 
 
-# 模块底部自注册（CONTRACT §4.7；factory 内置分支作双保险）
+def _message_from_entry(entry: Any) -> BaseMessage:
+    """Build one chat message from a ``{role, content}`` escape-hatch entry (V-13)."""
+    role = entry.get("role") if isinstance(entry, Mapping) else None
+    message_type = _MESSAGE_TYPES.get(role) if isinstance(role, str) else None
+    if message_type is None:
+        msg = f"LLMNode message entry has unknown role {role!r}: {entry!r}"
+        raise ValueError(msg)
+    content = entry.get("content") if isinstance(entry, Mapping) else None
+    return message_type(content=_as_text(content if content is not None else ""))
+
+
+# 模块底部自注册（CONTRACT §4.8；factory 无内置分支，R4）
 register_node_type("llm", LLMNode)
