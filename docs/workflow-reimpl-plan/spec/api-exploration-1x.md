@@ -245,6 +245,27 @@
 
 ---
 
+## EXP-VARCHAN 通道写路径复核（langgraph 1.2.11 / pydantic 2.11.1 / langchain-core 1.5.4）— 门禁 spec-p2 TC-P2-03
+
+> P2 阶段新增（2026-09-22）。实测基准为当前 `.venv`（langgraph 1.2.11），与文件头部 1.0.2 基准不同代；EXP-G/C/L 结论不因此失效，本节只覆盖 spec-p2 所需的通道写路径面。
+
+### EXP-VARCHAN pydantic 动态 state 的 channel 写路径（私有 `nodes__*` / add-reducer / `state__*` / `extra="forbid"`）
+
+- **API 点**：同 superstep 并发写 LastValue / add-reducer / 私有 `nodes__{key}__outputs` channel 的冲突语义；`extra="forbid"` 对 channel 写入面的约束力；节点实参与 `invoke()` 返回形态（§4.7 build_runnable 模板 drain 依赖）。
+- **规划文档假设**（spec-p2 + CONTRACT §4.10/§4.7）：① 每节点 outputs 私有 channel + `state__*` add-reducer 使 fan-out 并行分支无写冲突（V-19"仅 add 可并行写"的前提）；② `create_state` 的 `ConfigDict(extra="forbid")` 约束 state 形态；③ 冻结模板 `def _fn(state: dict) -> dict: pool = VarPool(state, writer_key=self.key)` 可直接落地，`pool.drain()` 交出 channel 更新。
+- **验证方法**：SRC + REPL + TEST（`tests/integration/workflow/test_exploration_varchan.py` 5 例，全离线）。
+- **实测结果**（TEST 全绿）：
+  1. **同 LastValue channel 并发写冲突**：两节点同 superstep 各写 `state__latest` → `langgraph.errors.InvalidUpdateError: At key 'state__latest': Can receive only one value per step. Use an Annotated key to handle multiple values.`（SRC `langgraph/pregel/_algo.py:319` `apply_writes` → `langgraph/channels/last_value.py:64` `update`）。支撑 V-19 `STATE_PARALLEL_LAST` 保存期规则。TEST `test_varchan_last_value_same_channel_parallel_write_conflicts`。
+  2. **异 channel 并发写安全**：add-reducer `state__evidence` 双写累加 `['seed','a','b']`（追加顺序=任务序，5/5 重放稳定但 API 无顺序保证 → 语义按多重集对待；V-11 collected 由 finalize 按 index 排序，不受影响）；`nodes__a__outputs` / `nodes__b__outputs` 各自存活互不覆盖；单写者 LastValue 正常。TEST `test_varchan_add_reducer_and_private_node_channels_parallel_safe`。
+  3. **私有 `nodes__*` channel 双写同样冲突**：两节点同写 `nodes__a__outputs` → 同款 `InvalidUpdateError`（正常编译下每节点只写自己的 channel，冲突面仅"同一节点被并行调度两次"，编译约定 + V-15 覆盖）。TEST `test_varchan_private_node_channel_parallel_write_conflicts`。
+  4. **`extra="forbid"` 不监管 channel 写入面**（偏差备忘，与 EXP-G8 同根因）：节点返回的未声明键、invoke 输入的多余键均**静默丢弃**（无异常、无告警）——channel 集合在构建期由类型注解冻结，运行期 `_get_updates` 按声明键过滤，pydantic `extra=` 只影响模型自身校验。与 EXP-G8 2026-07-30 决策一致（extra 键不支持，构建期预声明）；v2 把关位置 = 保存期 `check_contracts`/`check_refs` + 运行期 `_validate_outputs_contract`。TEST `test_varchan_extra_forbid_silently_drops_undeclared_keys`。
+  5. **节点实参是 state 模型实例，非 Mapping**：普通函数与 `RunnableLambda` 均收模型实例（无 `.get`/`keys`/下标）；`dict(state)` 产出 channel 映射（`BaseModel.__iter__` 成对，模型默认值补全全部字段）；`invoke()` 返回普通 dict，且**从未收到写入的 channel 不出现在输出**（即使模型声明了默认值）——读终态（outputs 投影/审计）须按缺席容忍，或由 `build_initial_state` 铺满全 channel。TEST `test_varchan_node_input_is_model_instance_but_dict_coercible`。
+- **结论**：【吻合】（V-19 并发前提、add-reducer 累加、私有 channel 隔离全部成立；冻结模板可直接落地）+ 2 条实现备忘：
+  - **备忘 1（实参形态处置，零契约改动）**：§4.7 模板文本与 §4.2 签名**原样保留**；`_fn(state: dict)` 注解照抄；`VarPool.__init__` 入口对非 `Mapping` 入参做 `dict(state)` 规范化（EXP-G3"节点入口需转换"备忘的 v2 对应物，`convert_state_to_dict` 已退役）。若改为放宽 §4.2 注解为 `Mapping | BaseModel` 属 §11 变更——不采用。
+  - **备忘 2（缺省 channel）**：`invoke()` 输出缺未写 channel，注册表取 outputs 契约值时按"缺席 = 默认/None"容忍，或由 `build_initial_state` 铺满全 channel 后再读。
+
+---
+
 ## 闭环签字
 
 - [x] EXP-G1..G8 全部闭环（执行人 / 日期：spec-00 TC4 执行工程师 / 2026-07-30）
@@ -252,5 +273,6 @@
 - [x] EXP-L1..L5 全部闭环（执行人 / 日期：spec-00 TC6 执行工程师 / 2026-07-30）
 - [x] EXP-X1..X2 全部闭环（执行人 / 日期：X1 由 TC5 执行工程师、X2 总表由 TC6 执行工程师 / 2026-07-30）
 - [x] 偏差项已全部走 CONTRACT §11 变更流程并回写（无偏差写"无"）：仅 EXP-G8 一项偏差，2026-07-30 已决策采纳方案 1（构建期预声明 `{node_name}_result` 双写键）并回写 CONTRACT §4.3 与 spec-02；L 组无偏差（L3 谓词升级为 status_code 口径属实现建议优化，非契约偏差）
+- [x] EXP-VARCHAN 闭环（执行人 / 日期：spec-p2 T4 执行工程师 / 2026-09-22）——门禁 spec-p2 TC-P2-03 解除；无新增契约偏差（2 条备忘属实现处置，§4.2/§4.7 冻结签名零改动）
 
 > **门禁声明**：本文件全部 EXP 闭环前，spec-01..07 中任何涉及 langgraph/langchain 1.x API 行为的编码不得开工（R-EXP）。
