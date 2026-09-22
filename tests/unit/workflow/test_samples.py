@@ -42,10 +42,13 @@ EXPECTED_SHAPES: dict[str, tuple[str, str]] = {
     "condition_branch_demo": ("task", "check"),
 }
 
-# 命中「凭据键 = 字面量值」；值为 {ref:} / {env:} / {provider:} 引用时放行。
+# 命中「凭据键 = 字面量值」，同行与块式两种 YAML 写法都要覆盖；值为
+# {ref:} / {env:} / {provider:} 引用时放行。冒号后只吃水平空白，否则 `\s*`
+# 会越过换行把下一行的 `ref:` 当成字面量（safe_dump 的块式输出正是这种形态）。
 _PLAINTEXT_CREDENTIAL_RE = re.compile(
-    r"^\s*(api_key|password|passwd|secret|token|access_key)\s*:"
-    r"\s*(?!\{\s*(ref|env|provider)\s*:)[^\s#].*$",
+    r"^(?P<indent>[ \t]*)(api_key|password|passwd|secret|token|access_key)[ \t]*:"
+    r"(?:[ \t]*(?!\{\s*(ref|env|provider)\s*:)[^\s#].*$"
+    r"|\n(?P=indent)[ \t]+(?!(?:ref|env|provider)\s*:)[^\s#])",
     re.MULTILINE,
 )
 
@@ -105,10 +108,13 @@ def test_sample_declares_no_plaintext_credentials(path: Path) -> None:
 
 
 def test_plaintext_credential_regex_is_not_vacuous() -> None:
-    """Positive control: the R5 regex still fires on a literal credential value."""
+    """Positive control: the R5 regex fires on a literal in both YAML styles."""
     assert _PLAINTEXT_CREDENTIAL_RE.search('password: "hunter2"')
     assert _PLAINTEXT_CREDENTIAL_RE.search("api_key: sk-live-abc")
+    assert _PLAINTEXT_CREDENTIAL_RE.search("body:\n      password:\n        hunter2\n")
     assert not _PLAINTEXT_CREDENTIAL_RE.search("password: {ref: [secrets, sdn_password]}")
+    assert not _PLAINTEXT_CREDENTIAL_RE.search("      password:\n        ref:\n        - secrets\n")
+    assert not _PLAINTEXT_CREDENTIAL_RE.search("      password:\n        env: SDN_PASSWORD\n")
     assert not _PLAINTEXT_CREDENTIAL_RE.search("sdn_password:\n    env: SDN_PASSWORD")
 
 

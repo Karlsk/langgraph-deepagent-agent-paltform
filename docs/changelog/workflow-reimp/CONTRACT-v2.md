@@ -1060,7 +1060,8 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 # —— P1 已绿（2026-09-22）——
 rg -n "migrate_v1_to_v2|MigrationReport|needs_migration|MIGRATION_" app/   # 0 命中（迁移器整体删除，§4.13）
 rg -n '__tablename__ = "workflow_(definition|node|edge|run|node_run)"' app/models/   # 0 命中（五表复数名，§4.17）
-rg -n "\bV2\b|_v2\b" app/workflow/ -g '!**/AD-V2-*'   # 仅允许 AD-V2-nn 决策编号引用，无 v2 代码命名（v2.2.0 ③）
+rg -n "\bV2\b|_v2\b" app/workflow/ | rg -v 'AD-V2-[0-9]+'   # 0 命中（v2.2.0 ③；无 v2 代码命名。
+                                                       # 第 2 段过滤 AD-V2-nn 决策编号引用——glob 无法按行排除）
 rg -n 'schema_version.*"1"' app/workflow/dsl.py app/workflow/store.py app/models/workflow_definition.py
                                                        # 0 命中（DSL 只接受 "2"）。例外：api.py `_compiled_summary`
                                                        # 为 legacy 已编译流填 `schema_version: "1"` 常量摘要，属 P1
@@ -1070,9 +1071,12 @@ rg -n '^\s*(from|import) app\.core' app/workflow/ --glob '!api.py' --glob '!auth
                                                        # + 宿主适配层 auth.py / security.py（AD-02）；锚定行首以
                                                        # 排除 docstring 内的 "never import app.core.*" 提示文本
 rg -n "yaml\.load\(" app/workflow/                             # 0 命中（S16；只允许 safe_load）
-rg -nP '^\s*(api_key|password|passwd|secret|token|access_key)\s*:\s*(?!\{\s*(ref|env|provider)\s*:)[^\s#]' \
+rg -nUP '^(?P<indent>[ \t]*)(api_key|password|passwd|secret|token|access_key)[ \t]*:(?:[ \t]*(?!\{\s*(ref|env|provider)\s*:)[^\s#]|\n(?P=indent)[ \t]+(?!(?:ref|env|provider)\s*:)[^\s#])' \
      app/workflow/config/ -g '*.yaml'                 # 0 命中（R5：凭据只允许 ref/env/provider 引用形态；
-                                                       # 同一正则由 tests/unit/workflow/test_samples.py 携带正向对照断言）
+                                                       # `-U` 必需——冒号后只吃水平空白，块式 YAML（safe_dump 输出）
+                                                       # 的值在下一行，需跨行判定；旧式 `\s*:` 会把下一行的 `ref:`
+                                                       # 误判为字面量。同一正则由 tests/unit/workflow/test_samples.py
+                                                       # 携带双向对照断言：明文（同行+块式）必命中、ref/env 必放行）
 
 # —— P2 及之后转绿 ——
 rg -n "inherit_input" app/                                     # 0 命中（P4 后）
