@@ -7,7 +7,9 @@ samples' identity (workflow_id / kind / entry_point) and the R5 red line (no
 plaintext credentials in a committed sample).
 
 ``config/user/*.yaml`` is gitignored runtime state (designer saves), so it is
-deliberately not asserted on here.
+deliberately not asserted on here — with one exception: the SDN inspection
+sample is the canonical spec-p8 dispatch-loop reference, so it is checked when
+present locally and skipped otherwise.
 """
 
 from __future__ import annotations
@@ -18,7 +20,8 @@ from pathlib import Path
 import pytest
 
 from app.workflow.cli import build_registry
-from app.workflow.dsl import WorkflowDefinition, load_dsl_from_yaml
+from app.workflow.dsl import ConditionOp, WorkflowDefinition, load_dsl_from_yaml
+from app.workflow.sandbox import validate_code_ast
 from app.workflow.validation import (
     Phase,
     ValidationContext,
@@ -28,9 +31,9 @@ from app.workflow.validation import (
 
 pytestmark = pytest.mark.unit
 
-EXAMPLES_DIR = (
-    Path(__file__).resolve().parents[3] / "app" / "workflow" / "config" / "examples"
-)
+_ROOT = Path(__file__).resolve().parents[3]
+EXAMPLES_DIR = _ROOT / "app" / "workflow" / "config" / "examples"
+SDN_SAMPLE = _ROOT / "app" / "workflow" / "config" / "user" / "sdn_alert_inspection.yaml"
 
 # workflow_id -> (kind, entry_point)；样例身份冻结，改名须同步本表。
 EXPECTED_SHAPES: dict[str, tuple[str, str]] = {
@@ -39,8 +42,11 @@ EXPECTED_SHAPES: dict[str, tuple[str, str]] = {
     "condition_branch_demo": ("task", "check"),
 }
 
+# 命中「凭据键 = 字面量值」；值为 {ref:} / {env:} / {provider:} 引用时放行。
 _PLAINTEXT_CREDENTIAL_RE = re.compile(
-    r"^\s*(api_key|password|passwd|secret|token|access_key)\s*:", re.MULTILINE
+    r"^\s*(api_key|password|passwd|secret|token|access_key)\s*:"
+    r"\s*(?!\{\s*(ref|env|provider)\s*:)[^\s#].*$",
+    re.MULTILINE,
 )
 
 
@@ -98,6 +104,14 @@ def test_sample_declares_no_plaintext_credentials(path: Path) -> None:
         assert (secret.env is None) != (secret.provider is None), name
 
 
+def test_plaintext_credential_regex_is_not_vacuous() -> None:
+    """Positive control: the R5 regex still fires on a literal credential value."""
+    assert _PLAINTEXT_CREDENTIAL_RE.search('password: "hunter2"')
+    assert _PLAINTEXT_CREDENTIAL_RE.search("api_key: sk-live-abc")
+    assert not _PLAINTEXT_CREDENTIAL_RE.search("password: {ref: [secrets, sdn_password]}")
+    assert not _PLAINTEXT_CREDENTIAL_RE.search("sdn_password:\n    env: SDN_PASSWORD")
+
+
 def test_samples_register_as_uncompiled() -> None:
     """Schema-2 samples land in the registry uncompiled set, never as v1 graphs."""
     registry = build_registry(EXAMPLES_DIR, user_dir=EXAMPLES_DIR / "absent")
@@ -107,3 +121,112 @@ def test_samples_register_as_uncompiled() -> None:
     for workflow_id in EXPECTED_SHAPES:
         assert registry.has_workflow(workflow_id) is False
         assert registry.get_uncompiled(workflow_id) is not None
+
+
+# --- SDN inspection sample: spec-p8 dispatch-loop reference -----------------
+
+sdn = pytest.mark.skipif(not SDN_SAMPLE.exists(), reason="gitignored runtime sample")
+
+
+def _sdn_definition() -> WorkflowDefinition:
+    return _load(SDN_SAMPLE)
+
+
+@sdn
+def test_sdn_sample_loads_as_dsl_and_validates() -> None:
+    """The sdn sample is schema-2 DSL and passes save-phase validation."""
+    definition = _sdn_definition()
+    assert definition.schema_version == "2"
+    assert definition.workflow_id == "sdn_alert_inspection"
+    assert (definition.kind, definition.entry_point) == ("task", "get_token")
+    assert [field.key for field in definition.outputs] == ["report"]
+
+    ctx = ValidationContext(phase=Phase.save)
+    assert check_structure(definition, ctx) == []
+    report = validate_definition(definition, ctx)
+    assert report.ok, [(issue.code, issue.message) for issue in report.issues]
+
+
+@sdn
+def test_sdn_sample_declares_loop_state_and_secrets() -> None:
+    """Loop state uses the restricted globals; the password is an env ref only."""
+    definition = _sdn_definition()
+    assert definition.max_cycles == 25
+
+    accumulated = definition.state["accumulated_checks"]
+    assert (accumulated.type.value, accumulated.reducer) == ("list", "add")
+    remaining = definition.state["remaining_alerts"]
+    assert (remaining.type.value, remaining.reducer) == ("list", "last")
+
+    password = definition.secrets["sdn_password"]
+    assert password.env == "SDN_PASSWORD"
+    assert password.provider is None
+    assert not _PLAINTEXT_CREDENTIAL_RE.search(
+        SDN_SAMPLE.read_text(encoding="utf-8")
+    ), "R5: no plaintext credential may be written into the sdn sample"
+
+
+@sdn
+def test_sdn_sample_writes_state_only_through_assign() -> None:
+    """spec-p8: the assign node is the sole state write port inside the cycle."""
+    definition = _sdn_definition()
+    assign_nodes = [node for node in definition.nodes if node.type == "assign"]
+    assert [node.key for node in assign_nodes] == ["assign_round"]
+    assert set(assign_nodes[0].config["values"]) == {
+        "accumulated_checks",
+        "remaining_alerts",
+    }
+
+
+@sdn
+def test_sdn_sample_cycle_edges_are_conditional() -> None:
+    """The dispatch back-edge and the exit edge are ConditionTree comparisons."""
+    definition = _sdn_definition()
+    by_pair = {(edge.source, edge.target): edge for edge in definition.edges}
+    has_next = {"ref": ["nodes", "parse_result", "outputs", "has_next"]}
+
+    back = by_pair[("assign_round", "prepare_check")]
+    assert back.condition is not None
+    assert back.condition.op is ConditionOp.eq
+    assert back.condition.left == has_next
+    assert back.condition.right == "true"
+
+    exit_edge = by_pair[("assign_round", "prep")]
+    assert exit_edge.condition is not None
+    assert exit_edge.condition.op is ConditionOp.eq
+    assert exit_edge.condition.left == has_next
+    assert exit_edge.condition.right == "false"
+
+    # 裁决③（spec-p8）：环内节点只能经条件边离开。
+    cycle_members = {"prepare_check", "pe_info", "pick_vendor", "command_exec", "parse_result", "assign_round"}
+    for source, target in by_pair:
+        if source in cycle_members and target not in cycle_members:
+            assert by_pair[(source, target)].condition is not None, f"{source} -> {target}"
+
+
+@sdn
+def test_sdn_sample_python_code_passes_sandbox_ast_check() -> None:
+    """Every python node body must survive the sandbox AST gate (S22 rules 1-4)."""
+    definition = _sdn_definition()
+    python_nodes = [node for node in definition.nodes if node.type == "python"]
+    assert len(python_nodes) >= 5
+    for node in python_nodes:
+        validate_code_ast(node.config["code"])
+
+
+@sdn
+def test_sdn_sample_tail_is_report_chain() -> None:
+    """Zero-alert short-circuit and the normal exit both join prep -> llm -> report."""
+    definition = _sdn_definition()
+    tail = {
+        (edge.source, edge.target): edge.condition is not None
+        for edge in definition.edges
+        if edge.source in {"prep", "llm_summary", "report", "prepare_check"}
+    }
+    assert tail == {
+        ("prepare_check", "pe_info"): True,
+        ("prepare_check", "prep"): True,
+        ("prep", "llm_summary"): False,
+        ("llm_summary", "report"): False,
+        ("report", "END"): False,
+    }
