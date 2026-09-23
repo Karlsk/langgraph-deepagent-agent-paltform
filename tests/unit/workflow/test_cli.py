@@ -1,4 +1,9 @@
-"""Unit tests for app.workflow.cli (spec-08 TC2, CONTRACT §4.12 / H6)."""
+"""Unit tests for app.workflow.cli (spec-08 TC2, CONTRACT §4.12 / H6).
+
+DSL v2 shape (spec-p2): fixtures are schema-2 definitions using the ``probe``
+node type registered by ``test_graph_builder``; the success envelope carries
+the projected workflow ``output`` (V-23), not v1's ``{node}_result`` slots.
+"""
 
 from __future__ import annotations
 
@@ -9,13 +14,13 @@ from typing import Any, override
 
 import pytest
 import structlog
-from langchain_core.runnables import Runnable
 
 from app.workflow import logging_conf
 from app.workflow.cli import ApiResponse, build_registry, main
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
-from app.workflow.utils import convert_state_to_dict, map_output_to_state
+from app.workflow.var_pool import VarPool
+from tests.unit.workflow.test_graph_builder import ProbeNode  # noqa: F401 — registers the probe node type
 
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("isolated_user_workflow_dir")]
 
@@ -30,97 +35,75 @@ def _reset_cli_logging(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None,
 
 
 _ECHO_YAML = """
+schema_version: "2"
 workflow_id: echo_demo
+kind: task
+name: echo demo
 description: "echo demo workflow"
 entry_point: greet
+outputs:
+  - key: response
+    type: str
 nodes:
-  - name: greet
-    type: echo
-    config:
-      output:
-        response: hello
+  - key: greet
+    type: probe
+    inputs:
+      response: hello
+    outputs:
+      - key: response
+        type: str
 edges:
   - source: greet
     target: END
-state_schema:
-  input:
-    type: str
-    description: user input
-  response:
-    type: str
-    description: greeting response
 """
 
 _FAIL_YAML = """
+schema_version: "2"
 workflow_id: fail_demo
+kind: task
+name: fail demo
 description: "workflow whose single node raises"
 entry_point: boom
+outputs:
+  - key: value
+    type: str
 nodes:
-  - name: boom
+  - key: boom
     type: fail_leak
-    config: {}
+    outputs:
+      - key: value
+        type: str
 edges:
   - source: boom
     target: END
-state_schema:
-  input:
-    type: str
-    description: user input
 """
 
 
 class _FailNode(BaseNode):
     """Test-only node raising an exception that embeds a dummy secret (H6)."""
 
-    @override
-    def build_runnable(self) -> Runnable:
-        def func(state: Any) -> dict[str, Any]:
-            msg = "upstream failed api_key=sk-live-leak-999"
-            raise RuntimeError(msg)
-
-        return self.wrap_runnable(func)
-
-    @override
-    def validate_config(self) -> bool:
-        return True
-
-
-_PROBE_YAML = """
-workflow_id: probe_demo
-description: "reports the messages channel the graph received (S21)"
-entry_point: probe
-nodes:
-  - name: probe
-    type: msg_probe
-    config: {}
-edges:
-  - source: probe
-    target: END
-state_schema:
-  input:
-    type: str
-    description: user input
-  messages:
-    type: list
-    description: chat messages
-"""
-
-
-class _MessageProbeNode(BaseNode):
-    """Test-only node echoing back the ``messages`` channel it was handed (S21)."""
+    def __init__(
+        self,
+        key: str,
+        config: dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[Any] | None = None,
+        deps: Any = None,
+    ) -> None:
+        """Uniform factory ctor; inputs stay unused because execute always raises."""
+        super().__init__(key, "fail_leak", config, outputs, deps)
 
     @override
-    def build_runnable(self) -> Runnable:
-        def func(state: Any) -> dict[str, Any]:
-            state_dict = convert_state_to_dict(state)
-            output = {"seen_messages": state_dict.get("messages")}
-            return map_output_to_state(self.name, output, state_dict)
-
-        return self.wrap_runnable(func)
+    def validate_config(self) -> None:
+        return None
 
     @override
-    def validate_config(self) -> bool:
-        return True
+    def execute(self, pool: VarPool) -> dict[str, Any]:
+        msg = "upstream failed api_key=sk-live-leak-999"
+        raise RuntimeError(msg)
+
+
+register_node_type("fail_leak", _FailNode)
 
 
 def _write_echo_dir(tmp_path: Path) -> Path:
@@ -138,15 +121,14 @@ def _last_json_line(stdout: str) -> dict[str, Any]:
 
 
 def test_cli_run_success_envelope(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """Success path: exit 0, envelope with data and full metadata (§6 shape)."""
+    """Success path: exit 0, envelope with the projected output and full metadata."""
     _write_echo_dir(tmp_path)
-    exit_code = main(["run", "--dir", str(tmp_path), "--workflow", "echo_demo", "--input", '{"input":"hi"}'])
+    exit_code = main(["run", "--dir", str(tmp_path), "--workflow", "echo_demo", "--input", "{}"])
     assert exit_code == 0
     envelope = _last_json_line(capsys.readouterr().out)
     assert envelope["success"] is True
     assert envelope["error"] is None
-    assert envelope["data"]["greet_result"]["response"] == "hello"
-    assert envelope["data"]["greet_result"] == {"response": "hello"}
+    assert envelope["data"] == {"response": "hello"}
     metadata = envelope["metadata"]
     assert metadata["workflow_id"] == "echo_demo"
     assert len(metadata["run_id"]) == 32
@@ -187,7 +169,6 @@ def test_cli_input_not_object(tmp_path: Path, capsys: pytest.CaptureFixture[str]
 
 def test_cli_error_no_state_leak(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """H6: node exception embedding a dummy secret never leaks it via the envelope."""
-    register_node_type("fail_leak", _FailNode)
     (tmp_path / "fail_demo.yaml").write_text(_FAIL_YAML, encoding="utf-8")
     exit_code = main(["run", "--dir", str(tmp_path), "--workflow", "fail_demo", "--input", "{}"])
     assert exit_code == 1
@@ -197,16 +178,6 @@ def test_cli_error_no_state_leak(tmp_path: Path, capsys: pytest.CaptureFixture[s
     assert envelope["success"] is False
     assert envelope["data"] is None
     assert "execution_logs" in envelope["metadata"]
-
-
-def test_cli_str_input_synthesizes_messages(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """S21: a bare string ``--input`` reaches the graph as one user message (cli.py unchanged)."""
-    register_node_type("msg_probe", _MessageProbeNode)
-    (tmp_path / "probe_demo.yaml").write_text(_PROBE_YAML, encoding="utf-8")
-    exit_code = main(["run", "--dir", str(tmp_path), "--workflow", "probe_demo", "--input", '{"input":"hello"}'])
-    assert exit_code == 0
-    envelope = _last_json_line(capsys.readouterr().out)
-    assert envelope["data"]["probe_result"]["seen_messages"] == [{"role": "user", "content": "hello"}]
 
 
 def test_build_registry_loads_dir(tmp_path: Path) -> None:

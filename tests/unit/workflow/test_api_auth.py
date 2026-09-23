@@ -26,7 +26,7 @@ from app.workflow import api as workflow_api
 from app.workflow.cli import build_registry
 from tests.unit.workflow.test_cli import _ECHO_YAML
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("isolated_user_workflow_dir")]
 
 
 def _make_user(user_id: int, username: str | None) -> MagicMock:
@@ -66,11 +66,21 @@ def client(tmp_path: Path) -> Generator[TestClient, None, None]:
 
 
 _SAVE_PAYLOAD = {
+    "schema_version": "2",
     "workflow_id": "echo_demo",
-    "entry_point": "step_one",
-    "nodes": [{"name": "step_one", "type": "echo", "config": {"output": {"result": "ok"}}}],
-    "edges": [{"source": "step_one", "target": "END"}],
-    "state_schema": {"input": {"type": "str", "description": "input"}},
+    "kind": "task",
+    "name": "echo demo",
+    "entry_point": "greet",
+    "outputs": [{"key": "response", "type": "str"}],
+    "nodes": [
+        {
+            "key": "greet",
+            "type": "probe",
+            "inputs": {"response": "ok"},
+            "outputs": [{"key": "response", "type": "str"}],
+        }
+    ],
+    "edges": [{"source": "greet", "target": "END"}],
 }
 
 
@@ -202,7 +212,7 @@ class TestReadEndpointAuth:
 
         client.app.dependency_overrides[get_current_user] = mock_get_current_user
 
-        response = client.post("/workflows/echo_demo/execute", json={"input": "test"})
+        response = client.post("/workflows/echo_demo/execute", json={})
         # Should pass auth (200, not 403)
         assert response.status_code == 200
 

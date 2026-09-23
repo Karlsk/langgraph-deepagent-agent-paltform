@@ -250,84 +250,74 @@ class TestRegistrationTimeValidation:
 class TestExecutionTimeValidation:
     """执行期二次校验（即使绕过注册）."""
 
-    def test_execution_blocks_invalid_scheme(self):
-        """执行期请求前校验拦截非法 scheme."""
+    @staticmethod
+    def _make_node(inputs: dict, **kwargs):
+        """v2 均一构造协议：url/method 走 inputs 值语法，config 只留传输行为."""
         from app.workflow.nodes.http_node import HTTPNode
 
-        node = HTTPNode(
-            name="fetch",
-            config={
-                "url": "file:///etc/passwd",
-                "method": "GET",
-                "mock_enabled": False,
-            },
-        )
+        return HTTPNode(key="fetch", config={}, inputs=inputs, **kwargs)
+
+    @staticmethod
+    def _state() -> dict:
+        """Fetch 节点执行所需的最小 channel-map 状态（§4.7 模板）."""
+        return {
+            "sys": {"trace_id": "tr-1", "run_id": "rn-1"},
+            "input": {},
+            "config": {},
+            "secrets": {},
+            "output": {},
+            "nodes__fetch__outputs": {},
+            "nodes__fetch__meta": {},
+        }
+
+    def test_execution_blocks_invalid_scheme(self):
+        """执行期请求前校验拦截非法 scheme."""
+        node = self._make_node({"url": "file:///etc/passwd", "method": "GET"})
         with pytest.raises(WorkflowValidationError, match="scheme"):
-            node.build_runnable().invoke({})
+            node.build_runnable().invoke(self._state())
 
     def test_execution_allows_private_ip_by_default(self):
         """执行期默认允许私网 IP（allow_private_networks=True）."""
-        from app.workflow.nodes.http_node import HTTPNode
 
-        def mock_request(method, url, headers=None, json=None, timeout=None, verify=None):
-            request = httpx.Request(method, url, headers=headers)
+        def mock_request(method, url, **kwargs):
+            request = httpx.Request(method, url)
             return httpx.Response(200, json={"data": "ok"}, request=request)
 
         with patch("app.workflow.nodes.http_node.httpx.request", mock_request):
-            node = HTTPNode(
-                name="fetch",
-                config={
-                    "url": "http://192.168.1.1/api",
-                    "method": "GET",
-                    "mock_enabled": False,
-                },
-            )
-            result = node.build_runnable().invoke({})
-            assert result["fetch_result"]["response"] == {"data": "ok"}
-            assert result["fetch_result"]["status_code"] == 200
-            assert result["fetch_result"]["url"] == "http://192.168.1.1/api"
+            node = self._make_node({"url": "http://192.168.1.1/api", "method": "GET"})
+            result = node.build_runnable().invoke(self._state())
+        outputs = result["nodes__fetch__outputs"]
+        assert outputs["response"] == {"data": "ok"}
+        assert outputs["status_code"] == 200
+        assert outputs["url"] == "http://192.168.1.1/api"
 
     def test_execution_blocks_private_ip_when_disabled(self, monkeypatch):
         """执行期 allow_private_networks=False 时拦截私网 IP."""
-        from app.workflow.nodes.http_node import HTTPNode
-
         monkeypatch.setattr(
             "app.workflow.security.socket.getaddrinfo",
             lambda *args: [(2, 1, 6, "", ("192.168.1.1", 0))],
         )
-        node = HTTPNode(
-            name="fetch",
-            config={
-                "url": "http://192.168.1.1/api",
-                "method": "GET",
-                "mock_enabled": False,
-                "allow_private_networks": False,
-            },
+        node = self._make_node(
+            {"url": "http://192.168.1.1/api", "method": "GET"},
+            allow_private_networks=False,
         )
         with pytest.raises(WorkflowValidationError, match="private|loopback|reserved"):
-            node.build_runnable().invoke({})
+            node.build_runnable().invoke(self._state())
 
     def test_execution_allows_public_url(self):
         """执行期允许公网地址（mock httpx 避免真实网络）."""
-        from app.workflow.nodes.http_node import HTTPNode
 
-        def mock_request(method, url, headers=None, json=None, timeout=None, verify=None):
-            request = httpx.Request(method, url, headers=headers)
+        def mock_request(method, url, **kwargs):
+            request = httpx.Request(method, url)
             return httpx.Response(200, json={"data": "ok"}, request=request)
 
         with patch("app.workflow.nodes.http_node.httpx.request", mock_request):
-            node = HTTPNode(
-                name="fetch",
-                config={
-                    "url": "https://api.example.com/v1",
-                    "method": "GET",
-                    "mock_enabled": False,
-                },
-            )
-            result = node.build_runnable().invoke({})
-            assert result["fetch_result"]["response"] == {"data": "ok"}
-            assert result["fetch_result"]["status_code"] == 200
-            assert result["fetch_result"]["url"] == "https://api.example.com/v1"
+            node = self._make_node({"url": "https://api.example.com/v1", "method": "GET"})
+            result = node.build_runnable().invoke(self._state())
+        outputs = result["nodes__fetch__outputs"]
+        assert outputs["response"] == {"data": "ok"}
+        assert outputs["status_code"] == 200
+        assert outputs["url"] == "https://api.example.com/v1"
 
 
 # ─── Fixtures ──────────────────────────────────────────────────────────

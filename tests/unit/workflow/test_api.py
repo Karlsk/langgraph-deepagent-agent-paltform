@@ -7,9 +7,10 @@ by the host composition root; the engine module keeps no module-level cache.
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Generator
 from pathlib import Path
-from typing import Any
+from typing import Any, override
 from unittest.mock import patch
 
 import pytest
@@ -33,16 +34,52 @@ from app.workflow import store as workflow_store
 from app.workflow.cli import build_registry
 from app.workflow.dsl import load_dsl_from_yaml
 from app.workflow.logging_conf import redact_processor
-from app.workflow.models import (
-    EdgeDefinition,
-    NodeDefinition,
-    WorkflowDefinition,
-    WorkflowValidationError,
-)
+from app.workflow.models import ExecutionLog, WorkflowValidationError
+from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
-from tests.unit.workflow.test_cli import _ECHO_YAML, _FAIL_YAML, _PROBE_YAML, _FailNode, _MessageProbeNode
+from app.workflow.value_resolver import resolve_value
+from app.workflow.var_pool import VarPool
+from tests.unit.workflow.test_cli import _ECHO_YAML, _FAIL_YAML, _FailNode
+from tests.unit.workflow.test_graph_builder import ProbeNode  # noqa: F401 — registers the probe node type
 
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("isolated_user_workflow_dir")]
+
+
+class _LeakyProbeNode(BaseNode):
+    """Probe variant logging its resolved output values verbatim (H6/spec-04 fixtures)."""
+
+    def __init__(
+        self,
+        key: str,
+        config: dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[Any] | None = None,
+        deps: Any = None,
+    ) -> None:
+        """Store the inputs to resolve and log at execute time."""
+        super().__init__(key, "leaky_probe", config, outputs, deps)
+        self._inputs = inputs or {}
+
+    def validate_config(self) -> None:
+        return None
+
+    @override
+    def execute(self, pool: VarPool) -> dict[str, Any]:
+        started = time.perf_counter()
+        resolved = {name: resolve_value(value, pool) for name, value in self._inputs.items()}
+        self.log_execution(
+            ExecutionLog(
+                node_name=self.key,
+                node_type="leaky_probe",
+                input_data={},
+                output_data=dict(resolved),
+                execution_time_ms=(time.perf_counter() - started) * 1000,
+            )
+        )
+        return resolved
+
+
+register_node_type("leaky_probe", _LeakyProbeNode)
 
 
 def _add_mock_auth(app: FastAPI, username: str = "test_user") -> None:
@@ -63,58 +100,66 @@ def _add_mock_auth(app: FastAPI, username: str = "test_user") -> None:
 
 
 _SECOND_YAML = """
+schema_version: "2"
 workflow_id: alpha_workflow
+kind: task
+name: alpha workflow
 description: "second workflow for list testing"
 entry_point: step_one
+outputs:
+  - key: result
+    type: str
 nodes:
-  - name: step_one
-    type: echo
-    config:
-      output:
-        result: step one done
-  - name: step_two
-    type: echo
-    config:
-      output:
-        result: step two done
+  - key: step_one
+    type: probe
+    inputs:
+      result: step one done
+    outputs:
+      - key: result
+        type: str
+  - key: step_two
+    type: probe
+    inputs:
+      result: step two done
+    outputs:
+      - key: result
+        type: str
 edges:
   - source: step_one
     target: step_two
   - source: step_two
     target: END
-state_schema:
-  input:
-    type: str
-    description: user input
-  result:
-    type: str
-    description: intermediate result
 """
 
-
 _DETAIL_YAML = """
+schema_version: "2"
 workflow_id: detail_test
+kind: task
+name: detail test
 entry_point: step_a
+outputs:
+  - key: result
+    type: str
 nodes:
-  - name: step_a
-    type: echo
-    config:
-      output:
-        result: step a done
-  - name: step_b
-    type: echo
-    config:
-      output:
-        result: step b done
+  - key: step_a
+    type: probe
+    inputs:
+      result: step a done
+    outputs:
+      - key: result
+        type: str
+  - key: step_b
+    type: probe
+    inputs:
+      result: step b done
+    outputs:
+      - key: result
+        type: str
 edges:
   - source: step_a
     target: step_b
   - source: step_b
     target: END
-state_schema:
-  input:
-    type: str
-    description: user input
 ui_layout:
   nodes:
     step_a:
@@ -126,51 +171,52 @@ ui_layout:
 """
 
 _REDACT_DEMO_YAML = """
+schema_version: "2"
 workflow_id: secret_demo
+kind: task
+name: secret demo
 entry_point: leaky
+outputs:
+  - key: result
+    type: str
 nodes:
-  - name: leaky
-    type: echo
-    config:
-      output:
-        api_key: sk-live-leak-999
-        result: ok
+  - key: leaky
+    type: leaky_probe
+    inputs:
+      api_key: sk-live-leak-999
+      result: ok
+    outputs:
+      - key: api_key
+        type: str
+      - key: result
+        type: str
 edges:
   - source: leaky
     target: END
-state_schema:
-  input:
-    type: str
-    description: user input
-  api_key:
-    type: str
-    description: leaked key
-  result:
-    type: str
-    description: result
 """
 
 _LONG_VALUE: str = "x" * 600
 
 _LONG_YAML = f"""
+schema_version: "2"
 workflow_id: long_demo
+kind: task
+name: long demo
 entry_point: verbose
+outputs:
+  - key: blob
+    type: str
 nodes:
-  - name: verbose
-    type: echo
-    config:
-      output:
-        blob: "{_LONG_VALUE}"
+  - key: verbose
+    type: leaky_probe
+    inputs:
+      blob: "{_LONG_VALUE}"
+    outputs:
+      - key: blob
+        type: str
 edges:
   - source: verbose
     target: END
-state_schema:
-  input:
-    type: str
-    description: user input
-  blob:
-    type: str
-    description: long output
 """
 
 
@@ -205,13 +251,13 @@ def client(tmp_path: Path, db_engine: Engine) -> Generator[TestClient, None, Non
 
 
 def test_api_execute_success(client: TestClient) -> None:
-    """POST execute returns the host unified envelope {code,message,data} with metadata folded into data."""
-    response = client.post("/workflows/echo_demo/execute", json={"input": "hi"})
+    """POST execute returns the host unified envelope {code,message,data} with the projected output."""
+    response = client.post("/workflows/echo_demo/execute", json={})
     assert response.status_code == 200
     envelope = response.json()
     assert envelope["code"] == 200
     assert envelope["message"] == "success"
-    assert envelope["data"]["greet_result"]["response"] == "hello"
+    assert envelope["data"]["response"] == "hello"
     metadata = envelope["data"]["metadata"]
     assert metadata["workflow_id"] == "echo_demo"
     assert len(metadata["run_id"]) == 32
@@ -347,19 +393,18 @@ def test_list_workflows_missing_registry_returns_500(tmp_path: Path) -> None:
 
 
 def test_get_workflow_json_projection(client: TestClient) -> None:
-    """GET /workflows/{id} format=json returns definition with key fields, no execution_history."""
+    """GET /workflows/{id} format=json returns the DSL definition with key fields."""
     response = client.get("/workflows/detail_test")
     assert response.status_code == 200
     envelope = response.json()
     assert envelope["code"] == 200
     assert envelope["message"] == "success"
     data = envelope["data"]
+    assert data["schema_version"] == "2"
     assert data["workflow_id"] == "detail_test"
     assert data["entry_point"] == "step_a"
     assert len(data["nodes"]) == 2
     assert "edges" in data
-    assert "state_schema" in data
-    assert "execution_history" not in data
 
 
 def test_get_workflow_json_ui_layout_preserved(client: TestClient) -> None:
@@ -426,7 +471,7 @@ def test_host_processor_chain_contains_redact() -> None:
 
 def test_execute_embeds_execution_logs(client: TestClient) -> None:
     """spec-04: successful execute embeds execution_logs in metadata with all 7 fields."""
-    response = client.post("/workflows/echo_demo/execute", json={"input": "hi"})
+    response = client.post("/workflows/echo_demo/execute", json={})
     assert response.status_code == 200
     metadata = response.json()["data"]["metadata"]
     logs = metadata.get("execution_logs")
@@ -449,7 +494,7 @@ def test_execute_logs_redact_secrets(tmp_path: Path) -> None:
     app.include_router(workflow_api.router)
     _add_mock_auth(app)
     with TestClient(app) as test_client:
-        response = test_client.post("/workflows/secret_demo/execute", json={"input": "hi"})
+        response = test_client.post("/workflows/secret_demo/execute", json={})
     assert response.status_code == 200
     logs = response.json()["data"]["metadata"]["execution_logs"]
     assert len(logs) == 1
@@ -469,7 +514,7 @@ def test_execute_logs_truncate_long_values(tmp_path: Path) -> None:
     app.include_router(workflow_api.router)
     _add_mock_auth(app)
     with TestClient(app) as test_client:
-        response = test_client.post("/workflows/long_demo/execute", json={"input": "hi"})
+        response = test_client.post("/workflows/long_demo/execute", json={})
     assert response.status_code == 200
     logs = response.json()["data"]["metadata"]["execution_logs"]
     blob = logs[0]["output_data"]["blob"]
@@ -494,7 +539,7 @@ def test_execute_failure_includes_execution_logs(client: TestClient) -> None:
 
 def test_execute_persists_run_listable_via_history(client: TestClient) -> None:
     """Successful execution persists a WorkflowRun row retrievable via the list endpoint."""
-    response = client.post("/workflows/echo_demo/execute", json={"input": "hi"})
+    response = client.post("/workflows/echo_demo/execute", json={})
     assert response.status_code == 200
     run_id = response.json()["data"]["metadata"]["run_id"]
 
@@ -528,7 +573,7 @@ def test_execute_failure_persists_run(client: TestClient) -> None:
 
 def test_get_workflow_run_detail(client: TestClient) -> None:
     """GET /workflows/{id}/runs/{run_id} returns full detail with execution_logs."""
-    response = client.post("/workflows/echo_demo/execute", json={"input": "hi"})
+    response = client.post("/workflows/echo_demo/execute", json={})
     run_id = response.json()["data"]["metadata"]["run_id"]
 
     detail_response = client.get(f"/workflows/echo_demo/runs/{run_id}")
@@ -549,7 +594,7 @@ def test_get_workflow_run_unknown_returns_404(client: TestClient) -> None:
 def test_list_workflow_runs_pagination(client: TestClient) -> None:
     """GET /workflows/{id}/runs supports pagination."""
     for _ in range(3):
-        client.post("/workflows/echo_demo/execute", json={"input": "hi"})
+        client.post("/workflows/echo_demo/execute", json={})
 
     page1 = client.get("/workflows/echo_demo/runs?page=1&pageSize=2").json()["data"]
     assert len(page1["items"]) == 2
@@ -557,29 +602,6 @@ def test_list_workflow_runs_pagination(client: TestClient) -> None:
 
     page2 = client.get("/workflows/echo_demo/runs?page=2&pageSize=2").json()["data"]
     assert len(page2["items"]) == 1
-
-
-def _install_probe_workflow(client: TestClient) -> None:
-    """Register the ``msg_probe`` node and reload the registry with the probe definition."""
-    register_node_type("msg_probe", _MessageProbeNode)
-    app_state = client.app.state
-    probe_path = Path(app_state.workflow_directory) / "probe_demo.yaml"
-    probe_path.write_text(_PROBE_YAML, encoding="utf-8")
-    app_state.workflow_registry = build_registry(app_state.workflow_directory)
-
-
-def test_execute_string_input_synthesizes_messages(client: TestClient) -> None:
-    """S21: both wire forms reach the node as one synthesized user message (api.py unchanged)."""
-    _install_probe_workflow(client)
-    expected = [{"role": "user", "content": "hello"}]
-
-    flat = client.post("/workflows/probe_demo/execute", json={"input": "hello"})
-    assert flat.status_code == 200
-    assert flat.json()["data"]["probe_result"]["seen_messages"] == expected
-
-    nested = client.post("/workflows/probe_demo/execute", json={"input": {"input": "hello"}})
-    assert nested.status_code == 200
-    assert nested.json()["data"]["probe_result"]["seen_messages"] == expected
 
 
 def test_serialize_execution_logs_unit() -> None:
@@ -606,7 +628,8 @@ def test_serialize_execution_logs_unit() -> None:
 
 
 # ---------------------------------------------------------------------------
-# spec-p1 TC-P1-05: PUT takes the schema-2 DSL only and saves without compiling
+# spec-p1 TC-P1-05: PUT takes the schema-2 DSL only; spec-p2 saves without
+# compiling and lets the first execution compile (lazy)
 # ---------------------------------------------------------------------------
 
 _DSL_PAYLOAD: dict[str, Any] = {
@@ -703,7 +726,7 @@ def _snapshots(db_engine: Engine, workflow_id: str) -> list[WorkflowVersionAsset
 
 
 def test_save_workflow_happy_path(save_client: TestClient) -> None:
-    """A schema-2 DSL body saves into the uncompiled set; nothing is compiled in P1."""
+    """A schema-2 DSL body saves into the registry; the first execution compiles it (lazy)."""
     response = _put(save_client, "save_test", _DSL_PAYLOAD)
 
     assert response.status_code == 200
@@ -718,8 +741,7 @@ def test_save_workflow_happy_path(save_client: TestClient) -> None:
     assert [node["key"] for node in data["nodes"]] == ["classify", "fetch"]
 
     registry = save_client.app.state.workflow_registry
-    assert registry.list_uncompiled() == ["save_test"]
-    assert not registry.has_workflow("save_test")
+    assert registry.has_workflow("save_test")
     stored = registry.get_uncompiled("save_test")
     assert isinstance(stored, dsl.WorkflowDefinition)
     assert stored.outputs[0].key == "answer"
@@ -762,7 +784,7 @@ def test_save_workflow_second_put_bumps_version(save_client: TestClient, db_engi
 
 
 def test_save_workflow_atomic_replace(save_client: TestClient) -> None:
-    """S13: re-PUT with the same id replaces the uncompiled entry, never doubles it."""
+    """S13: re-PUT with the same id replaces the stored definition, never doubles it."""
     assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
     replacement = _dsl_payload(
         entry_point="only_llm",
@@ -772,31 +794,34 @@ def test_save_workflow_atomic_replace(save_client: TestClient) -> None:
     assert _put(save_client, "save_test", replacement).status_code == 200
 
     registry = save_client.app.state.workflow_registry
-    assert registry.list_uncompiled() == ["save_test"]
+    assert registry.get_registry_stats()["workflow_count"] == 1
     stored = registry.get_uncompiled("save_test")
     assert stored is not None
     assert len(stored.nodes) == 1
     assert stored.entry_point == "only_llm"
-    assert registry.get_registry_stats()["workflow_count"] == 0
 
 
-def test_save_workflow_supersedes_compiled_legacy_graph(save_client: TestClient) -> None:
-    """Saving a DSL definition over a same-id compiled v1 graph drops the graph (C6/H7)."""
+def test_save_workflow_supersedes_compiled_definition(save_client: TestClient) -> None:
+    """PUT over a same-id eagerly-compiled definition replaces it and drops the compile cache (C6/H7)."""
     registry = save_client.app.state.workflow_registry
     registry.register_workflow(
-        WorkflowDefinition(
+        dsl.WorkflowDefinition(
             workflow_id="save_test",
             entry_point="greet",
-            nodes=[NodeDefinition(name="greet", type="echo", config={})],
-            edges=[EdgeDefinition(source="greet", target="END")],
-            state_schema={},
+            outputs=[dsl.FieldDef(key="value")],
+            nodes=[dsl.Node(key="greet", type="probe", inputs={"value": "old"})],
+            edges=[dsl.Edge(source="greet", target="END")],
         )
     )
     assert registry.has_workflow("save_test")
+    assert registry.get_node_by_name("save_test", "greet") is not None  # eagerly compiled
 
     assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
-    assert not registry.has_workflow("save_test")
-    assert registry.list_uncompiled() == ["save_test"]
+    stored = registry.get_workflow_definition("save_test")
+    assert stored is not None
+    assert stored.entry_point == "classify"
+    # the stale compile cache was dropped with the replaced definition
+    assert registry.get_node_by_name("save_test", "greet") is None
 
 
 @pytest.mark.parametrize("schema_version", [None, "1", 1, "2.0"])
@@ -1015,8 +1040,8 @@ def _saved_config(save_client: TestClient, workflow_id: str) -> dict[str, Any]:
 
 
 def test_save_workflow_python_code_node_accepted(save_client: TestClient) -> None:
-    """S18: code-only python is allowed, and the server forces sandboxed=true."""
-    response = _put(save_client, "py_test", _python_payload({"code": 'return {"upper": state["input"].upper()}'}))
+    """S18: code-only python with a def main contract is allowed, sandboxed forced true."""
+    response = _put(save_client, "py_test", _python_payload({"code": 'def main():\n    return {"upper": "fixed"}'}))
 
     assert response.status_code == 200
     assert response.json()["data"]["nodes"][0]["config"]["sandboxed"] is True
@@ -1024,10 +1049,19 @@ def test_save_workflow_python_code_node_accepted(save_client: TestClient) -> Non
 
 
 def test_save_workflow_python_entry_node_rejected(save_client: TestClient) -> None:
-    """S18 condition 1: entry mode can load arbitrary repo modules, so it cannot be sandboxed."""
+    """S18 condition 1: entry mode can load arbitrary repo modules, so it cannot be sandboxed.
+
+    The code carries a valid ``def main`` so the S18 rejection comes from the
+    ``entry`` mode itself, not from the TC-P2-07 code contract running first.
+    """
     with patch("app.workflow.api.save_definition") as mock_save:
         response = _put(
-            save_client, "entry_test", _python_payload({"entry": "app.utils:helper"}, workflow_id="entry_test")
+            save_client,
+            "entry_test",
+            _python_payload(
+                {"entry": "app.utils:helper", "code": 'def main():\n    return {}'},
+                workflow_id="entry_test",
+            ),
         )
 
     assert response.status_code == 422
@@ -1054,7 +1088,10 @@ def test_save_workflow_python_unusable_code_rejected(save_client: TestClient, co
 
 def test_save_workflow_python_illegal_code_rejected(save_client: TestClient) -> None:
     """S18 condition 2: AST pre-check rejects, naming the rule but never the code (H6)."""
-    payload = _python_payload({"code": 'secret_marker = "hunter2"\nimport os\nreturn {}'}, workflow_id="ast_test")
+    payload = _python_payload(
+        {"code": 'def main():\n    secret_marker = "hunter2"\n    import os\n    return {}'},
+        workflow_id="ast_test",
+    )
     with patch("app.workflow.api.save_definition") as mock_save:
         response = _put(save_client, "ast_test", payload)
 
@@ -1072,7 +1109,7 @@ def test_save_workflow_python_sandboxed_flag_is_forced(save_client: TestClient) 
     response = _put(
         save_client,
         "forced_test",
-        _python_payload({"code": "return {}", "sandboxed": False}, workflow_id="forced_test"),
+        _python_payload({"code": "def main():\n    return {}", "sandboxed": False}, workflow_id="forced_test"),
     )
 
     assert response.status_code == 200
@@ -1429,7 +1466,7 @@ def test_api_module_never_touches_the_store_layer() -> None:
 
 
 # ---------------------------------------------------------------------------
-# spec-p1: a saved DSL definition is readable, listable, but not yet executable
+# spec-p2: a saved DSL definition is readable, listable and lazily executable
 # ---------------------------------------------------------------------------
 
 
@@ -1451,16 +1488,13 @@ def test_list_workflows_returns_uncompiled_dsl(save_client: TestClient) -> None:
     }
 
 
-def test_list_workflows_merges_compiled_and_uncompiled(client: TestClient) -> None:
-    """The list merges compiled v1 graphs and uncompiled DSL definitions, sorted by id."""
+def test_list_workflows_unified_container(client: TestClient) -> None:
+    """v2 unified container: dir-loaded and saved definitions list together, sorted by id."""
     assert _put(client, "save_test", _DSL_PAYLOAD).status_code == 200
 
     data = client.get("/workflows").json()["data"]
     assert [item["workflow_id"] for item in data] == ["detail_test", "echo_demo", "save_test"]
-    legacy = data[0]
-    assert legacy["schema_version"] == "1"
-    assert (legacy["kind"], legacy["status"], legacy["version"]) == ("task", "draft", 1)
-    assert data[2]["schema_version"] == "2"
+    assert all(item["schema_version"] == "2" for item in data)
     assert data[2]["name"] == "Save test"
 
 
@@ -1494,20 +1528,41 @@ def test_get_workflow_uncompiled_yaml_roundtrip(save_client: TestClient) -> None
     assert yaml.safe_load(yaml_text) == {key: value for key, value in json_data.items() if key != "metadata"}
 
 
-def test_execute_uncompiled_dsl_returns_409(save_client: TestClient) -> None:
-    """P1 saves without compiling, so executing a DSL definition is a 409 until spec-p2."""
-    assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
+_LAZY_DSL_PAYLOAD: dict[str, Any] = {
+    "schema_version": "2",
+    "workflow_id": "lazy_test",
+    "kind": "task",
+    "name": "Lazy compile test",
+    "entry_point": "start",
+    "outputs": [{"key": "value", "type": "str"}],
+    "nodes": [
+        {
+            "key": "start",
+            "type": "probe",
+            "inputs": {"value": "lazy hello"},
+            "outputs": [{"key": "value", "type": "str"}],
+        }
+    ],
+    "edges": [{"source": "start", "target": "END"}],
+}
 
-    response = save_client.post("/workflows/save_test/execute", json={"input": {"query": "hi"}})
-    assert response.status_code == 409
+
+def test_execute_saved_dsl_compiles_lazily(save_client: TestClient) -> None:
+    """spec-p2: PUT saves without compiling; the first execute compiles and runs it."""
+    assert _put(save_client, "lazy_test", _LAZY_DSL_PAYLOAD).status_code == 200
+    registry = save_client.app.state.workflow_registry
+    assert registry.get_node_by_name("lazy_test", "start") is None  # not compiled yet
+
+    response = save_client.post("/workflows/lazy_test/execute", json={})
+    assert response.status_code == 200
     envelope = response.json()
-    assert envelope["code"] == 409
-    assert "save_test" in envelope["message"]
-    assert envelope["data"] is None
+    assert envelope["code"] == 200
+    assert envelope["data"]["value"] == "lazy hello"
+    assert registry.get_node_by_name("lazy_test", "start") is not None  # compiled by the run
 
 
 def test_execute_unknown_workflow_still_returns_404(save_client: TestClient) -> None:
-    """409 is reserved for saved-but-uncompiled ids; unknown ids stay 404."""
+    """Unknown ids stay 404; the unified container knows no saved-but-unexecutable state."""
     assert save_client.post("/workflows/never_saved/execute", json={}).status_code == 404
 
 

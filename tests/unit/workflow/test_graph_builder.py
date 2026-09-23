@@ -10,6 +10,7 @@ services; the probe node type is a local registration.
 
 from __future__ import annotations
 
+import time
 from typing import Any, Mapping, override
 
 import pytest
@@ -31,6 +32,7 @@ from app.workflow.graph_builder import GraphBuilder, build_initial_state
 from app.workflow.models import (
     ConditionNotMatchedError,
     ConfigError,
+    ExecutionLog,
     WorkflowValidationError,
 )
 from app.workflow.nodes.base import BaseNode
@@ -64,7 +66,18 @@ class ProbeNode(BaseNode):
 
     @override
     def execute(self, pool: VarPool) -> dict[str, Any]:
-        return {name: resolve_value(value, pool) for name, value in self._resolved_inputs.items()}
+        started = time.perf_counter()
+        resolved = {name: resolve_value(value, pool) for name, value in self._resolved_inputs.items()}
+        self.log_execution(
+            ExecutionLog(
+                node_name=self.key,
+                node_type="probe",
+                input_data={"keys": sorted(self._resolved_inputs)},
+                output_data={"keys": sorted(resolved)},
+                execution_time_ms=(time.perf_counter() - started) * 1000,
+            )
+        )
+        return resolved
 
 
 register_node_type("probe", ProbeNode)
@@ -90,6 +103,7 @@ def make_definition(
     nodes: list[Node] | None = None,
     edges: list[Edge] | None = None,
     inputs: list[FieldDef] | None = None,
+    outputs: list[FieldDef] | None = None,
     secrets: dict[str, SecretRef] | None = None,
     state: dict[str, StateVar] | None = None,
     max_cycles: int = 25,
@@ -102,6 +116,7 @@ def make_definition(
         nodes=nodes if nodes is not None else [make_node("a")],
         edges=edges if edges is not None else [Edge(source="a", target="END")],
         inputs=inputs if inputs is not None else [],
+        outputs=outputs if outputs is not None else [],
         secrets=secrets if secrets is not None else {},
         state=state if state is not None else {},
         max_cycles=max_cycles,
@@ -602,3 +617,125 @@ def test_router_evaluates_through_the_shared_condition_evaluator(monkeypatch: py
     compile_and_run(make_branch_definition("ok"))
     assert len(calls) == 1
     assert calls[0].op.value == "eq"
+
+
+# ---------------------------------------------------------------------------
+# V-23 output projection: terminal node outputs.<key> -> output.<key>
+# ---------------------------------------------------------------------------
+
+
+class TestOutputProjection:
+    def test_terminal_node_output_projects_into_output_channel(self) -> None:
+        """同名投影: the terminal node's declared key lands in the output channel."""
+        defn = make_definition(
+            outputs=[FieldDef(key="value", type=FieldType.str)],
+        )
+        final = compile_and_run(defn)
+        assert final["output"] == {"value": "from_a"}
+
+    def test_fanout_terminal_projections_merge(self) -> None:
+        """Two terminal nodes each project their own key; the output channel merges both."""
+        defn = make_definition(
+            entry_point="classify",
+            nodes=[
+                make_node("classify", inputs={"status": "go"}),
+                make_node("branch_a", inputs={"a_val": "A"}),
+                make_node("branch_b", inputs={"b_val": "B"}),
+            ],
+            edges=[
+                Edge(source="classify", target="branch_a"),
+                Edge(source="classify", target="branch_b"),
+                Edge(source="branch_a", target="END"),
+                Edge(source="branch_b", target="END"),
+            ],
+            outputs=[
+                FieldDef(key="a_val", type=FieldType.str),
+                FieldDef(key="b_val", type=FieldType.str),
+            ],
+        )
+        final = compile_and_run(defn)
+        assert final["output"] == {"a_val": "A", "b_val": "B"}
+
+    def test_unexecuted_branch_leaves_its_key_unprojected(self) -> None:
+        """A conditional branch that never runs contributes no output keys."""
+        defn = make_definition(
+            entry_point="classify",
+            nodes=[
+                make_node("classify", inputs={"status": "go"}),
+                make_node("branch_a", inputs={"a_val": "A"}),
+                make_node("branch_b", inputs={"b_val": "B"}),
+            ],
+            edges=[
+                Edge(
+                    source="classify",
+                    target="branch_a",
+                    condition=ConditionTree(
+                        op="eq",
+                        left={"ref": ["nodes", "classify", "outputs", "status"]},
+                        right="go",
+                    ),
+                ),
+                Edge(
+                    source="classify",
+                    target="branch_b",
+                    condition=ConditionTree(
+                        op="eq",
+                        left={"ref": ["nodes", "classify", "outputs", "status"]},
+                        right="never",
+                    ),
+                ),
+            ],
+            outputs=[
+                FieldDef(key="a_val", type=FieldType.str),
+                FieldDef(key="b_val", type=FieldType.str),
+            ],
+        )
+        final = compile_and_run(defn)
+        assert final["output"] == {"a_val": "A"}
+
+    def test_non_terminal_owner_is_not_projected(self) -> None:
+        """V-23 allows projection only from terminal nodes; an upstream owner stays silent."""
+        defn = make_definition(
+            nodes=[
+                make_node("a", inputs={"value": "upstream"}),
+                make_node("b", inputs={"other": "terminal"}),
+            ],
+            edges=[Edge(source="a", target="b"), Edge(source="b", target="END")],
+            outputs=[FieldDef(key="value", type=FieldType.str)],
+        )
+        final = compile_and_run(defn)
+        assert final["output"] == {}
+
+    def test_ambiguous_owner_is_skipped_until_save_time_rejects_it(self) -> None:
+        """Two terminal owners of one key do not project; OUTPUT_KEY_UNPROJECTED lands in TC-P2-04."""
+        defn = make_definition(
+            entry_point="classify",
+            nodes=[
+                make_node("classify", inputs={"status": "go"}),
+                make_node("branch_a", inputs={"value": "A"}),
+                make_node("branch_b", inputs={"value": "B"}),
+            ],
+            edges=[
+                Edge(
+                    source="classify",
+                    target="branch_a",
+                    condition=ConditionTree(
+                        op="eq",
+                        left={"ref": ["nodes", "classify", "outputs", "status"]},
+                        right="go",
+                    ),
+                ),
+                Edge(
+                    source="classify",
+                    target="branch_b",
+                    condition=ConditionTree(
+                        op="eq",
+                        left={"ref": ["nodes", "classify", "outputs", "status"]},
+                        right="never",
+                    ),
+                ),
+            ],
+            outputs=[FieldDef(key="value", type=FieldType.str)],
+        )
+        final = compile_and_run(defn)
+        assert final["output"] == {}

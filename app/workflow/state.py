@@ -33,6 +33,17 @@ _SCALAR_TYPES: dict[FieldType, Any] = {
 }
 
 
+def _merge_output(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[str, Any]:
+    """Merge-reducer for the ``output`` channel (V-23).
+
+    Terminal nodes each project their own subset of the workflow outputs, so
+    the channel combines partial writes instead of last-write-wins.
+    """
+    merged = dict(left or {})
+    merged.update(right or {})
+    return merged
+
+
 class _ChannelState(BaseModel):
     """Base for generated state models: the channel set is frozen (extra=forbid)."""
 
@@ -83,7 +94,7 @@ def create_state(defn: WorkflowDefinition) -> type[BaseModel]:
         "input": (dict[str, Any], Field(default_factory=dict)),
         "config": (dict[str, Any], Field(default_factory=dict)),
         "secrets": (dict[str, Any], Field(default_factory=dict)),
-        "output": (dict[str, Any], Field(default_factory=dict)),
+        "output": (Annotated[dict[str, Any], _merge_output], Field(default_factory=dict)),
     }
     for name, var in defn.state.items():
         fields[f"state__{name}"] = _state_var_channel(var)

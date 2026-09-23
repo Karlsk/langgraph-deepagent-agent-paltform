@@ -31,6 +31,7 @@ from datetime import datetime, timezone
 from typing import Any, Literal, NamedTuple
 from uuid import uuid4
 
+from langchain_core.runnables import RunnableLambda
 from langgraph.graph import END, StateGraph
 
 from app.workflow.conditions import evaluate_condition
@@ -125,13 +126,18 @@ class GraphBuilder:
     def _add_nodes(self, graph: StateGraph, defn: WorkflowDefinition) -> dict[str, BaseNode]:
         """Create each node through the uniform factory ctor and attach its runnable."""
         nodes_map: dict[str, BaseNode] = {}
+        owners = _output_projection(defn)
         for node_def in defn.nodes:
             ctor_kwargs: dict[str, Any] = {}
             if node_def.type == "http":
                 ctor_kwargs["allow_private_networks"] = defn.features.allow_private_networks
             try:
                 node = create_node(node_def, deps=self._deps, **ctor_kwargs)
-                graph.add_node(node_def.key, node.build_runnable())
+                runnable: Any = node.build_runnable()
+                owner_keys = [key for key in owners if owners[key] == [node_def.key]]
+                if owner_keys:
+                    runnable = _projected_runnable(runnable, node_def.key, owner_keys)
+                graph.add_node(node_def.key, runnable)
             except Exception:
                 logger.error("node_build_failed", workflow_id=defn.workflow_id, node_key=node_def.key)
                 raise
@@ -220,6 +226,41 @@ class GraphBuilder:
             raise ConditionNotMatchedError(msg)
 
         return router
+
+
+def _output_projection(defn: WorkflowDefinition) -> dict[str, list[str]]:
+    """Terminal-node ownership map for the workflow outputs contract (V-23).
+
+    A terminal node is one with no out-edge to another node (edges to END
+    don't disqualify; a fan-out terminal that also flows onward loses its
+    terminal status). Each outputs key maps to every terminal node that owns
+    a same-named output key; only unique owners project at runtime.
+    Ambiguous and unmatched keys are skipped defensively (save-time
+    OUTPUT_KEY_UNPROJECTED validation lands with TC-P2-04).
+    """
+    non_terminal = {edge.source for edge in defn.edges if edge.target != "END"}
+    contract_keys = {output.key for output in defn.outputs}
+    owners: dict[str, list[str]] = {}
+    for node in defn.nodes:
+        if node.key in non_terminal:
+            continue
+        for output in node.outputs:
+            if output.key in contract_keys:
+                owners.setdefault(output.key, []).append(node.key)
+    return owners
+
+
+def _projected_runnable(runnable: Any, node_key: str, projected_keys: list[str]) -> Any:
+    """Wrap a terminal node's runnable so its run also merges the workflow ``output``."""
+    channel = f"nodes__{node_key}__outputs"
+    keys = set(projected_keys)
+
+    def _project(updates: Any) -> Any:
+        node_outputs = dict(updates.get(channel) or {})
+        projected = {key: node_outputs[key] for key in sorted(keys & set(node_outputs))}
+        return {**updates, "output": projected}
+
+    return runnable | RunnableLambda(_project)
 
 
 def _dispatch_cycles(defn: WorkflowDefinition) -> list[list[str]]:

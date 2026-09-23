@@ -42,7 +42,6 @@ from app.workflow.cli import ApiResponse
 from app.workflow.logging_conf import redact, redact_processor
 from app.workflow.models import (
     ExecutionLog,
-    WorkflowDefinition,
     WorkflowNotFoundError,
     WorkflowValidationError,
 )
@@ -100,27 +99,8 @@ def _project_to_host_envelope(response: ApiResponse, status_code: int) -> JSONRe
     return JSONResponse(status_code=status_code, content=_host_envelope_content(response, status_code))
 
 
-def _compiled_summary(registry: WorkflowRegistry, wf_id: str) -> dict[str, Any]:
-    """Build a list-view summary for a compiled (legacy v1) workflow.
-
-    v1 definitions carry none of the DSL metadata, so the constants keep the list
-    DTO uniform until spec-p2 replaces the v1 engine and these entries disappear.
-    """
-    definition = registry.get_workflow_definition(wf_id)
-    return {
-        "workflow_id": wf_id,
-        "node_count": len(definition.nodes) if definition else 0,
-        "entry_point": definition.entry_point if definition else "",
-        "schema_version": "1",
-        "kind": "task",
-        "name": "",
-        "status": "draft",
-        "version": 1,
-    }
-
-
-def _uncompiled_summary(definition: dsl.WorkflowDefinition) -> dict[str, Any]:
-    """Build a list-view summary for a saved-but-uncompiled DSL definition."""
+def _definition_summary(definition: dsl.WorkflowDefinition) -> dict[str, Any]:
+    """Build a list-view summary for a registered DSL definition (CONTRACT §4.13)."""
     return {
         "workflow_id": definition.workflow_id,
         "node_count": len(definition.nodes),
@@ -131,21 +111,6 @@ def _uncompiled_summary(definition: dsl.WorkflowDefinition) -> dict[str, Any]:
         "status": definition.status,
         "version": definition.version,
     }
-
-
-def _definition_view(definition: WorkflowDefinition) -> dict[str, Any]:
-    """Shared projection: exclude execution_history, both formats consume this dict."""
-    return definition.model_dump(mode="json", exclude={"execution_history"})
-
-
-def _definition_to_json(definition: WorkflowDefinition) -> dict[str, Any]:
-    """CONTRACT §4.13 frozen: JSON projection (delegates to _definition_view)."""
-    return _definition_view(definition)
-
-
-def _definition_to_yaml_text(definition: WorkflowDefinition) -> str:
-    """CONTRACT §4.13 frozen: YAML text via yaml.safe_dump for read-only preview."""
-    return yaml_safe_dump(_definition_view(definition), allow_unicode=True, sort_keys=False)
 
 
 def _dsl_to_view(definition: dsl.WorkflowDefinition, *, as_yaml: bool = False) -> dict[str, Any]:
@@ -369,12 +334,11 @@ async def list_workflows(
     except RuntimeError as exc:
         logger.exception("api_workflow_registry_missing")
         return _project_to_host_envelope(ApiResponse(success=False, error=str(exc)), 500)
-    summaries = [_compiled_summary(registry, wf_id) for wf_id in registry.list_workflows()]
-    summaries.extend(
-        _uncompiled_summary(definition)
-        for definition in (registry.get_uncompiled(wf_id) for wf_id in registry.list_uncompiled())
-        if definition is not None
-    )
+    summaries: list[dict[str, Any]] = []
+    for wf_id in registry.list_workflows():
+        definition = registry.get_workflow_definition(wf_id)
+        if definition is not None:
+            summaries.append(_definition_summary(definition))
     summaries.sort(key=lambda summary: summary["workflow_id"])
     return _project_to_host_envelope(ApiResponse(success=True, data=summaries), 200)
 
@@ -441,23 +405,14 @@ async def get_workflow(
 
     definition = registry.get_workflow_definition(workflow_id)
     if definition is None:
-        uncompiled = registry.get_uncompiled(workflow_id)
-        if uncompiled is not None:
-            return _project_to_host_envelope(
-                ApiResponse(success=True, data=_dsl_to_view(uncompiled, as_yaml=format == "yaml")), 200
-            )
         logger.warning("api_workflow_definition_not_found", workflow_id=workflow_id)
         return _project_to_host_envelope(
             ApiResponse(success=False, error=_redacted_summary(f"workflow not found: {workflow_id}")),
             404,
         )
-
-    if format == "yaml":
-        data: dict[str, Any] = {"yaml_text": _definition_to_yaml_text(definition)}
-    else:
-        data = _definition_to_json(definition)
-
-    return _project_to_host_envelope(ApiResponse(success=True, data=data), 200)
+    return _project_to_host_envelope(
+        ApiResponse(success=True, data=_dsl_to_view(definition, as_yaml=format == "yaml")), 200
+    )
 
 
 @router.post(
@@ -471,10 +426,6 @@ async def get_workflow(
         404: {
             "model": HostApiResponse[None],
             "description": "Unknown workflow_id: envelope with code=404, message=redacted summary, data=null",
-        },
-        409: {
-            "model": HostApiResponse[None],
-            "description": "Saved as DSL but not compiled (spec-p1 saves without compiling): code=409, data=null",
         },
         500: {
             "model": HostApiResponse[None],
@@ -500,7 +451,7 @@ async def execute_workflow(
         user: Current authenticated user (auth gate + audit trail).
 
     Returns:
-        JSONResponse carrying the host unified envelope ``{code, message, data}`` (200/404/409/500).
+        JSONResponse carrying the host unified envelope ``{code, message, data}`` (200/404/500).
     """
     logger.info("api_workflow_execution_requested", workflow_id=workflow_id)
     # Frontend sends {"input": {...state fields...}}; extract the inner dict.
@@ -511,17 +462,6 @@ async def execute_workflow(
     try:
         # Resolved inside the try block so a missing injection lands in the envelope (R6).
         registry = get_registry(request)
-        if not registry.has_workflow(workflow_id) and registry.get_uncompiled(workflow_id) is not None:
-            logger.warning("api_workflow_not_compiled", workflow_id=workflow_id)
-            return _project_to_host_envelope(
-                ApiResponse(
-                    success=False,
-                    error=_redacted_summary(
-                        f"workflow '{workflow_id}' is saved as DSL (schema_version 2) but is not compiled yet"
-                    ),
-                ),
-                409,
-            )
         result = await run_in_threadpool(registry.execute_workflow, workflow_id, input_data)
     except WorkflowNotFoundError as exc:
         logger.warning("api_workflow_not_found", workflow_id=workflow_id)
@@ -716,10 +656,10 @@ async def save_workflow(
 
     Processing order: parse DSL → structural validation → per-type guards (http
     SSRF, python sandbox policy) → provider_ref → persist (three tables + version
-    snapshot) → register as uncompiled. spec-p1 saves without compiling, so the
-    definition lands in the registry's uncompiled set and executes 409 until
-    spec-p2 ships the compiler. No registry rollback is needed: registration
-    happens only after persistence succeeded.
+    snapshot) → register as uncompiled. Registering uncompiled defers compilation
+    to the first execution (spec-p2 lazy compile), keeping the save path fast.
+    No registry rollback is needed: registration happens only after persistence
+    succeeded.
     """
     try:
         definition = _parse_dsl_payload(payload, workflow_id)

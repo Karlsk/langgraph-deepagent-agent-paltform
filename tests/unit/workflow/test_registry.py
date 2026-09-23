@@ -1,4 +1,13 @@
-"""Unit tests for WorkflowRegistry runtime (spec-07, CONTRACT §4.10 / S10-S13)."""
+"""Unit tests for the v2 WorkflowRegistry execute chain (CONTRACT §4.11, spec-p2 TC-P2-03).
+
+Covers: RunResult's new columns, register/query/delete over the
+(id, version)-keyed compile cache, the frozen six-step execute order
+(version-pinned resolution -> build_initial_state -> recorder.start_run ->
+invoke with recursion_limit -> projected output -> recorder.finish_run),
+RunContext transparency for nested runs, and the v2-only directory loader.
+Zero network / LLM / external services; the probe node type comes from
+``test_graph_builder``.
+"""
 
 from __future__ import annotations
 
@@ -6,32 +15,23 @@ import uuid
 from dataclasses import FrozenInstanceError
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, override
+from typing import Any
 
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage
-from langchain_core.runnables import Runnable
 
 from app.workflow import dsl
 from app.workflow.cli import build_registry
-from app.workflow.models import (
-    EdgeDefinition,
-    ExecutionLog,
-    NodeDefinition,
-    OperatorLog,
-    StateFieldSchema,
-    WorkflowDefinition,
-    WorkflowNotFoundError,
-)
-from app.workflow.nodes.base import BaseNode, RunLogCollectorLike, get_run_collector
-from app.workflow.nodes.factory import register_node_type
+from app.workflow.graph_builder import GraphBuilder
+from app.workflow.models import ExecutionLog, WorkflowNotFoundError
+from app.workflow.nodes.base import RunLogCollectorLike, get_run_collector
+from app.workflow.ports import NodeDeps, RunContext, RunRecorder
 from app.workflow.registry import (
     RunLogCollector,
     RunResult,
     WorkflowRegistry,
     load_definitions_from_dir,
-    synthesize_run_input,
 )
+from tests.unit.workflow.test_graph_builder import make_definition, make_node
 
 pytestmark = pytest.mark.unit
 
@@ -40,7 +40,7 @@ def make_log(node_name: str, *, timestamp: datetime | None = None) -> ExecutionL
     """Build a minimal ExecutionLog entry for collector/result tests."""
     return ExecutionLog(
         node_name=node_name,
-        node_type="echo",
+        node_type="probe",
         timestamp=timestamp if timestamp is not None else datetime.now(),
         input_data={},
         output_data={},
@@ -48,12 +48,32 @@ def make_log(node_name: str, *, timestamp: datetime | None = None) -> ExecutionL
     )
 
 
-# --- TC1: RunResult / RunLogCollector ---------------------------------------
+class _RecordingRecorder(RunRecorder):
+    """RunRecorder test double capturing every call (spec-p3 port shape)."""
+
+    def __init__(self) -> None:
+        self.started: list[RunContext] = []
+        self.finished: list[tuple[str, RunResult]] = []
+
+    def start_run(self, ctx: RunContext) -> None:
+        self.started.append(ctx)
+
+    def finish_run(self, run_id: str, result: RunResult) -> None:
+        self.finished.append((run_id, result))
+
+    def start_node(self, run_id: str, node_key: str, node_type: str, inputs: dict) -> None:
+        pass  # P3 wires per-node recording
+
+    def finish_node(self, run_id: str, node_key: str, outputs: dict | None, error: str | None, meta: Any) -> None:
+        pass  # P3 wires per-node recording
 
 
-def test_run_result_frozen_and_duration() -> None:
-    """RunResult is immutable and duration_ms derives from the two timestamps."""
-    started = datetime(2026, 8, 11, 12, 0, 0)
+# --- RunResult / RunLogCollector -------------------------------------------------
+
+
+def test_run_result_frozen_duration_and_new_columns() -> None:
+    """RunResult is immutable; workflow_version/root_run_id default to 1/'' (v1 shape + two columns)."""
+    started = datetime(2026, 9, 23, 12, 0, 0)
     finished = started + timedelta(milliseconds=250)
     result = RunResult(
         workflow_id="wf_test",
@@ -64,6 +84,8 @@ def test_run_result_frozen_and_duration() -> None:
         finished_at=finished,
     )
     assert result.duration_ms == pytest.approx(250.0)
+    assert result.workflow_version == 1
+    assert result.root_run_id == ""
     with pytest.raises(FrozenInstanceError):
         result.workflow_id = "other"  # type: ignore[misc]
 
@@ -71,73 +93,71 @@ def test_run_result_frozen_and_duration() -> None:
 def test_collector_add_and_collect_sorted() -> None:
     """collect() returns a timestamp-sorted copy; the internal list is untouched."""
     collector = RunLogCollector(run_id="r1")
-    late = make_log("late", timestamp=datetime(2026, 8, 11, 12, 0, 2))
-    early = make_log("early", timestamp=datetime(2026, 8, 11, 12, 0, 1))
+    late = make_log("late", timestamp=datetime(2026, 9, 23, 12, 0, 2))
+    early = make_log("early", timestamp=datetime(2026, 9, 23, 12, 0, 1))
     collector.add(late)
     collector.add(early)
     sorted_logs = collector.collect()
     assert [log.node_name for log in sorted_logs] == ["early", "late"]
-    # A second collect() call returns an independent copy.
     assert collector.collect() is not sorted_logs
 
 
 def test_collector_is_run_log_collector_like() -> None:
-    """RunLogCollector satisfies the run-scoped collector protocol (spec-03)."""
+    """RunLogCollector satisfies the run-scoped collector protocol (H3)."""
     assert isinstance(RunLogCollector(run_id="r1"), RunLogCollectorLike)
 
 
-# --- TC2: register / query / delete (H7) ------------------------------------
-
-
-def make_echo_definition(workflow_id: str = "wf_test", *, output: dict[str, Any] | None = None) -> WorkflowDefinition:
-    """Two-node linear echo workflow: a -> b -> END (zero network, zero LLM)."""
-    return WorkflowDefinition(
-        workflow_id=workflow_id,
-        entry_point="a",
-        nodes=[
-            NodeDefinition(name="a", type="echo", config={"output": output if output is not None else {"v": 1}}),
-            NodeDefinition(name="b", type="echo", config={"output": {"v": 2}}),
-        ],
-        edges=[
-            EdgeDefinition(source="a", target="b"),
-            EdgeDefinition(source="b", target="END"),
-        ],
-        state_schema={"input": StateFieldSchema(type="str")},
-        operator_logs={},
-        execution_history=[],
-    )
+# --- register / query / delete ----------------------------------------------------
 
 
 def test_register_and_get() -> None:
-    """Register -> has/get/list stay consistent; missing operator_logs get generic empty schemas."""
+    """register_workflow stores the definition; get/has/list see it before any run."""
     registry = WorkflowRegistry()
-    workflow_id = registry.register_workflow(make_echo_definition())
-    assert workflow_id == "wf_test"
+    defn = make_definition()
+    assert registry.register_workflow(defn) == "wf_test"
     assert registry.has_workflow("wf_test")
     assert registry.list_workflows() == ["wf_test"]
     assert registry.get_workflow("wf_test") is not None
-    # _ensure_operator_logs: generic empty schema, no node-type special-casing.
-    operator_logs = registry.get_operator_logs("wf_test")
-    assert set(operator_logs) == {"a", "b"}
-    assert all(log.input_schema == {} and log.output_schema == {} for log in operator_logs.values())
-    assert registry.get_registry_stats() == {"workflow_count": 1, "workflow_ids": ["wf_test"], "node_count": 2}
+    assert registry.get_workflow_definition("wf_test") is defn
+    assert registry.get_node_by_name("wf_test", "a") is not None
+    assert registry.get_registry_stats() == {"workflow_count": 1, "workflow_ids": ["wf_test"], "node_count": 1}
 
 
-def test_delete_removes_all_three_maps() -> None:
-    """delete_workflow drops _registry/_definitions/_nodes_map/_run_locks entries (H7/S13 white-box guard)."""
+def test_register_uncompiled_executes_lazily_and_caches_the_compile() -> None:
+    """register_uncompiled stores the definition only; the first execute compiles once (cache key (id, version))."""
     registry = WorkflowRegistry()
-    registry.register_workflow(make_echo_definition())
-    registry._get_run_lock("wf_test")  # noqa: SLF001 — force lazy lock entry for the guard
+    defn = make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+    registry.register_uncompiled(defn)
+    assert registry.has_workflow("wf_test")
+
+    builds: list[dsl.WorkflowDefinition] = []
+    original = GraphBuilder.build_graph
+
+    def spy(builder: GraphBuilder, d: dsl.WorkflowDefinition, **kwargs: Any) -> Any:
+        builds.append(d)
+        return original(builder, d, **kwargs)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(GraphBuilder, "build_graph", spy)
+        first = registry.execute_workflow("wf_test", {})
+        second = registry.execute_workflow("wf_test", {})
+    assert first.status == "success"
+    assert first.output == {"value": "from_a"}
+    assert second.output == {"value": "from_a"}
+    assert len(builds) == 1
+
+
+def test_delete_workflow_drops_definition_and_cached_compiles() -> None:
+    """delete_workflow stays the sole deletion entry: definition + every version cache entry."""
+    registry = WorkflowRegistry()
+    registry.register_workflow(make_definition())
+    registry.execute_workflow("wf_test", {})
     assert registry.delete_workflow("wf_test") is True
-    assert "wf_test" not in registry._registry  # noqa: SLF001
-    assert "wf_test" not in registry._definitions  # noqa: SLF001
-    assert "wf_test" not in registry._nodes_map  # noqa: SLF001
-    assert "wf_test" not in registry._run_locks  # noqa: SLF001
-
-
-def test_delete_absent_returns_false() -> None:
-    """Deleting an unknown id returns False without raising."""
-    assert WorkflowRegistry().delete_workflow("missing") is False
+    assert not registry.has_workflow("wf_test")
+    assert registry.get_workflow_definition("wf_test") is None
+    with pytest.raises(WorkflowNotFoundError):
+        registry.execute_workflow("wf_test", {})
+    assert registry.delete_workflow("wf_test") is False
 
 
 def test_no_unregister_api() -> None:
@@ -145,63 +165,81 @@ def test_no_unregister_api() -> None:
     assert hasattr(WorkflowRegistry(), "unregister_workflow") is False
 
 
-def test_re_register_replaces_atomically() -> None:
-    """Re-registering the same id swaps definition, nodes and compiled graph (S13)."""
-    registry = WorkflowRegistry()
-    registry.register_workflow(make_echo_definition(output={"version": 1}))
-    old_graph = registry.get_workflow("wf_test")
-    registry.register_workflow(make_echo_definition(output={"version": 2}))
-    assert registry.list_workflows() == ["wf_test"]
-    definition = registry.get_workflow_definition("wf_test")
-    assert definition is not None
-    assert definition.nodes[0].config["output"] == {"version": 2}
-    assert registry.get_workflow("wf_test") is not old_graph
-    assert registry.get_node_by_name("wf_test", "a") is not None
-
-
 def test_query_lenient_returns_for_unknown_id() -> None:
-    """Query APIs other than get_workflow return empty values for unknown ids."""
+    """Query APIs other than get/execute return empty values for unknown ids."""
     registry = WorkflowRegistry()
     assert registry.get_workflow_definition("missing") is None
-    assert registry.get_operator_logs("missing") == {}
-    assert registry.get_operator_log_by_node("missing", "a") is None
-    assert registry.get_execution_history("missing") == []
-    assert registry.get_node_execution_history("missing", "a") == []
     assert registry.get_node_by_name("missing", "a") is None
     with pytest.raises(WorkflowNotFoundError):
         registry.get_workflow("missing")
 
 
-def test_register_preserves_existing_operator_logs() -> None:
-    """Declared operator_logs are kept verbatim; only missing nodes are filled."""
-    definition = make_echo_definition()
-    declared = OperatorLog(node_name="a", input_schema={"input": StateFieldSchema(type="str")}, output_schema={})
-    definition.operator_logs = {"a": declared}
+# --- version pinning ---------------------------------------------------------------
+
+
+def test_re_register_new_version_recompiles_and_old_pin_stays_cached() -> None:
+    """A bumped version compiles fresh; an explicit old version still runs the cached graph."""
     registry = WorkflowRegistry()
-    registry.register_workflow(definition)
-    operator_logs = registry.get_operator_logs("wf_test")
-    assert operator_logs["a"] is declared
-    assert operator_logs["b"].input_schema == {}
-    assert registry.get_operator_log_by_node("wf_test", "a") is declared
+    first = make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+    first.version = 1
+    registry.register_workflow(first)
+    assert registry.execute_workflow("wf_test", {}).output == {"value": "from_a"}
+
+    second = make_definition(
+        nodes=[make_node("a", inputs={"value": "v2"})],
+        outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+    )
+    second.version = 2
+    registry.register_workflow(second)
+
+    latest = registry.execute_workflow("wf_test", {})
+    pinned = registry.execute_workflow("wf_test", {}, version=1)
+    assert latest.output == {"value": "v2"}
+    assert latest.workflow_version == 2
+    assert pinned.output == {"value": "from_a"}
+    assert pinned.workflow_version == 1
 
 
-# --- TC3: execute_workflow (H1 lock + H3 collector) --------------------------
-
-
-def test_execute_returns_run_result() -> None:
-    """Output correct, run_id is 32-hex, duration_ms >= 0, logs cover executed nodes."""
+def test_execute_unknown_version_raises() -> None:
+    """A version that was never compiled and is not latest is a NotFound, not a silent fallback."""
     registry = WorkflowRegistry()
-    registry.register_workflow(make_echo_definition())
-    result = registry.execute_workflow("wf_test", {"input": "hello"})
-    assert isinstance(result, RunResult)
+    registry.register_workflow(make_definition())
+    with pytest.raises(WorkflowNotFoundError, match="99"):
+        registry.execute_workflow("wf_test", {}, version=99)
+
+
+def test_register_same_version_drops_stale_cache_entry() -> None:
+    """Re-registering under the same version invalidates the cached compile of that key."""
+    registry = WorkflowRegistry()
+    outputs = [dsl.FieldDef(key="value", type=dsl.FieldType.str)]
+    registry.register_workflow(make_definition(outputs=outputs))
+    assert registry.execute_workflow("wf_test", {}).output == {"value": "from_a"}
+    registry.register_workflow(make_definition(nodes=[make_node("a", inputs={"value": "fresh"})], outputs=outputs))
+    assert registry.execute_workflow("wf_test", {}).output == {"value": "fresh"}
+
+
+# --- execute chain ------------------------------------------------------------------
+
+
+def test_execute_returns_projected_run_result() -> None:
+    """Success path: projected output, hex run_id, version/root columns, logs cover executed nodes."""
+    registry = WorkflowRegistry()
+    defn = make_definition(
+        nodes=[make_node("a"), make_node("b", inputs={"value": {"ref": ["nodes", "a", "outputs", "value"]}})],
+        edges=[dsl.Edge(source="a", target="b"), dsl.Edge(source="b", target="END")],
+        outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+    )
+    registry.register_workflow(defn)
+    result = registry.execute_workflow("wf_test", {})
+    assert result.status == "success"
     assert result.workflow_id == "wf_test"
     assert len(result.run_id) == 32
-    uuid.UUID(result.run_id)  # valid hex
+    uuid.UUID(result.run_id)
+    assert result.root_run_id == result.run_id
+    assert result.workflow_version == defn.version
     assert result.duration_ms >= 0
-    assert result.output["a_result"] == {"v": 1}
-    assert result.output["b_result"] == {"v": 2}
+    assert result.output == {"value": "from_a"}
     assert {log.node_name for log in result.execution_logs} == {"a", "b"}
-    assert len(result.execution_logs) == 2
 
 
 def test_execute_unknown_workflow_raises() -> None:
@@ -210,341 +248,214 @@ def test_execute_unknown_workflow_raises() -> None:
         WorkflowRegistry().execute_workflow("missing", {})
 
 
+def test_execute_input_contract_violation_fails_the_run() -> None:
+    """A payload violating the inputs contract becomes a failed RunResult naming the keys."""
+    registry = WorkflowRegistry()
+    registry.register_workflow(
+        make_definition(inputs=[dsl.FieldDef(key="q", type=dsl.FieldType.str)])
+    )
+    result = registry.execute_workflow("wf_test", {"unexpected": 1})
+    assert result.status == "failed"
+    assert "missing required input keys" in (result.error_message or "")
+
+
+def test_execute_failure_returns_failed_result_and_resets_collector() -> None:
+    """Node exceptions are caught: status='failed', error_message set, ContextVar reset (S11)."""
+    registry = WorkflowRegistry()
+    registry.register_workflow(make_definition(nodes=[make_node("a", inputs={"value": {"ref": ["nodes", "nope", "outputs", "x"]}})]))
+    result = registry.execute_workflow("wf_test", {})
+    assert result.status == "failed"
+    assert "MissingRefError" in (result.error_message or "")
+    assert get_run_collector() is None
+
+
 def test_collector_reset_after_run() -> None:
     """ContextVar must not leak: no collector active after execution (S11)."""
     registry = WorkflowRegistry()
-    registry.register_workflow(make_echo_definition())
+    registry.register_workflow(make_definition())
     registry.execute_workflow("wf_test", {})
     assert get_run_collector() is None
 
 
-def test_execution_history_keeps_last_run() -> None:
-    """definition.execution_history holds only the latest run's logs (S12)."""
+def test_execute_holds_no_per_workflow_run_lock() -> None:
+    """TC-P3-07 white-box guard: execution is lock-free; the meta lock guards only the maps."""
     registry = WorkflowRegistry()
-    registry.register_workflow(make_echo_definition(output={"v": 1}))
-    registry.execute_workflow("wf_test", {})
-    second = registry.execute_workflow("wf_test", {})
-    history = registry.get_execution_history("wf_test")
-    assert len(history) == 2
-    assert all(log.node_name in {"a", "b"} for log in history)
-    assert history == second.execution_logs  # single slot holds the latest run (S12)
-    assert registry.get_node_execution_history("wf_test", "a") == [log for log in history if log.node_name == "a"]
+    assert not hasattr(registry, "_run_locks")
+    assert not hasattr(registry, "_get_run_lock")
 
 
-class _FailNode(BaseNode):
-    """Test-only node that raises during execution (EXP-G7 propagation guard)."""
+def test_recorder_receives_start_and_finish_with_full_context() -> None:
+    """Recorder port: start_run before invoke with kind/version/root, finish_run with the result."""
+    recorder = _RecordingRecorder()
+    registry = WorkflowRegistry(recorder=recorder)
+    registry.register_workflow(make_definition())
+    result = registry.execute_workflow("wf_test", {})
+    assert len(recorder.started) == 1
+    ctx = recorder.started[0]
+    assert ctx.run_id == result.run_id
+    assert ctx.workflow_id == "wf_test"
+    assert ctx.workflow_version == result.workflow_version
+    assert ctx.kind == "task"
+    assert ctx.trigger == "api"
+    assert ctx.root_run_id == result.run_id
+    assert recorder.finished == [(result.run_id, result)]
 
-    @override
-    def build_runnable(self) -> Runnable:
-        def func(state: Any) -> dict[str, Any]:
-            raise RuntimeError("boom from fail node")
 
-        return self.wrap_runnable(func)
-
-    @override
-    def validate_config(self) -> bool:
-        return True
-
-
-def test_execute_failure_returns_failed_result_with_partial_logs() -> None:
-    """Node exceptions are caught: result.status='failed', error_message set, ContextVar still reset."""
-    register_node_type("boom", _FailNode)
-    definition = WorkflowDefinition(
-        workflow_id="wf_fail",
-        entry_point="bad",
-        nodes=[NodeDefinition(name="bad", type="boom", config={})],
-        edges=[EdgeDefinition(source="bad", target="END")],
-        state_schema={},
-        operator_logs={},
-        execution_history=[],
-    )
-    registry = WorkflowRegistry()
-    registry.register_workflow(definition)
-    result = registry.execute_workflow("wf_fail", {})
+def test_recorder_finishes_even_when_the_run_fails() -> None:
+    """A failed run still reaches finish_run so the audit row closes."""
+    recorder = _RecordingRecorder()
+    registry = WorkflowRegistry(recorder=recorder)
+    registry.register_workflow(make_definition(inputs=[dsl.FieldDef(key="q", type=dsl.FieldType.str)]))
+    result = registry.execute_workflow("wf_test", {})
     assert result.status == "failed"
-    assert result.error_message is not None
-    assert "boom from fail node" in result.error_message
-    assert get_run_collector() is None
+    assert recorder.finished == [(result.run_id, result)]
 
 
-# --- TC4: load_definitions_from_dir ----------------------------------------
-
-_YAML_TEMPLATE = """workflow_id: {workflow_id}
-entry_point: n
-nodes:
-  - name: n
-    type: echo
-state_schema: {{}}
-"""
-
-
-def test_load_definitions_from_dir(tmp_path: Path) -> None:
-    """Recursive scan of *.yaml/*.yml sorted by file name; other extensions ignored."""
-    (tmp_path / "b.yml").write_text(_YAML_TEMPLATE.format(workflow_id="wf_b"))
-    (tmp_path / "notes.txt").write_text("not a workflow")
-    sub = tmp_path / "sub"
-    sub.mkdir()
-    (sub / "a.yaml").write_text(_YAML_TEMPLATE.format(workflow_id="wf_a"))
-    legacy, dsl_defs = load_definitions_from_dir(tmp_path)
-    assert [definition.workflow_id for definition in legacy] == ["wf_a", "wf_b"]
-    assert dsl_defs == []
+def test_run_ctx_passthrough_keeps_caller_fields_and_pins_run_id() -> None:
+    """A host-provided run_ctx keeps its run_id/session fields; kind/version come from the defn."""
+    recorder = _RecordingRecorder()
+    registry = WorkflowRegistry(recorder=recorder)
+    registry.register_workflow(make_definition())
+    ctx = RunContext(run_id="f" * 32, workflow_id="wf_test", session_id="sess-1")
+    result = registry.execute_workflow("wf_test", {}, run_ctx=ctx)
+    assert result.run_id == "f" * 32
+    assert result.root_run_id == "f" * 32
+    assert recorder.started[0].session_id == "sess-1"
+    assert recorder.started[0].kind == "task"
+    assert recorder.started[0].workflow_version == 1
 
 
-def test_load_definitions_bad_file_fails_fast(tmp_path: Path) -> None:
-    """A file failing validation raises ValueError carrying the file path (fail fast)."""
-    bad = tmp_path / "bad.yaml"
-    bad.write_text("workflow_id: wf_bad\nentry_point: n\n")  # missing nodes/state_schema
-    with pytest.raises(ValueError, match=str(bad)):
-        load_definitions_from_dir(tmp_path)
+def test_run_ctx_root_run_id_is_preserved_not_rewritten() -> None:
+    """A pre-set root_run_id (continuation runs) survives the context build."""
+    recorder = _RecordingRecorder()
+    registry = WorkflowRegistry(recorder=recorder)
+    registry.register_workflow(make_definition())
+    ctx = RunContext(run_id="c" * 32, workflow_id="wf_test", root_run_id="r" * 32)
+    result = registry.execute_workflow("wf_test", {}, run_ctx=ctx)
+    assert result.root_run_id == "r" * 32
 
 
-def test_load_definitions_empty_dir(tmp_path: Path) -> None:
-    """Empty (or missing) directory yields two empty lists."""
-    assert load_definitions_from_dir(tmp_path / "nowhere") == ([], [])
-    assert load_definitions_from_dir(tmp_path) == ([], [])
+def test_secrets_resolve_from_process_env() -> None:
+    """Secret refs resolve against os.environ at execute time (V-04 default host keying)."""
+    registry = WorkflowRegistry()
+    defn = make_definition(
+        nodes=[make_node("a", inputs={"value": {"ref": ["secrets", "token"]}})],
+        secrets={"token": dsl.SecretRef(env="WF_TEST_TOKEN")},
+        outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+    )
+    registry.register_workflow(defn)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("WF_TEST_TOKEN", "s3cret-value")
+        result = registry.execute_workflow("wf_test", {})
+    assert result.output == {"value": "s3cret-value"}
 
 
-_DSL_YAML_TEMPLATE = """schema_version: "2"
+def test_missing_secret_source_fails_the_run_without_echoing_values() -> None:
+    """A missing env source fails with ConfigError naming the source, never the value."""
+    registry = WorkflowRegistry()
+    registry.register_workflow(
+        make_definition(secrets={"token": dsl.SecretRef(env="WF_TEST_MISSING_SOURCE")})
+    )
+    result = registry.execute_workflow("wf_test", {})
+    assert result.status == "failed"
+    assert "WF_TEST_MISSING_SOURCE" in (result.error_message or "")
+
+
+# --- NodeDeps self-injection --------------------------------------------------------
+
+
+def test_registry_binds_its_own_run_nested_into_deps() -> None:
+    """NodeDeps.workflow_runner is the registry's bound _run_nested (self-injection, §4.12)."""
+    registry = WorkflowRegistry()
+    assert registry._deps.workflow_runner == registry._run_nested  # noqa: SLF001
+
+
+def test_node_deps_reach_nodes_through_the_builder() -> None:
+    """S20: a chat_model_factory injected via NodeDeps reaches the compiled llm node."""
+    sentinel = object()
+    registry = WorkflowRegistry(deps=NodeDeps(chat_model_factory=sentinel))
+    defn = dsl.WorkflowDefinition(
+        workflow_id="wf_llm",
+        entry_point="ask",
+        nodes=[dsl.Node(key="ask", type="llm")],
+        edges=[dsl.Edge(source="ask", target="END")],
+    )
+    registry.register_workflow(defn)
+    node = registry.get_node_by_name("wf_llm", "ask")
+    assert node is not None
+    assert node.deps is not None
+    assert node.deps.chat_model_factory is sentinel
+    assert node.deps.workflow_runner == registry._run_nested
+
+
+# --- load_definitions_from_dir (v2-only) ---------------------------------------------
+
+
+_DSL_YAML = """schema_version: "2"
 workflow_id: {workflow_id}
 kind: task
 entry_point: start
 outputs:
-  - key: answer
+  - key: value
     type: str
 nodes:
   - key: start
-    type: llm
+    type: probe
+    inputs:
+      value: fixed
+    outputs:
+      - key: value
+        type: str
 edges:
   - source: start
     target: END
 """
 
 
-def test_load_definitions_dispatches_by_schema_version(tmp_path: Path) -> None:
-    """schema_version "2" files parse as DSL; everything else stays legacy."""
-    (tmp_path / "legacy.yaml").write_text(_YAML_TEMPLATE.format(workflow_id="wf_legacy"))
-    (tmp_path / "new.yaml").write_text(_DSL_YAML_TEMPLATE.format(workflow_id="wf_new"))
-    legacy, dsl_defs = load_definitions_from_dir(tmp_path)
-    assert [d.workflow_id for d in legacy] == ["wf_legacy"]
-    assert [d.workflow_id for d in dsl_defs] == ["wf_new"]
-    assert dsl_defs[0].schema_version == "2"
+def test_load_definitions_from_dir_v2_only(tmp_path: Path) -> None:
+    """Recursive scan of *.yaml/*.yml in file-name order; every file must be schema-2."""
+    (tmp_path / "b.yml").write_text(_DSL_YAML.format(workflow_id="wf_b"), encoding="utf-8")
+    (tmp_path / "notes.txt").write_text("not a workflow", encoding="utf-8")
+    sub = tmp_path / "sub"
+    sub.mkdir()
+    (sub / "a.yaml").write_text(_DSL_YAML.format(workflow_id="wf_a"), encoding="utf-8")
+    definitions = load_definitions_from_dir(tmp_path)
+    assert [definition.workflow_id for definition in definitions] == ["wf_a", "wf_b"]
+    assert all(definition.schema_version == "2" for definition in definitions)
 
 
-def test_load_definitions_dsl_bad_file_fails_fast(tmp_path: Path) -> None:
+def test_load_definitions_rejects_non_dsl_file(tmp_path: Path) -> None:
+    """A file without schema_version "2" fails fast with the path (v1 loader retired)."""
+    (tmp_path / "legacy.yaml").write_text("workflow_id: wf_legacy\nentry_point: n\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=str(tmp_path / "legacy.yaml")):
+        load_definitions_from_dir(tmp_path)
+
+
+def test_load_definitions_bad_dsl_file_fails_fast(tmp_path: Path) -> None:
     """A schema-2 file violating the model raises ValueError with the path."""
     bad = tmp_path / "bad_dsl.yaml"
-    bad.write_text('schema_version: "2"\nworkflow_id: wf_bad\nentry_point: start\nnodes: []\n')
+    bad.write_text('schema_version: "2"\nworkflow_id: wf_bad\nentry_point: start\nnodes: []\n', encoding="utf-8")
     with pytest.raises(ValueError, match=str(bad)):
         load_definitions_from_dir(tmp_path)
 
 
-def make_dsl_definition(workflow_id: str = "wf_dsl") -> dsl.WorkflowDefinition:
-    """Minimal valid schema-2 definition for uncompiled-container tests."""
-    return dsl.WorkflowDefinition(
-        workflow_id=workflow_id,
-        entry_point="start",
-        outputs=[dsl.FieldDef(key="answer", type=dsl.FieldType.str)],
-        nodes=[dsl.Node(key="start", type="llm")],
-        edges=[dsl.Edge(source="start", target="END")],
-    )
+def test_load_definitions_empty_dir_returns_empty_list(tmp_path: Path) -> None:
+    """Empty (or missing) directory yields an empty list."""
+    assert load_definitions_from_dir(tmp_path / "nowhere") == []
+    assert load_definitions_from_dir(tmp_path) == []
 
 
-def test_uncompiled_container_register_get_list() -> None:
-    """register_uncompiled stores the definition without compiling a graph."""
-    registry = WorkflowRegistry()
-    definition = make_dsl_definition()
-
-    assert registry.register_uncompiled(definition) == "wf_dsl"
-    assert registry.get_uncompiled("wf_dsl") == definition
-    assert registry.list_uncompiled() == ["wf_dsl"]
-    assert registry.get_uncompiled("wf_other") is None
-    assert not registry.has_workflow("wf_dsl")
-
-
-def test_uncompiled_re_register_replaces() -> None:
-    """Re-registering the same id replaces the stored definition."""
-    registry = WorkflowRegistry()
-    first = make_dsl_definition()
-    second = make_dsl_definition()
-    second.name = "second"
-
-    registry.register_uncompiled(first)
-    registry.register_uncompiled(second)
-
-    assert registry.get_uncompiled("wf_dsl") == second
-    assert registry.list_uncompiled() == ["wf_dsl"]
-
-
-def test_register_uncompiled_supersedes_compiled_graph() -> None:
-    """A same-id compiled v1 graph is dropped when the DSL definition arrives."""
-    legacy = WorkflowDefinition(
-        workflow_id="wf_dsl",
-        entry_point="n",
-        nodes=[NodeDefinition(name="n", type="echo")],
-        edges=[EdgeDefinition(source="n", target="END")],
-        state_schema={},
-        operator_logs={},
-        execution_history=[],
-    )
-    registry = WorkflowRegistry()
-    registry.register_workflow(legacy)
-    assert registry.has_workflow("wf_dsl")
-
-    registry.register_uncompiled(make_dsl_definition())
-
-    assert not registry.has_workflow("wf_dsl")
-    assert registry.get_workflow_definition("wf_dsl") is None
-    assert registry.get_uncompiled("wf_dsl") is not None
-
-
-def test_delete_workflow_removes_uncompiled_entry() -> None:
-    """delete_workflow stays the sole deletion entry across both containers."""
-    registry = WorkflowRegistry()
-    registry.register_uncompiled(make_dsl_definition())
-
-    assert registry.delete_workflow("wf_dsl") is True
-    assert registry.get_uncompiled("wf_dsl") is None
-    assert registry.delete_workflow("wf_dsl") is False
-
-
-# ---------------------------------------------------------------------------
-# S20: chat_model_factory injection reaches LLM nodes through the build chain
-# ---------------------------------------------------------------------------
-
-
-def make_llm_definition(workflow_id: str = "wf_provider", *, provider_ref: str | None = None) -> WorkflowDefinition:
-    """Single LLM node workflow used to assert factory plumbing (zero real LLM calls)."""
-    config: dict[str, Any] = {"model_name": "gpt-4o-mini"}
-    if provider_ref is not None:
-        config["provider_ref"] = provider_ref
-    return WorkflowDefinition(
-        workflow_id=workflow_id,
-        entry_point="ask",
-        nodes=[NodeDefinition(name="ask", type="llm", config=config)],
-        edges=[EdgeDefinition(source="ask", target="END")],
-        state_schema={"messages": StateFieldSchema(type="list")},
-        operator_logs={},
-        execution_history=[],
-    )
-
-
-class _RecordingClient:
-    """Minimal chat client stand-in returned by the injected factory."""
-
-    def invoke(self, messages: list[Any]) -> Any:
-        """Return a fixed AI message so the run completes without network."""
-        return AIMessage(content="from-injected-factory")
-
-
-def test_factory_reaches_llm_node_via_registry() -> None:
-    """Registry -> GraphBuilder -> create_node -> LLMNode carries the injected factory (S20)."""
-    seen: list[tuple[str, dict[str, Any]]] = []
-
-    def factory(ref: str, overrides: dict[str, Any]) -> _RecordingClient:
-        seen.append((ref, overrides))
-        return _RecordingClient()
-
-    registry = WorkflowRegistry(chat_model_factory=factory)
-    registry.register_workflow(make_llm_definition(provider_ref="acme/gpt-4o"))
-
-    node = registry.get_node_by_name("wf_provider", "ask")
-    assert node is not None
-    # Not yet called: the client is lazy (K10)
-    assert seen == []
-
-    registry.execute_workflow("wf_provider", {"messages": [HumanMessage(content="hi")]})
-
-    assert seen == [("acme/gpt-4o", {"temperature": 0.7})]
-
-
-def test_registry_without_factory_leaves_node_env_path() -> None:
-    """No factory injected -> the node keeps the env path, so existing YAML is unaffected (S20)."""
-    registry = WorkflowRegistry()
-    registry.register_workflow(make_llm_definition())
-
-    node = registry.get_node_by_name("wf_provider", "ask")
-    assert node is not None
-    assert getattr(node, "_chat_model_factory", "missing") is None
-
-
-def test_build_registry_forwards_factory(tmp_path: Path) -> None:
-    """cli.build_registry forwards the factory so the composition root can inject it (S20)."""
+def test_build_registry_forwards_deps(tmp_path: Path) -> None:
+    """cli.build_registry wraps the factory into NodeDeps for the composition root (S20)."""
     sentinel = object()
     registry = build_registry(tmp_path, user_dir=tmp_path, chat_model_factory=sentinel)  # type: ignore[arg-type]
-    assert registry._builder._chat_model_factory is sentinel  # noqa: SLF001
+    assert registry._deps.chat_model_factory is sentinel  # noqa: SLF001
 
 
-def test_build_registry_wires_dsl_files_as_uncompiled(tmp_path: Path) -> None:
-    """schema-2 YAMLs land in the uncompiled set instead of being compiled (TC-P1-05)."""
-    examples = tmp_path / "examples"
-    user = tmp_path / "user"
-    examples.mkdir()
-    user.mkdir()
-    (examples / "legacy.yaml").write_text(_YAML_TEMPLATE.format(workflow_id="wf_legacy"))
-    (user / "new.yaml").write_text(_DSL_YAML_TEMPLATE.format(workflow_id="wf_new"))
-
-    registry = build_registry(examples, user_dir=user)
-
-    assert registry.list_workflows() == ["wf_legacy"]
-    assert registry.list_uncompiled() == ["wf_new"]
-    assert registry.get_uncompiled("wf_new") is not None
-
-
-# --- TC: S21 run-input synthesis --------------------------------------------
-
-
-class _MessageRecordingClient:
-    """Chat client stand-in capturing the message list handed to invoke()."""
-
-    def __init__(self) -> None:
-        self.seen_messages: list[Any] = []
-
-    def invoke(self, messages: list[Any]) -> Any:
-        self.seen_messages = list(messages)
-        return AIMessage(content="ok")
-
-
-def test_synthesize_str_input_adds_messages() -> None:
-    """S21 ②: a non-empty str `input` is additively synthesized into a user message."""
-    definition = make_llm_definition()
-    result = synthesize_run_input(definition, {"input": "hello", "user_id": "u1"})
-    assert result == {
-        "input": "hello",
-        "user_id": "u1",
-        "messages": [{"role": "user", "content": "hello"}],
-    }
-
-
-def test_synthesize_skips_when_messages_present() -> None:
-    """S21 ①: explicit messages win and are passed through untouched."""
-    definition = make_llm_definition()
-    given = {"input": "hello", "messages": [{"role": "user", "content": "explicit"}]}
-    assert synthesize_run_input(definition, given) == given
-
-
-def test_synthesize_noop_for_dict_or_missing_input() -> None:
-    """S21 ③: missing / non-str / blank `input` never synthesizes messages."""
-    definition = make_llm_definition()
-    for payload in ({}, {"input": {"a": 1}}, {"input": ""}, {"input": "   "}, {"input": 42}):
-        assert synthesize_run_input(definition, payload) == payload
-
-
-def test_synthesize_does_not_mutate_input() -> None:
-    """synthesize_run_input is pure: the caller's dict is never modified (S21)."""
-    definition = make_llm_definition()
-    payload = {"input": "hello"}
-    snapshot = dict(payload)
-    result = synthesize_run_input(definition, payload)
-    assert payload == snapshot
-    assert result is not payload
-
-
-def test_execute_workflow_synthesizes_messages_for_llm_node() -> None:
-    """S21: execute_workflow synthesizes before invoke, so LLMNode sees the user message."""
-    client = _MessageRecordingClient()
-    registry = WorkflowRegistry(chat_model_factory=lambda ref, overrides: client)
-    registry.register_workflow(make_llm_definition(provider_ref="acme/gpt-4o"))
-
-    registry.execute_workflow("wf_provider", {"input": "hello"})
-
-    assert client.seen_messages == [{"role": "user", "content": "hello"}]
+def test_build_registry_registers_dsl_files(tmp_path: Path) -> None:
+    """schema-2 YAMLs land in the registry and are executable end to end."""
+    (tmp_path / "demo.yaml").write_text(_DSL_YAML.format(workflow_id="wf_demo"), encoding="utf-8")
+    registry = build_registry(tmp_path, user_dir=tmp_path / "no-user-dir")
+    assert registry.list_workflows() == ["wf_demo"]
+    result = registry.execute_workflow("wf_demo", {})
+    assert result.output == {"value": "fixed"}

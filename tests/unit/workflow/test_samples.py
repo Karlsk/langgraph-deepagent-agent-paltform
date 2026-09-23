@@ -118,15 +118,17 @@ def test_plaintext_credential_regex_is_not_vacuous() -> None:
     assert not _PLAINTEXT_CREDENTIAL_RE.search("sdn_password:\n    env: SDN_PASSWORD")
 
 
-def test_samples_register_as_uncompiled() -> None:
-    """Schema-2 samples land in the registry uncompiled set, never as v1 graphs."""
+def test_samples_register_and_compile_eagerly() -> None:
+    """Schema-2 samples register eagerly: compiled and resolvable in the unified container."""
     registry = build_registry(EXAMPLES_DIR, user_dir=EXAMPLES_DIR / "absent")
 
-    assert registry.list_workflows() == []
+    assert set(registry.list_workflows()) == set(EXPECTED_SHAPES)
+    # 统一容器下 list_uncompiled 是同一存储的别名视图
     assert set(registry.list_uncompiled()) == set(EXPECTED_SHAPES)
-    for workflow_id in EXPECTED_SHAPES:
-        assert registry.has_workflow(workflow_id) is False
+    for workflow_id, (_, entry_point) in EXPECTED_SHAPES.items():
+        assert registry.has_workflow(workflow_id) is True
         assert registry.get_uncompiled(workflow_id) is not None
+        assert registry.get_node_by_name(workflow_id, entry_point) is not None
 
 
 # --- SDN inspection sample: spec-p8 dispatch-loop reference -----------------

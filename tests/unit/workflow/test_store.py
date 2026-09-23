@@ -1,7 +1,10 @@
-"""Unit tests for app.workflow.store (spec-17: YAML persistence).
+"""Unit tests for app.workflow.store (spec-17: YAML persistence; DSL v2 store).
 
-Tests use tmp_path + monkeypatch to isolate from the real filesystem.
-Zero network, zero real LLM calls.
+Tests use tmp_path + monkeypatch/patch to isolate from the real filesystem.
+Zero network, zero real LLM calls. The v1 disk writer retired with the v1
+models: the schema-2 surface under test is ``save_definition`` /
+``load_dsl_from_yaml``, ``delete_definition_yaml`` and the ``build_registry``
+directory scan (which eagerly registers + compiles each DSL definition).
 """
 
 from __future__ import annotations
@@ -12,30 +15,63 @@ from unittest.mock import patch
 import pytest
 import yaml
 
-from app.workflow.models import (
-    EdgeDefinition,
-    NodeDefinition,
-    StateFieldSchema,
-    WorkflowDefinition,
-    load_definition_from_yaml,
-)
+from app.workflow import dsl
+from app.workflow.dsl import WorkflowDefinition, load_dsl_from_yaml
+from tests.unit.workflow.test_graph_builder import ProbeNode  # noqa: F401 — registers the probe node type
 
 pytestmark = pytest.mark.unit
+
+_EXAMPLE_YAML = """
+schema_version: "2"
+workflow_id: example_wf
+kind: task
+name: example
+description: "example workflow"
+entry_point: n1
+outputs:
+  - key: result
+    type: str
+nodes:
+  - key: n1
+    type: probe
+    inputs:
+      result: ok
+    outputs:
+      - key: result
+        type: str
+edges:
+  - source: n1
+    target: END
+"""
 
 
 def _make_definition(workflow_id: str = "test_wf") -> WorkflowDefinition:
     return WorkflowDefinition(
+        schema_version="2",
         workflow_id=workflow_id,
+        kind="task",
+        name="test workflow",
+        description="store round-trip fixture",
         entry_point="step_one",
+        outputs=[dsl.FieldDef(key="result", type=dsl.FieldType.str)],
         nodes=[
-            NodeDefinition(name="step_one", type="llm", config={"model_name": "gpt-4o-mini"}),
-            NodeDefinition(name="step_two", type="http", config={"url": "https://example.com", "method": "GET"}),
+            dsl.Node(
+                key="step_one",
+                type="probe",
+                inputs={"result": "one"},
+                outputs=[dsl.FieldDef(key="result", type=dsl.FieldType.str)],
+            ),
+            dsl.Node(
+                key="step_two",
+                type="probe",
+                inputs={"result": "two"},
+                outputs=[dsl.FieldDef(key="result", type=dsl.FieldType.str)],
+            ),
         ],
         edges=[
-            EdgeDefinition(source="step_one", target="step_two"),
-            EdgeDefinition(source="step_two", target="END"),
+            dsl.Edge(source="step_one", target="step_two"),
+            dsl.Edge(source="step_two", target="END"),
         ],
-        state_schema={"input": StateFieldSchema(type="str", description="user input")},
     )
 
 
@@ -48,31 +84,30 @@ class TestUserWorkflowDir:
         assert result.parent.name == "config"
 
 
-class TestSaveDefinitionYaml:
+class TestSaveDefinition:
     def test_save_creates_yaml_file(self, tmp_path: Path) -> None:
-        from app.workflow.store import save_definition_yaml
+        from app.workflow.store import save_definition
 
         with patch("app.workflow.store.user_workflow_dir", return_value=tmp_path):
-            definition = _make_definition()
-            result_path = save_definition_yaml(definition)
+            result_path = save_definition(_make_definition())
 
         assert result_path == tmp_path / "test_wf.yaml"
         assert result_path.exists()
 
         content = yaml.safe_load(result_path.read_text(encoding="utf-8"))
+        assert content["schema_version"] == "2"
         assert content["workflow_id"] == "test_wf"
         assert content["entry_point"] == "step_one"
         assert len(content["nodes"]) == 2
-        assert "execution_history" not in content
 
     def test_roundtrip_save_then_load(self, tmp_path: Path) -> None:
-        from app.workflow.store import save_definition_yaml
+        from app.workflow.store import save_definition
 
         with patch("app.workflow.store.user_workflow_dir", return_value=tmp_path):
             definition = _make_definition()
-            save_definition_yaml(definition)
+            save_definition(definition)
 
-            loaded = load_definition_from_yaml(tmp_path / "test_wf.yaml")
+            loaded = load_dsl_from_yaml(tmp_path / "test_wf.yaml")
 
         assert loaded.workflow_id == definition.workflow_id
         assert loaded.entry_point == definition.entry_point
@@ -81,14 +116,15 @@ class TestSaveDefinitionYaml:
 
     def test_roundtrip_preserves_ui_layout(self, tmp_path: Path) -> None:
         """D4: ui_layout survives save → load round-trip."""
-        from app.workflow.store import save_definition_yaml
+        from app.workflow.store import save_definition
 
-        definition = _make_definition()
-        definition.ui_layout = {"nodes": {"step_one": {"x": 10, "y": 20}, "step_two": {"x": 200, "y": 20}}}
+        definition = _make_definition().model_copy(
+            update={"ui_layout": {"nodes": {"step_one": {"x": 10, "y": 20}, "step_two": {"x": 200, "y": 20}}}}
+        )
 
         with patch("app.workflow.store.user_workflow_dir", return_value=tmp_path):
-            save_definition_yaml(definition)
-            loaded = load_definition_from_yaml(tmp_path / "test_wf.yaml")
+            save_definition(definition)
+            loaded = load_dsl_from_yaml(tmp_path / "test_wf.yaml")
 
         assert loaded.ui_layout is not None
         assert loaded.ui_layout["nodes"]["step_one"] == {"x": 10, "y": 20}
@@ -105,22 +141,21 @@ class TestSaveDefinitionYaml:
         ],
     )
     def test_invalid_workflow_id_rejected(self, tmp_path: Path, bad_id: str) -> None:
-        from app.workflow.store import save_definition_yaml
+        from app.workflow.store import save_definition
 
         definition = _make_definition(workflow_id=bad_id)
         with patch("app.workflow.store.user_workflow_dir", return_value=tmp_path):
             with pytest.raises(ValueError, match="invalid workflow_id"):
-                save_definition_yaml(definition)
+                save_definition(definition)
 
         yaml_files = list(tmp_path.glob("*.yaml"))
         assert not yaml_files
 
     def test_atomic_write_no_partial_file(self, tmp_path: Path) -> None:
-        from app.workflow.store import save_definition_yaml
+        from app.workflow.store import save_definition
 
-        definition = _make_definition()
         with patch("app.workflow.store.user_workflow_dir", return_value=tmp_path):
-            save_definition_yaml(definition)
+            save_definition(_make_definition())
 
         tmp_files = list(tmp_path.glob("*.tmp"))
         assert not tmp_files
@@ -131,10 +166,10 @@ class TestSaveDefinitionYaml:
 
 class TestDeleteDefinitionYaml:
     def test_delete_existing_returns_true(self, tmp_path: Path) -> None:
-        from app.workflow.store import delete_definition_yaml, save_definition_yaml
+        from app.workflow.store import delete_definition_yaml, save_definition
 
         with patch("app.workflow.store.user_workflow_dir", return_value=tmp_path):
-            save_definition_yaml(_make_definition())
+            save_definition(_make_definition())
             assert (tmp_path / "test_wf.yaml").exists()
 
             result = delete_definition_yaml("test_wf")
@@ -167,42 +202,9 @@ class TestBuildRegistryScansBothDirs:
         examples_dir.mkdir()
         user_dir.mkdir()
 
-        examples_yaml = """
-workflow_id: example_wf
-entry_point: n1
-nodes:
-  - name: n1
-    type: echo
-    config:
-      output:
-        result: ok
-edges:
-  - source: n1
-    target: END
-state_schema:
-  input:
-    type: str
-    description: input
-"""
-        user_yaml = """
-workflow_id: user_wf
-entry_point: u1
-nodes:
-  - name: u1
-    type: echo
-    config:
-      output:
-        result: ok
-edges:
-  - source: u1
-    target: END
-state_schema:
-  input:
-    type: str
-    description: input
-"""
-        (examples_dir / "example.yaml").write_text(examples_yaml, encoding="utf-8")
-        (user_dir / "user.yaml").write_text(user_yaml, encoding="utf-8")
+        user_yaml = _EXAMPLE_YAML.replace("example_wf", "user_wf").replace("example workflow", "user workflow")
+        (examples_dir / "example.yaml").write_text(_EXAMPLE_YAML.lstrip(), encoding="utf-8")
+        (user_dir / "user.yaml").write_text(user_yaml.lstrip(), encoding="utf-8")
 
         registry = build_registry(examples_dir, user_dir=user_dir)
         assert registry.has_workflow("example_wf")
@@ -216,24 +218,9 @@ state_schema:
         examples_dir.mkdir()
         user_dir.mkdir()
 
-        examples_yaml = """
-workflow_id: only_example
-entry_point: n1
-nodes:
-  - name: n1
-    type: echo
-    config:
-      output:
-        result: ok
-edges:
-  - source: n1
-    target: END
-state_schema:
-  input:
-    type: str
-    description: input
-"""
-        (examples_dir / "example.yaml").write_text(examples_yaml, encoding="utf-8")
+        (examples_dir / "example.yaml").write_text(
+            _EXAMPLE_YAML.replace("example_wf", "only_example").lstrip(), encoding="utf-8"
+        )
 
         registry = build_registry(examples_dir, user_dir=user_dir)
         assert registry.has_workflow("only_example")
@@ -248,46 +235,12 @@ state_schema:
         examples_dir.mkdir()
         user_dir.mkdir()
 
-        examples_yaml = """
-workflow_id: valid_example
-entry_point: n1
-nodes:
-  - name: n1
-    type: echo
-    config:
-      output:
-        result: ok
-edges:
-  - source: n1
-    target: END
-state_schema:
-  input:
-    type: str
-    description: input
-"""
-        (examples_dir / "example.yaml").write_text(examples_yaml, encoding="utf-8")
+        (examples_dir / "example.yaml").write_text(_EXAMPLE_YAML.lstrip(), encoding="utf-8")
 
-        corrupted_yaml = """
-workflow_id: corrupted
-entry_point: c1
-nodes:
-  - name: c1
-    type: echo
-    config:
-      output:
-        result: ok
-edges:
-  - source: c1
-    target: END
-state_schema:
-  input:
-    type: str
-    description: input
-invalid_yaml_content: [unclosed
-"""
-        (user_dir / "corrupted.yaml").write_text(corrupted_yaml, encoding="utf-8")
+        corrupted_yaml = _EXAMPLE_YAML.replace("example_wf", "corrupted") + "invalid_yaml_content: [unclosed\n"
+        (user_dir / "corrupted.yaml").write_text(corrupted_yaml.lstrip(), encoding="utf-8")
 
-        with pytest.raises(ValueError, match="Failed to parse YAML file .*corrupted.yaml"):
+        with pytest.raises(ValueError, match=r"failed to load workflow definition from .*corrupted\.yaml"):
             build_registry(examples_dir, user_dir=user_dir)
 
 

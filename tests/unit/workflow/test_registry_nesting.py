@@ -1,204 +1,227 @@
-"""Unit tests for nested execution guards and inner log merging (S23/S24).
+"""Unit tests for nested execution guards and RunContext transparency (S23, CONTRACT §4.11).
 
-Split out of ``test_registry.py`` (already 427 lines) so the nesting semantics
-stay readable together. Uses the shared ``echo`` plugin node from conftest for
-inner workflows — zero network, zero LLM, no real ``subworkflow`` HTTP surface.
+v2 shape: ``_run_nested`` satisfies the frozen §4.12 ``WorkflowRunner``
+callable, derives the child ``RunContext`` from the active run context
+(trigger/parent_run_id/parent_node_key/root_run_id 透传) and returns the
+three-key envelope ``{output, run_id, inner_log_count}``. The v1
+``_merge_inner_logs`` prefix flattening is gone: the outer trace carries only
+the subworkflow node's own summary entry (P3's recorder owns inner rows).
 
-Covers: prefixed inner-log merging and its natural multi-layer composition,
-cycle detection (indirect and self), the depth limit's frozen semantics
-(``max_nesting_depth`` = workflows simultaneously on the run stack, outermost
-included), ContextVar reset on the failure path, and the runtime
-``WorkflowNotFoundError`` for a dangling reference.
+Zero network / LLM / external services; the probe node type comes from
+``test_graph_builder``.
 """
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
-from app.workflow.models import (
-    EdgeDefinition,
-    NodeDefinition,
-    StateFieldSchema,
-    WorkflowDefinition,
-)
+from app.workflow import dsl
+from app.workflow.ports import RunContext, RunRecorder
 from app.workflow.registry import _RUN_STACK, WorkflowRegistry  # noqa: SLF001 — asserting ContextVar hygiene per S23
+from tests.unit.workflow.test_graph_builder import make_definition, make_node
 
 pytestmark = pytest.mark.unit
 
 
-def _echo_wf(workflow_id: str, *node_names: str) -> WorkflowDefinition:
-    """A linear workflow of echo nodes: entry -> ... -> END."""
-    names = list(node_names)
-    nodes = [NodeDefinition(name=n, type="echo", config={"output": {"v": n}}) for n in names]
-    edges = [EdgeDefinition(source=names[i], target=names[i + 1]) for i in range(len(names) - 1)]
-    edges.append(EdgeDefinition(source=names[-1], target="END"))
-    return WorkflowDefinition(
+class _RecordingRecorder(RunRecorder):
+    """RunRecorder double capturing the start_run contexts of every nested level."""
+
+    def __init__(self) -> None:
+        self.started: list[RunContext] = []
+
+    def start_run(self, ctx: RunContext) -> None:
+        self.started.append(ctx)
+
+    def finish_run(self, run_id: str, result: Any) -> None:
+        pass
+
+    def start_node(self, run_id: str, node_key: str, node_type: str, inputs: dict) -> None:
+        pass
+
+    def finish_node(self, run_id: str, node_key: str, outputs: dict | None, error: str | None, meta: Any) -> None:
+        pass
+
+
+def _inner_def(workflow_id: str = "wf_inner") -> dsl.WorkflowDefinition:
+    """One probe node emitting a single ``value`` output."""
+    return make_definition(
         workflow_id=workflow_id,
-        entry_point=names[0],
-        nodes=nodes,
-        edges=edges,
-        state_schema={"input": StateFieldSchema(type="str")},
+        entry_point="i1",
+        nodes=[make_node("i1", inputs={"value": "inner-value"})],
+        edges=[dsl.Edge(source="i1", target="END")],
+        outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
     )
 
 
-def _nested_wf(workflow_id: str, inner_id: str, *, sub_node: str = "sub_1", **config: object) -> WorkflowDefinition:
-    """A one-node workflow whose only node calls ``inner_id``."""
-    return WorkflowDefinition(
+def _outer_def(workflow_id: str, inner_id: str, *, sub_node: str = "sub_1") -> dsl.WorkflowDefinition:
+    """A one-node workflow whose only node is a subworkflow call with a literal mapping."""
+    return dsl.WorkflowDefinition(
         workflow_id=workflow_id,
         entry_point=sub_node,
-        nodes=[NodeDefinition(name=sub_node, type="subworkflow", config={"workflow_id": inner_id, **config})],
-        edges=[EdgeDefinition(source=sub_node, target="END")],
-        state_schema={"input": StateFieldSchema(type="str")},
+        outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        nodes=[
+            dsl.Node(
+                key=sub_node,
+                type="subworkflow",
+                config={"workflow_id": inner_id, "inputs_mapping": {}},
+                outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+            )
+        ],
+        edges=[dsl.Edge(source=sub_node, target="END")],
     )
 
 
-def _registry_with(*definitions: WorkflowDefinition, **kwargs: object) -> WorkflowRegistry:
-    registry = WorkflowRegistry(**kwargs)  # pyright: ignore[reportArgumentType] — kwargs are the frozen init params
+def _registry_with(*definitions: dsl.WorkflowDefinition, **kwargs: Any) -> WorkflowRegistry:
+    registry = WorkflowRegistry(**kwargs)
     for definition in definitions:
         registry.register_workflow(definition)
     return registry
 
 
-def _log_names(result: object) -> list[str]:
-    return [log.node_name for log in result.execution_logs]  # pyright: ignore[reportAttributeAccessIssue]
+class TestNestedExecution:
+    def test_inner_output_reaches_the_subworkflow_node_and_outer_run(self) -> None:
+        """The node's outputs equal the child's projected outputs; the outer run projects them onward."""
+        registry = _registry_with(_inner_def(), _outer_def("wf_outer", "wf_inner"))
+        result = registry.execute_workflow("wf_outer", {})
+        assert result.status == "success"
+        assert result.output == {"value": "inner-value"}
 
+    def test_inner_run_has_its_own_run_id_and_root_transparency(self) -> None:
+        """The child gets an independent run_id; parent/root/trigger fields are threaded through."""
+        recorder = _RecordingRecorder()
+        registry = _registry_with(_inner_def(), _outer_def("wf_outer", "wf_inner"), recorder=recorder)
+        outer = registry.execute_workflow("wf_outer", {})
 
-class TestInnerLogMerging:
-    """S24: inner logs are prefixed with the calling node's name and merged outward."""
+        contexts = {ctx.workflow_id: ctx for ctx in recorder.started}
+        assert set(contexts) == {"wf_outer", "wf_inner"}
+        inner_ctx = contexts["wf_inner"]
+        assert inner_ctx.run_id != outer.run_id
+        assert inner_ctx.trigger == "subworkflow"
+        assert inner_ctx.parent_run_id == outer.run_id
+        assert inner_ctx.parent_node_key == "sub_1"
+        assert inner_ctx.root_run_id == outer.run_id == outer.root_run_id
 
-    def test_inner_logs_appear_prefixed_in_the_outer_trace(self) -> None:
-        """The outer trace reads sub_1/i1, sub_1/i2 alongside the subworkflow node's own entry."""
-        registry = _registry_with(_echo_wf("wf_inner", "i1", "i2"), _nested_wf("wf_outer", "wf_inner"))
-        result = registry.execute_workflow("wf_outer", {"input": "x"})
-        names = _log_names(result)
-        assert "sub_1/i1" in names
-        assert "sub_1/i2" in names
-        assert "sub_1" in names
-        # inner logs must not also appear unprefixed in the outer trace
-        assert "i1" not in names
-
-    def test_inner_state_reachable_under_node_result_only(self) -> None:
-        """dual_write=False (§4.15): inner data lands at {node}_result, not in same-named outer channels."""
-        registry = _registry_with(_echo_wf("wf_inner", "i1"), _nested_wf("wf_outer", "wf_inner"))
-        output = registry.execute_workflow("wf_outer", {"input": "outer-real"}).output
-        assert "i1_result" in output["sub_1_result"]
-        assert output["input"] == "outer-real"
-
-    def test_subworkflow_node_own_log_is_summary_only(self) -> None:
-        """The calling node's entry carries the four summary fields, not the inner payload."""
-        registry = _registry_with(_echo_wf("wf_inner", "i1"), _nested_wf("wf_outer", "wf_inner"))
-        result = registry.execute_workflow("wf_outer", {"input": "x"})
-        own = next(log for log in result.execution_logs if log.node_name == "sub_1")
-        assert sorted(own.output_data) == ["duration_ms", "inner_log_count", "output_keys", "run_id"]
-        assert own.output_data["inner_log_count"] == 1
-
-    def test_prefixes_compose_across_three_layers(self) -> None:
-        """No per-layer special-casing: C's log surfaces in A's trace as sub_b/sub_c/c1."""
+    def test_root_transparency_composes_across_three_layers(self) -> None:
+        """A -> b -> c: every level's root_run_id is the outermost run's id."""
+        recorder = _RecordingRecorder()
         registry = _registry_with(
-            _echo_wf("wf_c", "c1"),
-            _nested_wf("wf_b", "wf_c", sub_node="sub_c"),
-            _nested_wf("wf_a", "wf_b", sub_node="sub_b"),
+            _inner_def("wf_c"),
+            _outer_def("wf_b", "wf_c", sub_node="sub_c"),
+            _outer_def("wf_a", "wf_b", sub_node="sub_b"),
+            recorder=recorder,
         )
-        names = _log_names(registry.execute_workflow("wf_a", {"input": "x"}))
-        assert "sub_b/sub_c/c1" in names
-        assert "sub_b/sub_c" in names
-        assert "sub_b" in names
+        outer = registry.execute_workflow("wf_a", {})
+        for ctx in recorder.started:
+            assert ctx.root_run_id == outer.run_id
+
+    def test_outer_trace_keeps_only_the_subworkflow_summary_entry(self) -> None:
+        """No prefix flattening: inner node logs stay on the inner run (P3 recorder owns them)."""
+        registry = _registry_with(_inner_def(), _outer_def("wf_outer", "wf_inner"))
+        result = registry.execute_workflow("wf_outer", {})
+        assert [log.node_name for log in result.execution_logs] == ["sub_1"]
+        own = result.execution_logs[0]
+        assert sorted(own.output_data) == ["inner_log_count", "output_keys", "run_id"]
+        assert own.execution_time_ms >= 0
+        assert own.output_data["inner_log_count"] == 1
+        assert own.output_data["run_id"] != result.run_id
 
 
 class TestCycleDetection:
-    """S23: a workflow already on the run stack can never be entered again."""
-
     def test_indirect_cycle_is_rejected_with_the_full_stack(self) -> None:
         """An indirect cycle reports the whole path in the failed result's error_message."""
         registry = _registry_with(
-            _nested_wf("wf_a", "wf_b", sub_node="sub_b"),
-            _nested_wf("wf_b", "wf_a", sub_node="sub_a"),
+            _outer_def("wf_a", "wf_b", sub_node="sub_b"),
+            _outer_def("wf_b", "wf_a", sub_node="sub_a"),
         )
-        result = registry.execute_workflow("wf_a", {"input": "x"})
+        result = registry.execute_workflow("wf_a", {})
         assert result.status == "failed"
         assert "wf_a -> wf_b -> wf_a" in (result.error_message or "")
 
     def test_self_reference_is_rejected(self) -> None:
-        """A node pointing at its own workflow is caught by the cycle guard, not by RLock re-entry."""
-        registry = _registry_with(_nested_wf("wf_self", "wf_self"))
-        result = registry.execute_workflow("wf_self", {"input": "x"})
+        registry = _registry_with(_outer_def("wf_self", "wf_self"))
+        result = registry.execute_workflow("wf_self", {})
         assert result.status == "failed"
         assert "wf_self -> wf_self" in (result.error_message or "")
 
 
 class TestDepthLimit:
-    """S23: max_nesting_depth counts workflows on the stack, outermost included."""
-
     def test_three_layer_chain_runs_at_the_default_depth(self) -> None:
         """Default 3 means a -> b -> c exactly fills the budget and succeeds."""
         registry = _registry_with(
-            _echo_wf("wf_c", "c1"),
-            _nested_wf("wf_b", "wf_c", sub_node="sub_c"),
-            _nested_wf("wf_a", "wf_b", sub_node="sub_b"),
+            _inner_def("wf_c"),
+            _outer_def("wf_b", "wf_c", sub_node="sub_c"),
+            _outer_def("wf_a", "wf_b", sub_node="sub_b"),
         )
-        assert "sub_b/sub_c/c1" in _log_names(registry.execute_workflow("wf_a", {"input": "x"}))
+        result = registry.execute_workflow("wf_a", {})
+        assert result.status == "success"
+        assert result.output == {"value": "inner-value"}
 
     def test_fourth_layer_is_rejected_at_the_default_depth(self) -> None:
         """The rejection lands on the fourth workflow, not the third (frozen off-by-one)."""
         registry = _registry_with(
-            _echo_wf("wf_d", "d1"),
-            _nested_wf("wf_c", "wf_d", sub_node="sub_d"),
-            _nested_wf("wf_b", "wf_c", sub_node="sub_c"),
-            _nested_wf("wf_a", "wf_b", sub_node="sub_b"),
+            _inner_def("wf_d"),
+            _outer_def("wf_c", "wf_d", sub_node="sub_d"),
+            _outer_def("wf_b", "wf_c", sub_node="sub_c"),
+            _outer_def("wf_a", "wf_b", sub_node="sub_b"),
         )
-        result = registry.execute_workflow("wf_a", {"input": "x"})
+        result = registry.execute_workflow("wf_a", {})
         assert result.status == "failed"
         assert "wf_a -> wf_b -> wf_c -> wf_d" in (result.error_message or "")
 
     def test_depth_one_forbids_any_nesting(self) -> None:
-        """max_nesting_depth=1 leaves no room for an inner workflow at all."""
-        registry = _registry_with(
-            _echo_wf("wf_inner", "i1"),
-            _nested_wf("wf_outer", "wf_inner"),
-            max_nesting_depth=1,
-        )
-        result = registry.execute_workflow("wf_outer", {"input": "x"})
+        registry = _registry_with(_inner_def(), _outer_def("wf_outer", "wf_inner"), max_nesting_depth=1)
+        result = registry.execute_workflow("wf_outer", {})
         assert result.status == "failed"
+
+
+class TestInnerFailure:
+    def test_failed_inner_run_fails_the_outer_run(self) -> None:
+        """A failed child raises NestedWorkflowError inside the node, surfacing as a failed outer run."""
+        registry = _registry_with(
+            make_definition(
+                workflow_id="wf_boom",
+                entry_point="bad",
+                nodes=[make_node("bad", inputs={"value": {"ref": ["nodes", "nope", "outputs", "x"]}})],
+                edges=[dsl.Edge(source="bad", target="END")],
+            ),
+            _outer_def("wf_outer", "wf_boom"),
+        )
+        result = registry.execute_workflow("wf_outer", {})
+        assert result.status == "failed"
+        assert "nested workflow 'wf_boom' failed" in (result.error_message or "")
 
 
 class TestRunStackHygiene:
-    """S23/S11: the ContextVar is paired set/reset, so it never leaks past a run."""
-
     def test_stack_is_empty_before_any_run(self) -> None:
-        """Baseline: nothing leaks in from other tests."""
         assert _RUN_STACK.get() == ()
 
     def test_stack_is_reset_after_a_successful_run(self) -> None:
-        """The happy path resets too, so a later unrelated run starts clean."""
-        registry = _registry_with(_echo_wf("wf_inner", "i1"), _nested_wf("wf_outer", "wf_inner"))
-        registry.execute_workflow("wf_outer", {"input": "x"})
+        registry = _registry_with(_inner_def(), _outer_def("wf_outer", "wf_inner"))
+        registry.execute_workflow("wf_outer", {})
         assert _RUN_STACK.get() == ()
 
     def test_stack_is_reset_after_a_failed_run(self) -> None:
-        """The run fails, but the finally still resets — otherwise the next run inherits a phantom stack."""
-        registry = _registry_with(_nested_wf("wf_self", "wf_self"))
-        result = registry.execute_workflow("wf_self", {"input": "x"})
-        assert result.status == "failed"
+        registry = _registry_with(_outer_def("wf_self", "wf_self"))
+        assert registry.execute_workflow("wf_self", {}).status == "failed"
         assert _RUN_STACK.get() == ()
 
     def test_a_clean_run_succeeds_after_a_failed_one(self) -> None:
-        """End-to-end consequence of the reset: no sticky state between runs."""
         registry = _registry_with(
-            _nested_wf("wf_self", "wf_self"),
-            _echo_wf("wf_inner", "i1"),
-            _nested_wf("wf_outer", "wf_inner"),
+            _outer_def("wf_self", "wf_self"),
+            _inner_def(),
+            _outer_def("wf_outer", "wf_inner"),
         )
-        failed = registry.execute_workflow("wf_self", {"input": "x"})
-        assert failed.status == "failed"
-        assert "sub_1/i1" in _log_names(registry.execute_workflow("wf_outer", {"input": "x"}))
+        assert registry.execute_workflow("wf_self", {}).status == "failed"
+        assert registry.execute_workflow("wf_outer", {}).status == "success"
 
 
 class TestDanglingReference:
-    """S18: referential existence is a runtime check, so it reuses the existing exception."""
-
     def test_unregistered_inner_returns_failed_result(self) -> None:
-        """Saving a dangling reference is allowed; executing it records the unknown id in error_message."""
-        registry = _registry_with(_nested_wf("wf_outer", "wf_missing"))
-        result = registry.execute_workflow("wf_outer", {"input": "x"})
+        """Saving a dangling reference is allowed; executing it records the unknown id (S18)."""
+        registry = _registry_with(_outer_def("wf_outer", "wf_missing"))
+        result = registry.execute_workflow("wf_outer", {})
         assert result.status == "failed"
         assert "wf_missing" in (result.error_message or "")
+        assert "WorkflowNotFoundError" in (result.error_message or "")

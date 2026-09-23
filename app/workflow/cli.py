@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 
 from app.workflow.logging_conf import redact, redact_processor, setup_logging
 from app.workflow.models import WorkflowEngineError
-from app.workflow.ports import ChatModelFactory, ToolResolver
+from app.workflow.ports import ChatModelFactory, NodeDeps, ToolResolver
 from app.workflow.registry import WorkflowRegistry, load_definitions_from_dir
 
 logger = structlog.get_logger(__name__)
@@ -66,7 +66,8 @@ def build_registry(
     """
     from app.workflow.store import user_workflow_dir as _default_user_dir
 
-    registry = WorkflowRegistry(chat_model_factory=chat_model_factory, tool_resolver=tool_resolver)
+    deps = NodeDeps(chat_model_factory=chat_model_factory, tool_resolver=tool_resolver)
+    registry = WorkflowRegistry(deps=deps)
     _load_into(registry, directory)
     resolved_user_dir = Path(user_dir) if user_dir is not None else _default_user_dir()
     if resolved_user_dir.is_dir():
@@ -75,12 +76,9 @@ def build_registry(
 
 
 def _load_into(registry: WorkflowRegistry, directory: str | Path) -> None:
-    """Register one directory's definitions: v1 compiled, schema-2 uncompiled."""
-    legacy, dsl_definitions = load_definitions_from_dir(directory)
-    for definition in legacy:
+    """Register one directory's schema-2 definitions (compiled eagerly, fail fast)."""
+    for definition in load_definitions_from_dir(directory):
         registry.register_workflow(definition)
-    for definition in dsl_definitions:
-        registry.register_uncompiled(definition)
 
 
 def build_parser() -> argparse.ArgumentParser:
