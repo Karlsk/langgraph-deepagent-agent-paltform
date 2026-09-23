@@ -172,7 +172,13 @@ def _http_dsl_payload(
         "workflow_id": workflow_id,
         "kind": "task",
         "entry_point": "fetch",
-        "outputs": [{"key": "answer", "type": "str"}],
+        "inputs": [
+            {"key": "sdn_base_url", "type": "str"},
+            {"key": "version", "type": "str"},
+            {"key": "page", "type": "str"},
+        ],
+        # 终端节点是 fetch(http)，V-23 同名投影要求 outputs 键唯一命中其 outputs 契约
+        "outputs": [{"key": "response", "type": "json"}],
         "features": {"allow_private_networks": allow_private_networks},
         "nodes": [
             {
@@ -231,9 +237,9 @@ class TestRegistrationTimeValidation:
     @pytest.mark.parametrize(
         ("workflow_id", "url"),
         [
-            ("tpl_host", "${sdn_base_url}/oauth/token"),
-            ("tpl_path", "https://unresolvable.invalid/${version}/v1"),
-            ("tpl_query", "https://unresolvable.invalid/api?pageNumber=${page}"),
+            ("tpl_host", "${input.sdn_base_url}/oauth/token"),
+            ("tpl_path", "https://unresolvable.invalid/${input.version}/v1"),
+            ("tpl_query", "https://unresolvable.invalid/api?pageNumber=${input.page}"),
         ],
     )
     def test_put_with_template_url_skips_registration_validation(self, client, workflow_id, url):

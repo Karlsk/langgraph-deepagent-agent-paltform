@@ -45,6 +45,7 @@ from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import create_node
 from app.workflow.ports import NodeDeps
 from app.workflow.state import create_state
+from app.workflow.validation import effective_outputs
 from app.workflow.var_pool import VarPool
 
 logger = structlog.get_logger(__name__)
@@ -235,8 +236,10 @@ def _output_projection(defn: WorkflowDefinition) -> dict[str, list[str]]:
     don't disqualify; a fan-out terminal that also flows onward loses its
     terminal status). Each outputs key maps to every terminal node that owns
     a same-named output key; only unique owners project at runtime.
-    Ambiguous and unmatched keys are skipped defensively (save-time
-    OUTPUT_KEY_UNPROJECTED validation lands with TC-P2-04).
+    Ownership is judged on the *effective* contract (declared outputs, else the
+    node type's defaults) so it agrees with the save-time OUTPUT_KEY_UNPROJECTED
+    check; ambiguous and unmatched keys are skipped defensively here because
+    compilation also runs on definitions saved before that check existed.
     """
     non_terminal = {edge.source for edge in defn.edges if edge.target != "END"}
     contract_keys = {output.key for output in defn.outputs}
@@ -244,7 +247,7 @@ def _output_projection(defn: WorkflowDefinition) -> dict[str, list[str]]:
     for node in defn.nodes:
         if node.key in non_terminal:
             continue
-        for output in node.outputs:
+        for output in effective_outputs(node):
             if output.key in contract_keys:
                 owners.setdefault(output.key, []).append(node.key)
     return owners

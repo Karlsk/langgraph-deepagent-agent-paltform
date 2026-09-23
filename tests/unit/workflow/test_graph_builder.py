@@ -28,7 +28,7 @@ from app.workflow.dsl import (
     StateVar,
     WorkflowDefinition,
 )
-from app.workflow.graph_builder import GraphBuilder, build_initial_state
+from app.workflow.graph_builder import GraphBuilder, _output_projection, build_initial_state
 from app.workflow.models import (
     ConditionNotMatchedError,
     ConfigError,
@@ -739,3 +739,49 @@ class TestOutputProjection:
         )
         final = compile_and_run(defn)
         assert final["output"] == {}
+
+
+# ---------------------------------------------------------------------------
+# TC-P2-04: V-23 投影与保存期校验同源 —— 读**有效**契约而非仅 declared
+# ---------------------------------------------------------------------------
+
+
+class TestOutputProjectionContract:
+    def test_terminal_default_contract_projects(self) -> None:
+        """Undeclared outputs on an llm terminal still project via the frozen defaults."""
+        defn = make_definition(
+            entry_point="ask",
+            nodes=[Node(key="ask", type="llm", inputs={"user_prompt": "${input.query}"})],
+            edges=[Edge(source="ask", target="END")],
+            inputs=[FieldDef(key="query", type=FieldType.str)],
+            outputs=[FieldDef(key="response", type=FieldType.str)],
+        )
+        assert _output_projection(defn) == {"response": ["ask"]}
+
+    def test_declared_outputs_replace_defaults(self) -> None:
+        """Declared outputs replace the defaults wholesale, so response stops projecting."""
+        defn = make_definition(
+            entry_point="fetch",
+            nodes=[
+                Node(
+                    key="fetch",
+                    type="http",
+                    inputs={"url": "https://example.com/api", "method": "GET"},
+                    outputs=[FieldDef(key="status_code", type=FieldType.int)],
+                )
+            ],
+            edges=[Edge(source="fetch", target="END")],
+            outputs=[
+                FieldDef(key="status_code", type=FieldType.int),
+                FieldDef(key="response", type=FieldType.json),
+            ],
+        )
+        assert _output_projection(defn) == {"status_code": ["fetch"]}
+
+    def test_non_terminal_never_projects(self) -> None:
+        defn = make_definition(
+            nodes=[make_node("a"), make_node("b")],
+            edges=[Edge(source="a", target="b"), Edge(source="b", target="END")],
+            outputs=[FieldDef(key="value", type=FieldType.str)],
+        )
+        assert _output_projection(defn) == {"value": ["b"]}

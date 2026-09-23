@@ -263,11 +263,12 @@ class TestCheckStructure:
             workflow_id="demo",
             kind="task",
             entry_point="greet",
-            nodes=[Node(key="greet", type="llm")],
+            # 终端节点声明同名 outputs，V-23 投影才能唯一命中
+            nodes=[Node(key="greet", type="llm", outputs=[nested.model_copy(deep=True)])],
             outputs=[nested],
         )
         report = validate_definition(defn, ValidationContext())
-        assert report.ok is True
+        assert report.ok is True, [issue.message for issue in report.issues]
 
     def test_json_fields_forbidden(self) -> None:
         bad_field = FieldDef.model_construct(

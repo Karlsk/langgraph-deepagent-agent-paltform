@@ -271,7 +271,7 @@ def check_refs(defn: WorkflowDefinition, ctx: ValidationContext) -> list[Validat
     6. while 模式必须显式配 max_iterations（§5.3）→ WHILE_MAX_ITERATIONS_REQUIRED
     7. 模板内 ${} 与 {ref} 走同一收集-校验管线（extract_ref_paths）
     8. dispatch 环作用域（v2.1.0，V-22，细化见 spec-p8 §2.4）：
-       环成员引用环内拓扑序在后的成员 → CYCLE_MEMBER_INVISIBLE（跨轮上下文
+       环成员引用环内单轮展开序在后的成员 → REF_DOWNSTREAM（V-22 ①，跨轮上下文
        必须走 state + assign，禁止直接引用）；环外节点引用环成员 → 仅离环条件
        出边的 source 节点（exit 节点）末轮 outputs 可见，其余 → CYCLE_MEMBER_INVISIBLE
     """

@@ -640,13 +640,14 @@ _DSL_PAYLOAD: dict[str, Any] = {
     "description": "PUT happy path",
     "entry_point": "classify",
     "inputs": [{"key": "query", "type": "str", "description": "user question"}],
-    "outputs": [{"key": "answer", "type": "str", "description": "final answer"}],
+    # 终端节点是 fetch(http)，V-23 同名投影要求 outputs 键唯一命中其 outputs 契约
+    "outputs": [{"key": "response", "type": "json", "description": "HTTP 响应体"}],
     "nodes": [
         {
             "key": "classify",
             "type": "llm",
             "name": "Classify",
-            "inputs": {"system_prompt": "Classify the question.", "user_prompt": "${query}"},
+            "inputs": {"system_prompt": "Classify the question.", "user_prompt": "${input.query}"},
             "outputs": [{"key": "label", "type": "str"}],
         },
         {
@@ -744,7 +745,7 @@ def test_save_workflow_happy_path(save_client: TestClient) -> None:
     assert registry.has_workflow("save_test")
     stored = registry.get_uncompiled("save_test")
     assert isinstance(stored, dsl.WorkflowDefinition)
-    assert stored.outputs[0].key == "answer"
+    assert stored.outputs[0].key == "response"
 
 
 def test_save_workflow_persists_three_tables_and_snapshot(save_client: TestClient, db_engine: Engine) -> None:
@@ -788,7 +789,7 @@ def test_save_workflow_atomic_replace(save_client: TestClient) -> None:
     assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
     replacement = _dsl_payload(
         entry_point="only_llm",
-        nodes=[{"key": "only_llm", "type": "llm", "inputs": {"user_prompt": "${query}"}}],
+        nodes=[{"key": "only_llm", "type": "llm", "inputs": {"user_prompt": "${input.query}"}}],
         edges=[{"source": "only_llm", "target": "END"}],
     )
     assert _put(save_client, "save_test", replacement).status_code == 200
@@ -900,7 +901,7 @@ def test_save_workflow_fills_defaults_when_new_fields_absent(save_client: TestCl
         "schema_version": "2",
         "workflow_id": "minimal_wf",
         "entry_point": "start",
-        "outputs": [{"key": "answer", "type": "str"}],
+        "outputs": [{"key": "response", "type": "str"}],
         "nodes": [{"key": "start", "type": "llm", "inputs": {"user_prompt": "hi"}}],
         "edges": [{"source": "start", "target": "END"}],
     }
@@ -1003,7 +1004,14 @@ def test_save_workflow_accepts_unknown_node_type(save_client: TestClient) -> Non
     payload = _dsl_payload(
         workflow_id="plugin_wf",
         entry_point="custom",
-        nodes=[{"key": "custom", "type": "shell", "config": {"command": "ls"}}],
+        nodes=[
+            {
+                "key": "custom",
+                "type": "shell",
+                "config": {"command": "ls"},
+                "outputs": [{"key": "response", "type": "json"}],
+            }
+        ],
         edges=[{"source": "custom", "target": "END"}],
     )
     response = _put(save_client, "plugin_wf", payload)
@@ -1138,7 +1146,12 @@ def _http_payload(
         "workflow_id": workflow_id,
         "kind": "task",
         "entry_point": "fetch",
-        "outputs": [{"key": "answer", "type": "str"}],
+        "inputs": [
+            {"key": "api_base", "type": "str"},
+            {"key": "endpoint", "type": "str"},
+        ],
+        # 终端节点是 fetch(http)，V-23 同名投影要求 outputs 键唯一命中其 outputs 契约
+        "outputs": [{"key": "response", "type": "json"}],
         "features": {"allow_private_networks": allow_private_networks},
         "nodes": [{"key": "fetch", "type": "http", "inputs": inputs, "config": config or {}}],
         "edges": [{"source": "fetch", "target": "END"}],
@@ -1178,7 +1191,7 @@ def test_save_workflow_http_private_url_allowed_by_default(save_client: TestClie
 
 def test_save_workflow_http_template_url_skips_registration_check(save_client: TestClient) -> None:
     """An unresolved ``${}`` template has no host to resolve; the runtime check still applies."""
-    payload = _http_payload("${api_base}/items", allow_private_networks=False)
+    payload = _http_payload("${input.api_base}/items", allow_private_networks=False)
     with patch("app.workflow.api.validate_http_url") as mock_validate:
         response = _put(save_client, "http_wf", payload)
 
@@ -1188,7 +1201,7 @@ def test_save_workflow_http_template_url_skips_registration_check(save_client: T
 
 def test_save_workflow_http_ref_url_skips_registration_check(save_client: TestClient) -> None:
     """A url supplied as a ``{ref: [...]}`` value is not a literal, so nothing is checked."""
-    payload = _http_payload({"ref": ["inputs", "endpoint"]}, allow_private_networks=False)
+    payload = _http_payload({"ref": ["input", "endpoint"]}, allow_private_networks=False)
     with patch("app.workflow.api.validate_http_url") as mock_validate:
         response = _put(save_client, "http_wf", payload)
 
@@ -1232,8 +1245,15 @@ def _subworkflow_payload(config: dict[str, Any], workflow_id: str = "wf_outer") 
         "workflow_id": workflow_id,
         "kind": "task",
         "entry_point": "call_inner",
-        "outputs": [{"key": "answer", "type": "str"}],
-        "nodes": [{"key": "call_inner", "type": "subworkflow", "config": config}],
+        "outputs": [{"key": "result", "type": "str"}],
+        "nodes": [
+            {
+                "key": "call_inner",
+                "type": "subworkflow",
+                "config": config,
+                "outputs": [{"key": "result", "type": "str"}],
+            }
+        ],
         "edges": [{"source": "call_inner", "target": "END"}],
     }
 
@@ -1266,6 +1286,9 @@ def test_save_workflow_dangling_edge_deferred_to_compile_phase(save_client: Test
     """Graph-level edge checks belong to the compile phase (spec-p2), not to save."""
     payload = _dsl_payload(
         workflow_id="dangling",
+        kind="chat",
+        inputs=[],
+        outputs=[],
         entry_point="step_a",
         nodes=[{"key": "step_a", "type": "llm", "inputs": {"user_prompt": "hi"}}],
         edges=[{"source": "step_a", "target": "nonexistent"}],
@@ -1373,7 +1396,7 @@ def _payload_with_provider_ref(ref: str | None) -> dict[str, Any]:
     if ref is not None:
         config["provider_ref"] = ref
     payload["nodes"] = [
-        {"key": "classify", "type": "llm", "config": config, "inputs": {"user_prompt": "${query}"}},
+        {"key": "classify", "type": "llm", "config": config, "inputs": {"user_prompt": "${input.query}"}},
         {"key": "fetch", "type": "http", "inputs": {"url": "https://example.com", "method": "GET"}},
     ]
     return payload
@@ -1510,7 +1533,7 @@ def test_get_workflow_uncompiled_json(save_client: TestClient) -> None:
     assert data["status"] == "draft"
     assert data["version"] == 1
     assert [field["key"] for field in data["inputs"]] == ["query"]
-    assert [field["key"] for field in data["outputs"]] == ["answer"]
+    assert [field["key"] for field in data["outputs"]] == ["response"]
     assert [node["key"] for node in data["nodes"]] == ["classify", "fetch"]
     assert data["edges"][1] == {"source": "fetch", "target": "END", "condition": None, "label": None}
 
