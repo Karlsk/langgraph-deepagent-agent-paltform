@@ -47,7 +47,7 @@ _DEFAULT_BASE_URL_ENV: dict[str, str] = {"openai": "OPENAI_BASE_URL"}
 _ANTHROPIC_DEFAULT_MAX_TOKENS = 4096
 
 # V-13 escape-hatch roles; unknown roles are rejected at validate_config time.
-_MESSAGE_TYPES: dict[str, type[BaseMessage]] = {
+MESSAGE_TYPES: dict[str, type[BaseMessage]] = {
     "system": SystemMessage,
     "user": HumanMessage,
     "ai": AIMessage,
@@ -103,7 +103,7 @@ def _is_retryable_llm_error(exc: BaseException) -> bool:
     return isinstance(status, int) and (status == 429 or status >= 500)
 
 
-def _as_text(value: Any) -> str:
+def message_text(value: Any) -> str:
     """Frozen message-content stringification (str as-is, containers via json)."""
     if isinstance(value, str):
         return value
@@ -145,7 +145,7 @@ class LLMNode(BaseNode):
         if isinstance(declared, list):
             for item in declared:
                 role = item.get("role") if isinstance(item, Mapping) else None
-                if isinstance(role, str) and role not in _MESSAGE_TYPES:
+                if isinstance(role, str) and role not in MESSAGE_TYPES:
                     msg = f"LLMNode '{self.key}': unknown message role {role!r}"
                     raise ValueError(msg)
 
@@ -169,22 +169,8 @@ class LLMNode(BaseNode):
         return output
 
     def _build_messages(self, pool: VarPool) -> list[BaseMessage]:
-        """V-13: escape hatch wins over the default [System, Human] pair."""
-        declared = self.inputs["messages"] if "messages" in self.inputs else None
-        if declared is not None:
-            return [_message_from_entry(entry) for entry in resolve_value(declared, pool)]
-        user = self.inputs["user_prompt"] if "user_prompt" in self.inputs else None
-        if user is None:
-            msg = (
-                f"LLMNode '{self.key}': inputs.user_prompt is required "
-                "when inputs.messages is not declared"
-            )
-            raise ValueError(msg)
-        system = self.inputs["system_prompt"] if "system_prompt" in self.inputs else None
-        return [
-            SystemMessage(content=_as_text(resolve_value(system, pool)) if system is not None else ""),
-            HumanMessage(content=_as_text(resolve_value(user, pool))),
-        ]
+        """V-13 message construction, shared with the react node."""
+        return build_chat_messages(self.inputs, pool, key=self.key)
 
     def _project_output(self, response: Any) -> dict[str, Any]:
         """Map one provider response onto the frozen §4.8 outputs contract."""
@@ -200,68 +186,16 @@ class LLMNode(BaseNode):
         }
 
     def _build_client(self) -> Any:
-        """Build one provider client for this execution (V-15: never memoized).
-
-        S20 resolution: ``provider_ref`` set -> host-injected factory builds the
-        client from the provider store; ``provider_ref`` set but no factory ->
-        ConfigError (never a silent env fallback — that would call the wrong
-        endpoint with the wrong credentials); otherwise the env-var path below.
-        """
-        cfg = self._llm_config
-        if cfg.provider_ref:
-            return self._build_from_provider()
-        common: dict[str, Any] = {
-            "model": cfg.model_name,
-            "api_key": self._resolve_api_key(),
-            "temperature": cfg.temperature,
-            # EXP-L3: disable SDK built-in retries; tenacity is the single retry owner (AD-03)
-            "max_retries": 0,
-            "model_kwargs": cfg.extra_params,
-        }
-        if cfg.llm_type == "openai":
-            return ChatOpenAI(base_url=self._resolve_base_url(), **common)
-        # EXP-L1 trap 1: always pass an explicit max_tokens to anthropic.
-        # 'max_tokens' is the canonical alias (populate_by_name) of max_tokens_to_sample (EXP-L1).
-        return ChatAnthropic(
-            max_tokens=cfg.max_tokens or _ANTHROPIC_DEFAULT_MAX_TOKENS,  # pyright: ignore[reportCallIssue] — alias kwarg per EXP-L1
-            **common,
-        )
-
-    def _build_from_provider(self) -> Any:
-        """Build the client via the injected factory; node config wins over provider defaults (S20)."""
-        cfg = self._llm_config
-        factory = self.deps.chat_model_factory if self.deps is not None else None
-        if factory is None:
-            msg = (
-                f"LLMNode '{self.key}': provider_ref '{cfg.provider_ref}' requires a "
-                "chat_model_factory injected by the host composition root, but none was provided"
-            )
-            raise ConfigError(msg)
-        overrides: dict[str, Any] = {"temperature": cfg.temperature}
-        if cfg.max_tokens is not None:
-            overrides["max_tokens"] = cfg.max_tokens
-        return factory(str(cfg.provider_ref), overrides)
+        """Build one provider client for this execution (V-15: never memoized)."""
+        return build_chat_client(self._llm_config, key=self.key, deps=self.deps)
 
     def _resolve_api_key(self) -> str:
         """Resolve the API key from the environment; ConfigError names the env var only (H6)."""
-        env_name = self._llm_config.api_key_env or _DEFAULT_API_KEY_ENV[self._llm_config.llm_type]
-        api_key = os.environ.get(env_name)
-        if not api_key:
-            msg = (
-                f"LLMNode '{self.key}': missing required env var '{env_name}' "
-                f"for llm_type '{self._llm_config.llm_type}'"
-            )
-            raise ConfigError(msg)
-        return api_key
+        return resolve_api_key(self._llm_config, key=self.key)
 
     def _resolve_base_url(self) -> str | None:
         """Explicit base_url wins, then base_url_env, then the llm_type default env (AD-12)."""
-        if self._llm_config.base_url:
-            return self._llm_config.base_url
-        env_name = self._llm_config.base_url_env or _DEFAULT_BASE_URL_ENV.get(self._llm_config.llm_type)
-        if env_name:
-            return os.environ.get(env_name)
-        return None
+        return resolve_base_url(self._llm_config)
 
     def _invoke_with_retry(self, llm: Any, messages: list[BaseMessage]) -> Any:
         """Invoke with tenacity exponential backoff on 429/5xx (AD-03, S8)."""
@@ -302,15 +236,104 @@ class LLMNode(BaseNode):
         )
 
 
-def _message_from_entry(entry: Any) -> BaseMessage:
+def build_chat_messages(
+    inputs: Mapping[str, Any],
+    pool: VarPool,
+    *,
+    key: str,
+    label: str = "LLMNode",
+) -> list[BaseMessage]:
+    """V-13: the ``messages`` escape hatch wins over the default [System, Human] pair.
+
+    Shared by the llm and react nodes so both read their prompts the same way:
+    nothing is ever pulled from a global conversation history.
+    """
+    declared = inputs["messages"] if "messages" in inputs else None
+    if declared is not None:
+        return [_message_from_entry(entry, label=label) for entry in resolve_value(declared, pool)]
+    user = inputs["user_prompt"] if "user_prompt" in inputs else None
+    if user is None:
+        msg = f"{label} '{key}': inputs.user_prompt is required when inputs.messages is not declared"
+        raise ValueError(msg)
+    system = inputs["system_prompt"] if "system_prompt" in inputs else None
+    return [
+        SystemMessage(content=message_text(resolve_value(system, pool)) if system is not None else ""),
+        HumanMessage(content=message_text(resolve_value(user, pool))),
+    ]
+
+
+def resolve_api_key(cfg: LLMConfig, *, key: str, label: str = "LLMNode") -> str:
+    """Env-only api key resolution; ConfigError names the env var, never a value (H6)."""
+    env_name = cfg.api_key_env or _DEFAULT_API_KEY_ENV[cfg.llm_type]
+    api_key = os.environ.get(env_name)
+    if not api_key:
+        msg = f"{label} '{key}': missing required env var '{env_name}' for llm_type '{cfg.llm_type}'"
+        raise ConfigError(msg)
+    return api_key
+
+
+def resolve_base_url(cfg: LLMConfig) -> str | None:
+    """Explicit base_url wins, then base_url_env, then the llm_type default env (AD-12)."""
+    if cfg.base_url:
+        return cfg.base_url
+    env_name = cfg.base_url_env or _DEFAULT_BASE_URL_ENV.get(cfg.llm_type)
+    if env_name:
+        return os.environ.get(env_name)
+    return None
+
+
+def build_chat_client(cfg: LLMConfig, *, key: str, deps: NodeDeps | None, label: str = "LLMNode") -> Any:
+    """Build one provider client (V-15: per execution, never memoized).
+
+    S20 resolution: ``provider_ref`` set -> host-injected factory builds the
+    client from the provider store; ``provider_ref`` set but no factory ->
+    ConfigError (never a silent env fallback — that would call the wrong
+    endpoint with the wrong credentials); otherwise the env-var path below.
+    """
+    if cfg.provider_ref:
+        return _client_from_provider(cfg, key=key, deps=deps, label=label)
+    common: dict[str, Any] = {
+        "model": cfg.model_name,
+        "api_key": resolve_api_key(cfg, key=key, label=label),
+        "temperature": cfg.temperature,
+        # EXP-L3: disable SDK built-in retries; tenacity is the single retry owner (AD-03)
+        "max_retries": 0,
+        "model_kwargs": cfg.extra_params,
+    }
+    if cfg.llm_type == "openai":
+        return ChatOpenAI(base_url=resolve_base_url(cfg), **common)
+    # EXP-L1 trap 1: always pass an explicit max_tokens to anthropic.
+    # 'max_tokens' is the canonical alias (populate_by_name) of max_tokens_to_sample (EXP-L1).
+    return ChatAnthropic(
+        max_tokens=cfg.max_tokens or _ANTHROPIC_DEFAULT_MAX_TOKENS,  # pyright: ignore[reportCallIssue] — alias kwarg per EXP-L1
+        **common,
+    )
+
+
+def _client_from_provider(cfg: LLMConfig, *, key: str, deps: NodeDeps | None, label: str) -> Any:
+    """Build the client via the injected factory; node config wins over provider defaults (S20)."""
+    factory = deps.chat_model_factory if deps is not None else None
+    if factory is None:
+        msg = (
+            f"{label} '{key}': provider_ref '{cfg.provider_ref}' requires a "
+            "chat_model_factory injected by the host composition root, but none was provided"
+        )
+        raise ConfigError(msg)
+    overrides: dict[str, Any] = {"temperature": cfg.temperature}
+    if cfg.max_tokens is not None:
+        overrides["max_tokens"] = cfg.max_tokens
+    return factory(str(cfg.provider_ref), overrides)
+
+
+def _message_from_entry(entry: Any, *, label: str = "LLMNode") -> BaseMessage:
     """Build one chat message from a ``{role, content}`` escape-hatch entry (V-13)."""
     role = entry.get("role") if isinstance(entry, Mapping) else None
-    message_type = _MESSAGE_TYPES.get(role) if isinstance(role, str) else None
+    message_type = MESSAGE_TYPES.get(role) if isinstance(role, str) else None
     if message_type is None:
-        msg = f"LLMNode message entry has unknown role {role!r}: {entry!r}"
+        msg = f"{label} message entry has unknown role {role!r}: {entry!r}"
         raise ValueError(msg)
     content = entry.get("content") if isinstance(entry, Mapping) else None
-    return message_type(content=_as_text(content if content is not None else ""))
+    return message_type(content=message_text(content if content is not None else ""))
 
 
 # 模块底部自注册（CONTRACT §4.8；factory 无内置分支，R4）

@@ -1,50 +1,82 @@
-"""``react`` node: ReAct agent loop via langgraph.prebuilt.create_react_agent.
+"""``react`` node: ReAct agent loop with value-syntax tools (CONTRACT §4.8).
 
-Wraps the prebuilt react agent with dual-mode tool configuration:
-- Fine-grained ``tools``: explicit tool name whitelist (e.g. ["search", "browser-use__click"])
-- Server-level ``mcp_servers``: all tools from named MCP servers (e.g. ["browser-use"])
+Inputs are the llm set (``system_prompt`` / ``user_prompt``, or the explicit
+``messages`` escape hatch) plus ``tools``, a value-syntax list — so tool names
+may be literals, ``${}`` templates or ``{ref}`` leaves resolved against the
+VarPool. ``ReactConfig`` adds ``max_iterations`` and ``mcp_servers`` on top of
+the llm provider fields. Tools cross the boundary as instances resolved by the
+injected ``ToolResolver``; the node never imports app.services.* / app.core.*
+(dependency red-line), and the v1 implicit ``state["messages"]`` read is gone.
 
-Tool resolution happens at build time via the injected ``ToolResolver`` callable.
-The node never imports app.services.* or app.core.* — tools cross the boundary
-as resolved BaseTool instances, preserving the dependency red-line.
+Two P2 interpretations, both contract-neutral:
 
-Follows the R3 pipeline and logs summaries only (S15/H6).
+* ``messages`` is emitted as a JSON-safe transcript (``[{role, content}]`` with
+  langchain's ``human`` normalized to ``user``) so the run recorder can persist
+  it and a downstream llm node can re-read it through its own escape hatch;
+* ``agent.invoke`` is deliberately **not** wrapped in tenacity: a retry would
+  replay tool calls, whose side effects are not idempotent. The llm node keeps
+  retry ownership for plain chat calls (AD-03).
+
+S15/H6: logs carry summaries only — tool names and counts, never prompts.
 """
 
 from __future__ import annotations
 
-import re
 import time
+from collections.abc import Mapping
 from typing import Any, override
 
 import structlog
-from langchain_core.messages import SystemMessage
-from langchain_core.runnables import Runnable
 from langgraph.prebuilt import create_react_agent
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
 
-from app.workflow.models import ConfigError, ExecutionLog, OperatorLog
+from app.workflow.dsl import FieldDef, FieldType
+from app.workflow.models import ConfigError, ExecutionLog, WorkflowValidationError
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
-from app.workflow.ports import ChatModelFactory, ToolResolver
-from app.workflow.utils import convert_state_to_dict, map_output_to_state, resolve_dot_path
+from app.workflow.nodes.llm_node import (
+    MESSAGE_TYPES,
+    LLMConfig,
+    build_chat_client,
+    build_chat_messages,
+    message_text,
+)
+from app.workflow.ports import NodeDeps
+from app.workflow.value_resolver import resolve_value
+from app.workflow.var_pool import VarPool
 
 logger = structlog.get_logger(__name__)
 
-_PLACEHOLDER_PATTERN = re.compile(r"\{([A-Za-z_][A-Za-z0-9_.]*)\}")
+# One ReAct iteration costs two supersteps (model call + tool call), so the
+# langgraph recursion limit is twice the declared iteration budget.
+_SUPERSTEPS_PER_ITERATION = 2
+
+DEFAULT_OUTPUTS: list[FieldDef] = [
+    FieldDef(key="result", type=FieldType.str),
+    FieldDef(key="messages", type=FieldType.list),
+]
 
 
-class ReactNodeConfig(BaseModel):
-    """ReactNode configuration (S14 extra='forbid')."""
+class ReactConfig(LLMConfig):
+    """React node configuration (§4.8: llm provider fields + iteration/tool config)."""
 
-    model_config = ConfigDict(extra="forbid")
-
-    provider_ref: str
-    tools: list[str] = Field(default_factory=list)
-    mcp_servers: list[str] = Field(default_factory=list)
-    system_prompt: str = ""
     max_iterations: int = Field(default=10, ge=1, le=100)
-    inputs: dict[str, str] = Field(default_factory=dict)
+    mcp_servers: list[str] = Field(default_factory=list)
+
+
+def _serialize_transcript(transcript: Any) -> list[dict[str, Any]]:
+    """Project agent messages onto JSON-safe ``{role, content}`` entries."""
+    serialized: list[dict[str, Any]] = []
+    for message in transcript:
+        role = getattr(message, "type", None)
+        content = getattr(message, "content", None)
+        serialized.append(
+            {
+                "role": "user" if role == "human" else str(role or type(message).__name__.lower()),
+                "content": message_text(content if content is not None else ""),
+            }
+        )
+    return serialized
 
 
 class ReactNode(BaseNode):
@@ -52,129 +84,131 @@ class ReactNode(BaseNode):
 
     def __init__(
         self,
-        name: str,
-        config: dict[str, Any] | ReactNodeConfig,
-        node_type: str = "react",
-        operator_log: OperatorLog | None = None,
-        chat_model_factory: ChatModelFactory | None = None,
-        tool_resolver: ToolResolver | None = None,
+        key: str,
+        config: ReactConfig | dict[str, Any],
+        inputs: dict[str, Any],
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
     ) -> None:
-        """Validate config and store injected factories; fail at build time if deps missing."""
-        node_config = config if isinstance(config, ReactNodeConfig) else ReactNodeConfig(**config)
-        if not node_config.tools and not node_config.mcp_servers:
-            msg = f"ReactNode '{name}' requires at least one of 'tools' or 'mcp_servers' in config"
-            raise ConfigError(msg)
-        super().__init__(name, node_type, node_config.model_dump(), operator_log)
-        self._node_config = node_config
-        self._chat_model_factory = chat_model_factory
-        self._tool_resolver = tool_resolver
+        """Validate the config shape and materialize the default outputs contract (§4.8)."""
+        cfg = config if isinstance(config, ReactConfig) else ReactConfig(**config)
+        contract = outputs if outputs is not None else [field.model_copy(deep=True) for field in DEFAULT_OUTPUTS]
+        super().__init__(key, "react", cfg.model_dump(), contract, deps)
+        self._react_config = cfg
+        self.inputs = dict(inputs)
 
     @override
-    def validate_config(self) -> bool:
-        """Config was validated in __init__; kept for the BaseNode contract (K4)."""
-        return True
-
-    def render_template(self, template: str, context: dict[str, Any]) -> str:
-        """Replace {key} and {a.b.c} placeholders via dot-path resolution."""
-
-        def _sub(match: re.Match[str]) -> str:
-            path = match.group(1)
-            value = resolve_dot_path(context, path)
-            if value is not None:
-                return str(value)
-            logger.debug("react_node_placeholder_unresolved", node=self.name, placeholder=path)
-            return match.group(0)
-
-        return _PLACEHOLDER_PATTERN.sub(_sub, template)
-
-    def _resolve_inputs(self, state_dict: dict[str, Any]) -> dict[str, Any]:
-        """Resolve inputs config against state_dict; each value is a dot-path into state."""
-        resolved: dict[str, Any] = {}
-        for var_name, dot_path in self._node_config.inputs.items():
-            resolved[var_name] = resolve_dot_path(state_dict, dot_path)
-        return resolved
+    def validate_config(self) -> None:
+        """Static checks: a tool source exists, ``inputs.tools`` shape and message roles."""
+        tools = self.inputs.get("tools")
+        if tools is None and not self._react_config.mcp_servers:
+            msg = f"ReactNode '{self.key}': at least one of inputs.tools or config.mcp_servers must be declared"
+            raise WorkflowValidationError(msg)
+        if tools is not None and not isinstance(tools, (list, str, Mapping)):
+            msg = f"ReactNode '{self.key}': inputs.tools must be a list of tool names (value syntax allowed)"
+            raise WorkflowValidationError(msg)
+        declared = self.inputs.get("messages")
+        if isinstance(declared, list):
+            for item in declared:
+                role = item.get("role") if isinstance(item, Mapping) else None
+                if isinstance(role, str) and role not in MESSAGE_TYPES:
+                    msg = f"ReactNode '{self.key}': unknown message role {role!r}"
+                    raise WorkflowValidationError(msg)
 
     @override
-    def build_runnable(self) -> Runnable:
-        """Build the react agent at build time; R3 pipeline for state I/O."""
-        if self._tool_resolver is None:
+    def execute(self, pool: VarPool) -> dict[str, Any]:
+        """Build messages, resolve tools, run the agent and project the frozen outputs."""
+        started = time.perf_counter()
+        tool_names: list[str] = []
+        sent_count = 0
+        transcript: list[dict[str, Any]] = []
+        output: dict[str, Any] = {}
+        try:
+            messages = build_chat_messages(self.inputs, pool, key=self.key, label="ReactNode")
+            sent_count = len(messages)
+            tool_names = self._resolve_tool_names(pool)
+            agent = create_react_agent(
+                model=self._build_model(),
+                tools=self._resolve_tools(tool_names),
+                recursion_limit=self._react_config.max_iterations * _SUPERSTEPS_PER_ITERATION,
+            )
+            result = agent.invoke({"messages": messages})
+            transcript = _serialize_transcript(result.get("messages", []) if isinstance(result, Mapping) else [])
+            output = {
+                "result": transcript[-1]["content"] if transcript else "",
+                "messages": transcript,
+            }
+            self._log(tool_names, sent_count, transcript, (time.perf_counter() - started) * 1000, error=None)
+        except Exception as exc:
+            # 异常分支：记录后重抛（H2/R6，禁止死 except）
+            self._log(tool_names, sent_count, transcript, (time.perf_counter() - started) * 1000, error=str(exc))
+            logger.exception("react_node_execution_failed", node=self.key, error=str(exc))
+            raise
+        return output
+
+    def _resolve_tool_names(self, pool: VarPool) -> list[str]:
+        """Resolve ``inputs.tools`` through the value syntax into concrete tool names."""
+        declared = self.inputs.get("tools")
+        if declared is None:
+            return []
+        resolved = resolve_value(declared, pool)
+        if not isinstance(resolved, list):
             msg = (
-                f"ReactNode '{self.name}' requires a tool_resolver, which the composition root injects. "
-                "Building this node without one is an assembly error."
+                f"ReactNode '{self.key}': inputs.tools resolved to {type(resolved).__name__}, "
+                "expected a list of tool names"
+            )
+            raise WorkflowValidationError(msg)
+        for item in resolved:
+            if not isinstance(item, str) or not item:
+                msg = f"ReactNode '{self.key}': inputs.tools entries must be non-empty strings, got {item!r}"
+                raise WorkflowValidationError(msg)
+        return list(resolved)
+
+    def _resolve_tools(self, tool_names: list[str]) -> list[Any]:
+        """Hand the names to the injected resolver; both ports are assembly requirements."""
+        resolver = self.deps.tool_resolver if self.deps is not None else None
+        if resolver is None:
+            msg = (
+                f"ReactNode '{self.key}' requires a tool_resolver, which the composition root injects. "
+                "Running this node without one is an assembly error."
             )
             raise ConfigError(msg)
-        if self._chat_model_factory is None:
+        resolved = resolver(tool_names or None, self._react_config.mcp_servers or None)
+        if not resolved:
             msg = (
-                f"ReactNode '{self.name}' requires a chat_model_factory for provider_ref resolution. "
-                "Building this node without one is an assembly error."
+                f"ReactNode '{self.key}': tool resolution returned an empty list; "
+                "check inputs.tools and config.mcp_servers"
             )
             raise ConfigError(msg)
+        return list(resolved)
 
-        resolved_tools = self._tool_resolver(
-            self._node_config.tools or None,
-            self._node_config.mcp_servers or None,
-        )
-        if not resolved_tools:
-            msg = f"ReactNode '{self.name}': tool resolution returned empty list; check config"
-            raise ConfigError(msg)
-
-        model = self._chat_model_factory(self._node_config.provider_ref, {})
-        agent = create_react_agent(
-            model=model,
-            tools=resolved_tools,
-            recursion_limit=self._node_config.max_iterations * 2,
-        )
-
-        def func(state: dict[str, Any]) -> dict[str, Any]:
-            started = time.perf_counter()
-            state_dict = convert_state_to_dict(state)
-            messages = list(state_dict.get("messages", []))
-            output: dict[str, Any] = {}
-
-            resolved_inputs = self._resolve_inputs(state_dict)
-            if self._node_config.system_prompt:
-                rendered_prompt = self.render_template(self._node_config.system_prompt, resolved_inputs)
-                messages.insert(0, SystemMessage(content=rendered_prompt))
-
-            try:
-                result = agent.invoke({"messages": messages})
-                output_messages = result.get("messages", [])
-                final_msg = output_messages[-1].content if output_messages else ""
-                output = {"result": final_msg, "messages": output_messages}
-                self._log(output, resolved_tools, (time.perf_counter() - started) * 1000, error=None)
-            except Exception as exc:
-                self._log(output, resolved_tools, (time.perf_counter() - started) * 1000, error=str(exc))
-                logger.exception("react_node_execution_failed", node=self.name, error=str(exc))
-                raise
-            return map_output_to_state(self.name, output, state_dict)
-
-        return self.wrap_runnable(func)
+    def _build_model(self) -> Any:
+        """Build the chat client through the shared llm path (S20 provider_ref / env)."""
+        return build_chat_client(self._react_config, key=self.key, deps=self.deps, label="ReactNode")
 
     def _log(
         self,
-        output: dict[str, Any],
-        tools: list[Any],
+        tool_names: list[str],
+        sent_count: int,
+        transcript: list[dict[str, Any]],
         execution_time_ms: float,
         error: str | None,
     ) -> None:
-        """Summary-only log (S15): tool names and message count, never full payloads."""
-        tool_names = [getattr(t, "name", str(t)) for t in tools]
-        msg_count = len(output.get("messages", []))
+        """Write an ExecutionLog whose data is a summary only (S15/H6: no prompts, no answers)."""
         self.log_execution(
             ExecutionLog(
-                node_name=self.name,
-                node_type=str(self.node_type),
+                node_name=self.key,
+                node_type=self.node_type,
                 input_data={
-                    "provider_ref": self._node_config.provider_ref,
-                    "tool_count": len(tools),
+                    "provider_ref": self._react_config.provider_ref,
+                    "tool_count": len(tool_names),
                     "tools": sorted(tool_names),
-                    "max_iterations": self._node_config.max_iterations,
-                    "inputs_count": len(self._node_config.inputs),
+                    "max_iterations": self._react_config.max_iterations,
+                    "message_count": sent_count,
                 },
                 output_data={
-                    "result_preview": str(output.get("result", ""))[:200],
-                    "message_count": msg_count,
-                    "duration_ms": execution_time_ms,
+                    "model": self._react_config.model_name,
+                    "message_count": len(transcript),
                 },
                 execution_time_ms=execution_time_ms,
                 error=error,
@@ -182,4 +216,5 @@ class ReactNode(BaseNode):
         )
 
 
+# 模块底部自注册（CONTRACT §4.8；factory 无内置分支，R4）
 register_node_type("react", ReactNode)
