@@ -8,8 +8,11 @@ plaintext credentials in a committed sample).
 
 ``config/user/*.yaml`` is gitignored runtime state (designer saves), so it is
 deliberately not asserted on here — with one exception: the SDN inspection
-sample is the canonical spec-p8 dispatch-loop reference, so it is checked when
-present locally and skipped otherwise.
+template under ``app/sdn/config`` is the canonical spec-p8 dispatch-loop
+reference. It is a tracked template (credentials are placeholders + env refs,
+R5), never a live user sample: its assign/dispatch nodes stay unexecutable
+until spec-p8 lands, and a copy placed into the user dir would crash the
+startup eager compile by design.
 """
 
 from __future__ import annotations
@@ -33,7 +36,7 @@ pytestmark = pytest.mark.unit
 
 _ROOT = Path(__file__).resolve().parents[3]
 EXAMPLES_DIR = _ROOT / "app" / "workflow" / "config" / "examples"
-SDN_SAMPLE = _ROOT / "app" / "workflow" / "config" / "user" / "sdn_alert_inspection.yaml"
+SDN_TEMPLATE = _ROOT / "app" / "sdn" / "config" / "sdn_alert_inspection.template.yaml"
 
 # workflow_id -> (kind, entry_point)；样例身份冻结，改名须同步本表。
 EXPECTED_SHAPES: dict[str, tuple[str, str]] = {
@@ -133,14 +136,11 @@ def test_samples_register_and_compile_eagerly() -> None:
 
 # --- SDN inspection sample: spec-p8 dispatch-loop reference -----------------
 
-sdn = pytest.mark.skipif(not SDN_SAMPLE.exists(), reason="gitignored runtime sample")
-
-
 def _sdn_definition() -> WorkflowDefinition:
-    return _load(SDN_SAMPLE)
+    return _load(SDN_TEMPLATE)
 
 
-@sdn
+
 def test_sdn_sample_loads_as_dsl_and_validates() -> None:
     """The sdn sample is schema-2 DSL and passes save-phase validation."""
     definition = _sdn_definition()
@@ -155,7 +155,7 @@ def test_sdn_sample_loads_as_dsl_and_validates() -> None:
     assert report.ok, [(issue.code, issue.message) for issue in report.issues]
 
 
-@sdn
+
 def test_sdn_sample_declares_loop_state_and_secrets() -> None:
     """Loop state uses the restricted globals; the password is an env ref only."""
     definition = _sdn_definition()
@@ -170,11 +170,11 @@ def test_sdn_sample_declares_loop_state_and_secrets() -> None:
     assert password.env == "SDN_PASSWORD"
     assert password.provider is None
     assert not _PLAINTEXT_CREDENTIAL_RE.search(
-        SDN_SAMPLE.read_text(encoding="utf-8")
+        SDN_TEMPLATE.read_text(encoding="utf-8")
     ), "R5: no plaintext credential may be written into the sdn sample"
 
 
-@sdn
+
 def test_sdn_sample_writes_state_only_through_assign() -> None:
     """spec-p8: the assign node is the sole state write port inside the cycle."""
     definition = _sdn_definition()
@@ -186,7 +186,7 @@ def test_sdn_sample_writes_state_only_through_assign() -> None:
     }
 
 
-@sdn
+
 def test_sdn_sample_cycle_edges_are_conditional() -> None:
     """The dispatch back-edge and the exit edge are ConditionTree comparisons."""
     definition = _sdn_definition()
@@ -212,7 +212,7 @@ def test_sdn_sample_cycle_edges_are_conditional() -> None:
             assert by_pair[(source, target)].condition is not None, f"{source} -> {target}"
 
 
-@sdn
+
 def test_sdn_sample_python_code_passes_sandbox_ast_check() -> None:
     """Every python node body must survive the sandbox AST gate (S22 rules 1-4)."""
     definition = _sdn_definition()
@@ -222,7 +222,7 @@ def test_sdn_sample_python_code_passes_sandbox_ast_check() -> None:
         validate_code_ast(node.config["code"])
 
 
-@sdn
+
 def test_sdn_sample_tail_is_report_chain() -> None:
     """Zero-alert short-circuit and the normal exit both join prep -> llm -> report."""
     definition = _sdn_definition()

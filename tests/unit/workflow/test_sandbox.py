@@ -663,7 +663,7 @@ class TestSdnWorkflowCodePassesThePrecheck:
                     roots.update(alias.name.split(".")[0] for alias in node.names)
                 elif isinstance(node, ast.ImportFrom):
                     roots.add((node.module or "").split(".")[0])
-        assert roots == {"json", "re", "random", "datetime"}
+        assert roots == {"re", "random", "datetime"}
 
 
 # ─── §4.14 rule 1 (revised): a legal import must not reopen old holes ─
