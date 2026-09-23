@@ -15,7 +15,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 import structlog
 import yaml
@@ -29,11 +29,6 @@ from app.models.workflow_definition import (
     WorkflowVersionAsset,
 )
 from app.workflow import dsl
-from app.workflow.models import (
-    EdgeDefinition,
-    NodeDefinition,
-    WorkflowDefinition,
-)
 
 if TYPE_CHECKING:
     pass
@@ -83,45 +78,6 @@ def _atomic_write(path: Path, content: str) -> None:
         raise
 
 
-def _render_yaml_body(definition: WorkflowDefinition) -> str:
-    """Render the full YAML body from a WorkflowDefinition (same format as disk files)."""
-    dump_dict = definition.model_dump(mode="json", exclude={"execution_history", "operator_logs"})
-    return yaml.safe_dump(dump_dict, allow_unicode=True, sort_keys=False)
-
-
-# ---------------------------------------------------------------------------
-# Disk-only functions (original spec-17 API, kept for backward compat)
-# ---------------------------------------------------------------------------
-
-
-def save_definition_yaml(definition: WorkflowDefinition, *, session: Session | None = None) -> Path:
-    """Save workflow definition to YAML with atomic write + optional DB sync.
-
-    When ``session`` is provided, the definition is also upserted into the DB
-    (3-table normalized schema) in the same call.
-
-    Args:
-        definition: WorkflowDefinition to persist.
-        session: Optional DB session for dual-write.
-
-    Returns:
-        Path to the written YAML file.
-
-    Raises:
-        ValueError: If workflow_id fails whitelist validation.
-    """
-    _validate_workflow_id(definition.workflow_id)
-
-    body = _render_yaml_body(definition)
-    target = user_workflow_dir() / f"{definition.workflow_id}.yaml"
-    _atomic_write(target, body)
-
-    if session is not None:
-        save_definition_to_db(session, definition, body=body)
-
-    return target
-
-
 def delete_definition_yaml(workflow_id: str, *, session: Session | None = None) -> bool:
     """Delete workflow YAML file + optional DB row.
 
@@ -143,159 +99,13 @@ def delete_definition_yaml(workflow_id: str, *, session: Session | None = None) 
         deleted = True
 
     if session is not None:
-        delete_definition_from_db(session, workflow_id)
+        asset = session.get(WorkflowDefinitionAsset, workflow_id)
+        if asset is not None:
+            session.delete(asset)  # CASCADE removes node/edge child rows
+            session.commit()
+            logger.info("workflow_definition_deleted_from_db", workflow_id=workflow_id)
 
     return deleted
-
-
-# ---------------------------------------------------------------------------
-# DB CRUD
-# ---------------------------------------------------------------------------
-
-
-def save_definition_to_db(
-    session: Session,
-    definition: WorkflowDefinition,
-    *,
-    body: str | None = None,
-) -> WorkflowDefinitionAsset:
-    """Upsert a workflow definition into the 3-table DB schema.
-
-    Renders the YAML body (if not provided), computes content_hash, upserts
-    the parent row, then delete/reinserts child node and edge rows.
-
-    Args:
-        session: SQLModel DB session.
-        definition: The workflow definition to persist.
-        body: Pre-rendered YAML body (avoids double rendering when called
-              from save_definition_yaml which already rendered it).
-
-    Returns:
-        The upserted WorkflowDefinitionAsset row.
-    """
-    _validate_workflow_id(definition.workflow_id)
-
-    if body is None:
-        body = _render_yaml_body(definition)
-    content_hash = _sha256(body)
-
-    existing = session.get(WorkflowDefinitionAsset, definition.workflow_id)
-    if existing is not None:
-        existing.entry_point = definition.entry_point
-        existing.body = body
-        existing.content_hash = content_hash
-        existing.version += 1
-        asset = existing
-    else:
-        asset = WorkflowDefinitionAsset(
-            workflow_id=definition.workflow_id,
-            entry_point=definition.entry_point,
-            body=body,
-            content_hash=content_hash,
-        )
-        session.add(asset)
-
-    session.flush()
-
-    for old_node in list(asset.nodes):
-        session.delete(old_node)
-    session.flush()
-
-    for node_def in definition.nodes:
-        node_row = WorkflowNodeAsset(
-            workflow_id=definition.workflow_id,
-            name=node_def.name,
-            type=node_def.type,
-            config=node_def.config,
-        )
-        session.add(node_row)
-
-    for old_edge in list(asset.edges):
-        session.delete(old_edge)
-    session.flush()
-
-    for edge_def in definition.edges:
-        edge_row = WorkflowEdgeAsset(
-            workflow_id=definition.workflow_id,
-            source=edge_def.source,
-            target=edge_def.target,
-            # Transitional: legacy v1 condition strings ride in the JSON column
-            # until the v2 store rewrite replaces this code path.
-            condition=cast(dict[str, Any] | None, edge_def.condition),
-        )
-        session.add(edge_row)
-
-    session.commit()
-    session.refresh(asset)
-    logger.info("workflow_definition_saved_to_db", workflow_id=definition.workflow_id, version=asset.version)
-    return asset
-
-
-def load_definition_from_db(session: Session, workflow_id: str) -> WorkflowDefinition | None:
-    """Load a workflow definition from DB, assembling the Pydantic model.
-
-    Args:
-        session: SQLModel DB session.
-        workflow_id: Workflow ID to load.
-
-    Returns:
-        The reconstructed WorkflowDefinition, or None if not found.
-    """
-    asset = session.get(WorkflowDefinitionAsset, workflow_id)
-    if asset is None:
-        return None
-    return _asset_to_definition(asset)
-
-
-def load_all_definitions_from_db(session: Session) -> list[WorkflowDefinition]:
-    """Load all workflow definitions from DB.
-
-    Args:
-        session: SQLModel DB session.
-
-    Returns:
-        List of reconstructed WorkflowDefinition instances.
-    """
-    assets = session.exec(select(WorkflowDefinitionAsset)).all()
-    return [_asset_to_definition(asset) for asset in assets]
-
-
-def delete_definition_from_db(session: Session, workflow_id: str) -> bool:
-    """Delete a workflow definition from DB (CASCADE removes nodes/edges).
-
-    Args:
-        session: SQLModel DB session.
-        workflow_id: Workflow ID to delete.
-
-    Returns:
-        True if the row existed and was deleted, False otherwise.
-    """
-    asset = session.get(WorkflowDefinitionAsset, workflow_id)
-    if asset is None:
-        return False
-    session.delete(asset)
-    session.commit()
-    logger.info("workflow_definition_deleted_from_db", workflow_id=workflow_id)
-    return True
-
-
-def _asset_to_definition(asset: WorkflowDefinitionAsset) -> WorkflowDefinition:
-    """Reconstruct a Pydantic WorkflowDefinition from a DB asset row."""
-    nodes = [
-        NodeDefinition(name=n.name, type=n.type, config=n.config or {})
-        for n in sorted(asset.nodes, key=lambda n: n.id or 0)
-    ]
-    edges = [
-        EdgeDefinition(source=e.source, target=e.target, condition=cast(str | None, e.condition))
-        for e in sorted(asset.edges, key=lambda e: e.id or 0)
-    ]
-    return WorkflowDefinition(
-        workflow_id=asset.workflow_id,
-        entry_point=asset.entry_point,
-        nodes=nodes,
-        edges=edges,
-        state_schema={},
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -587,9 +397,11 @@ def refresh_disk_from_db(session: Session, workflow_id: str | None = None) -> in
 def backfill_workflows_from_disk(session: Session) -> int:
     """Import orphan YAML files from disk into DB (one-shot startup bootstrap).
 
-    Only imports files whose workflow_id does not already exist in DB. Files are
-    dispatched on ``schema_version``: DSL files ("2") go through the three-table
-    ``save_definition``, everything else through the legacy v1 writer.
+    Only imports files whose workflow_id does not already exist in DB; a file
+    already known to the DB is never re-imported, so repeated startups are
+    idempotent (no version bump on unchanged content). Only schema-2 DSL
+    files are importable — an orphan without ``schema_version: "2"`` cannot
+    be represented in the DSL store and is skipped with a warning.
 
     Args:
         session: SQLModel DB session.
@@ -601,7 +413,8 @@ def backfill_workflows_from_disk(session: Session) -> int:
     if not disk_ids:
         return 0
 
-    db_ids = {row[0] for row in session.exec(select(WorkflowDefinitionAsset.workflow_id)).all()}
+    # sqlmodel's column select returns scalar ids, not row tuples
+    db_ids = set(session.exec(select(WorkflowDefinitionAsset.workflow_id)).all())
     orphans = disk_ids - db_ids
 
     imported = 0
@@ -611,11 +424,12 @@ def backfill_workflows_from_disk(session: Session) -> int:
             with path.open(encoding="utf-8") as f:
                 data = yaml.safe_load(f)
             if not isinstance(data, dict):
+                logger.warning("workflow_backfill_skipped_non_mapping", workflow_id=wf_id)
                 continue
-            if data.get("schema_version") == "2":
-                save_definition(dsl.WorkflowDefinition.model_validate(data), session=session)
-            else:
-                save_definition_to_db(session, WorkflowDefinition.model_validate(data))
+            if data.get("schema_version") != "2":
+                logger.warning("workflow_backfill_skipped_not_dsl", workflow_id=wf_id)
+                continue
+            save_definition(dsl.WorkflowDefinition.model_validate(data), session=session)
             imported += 1
         except Exception:  # noqa: BLE001
             logger.warning("workflow_backfill_skipped", workflow_id=wf_id, exc_info=True)

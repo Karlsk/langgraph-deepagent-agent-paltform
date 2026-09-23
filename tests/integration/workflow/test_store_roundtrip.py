@@ -347,17 +347,30 @@ def test_backfill_dispatches_dsl_file_to_three_tables(session: Session, isolated
     assert load_definition(session, "disk_dsl") == load_dsl_from_yaml(isolated_user_workflow_dir / "disk_dsl.yaml")
 
 
-def test_backfill_dispatches_legacy_file_to_v1_writer(session: Session, isolated_user_workflow_dir: Path) -> None:
-    """A file without schema_version 2 keeps going through the v1 writer (no DSL columns)."""
-    (isolated_user_workflow_dir / "disk_legacy.yaml").write_text(_LEGACY_YAML, encoding="utf-8")
+def test_backfill_is_idempotent_across_restarts(session: Session, isolated_user_workflow_dir: Path) -> None:
+    """A second startup imports nothing: orphans only, no version bump on unchanged content."""
+    (isolated_user_workflow_dir / "disk_dsl.yaml").write_text(_DSL_YAML, encoding="utf-8")
 
     assert backfill_workflows_from_disk(session) == 1
 
-    asset = session.get(WorkflowDefinitionAsset, "disk_legacy")
-    assert asset is not None
-    assert asset.entry_point == "greet"
-    assert asset.name == ""
+    session.expire_all()
+    assert backfill_workflows_from_disk(session) == 0
 
-    nodes = list(session.exec(select(WorkflowNodeAsset)).all())
-    assert [(n.name, n.type, n.config) for n in nodes] == [("greet", "echo", {"output": "hello"})]
+    asset = session.get(WorkflowDefinitionAsset, "disk_dsl")
+    assert asset is not None
+    assert asset.version == 1
+    snapshots = list(session.exec(select(WorkflowVersionAsset)).all())
+    assert [s.version for s in snapshots] == [1]
+
+
+def test_backfill_skips_legacy_file(session: Session, isolated_user_workflow_dir: Path) -> None:
+    """A non-schema-2 orphan file cannot be represented in the DSL store: skipped, not imported."""
+    (isolated_user_workflow_dir / "disk_legacy.yaml").write_text(_LEGACY_YAML, encoding="utf-8")
+
+    assert backfill_workflows_from_disk(session) == 0
+
+    assert session.get(WorkflowDefinitionAsset, "disk_legacy") is None
+    assert list(session.exec(select(WorkflowNodeAsset)).all()) == []
     assert list(session.exec(select(WorkflowVersionAsset)).all()) == []
+    # The file itself stays untouched on disk for manual inspection
+    assert (isolated_user_workflow_dir / "disk_legacy.yaml").exists()
