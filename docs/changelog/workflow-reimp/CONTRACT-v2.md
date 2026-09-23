@@ -1171,7 +1171,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 2. `workflows.version`（行内计数器）与 `workflow_version.version`（快照表）双计数器。**已裁决**：切换日起快照表为唯一真源，行内列仅作展示冗余（读路径一律以快照表为准）。P1 实现：`save_definition` 在同一事务内先自增行内 `version`、再以该值写快照行，两者恒等。
 3. run 保留策略（TC-P3-09）是否级联删 `workflow_node_runs`。**已裁决**：是（FK CASCADE 已保证，debug TTL 清理只删主行即可）。
 4. loop body 内 fan-out（body 含并行分支）。**已裁决**：P2 保存期拒绝（新 issue code `LOOP_BODY_FANOUT`，已加入 §4.5 ISSUE_CODES）；P6 再评估放开。
-5. `recursion_limit` 公式（§4.9）在深嵌套 loop 下的上限安全边际。**门控遗留**：EXP-LOOPCYCLE 探索结论回写后关闭，不阻塞冻结。
+5. `recursion_limit` 公式（§4.9）在深嵌套 loop 下的上限安全边际。**已闭环（2026-09-23）**：EXP-LOOPCYCLE-1 实测每轮消耗 `len(body)+1` super-step，另有 +2 常数开销（START 入口步 + 末轮 exit 路由步），基础 25 已覆盖；超限抛 `GraphRecursionError`（原样透出）。嵌套环可编译可运行（EXP-LOOPCYCLE-3）。公式不变。
 6. react 节点 `tools` 引用在 catalog 的暴露形态。**门控遗留**：P2 catalog 实现时定稿（不影响已冻结签名）。
 7. sdn 存量明文密钥：~~切换日批量迁移将报 error，该流置 `needs_migration` 不可执行~~（迁移器删除后该路径作废）。**已裁决（2026-09-21）+ 已落地（2026-09-22，P1）**：不给一次性豁免开关；sdn 样例已按新 DSL 手工重写为 `state` + `assign` + 条件回边的 dispatch 规范形态（spec-p8 §2.5 参考实现），密钥改为 `secrets.sdn_password.env: SDN_PASSWORD`（R5，`.env.example` 已登记注释项）；保存期校验对该样例零 error 级 issue。其余用户流如遇同类 error，一律 422 拒绝 + 人工修复后重新 PUT（AD-V2-20）。
 8. sdn DSL 参考实现位于 `app/workflow/config/user/`（`.gitignore` 忽略的运行时目录），CI 不可见：`tests/unit/workflow/test_samples.py` 以 `skipif` 守卫，本地存在即校验。**遗留**：是否在 P2 前把它提升为 tracked 模板（如 `config/examples/`），由用户在 P2 立项时决定。

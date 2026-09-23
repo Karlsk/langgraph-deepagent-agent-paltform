@@ -266,6 +266,56 @@
 
 ---
 
+## EXP-LOOPCYCLE 图环 / 游标节点 / recursion_limit / 断点恢复（langgraph 1.2.11）— 门禁 spec-p2 TC-P2-09
+
+> P2 阶段新增（2026-09-23）。实测基准为当前 `.venv`（langgraph 1.2.11），与文件头部 1.0.2 基准不同代；
+> 本节只覆盖 AD-V2-15「loop = 父图环 + 游标节点」编译方案所需的环语义面。
+> 长期回归载体 = `tests/unit/workflow/test_loop_node.py`（TC-P2-09，经本项目编译器断言），本节不另建 characterization test。
+
+### EXP-LOOPCYCLE-1 父图环的迭代语义与 `recursion_limit` 计量（§4.9 公式验证）
+
+- **API 点**：`add_node(cursor) → add_conditional_edges(cursor, router, {"continue": body[0], "exit": downstream}) → add_edge(body_last, cursor)` 构成的图环；`config={"recursion_limit": N}` 的计量单位与超限行为。
+- **规划文档假设**（CONTRACT §4.9 / spec-p2 §5.2）：① 图环即迭代，router 每轮判 `continue`/`exit`；② `recursion_limit` 需求 = `25 + Σ loops(max_iterations × (len(body)+1))`；③ 超限抛 `GraphRecursionError`。
+- **验证方法**：REPL（离线脚本，body 节点为纯计数函数，零网络零 LLM）。
+- **实测结果**：
+  1. **环迭代次数正确**：`(body_len=1, max_it=3) → 3 轮`、`(2,3) → 3`、`(3,5) → 5`；每轮 body 各节点各执行一次，执行序 = 声明序。
+  2. **公式项即 super-step 数**：每轮消耗 `len(body)+1` 个 super-step（cursor 1 + body N），与 §4.9 一致。
+  3. **常数开销 +2**（实现备忘）：实测最小可用 `recursion_limit` = 公式项 **+ 2**（body1/max3 → 8，公式项 6；body2/max3 → 11，项 9；body3/max5 → 22，项 20）。多出的 2 步 = `START` 入口步 + 最后一轮 `exit` 路由步。§4.9 的基础 25 已含充裕边际（单层 loop 场景），**无需调整公式**。
+  4. **超限异常**：`langgraph.errors.GraphRecursionError: Recursion limit of 5 reached without hitting a stop condition. You can increase the limit by setting the \`recursion_limit\` config key.`（原类型原消息透出，不被包装，与 EXP-G7 一致）。
+- **结论**：【吻合】（§4.9 公式成立；备忘：计量含 +2 常数开销，基础 25 覆盖）
+
+### EXP-LOOPCYCLE-2 环内 channel 语义（`collected` add-reducer / body outputs LastValue / 同轮可见性）
+
+- **API 点**：环内节点写 `Annotated[list, operator.add]` 与 LastValue channel 的跨轮语义；同一轮内 cursor 与 body 的相互可见性（V-09 do-while、V-21 环内覆盖的前提）。
+- **规划文档假设**（CONTRACT §4.10 / V-11 / V-21 / V-09）：① `collected` 用 add-reducer 逐轮追加；② body 节点 outputs 为 LastValue，每轮重跑覆盖；③ cursor 写 `sys.iteration_*` 后同轮 body 可读；④ router 读上一轮 body outputs（首轮读不到 → `check_before_first` 须限制引用面）。
+- **验证方法**：REPL（`sys` / `nodes__body__outputs` LastValue channel + `collected` add-reducer + `log` add-reducer 记录调用序）。
+- **实测结果**：
+  1. **add-reducer 逐轮累积**：3 轮 × 2 body 节点 → `collected` 6 条，顺序 = 执行序（V-11 的 `iteration_index` 排序由 finalize 侧保证，与 EXP-VARCHAN 第 2 条同口径）。
+  2. **LastValue 逐轮覆盖**：`last_body == "b1@2"`（末轮末节点），前两轮值不可见 → V-21「环内节点每轮重跑、outputs 覆盖」成立。
+  3. **同轮 cursor → body 可见**：cursor 写 `sys={iteration_index: 0, iteration_item: "it0"}` 后，同轮 body 读到该值（cursor 与 body 属不同 super-step，写入已提交）。
+  4. **router 读上一轮 body outputs**：`('cursor', 1, {'remaining': 5})` —— 第 2 次 cursor 调用读到第 1 轮 body 的 outputs，正是 `exit_when`/`while` 引用 body outputs 所需的 do-while 时序；**首轮 cursor 读到 `None`** → V-09 `CHECK_BEFORE_FIRST_SCOPE`（`check_before_first: true` 时只允许引用 body 外变量）为必需约束，非可选优化。
+  5. **一个节点可同时返回 state 更新并持有条件出边**（游标节点形态）：确认成立。
+- **结论**：【吻合】
+
+### EXP-LOOPCYCLE-3 checkpointer 断点恢复与嵌套环
+
+- **API 点**：`compile(checkpointer=MemorySaver())` 下环内 `interrupt()` / `Command(resume=...)` 的行为；一个父图内多个环（嵌套 loop）的可编译性与可运行性。
+- **规划文档假设**（CONTRACT §4.9 / spec-p2 §5.4 嵌套 loop）：① 环内可断点恢复，恢复后继续迭代至完成；② 嵌套 loop（body 成员为 loop 节点）编译为嵌套环，正常运行。
+- **验证方法**：REPL（`MemorySaver` + `thread_id` config；内外两层环各带 cursor）。
+- **实测结果**：
+  1. **环内断点可恢复**：body 第 2 轮 `interrupt({"round": 1})` → `invoke` 返回含 `__interrupt__: [Interrupt(value={'round': 1}, id=...)]`；`graph.get_state(cfg).tasks → ['body']`（挂起节点定位正确）；`invoke(Command(resume="RESUMED"), cfg)` 续跑至完成，`collected == [{'iteration_index': 0}, {'iteration_index': 1, 'resumed_with': 'RESUMED'}, {'iteration_index': 2}]`、`cursor == {'index': 3}`（游标状态随 checkpoint 持久化）。
+  2. **恢复重跑整个节点**（实现备忘）：观测到 body 调用序 `['body@0', 'body@1', 'body@1', 'body@2']` —— resume 从被中断节点**起点**重新执行，`interrupt()` 之前的副作用会重复。recorder（P3）与任何有外部副作用的 body 节点须按「至少一次」语义设计，不得假设恰好一次。
+  3. **嵌套环可编译可运行**：外层 body 含内层 loop 节点 → 编译成功，运行产出 `nested OK: ['inner','inner'] {'index': 2}`（内层完整迭代后外层继续）。
+- **结论**：【吻合】+ 1 条实现备忘（resume 重跑节点 → 副作用至少一次）
+
+### EXP-LOOPCYCLE 闭环小结
+
+- §4.9 `recursion_limit` 公式经实测成立，**CONTRACT §12 第 5 项门控遗留关闭**；
+- AD-V2-15「父图环 + 游标节点」编译方案在 langgraph 1.2.11 上全链路可行（迭代 / 退出路由 / collected 聚合 / 断点恢复 / 嵌套环）；
+- 无契约偏差；2 条实现备忘（+2 常数开销、resume 重跑副作用）落在实现侧，不改冻结签名。
+
+---
+
 ## 闭环签字
 
 - [x] EXP-G1..G8 全部闭环（执行人 / 日期：spec-00 TC4 执行工程师 / 2026-07-30）
@@ -274,5 +324,6 @@
 - [x] EXP-X1..X2 全部闭环（执行人 / 日期：X1 由 TC5 执行工程师、X2 总表由 TC6 执行工程师 / 2026-07-30）
 - [x] 偏差项已全部走 CONTRACT §11 变更流程并回写（无偏差写"无"）：仅 EXP-G8 一项偏差，2026-07-30 已决策采纳方案 1（构建期预声明 `{node_name}_result` 双写键）并回写 CONTRACT §4.3 与 spec-02；L 组无偏差（L3 谓词升级为 status_code 口径属实现建议优化，非契约偏差）
 - [x] EXP-VARCHAN 闭环（执行人 / 日期：spec-p2 T4 执行工程师 / 2026-09-22）——门禁 spec-p2 TC-P2-03 解除；无新增契约偏差（2 条备忘属实现处置，§4.2/§4.7 冻结签名零改动）
+- [x] EXP-LOOPCYCLE-1..3 闭环（执行人 / 日期：spec-p2 T6 执行工程师 / 2026-09-23）——门禁 spec-p2 TC-P2-09 解除；§4.9 `recursion_limit` 公式实测成立（CONTRACT §12 第 5 项门控遗留关闭）；无契约偏差（2 条备忘：+2 常数开销、resume 重跑副作用）
 
 > **门禁声明**：本文件全部 EXP 闭环前，spec-01..07 中任何涉及 langgraph/langchain 1.x API 行为的编码不得开工（R-EXP）。
