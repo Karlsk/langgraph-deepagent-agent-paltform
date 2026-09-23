@@ -1,291 +1,604 @@
-"""Unit tests for GraphBuilder (spec-06 TC1-TC3, CONTRACT §4.9 / S6 / S7)."""
+"""Unit tests for the v2 GraphBuilder (spec-p2 TC-P2-03, CONTRACT §4.9).
+
+Covers the channel-shape switch: nodes read/write through VarPool-backed
+``nodes__{key}__outputs`` channels (no ``{node}_result`` slots, no
+``dual_write``/``state_keys``), ConditionTree routers via ``evaluate_condition``,
+native fan-out on multiple unconditional out-edges, the frozen recursion_limit
+formula and the ``build_initial_state`` bootstrap. Zero network / LLM / external
+services; the probe node type is a local registration.
+"""
 
 from __future__ import annotations
 
-import logging
-from typing import Any
+from typing import Any, Mapping, override
 
 import pytest
-import structlog
-import structlog.stdlib
-from langgraph.graph import StateGraph
+from langchain_core.runnables import Runnable
 
-from app.workflow.graph_builder import GraphBuilder
-from app.workflow.models import (
-    ConditionNotMatchedError,
-    EdgeDefinition,
-    NodeDefinition,
+from app.workflow.conditions import evaluate_condition
+from app.workflow.dsl import (
+    ConditionTree,
+    Edge,
+    FieldDef,
+    FieldType,
+    FeaturesConfig,
+    Node,
+    SecretRef,
+    StateVar,
     WorkflowDefinition,
 )
-from app.workflow.state import StateModelFactory
-from app.workflow.utils import resolve_dot_path
-
-from tests.conftest import EchoNode
+from app.workflow.graph_builder import GraphBuilder, build_initial_state
+from app.workflow.models import (
+    ConditionNotMatchedError,
+    ConfigError,
+    WorkflowValidationError,
+)
+from app.workflow.nodes.base import BaseNode
+from app.workflow.nodes.factory import register_node_type
+from app.workflow.value_resolver import resolve_value
+from app.workflow.var_pool import VarPool
 
 pytestmark = pytest.mark.unit
+
+
+class ProbeNode(BaseNode):
+    """Test double: resolves its inputs through the pool and emits them verbatim."""
+
+    def __init__(
+        self,
+        key: str,
+        config: dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: Any = None,
+    ) -> None:
+        """Store the inputs to resolve at execute time."""
+        super().__init__(key, "probe", config, outputs, deps)
+        self._resolved_inputs = inputs or {}
+
+    @override
+    def validate_config(self) -> None:
+        if not isinstance(self.config, dict):
+            msg = f"probe node {self.key!r}: config must be a dict"
+            raise WorkflowValidationError(msg)
+
+    @override
+    def execute(self, pool: VarPool) -> dict[str, Any]:
+        return {name: resolve_value(value, pool) for name, value in self._resolved_inputs.items()}
+
+
+register_node_type("probe", ProbeNode)
+
+
+def make_node(key: str, inputs: dict[str, Any] | None = None, outputs: list[FieldDef] | None = None) -> Node:
+    """One probe node declaration; the outputs contract mirrors the input keys."""
+    resolved_inputs = inputs if inputs is not None else {"value": f"from_{key}"}
+    return Node(
+        key=key,
+        type="probe",
+        inputs=resolved_inputs,
+        outputs=outputs
+        if outputs is not None
+        else [FieldDef(key=name, type=FieldType.str) for name in resolved_inputs],
+    )
 
 
 def make_definition(
     *,
     workflow_id: str = "wf_test",
     entry_point: str = "a",
-    nodes: list[NodeDefinition] | None = None,
-    edges: list[EdgeDefinition] | None = None,
-    state_schema: dict[str, Any] | None = None,
+    nodes: list[Node] | None = None,
+    edges: list[Edge] | None = None,
+    inputs: list[FieldDef] | None = None,
+    secrets: dict[str, SecretRef] | None = None,
+    state: dict[str, StateVar] | None = None,
+    max_cycles: int = 25,
+    features: FeaturesConfig | None = None,
 ) -> WorkflowDefinition:
-    """Build a minimal WorkflowDefinition; model_construct bypasses model-layer checks for C5 deep-defense cases."""
-    return WorkflowDefinition.model_construct(
+    """Build a minimal v2 WorkflowDefinition."""
+    return WorkflowDefinition(
         workflow_id=workflow_id,
         entry_point=entry_point,
-        nodes=nodes if nodes is not None else [NodeDefinition(name="a", type="echo", config={})],
-        edges=edges if edges is not None else [],
-        state_schema=state_schema if state_schema is not None else {},
-        operator_logs={},
-        execution_history=[],
+        nodes=nodes if nodes is not None else [make_node("a")],
+        edges=edges if edges is not None else [Edge(source="a", target="END")],
+        inputs=inputs if inputs is not None else [],
+        secrets=secrets if secrets is not None else {},
+        state=state if state is not None else {},
+        max_cycles=max_cycles,
+        features=features if features is not None else FeaturesConfig(),
     )
 
 
-# ---------------------------------------------------------------------------
-# TC1: _validate_definition (C5 clean validation, no dispatcher exemption)
-# ---------------------------------------------------------------------------
-
-
-def test_validate_empty_workflow_id() -> None:
-    """Empty workflow_id must fail with workflow_id named in the message."""
-    definition = make_definition(workflow_id="")
-    with pytest.raises(ValueError, match="workflow_id"):
-        GraphBuilder()._validate_definition(definition)
-
-
-def test_validate_empty_nodes() -> None:
-    """Empty node list must fail even when the model layer is bypassed (C5 deep defense)."""
-    definition = make_definition(nodes=[])
-    with pytest.raises(ValueError, match="nodes"):
-        GraphBuilder()._validate_definition(definition)
-
-
-def test_validate_entry_point_missing() -> None:
-    """entry_point not in node names must fail naming the offending entry point."""
-    definition = make_definition(entry_point="ghost")
-    with pytest.raises(ValueError, match="ghost"):
-        GraphBuilder()._validate_definition(definition)
-
-
-@pytest.mark.parametrize(
-    ("edge", "expected_fragment"),
-    [
-        (EdgeDefinition(source="ghost", target="a"), "ghost"),
-        (EdgeDefinition(source="a", target="ghost"), "ghost"),
-    ],
-    ids=["dangling_source", "dangling_target"],
-)
-def test_validate_edge_endpoint_missing(edge: EdgeDefinition, expected_fragment: str) -> None:
-    """Dangling edge endpoints must fail naming the offending endpoint; target='END' is legal."""
-    definition = make_definition(edges=[edge])
-    with pytest.raises(ValueError, match=expected_fragment):
-        GraphBuilder()._validate_definition(definition)
-    # Literal "END" is a legal target (EXP-G5: builder maps it to the END object later).
-    legal = make_definition(edges=[EdgeDefinition(source="a", target="END")])
-    GraphBuilder()._validate_definition(legal)
-
-
-def test_validate_no_dispatcher_exemption() -> None:
-    """A node named 'dispatcher' gets no exemption: dangling edges fail as usual (C5 guard)."""
-    definition = make_definition(
-        nodes=[NodeDefinition(name="dispatcher", type="dispatcher", config={})],
-        entry_point="dispatcher",
-        edges=[EdgeDefinition(source="dispatcher", target="nonexistent")],
-    )
-    with pytest.raises(ValueError, match="nonexistent"):
-        GraphBuilder()._validate_definition(definition)
-
-
-def test_add_edges_source_missing_from_built_nodes() -> None:
-    """Deep defense (spec-09 TC2): _add_edges rejects an edge source absent from built nodes.
-
-    _validate_definition already catches dangling endpoints, but the builder-level
-    guard stays reachable when model-layer checks are bypassed (model_construct, C5).
-    """
-    definition = make_definition(
-        nodes=[NodeDefinition(name="a", type="echo", config={})],
-        edges=[EdgeDefinition(source="ghost", target="a")],
-    )
-    builder = GraphBuilder()
-    state_model = StateModelFactory.create_state_model(definition.state_schema, ["a"])
-    graph = StateGraph(state_model)
-    nodes_map = {"a": object()}
-    with pytest.raises(ValueError, match="ghost"):
-        builder._add_edges(graph, definition, nodes_map, None)  # noqa: SLF001
+def compile_and_run(
+    defn: WorkflowDefinition,
+    payload: dict[str, Any] | None = None,
+    *,
+    default_edges: dict[str, str] | None = None,
+    **builder_kwargs: Any,
+) -> dict[str, Any]:
+    """Compile with default secrets and invoke through build_initial_state."""
+    result = GraphBuilder(**builder_kwargs).build_graph(defn, default_edges=default_edges)
+    initial = build_initial_state(defn, payload or {}, secrets_env={})
+    return result.compiled_graph.invoke(initial)
 
 
 # ---------------------------------------------------------------------------
-# TC2: seven-step build_graph + _add_nodes/_add_edges
+# TC-P2-03: channel shape — VarPool read/write, v1 slot families gone
 # ---------------------------------------------------------------------------
 
 
-def test_build_two_node_linear() -> None:
-    """A->B->END compiles and invokes; final state carries both node outputs (EXP-G6)."""
-    definition = make_definition(
-        workflow_id="wf_linear",
-        nodes=[
-            NodeDefinition(name="a", type="echo", config={"output": {"value": "from_a"}}),
-            NodeDefinition(name="b", type="echo", config={"output": {"value": "from_b"}}),
-        ],
-        edges=[EdgeDefinition(source="a", target="b"), EdgeDefinition(source="b", target="END")],
-    )
-    result = GraphBuilder().build_graph(definition)
-    assert set(result.nodes_map) == {"a", "b"}
-    assert all(isinstance(node, EchoNode) for node in result.nodes_map.values())
-    final_state = result.compiled_graph.invoke({})
-    assert final_state["a_result"] == {"value": "from_a"}
-    assert final_state["b_result"] == {"value": "from_b"}
-    assert len(final_state["history"]) == 2
+class TestChannelShape:
+    def test_linear_workflow_reads_and_writes_through_var_pool(self) -> None:
+        """A emits, b reads a's output via {ref: ...} — the only cross-node path."""
+        defn = make_definition(
+            nodes=[
+                make_node("a", inputs={"value": "from_a"}),
+                make_node("b", inputs={"value": {"ref": ["nodes", "a", "outputs", "value"]}}),
+            ],
+            edges=[Edge(source="a", target="b"), Edge(source="b", target="END")],
+        )
+        final = compile_and_run(defn)
+        assert final["nodes__a__outputs"] == {"value": "from_a"}
+        assert final["nodes__b__outputs"] == {"value": "from_a"}
+        assert final["nodes__a__meta"]["finished_at"]
+        assert final["nodes__b__meta"]["finished_at"]
 
+    def test_state_model_has_no_v1_slot_families(self) -> None:
+        """{node}_result, dual_write, state_keys and history/messages channels are gone."""
+        from app.workflow.state import create_state
 
-def test_mixed_conditional_and_normal_raises() -> None:
-    """Same source mixing normal and conditional edges must fail at build time (C3)."""
-    definition = make_definition(
-        nodes=[
-            NodeDefinition(name="a", type="echo", config={}),
-            NodeDefinition(name="b", type="echo", config={}),
-        ],
-        edges=[
-            EdgeDefinition(source="a", target="b"),
-            EdgeDefinition(source="a", target="b", condition="flag"),
-        ],
-    )
-    with pytest.raises(ValueError, match="'a'"):
-        GraphBuilder().build_graph(definition)
+        model = create_state(make_definition(nodes=[make_node("a"), make_node("b")]))
+        fields = set(model.model_fields)
+        assert fields == {
+            "sys",
+            "input",
+            "config",
+            "secrets",
+            "output",
+            "nodes__a__outputs",
+            "nodes__a__meta",
+            "nodes__b__outputs",
+            "nodes__b__meta",
+        }
 
+    def test_state_var_channels_come_from_declaration(self) -> None:
+        from app.workflow.state import create_state
 
-def test_add_nodes_build_failure_reraises() -> None:
-    """A failing node build is logged with the node name and re-raised (spec-06 TC2)."""
-    definition = make_definition(entry_point="bad", nodes=[NodeDefinition(name="bad", type="no_such_type", config={})])
-    with pytest.raises(ValueError, match="no_such_type"):
-        GraphBuilder().build_graph(definition)
+        model = create_state(
+            make_definition(
+                nodes=[make_node("a")],
+                state={"counter": StateVar(type=FieldType.int, default=0, reducer="last")},
+            )
+        )
+        assert "state__counter" in model.model_fields
+
+    def test_unexecuted_branch_channel_stays_empty(self) -> None:
+        defn = make_definition(
+            nodes=[make_node("a"), make_node("skipped")],
+            edges=[Edge(source="a", target="END")],
+        )
+        final = compile_and_run(defn)
+        assert final["nodes__skipped__outputs"] == {}
+        assert final["nodes__skipped__meta"] == {}
 
 
 # ---------------------------------------------------------------------------
-# TC3: condition router (C3 no-match policy, S6/S7)
+# Fan-out: multiple unconditional out-edges run concurrently
 # ---------------------------------------------------------------------------
 
-STATE_MARK = "full-state-dump-marker-spec06"
+
+class TestFanOut:
+    def test_multiple_unconditional_edges_execute_both_targets(self) -> None:
+        """A -> b + a -> c is native fan-out: both branches run and write own channels."""
+        defn = make_definition(
+            nodes=[make_node("a"), make_node("b"), make_node("c")],
+            edges=[
+                Edge(source="a", target="b"),
+                Edge(source="a", target="c"),
+                Edge(source="b", target="END"),
+                Edge(source="c", target="END"),
+            ],
+        )
+        final = compile_and_run(defn)
+        assert final["nodes__b__outputs"] == {"value": "from_b"}
+        assert final["nodes__c__outputs"] == {"value": "from_c"}
+
+    def test_join_node_reads_both_branches_after_fan_out(self) -> None:
+        """After both branches finish, a join node sees both outputs."""
+        defn = make_definition(
+            nodes=[
+                make_node("a"),
+                make_node("b"),
+                make_node("c"),
+                make_node(
+                    "join",
+                    inputs={
+                        "left": {"ref": ["nodes", "b", "outputs", "value"]},
+                        "right": {"ref": ["nodes", "c", "outputs", "value"]},
+                    },
+                    outputs=[
+                        FieldDef(key="left", type=FieldType.str),
+                        FieldDef(key="right", type=FieldType.str),
+                    ],
+                ),
+            ],
+            edges=[
+                Edge(source="a", target="b"),
+                Edge(source="a", target="c"),
+                Edge(source="b", target="join"),
+                Edge(source="c", target="join"),
+                Edge(source="join", target="END"),
+            ],
+        )
+        final = compile_and_run(defn)
+        assert final["nodes__join__outputs"] == {"left": "from_b", "right": "from_c"}
 
 
-def make_branch_definition(check_output: dict[str, Any]) -> WorkflowDefinition:
-    """Check node branching to ok_node/fail_node; shared fixture for router tests."""
+# ---------------------------------------------------------------------------
+# ConditionTree routers (C3 no-match policy)
+# ---------------------------------------------------------------------------
+
+
+def make_branch_definition(status: str) -> WorkflowDefinition:
+    """Check -> ok/fail with ConditionTree edges on the check node's output."""
     return make_definition(
-        workflow_id="wf_branch",
         entry_point="check",
         nodes=[
-            NodeDefinition(name="check", type="echo", config={"output": check_output}),
-            NodeDefinition(name="ok_node", type="echo", config={"output": {"branch": "ok"}}),
-            NodeDefinition(name="fail_node", type="echo", config={"output": {"branch": "fail"}}),
+            make_node("check", inputs={"status": status}),
+            make_node("ok_node"),
+            make_node("fail_node"),
         ],
         edges=[
-            EdgeDefinition(source="check", target="ok_node", condition="check_result.status == 'ok'"),
-            EdgeDefinition(source="check", target="fail_node", condition="check_result.status == 'fail'"),
+            Edge(
+                source="check",
+                target="ok_node",
+                condition=ConditionTree(
+                    op="eq",
+                    left={"ref": ["nodes", "check", "outputs", "status"]},
+                    right="ok",
+                ),
+            ),
+            Edge(
+                source="check",
+                target="fail_node",
+                condition=ConditionTree(
+                    op="eq",
+                    left={"ref": ["nodes", "check", "outputs", "status"]},
+                    right="fail",
+                ),
+            ),
         ],
     )
 
 
-def test_router_equality_branch() -> None:
-    """Equality condition routes to the matching branch; the other branch stays untouched."""
-    definition = make_branch_definition({"status": "ok"})
-    final = GraphBuilder().build_graph(definition).compiled_graph.invoke({})
-    assert final["ok_node_result"] == {"branch": "ok"}
-    # Unexecuted branch slots carry no channel value (EXP-G6 memo: output holds written fields only).
-    assert final.get("fail_node_result") is None
-    assert len(final["history"]) == 2
+class TestConditionRouter:
+    def test_condition_tree_routes_to_matching_branch(self) -> None:
+        final = compile_and_run(make_branch_definition("ok"))
+        assert final["nodes__ok_node__outputs"] == {"value": "from_ok_node"}
+        assert final["nodes__fail_node__outputs"] == {}
+
+    def test_first_matching_edge_wins_in_declaration_order(self) -> None:
+        defn = make_definition(
+            entry_point="check",
+            nodes=[make_node("check", inputs={"status": "ok"}), make_node("first"), make_node("second")],
+            edges=[
+                Edge(source="check", target="first", condition=ConditionTree(op="truthy", left=1)),
+                Edge(source="check", target="second", condition=ConditionTree(op="truthy", left=1)),
+            ],
+        )
+        final = compile_and_run(defn)
+        assert final["nodes__first__outputs"] == {"value": "from_first"}
+        assert final["nodes__second__outputs"] == {}
+
+    def test_missing_ref_in_condition_propagates(self) -> None:
+        """A condition operand that misses raises MissingRefError, never silent False."""
+        from app.workflow.models import MissingRefError
+
+        defn = make_definition(
+            entry_point="check",
+            nodes=[make_node("check"), make_node("branch")],
+            edges=[
+                Edge(
+                    source="check",
+                    target="branch",
+                    condition=ConditionTree(
+                        op="eq",
+                        left={"ref": ["nodes", "check", "outputs", "absent"]},
+                        right="x",
+                    ),
+                ),
+                Edge(source="branch", target="END"),
+            ],
+        )
+        with pytest.raises(MissingRefError):
+            compile_and_run(defn)
+
+    def test_no_match_raises_condition_not_matched(self) -> None:
+        defn = make_branch_definition("unknown")
+        with pytest.raises(ConditionNotMatchedError, match="check"):
+            compile_and_run(defn)
+
+    def test_no_match_default_policy_routes_to_default_edge(self) -> None:
+        defn = make_branch_definition("unknown")
+        final = compile_and_run(
+            defn,
+            no_match_policy="default",
+            default_edges={"check": "fail_node"},
+        )
+        assert final["nodes__fail_node__outputs"] == {"value": "from_fail_node"}
+        assert final["nodes__ok_node__outputs"] == {}
+
+    def test_default_policy_without_default_edge_fails_at_build(self) -> None:
+        defn = make_branch_definition("unknown")
+        with pytest.raises(ValueError, match="default_edges"):
+            GraphBuilder(no_match_policy="default").build_graph(defn)
+
+    def test_default_policy_with_dangling_default_target_fails_at_build(self) -> None:
+        defn = make_branch_definition("unknown")
+        with pytest.raises(ValueError, match="ghost"):
+            GraphBuilder(no_match_policy="default").build_graph(defn, default_edges={"check": "ghost"})
+
+    def test_mixed_conditional_and_normal_edges_rejected(self) -> None:
+        defn = make_definition(
+            nodes=[make_node("a"), make_node("b")],
+            edges=[
+                Edge(source="a", target="b"),
+                Edge(source="a", target="b", condition=ConditionTree(op="truthy", left=1)),
+            ],
+        )
+        with pytest.raises(ValueError, match="'a'"):
+            GraphBuilder().build_graph(defn)
 
 
-def test_router_truthiness_branch() -> None:
-    """Dot-path condition into {node}_result is evaluated as truthiness (S7, dual_write=False)."""
-    definition = make_definition(
-        workflow_id="wf_truth",
-        entry_point="check",
-        nodes=[
-            NodeDefinition(name="check", type="echo", config={"output": {"flag": True}}),
-            NodeDefinition(name="yes", type="echo", config={"output": {"branch": "yes"}}),
-            NodeDefinition(name="no", type="echo", config={"output": {"branch": "no"}}),
-        ],
-        edges=[
-            EdgeDefinition(source="check", target="yes", condition="check_result.flag"),
-            EdgeDefinition(source="check", target="no", condition="no_flag"),
-        ],
+# ---------------------------------------------------------------------------
+# Structural validation (C5 deep defense)
+# ---------------------------------------------------------------------------
+
+
+class TestStructuralValidation:
+    def test_entry_point_not_in_nodes_fails(self) -> None:
+        defn = make_definition(entry_point="ghost")
+        with pytest.raises(ValueError, match="ghost"):
+            GraphBuilder().build_graph(defn)
+
+    @pytest.mark.parametrize(
+        "edge",
+        [Edge(source="ghost", target="a"), Edge(source="a", target="ghost")],
+        ids=["dangling_source", "dangling_target"],
     )
-    final = GraphBuilder().build_graph(definition).compiled_graph.invoke({})
-    assert final["yes_result"] == {"branch": "yes"}
-    assert final.get("no_result") is None
+    def test_dangling_edge_endpoint_fails(self, edge: Edge) -> None:
+        defn = make_definition(edges=[edge])
+        with pytest.raises(ValueError, match="ghost"):
+            GraphBuilder().build_graph(defn)
+
+    def test_end_literal_target_is_legal(self) -> None:
+        GraphBuilder().build_graph(make_definition(edges=[Edge(source="a", target="END")]))
+
+    def test_unknown_node_type_fails_loudly(self) -> None:
+        defn = make_definition(nodes=[Node(key="a", type="no_such_type")])
+        with pytest.raises(ValueError, match="no_such_type"):
+            GraphBuilder().build_graph(defn)
 
 
-def test_router_no_match_raises() -> None:
-    """All conditions missed + policy='raise' -> ConditionNotMatchedError with source and conditions (S6, EXP-G7)."""
-    definition = make_branch_definition({"status": "unknown"})
-    compiled = GraphBuilder().build_graph(definition).compiled_graph
-    with pytest.raises(ConditionNotMatchedError) as exc_info:
-        compiled.invoke({})
-    message = str(exc_info.value)
-    assert "check" in message
-    assert "check_result.status == 'ok'" in message
-    assert "check_result.status == 'fail'" in message
+# ---------------------------------------------------------------------------
+# BuildResult shape and http SSRF threading
+# ---------------------------------------------------------------------------
 
 
-def test_router_no_match_default() -> None:
-    """policy='default' with default_edges routes unmatched runs to the fallback (S6)."""
-    definition = make_branch_definition({"status": "unknown"})
-    result = GraphBuilder(no_match_policy="default").build_graph(definition, default_edges={"check": "fail_node"})
-    final = result.compiled_graph.invoke({})
-    assert final["fail_node_result"] == {"branch": "fail"}
-    assert final.get("ok_node_result") is None
+class TestBuildResult:
+    def test_result_carries_compiled_graph_nodes_map_and_loop_cursors(self) -> None:
+        from langgraph.pregel import Pregel
+
+        defn = make_definition(nodes=[make_node("a"), make_node("b")])
+        result = GraphBuilder().build_graph(defn)
+        assert isinstance(result.compiled_graph, Pregel)
+        assert set(result.nodes_map) == {"a", "b"}
+        assert all(isinstance(node, ProbeNode) for node in result.nodes_map.values())
+        assert all(isinstance(node.build_runnable(), Runnable) for node in result.nodes_map.values())
+        assert result.loop_cursors == {}
+
+    def test_http_node_receives_workflow_ssrf_switch(self) -> None:
+        from app.workflow.nodes.http_node import HTTPNode
+
+        defn = make_definition(
+            entry_point="fetch",
+            edges=[Edge(source="fetch", target="END")],
+            nodes=[
+                Node(key="fetch", type="http", inputs={"url": "https://api.example.com/v1"}),
+            ],
+            features=FeaturesConfig(allow_private_networks=False),
+        )
+        result = GraphBuilder().build_graph(defn)
+        fetch = result.nodes_map["fetch"]
+        assert isinstance(fetch, HTTPNode)
+        assert fetch._allow_private_networks is False  # noqa: SLF001 — asserting the threaded switch
+
+    def test_http_node_ssrf_switch_defaults_to_permissive(self) -> None:
+        from app.workflow.nodes.http_node import HTTPNode
+
+        defn = make_definition(
+            entry_point="fetch",
+            edges=[Edge(source="fetch", target="END")],
+            nodes=[Node(key="fetch", type="http", inputs={"url": "https://api.example.com/v1"})],
+        )
+        result = GraphBuilder().build_graph(defn)
+        fetch = result.nodes_map["fetch"]
+        assert isinstance(fetch, HTTPNode)
+        assert fetch._allow_private_networks is True  # noqa: SLF001
 
 
-def test_router_default_missing_at_build() -> None:
-    """policy='default' without a default_edges entry must fail at build time (S6)."""
-    definition = make_branch_definition({"status": "unknown"})
-    with pytest.raises(ValueError, match="default_edges"):
-        GraphBuilder(no_match_policy="default").build_graph(definition)
+# ---------------------------------------------------------------------------
+# recursion_limit (frozen formula, dispatch-cycle extension)
+# ---------------------------------------------------------------------------
 
 
-def test_router_default_target_invalid_at_build() -> None:
-    """policy='default' with a dangling default target must fail at build time (S6)."""
-    definition = make_branch_definition({"status": "unknown"})
-    with pytest.raises(ValueError, match="ghost"):
-        GraphBuilder(no_match_policy="default").build_graph(definition, default_edges={"check": "ghost"})
+class TestRecursionLimit:
+    def test_acyclic_workflow_gets_the_base_limit(self) -> None:
+        defn = make_definition(
+            nodes=[make_node("a"), make_node("b")],
+            edges=[Edge(source="a", target="b"), Edge(source="b", target="END")],
+        )
+        assert GraphBuilder().recursion_limit(defn) == 25
+
+    def test_dispatch_cycle_adds_max_cycles_times_cycle_size_plus_one(self) -> None:
+        """A -> b -> a cycle (2 nodes) with max_cycles=25 -> 25 + 25*3 = 100."""
+        defn = make_definition(
+            nodes=[make_node("a"), make_node("b"), make_node("exit")],
+            edges=[
+                Edge(source="a", target="b"),
+                Edge(source="b", target="a"),
+                Edge(source="a", target="exit", condition=ConditionTree(op="truthy", left=0)),
+                Edge(source="exit", target="END"),
+            ],
+        )
+        assert GraphBuilder().recursion_limit(defn) == 25 + 25 * (2 + 1)
+
+    def test_dispatch_cycle_respects_custom_max_cycles(self) -> None:
+        defn = make_definition(
+            max_cycles=3,
+            nodes=[make_node("a"), make_node("b"), make_node("exit")],
+            edges=[
+                Edge(source="a", target="b"),
+                Edge(source="b", target="a"),
+                Edge(source="a", target="exit", condition=ConditionTree(op="truthy", left=0)),
+                Edge(source="exit", target="END"),
+            ],
+        )
+        assert GraphBuilder().recursion_limit(defn) == 25 + 3 * (2 + 1)
+
+    def test_self_loop_counts_as_a_one_node_cycle(self) -> None:
+        defn = make_definition(
+            max_cycles=4,
+            nodes=[make_node("a"), make_node("exit")],
+            edges=[
+                Edge(source="a", target="a"),
+                Edge(source="a", target="exit", condition=ConditionTree(op="truthy", left=0)),
+                Edge(source="exit", target="END"),
+            ],
+        )
+        assert GraphBuilder().recursion_limit(defn) == 25 + 4 * (1 + 1)
 
 
-def test_router_no_print_no_full_state(caplog: pytest.LogCaptureFixture, capsys: pytest.CaptureFixture[str]) -> None:
-    """Router DEBUG log carries only condition and target; no state dump, empty stdout (C3/H6)."""
-    structlog.configure(
-        processors=[structlog.stdlib.add_log_level, structlog.processors.KeyValueRenderer()],
-        logger_factory=structlog.stdlib.LoggerFactory(),
-        wrapper_class=structlog.stdlib.BoundLogger,
-    )
-    try:
-        definition = make_branch_definition({"status": "ok"})
-        compiled = GraphBuilder().build_graph(definition).compiled_graph
-        with caplog.at_level(logging.DEBUG, logger="app.workflow.graph_builder"):
-            compiled.invoke({"sensitive": STATE_MARK})
-    finally:
-        structlog.reset_defaults()
-    assert capsys.readouterr().out == ""
-    router_records = [record for record in caplog.records if record.name == "app.workflow.graph_builder"]
-    assert router_records, "expected a router DEBUG record"
-    for record in router_records:
-        rendered = record.getMessage()
-        assert STATE_MARK not in rendered
-        assert "sensitive" not in rendered
+# ---------------------------------------------------------------------------
+# build_initial_state (run bootstrap pure function)
+# ---------------------------------------------------------------------------
 
 
-def test_parse_condition_variants() -> None:
-    """Equality (both quote styles, arbitrary spacing) and pure-path forms (S7)."""
-    assert GraphBuilder._parse_condition("a.b == 'x'") == ("a.b", "x")
-    assert GraphBuilder._parse_condition('a.b=="y"') == ("a.b", "y")
-    assert GraphBuilder._parse_condition("flag") == ("flag", None)
+class TestBuildInitialState:
+    def make_defn(
+        self,
+        *,
+        inputs: list[FieldDef] | None = None,
+        secrets: dict[str, SecretRef] | None = None,
+        state: dict[str, StateVar] | None = None,
+    ) -> WorkflowDefinition:
+        return make_definition(
+            nodes=[make_node("a")],
+            inputs=inputs,
+            secrets=secrets,
+            state=state,
+        )
+
+    def test_full_channel_set_is_bootstrapped(self) -> None:
+        defn = self.make_defn(inputs=[FieldDef(key="q", type=FieldType.str)])
+        initial = build_initial_state(defn, {"q": "hello"}, secrets_env={})
+        assert set(initial) == {
+            "sys",
+            "input",
+            "config",
+            "secrets",
+            "output",
+            "nodes__a__outputs",
+            "nodes__a__meta",
+        }
+
+    def test_sys_carries_trace_run_and_started_at(self) -> None:
+        initial = build_initial_state(self.make_defn(), {}, secrets_env={})
+        sys_channel: Mapping[str, Any] = initial["sys"]
+        assert sys_channel["trace_id"]
+        assert sys_channel["run_id"]
+        assert sys_channel["started_at"]
+        assert sys_channel["trace_id"] != sys_channel["run_id"]
+
+    def test_input_contract_fills_defaults_and_validates(self) -> None:
+        defn = self.make_defn(
+            inputs=[
+                FieldDef(key="q", type=FieldType.str),
+                FieldDef(key="limit", type=FieldType.int, required=False, default=10),
+            ]
+        )
+        initial = build_initial_state(defn, {"q": "hello"}, secrets_env={})
+        assert initial["input"] == {"q": "hello", "limit": 10}
+
+    def test_missing_required_input_key_is_rejected(self) -> None:
+        defn = self.make_defn(inputs=[FieldDef(key="q", type=FieldType.str)])
+        with pytest.raises(WorkflowValidationError, match="q"):
+            build_initial_state(defn, {}, secrets_env={})
+
+    def test_extra_input_key_is_rejected(self) -> None:
+        defn = self.make_defn(inputs=[FieldDef(key="q", type=FieldType.str)])
+        with pytest.raises(WorkflowValidationError, match="zz"):
+            build_initial_state(defn, {"q": "x", "zz": 1}, secrets_env={})
+
+    def test_input_type_mismatch_is_rejected(self) -> None:
+        defn = self.make_defn(inputs=[FieldDef(key="n", type=FieldType.int)])
+        with pytest.raises(WorkflowValidationError, match="n"):
+            build_initial_state(defn, {"n": "not-an-int"}, secrets_env={})
+
+    def test_config_channel_is_the_workflow_config(self) -> None:
+        defn = make_definition(nodes=[make_node("a")])
+        defn.config["retries"] = 2
+        initial = build_initial_state(defn, {}, secrets_env={})
+        assert initial["config"] == {"retries": 2}
+
+    def test_env_secret_resolves_from_secrets_env(self) -> None:
+        defn = self.make_defn(secrets={"sdn_password": SecretRef(env="SDN_PASSWORD")})
+        initial = build_initial_state(defn, {}, secrets_env={"SDN_PASSWORD": "s3cret"})
+        assert initial["secrets"] == {"sdn_password": "s3cret"}
+
+    def test_missing_env_secret_raises_config_error_without_echoing_values(self) -> None:
+        defn = self.make_defn(secrets={"sdn_password": SecretRef(env="SDN_PASSWORD")})
+        with pytest.raises(ConfigError, match="SDN_PASSWORD"):
+            build_initial_state(defn, {}, secrets_env={"OTHER": "never-leak"})
+
+    def test_provider_secret_resolves_through_secrets_env_key(self) -> None:
+        defn = self.make_defn(secrets={"api_key": SecretRef(provider="vault")})
+        initial = build_initial_state(defn, {}, secrets_env={"vault": "resolved"})
+        assert initial["secrets"] == {"api_key": "resolved"}
+
+    def test_state_vars_start_at_their_defaults(self) -> None:
+        defn = self.make_defn(
+            state={
+                "counter": StateVar(type=FieldType.int, default=0, reducer="last"),
+                "log": StateVar(type=FieldType.list, default=None, reducer="add"),
+            }
+        )
+        initial = build_initial_state(defn, {}, secrets_env={})
+        assert initial["state__counter"] == 0
+        assert initial["state__log"] == []
+
+    def test_output_and_node_channels_start_empty(self) -> None:
+        initial = build_initial_state(self.make_defn(), {}, secrets_env={})
+        assert initial["output"] == {}
+        assert initial["nodes__a__outputs"] == {}
+        assert initial["nodes__a__meta"] == {}
 
 
-def test_resolve_path_non_dict_midway() -> None:
-    """Dot-path hitting a non-dict mid-way resolves to None (S7)."""
-    assert resolve_dot_path({"a": {"b": 1}}, "a.b") == 1
-    assert resolve_dot_path({"a": "scalar"}, "a.b") is None
-    assert resolve_dot_path({}, "a.b") is None
+# ---------------------------------------------------------------------------
+# Integration with the condition evaluator (router uses evaluate_condition)
+# ---------------------------------------------------------------------------
+
+
+def test_router_evaluates_through_the_shared_condition_evaluator(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The compiled router defers to conditions.evaluate_condition (single evaluation entry)."""
+    calls: list[ConditionTree] = []
+    original = evaluate_condition
+
+    def spy(cond: ConditionTree, pool: VarPool) -> bool:
+        calls.append(cond)
+        return original(cond, pool)
+
+    monkeypatch.setattr("app.workflow.graph_builder.evaluate_condition", spy)
+    compile_and_run(make_branch_definition("ok"))
+    assert len(calls) == 1
+    assert calls[0].op.value == "eq"
