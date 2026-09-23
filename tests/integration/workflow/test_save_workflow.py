@@ -1,7 +1,11 @@
-"""Integration tests for the spec-p1 save pipeline (PUT → three tables + YAML mirror).
+"""Integration tests for the save pipeline (PUT → three tables + YAML mirror + registry).
 
-Uses the real ``save_definition`` against the host database with ``tmp_path``
-monkeypatched as the user workflow directory; no mocks for the persistence layer.
+Uses the real ``save_definition`` against a tmp user workflow directory with
+stubbed auth and no DB (the disk mirror path; the three-table roundtrip is
+covered by ``test_store_roundtrip``). Since the unified container landed, a
+saved definition is registered immediately and executes through lazy
+compilation on first run — exercised here with a sandboxed python node, the
+one node type that runs end-to-end without external services.
 """
 
 from __future__ import annotations
@@ -54,14 +58,40 @@ _SAVE_PAYLOAD: dict[str, Any] = {
     ],
 }
 
+_UPPER_MAIN = 'def main(query):\n    return {"answer": query.upper()}'
+
+
+def _python_payload() -> dict[str, Any]:
+    """One sandboxed python node: declares the workflow output it produces (zero LLM/network)."""
+    return {
+        "schema_version": "2",
+        "workflow_id": "integ_save",
+        "kind": "task",
+        "name": "Integration save",
+        "entry_point": "transform",
+        "inputs": [{"key": "query", "type": "str", "description": "user question"}],
+        "outputs": [{"key": "answer", "type": "str", "description": "uppercased input"}],
+        "nodes": [
+            {
+                "key": "transform",
+                "type": "python",
+                "name": "Transform",
+                "config": {"code": _UPPER_MAIN},
+                "inputs": {"query": "${input.query}"},
+                "outputs": [{"key": "answer", "type": "str"}],
+            }
+        ],
+        "edges": [{"source": "transform", "target": "END"}],
+    }
+
 
 @pytest.fixture()
 def integ_client(tmp_path: Path) -> TestClient:
     """FastAPI app with the real save pipeline (user dir = tmp_path) and stubbed auth.
 
-    PUT is admin-gated (S19) and GET is user-gated; ``test_api_auth`` covers both
-    gates, so they are stubbed here rather than tested — this suite exercises the
-    persistence pipeline.
+    PUT is admin-gated (S19) and GET/execute are user-gated; ``test_api_auth``
+    covers both gates, so they are stubbed here rather than tested — this suite
+    exercises the persistence pipeline.
     """
     app = FastAPI()
     app.state.limiter = workflow_api.limiter
@@ -79,10 +109,14 @@ def integ_client(tmp_path: Path) -> TestClient:
     return TestClient(app)
 
 
-def test_save_pipeline_end_to_end(tmp_path: Path, integ_client: TestClient) -> None:
-    """PUT → 200 → the YAML mirror is a loadable DSL document → uncompiled, not compiled."""
+def _put(client: TestClient, payload: dict[str, Any], tmp_path: Path) -> Any:
     with patch("app.workflow.store.user_workflow_dir", return_value=tmp_path):
-        response = integ_client.put("/workflows/integ_save", json=_SAVE_PAYLOAD)
+        return client.put(f"/workflows/{payload['workflow_id']}", json=payload)
+
+
+def test_save_pipeline_end_to_end(tmp_path: Path, integ_client: TestClient) -> None:
+    """PUT → 200 → YAML mirror is a loadable DSL document → registered in the unified container."""
+    response = _put(integ_client, _SAVE_PAYLOAD, tmp_path)
     assert response.status_code == 200
     envelope = response.json()
     assert envelope["code"] == 200
@@ -99,22 +133,25 @@ def test_save_pipeline_end_to_end(tmp_path: Path, integ_client: TestClient) -> N
     assert reloaded.outputs[0].key == "answer"
 
     registry = integ_client.app.state.workflow_registry
+    assert registry.has_workflow("integ_save") is True
     assert registry.list_uncompiled() == ["integ_save"]
-    assert not registry.has_workflow("integ_save")
+    assert registry.get_registry_stats()["workflow_count"] == 1
 
 
-def test_saved_dsl_is_readable_but_not_executable(tmp_path: Path, integ_client: TestClient) -> None:
-    """P1 transitional behavior: GET works, execute answers 409 until the spec-p2 compiler lands."""
+def test_saved_workflow_executes_through_lazy_compilation(tmp_path: Path, integ_client: TestClient) -> None:
+    """spec-p2: execute no longer 409s — a saved python node lazily compiles and runs in the sandbox child."""
+    assert _put(integ_client, _python_payload(), tmp_path).status_code == 200
+
     with patch("app.workflow.store.user_workflow_dir", return_value=tmp_path):
-        integ_client.put("/workflows/integ_save", json=_SAVE_PAYLOAD)
-        detail = integ_client.get("/workflows/integ_save")
-        listing = integ_client.get("/workflows")
         execution = integ_client.post("/workflows/integ_save/execute", json={"input": {"query": "hi"}})
 
-    assert detail.status_code == 200
-    assert detail.json()["data"]["kind"] == "task"
-    assert [item["workflow_id"] for item in listing.json()["data"]] == ["integ_save"]
-    assert execution.status_code == 409
+    assert execution.status_code == 200
+    data = execution.json()["data"]
+    assert data["answer"] == "HI"
+    assert data["metadata"]["workflow_id"] == "integ_save"
+    assert data["metadata"]["run_id"]
+    # Declared-outputs projection (V-23): exactly the workflow output key, no node channel leakage
+    assert set(k for k in data if k != "metadata") == {"answer"}
 
 
 def test_save_pipeline_replace(tmp_path: Path, integ_client: TestClient) -> None:
@@ -125,17 +162,16 @@ def test_save_pipeline_replace(tmp_path: Path, integ_client: TestClient) -> None
         "nodes": [{"key": "solo", "type": "llm", "inputs": {"user_prompt": "${query}"}}],
         "edges": [{"source": "solo", "target": "END"}],
     }
-    with patch("app.workflow.store.user_workflow_dir", return_value=tmp_path):
-        integ_client.put("/workflows/integ_save", json=_SAVE_PAYLOAD)
-        integ_client.put("/workflows/integ_save", json=replacement)
+    assert _put(integ_client, _SAVE_PAYLOAD, tmp_path).status_code == 200
+    assert _put(integ_client, replacement, tmp_path).status_code == 200
 
     on_disk = yaml.safe_load((tmp_path / "integ_save.yaml").read_text(encoding="utf-8"))
     assert on_disk["entry_point"] == "solo"
     assert len(on_disk["nodes"]) == 1
 
     registry = integ_client.app.state.workflow_registry
-    assert registry.list_uncompiled() == ["integ_save"]
-    assert registry.get_registry_stats()["workflow_count"] == 0
+    assert registry.list_workflows() == ["integ_save"]
+    assert registry.get_registry_stats()["workflow_count"] == 1
 
 
 def test_save_pipeline_disk_failure_leaves_nothing_registered(tmp_path: Path, integ_client: TestClient) -> None:
@@ -147,5 +183,5 @@ def test_save_pipeline_disk_failure_leaves_nothing_registered(tmp_path: Path, in
         response = integ_client.put("/workflows/integ_save", json=_SAVE_PAYLOAD)
     assert response.status_code == 500
     registry = integ_client.app.state.workflow_registry
-    assert registry.list_uncompiled() == []
+    assert registry.list_workflows() == []
     assert not registry.has_workflow("integ_save")

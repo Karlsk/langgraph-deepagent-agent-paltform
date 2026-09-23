@@ -1,10 +1,10 @@
-"""Example-directory smoke tests (spec-p1: samples are DSL documents, not v1 graphs).
+"""Example-directory smoke tests (spec-p2: registry is a unified container).
 
-The shipped example YAMLs are hand-written in schema-2 DSL, so ``build_registry``
-routes them into the uncompiled set: they are listable and readable but have no
-compiled graph yet. The v1 execution chain stays in place until spec-p2 replaces
-it, so executing an uncompiled example must fail loudly rather than silently
-running a stale graph. Zero network, zero LLM calls.
+The shipped example YAMLs are hand-written schema-2 DSL documents. Since the
+unified container landed, ``build_registry`` eagerly registers AND compiles
+each example, so they are listable, resolvable and their entry-point node is
+instantiated — execution itself needs LLM credentials, so these smoke tests
+stop short of invoking an example graph. Zero network, zero LLM calls.
 """
 
 from __future__ import annotations
@@ -29,14 +29,17 @@ def examples_registry():
     return build_registry(EXAMPLES_DIR, user_dir=EXAMPLES_DIR / "absent")
 
 
-def test_examples_directory_registers_all_three_as_uncompiled(examples_registry) -> None:
-    """All three examples parse as DSL and land in the uncompiled set."""
-    assert sorted(examples_registry.list_uncompiled()) == EXAMPLE_IDS
-    assert examples_registry.list_workflows() == []
+def test_examples_directory_registers_and_compiles_all_three(examples_registry) -> None:
+    """All three examples live in the unified container, eagerly compiled."""
+    assert sorted(examples_registry.list_workflows()) == EXAMPLE_IDS
+    for workflow_id in EXAMPLE_IDS:
+        assert examples_registry.has_workflow(workflow_id) is True
+        # Uncompiled view aliases the same store: the saved definition is readable
+        assert examples_registry.get_uncompiled(workflow_id) is not None
 
 
 def test_examples_expose_dsl_definitions(examples_registry) -> None:
-    """The uncompiled definitions keep their declared kind and entry point."""
+    """The registered definitions keep their declared kind and entry point."""
     for workflow_id in EXAMPLE_IDS:
         definition = examples_registry.get_uncompiled(workflow_id)
         assert definition is not None
@@ -45,9 +48,15 @@ def test_examples_expose_dsl_definitions(examples_registry) -> None:
         assert definition.entry_point in {node.key for node in definition.nodes}
 
 
-@pytest.mark.parametrize("workflow_id", EXAMPLE_IDS)
-def test_uncompiled_example_is_not_executable(examples_registry, workflow_id: str) -> None:
-    """Saved-as-DSL but not compiled: execution refuses instead of falling back."""
-    assert examples_registry.has_workflow(workflow_id) is False
+def test_examples_entry_point_node_is_instantiated(examples_registry) -> None:
+    """Eager compilation leaves the entry-point node instance resolvable."""
+    for workflow_id in EXAMPLE_IDS:
+        definition = examples_registry.get_uncompiled(workflow_id)
+        assert definition is not None
+        assert examples_registry.get_node_by_name(workflow_id, definition.entry_point) is not None
+
+
+def test_unknown_workflow_id_is_not_executable(examples_registry) -> None:
+    """An id that was never registered refuses execution instead of guessing."""
     with pytest.raises(WorkflowNotFoundError):
-        examples_registry.execute_workflow(workflow_id, {})
+        examples_registry.execute_workflow("not_a_registered_example", {})
