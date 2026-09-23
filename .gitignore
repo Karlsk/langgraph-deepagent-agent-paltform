@@ -48,3 +48,4 @@ mcp-servers/*.py
 # source of truth, so this directory must NOT be committed.
 data/
 .research
+.mimocode
