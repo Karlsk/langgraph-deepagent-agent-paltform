@@ -1,128 +1,215 @@
-"""HTTP node: template-rendered requests with explicit retry/mock switches (spec-05).
+"""HTTP node v2: value-syntax request inputs with explicit retry/mock switches.
 
-CONTRACT §4.8: HTTPNodeConfig + HTTPNode frozen signatures. Behavior: S5
-(convert_state_to_dict in / map_output_to_state out), S8 (tenacity retry on
-retry_on_status, max_retries default 0), S9 (mock explicit switch: miss must
-raise HTTPNodeError, never silently fall back to a real call), S14
-(extra="forbid"), S15 (log summaries only, H6). AD-02 structlog summaries,
-AD-03 tenacity retry, AD-05 httpx main dependency.
+CONTRACT §4.8: ``url/method/headers/body/params`` all live in ``inputs`` and go
+through the unified value syntax (§4.3), so the v1 ``{key}`` placeholder
+renderer, the ``body_template`` JSON string and the ``response_path`` extraction
+are retired — ``response`` is a json black box (project it with a python node).
+``HTTPConfig`` keeps transport behavior only: timeout, retry (S8; tenacity is the
+single retry owner, AD-03), mock (S9; explicit switch — a miss raises
+HTTPNodeError and never falls back to a real call) and verify_ssl. Logs carry
+summaries only (S15/H6).
+
+``allow_private_networks`` is not node config: it is the workflow-level
+``features.allow_private_networks`` switch, threaded in by the composition root /
+graph builder as a keyword-only constructor argument (spec-20 SSRF guard).
 
 Dependency red-line: never import registry / graph_builder (nodes know nothing
-about graphs); never import app.core.* (engine self-contained).
+about graphs); never import app.core.* (``app.workflow.security`` is the
+sanctioned host adapter, AD-02).
 """
 
 from __future__ import annotations
 
 import json
-import re
 import time
-from typing import Any, Literal, override
+from collections.abc import Mapping
+from typing import Any, NamedTuple, override
 
 import httpx
 import structlog
 import tenacity
-from langchain_core.runnables import Runnable
 from pydantic import BaseModel, ConfigDict, Field
 from tenacity import RetryError, Retrying, retry_if_exception, stop_after_attempt, wait_exponential
 
-from app.workflow.models import ExecutionLog, HTTPNodeError, NodeType, OperatorLog
+from app.workflow.dsl import FieldDef, FieldType
+from app.workflow.models import ExecutionLog, HTTPNodeError, WorkflowValidationError
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
+from app.workflow.ports import NodeDeps
 from app.workflow.security import validate_http_url
-from app.workflow.utils import convert_state_to_dict, map_output_to_state, resolve_dot_path
+from app.workflow.value_resolver import resolve_value
+from app.workflow.var_pool import VarPool
 
 logger = structlog.get_logger(__name__)
 
-# {key} placeholders: braces holding JSON syntax (quotes/colons/whitespace) are
-# not placeholders and survive rendering untouched.
-_PLACEHOLDER_PATTERN = re.compile(r"\{([A-Za-z_][A-Za-z0-9_.]*)\}")
+_ALLOWED_METHODS: frozenset[str] = frozenset({"GET", "POST", "PUT", "DELETE"})
+_DEFAULT_METHOD = "POST"
 
-# User-finalized (spec-05 supplement): a mock hit simulates a successful response,
-# so its output carries status_code=200 to stay structurally identical to the real branch.
+# A mock hit simulates a successful response, so its output carries status_code=200
+# to stay structurally identical to the real branch.
 _MOCK_HIT_STATUS_CODE = 200
 
+DEFAULT_OUTPUTS: list[FieldDef] = [
+    FieldDef(key="status_code", type=FieldType.int),
+    FieldDef(key="url", type=FieldType.str),
+    FieldDef(key="response", type=FieldType.json),
+]
 
-class HTTPNodeConfig(BaseModel):
-    """HTTP node configuration (CONTRACT §4.8, S14 extra='forbid').
+
+class HTTPConfig(BaseModel):
+    """HTTP transport behavior (CONTRACT §4.8, S14 extra='forbid').
 
     Retry and mock are both explicit opt-in switches (S8/S9, H2): max_retries
-    defaults to 0 (no retry) and mock_enabled defaults to False.
+    defaults to 0 (no retry) and mock_enabled defaults to False. Request shaping
+    is not config — it lives in ``inputs`` under the unified value syntax.
     """
 
     model_config = ConfigDict(extra="forbid")
 
-    url: str
-    method: Literal["GET", "POST", "PUT", "DELETE"] = "POST"
-    headers: dict[str, str] | None = None
-    body_template: str | None = None
-    response_path: str | None = None  # 点路径，如 "data.result"
     timeout: float = Field(default=30.0, gt=0)
     max_retries: int = Field(default=0, ge=0)  # 默认不重试；显式开启（H2）
     retry_base_delay: float = Field(default=1.0, gt=0)
     retry_on_status: list[int] = Field(default_factory=lambda: [429, 500, 502, 503, 504])
     mock_enabled: bool = False  # 默认关闭；显式启用才生效（H2/H6）
     mock_responses: dict[str, str] | None = None
-    allow_private_networks: bool = True  # injected by graph builder from workflow definition
-    verify_ssl: bool = False  # default False for internal networks with self-signed/weak certs
+    verify_ssl: bool = False  # default False for internal networks with self-signed certs
+
+
+class _Request(NamedTuple):
+    """One execution's request inputs, after the value syntax was resolved."""
+
+    method: str
+    url: str
+    headers: dict[str, Any] | None
+    body: Any
+    params: dict[str, Any] | None
 
 
 class HTTPNode(BaseNode):
-    """HTTP request node: rendered templates, retry_on_status backoff, explicit mock."""
+    """HTTP request node: value-syntax inputs, retry_on_status backoff, explicit mock."""
 
     def __init__(
         self,
-        name: str,
-        config: dict[str, Any] | HTTPNodeConfig,
-        operator_log: OperatorLog | None = None,
+        key: str,
+        config: HTTPConfig | dict[str, Any],
+        inputs: dict[str, Any],
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+        *,
+        allow_private_networks: bool = True,
     ) -> None:
-        """Store the validated config; requests are sent synchronously per call (K10)."""
-        node_config = config if isinstance(config, HTTPNodeConfig) else HTTPNodeConfig(**config)
-        super().__init__(name, NodeType.HTTP, node_config.model_dump(), operator_log)
-        self._node_config = node_config
+        """Validate config shape and materialize the default outputs contract (§4.8)."""
+        cfg = config if isinstance(config, HTTPConfig) else HTTPConfig(**config)
+        contract = outputs if outputs is not None else [field.model_copy(deep=True) for field in DEFAULT_OUTPUTS]
+        super().__init__(key, "http", cfg.model_dump(), contract, deps)
+        self._http_config = cfg
+        self.inputs = dict(inputs)
+        self._allow_private_networks = allow_private_networks
 
     @override
-    def validate_config(self) -> bool:
-        """Url must be non-empty; mock_enabled requires non-empty mock_responses."""
-        if not self._node_config.url:
-            msg = f"HTTPNode '{self.name}': url must be a non-empty string"
-            raise ValueError(msg)
-        if self._node_config.mock_enabled and not self._node_config.mock_responses:
-            msg = f"HTTPNode '{self.name}': mock_enabled=True requires non-empty mock_responses"
-            raise ValueError(msg)
-        return True
+    def validate_config(self) -> None:
+        """Static checks: inputs.url present, literal method legal, mock responses set."""
+        if "url" not in self.inputs:
+            msg = f"HTTPNode '{self.key}': inputs.url is required (value syntax: literal, template or ref)"
+            raise WorkflowValidationError(msg)
+        method = self.inputs.get("method")
+        if isinstance(method, str):
+            self._check_method(method)
+        if self._http_config.mock_enabled and not self._http_config.mock_responses:
+            msg = f"HTTPNode '{self.key}': mock_enabled=True requires non-empty mock_responses"
+            raise WorkflowValidationError(msg)
 
-    def render_template(self, template: str, context: dict[str, Any]) -> str:
-        """Replace {key} and {a.b.c} placeholders via dot-path resolution."""
+    @override
+    def execute(self, pool: VarPool) -> dict[str, Any]:
+        """Resolve inputs, take the mock or real branch and return the frozen outputs."""
+        started = time.perf_counter()
+        cfg = self._http_config
+        request: _Request | None = None
+        output: dict[str, Any] = {}
+        try:
+            request = self._resolve_request(pool)
+            # mock 分支（仅 mock_enabled 显式启用）：命中即返回，未命中报错禁回退（S9）
+            if cfg.mock_enabled:
+                data = self._resolve_mock(request.method, request.url)
+                status_code = _MOCK_HIT_STATUS_CODE
+            else:
+                # 真实分支：执行期 SSRF 守卫 + tenacity 按 retry_on_status 退避（S8）
+                validate_http_url(request.url, allow_private_networks=self._allow_private_networks)
+                response = self._send_with_retry(request)
+                status_code = response.status_code
+                data = self._parse_json(response.text, what="response body")
+            output = {"status_code": status_code, "url": request.url, "response": data}
+            self._log(request, output, (time.perf_counter() - started) * 1000, error=None)
+        except Exception as exc:
+            # 异常分支：记录后重抛（H2/R6，禁止死 except）
+            self._log(request, output, (time.perf_counter() - started) * 1000, error=str(exc))
+            logger.exception("http_node_execution_failed", node=self.key, error=str(exc))
+            raise
+        return output
 
-        def _sub(match: re.Match[str]) -> str:
-            path = match.group(1)
-            value = resolve_dot_path(context, path)
-            if value is not None:
-                return str(value)
-            logger.debug("http_node_placeholder_unresolved", node=self.name, placeholder=path)
-            return match.group(0)
+    def _check_method(self, method: str) -> None:
+        """Reject any method outside the allowed set (message names the node)."""
+        if method not in _ALLOWED_METHODS:
+            msg = f"HTTPNode '{self.key}': method {method!r} must be one of {sorted(_ALLOWED_METHODS)}"
+            raise WorkflowValidationError(msg)
 
-        return _PLACEHOLDER_PATTERN.sub(_sub, template)
+    def _resolve_request(self, pool: VarPool) -> _Request:
+        """Resolve every declared input through the value syntax and shape the request.
 
-    def _extract(self, data: Any, path: str | None) -> Any:
-        """Walk a dot path layer by layer; missing segment -> None; None path -> whole data."""
-        if path is None:
-            return data
-        return resolve_dot_path(data, path)
+        ``query`` is an alias of ``params``, used when ``params`` is absent. An
+        unknown inputs key is a save-time concern (``NODE_INPUTS_UNKNOWN_KEY``)
+        and is simply not read here.
+        """
+        resolved = {name: resolve_value(value, pool) for name, value in self.inputs.items()}
+        url = resolved.get("url")
+        if not isinstance(url, str) or not url:
+            msg = (
+                f"HTTPNode '{self.key}': inputs.url must resolve to a non-empty string, got {type(url).__name__}"
+            )
+            raise WorkflowValidationError(msg)
+        method = resolved.get("method", _DEFAULT_METHOD)
+        if not isinstance(method, str):
+            msg = f"HTTPNode '{self.key}': inputs.method must resolve to a string, got {type(method).__name__}"
+            raise WorkflowValidationError(msg)
+        self._check_method(method)
+        params = resolved.get("params")
+        return _Request(
+            method=method,
+            url=url,
+            headers=self._as_mapping(resolved.get("headers"), "headers"),
+            body=resolved.get("body"),
+            params=self._as_mapping(resolved.get("query") if params is None else params, "params"),
+        )
 
-    def _send_once(self, method: str, url: str, headers: dict[str, str] | None, body: Any) -> httpx.Response:
+    def _as_mapping(self, value: Any, name: str) -> dict[str, Any] | None:
+        """Coerce a resolved headers/params value to a dict (None stays absent)."""
+        if value is None:
+            return None
+        if not isinstance(value, Mapping):
+            msg = f"HTTPNode '{self.key}': inputs.{name} must resolve to a mapping, got {type(value).__name__}"
+            raise WorkflowValidationError(msg)
+        return dict(value) or None
+
+    def _send_once(self, request: _Request) -> httpx.Response:
         """One synchronous HTTP request (K10); retry ownership lives in tenacity (AD-03)."""
+        cfg = self._http_config
         return httpx.request(
-            method, url, headers=headers, json=body, timeout=self._node_config.timeout, verify=self._node_config.verify_ssl
+            request.method,
+            request.url,
+            headers=request.headers,
+            json=request.body,
+            params=request.params,
+            timeout=cfg.timeout,
+            verify=cfg.verify_ssl,
         )
 
     def _is_retryable(self, exc: BaseException) -> bool:
         """S8 predicate: only HTTPStatusError whose status hits retry_on_status retries."""
-        return isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code in self._node_config.retry_on_status
+        return isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code in self._http_config.retry_on_status
 
-    def _send_with_retry(self, method: str, url: str, headers: dict[str, str] | None, body: Any) -> httpx.Response:
+    def _send_with_retry(self, request: _Request) -> httpx.Response:
         """Send with tenacity exponential backoff on retry_on_status (AD-03, S8)."""
-        cfg = self._node_config
+        cfg = self._http_config
         retrying = Retrying(
             stop=stop_after_attempt(cfg.max_retries + 1),
             wait=wait_exponential(multiplier=cfg.retry_base_delay),
@@ -135,7 +222,7 @@ class HTTPNode(BaseNode):
         try:
             for attempt in retrying:
                 with attempt:
-                    response = self._send_once(method, url, headers, body)
+                    response = self._send_once(request)
                     response.raise_for_status()
                     result = response
             assert result is not None  # noqa: S101 — tenacity guarantees assignment on success
@@ -144,95 +231,63 @@ class HTTPNode(BaseNode):
             raise  # unreachable with reraise=True, but satisfies the type checker
         except httpx.HTTPStatusError as exc:
             status = exc.response.status_code
-            logger.exception("http_node_request_failed", node=self.name, method=method, url=url, status_code=status)
+            logger.exception(
+                "http_node_request_failed", node=self.key, method=request.method, url=request.url, status_code=status
+            )
             msg = (
-                f"HTTPNode '{self.name}': {method} {url} failed with status {status} "
+                f"HTTPNode '{self.key}': {request.method} {request.url} failed with status {status} "
                 f"after {cfg.max_retries + 1} attempts"
             )
             raise HTTPNodeError(msg) from exc
         except Exception as exc:
-            logger.exception("http_node_request_failed", node=self.name, method=method, url=url)
-            msg = f"HTTPNode '{self.name}': {method} {url} failed after {cfg.max_retries + 1} attempts: {exc}"
+            logger.exception("http_node_request_failed", node=self.key, method=request.method, url=request.url)
+            msg = (
+                f"HTTPNode '{self.key}': {request.method} {request.url} failed after "
+                f"{cfg.max_retries + 1} attempts: {exc}"
+            )
             raise HTTPNodeError(msg) from exc
 
-    def _resolve_mock(self, method: str, rendered_url: str) -> Any:
+    def _resolve_mock(self, method: str, url: str) -> Any:
         """S9: look up "{METHOD} {url}" then "{url}"; a miss raises, never falls back."""
-        responses = self._node_config.mock_responses or {}
-        key = f"{method} {rendered_url}"
-        raw = responses.get(key, responses.get(rendered_url))
+        responses = self._http_config.mock_responses or {}
+        key = f"{method} {url}"
+        raw = responses.get(key, responses.get(url))
         if raw is None:
-            msg = f"HTTPNode '{self.name}': mock enabled but no mock_responses entry for '{key}' or '{rendered_url}'"
+            msg = f"HTTPNode '{self.key}': mock enabled but no mock_responses entry for '{key}' or '{url}'"
             raise HTTPNodeError(msg)
-        return json.loads(raw)
+        return self._parse_json(raw, what=f"mock response for '{key}'")
 
-    @override
-    def build_runnable(self) -> Runnable:
-        """唯一执行单元（K4）：七步进出管线（S5/R3）."""
-
-        def func(state: dict[str, Any]) -> dict[str, Any]:
-            started = time.perf_counter()
-            cfg = self._node_config
-            # 1. R3 入口：state → dict（不 mutate 输入）；渲染上下文由 render_template 扁平化
-            state_dict = convert_state_to_dict(state)
-            rendered_url = ""
-            output: dict[str, Any] = {}
-            try:
-                rendered_url = self.render_template(cfg.url, state_dict)
-                # 2. 渲染 headers/body；body 非空必须为合法 JSON（显式 ValueError 带节点名）
-                headers = (
-                    {k: self.render_template(v, state_dict) for k, v in cfg.headers.items()} if cfg.headers else None
-                )
-                body: Any = None
-                if cfg.body_template:
-                    rendered_body = self.render_template(cfg.body_template, state_dict)
-                    try:
-                        body = json.loads(rendered_body)
-                    except json.JSONDecodeError as exc:
-                        msg = f"HTTPNode '{self.name}': rendered body_template is not valid JSON: {exc}"
-                        raise ValueError(msg) from exc
-                # 3. mock 分支（仅 mock_enabled 显式启用）：命中即返回，未命中报错禁回退（S9）
-                if cfg.mock_enabled:
-                    data = self._resolve_mock(cfg.method, rendered_url)
-                    status_code = _MOCK_HIT_STATUS_CODE
-                else:
-                    # 4. 真实分支：tenacity 按 retry_on_status 退避 + raise_for_status（S8）
-                    validate_http_url(rendered_url, allow_private_networks=cfg.allow_private_networks)  # spec-20: execution-time SSRF guard
-                    response = self._send_with_retry(cfg.method, rendered_url, headers, body)
-                    data = response.json()
-                    status_code = response.status_code
-                # 5. 提取 + 成功输出 {"status_code", "url", "response"}
-                output = {
-                    "status_code": status_code,
-                    "url": rendered_url,
-                    "response": self._extract(data, cfg.response_path),
-                }
-                # 6. log_execution：input_data 仅摘要（method + rendered_url），H6/S15
-                self._log(cfg.method, rendered_url, output, (time.perf_counter() - started) * 1000, error=None)
-            except Exception as exc:
-                # 异常分支：记录后重抛（H2/R6，禁止死 except）
-                self._log(cfg.method, rendered_url, output, (time.perf_counter() - started) * 1000, error=str(exc))
-                logger.exception("http_node_execution_failed", node=self.name, error=str(exc))
-                raise
-            # 7. R3 出口：双写 + history 增量
-            return map_output_to_state(self.name, output, state_dict)
-
-        return self.wrap_runnable(func)
+    def _parse_json(self, raw: str, *, what: str) -> Any:
+        """Decode a JSON document, naming the node and the payload kind on failure."""
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError as exc:
+            msg = f"HTTPNode '{self.key}': {what} is not valid JSON: {exc}"
+            raise HTTPNodeError(msg) from exc
 
     def _log(
         self,
-        method: str,
-        rendered_url: str,
+        request: _Request | None,
         output: dict[str, Any],
         execution_time_ms: float,
         error: str | None,
     ) -> None:
-        """Write an ExecutionLog whose input_data is a summary only (S15/H6)."""
+        """Write an ExecutionLog carrying summaries only: no header values, no bodies (S15/H6)."""
+        headers = request.headers if request else None
         self.log_execution(
             ExecutionLog(
-                node_name=self.name,
-                node_type=str(self.node_type.value if isinstance(self.node_type, NodeType) else self.node_type),
-                input_data={"method": method, "url": rendered_url},
-                output_data=output,
+                node_name=self.key,
+                node_type=self.node_type,
+                input_data={
+                    "method": request.method if request else "",
+                    "url": request.url if request else "",
+                    "header_keys": sorted(headers) if headers else [],
+                    "has_body": bool(request and request.body is not None),
+                },
+                output_data={
+                    "status_code": output.get("status_code"),
+                    "response_type": type(output.get("response")).__name__,
+                },
                 execution_time_ms=execution_time_ms,
                 error=error,
             )
