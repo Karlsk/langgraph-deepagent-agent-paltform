@@ -415,6 +415,7 @@ def dispatch(state):
 `Send`/map-reduce 语义与 checkpointer 重放、recorder 的 NodeMeta.iteration_index
 注入、条件路由组合边界的实测记录（写入 `docs/workflow-reimpl-plan/spec/
 api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
+**已于 2026-09-23 闭环（EXP-SEND-1..9）：方案可行，降级预案不触发**，落地约定见 TC-P2-11 结论。
 
 ## 7. 任务卡（TC）
 
@@ -519,6 +520,24 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
 - 内容：`Send` 与 checkpointer 重放、recorder 迭代标签注入、`returnDirect`/条件路由
   组合边界实测，记录进 api-exploration 文档体系
 - DoD：探索项关闭 + 结论（可行/降级方案：编译为串行 map）回写本 spec
+- **结论（已闭环，2026-09-23，记录见 `docs/workflow-reimpl-plan/spec/api-exploration-1x.md`
+  § EXP-SEND-1..9）：方案可行，降级预案（编译为串行 map）不触发。** 关键实测事实：
+  1. Send 实例真并发（`Barrier(3)` 通过），实例数 = items 数；payload **完全替换**节点入参
+     → 分发器必须打包 `{**state_snapshot, "__iteration__": {index, item}}`（EXP-SEND-1/6）；
+  2. 并行实例写 LastValue 必冲突（`InvalidUpdateError`）→ CONTRACT §4.10 的
+     `nodes__{bk}__outputs` add-reducer 覆盖为必需；`nodes__{bk}__meta` 同根因一并覆盖
+     （契约文本遗漏，实现侧补齐，零冻结签名改动）（EXP-SEND-2）；
+  3. add-reducer 追加序 = 任务序而非完成序，但 API 不承诺 → finalize 必须显式按
+     `iteration_index` 排序（V-11）（EXP-SEND-9）；
+  4. `max_concurrency` 用编译期注入的 **per-loop 信号量**实现（实测峰值 = cap）；
+     全图 `config={"max_concurrency": N}` 虽被 Pregel 尊重，但会误伤无关 fan-out 分支
+     （EXP-SEND-7）；
+  5. **空 items**：router 返回 `[]` 合法，但 body/finalize 分支整体跳过 → `collected: []`
+     必须由 dispatch 节点自己写入（EXP-SEND-5）；
+  6. 断点恢复粒度 = Send 实例（只重跑被中断实例，其余不重放），入口只走
+     `Command(resume=...)`；副作用语义「未中断恰好一次、被中断至少一次」（EXP-SEND-4）；
+  7. `recursion_limit` 真实需求 = `len(body) + 3`，与 item 数无关；§4.9 冻结公式的
+     `max_iterations × (len(body)+1)` 项远超需求（方向安全）→ **公式不改**（EXP-SEND-8）。
 
 ### TC-P2-12 for-each 并行
 - RED：`tests/unit/workflow/test_loop_parallel.py`

@@ -1052,6 +1052,11 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 
 降级预案（冻结）：EXP-SEND 不通过 → for-each 并行编译为串行 map（`parallel: true` 保存期 warning），其余语义不变。
 
+> **门禁状态**：EXP-VARCHAN（2026-09-22）、EXP-LOOPCYCLE（2026-09-23）、EXP-SEND-1..9（2026-09-23）均已闭环，
+> 记录见 `api-exploration-1x.md`。**EXP-SEND 实测可行 → 上述降级预案不触发**（`parallel: true` 按 §4.10 的
+> add-reducer 方案编译，保存期不产 warning）；`nodes__{bk}__meta` 与 outputs 同根因一并覆盖为 add-reducer
+> （EXP-SEND-2 备忘，§4.10 文本遗漏，零冻结签名改动）。EXP-CALLBACK 仍为 TC-P3-05 的前置门禁。
+
 ## 8. 红线（R1..R10 沿用 v1，v2 追加）
 
 - **R11** 值取用唯一入口：`resolve_value` / `render_template`；节点内出现 `str.format` / `.replace("{` / 手写 dot-path 解析 → 打回。

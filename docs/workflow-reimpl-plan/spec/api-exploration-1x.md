@@ -324,6 +324,112 @@
 
 ---
 
+## EXP-SEND `Send` map-reduce 并行 for-each（langgraph 1.2.11 / pydantic 2.11.1）— 门禁 spec-p2 TC-P2-12
+
+> P2 阶段新增（2026-09-23）。离线 REPL 实测，零网络零 LLM；长期回归载体 = `tests/unit/workflow/test_loop_parallel.py`
+> （TC-P2-12，经本项目编译器断言），本节不另建 characterization test。
+> 本节决定 AD-V2-15 的降级预案（「EXP-SEND 不通过 → for-each 并行编译为串行 map」）是否触发。
+
+### EXP-SEND-1 分发形态：实例数 / 真并发 / payload 即节点入参
+
+- **API 点**：`add_conditional_edges(dispatch, router, [body])`，router 返回 `[Send(body, payload), ...]`；同一 super-step 内的实例数与并发性。
+- **规划文档假设**（CONTRACT §4.10 / V-16、spec-p2 §6.2）：① 每 item 一个 Send 实例，LangGraph 并发调度；② body 实例入参 = `{"__iteration__": {index, item}}`；③ body 仍能读到图 state（V-08 body 作用域要求可读 `nodes.*` / `sys` / `input`）。
+- **验证方法**：REPL（3 items，`threading.Barrier(3)` 并发探针 + 逐实例打印 payload）。
+- **实测结果**：
+  1. **实例数 = items 数**：3 items → body 被调用 3 次，payload 逐实例独立（`index` 0/1/2、`item` 10/20/30）。
+  2. **真并发**：`Barrier(3)` 立即通过（三实例同时位于 `execute` 内）；若串行调度则必然超时破裂。
+  3. **payload 完全替换节点入参**：body 只见 `['__iteration__']`，`items` 等 channel **不在其视图内**（EXP-SEND-3 复核）。
+- **结论**：【部分吻合】——假设 ①② 成立，假设 ③ **不成立**：body 要读图 state 必须由分发器主动打包（落地形态见 EXP-SEND-6）。
+
+### EXP-SEND-2 并行实例写同一 LastValue channel → `InvalidUpdateError`
+
+- **API 点**：N 个 Send 实例在同一 super-step 各写 `nodes__{bk}__outputs`（LastValue）的冲突语义。
+- **规划文档假设**（CONTRACT §4.10 第 4 段）：并行 loop 的 body 节点 `nodes__{bk}__outputs` 必须覆盖为 `Annotated[list, operator.add]`。
+- **验证方法**：REPL（2 items，body 写 LastValue `nodes__b__outputs`）。
+- **实测结果**：`langgraph.errors.InvalidUpdateError: At key 'nodes__b__outputs': Can receive only one value per step. Use an Annotated key to handle multiple values.`——与 EXP-VARCHAN 第 1/3 条同源，但此处冲突面是**同一节点的多个 Send 实例**，编译约定无法回避（不像私有 channel 那样天然单写者）。
+- **结论**：【吻合契约】——该异常正是 §4.10 覆盖为 add-reducer 的必要性证据。**1 条偏差备忘**：`nodes__{bk}__meta` 属同根因（并行实例同样各写一次 `finished_at`），契约文本只点名 `outputs`；实现侧一并覆盖为 add-reducer（不改任何冻结签名，口径同 EXP-G8）。
+
+### EXP-SEND-3 payload 是只读入参，写路径仍走返回 dict
+
+- **API 点**：Send payload 的键是否写回 channel；`extra="forbid"` 是否监管 payload。
+- **验证方法**：REPL（payload 带未声明键 `__iteration__`；body 返回 add-reducer 写入；finalize 打印所见键）。
+- **实测结果**：
+  1. body 返回的键正常并入 channel（`collected` 累加 2 条）；
+  2. payload 里的 `__iteration__` **不出现在终态**，也不被 state 模型拒绝（未声明键静默通过，EXP-VARCHAN 第 4 条同源）；
+  3. finalize 只见 channel 键 `['collected', 'items']`，看不到任何实例的 payload。
+- **结论**：【吻合】——payload = 逐实例只读入参；实例之间、实例与下游之间的唯一通信面是 channel。
+
+### EXP-SEND-4 checkpointer 恢复：粒度 = Send 实例（只重跑被中断的那个）
+
+- **API 点**：`compile(checkpointer=MemorySaver())` 下 Send 实例内 `interrupt()` / `Command(resume=...)` 的行为；`get_state().tasks` 的实例定位能力。
+- **规划文档假设**（spec-p2 §6.2 前置 EXP 项：「`Send` 与 checkpointer 重放」）：并行 loop 可断点恢复，恢复后 collected 完整。
+- **验证方法**：REPL（3 items，`index == 1` 的实例调 `interrupt({"round": 1})`；`thread_id` 固定）。
+- **实测结果**：
+  1. **首次 invoke 返回中断而非异常**：`{'items': [0,1,2], '__interrupt__': [Interrupt(value={'round': 1}, id='d41e…')]}`，且 `collected` 已含未中断实例的结果（index 0、2 —— 它们的写入在 super-step 提交时已落盘）。
+  2. **任务定位**：`get_state(cfg).tasks → [('body5', id_a), ('body5', id_b), ('body5', id_c)]`——三个 Send 任务全部列为 pending，**节点名相同、task id 不同**；要定位到具体实例只能靠 id，不能靠 name（P3 recorder 的 `iteration_index` 注入须自带在 payload 里，不能反查 task name）。
+  3. **`Command(resume=...)` 只重跑被中断实例**：调用序 `['body@1']`（index 0/2 **不重放**），终态 `collected` = index 0、1、2 齐全。与 EXP-LOOPCYCLE-3「resume 从被中断节点起点重跑整个节点」不同：Send 的重放粒度是**实例**。
+  4. **`invoke(None, cfg)` 不可用作恢复入口**：同样只重跑 body@1，但返回视图里 index=1 的结果缺失（`collected` 仍为 0、2）。恢复一律走 `Command(resume=...)`。
+- **结论**：【吻合】+ 1 条实现备忘：并行 loop 的副作用语义 = **未中断实例恰好一次、被中断实例至少一次**（recorder / 有外部副作用的 body 节点按此设计）。
+
+### EXP-SEND-5 组合边界：混合返回 / `Send(END)` / 空 items
+
+- **API 点**：router 返回混合 `["body", Send(...)]`；`Send(END, payload)`；router 返回 `[]`（items 为空）。
+- **验证方法**：REPL（三种形态各一次 invoke）。
+- **实测结果**：
+  1. **混合返回合法**：`["body6", Send("body6", {...})]` → body6 执行两次（`log == ['body', 'body']`），字符串目标走普通入参、Send 走 payload。
+  2. **`Send(END, {})` 被拒**：`InvalidUpdateError: Cannot send a packet to the END node`——分发器不得把 END 当 Send 目标（退出必须靠「不发送 + 边到 finalize/下游」）。
+  3. **空 items（router 返回 `[]`）编译与运行都合法，但整条分支被跳过**：终态 `nodes__loop1__outputs` **缺席**（finalize 从未运行），`nodes__b__outputs` 为 `[]`（add-reducer 有默认值），图直接结束。
+- **结论**：【吻合】+ 1 条实现约定：**空 items 时 `collected: []` 必须由 dispatch 节点自己写入**（或 `build_initial_state` 铺满全 channel，EXP-VARCHAN 备忘 2），否则 V-23 output 投影与 loop 唯一下游读到缺席 channel。
+
+### EXP-SEND-6 overlay 打包形态：`{**dict(state), "__iteration__": {...}}`
+
+- **API 点**：把全量 state 快照 + 逐实例 overlay 一起塞进 Send payload 后，body 的读可见性与实例隔离；快照是否被误写回。
+- **规划文档假设**（CONTRACT §4.10 / V-16、spec-p2 §6.2「VarPool 隔离：每个 Send 实例带独立 iteration overlay」）：逐实例 overlay 互不干扰，body 仍能读 body 作用域内的变量。
+- **验证方法**：REPL（上游 `a` 写 `nodes__a__outputs` → dispatch 打包 `{**data, "__iteration__": {index, item, overlay: f"only-{i}"}}` → body 打印所见 → finalize）。
+- **实测结果**：
+  1. **图 state 可见**：body 读到 `sees_a = {'value': 'from_a'}`、`sees_items = [10, 20]`（EXP-SEND-1 第 3 条的缺口被补齐）；
+  2. **实例隔离**：`overlay` 逐实例独立（`only-0` / `only-1`），互不覆盖；
+  3. **快照不写回**：body 的返回仍只写 channel（`collected` 2 条），终态 channel 键为 `['collected', 'items', 'nodes__a__outputs']`，不含 `__iteration__` / `overlay`。
+- **结论**：【吻合】——§4.2 已冻结的 `VarPool.iteration_overlay(index, item)` 可直接落地。实现约定：dispatcher 打包 state 快照，body 侧 `VarPool(payload, writer_key=bk).iteration_overlay(index, item)` 读、把 drain 出的 outputs dict 转成 `[{"iteration_index": i, "outputs": {...}}]` append 进 add-reducer channel，finalize 排序后写 `nodes__{loop}__outputs = {"collected": [...]}`。
+
+### EXP-SEND-7 `max_concurrency` 上限：全图 config vs per-loop 信号量
+
+- **API 点**：`config={"max_concurrency": N}` 是否被 Pregel 尊重、作用域为何；逐 loop 信号量能否作为替代实现。
+- **规划文档假设**（spec-p2 §6.2）：`max_concurrency` 默认 5，作为 LLM 限流保护；TC-P2-12 要求「`max_concurrency` 信号量上限断言」。
+- **验证方法**：REPL（`Barrier(3)` 探针：3 实例若真同时进入则通过，被压到 2 则超时破裂；另用 `threading.Semaphore(2)` + 峰值计数器实测 5 实例）。
+- **实测结果**：
+  1. **LangGraph 尊重 `max_concurrency`**：`cap=2` → 三实例全部报 `CAPPED`（Barrier 破裂，耗时 3.01s = 探针超时）；`cap=3` → 全部 `CONCURRENT`（0.00s）。
+  2. **但该配置是全图级**：会同时压住无关的 fan-out 分支与其它 loop，不符合「逐 loop 限流」语义。
+  3. **per-loop 信号量可用**：5 items / `Semaphore(2)` 包住 body 执行体 → 实测**峰值并发 = 2**，结果与顺序不受影响。
+- **结论**：【吻合】+ 实现约定：`max_concurrency` 用**编译期注入的 per-loop 信号量**实现（不用全图 `max_concurrency`）；语义 = 同时执行的 body 实例数上限，不改变 collected 内容与顺序。
+
+### EXP-SEND-8 `recursion_limit` 计量：并行 loop 的成本与 item 数无关
+
+- **API 点**：`dispatch → body → finalize` 形态下最小可用 `recursion_limit`，及其随 N（items 数）与 body 链长的变化。
+- **规划文档假设**（CONTRACT §4.9 冻结公式）：`25 + Σ loops(max_iterations × (len(body)+1)) + Σ dispatch_cycles(...)`。
+- **验证方法**：REPL（N = 1 / 3 / 10，limit 从 1 递增扫到首个成功值；另测 body 链 2 节点）。
+- **实测结果**：
+  1. **最小 limit = 4，N=1/3/10 完全相同**（并行实例合占 1 个 super-step）；
+  2. **body 链 2 节点 → 最小 limit = 5**；即 `min_limit = super-step 数 + 1 = len(body) + 3`（dispatch 1 + body 链 + finalize 1 + 常数 1）；
+  3. 对比串行 loop（EXP-LOOPCYCLE-1）的 `max_iterations × (len(body)+1) + 2`：并行形态的 recursion 成本**与 item 数无关**。
+- **结论**：【吻合】——**§4.9 冻结公式无需修改**：并行 loop 同样计入 `max_iterations × (len(body)+1)` 项，其值（如 `max_iterations=100, len(body)=1` → 200）远大于真实需求 `len(body)+3`（=4），过 provisioning 方向安全（limit 只是上限，不影响语义）。备忘：真实需求 = `len(body) + 3`，若将来要收紧公式再走 §11。
+
+### EXP-SEND-9 add-reducer 追加顺序 = 任务序（非完成序）
+
+- **API 点**：乱序完成时 add-reducer channel 内的追加顺序；finalize 排序的必要性。
+- **规划文档假设**（V-11）：并行模式 `collected` 按 `iteration_index` 排序，与完成顺序无关。
+- **验证方法**：REPL（5 实例，sleep 与 index 反相关 → index 4 最先完成；叠加 `Semaphore(2)` 打乱调度；打印 channel 原始追加序）。
+- **实测结果**：channel 原始追加序为 `[0, 1, 2, 3, 4]`（= Send 声明序 / 任务序），**不是**完成序 `[4,3,2,1,0]`；finalize 按 `iteration_index` 排序后 collected 严格 index 序，`{"iteration_index", "outputs"}` 结构逐项完整。
+- **结论**：【吻合】（与 EXP-VARCHAN 第 2 条同口径）——但 **API 不承诺该顺序**，V-11「按 index 排序」仍是必需约束而非可选优化；finalize 必须显式排序。
+
+### EXP-SEND 闭环小结
+
+- **`Send` map-reduce 方案在 langgraph 1.2.11 上全链路可行**（分发 / 真并发 / add-reducer 聚合 / overlay 隔离 / 限流 / 断点恢复 / 空 items 边界）→ **AD-V2-15 的降级预案不触发**：`parallel: true` 无需编译为串行 map，保存期无需 warning；
+- **契约面**：§4.10「并行 body `nodes__{bk}__outputs` 覆盖为 add-reducer」经实测确认为必需（EXP-SEND-2 的 `InvalidUpdateError`）；`nodes__{bk}__meta` 同根因一并覆盖（契约文本遗漏，实现侧补齐，零冻结签名改动）；§4.9 公式无需修改（过 provisioning 方向安全）；
+- **4 条实现约定**（全部落在 graph_builder / state 实现侧）：① dispatcher 打包 `{**state_snapshot, "__iteration__": {index, item}}`；② 空 items 时 dispatch 自己写 `collected: []`；③ `max_concurrency` 用 per-loop 信号量，不用全图 config；④ 断点恢复只走 `Command(resume=...)`，副作用按「未中断实例恰好一次、被中断实例至少一次」设计。
+
+---
+
 ## 闭环签字
 
 - [x] EXP-G1..G8 全部闭环（执行人 / 日期：spec-00 TC4 执行工程师 / 2026-07-30）
@@ -333,5 +439,6 @@
 - [x] 偏差项已全部走 CONTRACT §11 变更流程并回写（无偏差写"无"）：仅 EXP-G8 一项偏差，2026-07-30 已决策采纳方案 1（构建期预声明 `{node_name}_result` 双写键）并回写 CONTRACT §4.3 与 spec-02；L 组无偏差（L3 谓词升级为 status_code 口径属实现建议优化，非契约偏差）
 - [x] EXP-VARCHAN 闭环（执行人 / 日期：spec-p2 T4 执行工程师 / 2026-09-22）——门禁 spec-p2 TC-P2-03 解除；无新增契约偏差（2 条备忘属实现处置，§4.2/§4.7 冻结签名零改动）
 - [x] EXP-LOOPCYCLE-1..3 闭环（执行人 / 日期：spec-p2 T6 执行工程师 / 2026-09-23）——门禁 spec-p2 TC-P2-09 解除；§4.9 `recursion_limit` 公式实测成立（CONTRACT §12 第 5 项门控遗留关闭）；无契约偏差（2 条备忘：+2 常数开销、resume 重跑副作用）
+- [x] EXP-SEND-1..9 闭环（执行人 / 日期：spec-p2 T7 执行工程师 / 2026-09-23）——门禁 spec-p2 TC-P2-12 解除；**AD-V2-15 降级预案不触发**（`Send` 并行可行，`parallel: true` 不编译为串行 map）；零冻结签名改动（1 条偏差备忘：`nodes__{bk}__meta` 与 outputs 同根因一并覆盖为 add-reducer；4 条实现约定见 EXP-SEND 闭环小结）
 
 > **门禁声明**：本文件全部 EXP 闭环前，spec-01..07 中任何涉及 langgraph/langchain 1.x API 行为的编码不得开工（R-EXP）。
