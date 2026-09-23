@@ -163,9 +163,7 @@ class HTTPNode(BaseNode):
         resolved = {name: resolve_value(value, pool) for name, value in self.inputs.items()}
         url = resolved.get("url")
         if not isinstance(url, str) or not url:
-            msg = (
-                f"HTTPNode '{self.key}': inputs.url must resolve to a non-empty string, got {type(url).__name__}"
-            )
+            msg = f"HTTPNode '{self.key}': inputs.url must resolve to a non-empty string, got {type(url).__name__}"
             raise WorkflowValidationError(msg)
         method = resolved.get("method", _DEFAULT_METHOD)
         if not isinstance(method, str):

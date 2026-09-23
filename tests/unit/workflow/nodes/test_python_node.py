@@ -107,7 +107,7 @@ class TestConfig:
 
     def test_code_is_required(self) -> None:
         with pytest.raises(ValidationError):
-            PythonConfig()
+            PythonConfig.model_validate({})
 
     def test_syntax_error_rejected(self) -> None:
         with pytest.raises(ValidationError):

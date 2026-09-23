@@ -6,12 +6,12 @@ mutable instance state, so execution logs reach the run collector only.
 Zero network / zero LLM / zero external services.
 """
 
-from typing import Any
+from typing import Any, override
 
 import pytest
 from langchain_core.runnables import Runnable
 
-from app.workflow.dsl import FieldDef
+from app.workflow.dsl import FieldDef, FieldType
 from app.workflow.models import ContractMismatchError, ExecutionLog
 from app.workflow.nodes.base import (
     BaseNode,
@@ -43,9 +43,11 @@ class FakeNode(BaseNode):
         self._error = error
         self.seen_pool: VarPool | None = None
 
+    @override
     def validate_config(self) -> None:
         """Nothing to validate for the fake."""
 
+    @override
     def execute(self, pool: VarPool) -> dict[str, Any]:
         self.seen_pool = pool
         if self._error is not None:
@@ -56,6 +58,7 @@ class FakeNode(BaseNode):
 class WritingNode(FakeNode):
     """Fake node that also collects one write through the pool inside execute."""
 
+    @override
     def execute(self, pool: VarPool) -> dict[str, Any]:
         self.seen_pool = pool
         pool.set("from_execute", True)
@@ -118,7 +121,7 @@ class TestFrozenContract:
 
 class TestBuildRunnableTemplate:
     def test_returns_runnable_and_writes_outputs_plus_meta(self) -> None:
-        node = FakeNode(outputs=[FieldDef(key="answer", type="str")], out={"answer": "hi"})
+        node = FakeNode(outputs=[FieldDef(key="answer", type=FieldType.str)], out={"answer": "hi"})
         runnable = node.build_runnable()
         assert isinstance(runnable, Runnable)
         result = _run(node)
@@ -140,7 +143,7 @@ class TestBuildRunnableTemplate:
 
     def test_contract_mismatch_escapes_before_any_write(self) -> None:
         node = FakeNode(
-            outputs=[FieldDef(key="answer", type="str")],
+            outputs=[FieldDef(key="answer", type=FieldType.str)],
             out={"answer": "hi", "sneaky": 1},
         )
         with pytest.raises(ContractMismatchError):
@@ -155,36 +158,42 @@ class TestValidateOutputsContract:
     @pytest.mark.parametrize(
         ("declared", "value"),
         [
-            ("str", 1),
-            ("int", "x"),
-            ("int", True),
-            ("float", "x"),
-            ("float", True),
-            ("bool", 1),
+            (FieldType.str, 1),
+            (FieldType.int, "x"),
+            (FieldType.int, True),
+            (FieldType.float, "x"),
+            (FieldType.float, True),
+            (FieldType.bool, 1),
         ],
     )
-    def test_strict_scalars_reject_wrong_types(self, declared: str, value: Any) -> None:
+    def test_strict_scalars_reject_wrong_types(self, declared: FieldType, value: Any) -> None:
         node = FakeNode(outputs=[FieldDef(key="v", type=declared)])
         with pytest.raises(ContractMismatchError):
             _validate_outputs_contract(node, {"v": value})
 
     @pytest.mark.parametrize(
         ("declared", "value"),
-        [("str", "x"), ("int", 3), ("float", 1.5), ("float", 2), ("bool", False)],
+        [
+            (FieldType.str, "x"),
+            (FieldType.int, 3),
+            (FieldType.float, 1.5),
+            (FieldType.float, 2),
+            (FieldType.bool, False),
+        ],
     )
-    def test_strict_scalars_accept_matching_types(self, declared: str, value: Any) -> None:
+    def test_strict_scalars_accept_matching_types(self, declared: FieldType, value: Any) -> None:
         node = FakeNode(outputs=[FieldDef(key="v", type=declared)])
         _validate_outputs_contract(node, {"v": value})
 
-    @pytest.mark.parametrize("declared", ["list", "json"])
-    def test_loose_types_check_presence_only(self, declared: str) -> None:
+    @pytest.mark.parametrize("declared", [FieldType.list, FieldType.json])
+    def test_loose_types_check_presence_only(self, declared: FieldType) -> None:
         node = FakeNode(outputs=[FieldDef(key="v", type=declared)])
         _validate_outputs_contract(node, {"v": "not-even-a-container"})
         with pytest.raises(ContractMismatchError):
             _validate_outputs_contract(node, {})
 
     def test_object_without_declared_fields_is_black_box(self) -> None:
-        node = FakeNode(outputs=[FieldDef(key="v", type="object")])
+        node = FakeNode(outputs=[FieldDef(key="v", type=FieldType.object)])
         _validate_outputs_contract(node, {"v": "anything-goes"})
 
     def test_object_verifies_declared_subkeys(self) -> None:
@@ -192,10 +201,10 @@ class TestValidateOutputsContract:
             outputs=[
                 FieldDef(
                     key="tokens",
-                    type="object",
+                    type=FieldType.object,
                     fields=[
-                        FieldDef(key="in", type="int"),
-                        FieldDef(key="out", type="int"),
+                        FieldDef(key="in", type=FieldType.int),
+                        FieldDef(key="out", type=FieldType.int),
                     ],
                 )
             ]
@@ -209,7 +218,7 @@ class TestValidateOutputsContract:
 
     def test_missing_required_key_is_listed(self) -> None:
         node = FakeNode(
-            outputs=[FieldDef(key="a", type="int"), FieldDef(key="b", type="str")],
+            outputs=[FieldDef(key="a", type=FieldType.int), FieldDef(key="b", type=FieldType.str)],
         )
         with pytest.raises(ContractMismatchError) as excinfo:
             _validate_outputs_contract(node, {"a": 1})
@@ -217,19 +226,22 @@ class TestValidateOutputsContract:
 
     def test_optional_key_may_be_omitted(self) -> None:
         node = FakeNode(
-            outputs=[FieldDef(key="a", type="int"), FieldDef(key="b", type="str", required=False)],
+            outputs=[
+                FieldDef(key="a", type=FieldType.int),
+                FieldDef(key="b", type=FieldType.str, required=False),
+            ],
         )
         _validate_outputs_contract(node, {"a": 1})
 
     def test_extra_key_is_listed(self) -> None:
-        node = FakeNode(outputs=[FieldDef(key="a", type="int")])
+        node = FakeNode(outputs=[FieldDef(key="a", type=FieldType.int)])
         with pytest.raises(ContractMismatchError) as excinfo:
             _validate_outputs_contract(node, {"a": 1, "zz": 2})
         assert "zz" in str(excinfo.value)
 
     def test_mixed_violation_lists_both_sides(self) -> None:
         node = FakeNode(
-            outputs=[FieldDef(key="a", type="int"), FieldDef(key="b", type="str")],
+            outputs=[FieldDef(key="a", type=FieldType.int), FieldDef(key="b", type=FieldType.str)],
         )
         with pytest.raises(ContractMismatchError) as excinfo:
             _validate_outputs_contract(node, {"a": 1, "zz": 2})

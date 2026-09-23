@@ -1,20 +1,26 @@
-"""``subworkflow`` node: composition through an injected runner (S23/S24, CONTRACT §4.15).
+"""``subworkflow`` node: composition through an injected runner (CONTRACT §4.8).
 
-Lets one workflow call another. The node never sees the registry: it holds an
-opaque ``WorkflowRunner`` callable that ``WorkflowRegistry`` injects with its own
-bound ``_run_nested``, which owns the cycle and depth guards (S23) and the
-prefixed inner-log merge (S24). Keeping the registry out of ``nodes/*`` is red
-line 2, and it is what dissolves the H5 build-time-snapshot hazard that had this
-feature deferred.
+The node never sees the registry: it holds an opaque ``WorkflowRunner`` callable
+in ``NodeDeps`` that ``WorkflowRegistry`` binds to its own ``_run_nested``, which
+owns the cycle and depth guards (S23) and the inner-run audit (S24). Keeping the
+registry out of ``nodes/*`` is dependency red-line 2.
 
-The runner returns a frozen three-key envelope ``{"output", "run_id",
-"inner_log_count"}``. Only ``output`` — the inner workflow's whole final state —
-goes onward, and it is written with ``dual_write=False``: flattening a whole
-inner state would let its channels silently overwrite same-named outer ones,
-``input`` above all, which every workflow declares. Inner data stays reachable at
-``{node_name}_result`` via S7 dot paths.
+v2 shape (spec-p4 §3 config, CONTRACT §11.3): ``inputs_mapping`` values are
+unified value syntax resolved against the VarPool, so a dangling reference
+raises MissingRefError instead of being silently skipped, and v1's
+``inherit_input`` / dot-path ``input_map`` are gone. The node returns the inner
+run's whole ``output`` dict; the frozen §4.7 template writes it into this node's
+private outputs channel, which is what makes v1's ``{node}_result`` magic key and
+``dual_write=False`` clobber guard structurally unnecessary. The outputs contract
+is the child's contract, synced at save time in P4 — nothing is materialized
+here.
 
-Follows the R3 pipeline and logs summaries only (S24/H6/S15).
+S24/H6/S15: logs carry the mapping keys and the inner summary, never payloads.
+``timeout`` is part of the frozen config but is enforced by the runner side
+(spec-p4), not here: the §4.12 port signature carries no timeout argument.
+
+Dependency red-line: never import registry / graph_builder (nodes know nothing
+about graphs); never import app.core.* (engine self-contained).
 """
 
 from __future__ import annotations
@@ -23,24 +29,28 @@ import time
 from typing import Any, override
 
 import structlog
-from langchain_core.runnables import Runnable
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.workflow.models import ConfigError, ExecutionLog, OperatorLog
+from app.workflow.dsl import FieldDef
+from app.workflow.models import ConfigError, ExecutionLog, WorkflowValidationError
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
-from app.workflow.ports import WorkflowRunner
-from app.workflow.utils import convert_state_to_dict, map_output_to_state, resolve_dot_path
+from app.workflow.ports import NodeDeps, WorkflowRunner
+from app.workflow.value_resolver import resolve_value
+from app.workflow.var_pool import VarPool
 
 logger = structlog.get_logger(__name__)
 
 
-class SubWorkflowNodeConfig(BaseModel, extra="forbid"):
-    """Reference to another registered workflow (S14 forbid extras)."""
+class SubWorkflowNodeConfig(BaseModel):
+    """Reference to another registered workflow (spec-p4 §3, S14 extra='forbid')."""
+
+    model_config = ConfigDict(extra="forbid")
 
     workflow_id: str
-    input_map: dict[str, str] = Field(default_factory=dict)
-    inherit_input: bool = False
+    version: int | None = None  # None => 该流当前最新快照（保存时固化，spec-p4）
+    inputs_mapping: dict[str, Any] = Field(default_factory=dict)  # 子 inputs key -> 值语法
+    timeout: int = 600
 
     @field_validator("workflow_id")
     @classmethod
@@ -58,66 +68,57 @@ class SubWorkflowNode(BaseNode):
 
     def __init__(
         self,
-        name: str,
-        config: dict[str, Any] | SubWorkflowNodeConfig,
-        node_type: str = "subworkflow",
-        operator_log: OperatorLog | None = None,
-        workflow_runner: WorkflowRunner | None = None,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
     ) -> None:
-        """Validate config and the runner up front, so a mis-assembly fails at build time (S6)."""
-        node_config = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
-        if workflow_runner is None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+        cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+        super().__init__(key, "subworkflow", cfg.model_dump(), list(outputs) if outputs else [], deps)
+        self._sub_config = cfg
+        self.inputs = dict(inputs or {})
+
+    @override
+    def validate_config(self) -> None:
+        """Static check: the mapping lives in config, so node inputs must stay empty (§4.8)."""
+        if self.inputs:
+            msg = f"SubWorkflowNode '{self.key}': node inputs must be empty — declare inputs_mapping in config instead"
+            raise WorkflowValidationError(msg)
+
+    @override
+    def execute(self, pool: VarPool) -> dict[str, Any]:
+        """Resolve the mapping, call the injected runner and return the inner output dict."""
+        started = time.perf_counter()
+        envelope: dict[str, Any] = {}
+        output: dict[str, Any] = {}
+        try:
+            payload = self._build_inner_payload(pool)
+            envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+            output = dict(envelope["output"])
+            self._log(output, envelope, (time.perf_counter() - started) * 1000, error=None)
+        except Exception as exc:
+            # 异常分支：记录后重抛（H2/R6，禁止死 except）
+            self._log(output, envelope, (time.perf_counter() - started) * 1000, error=str(exc))
+            logger.exception("subworkflow_node_execution_failed", node=self.key, error=str(exc))
+            raise
+        return output
+
+    def _runner(self) -> WorkflowRunner:
+        """The runner is registry-injected, so its absence is an assembly error, not a runtime one."""
+        runner = self.deps.workflow_runner if self.deps is not None else None
+        if runner is None:
             msg = (
-                f"SubWorkflowNode '{name}' requires a workflow_runner, which WorkflowRegistry injects. "
-                "Building this node without one is an assembly error, not a runtime condition."
+                f"SubWorkflowNode '{self.key}' requires a workflow_runner, which WorkflowRegistry "
+                "injects. Running this node without one is an assembly error."
             )
             raise ConfigError(msg)
-        super().__init__(name, node_type, node_config.model_dump(), operator_log)
-        self._node_config = node_config
-        self._workflow_runner = workflow_runner
+        return runner
 
-    @override
-    def validate_config(self) -> bool:
-        """Config was validated in __init__; kept for the BaseNode contract (K4)."""
-        return True
-
-    @override
-    def build_runnable(self) -> Runnable:
-        """唯一执行单元（K4）：R3 标准进出管线，出口关平铺双写（§4.15）."""
-
-        def func(state: dict[str, Any]) -> dict[str, Any]:
-            started = time.perf_counter()
-            state_dict = convert_state_to_dict(state)
-            envelope: dict[str, Any] = {}
-            output: dict[str, Any] = {}
-            try:
-                envelope = self._workflow_runner(
-                    self._node_config.workflow_id,
-                    self._build_inner_input(state_dict),
-                    self.name,
-                )
-                output = envelope["output"]
-                self._log(output, envelope, (time.perf_counter() - started) * 1000, error=None)
-            except Exception as exc:
-                # 异常分支：记录后重抛（H2/R6，禁止死 except）
-                self._log(output, envelope, (time.perf_counter() - started) * 1000, error=str(exc))
-                logger.exception("subworkflow_node_execution_failed", node=self.name, error=str(exc))
-                raise
-            return map_output_to_state(self.name, output, state_dict, dual_write=False)
-
-        return self.wrap_runnable(func)
-
-    def _build_inner_input(self, state_dict: dict[str, Any]) -> dict[str, Any]:
-        """Assemble what the inner workflow receives; never mutates the outer state (R3/S5)."""
-        inner: dict[str, Any] = dict(state_dict) if self._node_config.inherit_input else {}
-        for inner_key, outer_path in self._node_config.input_map.items():
-            value = resolve_dot_path(state_dict, outer_path)
-            # A dangling path leaves the key out so the inner workflow falls back to its
-            # declared S14 default, rather than failing the outer run over a rename.
-            if value is None:
-                continue
-            inner[inner_key] = value
-        return inner
+    def _build_inner_payload(self, pool: VarPool) -> dict[str, Any]:
+        """Resolve every mapping value through the unified value syntax (never mutates the pool)."""
+        return {inner_key: resolve_value(value, pool) for inner_key, value in self._sub_config.inputs_mapping.items()}
 
     def _log(
         self,
@@ -127,20 +128,20 @@ class SubWorkflowNode(BaseNode):
         error: str | None,
     ) -> None:
         """Summary only (S24): the inner payload and the inner logs are never embedded here."""
-        cfg = self._node_config
+        cfg = self._sub_config
         self.log_execution(
             ExecutionLog(
-                node_name=self.name,
-                node_type=str(self.node_type),
+                node_name=self.key,
+                node_type=self.node_type,
                 input_data={
                     "workflow_id": cfg.workflow_id,
-                    "inherit_input": cfg.inherit_input,
-                    "mapped_keys": sorted(cfg.input_map),
+                    "version": cfg.version,
+                    "mapped_keys": sorted(cfg.inputs_mapping),
+                    "timeout": cfg.timeout,
                 },
                 output_data={
                     "output_keys": sorted(output),
                     "run_id": envelope.get("run_id"),
-                    "duration_ms": execution_time_ms,
                     "inner_log_count": envelope.get("inner_log_count", 0),
                 },
                 execution_time_ms=execution_time_ms,

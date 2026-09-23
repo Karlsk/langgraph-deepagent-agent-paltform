@@ -118,7 +118,7 @@ class TestConfig:
 
     def test_extra_forbid_rejects_unknown(self) -> None:
         with pytest.raises(ValidationError):
-            LLMConfig(unknown_field="x")
+            LLMConfig.model_validate({"unknown_field": "x"})
 
     def test_no_plaintext_api_key_field(self) -> None:
         assert "api_key" not in LLMConfig.model_fields
@@ -126,7 +126,7 @@ class TestConfig:
     def test_system_prompt_lives_in_inputs_not_config(self) -> None:
         assert "system_prompt" not in LLMConfig.model_fields
         with pytest.raises(ValidationError):
-            LLMConfig(system_prompt="be brief")
+            LLMConfig.model_validate({"system_prompt": "be brief"})
 
     def test_default_outputs_contract_registered(self) -> None:
         keys = {field.key: field for field in DEFAULT_OUTPUTS}
@@ -409,9 +409,7 @@ class TestClientConstruction:
         assert captured["model"] == "gpt-4o-mini"
         assert captured["model_kwargs"] == {"seed": 7}
 
-    def test_anthropic_branch_uses_safe_default_max_tokens(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_anthropic_branch_uses_safe_default_max_tokens(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("ANTHROPIC_API_KEY", DUMMY_KEY)
         captured: dict[str, Any] = {}
 
@@ -480,9 +478,7 @@ class TestProviderRef:
         assert "llm1" in message
         assert DUMMY_KEY not in message
 
-    def test_provider_ref_path_bypasses_env_constructors(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_provider_ref_path_bypasses_env_constructors(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("OPENAI_API_KEY", raising=False)
 
         def boom(**kwargs: Any) -> FakeLLM:
@@ -493,9 +489,7 @@ class TestProviderRef:
         node = make_node(inputs={"user_prompt": "hi"}, deps=make_fake_deps(FakeLLM()))
         assert run_node(node)["nodes__llm1__outputs"]["response"] == "hi"
 
-    def test_no_provider_ref_keeps_env_path_despite_factory(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_no_provider_ref_keeps_env_path_despite_factory(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("OPENAI_API_KEY", DUMMY_KEY)
         captured: dict[str, Any] = {}
 

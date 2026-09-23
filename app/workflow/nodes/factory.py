@@ -1,34 +1,56 @@
-"""Node factory and plugin registry (spec-03, CONTRACT §4.5; spec-04/05 scheme A routing).
+"""Node factory and plugin registry (CONTRACT §4.8, R4).
 
-Resolution order (user-finalized scheme A, spec-04 supplement): built-in
-branches first (specialized constructors, exactly two, R4 no elif), then the
-plugin registry (generic BaseNode interface), then ValueError for unknown
-types. Built-in classes are top-level imported (AD-04); the llm/http imports
-sit at the bottom of this module to break the self-registration import cycle.
+v2 shape: **one registry lookup, zero per-type branches, zero signature
+probing**. Every registered class — built-in or plugin — exposes the uniform
+constructor ``__init__(key, config, inputs=None, outputs=None, deps=None)``, and
+capabilities reach nodes inside ``NodeDeps`` (§4.12) instead of as factory
+parameters, so shipping a new node type never edits this module: it only calls
+:func:`register_node_type` (built-in modules self-register at import).
 
-Optional injected parameters reach plugins by **signature probing** (CONTRACT
-§4.5, node-development §7.1): the plugin branch passes ``workflow_runner`` only
-to classes whose ``__init__`` declares it or accepts ``**kwargs``. That keeps
-``BaseNode``'s frozen signature (§4.4) free of a parameter most nodes would
-never use, and leaves every existing plugin untouched.
+``outputs`` is forwarded as ``node.outputs or None``: an *undeclared* contract
+must not disable a node's frozen default outputs (§4.8), while an explicitly
+declared one always wins.
+
+``**ctor_kwargs`` is a verbatim passthrough for workflow-level knobs the graph
+builder threads into the constructors that declare them (today: the
+``features.allow_private_networks`` SSRF switch, which §4.8 keeps out of
+``HTTPConfig``). The factory never inspects them — the caller decides, so a knob
+no class declares fails loudly as a TypeError.
+
+Note: this module has no frozen §4.x signature in CONTRACT v2; the shape above
+is the P2 design decision recorded here and asserted by
+``tests/unit/workflow/nodes/test_factory.py``.
 
 Dependency red-line 2: never import registry / graph_builder here.
 """
 
 from __future__ import annotations
 
-import inspect
-from typing import Any
+from typing import Any, Protocol, cast
 
-from app.workflow.models import NodeDefinition, OperatorLog
+from app.workflow.dsl import FieldDef, Node
 from app.workflow.nodes.base import BaseNode
-from app.workflow.ports import ChatModelFactory, ToolResolver, WorkflowRunner
+from app.workflow.ports import NodeDeps
 
 _NODE_REGISTRY: dict[str, type[BaseNode]] = {}
 
 
+class NodeConstructor(Protocol):
+    """The uniform constructor shape every registered node class satisfies."""
+
+    def __call__(  # noqa: D102 — protocol stub for the uniform node constructor
+        self,
+        key: str,
+        config: dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+        **ctor_kwargs: Any,
+    ) -> BaseNode: ...
+
+
 def register_node_type(type_name: str, node_class: type[BaseNode]) -> None:
-    """注册前校验 BaseNode 子类，否则 TypeError（CONTRACT §4.5）."""
+    """注册前校验 BaseNode 子类，否则 TypeError（R4）；同名覆盖 = 宿主插件重载."""
     if not (isinstance(node_class, type) and issubclass(node_class, BaseNode)):
         msg = f"node_class must be a BaseNode subclass, got {node_class!r}"
         raise TypeError(msg)
@@ -36,79 +58,38 @@ def register_node_type(type_name: str, node_class: type[BaseNode]) -> None:
 
 
 def list_node_types() -> list[str]:
-    """返回已注册的节点类型名列表."""
+    """返回已注册的节点类型名列表（DSL ``Node.type`` 精确匹配，无大小写别名）."""
     return list(_NODE_REGISTRY)
 
 
-def _accepts_kwarg(node_class: type[BaseNode], kwarg: str) -> bool:
-    """Whether the plugin's ``__init__`` can take ``kwarg`` (§7.1 probing rule).
+def create_node(node: Node, *, deps: NodeDeps | None = None, **ctor_kwargs: Any) -> BaseNode:
+    """Build the node declared by ``node`` through a single registry lookup.
 
-    A class swallowing ``**kwargs`` counts as accepting: it can receive the value
-    whether or not it names it, and withholding it would silently drop an
-    injection such a plugin asked for by accepting arbitrary keywords.
+    未注册类型 → ValueError（消息含类型名 + 节点 key + 已注册清单 + 注册 API 提示）。
     """
-    parameters = inspect.signature(node_class.__init__).parameters
-    if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in parameters.values()):
-        return True
-    return kwarg in parameters
-
-
-def create_node(
-    definition: NodeDefinition,
-    operator_log: OperatorLog | None = None,
-    chat_model_factory: ChatModelFactory | None = None,
-    workflow_runner: WorkflowRunner | None = None,
-    tool_resolver: ToolResolver | None = None,
-) -> BaseNode:
-    """内置优先（恰好 2 分支）→ 插件注册表兜底 → 未知 ValueError（R4，方案 A）.
-
-    ``chat_model_factory`` 仅透传给 llm 分支（S20）；``workflow_runner`` 按签名探测
-    透传给声明了它的插件（S23/S24）。``tool_resolver`` 按签名探测透传给声明了它的
-    插件（react 节点）。三者都是不透明 callable，故不违反 H5。
-    """
-    op_log = operator_log or OperatorLog(node_name=definition.name, input_schema={}, output_schema={})
-    # 1. 内置兜底恰好 2 个分支（R4：禁 elif），专用构造器签名
-    if definition.type in ("llm", "LLM"):
-        return _llm_node.LLMNode(
-            name=definition.name,
-            llm_config=definition.config,
-            operator_log=op_log,
-            chat_model_factory=chat_model_factory,
+    node_class = _NODE_REGISTRY.get(node.type)
+    if node_class is None:
+        msg = (
+            f"Unknown node type '{node.type}' (node {node.key!r}). "
+            f"Registered types: {list_node_types()}. "
+            "Use register_node_type() to add custom types."
         )
-    if definition.type in ("http", "HTTP"):
-        return _http_node.HTTPNode(name=definition.name, config=definition.config, operator_log=op_log)
-    # 2. 插件注册表（generic BaseNode interface）+ 可选注入参数按签名探测
-    if definition.type in _NODE_REGISTRY:
-        node_class = _NODE_REGISTRY[definition.type]
-        injected: dict[str, Any] = {}
-        if _accepts_kwarg(node_class, "workflow_runner"):
-            injected["workflow_runner"] = workflow_runner
-        if _accepts_kwarg(node_class, "tool_resolver"):
-            injected["tool_resolver"] = tool_resolver
-        if _accepts_kwarg(node_class, "chat_model_factory"):
-            injected["chat_model_factory"] = chat_model_factory
-        return node_class(
-            name=definition.name,
-            node_type=definition.type,
-            config=definition.config,
-            operator_log=op_log,
-            **injected,
-        )
-    # 3. 未知类型
-    registered = list_node_types()
-    msg = (
-        f"Unknown node type '{definition.type}'. "
-        f"Registered types: {registered}. "
-        "Use register_node_type() to add custom types."
+        raise ValueError(msg)
+    ctor = cast("NodeConstructor", node_class)
+    return ctor(
+        key=node.key,
+        config=node.config,
+        inputs=node.inputs,
+        outputs=node.outputs or None,
+        deps=deps,
+        **ctor_kwargs,
     )
-    raise ValueError(msg)
 
 
 # 顶层导入置于文件底部（AD-04）：节点模块自注册需先拿到 register_node_type，
-# 打破 factory <-> 节点模块的循环导入；模块形态导入对任意导入顺序均安全
-# （属性访问推迟到 create_node 调用期，spec-04/05 接线点）。
-import app.workflow.nodes.http_node as _http_node  # noqa: E402
-import app.workflow.nodes.llm_node as _llm_node  # noqa: E402
-import app.workflow.nodes.python_node  # noqa: E402, F401 — 触发 "python" 插件类型自注册（K5）
-import app.workflow.nodes.react_node  # noqa: E402, F401 — 触发 "react" 插件类型自注册（K5）
-import app.workflow.nodes.subworkflow_node  # noqa: E402, F401 — 触发 "subworkflow" 插件类型自注册（K5，S23/S24）
+# 打破 factory <-> 节点模块的循环导入。
+import app.workflow.nodes.http_node  # noqa: E402, F401 — 触发 "http" 自注册
+import app.workflow.nodes.llm_node  # noqa: E402, F401 — 触发 "llm" 自注册
+import app.workflow.nodes.python_node  # noqa: E402, F401 — 触发 "python" 自注册
+import app.workflow.nodes.react_node  # noqa: E402, F401 — 触发 "react" 自注册
+import app.workflow.nodes.subworkflow_node  # noqa: E402, F401 — 触发 "subworkflow" 自注册（S23/S24）
