@@ -168,6 +168,7 @@ def _structure_rules() -> list[Callable[[WorkflowDefinition], list[ValidationIss
         _check_secrets,
         _check_memory,
         _check_field_defs,
+        _check_loop_structure,
     ]
 
 
@@ -175,7 +176,7 @@ def check_structure(
     defn: WorkflowDefinition,
     ctx: ValidationContext,  # noqa: ARG001 (frozen signature)
 ) -> list[ValidationIssue]:
-    """Structural rules of the DSL skeleton (spec-p1)."""
+    """Structural rules of the DSL skeleton (spec-p1 + loop 编排 §5.4)."""
     issues: list[ValidationIssue] = []
     for rule in _structure_rules():
         issues.extend(rule(defn))
@@ -212,7 +213,8 @@ def check_refs(
 
     1 existence (+ §3.4 depth half -> REF_DEPTH_EXCEEDED), 2 type matrix
     (REF_TYPE_INCOMPATIBLE), 3 topology (REF_DOWNSTREAM / REF_SIBLING_INVISIBLE),
-    4 loop scope (REF_LOOP_SCOPE), 5 json blackbox (JSON_BLACKBOX_PATH),
+    4 loop scope (REF_LOOP_SCOPE / CHECK_BEFORE_FIRST_SCOPE), 5 json blackbox
+    (JSON_BLACKBOX_PATH),
     6 while needs max_iterations (WHILE_MAX_ITERATIONS_REQUIRED), 7 templates and
     ``{ref}`` share one collection pipeline (:func:`extract_ref_paths`),
     8 dispatch-cycle scope (CONTRACT V-22 codes: intra-cycle -> REF_DOWNSTREAM
@@ -410,6 +412,173 @@ def _check_field_defs(defn: WorkflowDefinition) -> list[ValidationIssue]:
     return issues
 
 
+def _check_loop_structure(defn: WorkflowDefinition) -> list[ValidationIssue]:
+    """Loop 编排的保存期结构规则（spec-p2 §5.4 / CONTRACT §6 裁决 4）.
+
+    三条不变量，与 graph_builder 的编译期守卫一一对应（编译期抛
+    WorkflowValidationError，保存期必须以同样的口径拦成 422）：
+
+    1. body 包含树：成员必须是已声明节点（LOOP_MEMBER_MISSING）；一个节点只能属于
+       一个 body，包含关系不得成环（LOOP_NESTED_CROSS）；
+    2. 回边由编译器合成：body 内不得声明指回自身或任意外层 loop 的边
+       （LOOP_EDGE_BACK_TO_LOOP）；
+    3. body 是线性链、loop 出口唯一且无条件：其余形态一律 LOOP_BODY_FANOUT。
+    """
+    index = {node.key: i for i, node in enumerate(defn.nodes)}
+    bodies = _raw_loop_bodies(defn)
+    owner: dict[str, str] = {}
+    issues: list[ValidationIssue] = []
+    for key, members in bodies.items():
+        locator = ("nodes", str(index[key]), "config", "body")
+        for member in members:
+            if member not in index:
+                issues.append(
+                    ValidationIssue(
+                        code="LOOP_MEMBER_MISSING",
+                        message=f"loop 节点 {key!r} 的 body 成员 {member!r} 不是已声明的节点（{'/'.join(locator)}，§5.4）",
+                        path=locator,
+                    )
+                )
+                continue
+            previous = owner.get(member)
+            if previous is None:
+                owner[member] = key
+            elif previous != key:
+                issues.append(
+                    ValidationIssue(
+                        code="LOOP_NESTED_CROSS",
+                        message=(
+                            f"节点 {member!r} 同时属于 loop {previous!r} 与 {key!r} 的 body："
+                            f"嵌套必须是包含树，不允许交叉包含（{'/'.join(locator)}，§5.4）"
+                        ),
+                        path=locator,
+                    )
+                )
+    issues.extend(_loop_nesting_cycles(defn, index, bodies))
+    issues.extend(_loop_edge_issues(defn, bodies, owner))
+    return issues
+
+
+def _loop_nesting_cycles(
+    defn: WorkflowDefinition,
+    index: Mapping[str, int],
+    bodies: Mapping[str, list[str]],
+) -> list[ValidationIssue]:
+    """One LOOP_NESTED_CROSS per loop sitting on a body-containment cycle (§5.4)."""
+    parent = {member: key for key, members in bodies.items() for member in members if member in bodies}
+    issues: list[ValidationIssue] = []
+    for key in bodies:
+        seen: set[str] = set()
+        cursor = key
+        chain = [cursor]
+        while cursor in parent and cursor not in seen:
+            seen.add(cursor)
+            cursor = parent[cursor]
+            chain.append(cursor)
+        if cursor not in seen:
+            continue
+        locator = ("nodes", str(index[key]), "config", "body")
+        issues.append(
+            ValidationIssue(
+                code="LOOP_NESTED_CROSS",
+                message=(
+                    f"loop 节点 {key!r} 处在 body 包含环上：{' -> '.join(chain)}"
+                    f"（{'/'.join(locator)}，§5.4 嵌套必须是包含树）"
+                ),
+                path=locator,
+            )
+        )
+    return issues
+
+
+def _loop_edge_issues(
+    defn: WorkflowDefinition,
+    bodies: Mapping[str, list[str]],
+    owner: Mapping[str, str],
+) -> list[ValidationIssue]:
+    """Rules 2/3 of :func:`_check_loop_structure`, judged per declared edge."""
+    out_edges: dict[str, list[tuple[int, Edge]]] = {}
+    for i, edge in enumerate(defn.edges):
+        out_edges.setdefault(edge.source, []).append((i, edge))
+    issues: list[ValidationIssue] = []
+    for key, members in bodies.items():
+        exits = out_edges.get(key, [])
+        if exits:
+            bad = next(
+                ((i, edge) for i, edge in exits if edge.condition is not None or edge.target != exits[0][1].target),
+                None,
+            )
+            if bad is not None:
+                issues.append(
+                    ValidationIssue(
+                        code="LOOP_BODY_FANOUT",
+                        message=(
+                            f"loop 节点 {key!r} 的出口必须是单条无条件边（游标 router 独占分支），"
+                            f"实际为 {bad[1].source} -> {bad[1].target}"
+                            f"（edges/{bad[0]}，§5.2/§5.4）"
+                        ),
+                        path=("edges", str(bad[0])),
+                    )
+                )
+        for position, member in enumerate(members):
+            expected = members[position + 1] if position + 1 < len(members) else None
+            enclosing = _enclosing_loops(member, owner)
+            for i, edge in out_edges.get(member, []):
+                if edge.target in enclosing:
+                    issues.append(
+                        ValidationIssue(
+                            code="LOOP_EDGE_BACK_TO_LOOP",
+                            message=(
+                                f"边 {edge.source} -> {edge.target} 回流到 loop 自身：迭代回边由编译器合成，"
+                                f"不得声明（edges/{i}，§5.4）"
+                            ),
+                            path=("edges", str(i)),
+                        )
+                    )
+                    continue
+                if member in bodies:
+                    continue  # 嵌套 loop 的出边是它自己的出口，已在上面判定
+                if edge.condition is not None or edge.target != expected:
+                    issues.append(
+                        ValidationIssue(
+                            code="LOOP_BODY_FANOUT",
+                            message=(
+                                f"loop 节点 {key!r} 的 body 必须是线性链 {members}："
+                                f"{member!r} 只能无条件流向 {expected!r}，实际为 {edge.target!r}"
+                                f"（edges/{i}，§5.4；P2 保存期拒绝 body 内 fan-out）"
+                            ),
+                            path=("edges", str(i)),
+                        )
+                    )
+    return issues
+
+
+def _enclosing_loops(member: str, owner: Mapping[str, str]) -> set[str]:
+    """Every loop whose body transitively contains ``member`` (self-cycles stop)."""
+    enclosing: set[str] = set()
+    cursor = owner.get(member)
+    while cursor is not None and cursor not in enclosing:
+        enclosing.add(cursor)
+        cursor = owner.get(cursor)
+    return enclosing
+
+
+def _raw_loop_bodies(defn: WorkflowDefinition) -> dict[str, list[str]]:
+    """Declared body members per loop node, unfiltered (§5.1: never edge-inferred).
+
+    A malformed ``body`` (missing / not a list) is skipped on purpose: shape
+    errors belong to ``LoopConfig``, this rule only judges declared membership.
+    """
+    bodies: dict[str, list[str]] = {}
+    for node in defn.nodes:
+        if node.type != "loop":
+            continue
+        body = node.config.get("body")
+        if isinstance(body, list):
+            bodies[node.key] = [member for member in body if isinstance(member, str)]
+    return bodies
+
+
 def _iter_scope_returns(node: ast.AST) -> Iterator[ast.Return]:
     """Yield ``return`` statements of one scope, skipping nested scopes."""
     for child in ast.iter_child_nodes(node):
@@ -535,7 +704,7 @@ INPUT_PARAM_TYPES: dict[str, dict[str, frozenset[FieldType]]] = {
 }
 
 # 各节点类型未声明 outputs 时的冻结默认契约（§3.5 / CONTRACT §11.3），与
-# nodes/{llm,http,react}_node.py 的 DEFAULT_OUTPUTS 同形。本表是保存期引用校验
+# nodes/{llm,http,react,loop}_node.py 的 DEFAULT_OUTPUTS 同形。本表是保存期引用校验
 # 与 V-23 投影的唯一依据（validation 不得 import nodes/*，CONTRACT §3 依赖
 # 方向），两侧一致性由 test_validation_refs.py 的漂移用例锁住。
 DEFAULT_NODE_OUTPUTS: dict[str, list[FieldDef]] = {
@@ -561,6 +730,7 @@ DEFAULT_NODE_OUTPUTS: dict[str, list[FieldDef]] = {
         FieldDef(key="result", type=FieldType.str),
         FieldDef(key="messages", type=FieldType.list),
     ],
+    "loop": [FieldDef(key="collected", type=FieldType.list)],
 }
 
 
@@ -711,6 +881,7 @@ class _RefScope(NamedTuple):
     cycle_of: Mapping[str, frozenset[str]]
     cycle_order: Mapping[str, int]  # 单轮展开序（V-22 ①）
     cycle_exits: Mapping[frozenset[str], frozenset[str]]
+    pre_body: frozenset[str]  # check_before_first=true 的 loop（V-09 首轮前求值）
 
     @classmethod
     def build(cls, defn: WorkflowDefinition) -> _RefScope:
@@ -718,6 +889,11 @@ class _RefScope(NamedTuple):
         declared = [edge for edge in defn.edges if edge.target != END_LITERAL]
         bodies = _loop_bodies(defn, index)
         body_of = {member: loop_key for loop_key, members in bodies.items() for member in members}
+        pre_body = frozenset(
+            node.key
+            for node in defn.nodes
+            if node.type == "loop" and bool(node.config.get("check_before_first"))
+        )
         # 可达闭包按「声明边 + loop→body 隐式边」计算；环检测只看声明边。
         adjacency = _adjacency(declared, index)
         for loop_key, members in bodies.items():
@@ -741,19 +917,15 @@ class _RefScope(NamedTuple):
             key: frozenset(other for other in index if key in descendants.get(other, frozenset()))
             for key in index
         }
-        return cls(index, ancestors, descendants, body_of, cycle_of, cycle_order, cycle_exits)
+        return cls(index, ancestors, descendants, body_of, cycle_of, cycle_order, cycle_exits, pre_body)
 
 
 def _loop_bodies(defn: WorkflowDefinition, index: Mapping[str, int]) -> dict[str, list[str]]:
-    """Declared body members per loop node (§5.1: explicit members, never edge-inferred)."""
-    bodies: dict[str, list[str]] = {}
-    for node in defn.nodes:
-        if node.type != "loop":
-            continue
-        body = node.config.get("body")
-        if isinstance(body, list):
-            bodies[node.key] = [m for m in body if isinstance(m, str) and m in index]
-    return bodies
+    """Declared body members per loop node, restricted to declared nodes (§4 规则4)."""
+    return {
+        key: [member for member in members if member in index]
+        for key, members in _raw_loop_bodies(defn).items()
+    }
 
 
 def _adjacency(edges: Sequence[Edge], index: Mapping[str, int]) -> dict[str, list[str]]:
@@ -975,6 +1147,18 @@ def _check_sys_ref(
             _issue("REF_NOT_FOUND", site, "仅 kind=chat 暴露 sys.history / sys.history_text（V-12）", "规则1")
         ]
     if key in _SYS_LOOP_KEYS:
+        if site.late and site.owner in scope.pre_body:
+            return [
+                _issue(
+                    "CHECK_BEFORE_FIRST_SCOPE",
+                    site,
+                    (
+                        "不可见：所属 loop 配了 check_before_first，条件在首轮 body 之前求值，"
+                        "此时迭代游标尚未注入（§5.3/V-09）"
+                    ),
+                    "规则4",
+                )
+            ]
         if scope.body_of.get(site.owner) is not None:
             return []
         return [_issue("REF_LOOP_SCOPE", site, "仅在 loop body 作用域内可见（iteration_overlay 注入）", "规则4")]
@@ -1047,6 +1231,18 @@ def _check_visibility(scope: _RefScope, site: _RefSite, target: str) -> list[Val
     loop_key = scope.body_of.get(target)
     if loop_key is not None and scope.body_of.get(owner) != loop_key:
         if owner == loop_key and site.late:
+            if loop_key in scope.pre_body:
+                return [
+                    _issue(
+                        "CHECK_BEFORE_FIRST_SCOPE",
+                        site,
+                        (
+                            f"不可见：loop {loop_key!r} 配了 check_before_first，exit_when/while "
+                            "在首轮 body 之前求值，只能引用 body 外变量（§5.3/V-09）"
+                        ),
+                        "规则4",
+                    )
+                ]
             # do-while：exit_when/while 在每轮 body 之后求值，天然可读 body outputs（§5.3）
             return []
         return [

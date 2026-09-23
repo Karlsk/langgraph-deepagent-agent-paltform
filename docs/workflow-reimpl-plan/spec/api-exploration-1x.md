@@ -308,6 +308,14 @@
   3. **嵌套环可编译可运行**：外层 body 含内层 loop 节点 → 编译成功，运行产出 `nested OK: ['inner','inner'] {'index': 2}`（内层完整迭代后外层继续）。
 - **结论**：【吻合】+ 1 条实现备忘（resume 重跑节点 → 副作用至少一次）
 
+### EXP-LOOPCYCLE-4 游标节点的条件路由可见性（V-16 编译配方的载荷事实）
+
+- **API 点**：`add_conditional_edges(cursor, router, path_map)` 中 `router` 收到的 state 是否包含 **cursor 节点自身在同一 super-step 的写入**。
+- **规划文档假设**（spec-p2 §5.2 伪代码）：伪代码把游标推进写在 `cursor_fn`、退出判定写在 `router_fn`，隐含两者对「第几轮」的判断必须一致；若 router 看不到 cursor 的本轮写入，则判定逻辑须在两处重复求值（易漂移）。
+- **验证方法**：REPL（cursor 写 `{index: i+1, log: [...]}`，router 打印所见 `index`/`log`；`(body=1, exit at index>=3)`）。
+- **实测结果**：**router 看得到 cursor 本轮的写入**。观测序列 `('cursor_in', 0) → ('router_in', 1, ['cursor@0']) → body → ('cursor_in', 1) → ('router_in', 2, ['cursor@0','body','cursor@1']) → …`，终态 `index=3`、3 轮 body。即 router 的入参 = 本 super-step 提交后的 channel 快照（含 source 节点自身写入，不含尚未执行的其他节点写入）。
+- **结论**：【吻合】（编译配方可用）+ 1 条实现约定：**游标把本轮路由决定写进自己的私有 channel（`route`），router 只读该字段**——判定单点、零重复求值、零漂移；无需 `Command(goto=...)`，V-16 的 `path_map={"continue","exit"}` 形态原样保留。
+
 ### EXP-LOOPCYCLE 闭环小结
 
 - §4.9 `recursion_limit` 公式经实测成立，**CONTRACT §12 第 5 项门控遗留关闭**；

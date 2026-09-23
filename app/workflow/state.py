@@ -77,6 +77,15 @@ def _state_var_channel(var: StateVar) -> _ChannelDef:
     )
 
 
+def _cursor_channel(key: str) -> str:
+    """Private cursor channel of a loop node (V-16).
+
+    The literal is mirrored by ``LoopNode.cursor_channel``;
+    ``tests/unit/workflow/test_loop_node.py`` is the drift gate.
+    """
+    return f"loop__{key}__cursor"
+
+
 def create_state(defn: WorkflowDefinition) -> type[BaseModel]:
     """Synthesize the v2 state model for one workflow definition (CONTRACT §4.10).
 
@@ -84,7 +93,16 @@ def create_state(defn: WorkflowDefinition) -> type[BaseModel]:
     / ``output`` plus ``state__{var}`` per declared state variable
     (``reducer=add`` -> ``Annotated[list, operator.add]``, ``reducer=last`` ->
     LastValue). Per node: ``nodes__{key}__outputs`` and ``nodes__{key}__meta``,
-    each defaulting to a fresh dict per instance.
+    each defaulting to a fresh dict per instance. Per loop node: the private
+    cursor channel ``loop__{key}__cursor`` (V-16).
+
+    ``nodes__{loop}__outputs`` stays a plain LastValue dict instead of §4.10's
+    add-reducer wording: a serial loop has exactly one writer per super-step
+    (its cursor), which rewrites the whole accumulated ``collected`` list. That
+    keeps the V-11 shape, the ``nodes.<loop>.outputs.collected`` ref path (V-08)
+    and the V-23 terminal projection — which reads a single channel update —
+    all true at once. The add-reducer form belongs to the parallel body
+    channels of TC-P2-12 (§4.10 second bullet, EXP-SEND gated).
 
     Returns:
         A ``WorkflowState`` pydantic model whose field set is the channel set.
@@ -101,6 +119,8 @@ def create_state(defn: WorkflowDefinition) -> type[BaseModel]:
     for node in defn.nodes:
         fields[f"nodes__{node.key}__outputs"] = (dict[str, Any], Field(default_factory=dict))
         fields[f"nodes__{node.key}__meta"] = (dict[str, Any], Field(default_factory=dict))
+        if node.type == "loop":
+            fields[_cursor_channel(node.key)] = (dict[str, Any], Field(default_factory=dict))
     # AD-11: create_model's typed overloads cannot express dynamic **kwargs;
     # minimal, localized pyright relaxation on this single call.
     return create_model(  # pyright: ignore[reportCallIssue]

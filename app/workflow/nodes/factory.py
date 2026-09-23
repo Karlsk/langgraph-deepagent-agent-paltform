@@ -90,6 +90,7 @@ def create_node(node: Node, *, deps: NodeDeps | None = None, **ctor_kwargs: Any)
 # 打破 factory <-> 节点模块的循环导入。
 import app.workflow.nodes.http_node  # noqa: E402, F401 — 触发 "http" 自注册
 import app.workflow.nodes.llm_node  # noqa: E402, F401 — 触发 "llm" 自注册
+import app.workflow.nodes.loop_node  # noqa: E402, F401 — 触发 "loop" 自注册（TC-P2-09）
 import app.workflow.nodes.python_node  # noqa: E402, F401 — 触发 "python" 自注册
 import app.workflow.nodes.react_node  # noqa: E402, F401 — 触发 "react" 自注册
 import app.workflow.nodes.subworkflow_node  # noqa: E402, F401 — 触发 "subworkflow" 自注册（S23/S24）

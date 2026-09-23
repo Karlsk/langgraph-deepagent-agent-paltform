@@ -43,6 +43,7 @@ from app.workflow.models import (
 )
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import create_node
+from app.workflow.nodes.loop_node import ROUTE_CONTINUE, ROUTE_EXIT, LoopConfig, LoopNode, cursor_channel_for
 from app.workflow.ports import NodeDeps
 from app.workflow.state import create_state
 from app.workflow.validation import effective_outputs
@@ -82,23 +83,30 @@ class GraphBuilder:
     ) -> BuildResult:
         """Six-step build (CONTRACT §4.9, order frozen)."""
         state_model = create_state(defn)  # 1
-        self._validate_definition(defn)  # 2 (loop/dispatch cycle checks land with the loop DSL)
+        self._validate_definition(defn)  # 2 (dispatch cycle checks land with the loop DSL)
         graph = StateGraph(state_model)
         nodes_map = self._add_nodes(graph, defn)  # 3
-        self._add_edges(graph, defn, nodes_map, default_edges)  # 4
-        graph.set_entry_point(defn.entry_point)
-        compiled = graph.compile()  # 5 loop compilation: loop_cursors stay empty until TC-P2-09
-        return BuildResult(compiled_graph=compiled, nodes_map=nodes_map, loop_cursors={})  # 6
+        self._add_edges(graph, defn, nodes_map, default_edges)  # 4 loop 环在步骤 4 内编译（V-16）
+        graph.set_entry_point(_graph_name(defn.entry_point, _loop_nodes(nodes_map)))
+        compiled = graph.compile()  # 5
+        loop_cursors = {key: node.cursor_name for key, node in _loop_nodes(nodes_map).items()}
+        return BuildResult(compiled_graph=compiled, nodes_map=nodes_map, loop_cursors=loop_cursors)  # 6
 
     def recursion_limit(self, defn: WorkflowDefinition) -> int:
         """Frozen formula (CONTRACT §4.9, v2.1.0 extension).
 
         ``25 + Σ loops(max_iterations × (len(body) + 1))
         + Σ dispatch_cycles(max_cycles × (环内节点数 + 1))``. Dispatch cycles are
-        the non-trivial SCCs of the node graph; the loop term is zero until the
-        loop DSL lands (TC-P2-09).
+        the non-trivial SCCs of the node graph; a loop contributes its own term
+        instead — EXP-LOOPCYCLE-1 measured ``len(body) + 1`` super-steps per
+        round, and the base 25 absorbs the +2 constant overhead (START step and
+        final exit routing step).
         """
         limit = _BASE_LIMIT
+        for node in defn.nodes:
+            if node.type == "loop":
+                config = LoopConfig.model_validate(node.config)
+                limit += config.max_iterations * (len(config.body) + 1)
         for cycle in _dispatch_cycles(defn):
             limit += defn.max_cycles * (len(cycle) + 1)
         return limit
@@ -125,7 +133,13 @@ class GraphBuilder:
                 raise ValueError(msg)
 
     def _add_nodes(self, graph: StateGraph, defn: WorkflowDefinition) -> dict[str, BaseNode]:
-        """Create each node through the uniform factory ctor and attach its runnable."""
+        """Create each node through the uniform factory ctor and attach its runnable.
+
+        A loop is the sanctioned exception to "one DSL key = one graph node":
+        V-16 registers its cursor under ``{key}.__cursor__`` instead, so the
+        declared key stays in ``nodes_map`` (audit, catalog) but is never
+        executable on its own.
+        """
         nodes_map: dict[str, BaseNode] = {}
         owners = _output_projection(defn)
         for node_def in defn.nodes:
@@ -134,15 +148,22 @@ class GraphBuilder:
                 ctor_kwargs["allow_private_networks"] = defn.features.allow_private_networks
             try:
                 node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+                graph_name = node_def.key
+                if isinstance(node, LoopNode):
+                    node.validate_config()  # items / while 二选一（§5.1）
+                    graph_name = node.cursor_name
                 runnable: Any = node.build_runnable()
                 owner_keys = [key for key in owners if owners[key] == [node_def.key]]
                 if owner_keys:
                     runnable = _projected_runnable(runnable, node_def.key, owner_keys)
-                graph.add_node(node_def.key, runnable)
+                graph.add_node(graph_name, runnable)
             except Exception:
                 logger.error("node_build_failed", workflow_id=defn.workflow_id, node_key=node_def.key)
                 raise
             nodes_map[node_def.key] = node
+        loops = _loop_nodes(nodes_map)
+        for node in loops.values():
+            node.bind_nested_loops([member for member in node.body if member in loops])
         return nodes_map
 
     def _add_edges(
@@ -152,10 +173,21 @@ class GraphBuilder:
         nodes_map: dict[str, BaseNode],
         default_edges: dict[str, str] | None,
     ) -> None:
-        """Group edges by source; mixing normal and conditional edges per source is rejected (C3)."""
+        """Group edges by source; mixing normal and conditional edges per source is rejected (C3).
+
+        Loop compilation (V-16) runs first and consumes two declared edge
+        classes: a loop key's out-edge is its single exit target, and an
+        intra-body edge is replaced by the synthesized body chain (cursor ->
+        body[0] -> ... -> body[-1] -> cursor). Remaining edges keep their DSL
+        keys and resolve to graph names through :func:`_graph_name`, which maps
+        a loop key to its cursor.
+        """
+        loops = _loop_nodes(nodes_map)
+        owner = _body_owner(defn, loops)
+        _wire_loops(graph, defn, loops, _loop_exits(defn, loops))
         normal: dict[str, list[Edge]] = {}
         conditional: dict[str, list[Edge]] = {}
-        for edge in defn.edges:
+        for edge in _routed_edges(defn, loops, owner):
             bucket = conditional if edge.condition is not None else normal
             bucket.setdefault(edge.source, []).append(edge)
         for source in normal.keys() & conditional.keys():
@@ -164,14 +196,14 @@ class GraphBuilder:
         for source, edges in normal.items():
             for edge in edges:
                 # 多无条件出边 = fan-out（原生并行，CONTRACT §4.9 步骤 4）
-                graph.add_edge(source, END if edge.target == "END" else edge.target)
+                graph.add_edge(source, _graph_name(edge.target, loops))
         for source, edges in conditional.items():
             default_target = self._resolve_default_target(defn, source, nodes_map, default_edges)
             router = self._build_condition_router(defn.workflow_id, source, list(edges), default_target)
             # EXP-G4/G5：path_map 把字面量 "END" 映射为 END 对象
-            path_map: dict[Any, Any] = {edge.target: (END if edge.target == "END" else edge.target) for edge in edges}
+            path_map: dict[Any, Any] = {edge.target: _graph_name(edge.target, loops) for edge in edges}
             if default_target is not None:
-                path_map[default_target] = END if default_target == "END" else default_target
+                path_map[default_target] = _graph_name(default_target, loops)
             graph.add_conditional_edges(source, router, path_map)
 
     def _resolve_default_target(
@@ -234,14 +266,19 @@ def _output_projection(defn: WorkflowDefinition) -> dict[str, list[str]]:
 
     A terminal node is one with no out-edge to another node (edges to END
     don't disqualify; a fan-out terminal that also flows onward loses its
-    terminal status). Each outputs key maps to every terminal node that owns
-    a same-named output key; only unique owners project at runtime.
+    terminal status). Loop body members are never terminal — the compiler gives
+    each one a successor — and V-08 keeps their outputs inside the body, so the
+    only loop product that can be projected is ``collected``. Each outputs key
+    maps to every terminal node that owns a same-named output key; only unique
+    owners project at runtime.
     Ownership is judged on the *effective* contract (declared outputs, else the
     node type's defaults) so it agrees with the save-time OUTPUT_KEY_UNPROJECTED
     check; ambiguous and unmatched keys are skipped defensively here because
     compilation also runs on definitions saved before that check existed.
     """
     non_terminal = {edge.source for edge in defn.edges if edge.target != "END"}
+    for body in _declared_bodies(defn).values():
+        non_terminal.update(body)
     contract_keys = {output.key for output in defn.outputs}
     owners: dict[str, list[str]] = {}
     for node in defn.nodes:
@@ -264,6 +301,172 @@ def _projected_runnable(runnable: Any, node_key: str, projected_keys: list[str])
         return {**updates, "output": projected}
 
     return runnable | RunnableLambda(_project)
+
+
+def _loop_nodes(nodes_map: Mapping[str, BaseNode]) -> dict[str, LoopNode]:
+    """The loop instances of one build, keyed by DSL node key."""
+    return {key: node for key, node in nodes_map.items() if isinstance(node, LoopNode)}
+
+
+def _declared_bodies(defn: WorkflowDefinition) -> dict[str, list[str]]:
+    """Body members per loop key straight from the DSL config (never edge-inferred).
+
+    Tolerant of a malformed config on purpose: this only feeds projection
+    bookkeeping, while ``create_node`` / ``LoopConfig`` own the loud failure.
+    """
+    bodies: dict[str, list[str]] = {}
+    for node in defn.nodes:
+        body = node.config.get("body") if node.type == "loop" else None
+        if isinstance(body, list):
+            bodies[node.key] = [member for member in body if isinstance(member, str)]
+    return bodies
+
+
+def _graph_name(key: str, loops: Mapping[str, LoopNode]) -> Any:
+    """Graph node name of a DSL key: a loop is represented by its cursor (V-16)."""
+    if key == "END":
+        return END
+    node = loops.get(key)
+    return node.cursor_name if node is not None else key
+
+
+def _body_owner(defn: WorkflowDefinition, loops: Mapping[str, LoopNode]) -> dict[str, str]:
+    """Map every body member to its enclosing loop (LOOP_MEMBER_MISSING / LOOP_NESTED_CROSS)."""
+    declared = {node.key for node in defn.nodes}
+    owner: dict[str, str] = {}
+    for key, node in loops.items():
+        for member in node.body:
+            if member not in declared:
+                msg = (
+                    f"workflow '{defn.workflow_id}': loop '{key}' body member '{member}' "
+                    f"is not a declared node {sorted(declared)}"
+                )
+                raise WorkflowValidationError(msg)
+            previous = owner.get(member)
+            if previous is not None and previous != key:
+                msg = (
+                    f"workflow '{defn.workflow_id}': body member '{member}' is claimed by loops "
+                    f"'{previous}' and '{key}' — nested loops must not cross-contain"
+                )
+                raise WorkflowValidationError(msg)
+            owner[member] = key
+    return owner
+
+
+def _loop_exits(defn: WorkflowDefinition, loops: Mapping[str, LoopNode]) -> dict[str, str]:
+    """One exit target per loop (V-16: ``{continue: body[0], exit: 唯一下游}``).
+
+    Resolution order: the loop's own declared out-edge (unconditional, single
+    distinct target); else — when the loop sits inside another body — the next
+    body member, or the enclosing cursor when it is the last member; else END.
+    """
+    declared: dict[str, list[str]] = {}
+    for edge in defn.edges:
+        if edge.source not in loops:
+            continue
+        if edge.condition is not None:
+            msg = (
+                f"workflow '{defn.workflow_id}': out-edge of loop '{edge.source}' must be "
+                "unconditional — the cursor router owns the loop's single branch"
+            )
+            raise WorkflowValidationError(msg)
+        declared.setdefault(edge.source, []).append(edge.target)
+    exits: dict[str, str | None] = dict.fromkeys(loops, None)
+    for key, targets in declared.items():
+        if len(set(targets)) > 1:
+            msg = (
+                f"workflow '{defn.workflow_id}': loop '{key}' must have exactly one downstream "
+                f"target, got {sorted(set(targets))}"
+            )
+            raise WorkflowValidationError(msg)
+        exits[key] = targets[0]
+    for parent in loops.values():
+        body = parent.body
+        for position, member in enumerate(body[:-1]):
+            if member in loops and exits[member] is None:
+                exits[member] = body[position + 1]
+        if body[-1] in loops and exits[body[-1]] is None:
+            exits[body[-1]] = parent.cursor_name  # 已是图节点名（非 DSL key）
+    return {key: (target or "END") for key, target in exits.items()}
+
+
+def _wire_loops(
+    graph: StateGraph,
+    defn: WorkflowDefinition,
+    loops: Mapping[str, LoopNode],
+    exits: Mapping[str, str],
+) -> None:
+    """Compile each loop: cursor route + linear body chain + back edge = parent-graph cycle (V-16)."""
+    for key, node in loops.items():
+        body = node.body
+        path_map: dict[Any, Any] = {
+            ROUTE_CONTINUE: _graph_name(body[0], loops),
+            ROUTE_EXIT: _graph_name(exits[key], loops),
+        }
+        graph.add_conditional_edges(node.cursor_name, node.build_router(), path_map)
+        for position, member in enumerate(body[:-1]):
+            if member not in loops:  # 嵌套 loop 经自己的 exit 抵达下一成员
+                graph.add_edge(member, _graph_name(body[position + 1], loops))
+        if body[-1] not in loops:
+            graph.add_edge(body[-1], node.cursor_name)  # 回边 → 图环 = 迭代
+        logger.debug(
+            "loop_compiled",
+            workflow_id=defn.workflow_id,
+            node=key,
+            cursor=node.cursor_name,
+            body=body,
+            exit_target=exits[key],
+        )
+
+
+def _routed_edges(
+    defn: WorkflowDefinition,
+    loops: Mapping[str, LoopNode],
+    owner: Mapping[str, str],
+) -> list[Edge]:
+    """Declared edges minus the ones loop compilation owns, with body scope enforced (V-08)."""
+    routed: list[Edge] = []
+    for edge in defn.edges:
+        if edge.source in loops:
+            continue  # loop 出边 = exit，已由 _loop_exits 消费
+        loop_key = owner.get(edge.source)
+        if loop_key is not None:
+            _check_body_edge(defn, edge, loop_key, loops[loop_key], owner)
+            continue  # body 内部边 = 链，已由 _wire_loops 合成
+        if edge.target in owner:
+            msg = (
+                f"workflow '{defn.workflow_id}': '{edge.target}' is inside loop "
+                f"'{owner[edge.target]}' and can only be entered through its cursor"
+            )
+            raise WorkflowValidationError(msg)
+        routed.append(edge)
+    return routed
+
+
+def _check_body_edge(
+    defn: WorkflowDefinition,
+    edge: Edge,
+    loop_key: str,
+    loop: LoopNode,
+    owner: Mapping[str, str],
+) -> None:
+    """A body member's out-edge must be the chain link to the next member (§5.4)."""
+    body = loop.body
+    if edge.target == loop_key:
+        msg = (
+            f"workflow '{defn.workflow_id}': edge '{edge.source}' -> '{loop_key}' flows back into "
+            "the loop itself (LOOP_EDGE_BACK_TO_LOOP); the compiler synthesizes the back edge"
+        )
+        raise WorkflowValidationError(msg)
+    position = body.index(edge.source)
+    expected = body[position + 1] if position + 1 < len(body) else None
+    if edge.condition is not None or edge.target != expected or owner.get(edge.target) != loop_key:
+        msg = (
+            f"workflow '{defn.workflow_id}': body of loop '{loop_key}' must be the linear chain "
+            f"{body}, so '{edge.source}' may only flow to {expected!r} — got '{edge.target}' "
+            "(LOOP_BODY_FANOUT)"
+        )
+        raise WorkflowValidationError(msg)
 
 
 def _dispatch_cycles(defn: WorkflowDefinition) -> list[list[str]]:
@@ -387,8 +590,8 @@ def build_initial_state(
     ``input`` = contract-validated payload with defaults filled;
     ``config`` = ``defn.config``; ``secrets`` = resolved refs; ``sys`` =
     ``{trace_id, run_id, started_at}``; ``state__{var}`` = declared default
-    (the dispatch-cycle first-round safety, v2.1.0); ``output`` and
-    ``nodes__*`` start empty.
+    (the dispatch-cycle first-round safety, v2.1.0); ``output``, ``nodes__*``
+    and the loop cursor channels start empty.
     """
     state: dict[str, Any] = {
         "sys": {
@@ -406,4 +609,6 @@ def build_initial_state(
     for node in defn.nodes:
         state[f"nodes__{node.key}__outputs"] = {}
         state[f"nodes__{node.key}__meta"] = {}
+        if node.type == "loop":
+            state[cursor_channel_for(node.key)] = {}
     return state

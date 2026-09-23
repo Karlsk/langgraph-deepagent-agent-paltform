@@ -9,6 +9,9 @@ import pytest
 from pydantic import BaseModel
 
 from app.workflow.dsl import (
+    ConditionOp,
+    ConditionTree,
+    Edge,
     FieldDef,
     FieldType,
     FeaturesConfig,
@@ -125,6 +128,17 @@ class TestIssueCodes:
             "MIGRATION_PLAINTEXT_SECRET",
         ):
             assert code not in ISSUE_CODES
+
+    def test_p2_loop_codes_present(self) -> None:
+        for code in (
+            "WHILE_MAX_ITERATIONS_REQUIRED",
+            "CHECK_BEFORE_FIRST_SCOPE",
+            "LOOP_MEMBER_MISSING",
+            "LOOP_NESTED_CROSS",
+            "LOOP_EDGE_BACK_TO_LOOP",
+            "LOOP_BODY_FANOUT",
+        ):
+            assert code in ISSUE_CODES
 
 
 class TestContextModels:
@@ -339,3 +353,200 @@ class TestStubCheckers:
 class TestBaseModelConformance:
     def test_report_is_pydantic_model(self) -> None:
         assert issubclass(ValidationReport, BaseModel)
+
+
+# --- spec-p2 §5.4：loop 结构规则（保存期，check_structure） --------------------
+
+
+def _loop_node(key: str = "loop1", config: dict[str, object] | None = None) -> Node:
+    return Node(
+        key=key,
+        type="loop",
+        config=config if config is not None else {"items": ["a", "b"], "body": ["m0", "m1"]},
+        outputs=[FieldDef(key="collected", type=FieldType.list)],
+    )
+
+
+def _member(key: str) -> Node:
+    return Node(key=key, type="llm")
+
+
+def _loop_definition(nodes: list[Node], edges: list[Edge]) -> WorkflowDefinition:
+    return WorkflowDefinition(
+        workflow_id="demo",
+        kind="task",
+        entry_point="seed",
+        nodes=[Node(key="seed", type="llm"), *nodes],
+        edges=[Edge(source="seed", target=nodes[0].key), *edges],
+        outputs=[FieldDef(key="response", type=FieldType.str)],
+    )
+
+
+def _chain(body: list[str]) -> list[Edge]:
+    return [Edge(source=body[i], target=body[i + 1]) for i in range(len(body) - 1)]
+
+
+class TestLoopStructure:
+    """Body containment tree + the linear body chain are save-time invariants (§5.4)."""
+
+    @staticmethod
+    def _codes(defn: WorkflowDefinition) -> list[str]:
+        return [issue.code for issue in check_structure(defn, ValidationContext())]
+
+    def test_declared_chain_is_green(self) -> None:
+        defn = _loop_definition(
+            [_loop_node(), _member("m0"), _member("m1")],
+            [*_chain(["m0", "m1"]), Edge(source="loop1", target="END")],
+        )
+        assert self._codes(defn) == []
+
+    def test_body_member_must_be_declared(self) -> None:
+        defn = _loop_definition(
+            [_loop_node(config={"items": [1], "body": ["ghost"]}), _member("m0")],
+            [Edge(source="loop1", target="END")],
+        )
+        issues = check_structure(defn, ValidationContext())
+        assert [issue.code for issue in issues] == ["LOOP_MEMBER_MISSING"]
+        assert "ghost" in issues[0].message
+        assert issues[0].path == ("nodes", "1", "config", "body")
+
+    def test_a_node_cannot_sit_in_two_bodies(self) -> None:
+        defn = _loop_definition(
+            [
+                _loop_node("loop1", {"items": [1], "body": ["m0"]}),
+                _loop_node("loop2", {"items": [2], "body": ["m0"]}),
+                _member("m0"),
+            ],
+            [Edge(source="loop1", target="loop2"), Edge(source="loop2", target="END")],
+        )
+        issues = check_structure(defn, ValidationContext())
+        assert [issue.code for issue in issues] == ["LOOP_NESTED_CROSS"]
+        assert issues[0].path == ("nodes", "2", "config", "body")
+
+    def test_containment_must_be_a_tree_not_a_cycle(self) -> None:
+        defn = _loop_definition(
+            [
+                _loop_node("loop1", {"items": [1], "body": ["loop2"]}),
+                _loop_node("loop2", {"items": [2], "body": ["loop1"]}),
+            ],
+            [Edge(source="loop1", target="END")],
+        )
+        assert self._codes(defn) == ["LOOP_NESTED_CROSS", "LOOP_NESTED_CROSS"]
+
+    def test_self_containing_loop_rejected(self) -> None:
+        defn = _loop_definition(
+            [_loop_node("loop1", {"items": [1], "body": ["loop1"]})],
+            [Edge(source="loop1", target="END")],
+        )
+        assert self._codes(defn) == ["LOOP_NESTED_CROSS"]
+
+    def test_nested_loop_bodies_are_green(self) -> None:
+        defn = _loop_definition(
+            [
+                _loop_node("outer", {"items": [1], "body": ["inner", "after"]}),
+                _loop_node("inner", {"items": [2], "body": ["b"]}),
+                _member("b"),
+                _member("after"),
+            ],
+            [Edge(source="inner", target="after"), Edge(source="outer", target="END")],
+        )
+        assert self._codes(defn) == []
+
+    def test_edge_back_into_the_loop_rejected(self) -> None:
+        defn = _loop_definition(
+            [_loop_node(), _member("m0"), _member("m1")],
+            [*_chain(["m0", "m1"]), Edge(source="m1", target="loop1")],
+        )
+        issues = check_structure(defn, ValidationContext())
+        assert [issue.code for issue in issues] == ["LOOP_EDGE_BACK_TO_LOOP"]
+        assert issues[0].path == ("edges", "2")
+
+    def test_edge_back_into_an_enclosing_loop_rejected(self) -> None:
+        defn = _loop_definition(
+            [
+                _loop_node("outer", {"items": [1], "body": ["inner", "after"]}),
+                _loop_node("inner", {"items": [2], "body": ["b"]}),
+                _member("b"),
+                _member("after"),
+            ],
+            [Edge(source="b", target="outer"), Edge(source="outer", target="END")],
+        )
+        assert self._codes(defn) == ["LOOP_EDGE_BACK_TO_LOOP"]
+
+    def test_body_fanout_rejected(self) -> None:
+        defn = _loop_definition(
+            [_loop_node(config={"items": [1], "body": ["m0", "m1", "m2"]}), _member("m0"), _member("m1"), _member("m2")],
+            [*_chain(["m0", "m1"]), Edge(source="m0", target="m2"), Edge(source="loop1", target="END")],
+        )
+        issues = check_structure(defn, ValidationContext())
+        assert [issue.code for issue in issues] == ["LOOP_BODY_FANOUT"]
+        assert issues[0].path == ("edges", "2")
+
+    def test_conditional_body_edge_rejected(self) -> None:
+        defn = _loop_definition(
+            [_loop_node(), _member("m0"), _member("m1")],
+            [
+                Edge(
+                    source="m0",
+                    target="m1",
+                    condition=ConditionTree(op=ConditionOp.truthy, left={"ref": ["input", "q"]}),
+                ),
+                Edge(source="loop1", target="END"),
+            ],
+        )
+        assert self._codes(defn) == ["LOOP_BODY_FANOUT"]
+
+    def test_edge_leaving_the_body_rejected(self) -> None:
+        defn = _loop_definition(
+            [_loop_node(), _member("m0"), _member("m1"), _member("tail")],
+            [Edge(source="m0", target="m1"), Edge(source="m1", target="tail"), Edge(source="loop1", target="tail")],
+        )
+        assert self._codes(defn) == ["LOOP_BODY_FANOUT"]
+
+    def test_loop_exit_must_be_single_and_unconditional(self) -> None:
+        doubled = _loop_definition(
+            [_loop_node(), _member("m0"), _member("m1"), _member("tail")],
+            [
+                *_chain(["m0", "m1"]),
+                Edge(source="loop1", target="tail"),
+                Edge(source="loop1", target="END"),
+            ],
+        )
+        assert self._codes(doubled) == ["LOOP_BODY_FANOUT"]
+        conditional = _loop_definition(
+            [_loop_node(), _member("m0"), _member("m1"), _member("tail")],
+            [
+                *_chain(["m0", "m1"]),
+                Edge(
+                    source="loop1",
+                    target="tail",
+                    condition=ConditionTree(op=ConditionOp.truthy, left={"ref": ["input", "q"]}),
+                ),
+            ],
+        )
+        assert self._codes(conditional) == ["LOOP_BODY_FANOUT"]
+
+    def test_nested_loop_exit_is_a_single_unconditional_edge(self) -> None:
+        defn = _loop_definition(
+            [
+                _loop_node("outer", {"items": [1], "body": ["inner", "after"]}),
+                _loop_node("inner", {"items": [2], "body": ["b"]}),
+                _member("b"),
+                _member("after"),
+            ],
+            [
+                Edge(source="inner", target="after"),
+                Edge(source="inner", target="END"),
+                Edge(source="outer", target="END"),
+            ],
+        )
+        assert self._codes(defn) == ["LOOP_BODY_FANOUT"]
+
+    def test_non_list_body_is_ignored_here(self) -> None:
+        """Shape errors belong to ``LoopConfig``; the structure rule stays silent."""
+        defn = _loop_definition(
+            [_loop_node(config={"items": [1], "body": "m0"}), _member("m0")],
+            [Edge(source="loop1", target="END")],
+        )
+        assert self._codes(defn) == []
+

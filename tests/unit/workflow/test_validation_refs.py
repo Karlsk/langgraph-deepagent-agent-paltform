@@ -671,6 +671,86 @@ class TestLoopScopeAndWhile:
         assert issues[0].path == ("nodes", "1", "config", "items")
 
 
+# ------------------------------------------------- check_before_first 作用域（V-09）
+
+
+class TestCheckBeforeFirstScope:
+    """§5.3: with ``check_before_first`` the pre-body evaluation sees no body products."""
+
+    def test_exit_when_referencing_a_body_output_rejected(self) -> None:
+        defn = _loop_defn(
+            loop_config={
+                "items": ["a"],
+                "body": ["m"],
+                "check_before_first": True,
+                "exit_when": {"op": "eq", "left": {"ref": ["nodes", "m", "outputs", "out"]}, "right": "stop"},
+            },
+        )
+        issues = check_refs(defn, _CTX)
+        assert _codes(issues) == ["CHECK_BEFORE_FIRST_SCOPE"]
+        assert "规则4" in issues[0].message
+        assert issues[0].path == ("nodes", "1", "config", "exit_when")
+
+    def test_while_referencing_a_body_output_rejected(self) -> None:
+        defn = _loop_defn(
+            loop_config={
+                "while": {"op": "eq", "left": {"ref": ["nodes", "m", "outputs", "out"]}, "right": "go"},
+                "body": ["m"],
+                "max_iterations": 3,
+                "check_before_first": True,
+            },
+        )
+        issues = check_refs(defn, _CTX)
+        assert _codes(issues) == ["CHECK_BEFORE_FIRST_SCOPE"]
+        assert _first(issues, "CHECK_BEFORE_FIRST_SCOPE").path == ("nodes", "1", "config", "while")
+
+    def test_iteration_sys_keys_rejected_before_the_first_round(self) -> None:
+        defn = _loop_defn(
+            loop_config={
+                "items": ["a"],
+                "body": ["m"],
+                "check_before_first": True,
+                "exit_when": {"op": "gt", "left": {"ref": ["sys", "iteration_index"]}, "right": 3},
+            },
+        )
+        issues = check_refs(defn, _CTX)
+        assert _codes(issues) == ["CHECK_BEFORE_FIRST_SCOPE"]
+
+    def test_refs_outside_the_body_stay_green(self) -> None:
+        defn = _loop_defn(
+            loop_config={
+                "items": ["a"],
+                "body": ["m"],
+                "check_before_first": True,
+                "exit_when": {"op": "eq", "left": {"ref": ["input", "query"]}, "right": "stop"},
+            },
+        )
+        assert check_refs(defn, _CTX) == []
+
+    def test_body_inputs_keep_the_iteration_sys_keys(self) -> None:
+        """The restriction is on the loop's own pre-body condition, not on body members."""
+        defn = _loop_defn(
+            loop_config={
+                "items": ["a"],
+                "body": ["m"],
+                "check_before_first": True,
+                "exit_when": {"op": "eq", "left": {"ref": ["input", "query"]}, "right": "stop"},
+            },
+            body_inputs={"arg": {"ref": ["sys", "iteration_item"]}},
+        )
+        assert check_refs(defn, _CTX) == []
+
+    def test_without_check_before_first_the_do_while_allowance_holds(self) -> None:
+        defn = _loop_defn(
+            loop_config={
+                "items": ["a"],
+                "body": ["m"],
+                "exit_when": {"op": "eq", "left": {"ref": ["nodes", "m", "outputs", "out"]}, "right": "stop"},
+            },
+        )
+        assert check_refs(defn, _CTX) == []
+
+
 # ---------------------------------------------------------------------- 规则 7 同一管线
 
 
