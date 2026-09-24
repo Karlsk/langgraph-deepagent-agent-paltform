@@ -1,0 +1,272 @@
+"""PostgreSQL acceptance for manual mirror sync, auth and same-ID races."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Event, get_ident
+from unittest.mock import Mock
+
+import pytest
+import yaml
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import OperationalError
+from sqlmodel import Session, select
+
+from app.api.v1.agent_assets_common import get_db_session
+from app.api.v1.auth import get_current_user
+from app.core.config import settings
+from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
+from app.workflow import api, store
+from app.workflow.registry import WorkflowRegistry
+from tests.unit.workflow.test_api_auth import _make_user
+from tests.unit.workflow.test_store import _make_definition
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.fixture()
+def sync_client(pg_engine: Engine, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """Real DB/admin/limiter wiring, with no available registry dependency."""
+    app = FastAPI()
+    app.state.limiter = api.limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # pyright: ignore[reportArgumentType]
+    app.include_router(api.router)
+
+    def session_dependency() -> Iterator[Session]:
+        with Session(pg_engine) as session:
+            yield session
+
+    async def user_dependency() -> object:
+        return _make_user(1, "sync_admin")
+
+    app.dependency_overrides[get_db_session] = session_dependency
+    app.dependency_overrides[get_current_user] = user_dependency
+    monkeypatch.setattr(settings, "WORKFLOW_ADMIN_USERNAMES", ["sync_admin"])
+    api.limiter.reset()
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        api.limiter.reset()
+
+
+def test_same_hash_does_not_replace(pg_session: Session, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A canonical PostgreSQL-backed mirror retains bytes, inode and mtime."""
+    path = store.save_definition(_make_definition(), session=pg_session)
+    before = path.stat()
+    write = Mock(side_effect=AssertionError("unchanged mirror replaced"))
+    monkeypatch.setattr(store, "_atomic_write", write)
+    report = store.sync_workflow_mirrors(pg_session, ["test_wf"])
+    assert report.ok and report.items[0].status == "unchanged"
+    assert path.stat().st_mtime_ns == before.st_mtime_ns and path.stat().st_ino == before.st_ino
+    write.assert_not_called()
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_api_report_zero_db_writes_registry_calls_and_worker_io(
+    sync_client: TestClient,
+    pg_session: Session,
+    pg_engine: Engine,
+    mirror_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    dry_run: bool,
+) -> None:
+    """All statuses use a worker, preserve snapshots and need no registry."""
+    store.save_definition(_make_definition("same"), session=pg_session)
+    stale = store.save_definition(_make_definition("stale"), session=pg_session)
+    missing = store.save_definition(_make_definition("missing"), session=pg_session)
+    stale.write_bytes(b"invalid yaml [")
+    missing.unlink()
+    (mirror_dir / "orphan.yaml").write_text("orphan")
+    statements: list[str] = []
+    event.listen(pg_engine, "before_cursor_execute", lambda c, cur, s, p, ctx, many: statements.append(s))
+    registry = Mock(side_effect=AssertionError("sync touched registry"))
+    monkeypatch.setattr(api, "get_registry", registry)
+    worker_ids: list[int] = []
+    actual = api.sync_workflow_mirrors
+
+    def observed(session: Session, workflow_ids: list[str] | None, *, dry_run: bool) -> store.WorkflowSyncReport:
+        worker_ids.append(get_ident())
+        return actual(session, workflow_ids, dry_run=dry_run)
+
+    monkeypatch.setattr(api, "sync_workflow_mirrors", observed)
+    response = sync_client.post("/workflows/sync", json={"dry_run": dry_run})
+    assert response.status_code == 200
+    report = response.json()["data"]
+    assert report["ok"] is True
+    statuses = (
+        ["would_create", "orphan", "unchanged", "would_update"]
+        if dry_run
+        else ["created", "orphan", "unchanged", "updated"]
+    )
+    assert [item["status"] for item in report["items"]] == statuses
+    assert len(report["summary"]) == 7 and sum(report["summary"].values()) == 4
+    assert not any(s.lstrip().upper().startswith(("INSERT", "UPDATE", "DELETE")) for s in statements)
+    assert len(list(pg_session.exec(select(WorkflowVersionAsset)))) == 3
+    registry.assert_not_called()
+
+    async def event_loop_thread() -> int:
+        return get_ident()
+
+    assert sync_client.portal is not None
+    assert worker_ids[0] != sync_client.portal.call(event_loop_thread)
+
+
+@pytest.mark.parametrize(
+    "body", [{"workflow_ids": []}, {"workflow_ids": ["../bad"]}, {"workflow_ids": ["bad\n"]}, {"path": "/private"}]
+)
+def test_api_validation(sync_client: TestClient, body: dict[str, object]) -> None:
+    """Bad selection and arbitrary paths fail before sync."""
+    assert sync_client.post("/workflows/sync", json=body).status_code == 422
+
+
+def test_api_item_failure_is_200(sync_client: TestClient) -> None:
+    """Missing selections are isolated in a successful HTTP batch envelope."""
+    response = sync_client.post("/workflows/sync", json={"workflow_ids": ["missing"]})
+    assert response.status_code == 200
+    assert response.json()["data"]["ok"] is False
+    assert response.json()["data"]["items"][0]["error"] == "WORKFLOW_NOT_FOUND"
+
+
+@pytest.mark.parametrize("selection", [None, ["missing"]])
+def test_api_database_outage_is_sanitized_503(
+    sync_client: TestClient, pg_engine: Engine, selection: list[str] | None
+) -> None:
+    """Actual DB adapter failure cannot masquerade as an empty successful report."""
+
+    def unavailable(*args: object) -> None:
+        raise OperationalError("SELECT", {}, Exception("private password=unsafe"))
+
+    event.listen(pg_engine, "before_cursor_execute", unavailable)
+    try:
+        response = sync_client.post("/workflows/sync", json={"workflow_ids": selection})
+    finally:
+        event.remove(pg_engine, "before_cursor_execute", unavailable)
+    assert response.status_code == 503
+    assert response.json()["data"] is None
+    assert "private" not in response.text and "unsafe" not in response.text
+
+
+def test_api_real_limiter_429(sync_client: TestClient) -> None:
+    """Sync's own limit is enforced by slowapi, independently of detail endpoints."""
+    limit = int(settings.RATE_LIMIT_ENDPOINTS["workflows_sync"][0].split()[0])
+    for _ in range(limit):
+        assert sync_client.post("/workflows/sync", json={}).status_code == 200
+    assert sync_client.post("/workflows/sync", json={}).status_code == 429
+
+
+def test_sync_waiting_for_save_reads_latest_version(pg_session: Session, pg_engine: Engine, mirror_dir: Path) -> None:
+    """A blocked sync expires its cached identity map only after obtaining the lock."""
+    store.save_definition(_make_definition(), session=pg_session)
+    waiting = Event()
+
+    def sync() -> store.WorkflowSyncReport:
+        with Session(pg_engine) as reader:
+            cached = reader.get(WorkflowDefinitionAsset, "test_wf")
+            assert cached is not None and cached.version == 1
+            waiting.set()
+            return store.sync_workflow_mirrors(reader, ["test_wf"])
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        with store._workflow_lock(pg_session, "test_wf"):
+            future = executor.submit(sync)
+            assert waiting.wait(10)
+            store.save_definition(_make_definition().model_copy(update={"name": "latest"}), session=pg_session)
+            (mirror_dir / "test_wf.yaml").write_text("stale")
+        report = future.result(timeout=10)
+    assert report.items[0].version == 2 and report.items[0].status == "updated"
+    mirror = yaml.safe_load((mirror_dir / "test_wf.yaml").read_text())
+    assert mirror["version"] == 2 and mirror["name"] == "latest"
+
+
+@pytest.mark.parametrize("mirror_delete_fails", [False, True])
+def test_sync_waiting_for_delete_never_resurrects(
+    pg_session: Session,
+    pg_engine: Engine,
+    mirror_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    mirror_delete_fails: bool,
+) -> None:
+    """After a coordinated delete, queued sync reports absent/orphan and leaves cache empty."""
+    store.save_definition(_make_definition(), session=pg_session)
+    registry = WorkflowRegistry()
+    api._publish_current_definition(pg_session, registry, "test_wf")
+    waiting = Event()
+
+    def sync() -> store.WorkflowSyncReport:
+        with Session(pg_engine) as reader:
+            waiting.set()
+            return store.sync_workflow_mirrors(reader, ["test_wf"])
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        with store._workflow_lock(pg_session, "test_wf"):
+            future = executor.submit(sync)
+            assert waiting.wait(10)
+            if mirror_delete_fails:
+                monkeypatch.setattr(store, "_delete_mirror", Mock(side_effect=OSError("injected")))
+            assert api._remove_workflow(registry, "test_wf", session=pg_session).existed
+        report = future.result(timeout=10)
+    assert report.items[0].status == ("orphan" if mirror_delete_fails else "failed")
+    assert not registry.has_workflow("test_wf")
+    assert pg_session.get(WorkflowDefinitionAsset, "test_wf") is None
+    assert (mirror_dir / "test_wf.yaml").exists() == mirror_delete_fails
+
+
+def test_sync_holds_lock_until_replace_before_delete(
+    pg_session: Session, pg_engine: Engine, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Delete waits for in-flight sync publication, then removes the just-written mirror."""
+    path = store.save_definition(_make_definition(), session=pg_session)
+    path.write_text("stale")
+    writing, release, deleting = Event(), Event(), Event()
+    actual_write = store._atomic_write
+    registry = WorkflowRegistry()
+    api._publish_current_definition(pg_session, registry, "test_wf")
+
+    def paused_write(target: Path, content: str) -> None:
+        writing.set()
+        assert release.wait(10)
+        actual_write(target, content)
+
+    monkeypatch.setattr(store, "_atomic_write", paused_write)
+
+    def sync() -> store.WorkflowSyncReport:
+        with Session(pg_engine) as session:
+            return store.sync_workflow_mirrors(session, ["test_wf"])
+
+    def delete() -> None:
+        with Session(pg_engine) as session:
+            deleting.set()
+            assert api._remove_workflow(registry, "test_wf", session=session).existed
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        synced = executor.submit(sync)
+        try:
+            assert writing.wait(10)
+            deleted = executor.submit(delete)
+            assert deleting.wait(10)
+        finally:
+            release.set()
+        assert synced.result(timeout=10).items[0].status == "updated"
+        deleted.result(timeout=10)
+    assert not path.exists()
+    assert not registry.has_workflow("test_wf")
+    assert pg_session.get(WorkflowDefinitionAsset, "test_wf") is None
+
+
+def test_validation_envelope_never_echoes_arbitrary_input(sync_client: TestClient) -> None:
+    """Invalid request values and unknown fields are kept out of the host error envelope."""
+    response = sync_client.post(
+        "/workflows/sync", json={"workflow_ids": ["private/token=unsafe"], "path": "/private/server"}
+    )
+    assert response.status_code == 422
+    assert "unsafe" not in response.text and "/private/server" not in response.text
+    assert response.json()["code"] == 422
+    assert response.json()["data"]["metadata"]["issues"]

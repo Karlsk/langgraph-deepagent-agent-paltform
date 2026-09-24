@@ -22,6 +22,8 @@ from sqlmodel import Session as DBSession
 from sqlmodel import SQLModel, create_engine
 
 from app.api.v1.agent_assets_common import get_db_session
+from app.api.v1.auth import get_current_user
+from app.core.config import settings
 from app.workflow import api as workflow_api
 from app.workflow.cli import build_registry
 from tests.unit.workflow.test_cli import _ECHO_YAML
@@ -61,8 +63,11 @@ def client(tmp_path: Path) -> Generator[TestClient, None, None]:
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.dependency_overrides[get_db_session] = _get_session
     app.include_router(workflow_api.router)
-    with TestClient(app) as test_client:
-        yield test_client
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        engine.dispose()
 
 
 _SAVE_PAYLOAD = {
@@ -308,3 +313,38 @@ class TestH6NoHardcodedUsernames:
         for pattern in hardcoded_patterns:
             assert not re.search(pattern, api_source), f"Found hardcoded username pattern in api.py: {pattern}"
             assert not re.search(pattern, auth_source), f"Found hardcoded username pattern in auth.py: {pattern}"
+
+
+class TestSyncEndpointAuth:
+    """Sync is an admin write capability even when dry_run is requested."""
+
+    def test_sync_without_token_is_403(self, client: TestClient) -> None:
+        """Missing bearer credentials retain the host's 403 behavior."""
+        assert client.post("/workflows/sync", json={}).status_code == 403
+
+    def test_sync_invalid_token_is_401(self, client: TestClient) -> None:
+        """A bad JWT is rejected by the real auth dependency before any DB access."""
+        response = client.post("/workflows/sync", json={}, headers={"Authorization": "Bearer invalid.invalid.invalid"})
+        assert response.status_code == 401, response.text
+
+    def test_sync_non_admin_is_403(self, client: TestClient) -> None:
+        """Authenticated non-admins cannot invoke even dry-run sync."""
+
+        async def regular_user() -> MagicMock:
+            return _make_user(1, "regular_user")
+
+        client.app.dependency_overrides[get_current_user] = regular_user
+        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
+            response = client.post("/workflows/sync", json={"dry_run": True})
+        assert response.status_code == 403
+
+    def test_sync_admin_passes(self, client: TestClient) -> None:
+        """An allowlisted admin can call sync without registration/compilation."""
+
+        async def admin_user() -> MagicMock:
+            return _make_user(1, "admin_user")
+
+        client.app.dependency_overrides[get_current_user] = admin_user
+        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
+            response = client.post("/workflows/sync", json={"dry_run": True})
+        assert response.status_code == 200, response.text

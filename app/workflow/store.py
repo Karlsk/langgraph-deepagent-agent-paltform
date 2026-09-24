@@ -11,17 +11,20 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import stat
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import structlog
 import yaml
+from pydantic import BaseModel
 from sqlalchemy import func, text
 from sqlalchemy.engine import Connection
+from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError, TimeoutError
 from sqlalchemy.orm import SessionTransactionOrigin
 from sqlmodel import Session, select
 
@@ -40,7 +43,7 @@ _WORKFLOW_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 def _validate_workflow_id(workflow_id: str) -> None:
     """Validate workflow_id against whitelist (path traversal guard)."""
-    if not _WORKFLOW_ID_RE.match(workflow_id):
+    if not _WORKFLOW_ID_RE.fullmatch(workflow_id):
         msg = f"invalid workflow_id: {workflow_id!r} (must match {_WORKFLOW_ID_RE.pattern})"
         raise ValueError(msg)
 
@@ -65,7 +68,7 @@ def _atomic_write(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_path = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
@@ -468,6 +471,135 @@ def save_version_snapshot(
             raise
         logger.info("workflow_version_snapshot_saved", workflow_id=workflow_id, version=version)
         return snapshot
+
+
+class WorkflowSyncItem(BaseModel):
+    """One authoritative mirror comparison, with safe stable error codes only."""
+
+    workflow_id: str
+    version: int | None
+    status: Literal["unchanged", "created", "updated", "would_create", "would_update", "orphan", "failed"]
+    db_hash: str | None
+    disk_hash: str | None
+    error: str | None
+
+
+class WorkflowSyncReport(BaseModel):
+    """Sorted batch results including every status counter, even when zero."""
+
+    dry_run: bool
+    ok: bool
+    summary: dict[str, int]
+    items: list[WorkflowSyncItem]
+
+
+def _mirror_bytes(path: Path) -> bytes:
+    """Read a regular managed file without following symlinks or blocking on FIFOs."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as handle:
+        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+            raise OSError("mirror is not a regular file")
+        return handle.read()
+
+
+def _sync_workflow_mirror(session: Session, workflow_id: str, *, dry_run: bool) -> WorkflowSyncItem:
+    """Hold the save/delete lock across fresh reconstruction, comparison and replace."""
+    item = WorkflowSyncItem(
+        workflow_id=workflow_id, version=None, status="failed", db_hash=None, disk_hash=None, error="SYNC_FAILED"
+    )
+    try:
+        with _workflow_lock(session, workflow_id):
+            asset = session.get(WorkflowDefinitionAsset, workflow_id)
+            body = None
+            if asset is not None:
+                item.version = asset.version
+                try:
+                    body = _render_dsl_body(load_definition(session, workflow_id))
+                except (ValueError, TypeError):
+                    item.error = "DEFINITION_INVALID"
+                    logger.exception("workflow_mirror_sync_failed", workflow_id=workflow_id, code=item.error)
+                    return item
+                item.db_hash = _sha256(body)
+            path = user_workflow_dir() / f"{workflow_id}.yaml"
+            exists = True
+            try:
+                item.disk_hash = hashlib.sha256(_mirror_bytes(path)).hexdigest()
+            except FileNotFoundError:
+                exists = False
+            except OSError:
+                if asset is not None:
+                    item.error = "MIRROR_READ_FAILED"
+                    logger.exception("workflow_mirror_sync_failed", workflow_id=workflow_id, code=item.error)
+                    return item
+                # Orphans, including unreadable files and links, are only reported.
+            if asset is None:
+                item.status = "orphan" if exists else "failed"
+                item.error = None if exists else "WORKFLOW_NOT_FOUND"
+                return item
+            if item.disk_hash == item.db_hash:
+                item.status = "unchanged"
+            elif dry_run:
+                item.status = "would_update" if exists else "would_create"
+            else:
+                try:
+                    if body is None:
+                        raise ValueError("definition body missing")
+                    _atomic_write(path, body)
+                except OSError:
+                    item.error = "MIRROR_WRITE_FAILED"
+                    logger.exception("workflow_mirror_sync_failed", workflow_id=workflow_id, code=item.error)
+                    return item
+                item.status = "updated" if exists else "created"
+            item.error = None
+    except (OperationalError, InterfaceError, TimeoutError):
+        # Connectivity/availability failure invalidates the whole batch, even if
+        # an earlier item succeeded. The host translates this to HTTP 503.
+        raise
+    except DBAPIError as exc:
+        if exc.connection_invalidated:
+            raise
+        logger.exception("workflow_mirror_sync_failed", workflow_id=workflow_id, code=item.error)
+    except Exception:
+        logger.exception("workflow_mirror_sync_failed", workflow_id=workflow_id, code=item.error)
+    return item
+
+
+def sync_workflow_mirrors(
+    session: Session, workflow_ids: list[str] | None = None, *, dry_run: bool = False
+) -> WorkflowSyncReport:
+    """Reconcile DB truth to managed mirrors, never importing or allocating versions."""
+    if workflow_ids is not None:
+        if not workflow_ids:
+            raise ValueError("workflow_ids must not be empty")
+        for workflow_id in workflow_ids:
+            _validate_workflow_id(workflow_id)
+    if session.new or session.dirty or session.deleted:
+        raise RuntimeError("workflow operation requires a session without pending writes")
+    if workflow_ids is None:
+        with session.no_autoflush:
+            db_ids = set(session.exec(select(WorkflowDefinitionAsset.workflow_id)).all())
+        directory = user_workflow_dir()
+        disk_ids = (
+            {
+                path.stem
+                for path in directory.iterdir()
+                if path.suffix == ".yaml"
+                and _WORKFLOW_ID_RE.fullmatch(path.stem)
+                and (path.is_symlink() or path.is_file())
+            }
+            if directory.is_dir()
+            else set()
+        )
+        workflow_ids = sorted(db_ids | disk_ids)
+        for workflow_id in workflow_ids:
+            _validate_workflow_id(workflow_id)
+    summary: dict[str, int] = dict.fromkeys(
+        ("unchanged", "created", "updated", "would_create", "would_update", "orphan", "failed"), 0
+    )
+    items = [_sync_workflow_mirror(session, workflow_id, dry_run=dry_run) for workflow_id in sorted(set(workflow_ids))]
+    for item in items:
+        summary[item.status] += 1
+    return WorkflowSyncReport(dry_run=dry_run, ok=summary["failed"] == 0, summary=summary, items=items)
 
 
 # ---------------------------------------------------------------------------

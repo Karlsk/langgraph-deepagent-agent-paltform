@@ -21,8 +21,9 @@ import structlog
 from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 from sqlalchemy import func
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session as DBSession
 from sqlmodel import col, select
 from yaml import safe_dump as yaml_safe_dump
@@ -56,8 +57,10 @@ from app.workflow.store import (
     _delete_current_definition,
     _remove_definition_mirror,
     _save_definition_with_result,
+    _validate_workflow_id,
     _workflow_lock,
     load_definition,
+    sync_workflow_mirrors,
 )
 from app.workflow.validation import Phase, ValidationContext, validate_definition
 
@@ -376,6 +379,68 @@ async def workflow_capabilities(
     """
     can_edit = user.username in settings.WORKFLOW_ADMIN_USERNAMES
     return _project_to_host_envelope(ApiResponse(success=True, data={"can_edit": can_edit}), 200)
+
+
+class WorkflowSyncRequest(BaseModel):
+    """Select managed IDs for one manual sync, with no arbitrary path input."""
+
+    model_config = ConfigDict(extra="forbid")
+    workflow_ids: list[str] | None = None
+    dry_run: bool = False
+
+    @field_validator("workflow_ids")
+    @classmethod
+    def validate_workflow_ids(cls, value: list[str] | None) -> list[str] | None:
+        """Reject unsafe/empty selections and normalize duplicates before any I/O."""
+        if value is None:
+            return None
+        if not value:
+            raise ValueError("workflow_ids must not be empty")
+        for workflow_id in value:
+            try:
+                _validate_workflow_id(workflow_id)
+            except ValueError:
+                raise ValueError("invalid workflow_id") from None
+        return sorted(set(value))
+
+
+@router.post("/workflows/sync", response_model=HostApiResponse[dict[str, Any]])
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_sync"][0])
+async def sync_workflows(
+    request: Request,
+    payload: Any = Body(...),
+    _user: User = Depends(require_workflow_admin),
+    db: DBSession = Depends(get_db_session),
+) -> JSONResponse:
+    """Synchronize managed mirrors from committed DB rows in an executor worker."""
+    try:
+        selection = WorkflowSyncRequest.model_validate(payload)
+    except ValidationError as exc:
+        issues = [
+            {
+                "field": "/".join(str(part) for part in error["loc"]),
+                "message": _redacted_summary(error["msg"]),
+                "code": error["type"],
+            }
+            for error in exc.errors(include_url=False, include_context=False, include_input=False)
+        ]
+        return _project_to_host_envelope(
+            ApiResponse(
+                success=False,
+                error=_redacted_summary("invalid workflow sync request"),
+                metadata={"issues": issues},
+            ),
+            422,
+        )
+    try:
+        report = await run_in_threadpool(sync_workflow_mirrors, db, selection.workflow_ids, dry_run=selection.dry_run)
+    except SQLAlchemyError:
+        logger.exception("api_workflow_sync_unavailable")
+        return _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)
+    except Exception:
+        logger.exception("api_workflow_sync_failed")
+        return _project_to_host_envelope(ApiResponse(success=False, error="SYNC_FAILED"), 500)
+    return _project_to_host_envelope(ApiResponse(success=True, data=report.model_dump(mode="json")), 200)
 
 
 @router.get(
