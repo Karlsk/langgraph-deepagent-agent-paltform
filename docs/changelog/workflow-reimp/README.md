@@ -15,6 +15,7 @@
 | [**CONTRACT v2（编码契约）**](CONTRACT-v2.md) | **最高权威（v2.2.0 已冻结：v2.1.x 两轮评审 + spec-p7 §6 参考代码回填 + P1 前半实施裁决/全局 de-v2 命名裁决回写）**：冻结 spec-p1~p8 全部公开签名、异常族、V 系列语义、EXP 项、机器门禁、v1→v2 破坏性变更表、已决问题与遗留门控项 |
 | [spec-p1 · DSL v2 骨架](spec-p1-dsl-v2-skeleton.md) | RDP（**前半已实施，2026-09-22**）：schema_version/kind/inputs-outputs；交付 = DSL 骨架（`dsl.py`）+ 保存期校验（`validation.py`，仅 `check_structure`，其余为 stub）+ **五表 DB redesign**（定义三表 `workflows`/`workflow_nodes`/`workflow_edges` 为唯一事实源，`body` 列与磁盘 YAML 只是运行期镜像；审计两表 `workflow_runs`/`workflow_node_runs` 已建齐 P3 全列；快照表 `workflow_version`；revision `r5a8c2e9d4f1`）+ 三表 store 回读与版本快照 + registry uncompiled 集 + DSL-only PUT/GET/execute（execute → 409 直至 P2）+ 7 个样例手工重写；**迁移器已删除（2026-09-21 裁决）：存量 v1 定义不迁移，须以新 DSL 重写**；**与 spec-p2 同一交付里程碑** |
 | [spec-p2 · VarPool + Ref + 编排](spec-p2-varpool-ref-validation.md) | RDP：命名空间变量池（只读视图+写入收集）、统一值语法（递归解析器）、结构化 Ref、条件树、保存期校验、变量目录、loop 与 fan-out/for-each 并发；**与 spec-p1 同一交付里程碑** |
+| [spec-fix-01 · P1/P2 根依赖修复](spec-fix-01.md) | **草案，待人工确认（2026-09-24）**：审查证据与 15 项交互裁决；DB 真源/hash sync、懒编译、变量隔离、汇合与 loop 条件图、版本及一次性历史清理；含契约修订、EXP 门控、任务卡和验收标准。确认前不实施修复 |
 | [spec-p3 · 审计 run 树](spec-p3-audit-run-tree.md) | RDP：RunRecorder 端口三路径覆盖 + Langfuse（审计两表 workflow_runs/workflow_node_runs 已随 P1 五表 redesign 建齐全部 P3 列集，P3 只写/读、无 schema 迁移） |
 | [spec-p4 · subworkflow 契约化](spec-p4-subworkflow-contract.md) | RDP：inputs_mapping 校验、禁 inherit_input、版本钉选、workflow_reference 表、禁嵌 chat |
 | [spec-p5 · 记忆/端点/发布](spec-p5-chat-memory-endpoints-publish.md) | RDP：features.memory 开关、/tasks 端点分流、Answer 出口、draft/published 状态机 |
