@@ -363,5 +363,8 @@ def client(tmp_path, monkeypatch):
 
     app.dependency_overrides[get_current_user] = mock_get_current_user
 
-    with TestClient(app) as test_client:
-        yield test_client
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        engine.dispose()

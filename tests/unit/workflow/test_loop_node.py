@@ -6,7 +6,7 @@ per-round ``sys.iteration_index`` / ``sys.iteration_item`` injection, the three
 exit channels of §5.3 (cursor exhaustion / ``max_iterations`` safety valve with
 the ``loop_max_iterations_hit`` warning / ``exit_when`` on body outputs),
 do-while ``while`` semantics, ``collected`` aggregation (V-11) and its role as
-the only loop product visible outside the body (V-08), nested loops and the
+the only loop product visible outside the body (V-08), direct nesting rejection and the
 loop term of the frozen ``recursion_limit`` formula (§4.9).
 
 Zero network / zero LLM: body nodes are local test doubles registered under

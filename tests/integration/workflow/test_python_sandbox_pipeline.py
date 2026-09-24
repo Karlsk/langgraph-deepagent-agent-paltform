@@ -1,7 +1,7 @@
 """Integration tests for the S18/S22 python-node save pipeline (PUT → real storage).
 
 The unit suites stub the persistence layer, so they cannot observe what actually
-lands in storage. These tests drive the real ``save_definition`` — host database
+lands in storage. These tests drive the real ``save_definition`` — guarded disposable PostgreSQL
 plus a real YAML mirror under ``tmp_path`` — and assert the security property on
 the stored artefacts: the ``sandboxed=true`` the server forces survives
 PUT → three definition tables + mirror + registry, and illegal code is rejected
@@ -24,9 +24,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy.engine import Engine
 from sqlmodel import Session
 
 from app.api.v1.agent_assets_common import get_db_session
+from app.services.database import database_service
 from app.workflow import api as workflow_api
 from app.workflow.auth import require_workflow_admin
 from app.workflow.cli import build_registry
@@ -73,7 +75,7 @@ def _python_payload(
 
 
 @pytest.fixture()
-def integ_client(tmp_path: Path) -> TestClient:
+def integ_client(tmp_path: Path, pg_engine: Engine) -> Generator[TestClient, None, None]:
     """FastAPI app with real YAML persistence (user dir = tmp_path) and a stubbed admin gate.
 
     PUT is admin-gated (S19) and ``test_api_auth`` covers that gate, so it is
@@ -90,18 +92,25 @@ def integ_client(tmp_path: Path) -> TestClient:
     async def stub_admin() -> MagicMock:
         return admin
 
+    def override_db() -> Generator[Session, None, None]:
+        with Session(pg_engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db_session] = override_db
     app.dependency_overrides[require_workflow_admin] = stub_admin
-    return TestClient(app)
+    workflow_api.limiter.reset()
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        workflow_api.limiter.reset()
 
 
 @pytest.fixture()
-def db_session() -> Generator[Session, None, None]:
-    """A session on the same engine the API writes through, for storage readback."""
-    session = next(get_db_session())
-    try:
+def db_session(pg_engine: Engine) -> Generator[Session, None, None]:
+    """Read back through the same guarded engine as the API dependency."""
+    with Session(pg_engine) as session:
         yield session
-    finally:
-        session.close()
 
 
 def _save(client: TestClient, payload: dict[str, Any], tmp_path: Path) -> httpx.Response:
@@ -205,3 +214,17 @@ def test_saved_node_output_and_log_summary(tmp_path: Path, integ_client: TestCli
     assert summary == {"mode": "code", "code_chars": len(_UPPER_MAIN), "sandboxed": True}
     assert result.execution_logs[0].output_data == {"output_keys": ["upper"]}
     assert _UPPER_MAIN not in str(summary)
+
+
+def test_guarded_pipeline_does_not_use_ambient_host_engine(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A stale/unusable host engine cannot redirect API writes or readback."""
+    monkeypatch.setattr(database_service, "engine", None)
+    client = request.getfixturevalue("integ_client")
+    session = request.getfixturevalue("db_session")
+    engine = request.getfixturevalue("pg_engine")
+    assert session.get_bind() is engine
+    response = _save(client, _python_payload({"code": _UPPER_MAIN}), tmp_path)
+    assert response.status_code == 200
+    assert load_definition(session, "integ_python").nodes[0].config["sandboxed"] is True

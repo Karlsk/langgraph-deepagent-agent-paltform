@@ -872,7 +872,7 @@ def test_save_workflow_rejects_non_dsl_payload(save_client: TestClient, schema_v
     if schema_version is not None:
         payload["schema_version"] = schema_version
 
-    with patch("app.workflow.api._save_definition_with_result") as mock_save:
+    with patch("app.workflow.api._save_definition_committed") as mock_save:
         response = _put(save_client, "save_test", payload)
 
     assert response.status_code == 422
@@ -889,7 +889,7 @@ def test_save_workflow_rejects_legacy_node_shape(save_client: TestClient) -> Non
         nodes=[{"name": "classify", "type": "llm", "config": {}}],
         edges=[{"source": "classify", "target": "END"}],
     )
-    with patch("app.workflow.api._save_definition_with_result") as mock_save:
+    with patch("app.workflow.api._save_definition_committed") as mock_save:
         response = _put(save_client, "save_test", payload)
 
     assert response.status_code == 422
@@ -901,7 +901,7 @@ def test_save_workflow_missing_entry_point_returns_422(save_client: TestClient) 
     """Payload missing entry_point → 422, no registry or DB side-effect."""
     payload = {k: v for k, v in _DSL_PAYLOAD.items() if k != "entry_point"}
     payload["workflow_id"] = "bad_ep"
-    with patch("app.workflow.api._save_definition_with_result") as mock_save:
+    with patch("app.workflow.api._save_definition_committed") as mock_save:
         response = _put(save_client, "bad_ep", payload)
 
     assert response.status_code == 422
@@ -913,7 +913,7 @@ def test_save_workflow_missing_entry_point_returns_422(save_client: TestClient) 
 
 def test_save_workflow_empty_nodes_returns_422(save_client: TestClient) -> None:
     """Empty nodes list → 422, no registry side-effect."""
-    with patch("app.workflow.api._save_definition_with_result") as mock_save:
+    with patch("app.workflow.api._save_definition_committed") as mock_save:
         response = _put(save_client, "no_nodes", _dsl_payload(workflow_id="no_nodes", nodes=[]))
 
     assert response.status_code == 422
@@ -924,7 +924,7 @@ def test_save_workflow_empty_nodes_returns_422(save_client: TestClient) -> None:
 
 def test_save_workflow_id_mismatch_returns_422(save_client: TestClient) -> None:
     """body.workflow_id != path id → 422."""
-    with patch("app.workflow.api._save_definition_with_result") as mock_save:
+    with patch("app.workflow.api._save_definition_committed") as mock_save:
         response = _put(save_client, "save_test", _dsl_payload(workflow_id="other_id"))
 
     assert response.status_code == 422
@@ -963,7 +963,7 @@ def test_save_workflow_fills_defaults_when_new_fields_absent(save_client: TestCl
 def test_save_workflow_reports_validation_issues(save_client: TestClient) -> None:
     """AD-V2-16: an error-severity issue from validate_definition is a hard 422 with the issue list."""
     payload = _dsl_payload(workflow_id="no_outputs", outputs=[])
-    with patch("app.workflow.api._save_definition_with_result") as mock_save:
+    with patch("app.workflow.api._save_definition_committed") as mock_save:
         response = _put(save_client, "no_outputs", payload)
 
     assert response.status_code == 422
@@ -1005,7 +1005,7 @@ def test_save_workflow_rejects_unknown_entry_point(save_client: TestClient) -> N
 def test_save_workflow_plaintext_secret_rejected(save_client: TestClient) -> None:
     """A plaintext secret value is refused and never echoed back (H6)."""
     payload = _dsl_payload(workflow_id="secret_wf", secrets={"api_key": {"value": "super-plain-123"}})
-    with patch("app.workflow.api._save_definition_with_result") as mock_save:
+    with patch("app.workflow.api._save_definition_committed") as mock_save:
         response = _put(save_client, "secret_wf", payload)
 
     assert response.status_code == 422
@@ -1029,7 +1029,7 @@ def test_save_workflow_env_secret_ref_accepted(save_client: TestClient) -> None:
 
 def test_save_workflow_persist_failure_returns_500(save_client: TestClient) -> None:
     """Persistence failure → 500 and nothing registered (save happens before registration)."""
-    with patch("app.workflow.api._save_definition_with_result", side_effect=OSError("disk full")):
+    with patch("app.workflow.api._save_definition_committed", side_effect=OSError("disk full")):
         response = _put(save_client, "save_test", _DSL_PAYLOAD)
 
     assert response.status_code == 500
@@ -1102,7 +1102,7 @@ def test_save_workflow_python_entry_node_rejected(save_client: TestClient) -> No
     The code carries a valid ``def main`` so the S18 rejection comes from the
     ``entry`` mode itself, not from the TC-P2-07 code contract running first.
     """
-    with patch("app.workflow.api._save_definition_with_result") as mock_save:
+    with patch("app.workflow.api._save_definition_committed") as mock_save:
         response = _put(
             save_client,
             "entry_test",
@@ -1125,7 +1125,7 @@ def test_save_workflow_python_unusable_code_rejected(save_client: TestClient, co
     Reachable in practice: the designer's default python config is an empty code
     string, and the frontend pre-check is not the security boundary.
     """
-    with patch("app.workflow.api._save_definition_with_result") as mock_save:
+    with patch("app.workflow.api._save_definition_committed") as mock_save:
         response = _put(save_client, "blank_code", _python_payload(config, workflow_id="blank_code"))
 
     assert response.status_code == 422
@@ -1140,7 +1140,7 @@ def test_save_workflow_python_illegal_code_rejected(save_client: TestClient) -> 
         {"code": 'def main():\n    secret_marker = "hunter2"\n    import os\n    return {}'},
         workflow_id="ast_test",
     )
-    with patch("app.workflow.api._save_definition_with_result") as mock_save:
+    with patch("app.workflow.api._save_definition_committed") as mock_save:
         response = _put(save_client, "ast_test", payload)
 
     assert response.status_code == 422
@@ -1209,7 +1209,7 @@ def test_save_workflow_http_private_url_rejected_when_strict(save_client: TestCl
     payload = _http_payload("http://169.254.169.254/latest/meta-data", allow_private_networks=False)
     with (
         patch("app.workflow.api.validate_http_url", side_effect=_fake_validate_http_url) as mock_validate,
-        patch("app.workflow.api._save_definition_with_result") as mock_save,
+        patch("app.workflow.api._save_definition_committed") as mock_save,
     ):
         response = _put(save_client, "http_wf", payload)
 
@@ -1446,7 +1446,7 @@ def test_save_workflow_rejects_unresolvable_provider_ref(save_client: TestClient
 
     with (
         patch("app.workflow.api.validate_reference", side_effect=fake_validate) as mock_validate,
-        patch("app.workflow.api._save_definition_with_result") as mock_save,
+        patch("app.workflow.api._save_definition_committed") as mock_save,
         patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
     ):
         response = save_client.put("/workflows/save_test", json=_payload_with_provider_ref("acme/missing"))

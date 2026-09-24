@@ -25,6 +25,7 @@ from pathlib import Path
 import pytest
 
 from app.workflow.dsl import Node, WorkflowDefinition, load_dsl_from_yaml
+from app.workflow.topology import analyze_topology
 from app.workflow.validation import (
     ValidationContext,
     check_refs,
@@ -41,7 +42,13 @@ EXAMPLES_DIR = _ROOT / "app" / "workflow" / "config" / "examples"
 USER_DIR = _ROOT / "app" / "workflow" / "config" / "user"
 SDN_TEMPLATE = _ROOT / "app" / "sdn" / "config" / "sdn_alert_inspection.template.yaml"
 
-EXAMPLE_NAMES = ["condition_branch.yaml", "http_demo.yaml", "minimal.yaml"]
+EXAMPLE_NAMES = [
+    "condition_branch.yaml",
+    "conditional_loop.yaml",
+    "http_demo.yaml",
+    "minimal.yaml",
+    "unequal_fanout.yaml",
+]
 USER_NAMES = [
     "condition_branch_demo.yaml",
     "demo-trace.yaml",
@@ -54,6 +61,18 @@ _LOOP_REF_CONFIG_KEYS = ("items", "exit_when", "while")
 
 # 样例引用集冻结：新增引用须同步本表（否则样例语义已变，需要显式确认）。
 EXPECTED_EXAMPLE_PATHS: dict[str, set[RefPath]] = {
+    "conditional_loop.yaml": {
+        ("sys", "iteration_index"),
+        ("sys", "iteration_item"),
+        ("nodes", "choose", "outputs", "use_left"),
+    },
+    "unequal_fanout.yaml": {
+        ("sys", "iteration_index"),
+        ("sys", "iteration_item"),
+        ("nodes", "choose", "outputs", "use_left"),
+        ("nodes", "batch", "outputs", "collected"),
+        ("nodes", "short", "outputs", "label"),
+    },
     "minimal.yaml": {("input", "query")},
     "http_demo.yaml": {("input", "query")},
     "condition_branch.yaml": {
@@ -98,8 +117,7 @@ def _user_paths() -> list[Path]:
 
 
 def _terminal_keys(defn: WorkflowDefinition) -> set[str]:
-    non_terminal = {edge.source for edge in defn.edges if edge.target != "END"}
-    return {node.key for node in defn.nodes if node.key not in non_terminal}
+    return set(analyze_topology(defn).terminals)
 
 
 # --- canonical shape --------------------------------------------------------
@@ -201,3 +219,22 @@ def test_http_response_blackbox_subpath_surfaces_json_blackbox_path() -> None:
     assert [issue.code for issue in issues] == ["JSON_BLACKBOX_PATH"]
     assert "nodes.fetch.outputs.response.data" in issues[0].message
     assert issues[0].path == ("nodes", "1", "inputs", "data")
+
+
+@pytest.mark.parametrize(
+    "name,code",
+    [
+        ("malformed_body.yaml", "LOOP_BODY_INVALID"),
+        ("malformed_ref.yaml", "REF_INVALID"),
+        ("malformed_topology.yaml", "GRAPH_TOPOLOGY_INVALID"),
+        ("same_graph_nested_loop.yaml", "LOOP_NESTING_FORBIDDEN"),
+    ],
+)
+def test_tracked_malformed_companions_fail_save(name: str, code: str) -> None:
+    """Negative companions must be rejected before any execution or persistence."""
+    definition = _load(_ROOT / "tests/fixtures/workflow/fix01" / name)
+    report = validate_definition(definition, _CTX)
+    assert not report.ok
+    matching = [issue for issue in report.issues if issue.code == code]
+    assert matching and all(issue.path for issue in matching)
+    assert code in {item["code"] for item in report.to_http_422()}

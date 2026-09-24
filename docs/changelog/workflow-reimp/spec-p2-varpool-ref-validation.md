@@ -5,8 +5,8 @@
 > 前置依赖：[CONTRACT v2 §4.2/4.3](CONTRACT-v2.md)（签名逐字冻结）；**spec-p1 骨架
 > 已落地**（`app/workflow/dsl.py` 的 `Node.key` / `FieldDef` / `config` / `secrets` +
 > `app/workflow/validation.py` 的 `validate_definition` 与 `check_structure`；
-> 其中 `check_contracts` / `check_refs` / `check_nesting` / `check_publish_gate`
-> 目前是返回 `[]` 的透传桩，`check_contracts` / `check_refs` 由本阶段填充）。
+> `check_contracts` / `check_refs` 已由本阶段与 Fix-01 填充；
+> `check_nesting` / `check_publish_gate` 完整实现仍属 P4 / P5）。
 > **无迁移器前置**：迁移器已整体删除（2026-09-21 裁决：无线上数据、无历史包袱），
 > P2 直接建在 spec-p1 骨架上，样例一律为手写 DSL。
 > 上游文档：[analysis-05 §1.a §1.b](2026-09-20-analysis-05-issues-and-backend-redesign.md)
@@ -29,7 +29,7 @@
 > 增可选 `state_vars` / `writer_kind`（set_state 的 add/last 判定与「仅 assign」运行期
 > 守卫的信息来源）；违例统一 `WriteOutOfScopeError`（§3.1 同步）
 > 状态：随 CONTRACT v2.3.0 / Fix-01 修订（2026-09-24，已授权实施）。
-> 历史 P2 交付/EXP 结果不构成 Fix-01 验收；Task 2 原生配方/预算已关闭，精确公式见 CONTRACT §4.9；生产回归仍待完成。
+> 历史 P2 交付/EXP 结果不构成 Fix-01 验收；Task 2 原生配方/预算已关闭，精确公式见 CONTRACT §4.9；Tasks 6–10 生产回归已评审，最终检查见 [验收记录](fix-01-acceptance.md)。
 
 ## 1. 阶段目标
 
@@ -256,9 +256,9 @@ class VariableCatalog(BaseModel):
 > 实现位置为 `app/workflow/validation.py` 的 `check_refs(defn, ctx) -> list[ValidationIssue]`
 > （CONTRACT v2 §2.1 白名单 / §4.5 冻结签名；**不新建 ref_validator.py**，
 > 早期版本的 `validate_definition -> list[InvalidRefError]` 形态已随 AD-V2-16 废弃）。
-> spec-p1 已落下该函数的透传桩（返回 `[]`）并接入 `validate_definition` 的固定调用序
+> 历史 spec-p1 以透传桩接入 `validate_definition` 的固定调用序
 > （check_structure → check_contracts → check_refs → check_nesting，phase=publish 时
-> 追加 check_publish_gate）；本阶段只填充桩体，签名与调用序不变。
+> 追加 check_publish_gate）；P2/Fix-01 已填充引用与契约检查，签名与调用序不变。
 
 ```python
 # app/workflow/validation.py 中的 check_refs（八条规则，违反即 ValidationIssue）
@@ -590,12 +590,12 @@ add-reducer 与旧公式安全性结论不再适用，新配方已由 Task 2 原
 
 ## 8. DoD
 
-**Fix-01 验收待完成**（历史 P2 绿灯不能证明组合语义正确）：
+**Fix-01 实测验收与交接**：以下生产证据见 [验收记录](fix-01-acceptance.md)；整分支独立终审待完成，历史 P2 数字不作当前证据：
 
-- [ ] VARCHAN/LOOPCYCLE/SEND Fix-01 门控关闭，有限预算在 CONTRACT §4.9 冻结。
-- [ ] 显式条件 body、所有同图嵌套拒绝、独立上下文、交替分支、并行安全阀全部覆盖。
-- [ ] 不等长/条件嵌套 fan-out 真汇合，普通输出完整覆盖（含空 dict），多终端字段合并。
-- [ ] ref/Python 422、可变值边界隔离，以及 spec-fix-01 §14 的完整回归达成。
+- [x] VARCHAN/LOOPCYCLE/SEND Fix-01 门控关闭，有限预算在 CONTRACT §4.9 冻结。
+- [x] 显式条件 body、所有同图嵌套拒绝、独立上下文、交替分支、并行安全阀全部覆盖。
+- [x] 不等长/条件嵌套 fan-out 真汇合，普通输出完整覆盖（含空 dict），多终端字段合并。
+- [x] ref/Python 422、可变值边界隔离，以及 spec-fix-01 §14 的完整回归测试通过；文档与整分支终审待确认。
 
 下列仅为 **历史 P2 自检记录**（2026-09-24，覆盖率 95%），不代表 Fix-01 验收：
 

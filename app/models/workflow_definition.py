@@ -2,7 +2,7 @@
 
 The three definition tables (workflows / workflow_nodes / workflow_edges) are
 the structured source of truth for every DSL field; ``body`` on the parent
-row is a runtime mirror of the on-disk YAML. ``name`` on a node row stores
+row and on-disk YAML are derived from the authoritative three-table definition. ``name`` on a node row stores
 the node key; ``label`` stores the display name. ``condition`` on an edge row
 holds the ConditionTree JSON. Legacy schema-1 rows were dropped with the
 table rename (adjudicated: no production data, no migration path).

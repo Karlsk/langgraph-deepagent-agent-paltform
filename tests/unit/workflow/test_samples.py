@@ -11,19 +11,21 @@ deliberately not asserted on here — with one exception: the SDN inspection
 template under ``app/sdn/config`` is the canonical spec-p8 dispatch-loop
 reference. It is a tracked template (credentials are placeholders + env refs,
 R5), never a live user sample: its assign/dispatch nodes stay unexecutable
-until spec-p8 lands, and a copy placed into the user dir would crash the
-startup eager compile by design.
+until spec-p8 lands, server startup only loads DB definitions; this template does not claim P8 runtime support.
 """
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from app.workflow.cli import build_registry
 from app.workflow.dsl import ConditionOp, WorkflowDefinition, load_dsl_from_yaml
+from app.workflow.graph_builder import GraphBuilder, build_initial_state
+from app.workflow.ports import NodeDeps
 from app.workflow.sandbox import validate_code_ast
 from app.workflow.validation import (
     Phase,
@@ -41,6 +43,8 @@ SDN_TEMPLATE = _ROOT / "app" / "sdn" / "config" / "sdn_alert_inspection.template
 # workflow_id -> (kind, entry_point)；样例身份冻结，改名须同步本表。
 EXPECTED_SHAPES: dict[str, tuple[str, str]] = {
     "demo_minimal": ("task", "greet"),
+    "fix01_conditional_loop": ("task", "batch"),
+    "fix01_unequal_fanout": ("task", "seed"),
     "demo_http": ("task", "fetch"),
     "condition_branch_demo": ("task", "check"),
 }
@@ -68,8 +72,10 @@ def test_sample_set_is_complete() -> None:
     """Guard against a glob typo silently emptying the parametrized cases."""
     assert [path.name for path in _sample_paths()] == [
         "condition_branch.yaml",
+        "conditional_loop.yaml",
         "http_demo.yaml",
         "minimal.yaml",
+        "unequal_fanout.yaml",
     ]
 
 
@@ -136,9 +142,9 @@ def test_samples_register_and_compile_eagerly() -> None:
 
 # --- SDN inspection sample: spec-p8 dispatch-loop reference -----------------
 
+
 def _sdn_definition() -> WorkflowDefinition:
     return _load(SDN_TEMPLATE)
-
 
 
 def test_sdn_sample_loads_as_dsl_and_validates() -> None:
@@ -155,7 +161,6 @@ def test_sdn_sample_loads_as_dsl_and_validates() -> None:
     assert report.ok, [(issue.code, issue.message) for issue in report.issues]
 
 
-
 def test_sdn_sample_declares_loop_state_and_secrets() -> None:
     """Loop state uses the restricted globals; the password is an env ref only."""
     definition = _sdn_definition()
@@ -169,10 +174,9 @@ def test_sdn_sample_declares_loop_state_and_secrets() -> None:
     password = definition.secrets["sdn_password"]
     assert password.env == "SDN_PASSWORD"
     assert password.provider is None
-    assert not _PLAINTEXT_CREDENTIAL_RE.search(
-        SDN_TEMPLATE.read_text(encoding="utf-8")
-    ), "R5: no plaintext credential may be written into the sdn sample"
-
+    assert not _PLAINTEXT_CREDENTIAL_RE.search(SDN_TEMPLATE.read_text(encoding="utf-8")), (
+        "R5: no plaintext credential may be written into the sdn sample"
+    )
 
 
 def test_sdn_sample_writes_state_only_through_assign() -> None:
@@ -184,7 +188,6 @@ def test_sdn_sample_writes_state_only_through_assign() -> None:
         "accumulated_checks",
         "remaining_alerts",
     }
-
 
 
 def test_sdn_sample_cycle_edges_are_conditional() -> None:
@@ -212,7 +215,6 @@ def test_sdn_sample_cycle_edges_are_conditional() -> None:
             assert by_pair[(source, target)].condition is not None, f"{source} -> {target}"
 
 
-
 def test_sdn_sample_python_code_passes_sandbox_ast_check() -> None:
     """Every python node body must survive the sandbox AST gate (S22 rules 1-4)."""
     definition = _sdn_definition()
@@ -220,7 +222,6 @@ def test_sdn_sample_python_code_passes_sandbox_ast_check() -> None:
     assert len(python_nodes) >= 5
     for node in python_nodes:
         validate_code_ast(node.config["code"])
-
 
 
 def test_sdn_sample_tail_is_report_chain() -> None:
@@ -238,3 +239,47 @@ def test_sdn_sample_tail_is_report_chain() -> None:
         ("llm_summary", "report"): False,
         ("report", "END"): False,
     }
+
+
+@pytest.mark.parametrize("parent_parallel", [False, True])
+@pytest.mark.parametrize("child_parallel", [False, True])
+def test_tracked_task_child_loop_composes_independent_graphs(parent_parallel: bool, child_parallel: bool) -> None:
+    """The existing runner port composes real child loops with explicit inputs only.
+
+    This is compiler/runner compatibility, not P4 mapping/pinning/depth delivery.
+    """
+    fixtures = _ROOT / "tests/fixtures/workflow/fix01"
+    parent = _load(fixtures / "task_parent_loop.yaml")
+    child = _load(fixtures / "task_child_loop.yaml")
+    parent.nodes[0].config["parallel"] = parent_parallel
+    child.nodes[0].config["parallel"] = child_parallel
+    for definition in (parent, child):
+        report = validate_definition(definition, ValidationContext())
+        assert report.ok, report.issues
+    child_builder = GraphBuilder()
+    child_graph = child_builder.build_graph(child).compiled_graph
+
+    def runner(workflow_id: str, payload: dict[str, Any], node_key: str) -> dict[str, Any]:
+        assert workflow_id == "fix01_child_loop" and node_key == "sub"
+        assert set(payload) == {"parent_item"}
+        initial = build_initial_state(child, payload, secrets_env={})
+        assert "iteration_index" not in initial["sys"] and "iteration_item" not in initial["sys"]
+        final = child_graph.invoke(initial, {"recursion_limit": child_builder.recursion_limit(child)})
+        return {"output": final["output"], "run_id": "fixture-child", "inner_log_count": 3}
+
+    builder = GraphBuilder(deps=NodeDeps(workflow_runner=runner))
+    graph = builder.build_graph(parent).compiled_graph
+    final = graph.invoke(
+        build_initial_state(parent, {}, secrets_env={}), {"recursion_limit": builder.recursion_limit(parent)}
+    )
+    collected = final["output"]["collected"]
+    assert len(collected) == 2
+    for index, entry in enumerate(collected):
+        assert entry["iteration_index"] == index
+        after = entry["outputs"]["after"]
+        assert (after["index"], after["item"]) == (index, f"p{index}")
+        assert after["child"] == [
+            {"iteration_index": n, "outputs": {"after": {"index": n, "item": f"c{n}", "parent": f"p{index}"}}}
+            for n in range(3)
+        ]
+    assert "iteration_index" not in final["sys"] and "iteration_item" not in final["sys"]

@@ -1,0 +1,47 @@
+schema_version: '2'
+workflow_id: fix01_child_loop
+kind: task
+entry_point: batch
+inputs:
+- key: parent_item
+  type: str
+outputs:
+- key: collected
+  type: list
+nodes:
+- key: batch
+  type: loop
+  config:
+    items:
+    - c0
+    - c1
+    - c2
+    body:
+    - after
+    max_iterations: 3
+- key: after
+  type: python
+  inputs:
+    index:
+      ref:
+      - sys
+      - iteration_index
+    item:
+      ref:
+      - sys
+      - iteration_item
+    parent:
+      ref:
+      - input
+      - parent_item
+  config:
+    code: "def main(index, item, parent):\n    return {'index': index, 'item': item,\
+      \ 'parent': parent}\n"
+  outputs:
+  - key: index
+    type: int
+  - key: item
+    type: str
+  - key: parent
+    type: str
+edges: []

@@ -14,13 +14,14 @@
 
 最高权威为 [CONTRACT v2.3.0](../../changelog/workflow-reimp/CONTRACT-v2.md)；
 Task 2 已记录当前依赖版本、离线命令、观测、所选原生配方及项目编译器回归要求。
-这里 CLOSED 表示原生实测通过；独立评审待完成，评审通过后才解除依赖生产任务的推进门控。
+这里 CLOSED 表示原生实测与 Task 2 独立评审通过。Tasks 6–10 的生产回归也已逐任务评审；
+最终命令/结果及整分支终审状态见 [Fix-01 验收记录](../../changelog/workflow-reimp/fix-01-acceptance.md)。
 
 | 原 EXP 分类 | Fix-01 必测范围 | 状态 |
 | --- | --- | --- |
-| EXP-VARCHAN | 嵌套可变值读写/drain/overlay 隔离；多个独立 loop scope；多终端 output 合并；无全局 sys 写冲突；普通 outputs 空字典完整覆盖 | CLOSED（原生；生产回归待办） |
-| EXP-LOOPCYCLE | 显式条件 body 唯一入口/共同末节点；交替分支无旧值；同图嵌套拒绝；支持结构及合成节点真实步数 | CLOSED（原生；生产回归待办） |
-| EXP-SEND | 每实例条件图与本地字典/输出闸门；超限零分发；空 items 后继；乱序有序聚合；独立预算/并发上限 | CLOSED（原生；生产回归待办） |
+| EXP-VARCHAN | 嵌套可变值读写/drain/overlay 隔离；多个独立 loop scope；多终端 output 合并；无全局 sys 写冲突；普通 outputs 空字典完整覆盖 | CLOSED（原生；生产回归见验收记录） |
+| EXP-LOOPCYCLE | 显式条件 body 唯一入口/共同末节点；交替分支无旧值；同图嵌套拒绝；支持结构及合成节点真实步数 | CLOSED（原生；生产回归见验收记录） |
+| EXP-SEND | 每实例条件图与本地字典/输出闸门；超限零分发；空 items 后继；乱序有序聚合；独立预算/并发上限 | CLOSED（原生；生产回归见验收记录） |
 
 fan-out 同时测不等长、分支内条件、独立 loop、重复激活与 join 恰一次；不等待未选路径。
 **有限预算已冻结**：CONTRACT §4.9 的 `W+1` 与 child `B+1`，包含 cursor/dispatch/
@@ -590,3 +591,20 @@ Task 8/9 必须对项目编译图重复上述零分发、条件隔离、字典�
 - [x] EXP-SEND-1..9 闭环（执行人 / 日期：spec-p2 T7 执行工程师 / 2026-09-23）——门禁 spec-p2 TC-P2-12 解除；**AD-V2-15 降级预案不触发**（`Send` 并行可行，`parallel: true` 不编译为串行 map）；零冻结签名改动（1 条偏差备忘：`nodes__{bk}__meta` 与 outputs 同根因一并覆盖为 add-reducer；4 条实现约定见 EXP-SEND 闭环小结）
 
 > **门禁声明**：本文件全部 EXP 闭环前，spec-01..07 中任何涉及 langgraph/langchain 1.x API 行为的编码不得开工（R-EXP）。
+
+
+## Fix-01 生产组合交接（2026-09-25）
+
+本节不改写以上原生/历史实验观测。`test_fix01_experiments.py` 是39项 native 实验；
+以下是独立的项目实现回归，Tasks 6/8/9 提交 `0636784`、`4aedc65`、`2c48d7e` 已评审：
+
+- VarPool：`test_nested_values_are_detached_at_every_boundary` 检查真实 get/set/drain/派生视图。
+- GraphBuilder：`test_unequal_fanout_with_inner_condition_joins_once`、`test_loop_branch_completes_only_after_cursor_exit`、
+  `test_nested_completion_tokens_reset_each_ordinary_round` 验证真实屏障与重复激活。
+- loop：`test_alternating_body_paths_do_not_leak_previous_outputs`、`test_actual_serial_conditional_budget`、
+  `test_actual_parallel_parent_and_child_budgets`、`test_conditional_child_checkpoint_resume`
+  验证当前轮隔离、W+1/B+1 和真实 MemorySaver 恢复；恢复仍可能重放中断前副作用。
+- task 子流：tracked parent/child YAML 的四种串并组合经已有 runner 端口各自构造
+  initial state 和预算；不替代 P4 mapping/pinning/depth/cycle 的完整交付。
+
+当前最终检查见验收记录。没有新增 P3 checkpoint/audit 接线，没有 P5–P8 实施声明。

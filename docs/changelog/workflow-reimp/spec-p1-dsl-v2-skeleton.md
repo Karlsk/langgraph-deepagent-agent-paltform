@@ -5,6 +5,7 @@
 > 前置依赖：[CONTRACT v2](CONTRACT-v2.md)（冻结签名以契约为准）
 > 上游文档：[analysis-05 §2 DSL v2 草案](2026-09-20-analysis-05-issues-and-backend-redesign.md)
 > 状态：随 CONTRACT v2.3.0 / Fix-01 修订（2026-09-24，已授权实施；验收未完成）。
+> 当前 DB 真源、版本续号、懒编译、sync/reset 的实测见 [Fix-01 验收记录](fix-01-acceptance.md)。
 > 旧 P1 交付事实保留为历史；execute 未编译 409 已撤销，当前首次执行懒编译。
 > 本版修订（2026-09-22，T9 文档同步）：按已落地代码回写——迁移器整体删除，
 > TC-P1-02 / TC-P1-03 取消，§1 / §3 / §4 / §5 / §6 / §7 / §8 / §9 的迁移相关条目
@@ -28,8 +29,7 @@
    随三表全列落库消除（v1 store 函数原样保留给 v1 引擎，P2 随 v1 一并删除）。
 4. API GET/PUT DTO 切换到 DSL：PUT 只收 `schema_version: "2"`，保存期跑
    `validate_definition`（error 级 → 硬 422），**保存不编译**并注册进 registry
-   「未编译集」；GET 列表合并已编译（legacy）与未编译（DSL）两集，GET 详情走
-   `model_dump`。
+   定义容器；GET 列表与详情从 DB 三表读取，首次执行才编译。旧 legacy/DSL 双集仅是 P1 历史过渡。
 
 ## 2. 范围外（本阶段不做）
 
@@ -69,8 +69,8 @@ WorkflowDefinition / NODE_KEY_RE / load_dsl_from_yaml` 全部冻结于
 # 子检查器返回 ValidationIssue（code/message/path/severity/phase），
 # error 级 issue -> PUT 硬 422（ValidationReport.to_http_422）。
 # 本 spec 的 `validate_v2 -> list[str]` 形态已废弃删除。
-# P1 只实现 check_structure；check_contracts / check_refs / check_nesting /
-# check_publish_gate 为返回 [] 的透传桩，分别随 P2 / P4 / P5 落地。
+# 历史 P1 只实现 check_structure；check_contracts / check_refs 已由 P2/Fix-01 实现。
+# check_nesting / check_publish_gate 的完整实现仍由 P4 / P5 交付。
 ```
 
 ## 4. 数据模型变更（Alembic migration）
@@ -103,7 +103,7 @@ CLI 显式 YAML 离线入口保留。保存先分配历史 max(version)+1（忽�
 新增 sync DTO/服务、ORM UTC 时间对齐和一次性历史 reset 的精确范围见 CONTRACT §4.16/17；
 reset 不属于日常启动/迁移/删除，不执行于用户开发或生产验收库。
 
-## 5. 任务卡（TC）
+## 5. 历史 P1 任务卡（TC；当前检查器/执行状态见文首及 Fix-01 验收记录）
 
 ### TC-P1-01 DSL 模型与校验器
 - RED：`tests/unit/workflow/test_dsl.py` + `tests/unit/workflow/test_validation.py`

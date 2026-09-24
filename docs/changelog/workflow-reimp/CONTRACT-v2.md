@@ -2,8 +2,8 @@
 
 > 状态：**v2.3.0 Fix-01 修订冻结生效（2026-09-24，用户已批准并授权实施）**。
 > 包含 v2.2.1/2 修订及 Fix-01 的 DB 真源、隔离、显式条件 body、sync 和输出规则；
-> **Task 2 原生配方/预算 EXP 已关闭**（§4.9/§7/§12-5，2026-09-24）；生产编译器回归仍待 Task 8/9。
-> 原生证据已具备，Task 2 独立评审待完成；不宣称 Fix-01 生产代码或整体验收已完成；旧 P1 409 仅为历史。
+> **Task 2 原生配方/预算 EXP 与独立评审已关闭**；Tasks 3–11 已实现并逐任务评审通过。
+> Task 12 最终检查与交接见 [Fix-01 验收记录](fix-01-acceptance.md)；整分支独立终审另行完成。旧 P1 409 仅为历史。
 > 取代：`docs/workflow-reimpl-plan/spec/CONTRACT.md`（v1 契约，头部已加取代通告；仅对 v1 存量代码继续生效）。
 > 权威链（冲突时上者胜）：**本文件 > spec-fix-01 / spec-p1..p8 > analysis-05 > v1 代码约定**。
 > 配套：[README](README.md) · [spec-p1](spec-p1-dsl-v2-skeleton.md) · [spec-p2](spec-p2-varpool-ref-validation.md) ·
@@ -358,8 +358,8 @@ def evaluate_condition_static(cond: ConditionTree) -> bool:
 
 > **P1 已交付（2026-09-22）**：本节模型 + `validate_definition` 五段调用骨架 +
 > `check_structure`（10 个结构码）已在 `app/workflow/validation.py` 落地；
-> `check_contracts` / `check_refs` / `check_nesting` / `check_publish_gate` 为
-> 返回 `[]` 的直通桩，分别由 P2 / P4 / P5 填充。
+> 历史 P1 的四个检查器占位中，`check_contracts` / `check_refs` 已由 P2/Fix-01 实现；
+> `check_nesting` / `check_publish_gate` 仍属 P4 / P5 完整交付边界。
 
 ```python
 from enum import StrEnum
@@ -1044,7 +1044,7 @@ workflow_node_runs（审计节点行，P1 建表，P3 填充）：
   created_at TIMESTAMPTZ NOT NULL
 ```
 
-**store 冻结签名与语义（Fix-01 修订，实施待验收）**
+**store 冻结签名与语义（Fix-01 已实现；最终证据见验收记录）**
 
 ```python
 def save_definition(definition: dsl.WorkflowDefinition, *, session: Session | None = None) -> Path:
@@ -1297,7 +1297,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 ### 11.1 核心映射
 
 > 合并交付（AD-V2-13）后，阶段列的 P1 与 P2 属**同一交付里程碑**（里程碑内仍有先后：DSL 模型/校验/五表/store 先行合入，VarPool/编译/执行链随后）；P4/P5/P6 不变。
-> **P1 已交付项以 ✅ 标注**（2026-09-22）。迁移器删除后，「P1 迁移」阶段列一律读作「以新 DSL **手工重建**」。
+> **下表为历史 P1 阶段迁移图，非当前实现状态；已交付项以 ✅ 标注**（2026-09-22）。迁移器删除后，「P1 迁移」阶段列一律读作「以新 DSL **手工重建**」。
 
 | v1（现实现） | v2 | 阶段 |
 | --- | --- | --- |
@@ -1326,7 +1326,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 
 ### 11.2 v1 模块处置（合并切换）
 
-- 里程碑合入期：`dsl/validation/catalog/var_pool/value_resolver/conditions/store` 随各自 TC 卡合入。**P1 已合入**：`dsl.py`（DSL 模型）、`validation.py`（`check_structure` + 报告/422 投影，其余四检查器为 P2/P4/P5 占位）、五表模型 + revision `r5a8c2e9d4f1`、`store.py` 三表读写与快照、registry 未编译集、`api.py` DSL-only PUT/GET/execute(409)。v1 引擎（`models.py`/`graph_builder.py`/`nodes/*`/`registry` 编译路径）在 P2 交付编译器之前**保持可运行**，供里程碑内部验收与既有已编译流使用。
+- 历史里程碑合入期（P2/Fix-01 已取代该过渡实现）：`dsl/validation/catalog/var_pool/value_resolver/conditions/store` 随各自 TC 卡合入。**P1 已合入**：`dsl.py`（DSL 模型）、`validation.py`（`check_structure` + 报告/422 投影，其余四检查器为 P2/P4/P5 占位）、五表模型 + revision `r5a8c2e9d4f1`、`store.py` 三表读写与快照、registry 未编译集、`api.py` DSL-only PUT/GET/execute(409)。v1 引擎（`models.py`/`graph_builder.py`/`nodes/*`/`registry` 编译路径）在 P2 交付编译器之前**保持可运行**，供里程碑内部验收与既有已编译流使用。
 - 切换日（P2 交付后）：`graph_builder/registry/nodes/*` v2 成为唯一执行路径，v1 `models.py` 及其 `WorkflowDefinition`/`NodeDefinition`/`OperatorLog` 删除，未编译集与已编译集合流。**无批量迁移步骤**（迁移器已删，§4.13）：需要保留的流以新 DSL 手工重建后 PUT 保存；DB 内 legacy 定义行已在 revision `r5a8c2e9d4f1` 删表时清空。v1 `StateModelFactory`/`utils.map_output_to_state`/`synthesize_run_input` **随 P2 切换日一并删除**（v2.2.1 修正：§10 门禁要求 `resolve_dot_path`/`dual_write|state_keys`/`_result\b` 在 P2 后 0 命中，原「P6 清理」口径与门禁冲突作废；测试删除前先确认零引用）。
 - 切换回滚：里程碑整体 revert（git）+ DB 用切换前备份恢复（`alembic downgrade q2e5f7g9h3i4` 会重建 legacy 四表结构，但**不恢复数据**）——无中间态可退一半，这是合并交付 + 破坏性改造的既定代价（AD-V2-13、v2.2.0 ①②）。
 
@@ -1362,12 +1362,13 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 5. **Fix-01 原生执行预算门控 CLOSED（Task 2，2026-09-24）**：39 项原生实验覆盖长链、条件/嵌套 fan-out、重复激活、独立 loops、Send 与单入口环；§4.9 冻结 W+1 与子图 B+1。旧基础 25/深嵌套/公式不变结论撤销；生产实现必须复测并核对合成节点账本，同图嵌套及外部回边重入 loop 仍非法。
 6. react 节点 `tools` 引用在 catalog 的暴露形态。**已闭环（2026-09-24 用户裁决，TC-P2-13）**：catalog **不新增 tools 段、不暴露工具清单**——它是变量目录，不是工具注册表；react 节点在 `nodes.<key>` 下只出 `outputs`（`result`/`messages`）与 `meta`，`tools` 引用的合法性由 `check_refs` 规则1/2 判定（`INPUT_PARAM_TYPES["react"]["tools"] = {list, json}`）。§4.6 冻结签名不变（`VariableCatalog` 仍为 `sys/input/config/state/nodes` 五段，无 secrets 段）。同轮定稿三项实现口径：① `CatalogEntry.path` 为**完整 ref 路径**（如 `["nodes","fetch","outputs","response"]`），可直接落入 `{ref:[...]}`/`${...}`；② `sys.iteration_index/iteration_item` **仅当定义含 loop 节点时**列出（chat 键仍按 `kind=chat` 门控，V-12）；③ `NodeCatalog.meta` **只列 `finished_at`**（str）。展开规则复用保存期口径：`type=json` 黑盒不展开、嵌套止于 `MAX_FIELDS_DEPTH`、节点 outputs 取 `effective_outputs`（声明优先，空则回落类型默认）。
 7. sdn 存量明文密钥：~~切换日批量迁移将报 error，该流置 `needs_migration` 不可执行~~（迁移器删除后该路径作废）。**已裁决（2026-09-21）+ 已落地（2026-09-22，P1）**：不给一次性豁免开关；sdn 样例已按新 DSL 手工重写为 `state` + `assign` + 条件回边的 dispatch 规范形态（spec-p8 §2.5 参考实现），密钥改为 `secrets.sdn_password.env: SDN_PASSWORD`（R5，`.env.example` 已登记注释项）；保存期校验对该样例零 error 级 issue。其余用户流如遇同类 error，一律 422 拒绝 + 人工修复后重新 PUT（AD-V2-20）。
-8. sdn DSL 参考实现位于 `app/workflow/config/user/`（`.gitignore` 忽略的运行时目录），CI 不可见：`tests/unit/workflow/test_samples.py` 以 `skipif` 守卫，本地存在即校验。**遗留**：是否在 P2 前把它提升为 tracked 模板（如 `config/examples/`），由用户在 P2 立项时决定。
+8. sdn DSL 已保留为 tracked `app/sdn/config/sdn_alert_inspection.template.yaml`，由 `test_samples.py` / `test_samples_refs.py` 无条件校验。它是 P8 规范参考，不能据此宣称 assign/dispatch 业务能力已交付。Fix-01 条件 body、task 子流和负例全部在 tracked examples/fixtures，验收不依赖 ignored user YAML。
 9. 流级 `output` 通道的投影规则（v2.2.0 ⑥）。**已闭合（2026-09-22 用户裁决，v2.2.1）**：「同名投影」冻结为规范形态（V-23）——workflow `outputs` 的每个 key 必须在终端节点 outputs 契约中**唯一**命中同名 key（0 命中/多命中 → 保存期 `OUTPUT_KEY_UNPROJECTED`，check_contracts，TC-P2-04 附用例），编译期直投 `output.<key>`。投影实现归编译器（graph_builder），P5 `outputs_contract.validate_outputs` 只做运行期类型复核。
 
 ## 13. 变更管理与 Phase 自检
 
-- **2026-09-24 v2.3.0 Fix-01 修订获批**：§3 变更清单逐项落入本契约；新增 sync DTO/服务
+- **2026-09-25 Task 12 交接**：Tasks 2–11 的原生/生产/隔离 PostgreSQL 证据已汇总到 [验收记录](fix-01-acceptance.md)，保留 P3–P8 边界；整分支终审待控制器执行。
+- **历史：2026-09-24 v2.3.0 Fix-01 修订获批**：§3 变更清单逐项落入本契约；新增 sync DTO/服务
   端口与八个保存码，保留无关冻结端口。一次性历史 reset 仅为 §4.17 精确例外，正常删除
   保留历史不变；不得自动执行。Fix-01 整体验收未完成。
 - **2026-09-24 Task 2 EXP 回写**：原生门控 CLOSED，§4.9 有限公式冻结；未修改任何生产编译器代码。

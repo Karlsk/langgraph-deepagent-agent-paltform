@@ -6,6 +6,8 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Event, get_ident
+from time import monotonic
+from typing import Any
 from unittest.mock import Mock
 
 import pytest
@@ -14,7 +16,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from sqlalchemy import event
+from sqlalchemy import event, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, select
@@ -29,6 +31,42 @@ from tests.unit.workflow.test_api_auth import _make_user
 from tests.unit.workflow.test_store import _make_definition
 
 pytestmark = pytest.mark.integration
+
+
+def _wait_for_advisory_wait(engine: Engine, holder_pid: int) -> None:
+    """Observe a real ungranted advisory lock blocked by the known live holder.
+
+    A worker's earlier Session SELECT may use another pooled connection after
+    the store rolls back its clean read transaction. Match pg_locks and the
+    blocking PID instead of trusting that stale Session PID or a ready Event.
+    """
+    deadline = monotonic() + 8
+    pause = Event()
+    with engine.connect() as observer:
+        while monotonic() < deadline:
+            waiting = observer.execute(
+                text("""
+                SELECT waiting.pid
+                FROM pg_locks AS waiting
+                JOIN pg_locks AS held
+                  ON held.locktype = waiting.locktype
+                 AND held.database IS NOT DISTINCT FROM waiting.database
+                 AND held.classid = waiting.classid
+                 AND held.objid = waiting.objid
+                 AND held.objsubid = waiting.objsubid
+                WHERE waiting.locktype = 'advisory'
+                  AND NOT waiting.granted AND held.granted
+                  AND held.pid = :holder_pid
+                  AND held.pid = ANY(pg_blocking_pids(waiting.pid))
+            """),
+                {"holder_pid": holder_pid},
+            ).first()
+            observer.rollback()
+            if waiting is not None:
+                assert waiting.pid != holder_pid
+                return
+            pause.wait(0.02)
+    pytest.fail("worker never entered PostgreSQL advisory-lock wait before release")
 
 
 @pytest.fixture()
@@ -165,19 +203,18 @@ def test_api_real_limiter_429(sync_client: TestClient) -> None:
 def test_sync_waiting_for_save_reads_latest_version(pg_session: Session, pg_engine: Engine, mirror_dir: Path) -> None:
     """A blocked sync expires its cached identity map only after obtaining the lock."""
     store.save_definition(_make_definition(), session=pg_session)
-    waiting = Event()
 
     def sync() -> store.WorkflowSyncReport:
         with Session(pg_engine) as reader:
             cached = reader.get(WorkflowDefinitionAsset, "test_wf")
             assert cached is not None and cached.version == 1
-            waiting.set()
             return store.sync_workflow_mirrors(reader, ["test_wf"])
 
     with ThreadPoolExecutor(max_workers=1) as executor:
         with store._workflow_lock(pg_session, "test_wf"):
             future = executor.submit(sync)
-            assert waiting.wait(10)
+            holder_pid = pg_session.connection().execute(text("SELECT pg_backend_pid()")).scalar_one()
+            _wait_for_advisory_wait(pg_engine, holder_pid)
             store.save_definition(_make_definition().model_copy(update={"name": "latest"}), session=pg_session)
             (mirror_dir / "test_wf.yaml").write_text("stale")
         report = future.result(timeout=10)
@@ -198,17 +235,16 @@ def test_sync_waiting_for_delete_never_resurrects(
     store.save_definition(_make_definition(), session=pg_session)
     registry = WorkflowRegistry()
     api._publish_current_definition(pg_session, registry, "test_wf")
-    waiting = Event()
 
     def sync() -> store.WorkflowSyncReport:
         with Session(pg_engine) as reader:
-            waiting.set()
             return store.sync_workflow_mirrors(reader, ["test_wf"])
 
     with ThreadPoolExecutor(max_workers=1) as executor:
         with store._workflow_lock(pg_session, "test_wf"):
             future = executor.submit(sync)
-            assert waiting.wait(10)
+            holder_pid = pg_session.connection().execute(text("SELECT pg_backend_pid()")).scalar_one()
+            _wait_for_advisory_wait(pg_engine, holder_pid)
             if mirror_delete_fails:
                 monkeypatch.setattr(store, "_delete_mirror", Mock(side_effect=OSError("injected")))
             assert api._remove_workflow(registry, "test_wf", session=pg_session).existed
@@ -225,10 +261,19 @@ def test_sync_holds_lock_until_replace_before_delete(
     """Delete waits for in-flight sync publication, then removes the just-written mirror."""
     path = store.save_definition(_make_definition(), session=pg_session)
     path.write_text("stale")
-    writing, release, deleting = Event(), Event(), Event()
+    writing, release = Event(), Event()
+    holder_pids: list[int] = []
     actual_write = store._atomic_write
     registry = WorkflowRegistry()
     api._publish_current_definition(pg_session, registry, "test_wf")
+
+    def capture_holder(
+        connection: Any, cursor: Any, statement: str, parameters: Any, context: Any, executemany: bool
+    ) -> None:
+        if statement.startswith("SELECT pg_advisory_lock(") and not holder_pids:
+            holder_pids.append(cursor.connection.get_backend_pid())
+
+    event.listen(pg_engine, "after_cursor_execute", capture_holder)
 
     def paused_write(target: Path, content: str) -> None:
         writing.set()
@@ -243,19 +288,22 @@ def test_sync_holds_lock_until_replace_before_delete(
 
     def delete() -> None:
         with Session(pg_engine) as session:
-            deleting.set()
             assert api._remove_workflow(registry, "test_wf", session=session).existed
 
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        synced = executor.submit(sync)
-        try:
-            assert writing.wait(10)
-            deleted = executor.submit(delete)
-            assert deleting.wait(10)
-        finally:
-            release.set()
-        assert synced.result(timeout=10).items[0].status == "updated"
-        deleted.result(timeout=10)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            synced = executor.submit(sync)
+            try:
+                assert writing.wait(10)
+                deleted = executor.submit(delete)
+                assert len(holder_pids) == 1
+                _wait_for_advisory_wait(pg_engine, holder_pids[0])
+            finally:
+                release.set()
+            assert synced.result(timeout=10).items[0].status == "updated"
+            deleted.result(timeout=10)
+    finally:
+        event.remove(pg_engine, "after_cursor_execute", capture_holder)
     assert not path.exists()
     assert not registry.has_workflow("test_wf")
     assert pg_session.get(WorkflowDefinitionAsset, "test_wf") is None

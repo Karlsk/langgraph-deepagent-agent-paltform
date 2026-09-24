@@ -20,6 +20,8 @@
 loop。父子池、游标、执行预算独立，父 overlay 不得隐式传入子流；只经 inputs_mapping
 显式传值（包括父 sys.iteration_item）。Fix-01 只锁接口兼容和隔离替身，不宣称 P4 的
 版本 pin、kind/depth/cycle、映射、依赖表或被引用删除拦截已完成。
+tracked `tests/fixtures/workflow/fix01/task_parent_loop.yaml` 与 `task_child_loop.yaml`
+通过真实编译器 + 既有 runner 端口的四种串并组合验证；证据见 [Fix-01 验收记录](fix-01-acceptance.md)。
 正常删除保留版本/运行历史，重建同 ID 按历史 max+1；本次 reset 的旧显式 pin 必须阻断
 apply，不能静默改绑，见 CONTRACT §4.17 / spec-fix-01 §11。
 

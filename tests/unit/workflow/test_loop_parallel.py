@@ -466,7 +466,7 @@ class TestParallelConfigGuards:
                 node.validate_config()
 
     def test_parallel_over_a_nested_loop_is_rejected_at_build_time(self) -> None:
-        """A nested loop compiles to a graph cycle, which cannot live inside one Send instance."""
+        """Fix-01 forbids all same-graph nesting before compiling any Send instance."""
         inner = Node(key="inner", type="loop", config={"items": [1], "body": ["leaf"]})
         defn = _defn(
             {"body": ["inner"], "parallel": True},

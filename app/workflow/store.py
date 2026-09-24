@@ -166,7 +166,7 @@ def _workflow_lock(session: Session, workflow_id: str) -> Iterator[None]:
                 connection.close()
 
 
-def _delete_definition_with_result(workflow_id: str, *, session: Session) -> _DeleteResult:
+def _delete_definition_committed(workflow_id: str, *, session: Session) -> _DeleteResult:
     """Commit current-row deletion before best-effort mirror removal; keep history."""
     with _workflow_lock(session, workflow_id):
         existed = _delete_current_definition(session, workflow_id)
@@ -211,7 +211,7 @@ def delete_definition_yaml(workflow_id: str, *, session: Session | None = None) 
     _validate_workflow_id(workflow_id)
     if session is None:
         return _delete_mirror(workflow_id)
-    return _delete_definition_with_result(workflow_id, session=session).mirror_deleted
+    return _delete_definition_committed(workflow_id, session=session).mirror_deleted
 
 
 # ---------------------------------------------------------------------------
@@ -250,7 +250,7 @@ def save_definition(definition: dsl.WorkflowDefinition, *, session: Session | No
     """Commit versioned DB truth, then best-effort mirror; offline writes fail loudly."""
     _validate_workflow_id(definition.workflow_id)
     if session is not None:
-        return _save_definition_with_result(definition, session=session).path
+        return _save_definition_committed(definition, session=session).path
     target = user_workflow_dir() / f"{definition.workflow_id}.yaml"
     _atomic_write(target, _render_dsl_body(definition))
     return target
@@ -263,7 +263,7 @@ def _next_version(session: Session, workflow_id: str) -> int:
     return (current or 0) + 1
 
 
-def _save_definition_with_result(definition: dsl.WorkflowDefinition, *, session: Session) -> _SaveResult:
+def _save_definition_committed(definition: dsl.WorkflowDefinition, *, session: Session) -> _SaveResult:
     """Host adapter: one save, with committed version and safe mirror metadata."""
     with _workflow_lock(session, definition.workflow_id):
         try:

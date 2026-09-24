@@ -61,7 +61,7 @@ from app.workflow.store import (
     _SaveResult,
     _delete_current_definition,
     _remove_definition_mirror,
-    _save_definition_with_result,
+    _save_definition_committed,
     _validate_workflow_id,
     _workflow_lock,
     load_definition,
@@ -314,7 +314,7 @@ def _validate_provider_refs(definition: dsl.WorkflowDefinition) -> None:
 
 def _save_and_reload(db: DBSession, definition: dsl.WorkflowDefinition) -> _SaveResult:
     """Persist once and return the store's committed definition and mirror warning."""
-    return _save_definition_with_result(definition, session=db)
+    return _save_definition_committed(definition, session=db)
 
 
 def _publish_current_definition(db: DBSession, registry: WorkflowRegistry, workflow_id: str) -> None:
