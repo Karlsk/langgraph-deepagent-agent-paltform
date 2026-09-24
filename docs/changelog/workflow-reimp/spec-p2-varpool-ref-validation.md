@@ -545,6 +545,20 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
   - `max_concurrency` 信号量上限断言
   - 实例隔离：body outputs 互不串写（overlay 断言）
 - GREEN：Send 分发 + finalize 聚合（依赖 TC-P2-11 结论）
+- **落地结论（2026-09-24）**：编译形态 = `{key}.__cursor__`（分发器）→ 条件边返回
+  `[Send("{key}.__body__", {**snapshot, "__iteration__": {index, item}}), ...]`
+  → `{key}.__body__`（一个实例跑完整条 body 链，per-loop 信号量限流）→
+  `{key}.__finalize__`（按 `iteration_index` 聚合成 V-11 `collected`，并承载 V-23 投影）
+  → loop 的唯一出边。body 成员**不再单独入图**，但仍由各自的 §4.7 冻结执行单元运行，
+  outputs 契约闸门不被 Send 包装绕过。
+  卡片文本之外新增的三处编译期守卫（均为「否则静默出错」的必要校验，零冻结签名改动）：
+  1. `parallel` 与 `while` 互斥、与 `exit_when` / `check_before_first` 互斥（并行形态
+     一次性分发全部 item，没有「轮次边界」可判定）→ `WorkflowValidationError`；
+  2. **loop 嵌套双向拒绝**：并行 loop 内含 loop（嵌套 loop 编译为图环，无法在单个 Send
+     实例内运行）；普通 loop 内含并行 loop（外层每轮重跑 body，而 §4.10 的 append-only
+     通道无法在轮次间复位 → 会累积重复实例）→ `WorkflowValidationError`；
+  3. `nodes__{loop}__outputs` 保持 LastValue dict（`collected` 的唯一写者 = finalize），
+     add-reducer 只覆盖 body 成员的 outputs/meta 两通道（TC-P2-11 结论 2）。
 
 ### TC-P2-13 变量目录 API
 - RED：`tests/unit/workflow/test_api.py` 增 catalog 用例（AD-08：workflow API 单测
