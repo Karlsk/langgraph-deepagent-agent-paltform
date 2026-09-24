@@ -3,7 +3,7 @@
 Six-step frozen build order: ``create_state`` -> structural validation ->
 ``add_node`` (uniform factory ctor, VarPool write path) -> edges (ConditionTree
 routers via ``evaluate_condition``; multiple unconditional out-edges = native
-fan-out) -> explicit serial body wiring (Send adapters are upgraded separately) ->
+fan-out) -> explicit serial/parallel conditional body wiring ->
 ``recursion_limit``. ``build_initial_state`` is the run bootstrap pure function
 replacing v1 ``VarPool.init_inputs/init_static``.
 
@@ -217,7 +217,8 @@ class GraphBuilder:
         topology = self._validate_definition(defn, default_edges)  # 2, before any node factory call
         graph = StateGraph(state_model)
         completion = _completion_plan(topology)
-        nodes_map = self._add_nodes(graph, defn, topology)  # 3
+        ledger = _cost_ledger(defn, topology, completion)
+        nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
         for name in completion.owners:
             graph.add_node(name, RunnableLambda(_complete))
         for sources, target in completion.barriers:
@@ -227,7 +228,6 @@ class GraphBuilder:
         )  # 4 loop 环在步骤 4 内编译（V-16）
         graph.set_entry_point(_graph_name(defn.entry_point, _loop_nodes(nodes_map)))
         compiled: Any = graph.compile()  # 5
-        ledger = _cost_ledger(defn, topology, completion)
         if {item.name for item in ledger.nodes} != set(graph.nodes):
             raise WorkflowValidationError("compiled node set differs from the execution cost ledger")
         compiled._workflow_cost_ledger = ledger  # private, owned by this exact compiled graph
@@ -269,7 +269,12 @@ class GraphBuilder:
         return analysis
 
     def _add_nodes(
-        self, graph: StateGraph, defn: WorkflowDefinition, topology: TopologyAnalysis
+        self,
+        graph: StateGraph,
+        defn: WorkflowDefinition,
+        topology: TopologyAnalysis,
+        ledger: _CostLedger,
+        default_edges: dict[str, str] | None,
     ) -> dict[str, BaseNode]:
         """Create each node through the uniform factory ctor and attach its runnable.
 
@@ -292,19 +297,27 @@ class GraphBuilder:
                 if isinstance(node, LoopNode):
                     node.validate_config()  # items / while 二选一（§5.1）+ 并行守卫
                 nodes_map[node_def.key] = node
-                if node_def.key in parallel_bodies:
-                    continue  # 由所属 loop 的 __body__ 包装节点执行，不单独入图
-                graph_name = node.cursor_name if isinstance(node, LoopNode) else node_def.key
-                runnable: Any = node.build_runnable()
-                owner_keys = [key for key in owners if owners[key] == [node_def.key]]
-                if owner_keys:
-                    runnable = _projected_runnable(runnable, node_def.key, owner_keys)
-                graph.add_node(graph_name, runnable)
             except Exception:
                 logger.exception("node_build_failed", workflow_id=defn.workflow_id, node_key=node_def.key)
                 raise
         loops = _loop_nodes(nodes_map)
-        _add_parallel_bodies(graph, nodes_map, loops, owners)
+        for key, node in nodes_map.items():
+            if key in parallel_bodies:
+                continue
+            try:
+                graph_name = node.cursor_name if isinstance(node, LoopNode) else key
+                runnable: Any = node.build_runnable()
+                if key in topology.body_owner:
+                    scope = loops[topology.body_owner[key]]
+                    runnable = RunnableLambda(scope._iteration_view) | runnable
+                owner_keys = [output for output in owners if owners[output] == [key]]
+                if owner_keys:
+                    runnable = _projected_runnable(runnable, key, owner_keys)
+                graph.add_node(graph_name, runnable)
+            except Exception:
+                logger.exception("node_build_failed", workflow_id=defn.workflow_id, node_key=key)
+                raise
+        _add_parallel_bodies(graph, nodes_map, loops, owners, defn, topology, ledger, self, default_edges)
         return nodes_map
 
     def _add_edges(
@@ -348,6 +361,9 @@ class GraphBuilder:
                 path_map[default_target] = _graph_name(
                     _edge_destination(topology, completion, source, default_target), loops
                 )
+            if source in topology.body_owner:
+                scope = loops[topology.body_owner[source]]
+                router = _scoped_router(router, scope)
             graph.add_conditional_edges(source, router, path_map)
 
     def _resolve_default_target(
@@ -403,6 +419,15 @@ class GraphBuilder:
             raise ConditionNotMatchedError(msg)
 
         return router
+
+
+def _scoped_router(router: Callable[[Any], str], loop: LoopNode) -> Callable[[Any], str]:
+    """Apply the same local cursor view to condition operands as business inputs."""
+
+    def scoped(state: Any) -> str:
+        return router(loop._iteration_view(state))
+
+    return scoped
 
 
 def _effective_definition(
@@ -501,6 +526,11 @@ def _add_parallel_bodies(
     nodes_map: Mapping[str, BaseNode],
     loops: Mapping[str, LoopNode],
     owners: Mapping[str, list[str]],
+    defn: WorkflowDefinition,
+    topology: TopologyAnalysis,
+    ledger: _CostLedger,
+    builder: GraphBuilder,
+    default_edges: dict[str, str] | None,
 ) -> None:
     """Register the two synthetic nodes of every parallel loop (``__body__`` / ``__finalize__``).
 
@@ -510,7 +540,28 @@ def _add_parallel_bodies(
     for key, node in loops.items():
         if not node.parallel:
             continue
-        node.bind_body_nodes({member: nodes_map[member] for member in node.body})
+        body = topology.bodies[key]
+        child = StateGraph(create_state(defn))
+        for member in sorted(body.members):
+            runnable = RunnableLambda(node._iteration_view) | nodes_map[member].build_runnable()
+            child.add_node(member, runnable)
+        grouped: dict[str, list[Edge]] = {}
+        for edge in defn.edges:
+            if edge.source in body.members:
+                grouped.setdefault(edge.source, []).append(edge)
+        for source, edges in grouped.items():
+            if edges[0].condition is None:
+                child.add_edge(source, edges[0].target)
+            else:
+                default = builder._resolve_default_target(defn, source, dict(nodes_map), default_edges)
+                router = builder._build_condition_router(defn.workflow_id, source, edges, default)
+                targets: dict[Any, Any] = {edge.target: edge.target for edge in edges}
+                if default is not None:
+                    targets[default] = default
+                child.add_conditional_edges(source, _scoped_router(router, node), targets)
+        child.set_entry_point(body.entry)
+        child.add_edge(body.terminal, END)
+        node._bind_body_graph(child.compile(), dict(ledger.parallel)[key])
         graph.add_node(node.body_name, node.build_body_runnable())
         finalize: Any = node.build_finalize_runnable()
         owner_keys = [output for output in owners if owners[output] == [key]]
@@ -526,7 +577,7 @@ def _wire_loops(
     exits: Mapping[str, str],
     topology: TopologyAnalysis,
 ) -> None:
-    """Wire shared serial entry/terminal facts; Send adapters are upgraded in Task 9."""
+    """Wire shared serial entry/terminal facts and the parallel wrapper lifecycle."""
     for key, node in loops.items():
         body = topology.bodies[key]
         if node.parallel:
@@ -654,8 +705,8 @@ def build_initial_state(
     ``config`` = detached ``defn.config``; ``secrets`` = resolved refs; ``sys`` =
     ``{trace_id, run_id, started_at}``; ``state__{var}`` = declared default
     (the dispatch-cycle first-round safety, v2.1.0); ``output``, ``nodes__*``
-    and the loop cursor channels start empty — a parallel loop's body channels
-    start as empty lists, matching their append-only reducer (§4.10).
+    and loop cursor channels start empty. Only private parallel completed-instance
+    channels start as lists; node outputs/meta always start as dictionaries.
     """
     state: dict[str, Any] = {
         "sys": {
@@ -670,14 +721,11 @@ def build_initial_state(
     }
     for name, var in defn.state.items():
         state[f"state__{name}"] = _state_var_default(var)
-    parallel_bodies = parallel_body_members(defn)
     for node in defn.nodes:
-        if node.key in parallel_bodies:
-            state[f"nodes__{node.key}__outputs"] = []
-            state[f"nodes__{node.key}__meta"] = []
-        else:
-            state[f"nodes__{node.key}__outputs"] = {}
-            state[f"nodes__{node.key}__meta"] = {}
+        state[f"nodes__{node.key}__outputs"] = {}
+        state[f"nodes__{node.key}__meta"] = {}
         if node.type == "loop":
             state[cursor_channel_for(node.key)] = {}
+            if node.config.get("parallel") is True:
+                state[f"loop__{node.key}__entries"] = []
     return state

@@ -18,7 +18,8 @@ from typing import Any
 import pytest
 
 from app.workflow import dsl
-from app.workflow.ports import RunContext, RunRecorder
+from app.workflow.ports import NodeDeps, RunContext, RunRecorder
+from app.workflow.graph_builder import GraphBuilder, build_initial_state
 from app.workflow.registry import _RUN_STACK, WorkflowRegistry  # noqa: SLF001 — asserting ContextVar hygiene per S23
 from tests.unit.workflow.test_graph_builder import make_definition, make_node
 
@@ -225,3 +226,105 @@ class TestDanglingReference:
         assert result.status == "failed"
         assert "wf_missing" in (result.error_message or "")
         assert "WorkflowNotFoundError" in (result.error_message or "")
+
+
+@pytest.mark.parametrize("parent_parallel", [False, True])
+@pytest.mark.parametrize("child_parallel", [False, True])
+def test_loop_task_boundary_has_independent_cursor_outputs_and_budget(
+    parent_parallel: bool, child_parallel: bool
+) -> None:
+    """The frozen runner envelope composes separate loop graphs without overlay inheritance."""
+    child = make_definition(
+        workflow_id="child_loop",
+        entry_point="batch",
+        inputs=[dsl.FieldDef(key="parent_item", type=dsl.FieldType.str)],
+        outputs=[dsl.FieldDef(key="collected", type=dsl.FieldType.list)],
+        nodes=[
+            dsl.Node(
+                key="batch",
+                type="loop",
+                config={
+                    "items": ["c0", "c1", "c2"],
+                    "body": ["after"],
+                    "max_iterations": 3,
+                    "parallel": child_parallel,
+                },
+            ),
+            make_node(
+                "after",
+                inputs={
+                    "index": {"ref": ["sys", "iteration_index"]},
+                    "item": {"ref": ["sys", "iteration_item"]},
+                    "parent": {"ref": ["input", "parent_item"]},
+                },
+            ),
+        ],
+        edges=[],
+    )
+    child.nodes[1].outputs = [dsl.FieldDef(key=key, type=dsl.FieldType.json) for key in ("index", "item", "parent")]
+    child_builder = GraphBuilder()
+    child_graph = child_builder.build_graph(child).compiled_graph
+    children: list[dict[str, Any]] = []
+
+    def runner(workflow_id: str, payload: dict[str, Any], node_key: str) -> dict[str, Any]:
+        assert workflow_id == "child_loop"
+        assert node_key == "sub"
+        assert payload["parent_item"] in {"p0", "p1"}
+        initial = build_initial_state(child, payload, secrets_env={})
+        assert "iteration_index" not in initial["sys"]
+        assert "iteration_item" not in initial["sys"]
+        final = child_graph.invoke(initial, {"recursion_limit": child_builder.recursion_limit(child)})
+        children.append(final)
+        return {"output": final["output"], "run_id": f"child-{payload['parent_item']}", "inner_log_count": 3}
+
+    parent = make_definition(
+        workflow_id="parent_loop",
+        entry_point="batch",
+        outputs=[dsl.FieldDef(key="collected", type=dsl.FieldType.list)],
+        nodes=[
+            dsl.Node(
+                key="batch",
+                type="loop",
+                config={
+                    "items": ["p0", "p1"],
+                    "body": ["after", "sub"],
+                    "max_iterations": 2,
+                    "parallel": parent_parallel,
+                },
+            ),
+            dsl.Node(
+                key="sub",
+                type="subworkflow",
+                config={
+                    "workflow_id": "child_loop",
+                    "inputs_mapping": {"parent_item": {"ref": ["sys", "iteration_item"]}},
+                },
+                outputs=[dsl.FieldDef(key="collected", type=dsl.FieldType.list)],
+            ),
+            make_node(
+                "after",
+                inputs={
+                    "index": {"ref": ["sys", "iteration_index"]},
+                    "item": {"ref": ["sys", "iteration_item"]},
+                    "child": {"ref": ["nodes", "sub", "outputs", "collected"]},
+                },
+            ),
+        ],
+        edges=[dsl.Edge(source="sub", target="after")],
+    )
+    parent.nodes[2].outputs = [dsl.FieldDef(key=key, type=dsl.FieldType.json) for key in ("index", "item", "child")]
+    builder = GraphBuilder(deps=NodeDeps(workflow_runner=runner))
+    graph = builder.build_graph(parent).compiled_graph
+    final = graph.invoke(
+        build_initial_state(parent, {}, secrets_env={}), {"recursion_limit": builder.recursion_limit(parent)}
+    )
+    assert len(children) == 2
+    assert child_builder.recursion_limit(child) == (4 if child_parallel else 8)
+    assert builder.recursion_limit(parent) == (4 if parent_parallel else 8)
+    for index, entry in enumerate(final["output"]["collected"]):
+        after = entry["outputs"]["after"]
+        assert (after["index"], after["item"]) == (index, f"p{index}")
+        assert [value["outputs"]["after"] for value in after["child"]] == [
+            {"index": n, "item": f"c{n}", "parent": f"p{index}"} for n in range(3)
+        ]
+    assert "iteration_index" not in final["sys"]

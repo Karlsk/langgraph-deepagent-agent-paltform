@@ -16,15 +16,32 @@ compile recipe asserted here.
 
 from __future__ import annotations
 
+import threading
+from collections import Counter
+from pathlib import Path
 from typing import Any, override
 
 import pytest
+from langchain_core.runnables import RunnableConfig
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.errors import GraphRecursionError
 from pydantic import ValidationError
 
-from app.workflow.dsl import ConditionOp, ConditionTree, Edge, FieldDef, FieldType, Node, WorkflowDefinition
+from app.workflow.conditions import evaluate_condition
+from app.workflow.dsl import (
+    ConditionOp,
+    ConditionTree,
+    Edge,
+    FieldDef,
+    FieldType,
+    Node,
+    WorkflowDefinition,
+    load_dsl_from_yaml,
+)
 from app.workflow.graph_builder import GraphBuilder, build_initial_state
 from app.workflow.models import ContractMismatchError, LoopLimitExceededError, WorkflowValidationError
 from app.workflow.nodes.base import BaseNode
+from app.workflow.nodes.python_node import PythonNode
 from app.workflow.nodes.factory import create_node, list_node_types, register_node_type
 from app.workflow.nodes.loop_node import (
     DEFAULT_OUTPUTS,
@@ -37,13 +54,14 @@ from app.workflow.nodes.loop_node import (
 from app.workflow.state import create_state
 from app.workflow.validation import DEFAULT_NODE_OUTPUTS
 from app.workflow.var_pool import VarPool
-from tests.unit.workflow.test_graph_builder import make_definition
+from app.workflow.value_resolver import rewrite_ref_paths
+from tests.unit.workflow.test_graph_builder import ProbeNode, make_definition
 
 pytestmark = pytest.mark.unit
 
 
 class CounterNode(BaseNode):
-    """Test double for while mode: increments a counter read back from its own channel."""
+    """Test double for while mode: derives the counter from the local cursor."""
 
     def __init__(
         self,
@@ -70,8 +88,8 @@ class CounterNode(BaseNode):
 
     @override
     def execute(self, pool: VarPool) -> dict[str, Any]:
-        """Emit ``count = previous + 1`` and flip to DONE at 2 (V-21: overwritten per round)."""
-        count = int(pool.get_or(("nodes", self.key, "outputs", "count"), -1)) + 1
+        """Emit the current index and flip to DONE at 2."""
+        count = int(pool.get(("sys", "iteration_index")))
         return {"count": count, "status": "RUNNING" if count < 2 else "DONE"}
 
 
@@ -267,7 +285,7 @@ class TestSerialForeach:
         """V-21: body nodes re-run every round, their LastValue channel is overwritten."""
         final = _run(_defn({"items": ["x", "y", "z"], "body": ["b"]}, [_iteration_probe()]))
         assert final["nodes__b__outputs"] == {"index": 2, "item": "z"}
-        assert final["sys"]["iteration_index"] == 2
+        assert "iteration_index" not in final["sys"]
 
     def test_empty_items_runs_zero_rounds(self) -> None:
         final = _run(_defn({"items": [], "body": ["b"]}, [_iteration_probe()]))
@@ -481,7 +499,7 @@ class TestCursorChannel:
 
 
 class TestCompileGuards:
-    """V-16 compiles a linear body chain, so anything else is rejected at build time."""
+    """V-16 requires an explicit conditional DAG and rejects invalid scope crossings."""
 
     @staticmethod
     def _build(defn: WorkflowDefinition) -> None:
@@ -601,3 +619,246 @@ class TestCursorContract:
         router = self._node().build_router()
         with pytest.raises(ContractMismatchError, match="no route decision"):
             router({"loop__loop1__cursor": {}})
+
+
+def conditional_loop_definition(*, parallel: bool = False) -> WorkflowDefinition:
+    """Load the deliberately reordered, tracked conditional body regression."""
+    definition = load_dsl_from_yaml(Path(__file__).parents[2] / "fixtures/workflow/fix01/conditional_loop.yaml")
+    definition.nodes[0].config["parallel"] = parallel
+    return definition
+
+
+@pytest.mark.parametrize("parallel", [False, True])
+def test_alternating_body_paths_do_not_leak_previous_outputs(parallel: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Selection must reset current refs and collect only actual completed members."""
+    definition = conditional_loop_definition(parallel=parallel)
+    execute = PythonNode.execute
+    calls: Counter[str] = Counter()
+
+    def checked(node: PythonNode, pool: VarPool) -> dict[str, Any]:
+        calls[node.key] += 1
+        if node.key == "choose":
+            assert not pool.has(("nodes", "left", "outputs", "value"))
+            assert not pool.has(("nodes", "right", "outputs", "value"))
+            assert not pool.has(("nodes", "finish", "meta", "finished_at"))
+        if node.key == "right":
+            assert not pool.has(("nodes", "left", "outputs", "value"))
+        return execute(node, pool)
+
+    monkeypatch.setattr(PythonNode, "execute", checked)
+    final = _run(definition)
+    collected = _collected(final, "batch")
+    assert [item["iteration_index"] for item in collected] == [0, 1]
+    assert set(collected[0]["outputs"]) == {"choose", "left", "finish"}
+    assert set(collected[1]["outputs"]) == {"choose", "right", "finish"}
+    assert calls == {"choose": 2, "left": 1, "right": 1, "finish": 2}
+    assert "iteration_index" not in final["sys"]
+    assert "iteration_item" not in final["sys"]
+
+
+def test_independent_serial_loops_keep_separate_cursors(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Concurrent cursors must not write global sys or leak items between loops."""
+    barrier = threading.Barrier(2, timeout=5)
+    original = ProbeNode.execute
+
+    def checked(node: ProbeNode, pool: VarPool) -> dict[str, Any]:
+        if node.key in {"a", "b"}:
+            barrier.wait()
+        if node.key == "tail":
+            assert not pool.has(("sys", "iteration_index"))
+            assert not pool.has(("sys", "iteration_item"))
+        return original(node, pool)
+
+    monkeypatch.setattr(ProbeNode, "execute", checked)
+    definition = make_definition(
+        entry_point="seed",
+        nodes=[
+            _echo("seed", {}),
+            _loop({"body": ["a"], "items": ["a0", "a1"]}, "la"),
+            _loop({"body": ["b"], "items": ["b0", "b1"]}, "lb"),
+            _iteration_probe("a"),
+            _iteration_probe("b"),
+            _echo("tail", {}),
+        ],
+        edges=[
+            Edge(source="seed", target="la"),
+            Edge(source="seed", target="lb"),
+            Edge(source="la", target="tail"),
+            Edge(source="lb", target="tail"),
+        ],
+    )
+    final = _run(definition)
+    for key, body in [("la", "a"), ("lb", "b")]:
+        assert [entry["outputs"][body] for entry in _collected(final, key)] == [
+            {"index": 0, "item": f"{body}0"},
+            {"index": 1, "item": f"{body}1"},
+        ]
+
+
+@pytest.mark.parametrize("precheck", [False, True])
+def test_loop_business_conditions_run_once_at_the_correct_boundary(
+    precheck: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Boundary conditions see external-only precheck or current terminal/cursor once."""
+    definition = conditional_loop_definition()
+    config = definition.nodes[0].config
+    config["items"] = [{"nested": []}] * 4
+    config["max_iterations"] = 5
+    config["check_before_first"] = precheck
+    config["exit_when"] = (
+        {"op": "truthy", "left": True}
+        if precheck
+        else {"op": "truthy", "left": {"ref": ["nodes", "finish", "outputs", "done"]}}
+    )
+    seen: list[int | None] = []
+    original = evaluate_condition
+
+    def checked(condition: ConditionTree, pool: VarPool) -> bool:
+        index = pool.get_or(("sys", "iteration_index"))
+        seen.append(index)
+        if precheck:
+            assert not pool.has(("nodes", "finish", "outputs", "done"))
+            assert not pool.has(("sys", "iteration_item"))
+        else:
+            assert pool.get(("nodes", "finish", "outputs", "done")) is (index == 1)
+        return original(condition, pool)
+
+    monkeypatch.setattr("app.workflow.nodes.loop_node.evaluate_condition", checked)
+    final = _run(definition)
+    assert seen == ([None] if precheck else [0, 1])
+    assert len(_collected(final, "batch")) == (0 if precheck else 2)
+
+
+@pytest.mark.parametrize("parallel", [False, True])
+def test_empty_loop_calls_its_successor_once(parallel: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Empty dispatch/preflight must still publish outputs and follow completion edges."""
+    original = ProbeNode.execute
+    calls: Counter[str] = Counter()
+
+    def checked(node: ProbeNode, pool: VarPool) -> dict[str, Any]:
+        calls[node.key] += 1
+        return original(node, pool)
+
+    monkeypatch.setattr(ProbeNode, "execute", checked)
+    final = _run(
+        _defn(
+            {"items": [], "body": ["b"], "parallel": parallel},
+            [_iteration_probe()],
+            tail=_echo("tail", {"seen": {"ref": ["nodes", "loop1", "outputs", "collected"]}}),
+        )
+    )
+    assert _collected(final) == []
+    assert final["nodes__tail__outputs"] == {"seen": []}
+    assert calls == {"seed": 1, "tail": 1}
+
+
+@pytest.mark.parametrize("parallel", [False, True])
+def test_successful_empty_body_output_is_collected(parallel: bool) -> None:
+    """Executed {} is a completed node, while an unselected node is absent."""
+    final = _run(_defn({"items": [1, 2], "body": ["b"], "parallel": parallel}, [_echo("b", {})]))
+    assert _collected(final) == [
+        {"iteration_index": 0, "outputs": {"b": {}}},
+        {"iteration_index": 1, "outputs": {"b": {}}},
+    ]
+
+
+def test_failed_round_does_not_append_success_and_cleanup_is_checkpointed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A second-round failure must retain only the completed first round."""
+    definition = conditional_loop_definition()
+    execute = PythonNode.execute
+
+    def checked(node: PythonNode, pool: VarPool) -> dict[str, Any]:
+        if node.key == "right":
+            raise ValueError("body_failed")
+        return execute(node, pool)
+
+    monkeypatch.setattr(PythonNode, "execute", checked)
+    graph = GraphBuilder().build_graph(definition).compiled_graph
+    graph.checkpointer = MemorySaver()
+    config: RunnableConfig = {"configurable": {"thread_id": "task9-failed-round"}, "recursion_limit": 10}
+    with pytest.raises(ValueError, match="body_failed"):
+        graph.invoke(build_initial_state(definition, {}, secrets_env={}), config)
+    saved = graph.get_state(config).values
+    assert [entry["iteration_index"] for entry in _collected(saved, "batch")] == [0]
+    assert saved["nodes__left__outputs"] == {}
+    assert saved["nodes__left__meta"] == {}
+    assert saved["nodes__finish__outputs"] == {}
+    assert saved["nodes__choose__outputs"] == {"use_left": False}
+
+
+def test_while_view_has_no_item_from_bootstrap_or_previous_loop(monkeypatch: pytest.MonkeyPatch) -> None:
+    """While cursors must not retain a foreign iteration_item in their local sys."""
+    original = ProbeNode.execute
+
+    def checked(node: ProbeNode, pool: VarPool) -> dict[str, Any]:
+        if node.key == "b":
+            assert not pool.has(("sys", "iteration_item"))
+        return original(node, pool)
+
+    monkeypatch.setattr(ProbeNode, "execute", checked)
+    definition = _defn(
+        {"while": {"op": "truthy", "left": False}, "max_iterations": 2, "body": ["b"]},
+        [_echo("b", {"index": {"ref": ["sys", "iteration_index"]}})],
+    )
+    initial = build_initial_state(definition, {}, secrets_env={})
+    initial["sys"]["iteration_item"] = "foreign"
+    final = GraphBuilder().build_graph(definition).compiled_graph.invoke(initial, {"recursion_limit": 7})
+    assert _collected(final) == [{"iteration_index": 0, "outputs": {"b": {"index": 0}}}]
+
+
+@pytest.mark.parametrize("rounds,steps,limit", [(0, 2, 7), (1, 6, 7), (2, 10, 11), (5, 22, 23)])
+def test_actual_serial_conditional_budget(rounds: int, steps: int, limit: int) -> None:
+    """Actual parent cursor/body/successor nodes satisfy the strict S < L fencepost."""
+    definition = conditional_loop_definition()
+    definition.nodes[0].config.update(items=[{"nested": []}] * rounds, max_iterations=max(1, rounds))
+    definition.nodes.append(_echo("tail", {}))
+    definition.edges.append(Edge(source="batch", target="tail"))
+    builder = GraphBuilder()
+    graph = builder.build_graph(definition).compiled_graph
+    assert builder.recursion_limit(definition) == limit
+    initial = build_initial_state(definition, {}, secrets_env={})
+    chunks = list(graph.stream(initial, {"recursion_limit": limit}, stream_mode="debug"))
+    assert max(chunk["step"] for chunk in chunks if chunk["type"] == "task") == steps
+    with pytest.raises(GraphRecursionError):
+        graph.invoke(initial, {"recursion_limit": steps})
+
+
+@pytest.mark.parametrize("concurrent,steps,limit", [(False, 23, 24), (True, 16, 27)])
+def test_actual_two_conditional_loops_budget(concurrent: bool, steps: int, limit: int) -> None:
+    """Both independent serial regions contribute their own finite longest-path budget."""
+    first = conditional_loop_definition()
+    second = conditional_loop_definition()
+    mapping = {node.key: f"second_{node.key}" for node in second.nodes}
+    for node in second.nodes:
+        node.key = mapping[node.key]
+        node.inputs = rewrite_ref_paths(node.inputs, mapping)
+        if node.type == "loop":
+            node.config["body"] = [mapping[key] for key in node.config["body"]]
+            node.config.update(items=[{"nested": []}] * 3, max_iterations=3)
+    for edge in second.edges:
+        edge.source, edge.target = mapping[edge.source], mapping[edge.target]
+        if edge.condition:
+            edge.condition.left = rewrite_ref_paths(edge.condition.left, mapping)
+    first.nodes.extend(second.nodes)
+    first.edges.extend(second.edges)
+    first.nodes.append(_echo("tail", {}))
+    if concurrent:
+        first.nodes.append(_echo("start", {}))
+        first.entry_point = "start"
+        first.edges.extend(
+            [
+                Edge(source="start", target="batch"),
+                Edge(source="start", target="second_batch"),
+                Edge(source="batch", target="tail"),
+                Edge(source="second_batch", target="tail"),
+            ]
+        )
+    else:
+        first.edges.extend([Edge(source="batch", target="second_batch"), Edge(source="second_batch", target="tail")])
+    builder = GraphBuilder()
+    graph = builder.build_graph(first).compiled_graph
+    assert builder.recursion_limit(first) == limit
+    chunks = list(
+        graph.stream(build_initial_state(first, {}, secrets_env={}), {"recursion_limit": limit}, stream_mode="debug")
+    )
+    assert max(chunk["step"] for chunk in chunks if chunk["type"] == "task") == steps
