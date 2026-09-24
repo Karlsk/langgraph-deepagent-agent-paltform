@@ -38,6 +38,7 @@ from app.schemas.base import PageResult
 from app.services.llm.provider_service import validate_reference
 from app.workflow import dsl
 from app.workflow.auth import require_workflow_admin
+from app.workflow.catalog import build_catalog
 from app.workflow.cli import ApiResponse
 from app.workflow.logging_conf import redact, redact_processor
 from app.workflow.models import (
@@ -412,6 +413,59 @@ async def get_workflow(
         )
     return _project_to_host_envelope(
         ApiResponse(success=True, data=_dsl_to_view(definition, as_yaml=format == "yaml")), 200
+    )
+
+
+@router.get(
+    "/workflows/{workflow_id}/catalog",
+    response_model=HostApiResponse[dict[str, Any]],
+    responses={
+        404: {
+            "model": HostApiResponse[None],
+            "description": "Unknown workflow_id: envelope with code=404, data=null",
+        },
+        500: {
+            "model": HostApiResponse[None],
+            "description": "Missing registry injection: envelope with code=500, data=null",
+        },
+    },
+)
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_detail"][0])
+async def get_workflow_catalog(
+    request: Request,
+    workflow_id: str,
+    _user: User = Depends(get_current_user),
+) -> JSONResponse:
+    """Return the variable catalog of one definition (spec-p2 §3.6, TC-P2-13).
+
+    The editor's variable picker data source: full ref paths per entry, the
+    effective outputs contract per node, and loop-body scoping. Computed from
+    the registry's in-memory definition, so a saved-but-uncompiled draft is
+    catalogued too (§4.16) — no compilation and no DB read are involved.
+
+    Args:
+        request: FastAPI request (limiter + registry lookup).
+        workflow_id: Registered workflow to catalogue.
+        _user: Current authenticated user (auth gate).
+
+    Returns:
+        JSONResponse carrying the host unified envelope with the catalog as data.
+    """
+    try:
+        registry = get_registry(request)
+    except RuntimeError as exc:
+        logger.exception("api_workflow_registry_missing")
+        return _project_to_host_envelope(ApiResponse(success=False, error=str(exc)), 500)
+
+    definition = registry.get_workflow_definition(workflow_id)
+    if definition is None:
+        logger.warning("api_workflow_catalog_not_found", workflow_id=workflow_id)
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error=_redacted_summary(f"workflow not found: {workflow_id}")),
+            404,
+        )
+    return _project_to_host_envelope(
+        ApiResponse(success=True, data=build_catalog(definition).model_dump(mode="json")), 200
     )
 
 

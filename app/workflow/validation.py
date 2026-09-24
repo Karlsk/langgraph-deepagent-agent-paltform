@@ -425,7 +425,7 @@ def _check_loop_structure(defn: WorkflowDefinition) -> list[ValidationIssue]:
     3. body 是线性链、loop 出口唯一且无条件：其余形态一律 LOOP_BODY_FANOUT。
     """
     index = {node.key: i for i, node in enumerate(defn.nodes)}
-    bodies = _raw_loop_bodies(defn)
+    bodies = raw_loop_bodies(defn)
     owner: dict[str, str] = {}
     issues: list[ValidationIssue] = []
     for key, members in bodies.items():
@@ -563,7 +563,7 @@ def _enclosing_loops(member: str, owner: Mapping[str, str]) -> set[str]:
     return enclosing
 
 
-def _raw_loop_bodies(defn: WorkflowDefinition) -> dict[str, list[str]]:
+def raw_loop_bodies(defn: WorkflowDefinition) -> dict[str, list[str]]:
     """Declared body members per loop node, unfiltered (§5.1: never edge-inferred).
 
     A malformed ``body`` (missing / not a list) is skipped on purpose: shape
@@ -808,9 +808,9 @@ def _check_output_projection(defn: WorkflowDefinition) -> list[ValidationIssue]:
 
 # --- spec-p2 §4：引用收集与八条规则 -----------------------------------------
 
-_SYS_BOOTSTRAP_KEYS: frozenset[str] = frozenset({"trace_id", "run_id", "started_at"})
-_SYS_CHAT_KEYS: frozenset[str] = frozenset({"history", "history_text"})  # V-12
-_SYS_LOOP_KEYS: frozenset[str] = frozenset({"iteration_index", "iteration_item"})
+SYS_BOOTSTRAP_KEYS: frozenset[str] = frozenset({"trace_id", "run_id", "started_at"})
+SYS_CHAT_KEYS: frozenset[str] = frozenset({"history", "history_text"})  # V-12
+SYS_LOOP_KEYS: frozenset[str] = frozenset({"iteration_index", "iteration_item"})
 _LOOP_REF_CONFIG_KEYS: tuple[str, ...] = ("items", "exit_when", "while")
 # do-while 语义（§5.3）：这两个通道在每轮 body 之后求值，故可见 body outputs。
 _LOOP_LATE_CONFIG_KEYS: frozenset[str] = frozenset({"exit_when", "while"})
@@ -924,7 +924,7 @@ def _loop_bodies(defn: WorkflowDefinition, index: Mapping[str, int]) -> dict[str
     """Declared body members per loop node, restricted to declared nodes (§4 规则4)."""
     return {
         key: [member for member in members if member in index]
-        for key, members in _raw_loop_bodies(defn).items()
+        for key, members in raw_loop_bodies(defn).items()
     }
 
 
@@ -1138,15 +1138,15 @@ def _check_sys_ref(
     if len(site.ref) != 2:
         return [_issue("REF_DEPTH_EXCEEDED", site, "sys 只暴露一层键", "规则1")]
     key = site.ref[1]
-    if key in _SYS_BOOTSTRAP_KEYS:
+    if key in SYS_BOOTSTRAP_KEYS:
         return []
-    if key in _SYS_CHAT_KEYS:
+    if key in SYS_CHAT_KEYS:
         if defn.kind == "chat":
             return []
         return [
             _issue("REF_NOT_FOUND", site, "仅 kind=chat 暴露 sys.history / sys.history_text（V-12）", "规则1")
         ]
-    if key in _SYS_LOOP_KEYS:
+    if key in SYS_LOOP_KEYS:
         if site.late and site.owner in scope.pre_body:
             return [
                 _issue(
@@ -1162,7 +1162,7 @@ def _check_sys_ref(
         if scope.body_of.get(site.owner) is not None:
             return []
         return [_issue("REF_LOOP_SCOPE", site, "仅在 loop body 作用域内可见（iteration_overlay 注入）", "规则4")]
-    allowed = sorted(_SYS_BOOTSTRAP_KEYS | _SYS_CHAT_KEYS | _SYS_LOOP_KEYS)
+    allowed = sorted(SYS_BOOTSTRAP_KEYS | SYS_CHAT_KEYS | SYS_LOOP_KEYS)
     return [_issue("REF_NOT_FOUND", site, f"不是 sys 的合法键（封闭集：{allowed}）", "规则1")]
 
 

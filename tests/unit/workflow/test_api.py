@@ -1599,3 +1599,108 @@ def test_delete_workflow_removes_uncompiled_entry(save_client: TestClient) -> No
     assert response.status_code == 200
     assert save_client.app.state.workflow_registry.list_uncompiled() == []
     assert save_client.get("/workflows/save_test").status_code == 404
+
+
+_CATALOG_LOOP_PAYLOAD: dict[str, Any] = {
+    "schema_version": "2",
+    "workflow_id": "loop_demo",
+    "kind": "task",
+    "name": "Catalog loop demo",
+    "entry_point": "iterate",
+    "inputs": [{"key": "items", "type": "list"}],
+    "outputs": [{"key": "collected", "type": "list"}],
+    "nodes": [
+        {
+            "key": "iterate",
+            "type": "loop",
+            "config": {
+                "items": {"ref": ["input", "items"]},
+                "body": ["each_item"],
+                "max_iterations": 5,
+            },
+        },
+        {
+            "key": "each_item",
+            "type": "probe",
+            "inputs": {"value": "${sys.iteration_item}"},
+            "outputs": [{"key": "value", "type": "str"}],
+        },
+    ],
+    "edges": [{"source": "iterate", "target": "END"}],
+}
+
+
+def _catalog_paths(entries: list[dict[str, Any]]) -> list[list[str]]:
+    return [entry["path"] for entry in entries]
+
+
+def test_get_workflow_catalog_returns_the_variable_catalog(client: TestClient) -> None:
+    """TC-P2-13: GET /workflows/{id}/catalog serves the picker data source (spec-p2 §3.6)."""
+    response = client.get("/workflows/detail_test/catalog")
+    assert response.status_code == 200
+    envelope = response.json()
+    assert envelope["code"] == 200
+    assert envelope["message"] == "success"
+    data = envelope["data"]
+    # the host envelope folds metadata into dict payloads (spec-08 §6)
+    assert set(data) == {"sys", "input", "config", "state", "nodes", "metadata"}
+    assert _catalog_paths(data["sys"]) == [["sys", "trace_id"], ["sys", "run_id"], ["sys", "started_at"]]
+    assert _catalog_paths(data["nodes"]["step_a"]["outputs"]) == [["nodes", "step_a", "outputs", "result"]]
+    assert data["nodes"]["step_a"]["meta"] == [
+        {"path": ["nodes", "step_a", "meta", "finished_at"], "type": "str", "description": ""}
+    ]
+    assert data["nodes"]["step_a"]["scope"] == "global"
+    assert data["nodes"]["step_a"]["loop_key"] is None
+
+
+def test_get_workflow_catalog_unknown_returns_404(client: TestClient) -> None:
+    """Unknown workflow_id: 404 envelope with data=null, same shape as the detail route."""
+    response = client.get("/workflows/nonexistent_workflow/catalog")
+    assert response.status_code == 404
+    envelope = response.json()
+    assert envelope["code"] == 404
+    assert "nonexistent_workflow" in envelope["message"]
+    assert envelope["data"] is None
+
+
+def test_get_workflow_catalog_missing_registry_returns_500(tmp_path: Path) -> None:
+    """H4/G7: the catalog route also requires the host-injected registry."""
+    app = FastAPI()
+    app.state.limiter = workflow_api.limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.include_router(workflow_api.router)
+    _add_mock_auth(app)
+    with TestClient(app) as test_client:
+        response = test_client.get("/workflows/any_id/catalog")
+    assert response.status_code == 500
+    assert "workflow_registry" in response.json()["message"]
+
+
+def test_get_workflow_catalog_serves_an_uncompiled_draft(save_client: TestClient) -> None:
+    """§4.16: PUT saves without compiling, so the catalog comes from the in-memory definition."""
+    assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
+    registry = save_client.app.state.workflow_registry
+    assert registry.get_node_by_name("save_test", "classify") is None  # still uncompiled
+
+    data = save_client.get("/workflows/save_test/catalog").json()["data"]
+    assert _catalog_paths(data["input"]) == [["input", "query"]]
+    assert _catalog_paths(data["nodes"]["classify"]["outputs"]) == [["nodes", "classify", "outputs", "label"]]
+    # http 未声明 outputs → 冻结默认契约；response 是 json 黑盒，不展开子路径（§3.4）
+    assert _catalog_paths(data["nodes"]["fetch"]["outputs"]) == [
+        ["nodes", "fetch", "outputs", "status_code"],
+        ["nodes", "fetch", "outputs", "url"],
+        ["nodes", "fetch", "outputs", "response"],
+    ]
+
+
+def test_get_workflow_catalog_marks_loop_body_scope(save_client: TestClient) -> None:
+    """Body members are scope=loop_body; outside the body only ``collected`` is pickable."""
+    assert _put(save_client, "loop_demo", _CATALOG_LOOP_PAYLOAD).status_code == 200
+
+    data = save_client.get("/workflows/loop_demo/catalog").json()["data"]
+    assert data["nodes"]["each_item"]["scope"] == "loop_body"
+    assert data["nodes"]["each_item"]["loop_key"] == "iterate"
+    assert data["nodes"]["iterate"]["scope"] == "global"
+    assert _catalog_paths(data["nodes"]["iterate"]["outputs"]) == [["nodes", "iterate", "outputs", "collected"]]
+    assert ["sys", "iteration_index"] in _catalog_paths(data["sys"])
+    assert ["sys", "iteration_item"] in _catalog_paths(data["sys"])
