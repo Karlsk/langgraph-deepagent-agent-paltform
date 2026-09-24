@@ -14,14 +14,17 @@ import threading
 from typing import Any, override
 
 import pytest
+from langgraph.errors import GraphRecursionError
 
-from app.workflow.dsl import Edge, FieldDef, FieldType, Node, WorkflowDefinition
+from app.workflow.dsl import ConditionTree, Edge, FieldDef, FieldType, Node, WorkflowDefinition
+from app.workflow.graph_builder import GraphBuilder, build_initial_state
+from app.workflow.nodes.loop_node import LoopNode
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
 from app.workflow.nodes.python_node import PythonNode
-from app.workflow.validation import ValidationContext, ValidationIssue, check_refs
+from app.workflow.validation import ValidationContext, ValidationIssue, check_contracts, check_refs
 from app.workflow.var_pool import VarPool
-from tests.unit.workflow.test_graph_builder import compile_and_run, make_definition, make_node
+from tests.unit.workflow.test_graph_builder import ProbeNode, compile_and_run, make_definition, make_node
 
 pytestmark = pytest.mark.unit
 
@@ -225,3 +228,334 @@ class TestSiblingScope:
             },
         )
         assert not [code for code in _codes(check_refs(defn, _CTX)) if code.startswith("REF_")]
+
+
+@pytest.mark.parametrize("selected", ["left", "right"])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_unequal_fanout_with_inner_condition_joins_once(
+    monkeypatch: pytest.MonkeyPatch, selected: str, reverse: bool
+) -> None:
+    """Direct incoming edges release join before the selected long arm completes."""
+    barrier = threading.Barrier(2)
+    trace: list[str] = []
+    execute = ProbeNode.execute
+
+    def observed(node: ProbeNode, pool: VarPool) -> dict[str, Any]:
+        if node.key in {"short", "choose"}:
+            barrier.wait(timeout=5)
+        trace.append(node.key)
+        return execute(node, pool)
+
+    monkeypatch.setattr(ProbeNode, "execute", observed)
+    nodes = [make_node(key) for key in ("start", "short", "choose", "left", "right", "long_tail")]
+    nodes += [
+        make_node(
+            "join",
+            {
+                "left": {"ref": ["nodes", "short", "outputs", "value"]},
+                "right": {"ref": ["nodes", "long_tail", "outputs", "value"]},
+            },
+        )
+    ]
+    defn = make_definition(
+        entry_point="start",
+        nodes=list(reversed(nodes)) if reverse else nodes,
+        edges=[
+            Edge(source="start", target="short"),
+            Edge(source="start", target="choose"),
+            Edge(source="choose", target="left", condition=ConditionTree(op="eq", left=selected, right="left")),
+            Edge(source="choose", target="right", condition=ConditionTree(op="eq", left=selected, right="right")),
+            Edge(source="left", target="long_tail"),
+            Edge(source="right", target="long_tail"),
+            Edge(source="short", target="join"),
+            Edge(source="long_tail", target="join"),
+            Edge(source="join", target="END"),
+        ],
+    )
+    final = compile_and_run(defn)
+    assert trace.count("join") == 1
+    assert trace.count(selected) == 1
+    assert trace.count("right" if selected == "left" else "left") == 0
+    assert final["nodes__join__outputs"] == {"left": "from_short", "right": "from_long_tail"}
+    assert trace.index("long_tail") < trace.index("join")
+
+
+@pytest.mark.parametrize(
+    "selection,rounds,steps",
+    [("left", 1, 9), ("right1", 1, 10), ("left", 3, 27), ("right1", 3, 30), ("alternate", 3, 28)],
+)
+def test_nested_completion_tokens_reset_each_ordinary_round(
+    monkeypatch: pytest.MonkeyPatch, selection: str, rounds: int, steps: int
+) -> None:
+    """Native AND tokens reset after each alternating conditional round."""
+    trace: list[str] = []
+    barrier = threading.Barrier(2)
+    execute = ProbeNode.execute
+
+    def observed(node: ProbeNode, pool: VarPool) -> dict[str, Any]:
+        if node.key in {"short", "inner_split"}:
+            barrier.wait(timeout=5)
+        trace.append(node.key)
+        if node.key == "split":
+            return {"round": trace.count("split")}
+        if node.key == "choose":
+            current = pool.get(("nodes", "split", "outputs", "round"))
+            return {"path": ("left" if current % 2 else "right1") if selection == "alternate" else selection}
+        return execute(node, pool)
+
+    monkeypatch.setattr(ProbeNode, "execute", observed)
+    keys = ("short", "inner_split", "a", "left", "right1", "right2", "finish", "inner_join", "join")
+    defn = make_definition(
+        entry_point="split",
+        max_cycles=rounds,
+        nodes=[
+            make_node("split", {}, [FieldDef(key="round", type=FieldType.int)]),
+            make_node("choose", {"path": "left"}),
+            *(make_node(key) for key in keys),
+        ],
+        edges=[
+            Edge(source="split", target="short"),
+            Edge(source="split", target="inner_split"),
+            Edge(source="inner_split", target="a"),
+            Edge(source="inner_split", target="choose"),
+            Edge(
+                source="choose",
+                target="left",
+                condition=ConditionTree(op="eq", left={"ref": ["nodes", "choose", "outputs", "path"]}, right="left"),
+            ),
+            Edge(
+                source="choose",
+                target="right1",
+                condition=ConditionTree(op="eq", left={"ref": ["nodes", "choose", "outputs", "path"]}, right="right1"),
+            ),
+            Edge(source="left", target="finish"),
+            Edge(source="right1", target="right2"),
+            Edge(source="right2", target="finish"),
+            Edge(source="a", target="inner_join"),
+            Edge(source="finish", target="inner_join"),
+            Edge(source="short", target="join"),
+            Edge(source="inner_join", target="join"),
+            Edge(
+                source="join",
+                target="split",
+                condition=ConditionTree(op="lt", left={"ref": ["nodes", "split", "outputs", "round"]}, right=rounds),
+            ),
+            Edge(
+                source="join",
+                target="END",
+                condition=ConditionTree(op="ge", left={"ref": ["nodes", "split", "outputs", "round"]}, right=rounds),
+            ),
+        ],
+    )
+    builder = GraphBuilder()
+    build = builder.build_graph(defn)
+    assert builder.recursion_limit(defn) == 15 * rounds + 1
+    assert {item.name for item in build.compiled_graph._workflow_cost_ledger.nodes} == set(
+        build.compiled_graph.get_graph().nodes
+    ) - {"__start__", "__end__"}
+    initial = build_initial_state(defn, {}, secrets_env={})
+    events = list(
+        build.compiled_graph.stream(
+            initial, config={"recursion_limit": builder.recursion_limit(defn)}, stream_mode="debug"
+        )
+    )
+    tasks = [event for event in events if event["type"] == "task"]
+    assert max(event["step"] for event in tasks) == steps
+    assert trace.count("join") == trace.count("inner_join") == rounds
+    join_steps = [event["step"] for event in tasks if event["payload"]["name"] == "join"]
+    if selection == "alternate":
+        assert join_steps == [9, 19, 28]
+    else:
+        assert trace.count("right1" if selection == "left" else "left") == 0
+    for limit, succeeds in [(steps, False), (steps + 1, True)]:
+        trace.clear()
+        if succeeds:
+            build.compiled_graph.invoke(initial, config={"recursion_limit": limit})
+            assert trace.count("join") == rounds
+        else:
+            with pytest.raises(GraphRecursionError):
+                build.compiled_graph.invoke(initial, config={"recursion_limit": limit})
+
+
+def test_nested_regions_sharing_join_wait_for_all_leaves(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The shared business join executes once after both nested barriers."""
+    trace: list[str] = []
+    execute = ProbeNode.execute
+
+    def observed(node: ProbeNode, pool: VarPool) -> dict[str, Any]:
+        trace.append(node.key)
+        return execute(node, pool)
+
+    monkeypatch.setattr(ProbeNode, "execute", observed)
+    defn = make_definition(
+        nodes=[
+            *(make_node(key) for key in ("a", "b", "c", "d", "e", "tail")),
+            make_node("join", {key: {"ref": ["nodes", key, "outputs", "value"]} for key in ("b", "d", "tail")}),
+        ],
+        edges=[
+            Edge(source="a", target="b"),
+            Edge(source="a", target="c"),
+            Edge(source="c", target="d"),
+            Edge(source="c", target="e"),
+            Edge(source="e", target="tail"),
+            *(Edge(source=key, target="join") for key in ("b", "d", "tail")),
+            Edge(source="join", target="END"),
+        ],
+    )
+    final = compile_and_run(defn)
+    assert trace.count("join") == 1
+    assert final["nodes__join__outputs"] == {"b": "from_b", "d": "from_d", "tail": "from_tail"}
+
+
+@pytest.mark.parametrize("rounds", [0, 1, 2, 5])
+def test_loop_branch_completes_only_after_cursor_exit(monkeypatch: pytest.MonkeyPatch, rounds: int) -> None:
+    """A concurrent short sibling cannot release the join during loop iteration."""
+    trace: list[str] = []
+    barrier = threading.Barrier(2)
+    execute = ProbeNode.execute
+    cursor = LoopNode._cursor_step
+
+    def observed(node: ProbeNode, pool: VarPool) -> dict[str, Any]:
+        if node.key == "short":
+            barrier.wait(timeout=5)
+        trace.append(node.key)
+        return execute(node, pool)
+
+    def observed_cursor(node: LoopNode, data: dict[str, Any]) -> dict[str, Any]:
+        if not data.get(node.cursor_channel):
+            barrier.wait(timeout=5)
+        return cursor(node, data)
+
+    monkeypatch.setattr(ProbeNode, "execute", observed)
+    monkeypatch.setattr(LoopNode, "_cursor_step", observed_cursor)
+    defn = make_definition(
+        nodes=[
+            make_node("a"),
+            make_node("short"),
+            Node(
+                key="loop",
+                type="loop",
+                config={
+                    "items": list(range(rounds)),
+                    "body": ["finish", "right", "choose", "left"],
+                    "max_iterations": max(1, rounds),
+                },
+            ),
+            *(make_node(key) for key in ("choose", "left", "right", "finish")),
+            make_node(
+                "join",
+                {"items": {"ref": ["nodes", "loop", "outputs", "collected"]}},
+                [FieldDef(key="items", type=FieldType.list)],
+            ),
+        ],
+        edges=[
+            Edge(source="a", target="short"),
+            Edge(source="a", target="loop"),
+            Edge(source="choose", target="left", condition=ConditionTree(op="truthy", left=True)),
+            Edge(source="choose", target="right", condition=ConditionTree(op="truthy", left=False)),
+            Edge(source="left", target="finish"),
+            Edge(source="right", target="finish"),
+            Edge(source="short", target="join"),
+            Edge(source="loop", target="join"),
+            Edge(source="join", target="END"),
+        ],
+    )
+    builder = GraphBuilder()
+    build = builder.build_graph(defn)
+    assert builder.recursion_limit(defn) == 7 + 4 * max(1, rounds)
+    events = list(
+        build.compiled_graph.stream(
+            build_initial_state(defn, {}, secrets_env={}),
+            config={"recursion_limit": builder.recursion_limit(defn)},
+            stream_mode="debug",
+        )
+    )
+    assert max(event["step"] for event in events if event["type"] == "task") == 4 + 4 * rounds
+    assert trace.count("join") == 1
+    assert trace.count("finish") == rounds
+    assert "right" not in trace
+    assert trace[-1] == "join"
+
+
+def test_parallel_terminal_fields_merge_and_duplicate_providers_reject() -> None:
+    """Distinct terminal fields survive simultaneous writes; duplicate providers fail save."""
+    defn = make_definition(
+        nodes=[make_node("a"), make_node("left", {"one": "1"}), make_node("right", {"two": "2"})],
+        edges=[Edge(source="a", target="left"), Edge(source="a", target="right")],
+        outputs=[FieldDef(key="one"), FieldDef(key="two")],
+    )
+    assert not check_contracts(defn, _CTX)
+    assert compile_and_run(defn)["output"] == {"one": "1", "two": "2"}
+    defn.nodes[-1] = make_node("right", {"one": "duplicate", "two": "2"})
+    assert "OUTPUT_KEY_UNPROJECTED" in _codes(check_contracts(defn, _CTX))
+
+
+@pytest.mark.parametrize("default_target", ["left", "join"])
+def test_effective_default_completion_does_not_index_raw_edges(
+    default_target: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Undeclared fallback exits normalize into the activated arm completion."""
+    trace: list[str] = []
+    execute = ProbeNode.execute
+
+    def observed(node: ProbeNode, pool: VarPool) -> dict[str, Any]:
+        trace.append(node.key)
+        return execute(node, pool)
+
+    monkeypatch.setattr(ProbeNode, "execute", observed)
+    defn = make_definition(
+        nodes=[make_node(key) for key in ("a", "short", "choose", "left", "join")],
+        edges=[
+            Edge(source="a", target="short"),
+            Edge(source="a", target="choose"),
+            Edge(source="choose", target="left", condition=ConditionTree(op="truthy", left=False)),
+            Edge(source="left", target="join"),
+            Edge(source="short", target="join"),
+            Edge(source="join", target="END"),
+        ],
+    )
+    before = defn.model_dump()
+    final = compile_and_run(defn, no_match_policy="default", default_edges={"choose": default_target})
+    assert trace.count("join") == 1
+    assert trace.count("left") == (1 if default_target == "left" else 0)
+    assert final["nodes__join__outputs"] == {"value": "from_join"}
+    assert defn.model_dump() == before
+
+
+def test_ordinary_round_supports_exclusive_early_and_later_return(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Exclusive return sources after a completed join safely reactivate the round."""
+    trace: list[str] = []
+    execute = ProbeNode.execute
+
+    def observed(node: ProbeNode, pool: VarPool) -> dict[str, Any]:
+        trace.append(node.key)
+        if node.key == "a":
+            return {"round": trace.count("a")}
+        return execute(node, pool)
+
+    monkeypatch.setattr(ProbeNode, "execute", observed)
+    ref = {"ref": ["nodes", "a", "outputs", "round"]}
+    defn = make_definition(
+        max_cycles=3,
+        nodes=[
+            make_node("a", {}, [FieldDef(key="round", type=FieldType.int)]),
+            *(make_node(key) for key in ("left", "right", "join", "later", "finish")),
+        ],
+        edges=[
+            Edge(source="a", target="left"),
+            Edge(source="a", target="right"),
+            Edge(source="left", target="join"),
+            Edge(source="right", target="join"),
+            Edge(source="join", target="a", condition=ConditionTree(op="eq", left=ref, right=1)),
+            Edge(source="join", target="later", condition=ConditionTree(op="truthy", left=True)),
+            Edge(source="later", target="a", condition=ConditionTree(op="lt", left=ref, right=3)),
+            Edge(source="later", target="finish", condition=ConditionTree(op="ge", left=ref, right=3)),
+        ],
+    )
+    builder = GraphBuilder()
+    build = builder.build_graph(defn)
+    assert builder.recursion_limit(defn) == 23
+    final = build.compiled_graph.invoke(build_initial_state(defn, {}, secrets_env={}), config={"recursion_limit": 23})
+    assert trace.count("join") == trace.count("a") == 3
+    assert trace.count("later") == 2
+    assert final["nodes__finish__outputs"] == {"value": "from_finish"}

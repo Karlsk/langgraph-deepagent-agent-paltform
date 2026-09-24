@@ -456,12 +456,12 @@ class TestRecursionLimit:
             [_iteration_probe("b0"), _echo("b1", {"x": "y"})],
             body_edges=[Edge(source="b0", target="b1")],
         )
-        # §4.9: 25 + Σ loops(max_iterations × (len(body) + 1)) = 25 + 7 × 3
-        assert GraphBuilder().recursion_limit(defn) == 25 + 7 * 3
+        # §4.9: seed + initial cursor + seven (body2 + return cursor) + termination
+        assert GraphBuilder().recursion_limit(defn) == 1 + 1 + 7 * 3 + 1
 
-    def test_definition_without_loops_keeps_the_base_limit(self) -> None:
+    def test_definition_without_loops_counts_one_node_and_termination(self) -> None:
         defn = make_definition(nodes=[_echo("a", {"v": "1"})], edges=[Edge(source="a", target="END")])
-        assert GraphBuilder().recursion_limit(defn) == 25
+        assert GraphBuilder().recursion_limit(defn) == 2
 
 
 # ---------------------------------------------------------------------------

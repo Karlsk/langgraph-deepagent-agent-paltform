@@ -25,9 +25,13 @@ registry reference).
 from __future__ import annotations
 
 import structlog
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
+from dataclasses import dataclass
 from datetime import datetime, timezone
+from types import MappingProxyType
 from typing import Any, Literal, NamedTuple
 from uuid import uuid4
 
@@ -52,7 +56,133 @@ from app.workflow.var_pool import VarPool
 
 logger = structlog.get_logger(__name__)
 
-_BASE_LIMIT = 25
+
+@dataclass(frozen=True)
+class _CompletionPlan:
+    """Resolved branch boundaries; names cannot collide with DSL node keys."""
+
+    destinations: Mapping[int, str]
+    owners: Mapping[str, str]
+    barriers: tuple[tuple[tuple[str, ...], str], ...]
+
+
+def _complete(state: Any) -> dict[str, Any]:  # noqa: ARG001
+    """Emit only a native scheduling token, without changing business state."""
+    return {}
+
+
+def _completion_plan(topology: TopologyAnalysis) -> _CompletionPlan:
+    """Collapse inner completion edge groups before their enclosing AND arms.
+
+    Shared DSL joins need no extra business execution: an inner native barrier
+    can terminate at its enclosing arm's completion token instead.
+    """
+    destinations: dict[int, str] = {}
+    owners: dict[str, str] = {}
+    barriers: list[tuple[tuple[str, ...], str]] = []
+    groups: list[tuple[str, frozenset[int]]] = []
+    for region in sorted(topology.joins, key=lambda item: sum(len(arm.members) for arm in item.branches)):
+        tokens: list[str] = []
+        combined: set[int] = set()
+        for index, arm in enumerate(region.branches):
+            name = f"{region.source}.__complete_{index}__"
+            tokens.append(name)
+            owners[name] = region.source
+            ids = frozenset(edge.index for edge in arm.completion_edges)
+            combined.update(ids)
+            covered: set[int] = set()
+            for position, (join, group) in enumerate(groups):
+                if join == region.join and group <= ids and barriers[position][1] == region.join:
+                    barriers[position] = (barriers[position][0], name)
+                    covered.update(group)
+            for edge_id in ids - covered:
+                destinations[edge_id] = name
+        barriers.append((tuple(tokens), region.join))
+        groups.append((region.join, frozenset(combined)))
+    return _CompletionPlan(MappingProxyType(destinations), MappingProxyType(owners), tuple(barriers))
+
+
+def _edge_destination(topology: TopologyAnalysis, completion: _CompletionPlan, source: str, target: str) -> str:
+    """Resolve routing with effective edge locators, never indexing raw predicates."""
+    return next(
+        (
+            completion.destinations.get(edge.index, target)
+            for edge in topology.edges
+            if edge.source == source and edge.target == target
+        ),
+        target,
+    )
+
+
+@dataclass(frozen=True)
+class _NodeCost:
+    """One actual generated parent node and its disjoint billing region."""
+
+    name: str
+    region: str
+    units: int = 1
+
+
+@dataclass(frozen=True)
+class _CostLedger:
+    """Immutable W ledger, retained for the lifetime of one compiled graph."""
+
+    nodes: tuple[_NodeCost, ...]
+    serial: tuple[tuple[str, int, int], ...]  # key, longest path B, max iterations N
+    parallel: tuple[tuple[str, int], ...]  # key, independent child limit B+1
+    cycles: tuple[tuple[frozenset[str], int, int], ...]  # members, expanded C, max cycles
+    completion: _CompletionPlan
+    work: int
+
+
+_ACTIVE_COST: ContextVar[_CostLedger | None] = ContextVar("workflow_compiled_cost", default=None)
+
+
+@contextmanager
+def _compiled_budget(compiled: Any) -> Iterator[None]:
+    """Bind only the resolved graph's budget calculation, resetting even on failure."""
+    token = _ACTIVE_COST.set(getattr(compiled, "_workflow_cost_ledger", None))
+    try:
+        yield
+    finally:
+        _ACTIVE_COST.reset(token)
+
+
+def _cost_ledger(defn: WorkflowDefinition, topology: TopologyAnalysis, completion: _CompletionPlan) -> _CostLedger:
+    """Bill the same generated node recipe used by wiring, never a last-build cache."""
+    nodes: list[_NodeCost] = []
+    serial: list[tuple[str, int, int]] = []
+    parallel: list[tuple[str, int]] = []
+    cycle_owner = {key: f"cycle:{entry}" for members, entry in topology.cycle_entries.items() for key in members}
+    configs = {node.key: LoopConfig.model_validate(node.config) for node in defn.nodes if node.type == "loop"}
+    for node in defn.nodes:
+        key = node.key
+        if key in configs:
+            config = configs[key]
+            region = f"loop:{key}"
+            nodes.append(_NodeCost(f"{key}.__cursor__", region))
+            body = topology.bodies[key]
+            if config.parallel:
+                nodes.extend((_NodeCost(f"{key}.__body__", region), _NodeCost(f"{key}.__finalize__", region)))
+                parallel.append((key, body.longest_path + 1))
+            else:
+                serial.append((key, body.longest_path, config.max_iterations))
+        elif key in topology.body_owner:
+            owner = topology.body_owner[key]
+            if not configs[owner].parallel:
+                nodes.append(_NodeCost(key, f"loop:{owner}"))
+        else:
+            nodes.append(_NodeCost(key, cycle_owner.get(key, "ordinary")))
+    nodes.extend(_NodeCost(name, cycle_owner.get(owner, "ordinary")) for name, owner in completion.owners.items())
+    cycles = tuple(
+        (members, sum(item.units for item in nodes if item.region == f"cycle:{entry}"), defn.max_cycles)
+        for members, entry in topology.cycle_entries.items()
+    )
+    work = sum(item.units for item in nodes if item.region == "ordinary")
+    work += sum(1 + rounds * (body + 1) for _, body, rounds in serial)
+    work += sum(sum(item.units for item in nodes if item.region == f"loop:{key}") for key, _ in parallel)
+    work += sum(cost * rounds for _, cost, rounds in cycles)
+    return _CostLedger(tuple(nodes), tuple(serial), tuple(parallel), cycles, completion, work)
 
 
 class BuildResult(NamedTuple):
@@ -86,29 +216,33 @@ class GraphBuilder:
         state_model = create_state(defn)  # 1
         topology = self._validate_definition(defn, default_edges)  # 2, before any node factory call
         graph = StateGraph(state_model)
+        completion = _completion_plan(topology)
         nodes_map = self._add_nodes(graph, defn, topology)  # 3
-        self._add_edges(graph, defn, nodes_map, default_edges, topology)  # 4 loop 环在步骤 4 内编译（V-16）
+        for name in completion.owners:
+            graph.add_node(name, RunnableLambda(_complete))
+        for sources, target in completion.barriers:
+            graph.add_edge(list(sources), _graph_name(target, _loop_nodes(nodes_map)))
+        self._add_edges(
+            graph, defn, nodes_map, default_edges, topology, completion
+        )  # 4 loop 环在步骤 4 内编译（V-16）
         graph.set_entry_point(_graph_name(defn.entry_point, _loop_nodes(nodes_map)))
-        compiled = graph.compile()  # 5
+        compiled: Any = graph.compile()  # 5
+        ledger = _cost_ledger(defn, topology, completion)
+        if {item.name for item in ledger.nodes} != set(graph.nodes):
+            raise WorkflowValidationError("compiled node set differs from the execution cost ledger")
+        compiled._workflow_cost_ledger = ledger  # private, owned by this exact compiled graph
         loop_cursors = {key: node.cursor_name for key, node in _loop_nodes(nodes_map).items()}
         return BuildResult(compiled_graph=compiled, nodes_map=nodes_map, loop_cursors=loop_cursors)  # 6
 
     def recursion_limit(self, defn: WorkflowDefinition) -> int:
-        """Legacy estimate pending the verified Fix-01 compiler cost ledger.
-
-        Task 8 replaces this historical base-25 calculation with CONTRACT §4.9
-        W+1 and accounts for all generated nodes, including effective offline
-        default routes. Task 7 only shares the ordinary-cycle topology facts;
-        this estimate must not be cited as the new budget implementation.
-        """
-        limit = _BASE_LIMIT
-        for node in defn.nodes:
-            if node.type == "loop":
-                config = LoopConfig.model_validate(node.config)
-                limit += config.max_iterations * (len(config.body) + 1)
-        for cycle in _dispatch_cycles(defn):
-            limit += defn.max_cycles * (len(cycle) + 1)
-        return limit
+        """Return the immutable resolved build budget, or analyze a standalone DSL."""
+        ledger = _ACTIVE_COST.get()
+        if ledger is None:
+            topology = analyze_topology(defn)
+            if topology.issues:
+                raise WorkflowValidationError("; ".join(issue.message for issue in topology.issues))
+            ledger = _cost_ledger(defn, topology, _completion_plan(topology))
+        return ledger.work + 1
 
     def _validate_definition(
         self,
@@ -123,7 +257,9 @@ class GraphBuilder:
         effective = _effective_definition(defn, default_edges) if self.no_match_policy == "default" else defn
         analysis = analyze_topology(effective)
         if analysis.issues:
-            detail = f"workflow {workflow_id!r}: " + "; ".join(f"{issue.code}: {issue.message}" for issue in analysis.issues)
+            detail = f"workflow {workflow_id!r}: " + "; ".join(
+                f"{issue.code}: {issue.message}" for issue in analysis.issues
+            )
             if any(
                 issue.code == "ENTRY_MISSING" or (issue.code == "GRAPH_TOPOLOGY_INVALID" and issue.path[0] == "edges")
                 for issue in analysis.issues
@@ -142,7 +278,7 @@ class GraphBuilder:
         declared key stays in ``nodes_map`` (audit, catalog) but is never
         executable on its own. A parallel loop adds two more synthetic nodes
         (``__body__`` / ``__finalize__``) and takes its body members out of the
-        graph, since one Send instance runs the whole chain.
+        graph, since one Send instance runs the whole body wrapper.
         """
         nodes_map: dict[str, BaseNode] = {}
         owners = _output_projection(defn, topology)
@@ -178,6 +314,7 @@ class GraphBuilder:
         nodes_map: dict[str, BaseNode],
         default_edges: dict[str, str] | None,
         topology: TopologyAnalysis,
+        completion: _CompletionPlan,
     ) -> None:
         """Group edges by source; mixing normal and conditional edges per source is rejected (C3).
 
@@ -187,7 +324,7 @@ class GraphBuilder:
         owned by the Send body compiler.
         """
         loops = _loop_nodes(nodes_map)
-        _wire_loops(graph, defn, loops, _loop_exits(topology, loops), topology)
+        _wire_loops(graph, defn, loops, _loop_exits(topology, loops, completion), topology)
         normal: dict[str, list[Edge]] = {}
         conditional: dict[str, list[Edge]] = {}
         for edge in _routed_edges(defn, loops, topology):
@@ -196,14 +333,21 @@ class GraphBuilder:
         for source, edges in normal.items():
             for edge in edges:
                 # 多无条件出边 = fan-out（原生并行，CONTRACT §4.9 步骤 4）
-                graph.add_edge(source, _graph_name(edge.target, loops))
+                graph.add_edge(
+                    source, _graph_name(_edge_destination(topology, completion, source, edge.target), loops)
+                )
         for source, edges in conditional.items():
             default_target = self._resolve_default_target(defn, source, nodes_map, default_edges)
             router = self._build_condition_router(defn.workflow_id, source, list(edges), default_target)
             # EXP-G4/G5：path_map 把字面量 "END" 映射为 END 对象
-            path_map: dict[Any, Any] = {edge.target: _graph_name(edge.target, loops) for edge in edges}
+            path_map: dict[Any, Any] = {
+                edge.target: _graph_name(_edge_destination(topology, completion, source, edge.target), loops)
+                for edge in edges
+            }
             if default_target is not None:
-                path_map[default_target] = _graph_name(default_target, loops)
+                path_map[default_target] = _graph_name(
+                    _edge_destination(topology, completion, source, default_target), loops
+                )
             graph.add_conditional_edges(source, router, path_map)
 
     def _resolve_default_target(
@@ -339,10 +483,17 @@ def _graph_name(key: str, loops: Mapping[str, LoopNode]) -> Any:
     return node.cursor_name if node is not None else key
 
 
-def _loop_exits(topology: TopologyAnalysis, loops: Mapping[str, LoopNode]) -> dict[str, str]:
+def _loop_exits(
+    topology: TopologyAnalysis, loops: Mapping[str, LoopNode], completion: _CompletionPlan
+) -> dict[str, str]:
     """Validated loop nodes have one ordinary successor, or implicitly terminate."""
     edges = topology.outer_edges
-    return {key: next((edge.target for edge in edges if edge.source == key), "END") for key in loops}
+    return {
+        key: next(
+            (completion.destinations.get(edge.index, edge.target) for edge in edges if edge.source == key), "END"
+        )
+        for key in loops
+    }
 
 
 def _add_parallel_bodies(

@@ -14,6 +14,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from contextvars import ContextVar, Token
+from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any, Protocol, runtime_checkable
 
@@ -22,7 +23,7 @@ from langchain_core.runnables import Runnable, RunnableLambda
 from app.workflow.dsl import FieldDef, FieldType
 from app.workflow.models import ContractMismatchError, ExecutionLog
 from app.workflow.ports import NodeDeps
-from app.workflow.var_pool import VarPool
+from app.workflow.var_pool import VarPool, channel_name_for
 
 
 @runtime_checkable
@@ -92,7 +93,10 @@ class BaseNode(ABC):
             for k, v in out.items():
                 pool.set(k, v)
             pool.set_meta("finished_at", _utcnow_iso())
-            return pool.drain()
+            updates = pool.drain()
+            output_channel, _ = channel_name_for(("nodes", self.key, "outputs"))
+            updates[output_channel] = deepcopy(out)
+            return updates
 
         return RunnableLambda(_fn)
 

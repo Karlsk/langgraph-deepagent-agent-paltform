@@ -134,7 +134,10 @@ class TestBuildRunnableTemplate:
         node = WritingNode(outputs=[])
         result = _run(node)
         assert isinstance(node.seen_pool, VarPool)
-        assert result["nodes__probe__outputs"] == {"from_execute": True}
+        assert node.seen_pool.snapshot()["nodes__probe__outputs"] == {}
+        node.seen_pool.set("after", True)
+        assert node.seen_pool.drain() == {"nodes__probe__outputs": {"after": True}}
+        assert result["nodes__probe__outputs"] == {}  # execute return is the complete contract-gated output
 
     def test_execute_exception_propagates(self) -> None:
         node = FakeNode(error=RuntimeError("boom"))
@@ -310,3 +313,16 @@ class TestPorts:
         event = RunEvent(type="node_started", run_id="rn-1")
         assert event.node_key is None
         assert event.duration_ms is None
+
+
+def test_empty_outputs_replace_previous_optional_value() -> None:
+    """An empty return publishes a complete replacement, including fresh metadata."""
+    node = FakeNode(outputs=[FieldDef(key="optional", required=False)], out={"optional": "old"})
+    runnable = node.build_runnable()
+    state = _state()
+    state.update(runnable.invoke(state))
+    node._out = {}
+    state["nodes__probe__meta"]["old"] = True
+    state.update(runnable.invoke(state))
+    assert state["nodes__probe__outputs"] == {}
+    assert set(state["nodes__probe__meta"]) == {"finished_at"}

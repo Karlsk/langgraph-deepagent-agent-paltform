@@ -23,7 +23,7 @@ import pytest
 
 from app.workflow import dsl
 from app.workflow.cli import build_registry
-from app.workflow.graph_builder import GraphBuilder
+from app.workflow.graph_builder import GraphBuilder, _compiled_budget
 from app.workflow.models import ExecutionLog, WorkflowNotFoundError
 from app.workflow.nodes.base import RunLogCollectorLike, get_run_collector
 from app.workflow.ports import NodeDeps, RunContext, RunRecorder
@@ -33,7 +33,8 @@ from app.workflow.registry import (
     WorkflowRegistry,
     load_definitions_from_dir,
 )
-from tests.unit.workflow.test_graph_builder import make_definition, make_node
+from app.workflow.var_pool import VarPool
+from tests.unit.workflow.test_graph_builder import ProbeNode, make_definition, make_node
 
 pytestmark = pytest.mark.unit
 
@@ -540,3 +541,82 @@ def test_eager_failed_replacement_keeps_previous_definition_and_graph(monkeypatc
     result = registry.execute_workflow("wf_test", {})
     assert result.workflow_version == 1
     assert result.output == {"value": "from_a"}
+
+
+def test_resolved_build_keeps_default_created_cycle_budget_after_replacement(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A run already resolved before publication keeps its exact older graph ledger."""
+    calls: list[str] = []
+    execute = ProbeNode.execute
+
+    def observed(node: ProbeNode, pool: VarPool) -> dict[str, Any]:
+        calls.append(node.key)
+        if node.key == "a":
+            return {"round": calls.count("a")}
+        return execute(node, pool)
+
+    monkeypatch.setattr(ProbeNode, "execute", observed)
+    defn = make_definition(
+        max_cycles=10,
+        nodes=[
+            make_node("a", {}, [dsl.FieldDef(key="round", type=dsl.FieldType.int)]),
+            make_node("b"),
+            make_node("finish"),
+        ],
+        outputs=[dsl.FieldDef(key="value")],
+        edges=[
+            dsl.Edge(
+                source="a",
+                target="finish",
+                condition=dsl.ConditionTree(op="ge", left={"ref": ["nodes", "a", "outputs", "round"]}, right=10),
+            ),
+            dsl.Edge(source="b", target="a"),
+            dsl.Edge(source="finish", target="END"),
+        ],
+    )
+    recorder = _RecordingRecorder()
+    registry = WorkflowRegistry(no_match_policy="default", recorder=recorder)
+    registry.register_workflow(defn, default_edges={"a": "b"})
+    earlier = registry.get_workflow(defn.workflow_id)
+
+    def replace_after_resolution(ctx: RunContext) -> None:
+        recorder.started.append(ctx)
+        registry.register_workflow(defn, default_edges={"a": "finish"})
+
+    monkeypatch.setattr(recorder, "start_run", replace_after_resolution)
+    outcome = registry.execute_workflow(defn.workflow_id, {})
+    assert outcome.status == "success", outcome.error_message
+    assert calls.count("a") == 10
+    assert outcome.output == {"value": "from_finish"}
+    later = registry.get_workflow(defn.workflow_id)
+    assert earlier is not later
+    # Two variants share an id/version but retain different actual routing graphs.
+    with _compiled_budget(earlier):
+        assert registry._builder.recursion_limit(defn) == 22
+    with _compiled_budget(later):
+        assert registry._builder.recursion_limit(defn) == 4
+    assert registry._builder.recursion_limit(defn) == 4
+    calls.clear()
+    assert registry.execute_workflow(defn.workflow_id, {}).status == "success"
+    assert calls.count("a") == 1
+
+
+def test_compiled_budget_binding_resets_after_failure_and_is_thread_local() -> None:
+    """Concurrent budget evaluations cannot overwrite or leak a graph binding."""
+    small = make_definition()
+    large = make_definition(nodes=[make_node("a"), make_node("b")], edges=[dsl.Edge(source="a", target="b")])
+    builder = GraphBuilder()
+    builds = [builder.build_graph(small), builder.build_graph(large)]
+    barrier = Barrier(2)
+
+    def budget(index: int) -> int:
+        with _compiled_budget(builds[index].compiled_graph):
+            barrier.wait(timeout=5)
+            return builder.recursion_limit(small)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        assert list(executor.map(budget, [0, 1])) == [2, 3]
+    with pytest.raises(RuntimeError, match="failed calculation"):
+        with _compiled_budget(builds[1].compiled_graph):
+            assert builder.recursion_limit(small) == 3
+            raise RuntimeError("failed calculation")
+    assert builder.recursion_limit(small) == 2

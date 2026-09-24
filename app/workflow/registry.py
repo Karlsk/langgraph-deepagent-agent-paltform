@@ -36,7 +36,7 @@ import structlog
 from pydantic import ValidationError
 
 from app.workflow import dsl
-from app.workflow.graph_builder import BuildResult, GraphBuilder, build_initial_state
+from app.workflow.graph_builder import BuildResult, GraphBuilder, _compiled_budget, build_initial_state
 from app.workflow.models import (
     ExecutionLog,
     NestedWorkflowError,
@@ -260,7 +260,8 @@ class WorkflowRegistry:
             initial = build_initial_state(definition, payload, secrets_env=dict(os.environ))  # 2
             if self._recorder is not None:
                 self._recorder.start_run(ctx)  # 3
-            config: dict[str, Any] = {"recursion_limit": self._builder.recursion_limit(definition)}
+            with _compiled_budget(build.compiled_graph):
+                config: dict[str, Any] = {"recursion_limit": self._builder.recursion_limit(definition)}
             if self._deps.callbacks:
                 config["callbacks"] = self._deps.callbacks
             final = build.compiled_graph.invoke(initial, config=config)  # 4

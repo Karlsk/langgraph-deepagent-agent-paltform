@@ -15,6 +15,7 @@ from typing import Any, Mapping, override
 
 import pytest
 from langchain_core.runnables import Runnable
+from langgraph.errors import GraphRecursionError
 
 from app.workflow.conditions import evaluate_condition
 from app.workflow.dsl import (
@@ -448,50 +449,50 @@ class TestBuildResult:
 
 
 class TestRecursionLimit:
-    def test_acyclic_workflow_gets_the_base_limit(self) -> None:
+    def test_acyclic_workflow_counts_nodes_and_termination(self) -> None:
         defn = make_definition(
             nodes=[make_node("a"), make_node("b")],
             edges=[Edge(source="a", target="b"), Edge(source="b", target="END")],
         )
-        assert GraphBuilder().recursion_limit(defn) == 25
+        assert GraphBuilder().recursion_limit(defn) == 3
 
-    def test_dispatch_cycle_adds_max_cycles_times_cycle_size_plus_one(self) -> None:
-        """A -> b -> a cycle (2 nodes) with max_cycles=25 -> 25 + 25*3 = 100."""
+    def test_dispatch_cycle_counts_whole_round_and_successor(self) -> None:
+        """Two cycle members times 25, one successor, one termination fencepost."""
         defn = make_definition(
             nodes=[make_node("a"), make_node("b"), make_node("exit")],
             edges=[
-                Edge(source="a", target="b"),
+                Edge(source="a", target="b", condition=ConditionTree(op="truthy", left=1)),
                 Edge(source="b", target="a"),
                 Edge(source="a", target="exit", condition=ConditionTree(op="truthy", left=0)),
                 Edge(source="exit", target="END"),
             ],
         )
-        assert GraphBuilder().recursion_limit(defn) == 25 + 25 * (2 + 1)
+        assert GraphBuilder().recursion_limit(defn) == 52
 
     def test_dispatch_cycle_respects_custom_max_cycles(self) -> None:
         defn = make_definition(
             max_cycles=3,
             nodes=[make_node("a"), make_node("b"), make_node("exit")],
             edges=[
-                Edge(source="a", target="b"),
+                Edge(source="a", target="b", condition=ConditionTree(op="truthy", left=1)),
                 Edge(source="b", target="a"),
                 Edge(source="a", target="exit", condition=ConditionTree(op="truthy", left=0)),
                 Edge(source="exit", target="END"),
             ],
         )
-        assert GraphBuilder().recursion_limit(defn) == 25 + 3 * (2 + 1)
+        assert GraphBuilder().recursion_limit(defn) == 8
 
     def test_self_loop_counts_as_a_one_node_cycle(self) -> None:
         defn = make_definition(
             max_cycles=4,
             nodes=[make_node("a"), make_node("exit")],
             edges=[
-                Edge(source="a", target="a"),
+                Edge(source="a", target="a", condition=ConditionTree(op="truthy", left=1)),
                 Edge(source="a", target="exit", condition=ConditionTree(op="truthy", left=0)),
                 Edge(source="exit", target="END"),
             ],
         )
-        assert GraphBuilder().recursion_limit(defn) == 25 + 4 * (1 + 1)
+        assert GraphBuilder().recursion_limit(defn) == 6
 
 
 # ---------------------------------------------------------------------------
@@ -824,3 +825,154 @@ def test_initial_states_isolate_nested_run_boundaries(boundary: str) -> None:
     third = build_initial_state(defn, payload, secrets_env=env)
     assert third["input"] == second["input"]
     assert third["config"] == second["config"]
+
+
+def measure_compiled(defn: WorkflowDefinition, expected_steps: int, expected_limit: int) -> dict[str, Any]:
+    """Check real generated tasks, measured steps and the strict termination fencepost."""
+    builder = GraphBuilder()
+    build = builder.build_graph(defn)
+    assert builder.recursion_limit(defn) == expected_limit
+    initial = build_initial_state(defn, {}, secrets_env={})
+    events = list(
+        build.compiled_graph.stream(initial, config={"recursion_limit": expected_limit}, stream_mode="debug")
+    )
+    tasks = [event for event in events if event["type"] == "task"]
+    assert max(event["step"] for event in tasks) == expected_steps
+    assert expected_steps < expected_limit
+    with pytest.raises(GraphRecursionError):
+        build.compiled_graph.invoke(initial, config={"recursion_limit": expected_steps})
+    return build.compiled_graph.invoke(initial, config={"recursion_limit": expected_steps + 1})
+
+
+@pytest.mark.parametrize("length", [1, 25, 26, 100])
+def test_compiler_long_chain_has_finite_measured_budget(length: int) -> None:
+    """Long acyclic paths execute with their measured finite bound."""
+    keys = [f"n_{index}" for index in range(length)]
+    defn = make_definition(
+        entry_point=keys[0],
+        nodes=[make_node(key) for key in keys],
+        edges=[
+            *(Edge(source=source, target=target) for source, target in zip(keys, keys[1:], strict=False)),
+            Edge(source=keys[-1], target="END"),
+        ],
+    )
+    final = measure_compiled(defn, length, length + 1)
+    assert final[f"nodes__{keys[-1]}__outputs"] == {"value": f"from_{keys[-1]}"}
+
+
+@pytest.mark.parametrize("size,rounds", [(1, 1), (2, 3), (3, 25)])
+def test_compiler_ordinary_cycle_cost_counts_each_round(
+    monkeypatch: pytest.MonkeyPatch, size: int, rounds: int
+) -> None:
+    """Every ordinary cycle member is billed once per supported round."""
+    calls: list[str] = []
+    execute = ProbeNode.execute
+
+    def observed(node: ProbeNode, pool: VarPool) -> dict[str, Any]:
+        calls.append(node.key)
+        if node.key == "n_0":
+            return {"round": calls.count("n_0")}
+        return execute(node, pool)
+
+    monkeypatch.setattr(ProbeNode, "execute", observed)
+    keys = [f"n_{index}" for index in range(size)]
+    defn = make_definition(
+        entry_point="n_0",
+        max_cycles=rounds,
+        nodes=[
+            make_node("n_0", {}, [FieldDef(key="round", type=FieldType.int)]),
+            *(make_node(key) for key in keys[1:]),
+            make_node("finish"),
+        ],
+        edges=[
+            *(Edge(source=source, target=target) for source, target in zip(keys, keys[1:], strict=False)),
+            Edge(
+                source=keys[-1],
+                target="n_0",
+                condition=ConditionTree(op="lt", left={"ref": ["nodes", "n_0", "outputs", "round"]}, right=rounds),
+            ),
+            Edge(
+                source=keys[-1],
+                target="finish",
+                condition=ConditionTree(op="ge", left={"ref": ["nodes", "n_0", "outputs", "round"]}, right=rounds),
+            ),
+            Edge(source="finish", target="END"),
+        ],
+    )
+    # Each independent invoke starts a fresh double's round count.
+    builder = GraphBuilder()
+    build = builder.build_graph(defn)
+    assert builder.recursion_limit(defn) == size * rounds + 2
+    initial = build_initial_state(defn, {}, secrets_env={})
+    for limit, succeeds in [(size * rounds + 2, True), (size * rounds + 1, False)]:
+        calls.clear()
+        if succeeds:
+            final = build.compiled_graph.invoke(initial, config={"recursion_limit": limit})
+            assert final["nodes__finish__outputs"] == {"value": "from_finish"}
+            assert calls.count("n_0") == rounds
+        else:
+            with pytest.raises(GraphRecursionError):
+                build.compiled_graph.invoke(initial, config={"recursion_limit": limit})
+
+
+def test_compiler_unequal_arms_measured_budget() -> None:
+    """The native six-unit recipe adds one actual DSL split node here: W=7."""
+    defn = make_definition(
+        nodes=[make_node(key) for key in ("a", "short", "long_a", "long_b", "join")],
+        edges=[
+            Edge(source="a", target="short"),
+            Edge(source="a", target="long_a"),
+            Edge(source="long_a", target="long_b"),
+            Edge(source="short", target="join"),
+            Edge(source="long_b", target="join"),
+            Edge(source="join", target="END"),
+        ],
+    )
+    assert measure_compiled(defn, 5, 8)["nodes__join__outputs"] == {"value": "from_join"}
+
+
+@pytest.mark.parametrize("length", [1, 3])
+@pytest.mark.parametrize("items", [[], [1, 2]])
+def test_parallel_parent_budget_counts_wrapper_not_internal_calls(length: int, items: list[int]) -> None:
+    """Legacy wrapper already costs one parent task; child graph upgrade is Task9."""
+    keys = [f"b_{index}" for index in range(length)]
+    defn = make_definition(
+        entry_point="loop",
+        nodes=[
+            Node(
+                key="loop",
+                type="loop",
+                config={
+                    "items": items,
+                    "body": keys,
+                    "parallel": True,
+                    "max_iterations": 2,
+                },
+            ),
+            *(make_node(key) for key in keys),
+        ],
+        edges=[
+            *(Edge(source=source, target=target) for source, target in zip(keys, keys[1:], strict=False)),
+            Edge(source="loop", target="END"),
+        ],
+    )
+    final = measure_compiled(defn, 3 if items else 2, 4)
+    assert len(final["nodes__loop__outputs"]["collected"]) == len(items)
+
+
+@pytest.mark.parametrize("selected", ["left", "right"])
+def test_exclusive_merge_never_waits_for_unselected_source(selected: str) -> None:
+    """Multiple static incoming edges alone do not make an AND barrier."""
+    defn = make_definition(
+        nodes=[make_node(key) for key in ("a", "left", "right", "join")],
+        edges=[
+            Edge(source="a", target="left", condition=ConditionTree(op="eq", left=selected, right="left")),
+            Edge(source="a", target="right", condition=ConditionTree(op="eq", left=selected, right="right")),
+            Edge(source="left", target="join"),
+            Edge(source="right", target="join"),
+            Edge(source="join", target="END"),
+        ],
+    )
+    final = measure_compiled(defn, 3, 5)
+    assert final["nodes__join__outputs"] == {"value": "from_join"}
+    assert final[f"nodes__{'right' if selected == 'left' else 'left'}__outputs"] == {}
