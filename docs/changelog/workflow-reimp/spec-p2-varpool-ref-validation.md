@@ -29,7 +29,7 @@
 > 增可选 `state_vars` / `writer_kind`（set_state 的 add/last 判定与「仅 assign」运行期
 > 守卫的信息来源）；违例统一 `WriteOutOfScopeError`（§3.1 同步）
 > 状态：随 CONTRACT v2.3.0 / Fix-01 修订（2026-09-24，已授权实施）。
-> 历史 P2 交付/EXP 结果不构成 Fix-01 验收；新配方和预算门控 OPEN，Task 2 实测后冻结。
+> 历史 P2 交付/EXP 结果不构成 Fix-01 验收；Task 2 原生配方/预算已关闭，精确公式见 CONTRACT §4.9；生产回归仍待完成。
 
 ## 1. 阶段目标
 
@@ -332,7 +332,11 @@ body 必须是唯一入口/共同末节点的 DAG，所有成员从入口可达�
 cursor 保留父图环语义，每 loop/run/Send 实例独立上下文；body 节点及条件经只读视图读取
 所属 sys.iteration_index/item，不写全局共享 sys（添加 sys merge reducer 也不合格）。
 while 无 item 不残留其他 loop 的 item。独立 loops 可在 fan-out 并发，body 外不可读游标。
-具体原生连边和递归预算须先关闭 Fix-01 EXP（Task 2），再实现生产配方。
+Task 2 已证明 completion-token 屏障、私有 cursor channel 与隔离 Send 条件子图；
+按 CONTRACT §4.9 成本账本计算 `W = U + Σserial(1+N*(B+1)) + Σparallel(3) + Σcycles(max_cycles*C)`，
+父图 limit=W+1，Send body child_limit=B+1。全部实际合成节点入账；普通环内合成成本
+先计入 C 再乘轮数，外部回边重入 loop 拒绝。任务子流预算独立。生产回归不得复用原生
+测试结论替代，具体矩阵/版本/计数见 api-exploration-1x.md 的 Fix-01 追加记录。
 
 ### 5.3 退出条件（配置位置 + 求值时机）
 
@@ -394,7 +398,7 @@ edges:
   outputs: [{key: collected, type: list}]
 ```
 
-Fix-01 并行语义（具体配方待 Task 2 EXP）：items 分发前只解析一次，超 max_iterations
+Fix-01 并行语义（Task 2 原生配方见 CONTRACT §4.9）：items 分发前只解析一次，超 max_iterations
 且 raise_on_max=true → LoopLimitExceededError、零 Send/零 body；false → 只前 N 项并 warning，
 恰 N 不误报。parallel 仅 foreach，与 while/exit_when/check_before_first 冲突在保存期拒绝。
 每实例执行显式条件图，不能遍历 body 列表顺序；per-loop max_concurrency 限制实例并发，
@@ -402,7 +406,8 @@ Fix-01 并行语义（具体配方待 Task 2 EXP）：items 分发前只解析�
 局部字典隔离及 outputs 契约不许降级，EXP 不成立时阻塞，不可串行 map fallback。
 
 旧 EXP-SEND-1..9 为历史原生观察，不能代替 Fix-01 条件 body/隔离/安全阀/预算验证；
-`api-exploration-1x.md` 的 Fix-01 VARCHAN/LOOPCYCLE/SEND 门控均 OPEN。
+`api-exploration-1x.md` 的 Fix-01 VARCHAN/LOOPCYCLE/SEND 原生门控已 CLOSED（Task 2）；
+采用 CONTRACT §4.9 的新配方与有限账本，项目编译器回归仍须单独通过。
 
 ## 7. 任务卡（TC）
 
@@ -534,7 +539,7 @@ Fix-01 并行语义（具体配方待 Task 2 EXP）：items 分发前只解析�
 
 **Fix-01 修订要求**：以 §6.2 为当前语义；增加每实例条件路径、零轮后继、超限零分发、
 每轮实际执行集及深层可变值隔离反例。旧 body 顺序链、仅双向拒绝部分嵌套、全局 body
-add-reducer 与旧公式安全性结论不再适用，新配方受 Task 2 OPEN 门控。
+add-reducer 与旧公式安全性结论不再适用，新配方已由 Task 2 原生实验关闭门控，按 CONTRACT §4.9 实现并重复项目编译器断言。
 
 - RED：`tests/unit/workflow/test_loop_parallel.py`
   - N 项 body 并发、`collected` 按 index 排序（乱序完成仍有序）

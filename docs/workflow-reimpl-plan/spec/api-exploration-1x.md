@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| 文档版本 | v1.2（2026-09-24）：历史实验保留；Fix-01 追加门控 OPEN |
+| 文档版本 | v1.3（2026-09-24）：历史实验保留；Task 2 Fix-01 原生门控 CLOSED |
 | 角色 | CONTRACT 第 7 章 **R-EXP 探索先行规则**的执行载体 |
 | 执行时机 | Phase 0（spec-00 TC4-6），**全部闭环是 M1 开工前置条件** |
 | 版本基准（uv.lock） | langgraph 1.0.2 / langchain 1.0.5 / langchain-core 1.0.4 / langchain-openai 1.0.2 / pydantic 2.11 / Python 3.13 / tenacity 9.1.2 / httpx 0.28.1 |
@@ -10,21 +10,22 @@
 
 ---
 
-## Fix-01 追加门控（2026-09-24；全部 OPEN，尚无新实测结论）
+## Fix-01 追加门控（2026-09-24；Task 2 原生实验 CLOSED）
 
 最高权威为 [CONTRACT v2.3.0](../../changelog/workflow-reimp/CONTRACT-v2.md)；
-Task 2 必须记录当前依赖版本、离线命令、观测、所选原生配方及项目编译器回归要求。
+Task 2 已记录当前依赖版本、离线命令、观测、所选原生配方及项目编译器回归要求。
+这里 CLOSED 表示原生实测通过；独立评审待完成，评审通过后才解除依赖生产任务的推进门控。
 
 | 原 EXP 分类 | Fix-01 必测范围 | 状态 |
 | --- | --- | --- |
-| EXP-VARCHAN | 嵌套可变值读写/drain/overlay 隔离；多个独立 loop scope；多终端 output 合并；无全局 sys 写冲突；普通 outputs 空字典完整覆盖 | OPEN |
-| EXP-LOOPCYCLE | 显式条件 body 唯一入口/共同末节点；交替分支无旧值；同图嵌套拒绝；支持结构及合成节点真实步数 | OPEN |
-| EXP-SEND | 每实例条件图与本地字典/输出闸门；超限零分发；空 items 后继；乱序有序聚合；独立预算/并发上限 | OPEN |
+| EXP-VARCHAN | 嵌套可变值读写/drain/overlay 隔离；多个独立 loop scope；多终端 output 合并；无全局 sys 写冲突；普通 outputs 空字典完整覆盖 | CLOSED（原生；生产回归待办） |
+| EXP-LOOPCYCLE | 显式条件 body 唯一入口/共同末节点；交替分支无旧值；同图嵌套拒绝；支持结构及合成节点真实步数 | CLOSED（原生；生产回归待办） |
+| EXP-SEND | 每实例条件图与本地字典/输出闸门；超限零分发；空 items 后继；乱序有序聚合；独立预算/并发上限 | CLOSED（原生；生产回归待办） |
 
 fan-out 同时测不等长、分支内条件、独立 loop、重复激活与 join 恰一次；不等待未选路径。
-**有限预算公式 OPEN**：Task 2 测量所选原生配方，定义包含 cursor/dispatch/finalize/join
-合成节点、普通长路径与支持环结构的有限成本，在 CONTRACT §4.9 冻结后才可实施依赖生产代码。
-禁止凭基础 25、极大常数或历史脚本宣称安全；此处不发明任何系数。
+**有限预算已冻结**：CONTRACT §4.9 的 `W+1` 与 child `B+1`，包含 cursor/dispatch/
+finalize/completion/join、普通长路径和合法环结构。39 项新原生测试关闭可行性门控；
+不是项目 compiler/VarPool 已修复的证据。各分类 Fix-01 追加节记录版本、观测与下游断言。
 
 **下文历史证据的适用范围**：所有既有版本、命令、原始观察、勾选与「闭环」小结原样保留，
 仅对当时探针成立，不能关闭上表。尤其下列推论已被 Fix-01 撤销：
@@ -36,7 +37,7 @@ fan-out 同时测不等长、分支内条件、独立 loop、重复激活与 joi
 - EXP-LOOPCYCLE-1/闭环小结、EXP-SEND-8/闭环小结的旧公式安全结论能覆盖新配方或深嵌套；
 - 旧 AD-V2-15「失败可降级串行 map」仍可执行。当前原生配方失败须阻塞并报告，不降级。
 
-历史签字不表示 Fix-01 已验收，也不改写历史测量事实；Task 2 将在相应分类追加新证据。
+历史签字不表示 Fix-01 已验收，也不改写历史测量事实；Task 2 已在相应分类追加新证据（与以下历史块明确分开）。
 
 ---
 
@@ -296,6 +297,33 @@ fan-out 同时测不等长、分支内条件、独立 loop、重复激活与 joi
 
 ---
 
+### EXP-VARCHAN · Fix-01（2026-09-24，原生门控 CLOSED）
+
+共同复现命令：`UV_CACHE_DIR=/private/tmp/codex-uv-review-cache uv run --no-sync pytest -m unit tests/unit/workflow/test_fix01_experiments.py -v`。
+版本为本机安装实测：Python 3.13.11、langgraph 1.2.11、langgraph-checkpoint 4.2.0、
+langchain-core 1.5.4、pydantic 2.11.1（测试 record_property 同步记入 JUnit）。
+原生 StateGraph + TypedDict / 动态 `create_model(extra="forbid")`，无项目 GraphBuilder，
+无真实 HTTP/LLM/数据库；上述命令全文件 **39 passed**。
+
+- RED：两个 cursor 在相同步写 `sys`，直接得到 `InvalidUpdateError: At key 'sys'`；
+  `test_shared_sys_counterexample` 保留负对照。不是给全局 sys 加 reducer，而是每 loop
+  私有 context/body/collected channel，body 只通过所属 scope 构造字典视图。
+- GREEN：`test_two_independent_loops_budget` / `test_two_loop_branches_overlap`，a 两轮、
+  b 三轮并发且首轮 choose 用 Barrier(2) 证明重叠。每项游标/值仅含 a-i 或 b-i，bootstrap
+  sys 不变；两 loop 顺序运行同样成立。串行每次 cursor 深拷贝收集上一轮，清空当前轮
+  body，末轮输出仅留在 collected；不存在上一轮互斥分支残值。
+- `test_complete_dictionary_overwrite_and_distinct_terminal_merge`：普通 LastValue
+  `{optional:[1]}→{}` 完整覆盖、meta `{old:true}→{fresh:true}`；并行终端字段 a/b
+  用拷贝后按字段合并得到两个字段，没有 LastValue 冲突。相同字段提供者仍须保存期拒绝。
+- `test_detached_channel_updates_survive_later_local_mutation`：native adapter 在读视图、
+  overlay、pending→交付等边界显式 deepcopy 后，源/本地嵌套 list 改动不污染 channel。
+  Send 同时测试实例嵌套对象修改不污染父 inputs/其它实例。此为**原生适配可行性**；
+  本实验不调用项目 VarPool，不宣称 get/set/drain/scoped 的生产实现已修复，Task 6 必须
+  在真实公开 API 上重复边界断言。
+- `test_send_list_reader_counterexample`：共享 add-list outputs 后，下游按 dict 读 value
+  抛 `TypeError: list indices must be integers or slices`。固定配方把实例子图内 outputs
+  保留 dict，只把完成项交给父聚合通道；EXP-SEND Fix-01 锁住条件、输出闸门和恢复行为。
+
 ## EXP-LOOPCYCLE 图环 / 游标节点 / recursion_limit / 断点恢复（langgraph 1.2.11）— 门禁 spec-p2 TC-P2-09
 
 > P2 阶段新增（2026-09-23）。实测基准为当前 `.venv`（langgraph 1.2.11），与文件头部 1.0.2 基准不同代；
@@ -353,6 +381,59 @@ fan-out 同时测不等长、分支内条件、独立 loop、重复激活与 joi
 - 无契约偏差；2 条实现备忘（+2 常数开销、resume 重跑副作用）落在实现侧，不改冻结签名。
 
 ---
+
+### EXP-LOOPCYCLE · Fix-01（2026-09-24，原生门控 CLOSED）
+
+版本/命令同上 EXP-VARCHAN Fix-01；长期证据 `test_fix01_experiments.py`，**39 passed**。
+RED 的 direct edges `short→join` / `long_a→long_b→join` 得到
+`[long_a, short, join, long_b, join]`，所需 `count(join)==1` 实际为 2。
+负对照保留为 `test_direct_join_counterexample`。固定配方每个分支末尾发稳定 completion，
+`add_edge([short_done,long_done],join)`；条件分支只在共同末节点发一个 token。
+
+GREEN：不等长、内部条件短/长路径、两层结构化 fan-out、普通 dispatch 回边 3 次激活；
+`test_structured_fanout_really_overlaps` 首分支 Barrier(2) 证明并发。改变每次激活的
+条件长度时，外 join 步数恰为 `[9,19,28]`，内 join `[7,17,26]`：上次短路径 token
+不能提前释放下次长路径。独立 loop 分支 cursor 退出后才发 completion，不等待未选择
+条件节点。串行 body 声明故意为 `[finish,right,choose,left]`，显式边始终执行
+`choose→left/right→finish`；轮数 0/1/2/5，交替分支每轮只收集实际执行的三个节点。
+
+**实测预算表**（S 为 `metadata['langgraph_step']` 最大值，步号从 1 开始；每行均先
+用 10000 仅观察，再用有限 L 重跑；limit=S 均抛 GraphRecursionError）：
+
+| 原生拓扑/参数 | S | 账本上界 W | 安全 limit L=W+1 |
+| --- | --- | --- | --- |
+| 普通链 1 / 25 / 26 / 100 | 1 / 25 / 26 / 100 | 同 S | 2 / 26 / 27 / 101 |
+| 不等长两分支 + 各 completion + join | 4 | 6 | 7 |
+| 两层 fan-out，内部条件短 / 长，1 次激活 | 9 / 10 | 15 | 16 |
+| 同结构短 / 长，3 次激活（普通环） | 27 / 30 | 45 | 46 |
+| 同结构交替短/长/短，3 次激活 | 28 | 45 | 46 |
+| 串行条件 body B=3，N=0 / 1 / 2 / 5，加 done+successor | 3 / 7 / 11 / 23 | 同 S | 4 / 8 / 12 / 24 |
+| 独立 serial a=2、b=3，并发 / 顺序，加各 done+共用 successor | 15 / 25 | 25 | 26 |
+| 普通单入口环（size,max_cycles）=(1,1)/(2,3)/(3,25)，加 successor | 2 / 7 / 76 | 同 S | 3 / 8 / 77 |
+| Send N=0 / 1 / 3，加 successor（子图另计） | 3 / 4 / 4 | 4 | 5 |
+| 每个 Send 条件子图 choose→selected→finish | 3 | 3 | 4 |
+
+表中串行 N=0 是提前零轮观测，DSL max_iterations 仍 ≥1，静态预算用配置上限而非运行
+预知轮数；故真实生产零轮预算更保守。独立 loop 顺序路径/长普通链/单入口链环达到 W，
+减掉 fencepost 在这些边界必失败；子图 limit=3 时，即便父 limit=10000 仍失败。
+
+**冻结公式及前提**完整写入 CONTRACT §4.9：
+`W = U + Σserial(1+N*(B+1)) + Σparallel(3) + Σcycles(max_cycles*C)`；
+`recursion_limit=W+1`；`parallel body child_limit=B+1`，严格 `S<=W<L`。
+B 为 body 最长执行路径；U 含区域外所有普通/合成节点；C 含普通环单轮所有生成节点，
+先计入 fan-out/completion/join 成本再整体乘轮数。START/END 不额外计执行节点。
+父 parallel 三步来自 dispatch、instance wrapper、finalize，非拟合常数；子图独立。
+
+编译器私有账本必须记录 region/cost、B/N、child_limit、C/max_cycles、completion 集合。
+区域互斥、普通环唯一入口且单轮节点最多一次；任何直接同图 loop 嵌套、body fan-out、
+body 回边、外部环重新进入已完成 loop 一律按批准规则拒绝（最后一类
+LOOP_EDGE_BACK_TO_LOOP）。普通环内嵌 loop 不在公式支持域。不能用该前提额外拒绝
+已承诺的不等长/条件/独立 loop 分支；不能串行化分支；max_cycles 精确业务控制仍由 P8
+交付，此实验没有声称 production validator 或 P8 已实现。
+
+Task 7–9 必须把以上拓扑/非法结构、每次 join 一次、首分支重叠、循环每轮实际执行集、
+预算边界矩阵移到**真实项目编译器**测试，保证新增合成节点都计入成本。旧基础25及同图
+嵌套安全推论无效。改变 native recipe 或依赖版本后须重新验证预算，不用大常数兜底。
 
 ## EXP-SEND `Send` map-reduce 并行 for-each（langgraph 1.2.11 / pydantic 2.11.1）— 门禁 spec-p2 TC-P2-12
 
@@ -460,7 +541,44 @@ fan-out 同时测不等长、分支内条件、独立 loop、重复激活与 joi
 
 ---
 
-## 历史闭环签字（不含 Fix-01；追加门控仍 OPEN）
+### EXP-SEND · Fix-01（2026-09-24，原生门控 CLOSED）
+
+版本/命令同 EXP-VARCHAN Fix-01，`test_fix01_experiments.py` **39 passed**。
+选用 `dispatch→Send(instance wrapper)→finalize→successor`；每个 wrapper 调用一个
+独立 StateGraph 条件子图（声明顺序打乱，显式 choose→left/right→finish），dict outputs
+只属于实例。子图在 wrapper 中只 invoke 一次，透传 config/checkpoint namespace 并把
+recursion_limit 设为 B+1；父图不发布各 body 节点的聚合 list 供节点读。输出闸门在每个
+业务调用后执行；返回 list 的假业务节点使执行失败，无伪造 collected。
+
+- `test_send_conditional_instances_and_separate_budget`：N=0/1/3；非空父图 4 步、子图
+  每实例 3 步，父 limit5、子 limit4 足够，子 limit3 必失败（父无限放大也不能补偿）。
+  传给每个 Send 的 item/输出视图都 deep-copy；嵌套 list 仅出现自己 index，父 inputs 不变。
+- `test_send_over_limit_raises_before_any_instance`：items4/max3/raise=true 在 dispatch
+  抛测试用 ValueError，事件列表为空（生产需映射 LoopLimitExceededError）。
+  `test_send_truncates_only_over_limit`：items5/max3/false 恰前三项，准确一次
+  loop_max_iterations_hit；items3/max3 完整执行且无 warning。items 只在 dispatch 解析。
+- 空 items 条件路由**直接到 finalize**，collected=[] 且 successor 恰一次；不能只发 `[]`
+  而让整个分支静默结束。finalize 只对完成项按 index 排序。
+- `test_send_inverse_completion_is_index_sorted`：Event 强制 finish 顺序 [2,1,0]，
+  collected 仍 [0,1,2]；不依赖 sleep 或线程调度碰巧乱序。
+- `test_send_cap_is_local_to_loop_and_covers_whole_instance`：per-loop Semaphore(2)
+  包住完整子图 invoke；5 实例峰值恰2，活跃数结束归零。两个实例和一个无关分支使用
+  Barrier(3) 同时进入，证明无全图 max_concurrency 限流。生产必须保留整个实例的限流
+  生命周期，不能只给单个 body 节点加信号量。
+- **checkpoint handoff**：`test_send_interrupt_resume_preserves_local_context_and_unique_collection`
+  在父图 MemorySaver/thread_id 下，让 index1 的 right 节点 interrupt，随后
+  `Command(resume="continue")`。三个 collected 项完整、每 index 恰一次、未选路径缺席、
+  嵌套上下文隔离。实测 wrapper@1 与 right@1 在 interrupt 前的事件各两次，其它 wrapper
+  /已完成 body 节点各一次，choose@1 不重跑。初次实验若只原地修改 item 而不返回 channel
+  更新，恢复后值丢失；已改成 deepcopy+显式返回，说明恢复要求所有持久状态经返回值提交。
+  此为该固定原生图的重放观测，**不承诺任意外部副作用恰好一次**；resume 入口/namespace
+  不能被 adapter 丢弃，不新增生产 checkpoint wiring 或 P3 审计接线。
+
+Task 8/9 必须对项目编译图重复上述零分发、条件隔离、字典输出闸门、空项后继、排序、
+本地并发上限与 MemorySaver resume 断言；Task 6 深拷贝公开端口另测。并行不降级为串行，
+不把本原生 CLOSED 写成完整 Fix-01/P3/P4 验收完成。独立 task 子流预算仍独立。
+
+## 历史闭环签字（不含 Fix-01；新门控见各追加节）
 
 - [x] EXP-G1..G8 全部闭环（执行人 / 日期：spec-00 TC4 执行工程师 / 2026-07-30）
 - [x] EXP-C1..C3 全部闭环（执行人 / 日期：spec-00 TC5 执行工程师 / 2026-07-30）

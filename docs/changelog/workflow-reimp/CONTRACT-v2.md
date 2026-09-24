@@ -2,8 +2,8 @@
 
 > 状态：**v2.3.0 Fix-01 修订冻结生效（2026-09-24，用户已批准并授权实施）**。
 > 包含 v2.2.1/2 修订及 Fix-01 的 DB 真源、隔离、显式条件 body、sync 和输出规则；
-> **执行预算公式仍为 OPEN 门控**（§4.9/§7/§12-5），Task 2 实测回写前不得实施依赖配方。
-> 本次仅冻结契约，不宣称 Fix-01 代码、EXP 或验收已完成；旧 P1 409 仅为历史。
+> **Task 2 原生配方/预算 EXP 已关闭**（§4.9/§7/§12-5，2026-09-24）；生产编译器回归仍待 Task 8/9。
+> 原生证据已具备，Task 2 独立评审待完成；不宣称 Fix-01 生产代码或整体验收已完成；旧 P1 409 仅为历史。
 > 取代：`docs/workflow-reimpl-plan/spec/CONTRACT.md`（v1 契约，头部已加取代通告；仅对 v1 存量代码继续生效）。
 > 权威链（冲突时上者胜）：**本文件 > spec-fix-01 / spec-p1..p8 > analysis-05 > v1 代码约定**。
 > 配套：[README](README.md) · [spec-p1](spec-p1-dsl-v2-skeleton.md) · [spec-p2](spec-p2-varpool-ref-validation.md) ·
@@ -613,13 +613,10 @@ class GraphBuilder:
     #  6 recursion_limit 计算
 
     def recursion_limit(self, defn: WorkflowDefinition) -> int:
-        """Fix-01 EXP gate OPEN：Task 2 必须实测所选原生配方，定义包含合成节点的
-           有限拓扑成本，并在此冻结明确公式后，才可实施依赖它的生产代码。
-           旧 25 + Σ loops(max_iterations*(len(body)+1)) + Σ cycles(max_cycles*(size+1))
-           已撤销安全性结论，不作为新实现公式；不得用极大常数替代实测。
-           预算覆盖长普通路径、条件最长路径、串行轮数、并行 dispatch/finalize、
-           cursor/汇合合成节点及固定调度开销；子 task 独立计算。
-           registry 仍以本值注入 config；签名不变。"""
+        """Fix-01：返回 W + 1（本节下方冻结成本账本公式）。
+           W = U + Σserial(1 + N*(B+1)) + Σparallel(3) + Σcycles(max_cycles*C)。
+           私有账本统计所有实际生成的父图节点，区域互斥、合成节点不漏计。
+           parallel body 子图单独使用 B+1；task 子流另算。registry 注入本值。"""
 
 def build_initial_state(defn: WorkflowDefinition, payload: dict[str, Any],
                         *, secrets_env: Mapping[str, str]) -> dict[str, Any]:
@@ -629,6 +626,64 @@ def build_initial_state(defn: WorkflowDefinition, payload: dict[str, Any],
        state = {var: default}（v2.1.0，dispatch 环跨轮变量首轮安全的唯一保证）；
        output = {}；nodes__* = {}。作为 astream/invoke 的 input。"""
 ```
+
+**Fix-01 原生配方与有限预算（Task 2，2026-09-24；EXP CLOSED）**
+
+实测载体：`tests/unit/workflow/test_fix01_experiments.py`（原生 StateGraph，无项目编译器）。
+配方：串行 loop 保留父图 cursor→显式条件 body→cursor；每 loop 独占游标/当前轮
+outputs/meta/collected channel，不写全局 sys。结构化 fan-out 每个实际启动分支产生
+一个稳定 completion 节点，`add_edge([completion_1, ...], join)` 建立屏障；条件分支
+先收敛到共同末节点再发一个 token，不能把互斥候选节点同时加入等待列表。嵌套 fan-out
+先完成内层 join；loop 分支仅退出 cursor 后发 completion。屏障在每次激活后自动复位。
+并行 loop = dispatch→Send(instance wrapper)→finalize；wrapper 在所属 loop 信号量内
+invoke 独立 body 条件子图，显式传递 config/checkpoint，并设置该子图自己的有限预算。
+body 内仍为字典/统一输出闸门；只把完成实例的 `{iteration_index, outputs}` 发给父图
+聚合 channel。空 items 从 dispatch 条件路由直接到 finalize（不能只返回空 Send 列表）。
+
+冻结计算（以同一个拓扑分析结果生成私有编译成本账本；公开签名不变）：
+
+```text
+B(l) = loop l（serial 或 parallel）的 body DAG 最长可执行路径节点数（含 body 内合成节点）
+N(l) = l.max_iterations
+U    = 普通无环部分所有父图节点的单位成本之和；包括 bootstrap/output 投影（如另建
+       节点）、completion、join、loop 外部 successor 等实际生成的合成节点；
+       排除以下 serial/parallel/cycle 区域已计费的节点，START/END 不计节点成本
+C(c) = 普通回边环 c 单轮展开后的全部父图节点单位成本之和，包含其内部嵌套
+       fan-out 的 completion/join 等合成节点；不包含任何 loop 节点/body
+W    = U + Σ serial l [1 + N(l) * (B(l) + 1)]
+         + Σ parallel l [3]
+         + Σ ordinary cycle c [defn.max_cycles * C(c)]
+recursion_limit(defn) = W + 1
+parallel body child_limit(l) = B(l) + 1
+```
+
+推导：普通节点/合成节点各占一次 superstep；同 superstep 的并行任务可以合占一步，
+所以求和账本是保守上界，无需把并行串行化。串行初始 cursor 一次，每轮 body 最长
+路径 B 次与返回 cursor 一次；最后 cursor 自身决定退出，不另加隐藏一次。parallel
+父图 dispatch、整个实例包装、finalize 各一次（空项只两次，仍用三次保守计）；子图
+步数独立，不乘 items 数、不以父预算替代子预算。普通环先把其内部合成节点加入 C，
+再整体乘 max_cycles，不能只给业务节点乘系数。外部完成 token 独立计入 U，避免漏计
+或双计。原生实测 `max(metadata.langgraph_step)=S` 时 limit=S 抛 GraphRecursionError，
+limit=S+1 成功，因此需要严格不等式 `S <= W < recursion_limit`，末尾 +1 是终止检测
+fencepost，不是任意“安全余量”；无基础 25 或极大常数。
+
+适用前提：拓扑中的串行 loop、parallel loop 和普通环区域互不重叠；普通回边环有唯一
+入口及可确定的一轮展开边界，每节点每轮最多一次（fan-out 各分支最多一次）。同图
+loop 嵌套、body fan-out、loop 内回边、外部回路重新进入已完成 loop 均拒绝，后者使用
+`LOOP_EDGE_BACK_TO_LOOP`；因此不能把含 loop 的 SCC 套用 C 公式。无法确定边界的复杂
+普通环/歧义 join 按既有码拒绝，不额外拒绝已承诺的不等长/条件/独立 loop 分支。
+max_cycles 的精确业务计数仍由 P8 负责；此式保证合法有限执行预算，并为不终止图提供
+有限运行安全阀，不把 recursion_limit 冒充业务轮数。task 子流另算，不能隐式继承父
+loop overlay 或父预算。恢复/重试可能重放节点副作用，本预算不保证恰好一次。
+
+私有元数据至少记录：每个生成节点的 region/单位成本、每个 serial body 的 B/N、每个
+parallel body 的独立 child_limit、普通环成员与 C/max_cycles、每个 fan-out 的分支
+completion 集合及 join。分析器、编译器、`recursion_limit` 必须共享该账本；实现可用
+私有 dataclass/字典，不添加公开 DSL 字段或改变 BuildResult。新增合成节点必须入账。
+Task 8/9 必须经项目编译器复测 EXP 全矩阵、空字典覆盖/字段合并/输出闸门、私有游标、
+并发重叠、交替分支清理、空项 finalize、超限零分发、排序及 checkpoint 恢复；Task 6
+另验证 VarPool get/set/drain/overlay/scoped 的真实深副本边界。原生 EXP 不等于这些生产
+回归已通过，也不表示 P3 checkpoint/audit 接线或 P4 子流完整交付。
 
 ### 4.10 `app/workflow/state.py`
 
@@ -1139,7 +1194,7 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 - **V-13 llm 消息构造**：`[SystemMessage(system_prompt), HumanMessage(user_prompt)]`；`inputs.messages` 声明即覆盖；不读全局 messages。
 - **V-14 节点无状态**：task 连续两次执行，第二次 VarPool 不含第一次任何输出（纯函数语义，TC-P5-06 防回归）。
 - **V-15 线程安全**：fan-out 依赖 LangGraph 线程执行器；节点禁跨 run 可变实例属性。
-- **V-16 loop 编译**（AD-V2-15，Fix-01 修订）：cursor + 显式条件 body 唯一入口/共同末节点回边；不取 body[0] 猜入口、不按列表补链。loop/run/Send 实例各自持有游标 overlay，body 节点及条件读取所属 sys.iteration_*，不得共享全局 sys；while 无 item 不残留旧值，body 外不可读游标。并行每实例执行条件图并保留输出闸门，per-loop max_concurrency、finalize 等所有实际实例、空项也走完成后继；具体原生配方与有限预算由 Task 2 EXP 关闭后冻结，禁止串行降级。子 task 独立 VarPool/预算，不隐式继承父 overlay。
+- **V-16 loop 编译**（AD-V2-15，Fix-01 修订）：cursor + 显式条件 body 唯一入口/共同末节点回边；不取 body[0] 猜入口、不按列表补链。loop/run/Send 实例各自持有游标 overlay，body 节点及条件读取所属 sys.iteration_*，不得共享全局 sys；while 无 item 不残留旧值，body 外不可读游标。并行每实例执行条件图并保留输出闸门，per-loop max_concurrency、finalize 等所有实际实例、空项也走完成后继；具体原生配方与有限预算见 Task 2 实测冻结的 §4.9，禁止串行降级。子 task 独立 VarPool/预算，不隐式继承父 overlay。
 - **V-17 版本不可变**：run 执行钉 `(workflow_id, version)` 快照，后续编辑不影响旧 run 重放。
 - **V-18 审计容错**：recorder 写库失败不中断业务 run（结构化日志告警 + best-effort）。
 - **V-19 state 写入**（v2.1.0，spec-p8）：state 仅经 assign 节点的 `config.values` 写入
@@ -1176,10 +1231,12 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 | **EXP-VARCHAN** | pydantic 动态 state + `nodes__{key}__outputs` channel 并发写（两节点同 superstep 写不同 channel）+ extra="forbid" 行为复核 | TC-P2-03 |
 | **EXP-CALLBACK** | langchain 1.x `.invoke(messages, config={"callbacks": [...]})` 传播 + span_id/usage 提取 | TC-P3-05 |
 
-**Fix-01 EXP 门控：OPEN（2026-09-24）**。上述旧 P2 已关闭记录只证明当时实验形态；
+**Fix-01 原生 EXP 门控：CLOSED（Task 2，2026-09-24）**。新证据见 api-exploration-1x.md
+三个 Fix-01 追加节及 39 项原生实验；预算已冻结于 §4.9。项目实现必须重复相应断言。
+上述旧 P2 已关闭记录只证明当时实验形态；
 不能证明新条件 body、独立 loop、交替分支清理、正确 join 或预算。旧串行 map 降级预案作废；
-原生配方不成立则报告反例并阻塞依赖实现。Task 2 必须关闭 VARCHAN/LOOPCYCLE/SEND 的
-Fix-01 追加门控并在 §4.9 冻结实测有限公式；未关闭前不得开始依赖配方的生产任务。
+原生配方不成立则报告反例并阻塞依赖实现。Task 2 已关闭 VARCHAN/LOOPCYCLE/SEND 的
+原生追加门控；生产适配仍须满足 §4.9 配方/账本前提，不能用旧探针替代新回归。
 EXP-CALLBACK 原 P3 门控保持。历史公式、直接嵌套、全局 sys、强制 body add reducer 的
 观测与结论保留在 api-exploration-1x.md 的历史块，不是 Fix-01 验收证据。
 
@@ -1302,7 +1359,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 2. `workflows.version` 为冗余值；快照 max(version)+1 为唯一编号来源。先分配再渲染，客户端 version 忽略；正常删定义保留快照/run，同 ID 重建续号。三表是当前业务定义真源，快照是历史与编号真源（§4.17）。
 3. run 保留策略（TC-P3-09）是否级联删 `workflow_node_runs`。**已裁决**：是（FK CASCADE 已保证，debug TTL 清理只删主行即可）。
 4. loop body 内 fan-out（body 含并行分支）。**已裁决**：P2 保存期拒绝（新 issue code `LOOP_BODY_FANOUT`，已加入 §4.5 ISSUE_CODES）；P6 再评估放开。
-5. **Fix-01 执行预算门控 OPEN**：旧「基础 25 覆盖深嵌套」「公式不变」结论撤销；直接同图嵌套已为非法输入。Task 2 须实测新配方、覆盖合成节点与允许拓扑，冻结 §4.9 有限公式后关闭；旧 EXP 原始观测不构成本门控证据，未指定新系数。
+5. **Fix-01 原生执行预算门控 CLOSED（Task 2，2026-09-24）**：39 项原生实验覆盖长链、条件/嵌套 fan-out、重复激活、独立 loops、Send 与单入口环；§4.9 冻结 W+1 与子图 B+1。旧基础 25/深嵌套/公式不变结论撤销；生产实现必须复测并核对合成节点账本，同图嵌套及外部回边重入 loop 仍非法。
 6. react 节点 `tools` 引用在 catalog 的暴露形态。**已闭环（2026-09-24 用户裁决，TC-P2-13）**：catalog **不新增 tools 段、不暴露工具清单**——它是变量目录，不是工具注册表；react 节点在 `nodes.<key>` 下只出 `outputs`（`result`/`messages`）与 `meta`，`tools` 引用的合法性由 `check_refs` 规则1/2 判定（`INPUT_PARAM_TYPES["react"]["tools"] = {list, json}`）。§4.6 冻结签名不变（`VariableCatalog` 仍为 `sys/input/config/state/nodes` 五段，无 secrets 段）。同轮定稿三项实现口径：① `CatalogEntry.path` 为**完整 ref 路径**（如 `["nodes","fetch","outputs","response"]`），可直接落入 `{ref:[...]}`/`${...}`；② `sys.iteration_index/iteration_item` **仅当定义含 loop 节点时**列出（chat 键仍按 `kind=chat` 门控，V-12）；③ `NodeCatalog.meta` **只列 `finished_at`**（str）。展开规则复用保存期口径：`type=json` 黑盒不展开、嵌套止于 `MAX_FIELDS_DEPTH`、节点 outputs 取 `effective_outputs`（声明优先，空则回落类型默认）。
 7. sdn 存量明文密钥：~~切换日批量迁移将报 error，该流置 `needs_migration` 不可执行~~（迁移器删除后该路径作废）。**已裁决（2026-09-21）+ 已落地（2026-09-22，P1）**：不给一次性豁免开关；sdn 样例已按新 DSL 手工重写为 `state` + `assign` + 条件回边的 dispatch 规范形态（spec-p8 §2.5 参考实现），密钥改为 `secrets.sdn_password.env: SDN_PASSWORD`（R5，`.env.example` 已登记注释项）；保存期校验对该样例零 error 级 issue。其余用户流如遇同类 error，一律 422 拒绝 + 人工修复后重新 PUT（AD-V2-20）。
 8. sdn DSL 参考实现位于 `app/workflow/config/user/`（`.gitignore` 忽略的运行时目录），CI 不可见：`tests/unit/workflow/test_samples.py` 以 `skipif` 守卫，本地存在即校验。**遗留**：是否在 P2 前把它提升为 tracked 模板（如 `config/examples/`），由用户在 P2 立项时决定。
@@ -1312,7 +1369,8 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 
 - **2026-09-24 v2.3.0 Fix-01 修订获批**：§3 变更清单逐项落入本契约；新增 sync DTO/服务
   端口与八个保存码，保留无关冻结端口。一次性历史 reset 仅为 §4.17 精确例外，正常删除
-  保留历史不变；不得自动执行。当前只是契约对齐，Fix-01 验收未完成，Task 2 预算门控 OPEN。
+  保留历史不变；不得自动执行。Fix-01 整体验收未完成。
+- **2026-09-24 Task 2 EXP 回写**：原生门控 CLOSED，§4.9 有限公式冻结；未修改任何生产编译器代码。
 - 下列 v2.0–v2.2.2 记录为历史修订日志，旧 P1 409、旧预算安全结论不再构成有效要求。
 
 - 变更记录：2026-09-20 草案；2026-09-21 全量文档审计修正 + **v2.0.0 冻结**（§0 四项裁决 + 补充裁决、§12 已决项）；同日第二轮评审（spec-p7/p8 + 四项歧义裁决：assign=set_state+覆写模板 / 环引用=方案 C / 禁无条件离环 / M9 升级）→ **v2.1.0 冻结**（新增 §4.1 StateVar 与两顶层字段、§4.2 state 根与 set_state、§4.5 十四个新 issue code、§4.6 state 区、§4.7 覆写例外、§4.8 三节点行、§4.9/4.10/4.12/4.13 扩展、V-19..V-22、§11.1 一行）。同日 spec-p7 §6 参考代码回填（neo4j 查询语义定稿：PLAN_JSON 形状 / Cypher / supervision 游标 = 可选输入键 `current_node` + `run()` 增同名形参 / next-node 失败回退完整 DAG）→ **v2.1.1**（签名扩展：Neo4jQueryPort.run 增 `current_node: str | None = None` 形参 + §4.8 neo4j 行增可选 inputs 键；spec-p7 §6 由待补转冻结）。2026-09-22 **P1 落地回写 → v2.2.0 冻结**（第三轮裁决，六项）：①**迁移器整体删除**（§4.13 整节作废、§2.1 白名单去 `migrate.py`、§4.5 去 `MIGRATION_*` 三码、§4.1 `status` 去 `needs_migration`、AD-V2-20 与 §11.2/§11.3/§12-7 相应改写；TC-P1-02/03 取消）；②**§4.17 重写**为「五表布局 + 定义三表 = 唯一真源」（`workflows`/`workflow_nodes`/`workflow_edges` 全列化，`body` 列与磁盘 YAML 降为运行态镜像，`workflow_runs`/`workflow_node_runs` 审计双表本轮建表，revision `r5a8c2e9d4f1` 删表重建、无回填）；③**全局去 v2 代码命名**（`models_v2.py→dsl.py`、`WorkflowDefinitionV2→WorkflowDefinition`、`NodeV2→Node`、`EdgeV2→Edge`、`StateVarV2→StateVar`、`*NodeConfigV2→*NodeConfig`、`load_definition_v2_from_yaml→load_dsl_from_yaml`、`create_v2_state→create_state`、`test_models_v2.py→test_dsl.py`；v1 同名类靠模块路径区分至 P2 删除）；④**§4.5 三处口径修正**（`ValidationIssue.path` 段一律 `str`、冻结 `MAX_FIELDS_DEPTH = 3`、`MEMORY_ON_TASK` 触发条件改为 `kind=task 且 memory.enabled=true`）；⑤**P1 过渡期运行态**入契约（§4.16：保存不编译 → registry 未编译集，`execute` 返回 409，GET 列表/详情合并两集）；⑥记录**遗留缺口**：流级 `output` 通道投影规则未冻结（§12-9，须由 P2 或 P5 闭合）。同步回写 spec-p1/p2/p3/p4/p5/p6/p7/p8 + README；spec-p8 §2.4 边条件示例由 `{op,path,value}` 修正为冻结形态 `{op,left,right}`。P1 实现偏差三项记入 spec-p1 §10。2026-09-22 **P2 开工前契约-spec 差异审计 → v2.2.1**（四项回写）：① `check_refs` 计数修正为**八规则**（含 dispatch 环 V-22；§4.5 注释与 spec-p2 TC-P2-04 同步）；② **output 同名投影冻结**（新增 V-23 + `OUTPUT_KEY_UNPROJECTED` 入 ISSUE_CODES + §11.3/§12-9 缺口闭合；用户裁决 2026-09-22：同名投影为规范形态 + 保存期校验，不引入显式映射声明）；③ **一元 op 违例双层口径定稿**（dsl 模型层 pydantic `ValidationError` + `evaluate_condition` 运行期 `InvalidRefError`，spec-p2 TC-P2-05 回写）；④ **v1 退役口径修正**（§4.10/§11.2 的「`StateModelFactory`/`utils.map_output_to_state`/`synthesize_run_input` P6 清理」与 §10 门禁冲突作废，改为随 P2 切换日一并删除）。2026-09-22 **TC-P2-01 开工歧义裁决 → v2.2.2**（第五轮裁决，一项）：`VarPool.__init__` 增可选关键字 **`state_vars: Mapping[str, StateVar] | None = None` + `writer_kind: str | None = None`**（`set_state` 的 add/last 判定与「仅 assign」运行期守卫在原冻结签名下无信息来源，用户拍板取「扩构造器」方案）；`set_state` 违例统一 `WriteOutOfScopeError`（非 assign / 只读池 / var ∉ state_vars）；派生视图（`iteration_overlay`/`scoped`）继承 `state_vars`、`writer_kind` 退化为 `None`。§4.2/§5 同步；spec-p2 §3.1 与 spec-p8 §2.2 回写。此后任何签名改动仍走本节变更流程（提案 + 影响面 + 评审），禁止静默修改。
