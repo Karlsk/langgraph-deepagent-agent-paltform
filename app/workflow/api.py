@@ -32,6 +32,7 @@ from app.api.v1.auth import get_current_user
 from app.core.config import settings
 from app.core.limiter import limiter
 from app.models.user import User
+from app.models.workflow_definition import WorkflowDefinitionAsset
 from app.models.workflow_run import WorkflowRun
 from app.schemas.base import ApiResponse as HostApiResponse
 from app.schemas.base import PageResult
@@ -49,7 +50,15 @@ from app.workflow.models import (
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.sandbox import validate_code_ast
 from app.workflow.security import validate_http_url
-from app.workflow.store import delete_definition_yaml, load_definition, save_definition
+from app.workflow.store import (
+    _DeleteResult,
+    _SaveResult,
+    _delete_current_definition,
+    _remove_definition_mirror,
+    _save_definition_with_result,
+    _workflow_lock,
+    load_definition,
+)
 from app.workflow.validation import Phase, ValidationContext, validate_definition
 
 logger = structlog.get_logger(__name__)
@@ -295,15 +304,18 @@ def _validate_provider_refs(definition: dsl.WorkflowDefinition) -> None:
             raise ValueError(msg) from exc
 
 
-def _save_and_reload(db: DBSession, definition: dsl.WorkflowDefinition) -> dsl.WorkflowDefinition:
-    """Persist the definition, then read it back from the three definition tables.
+def _save_and_reload(db: DBSession, definition: dsl.WorkflowDefinition) -> _SaveResult:
+    """Persist once and return the store's committed definition and mirror warning."""
+    return _save_definition_with_result(definition, session=db)
 
-    The DB is the source of truth, so the registry entry and the response are
-    built from what was actually stored — including the version the store
-    assigned, which the client cannot set.
-    """
-    save_definition(definition, session=db)
-    return load_definition(db, definition.workflow_id)
+
+def _publish_current_definition(db: DBSession, registry: WorkflowRegistry, workflow_id: str) -> None:
+    """Late completion always reloads current DB truth while coordinating publication."""
+    with _workflow_lock(db, workflow_id):
+        if db.get(WorkflowDefinitionAsset, workflow_id) is None:
+            registry.delete_workflow(workflow_id)
+            return
+        registry.register_uncompiled(load_definition(db, workflow_id))
 
 
 @router.get(
@@ -769,17 +781,30 @@ async def save_workflow(
         summary = f"persistence failed for '{workflow_id}': {type(exc).__name__}: {exc}"
         return _project_to_host_envelope(ApiResponse(success=False, error=_redacted_summary(summary)), 500)
 
-    registry.register_uncompiled(stored)
-    logger.info("api_workflow_saved", workflow_id=workflow_id, version=stored.version)
-    return _project_to_host_envelope(ApiResponse(success=True, data=stored.model_dump(mode="json")), 200)
+    try:
+        await run_in_threadpool(_publish_current_definition, db, registry, workflow_id)
+    except Exception:  # DB is already committed; cache publication cannot turn it into a failed save.
+        logger.exception("workflow_registry_publish_failed", workflow_id=workflow_id)
+    metadata: dict[str, Any] = {}
+    if stored.mirror_warning:
+        metadata["warnings"] = [
+            {"code": stored.mirror_warning, "workflow_id": workflow_id, "version": stored.definition.version}
+        ]
+    logger.info("api_workflow_saved", workflow_id=workflow_id, version=stored.definition.version)
+    return _project_to_host_envelope(
+        ApiResponse(success=True, data=stored.definition.model_dump(mode="json"), metadata=metadata), 200
+    )
 
 
-def _remove_workflow(registry: WorkflowRegistry, workflow_id: str, *, session: DBSession | None = None) -> bool:
-    """Orchestrate memory + disk + DB deletion; return True if removed from registry (C6/H7)."""
-    removed = registry.delete_workflow(workflow_id)
-    if removed:
-        delete_definition_yaml(workflow_id, session=session)
-    return removed
+def _remove_workflow(registry: WorkflowRegistry, workflow_id: str, *, session: DBSession) -> _DeleteResult:
+    """DB existence governs deletion, including when the process cache is empty."""
+    with _workflow_lock(session, workflow_id):
+        if session.get(WorkflowDefinitionAsset, workflow_id) is None:
+            registry.delete_workflow(workflow_id)
+            return _DeleteResult(False, False)
+        existed = _delete_current_definition(session, workflow_id)
+        registry.delete_workflow(workflow_id)
+        return _remove_definition_mirror(workflow_id, existed=existed)
 
 
 @router.delete(
@@ -802,11 +827,18 @@ async def delete_workflow_endpoint(
 ) -> JSONResponse:
     """Delete a workflow from registry, disk and DB; 404 if unknown (spec-18)."""
     logger.info("api_workflow_delete_requested", workflow_id=workflow_id)
-    removed = await run_in_threadpool(_remove_workflow, registry, workflow_id, session=db)
-    if not removed:
+    try:
+        removed = await run_in_threadpool(_remove_workflow, registry, workflow_id, session=db)
+    except Exception as exc:
+        logger.exception("api_delete_workflow_persist_failed", workflow_id=workflow_id)
+        return _project_to_host_envelope(ApiResponse(success=False, error=_redacted_summary(str(exc))), 500)
+    if not removed.existed:
         logger.warning("api_workflow_not_found_for_delete", workflow_id=workflow_id)
         return _project_to_host_envelope(
             ApiResponse(success=False, error=_redacted_summary(f"workflow not found: {workflow_id}")),
             404,
         )
-    return _project_to_host_envelope(ApiResponse(success=True, data=None), 200)
+    metadata = {}
+    if removed.mirror_warning:
+        metadata["warnings"] = [{"code": removed.mirror_warning, "workflow_id": workflow_id}]
+    return _project_to_host_envelope(ApiResponse(success=True, data=None, metadata=metadata), 200)

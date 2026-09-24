@@ -1,8 +1,6 @@
-"""Dual-store persistence for workflow definitions (DB + YAML disk).
+"""Authoritative three-table persistence with best-effort YAML mirrors.
 
-DB is the source of truth; disk is the runtime copy consumed by the engine.
-Every save writes both stores; startup sync restores disk from DB when the
-file is missing or stale (content_hash mismatch).
+Database commits precede mirror writes; offline saves explicitly write only disk.
 
 The YAML disk layer uses atomic write (tmp + os.replace) with filename
 whitelist validation (path traversal prevention) and yaml.safe_dump (S16).
@@ -14,12 +12,17 @@ import hashlib
 import os
 import re
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import structlog
 import yaml
-from sqlalchemy import func
+from sqlalchemy import func, text
+from sqlalchemy.engine import Connection
+from sqlalchemy.orm import SessionTransactionOrigin
 from sqlmodel import Session, select
 
 from app.models.workflow_definition import (
@@ -29,9 +32,6 @@ from app.models.workflow_definition import (
     WorkflowVersionAsset,
 )
 from app.workflow import dsl
-
-if TYPE_CHECKING:
-    pass
 
 logger = structlog.get_logger(__name__)
 
@@ -78,34 +78,137 @@ def _atomic_write(path: Path, content: str) -> None:
         raise
 
 
-def delete_definition_yaml(workflow_id: str, *, session: Session | None = None) -> bool:
-    """Delete workflow YAML file + optional DB row.
+@dataclass(frozen=True)
+class _SaveResult:
+    path: Path
+    definition: dsl.WorkflowDefinition
+    mirror_warning: str | None = None
 
-    Args:
-        workflow_id: Workflow ID to delete.
-        session: Optional DB session for dual-delete.
 
-    Returns:
-        True if the disk file existed and was deleted, False otherwise.
+@dataclass(frozen=True)
+class _DeleteResult:
+    existed: bool
+    mirror_deleted: bool
+    mirror_warning: str | None = None
 
-    Raises:
-        ValueError: If workflow_id fails whitelist validation.
+
+@contextmanager
+def _workflow_lock(session: Session, workflow_id: str) -> Iterator[None]:
+    """Coordinate one ID, pinning the PG connection across commits and publication.
+
+    Own the transaction boundary, but never discard caller writes. Pending ORM
+    changes, explicit transactions, and PG transactions with an assigned xid
+    (including flushed/Core writes) are rejected untouched. Clean implicit read
+    transactions may be ended. External connections are borrowed, never closed;
+    externally owned transactions are rejected. Nested calls for this same ID
+    reuse the outer scope. SQLite is a unit-fixture path, without process locks.
     """
     _validate_workflow_id(workflow_id)
-    path = user_workflow_dir() / f"{workflow_id}.yaml"
-    deleted = False
-    if path.exists():
-        path.unlink()
-        deleted = True
+    active = session.info.get("workflow_lock_id")
+    if active is not None:
+        if active != workflow_id:
+            raise RuntimeError("cannot nest workflow locks for different IDs")
+        yield
+        return
+    if session.new or session.dirty or session.deleted:
+        raise RuntimeError("workflow operation requires a session without pending writes")
+    bind = session.get_bind()
+    if bind.dialect.name == "sqlite":
+        session.info["workflow_lock_id"] = workflow_id
+        try:
+            session.expire_all()
+            yield
+        finally:
+            session.info.pop("workflow_lock_id", None)
+        return
+    if bind.dialect.name != "postgresql":
+        raise RuntimeError("workflow coordination requires PostgreSQL")
+    if isinstance(bind, Connection) and bind.in_transaction():
+        raise RuntimeError("workflow operation cannot own an external transaction")
+    transaction = session.get_transaction()
+    if transaction is not None:
+        if transaction.origin != SessionTransactionOrigin.AUTOBEGIN:
+            raise RuntimeError("workflow operation cannot own an explicit transaction")
+        assigned = session.connection().execute(text("SELECT pg_current_xact_id_if_assigned()")).scalar_one()
+        if assigned is not None:
+            raise RuntimeError("workflow operation cannot discard an active write transaction")
+        session.rollback()
+    original_bind = session.bind
+    connection = bind if isinstance(bind, Connection) else bind.connect()
+    key = int.from_bytes(hashlib.sha256(workflow_id.encode("utf-8")).digest()[:8], "big", signed=True)
+    acquired = False
+    try:
+        connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": key})
+        acquired = True
+        connection.commit()
+        session.bind = connection
+        session.info["workflow_lock_id"] = workflow_id
+        session.expire_all()
+        yield
+    finally:
+        session.info.pop("workflow_lock_id", None)
+        try:
+            # End reload transactions before unlocking, including failed commits.
+            session.rollback()
+            if acquired:
+                connection.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": key})
+                connection.commit()
+        except Exception:
+            # Never return a pooled connection still holding a session lock.
+            connection.invalidate()
+            logger.exception("workflow_lock_cleanup_failed", workflow_id=workflow_id)
+        finally:
+            session.bind = original_bind
+            if not isinstance(bind, Connection):
+                connection.close()
 
-    if session is not None:
-        asset = session.get(WorkflowDefinitionAsset, workflow_id)
+
+def _delete_definition_with_result(workflow_id: str, *, session: Session) -> _DeleteResult:
+    """Commit current-row deletion before best-effort mirror removal; keep history."""
+    with _workflow_lock(session, workflow_id):
+        existed = _delete_current_definition(session, workflow_id)
+        return _remove_definition_mirror(workflow_id, existed=existed)
+
+
+def _delete_current_definition(session: Session, workflow_id: str) -> bool:
+    """Delete only DB truth; host holds _workflow_lock through cache/mirror removal."""
+    asset = session.get(WorkflowDefinitionAsset, workflow_id)
+    existed = asset is not None
+    try:
         if asset is not None:
-            session.delete(asset)  # CASCADE removes node/edge child rows
-            session.commit()
-            logger.info("workflow_definition_deleted_from_db", workflow_id=workflow_id)
+            session.delete(asset)
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    return existed
 
-    return deleted
+
+def _remove_definition_mirror(workflow_id: str, *, existed: bool) -> _DeleteResult:
+    """Finish a committed deletion with safe mirror metadata, under the same lock."""
+    try:
+        deleted = _delete_mirror(workflow_id)
+    except OSError:
+        logger.exception("workflow_mirror_delete_failed", workflow_id=workflow_id)
+        return _DeleteResult(existed, False, "WORKFLOW_MIRROR_DELETE_FAILED")
+    return _DeleteResult(existed, deleted)
+
+
+def _delete_mirror(workflow_id: str) -> bool:
+    path = user_workflow_dir() / f"{workflow_id}.yaml"
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def delete_definition_yaml(workflow_id: str, *, session: Session | None = None) -> bool:
+    """Delete DB first when supplied; return whether the mirror was removed."""
+    _validate_workflow_id(workflow_id)
+    if session is None:
+        return _delete_mirror(workflow_id)
+    return _delete_definition_with_result(workflow_id, session=session).mirror_deleted
 
 
 # ---------------------------------------------------------------------------
@@ -115,7 +218,7 @@ def delete_definition_yaml(workflow_id: str, *, session: Session | None = None) 
 
 def _render_dsl_body(definition: dsl.WorkflowDefinition) -> str:
     """Render the YAML body of a schema-2 DSL definition."""
-    return yaml.safe_dump(definition.model_dump(mode="json"), allow_unicode=True, sort_keys=False)
+    return yaml.safe_dump(definition.model_dump(mode="json"), allow_unicode=True, sort_keys=True)
 
 
 def _dsl_parent_values(definition: dsl.WorkflowDefinition, *, body: str, content_hash: str) -> dict[str, Any]:
@@ -141,30 +244,46 @@ def _dsl_parent_values(definition: dsl.WorkflowDefinition, *, body: str, content
 
 
 def save_definition(definition: dsl.WorkflowDefinition, *, session: Session | None = None) -> Path:
-    """Persist a schema-2 DSL definition: disk mirror + 3-table upsert + snapshot.
-
-    Args:
-        definition: DSL definition to persist.
-        session: Optional DB session; when given, the definition is upserted
-            into the three definition tables and a version snapshot row is
-            inserted at the new parent version.
-
-    Returns:
-        Path to the written YAML mirror file.
-
-    Raises:
-        ValueError: If workflow_id fails whitelist validation.
-    """
+    """Commit versioned DB truth, then best-effort mirror; offline writes fail loudly."""
     _validate_workflow_id(definition.workflow_id)
-
-    body = _render_dsl_body(definition)
-    target = user_workflow_dir() / f"{definition.workflow_id}.yaml"
-    _atomic_write(target, body)
-
     if session is not None:
-        _upsert_dsl_definition(session, definition, body)
-
+        return _save_definition_with_result(definition, session=session).path
+    target = user_workflow_dir() / f"{definition.workflow_id}.yaml"
+    _atomic_write(target, _render_dsl_body(definition))
     return target
+
+
+def _next_version(session: Session, workflow_id: str) -> int:
+    current = session.exec(
+        select(func.max(WorkflowVersionAsset.version)).where(WorkflowVersionAsset.workflow_id == workflow_id)
+    ).one()
+    return (current or 0) + 1
+
+
+def _save_definition_with_result(definition: dsl.WorkflowDefinition, *, session: Session) -> _SaveResult:
+    """Host adapter: one save, with committed version and safe mirror metadata."""
+    with _workflow_lock(session, definition.workflow_id):
+        try:
+            stored = definition.model_copy(
+                deep=True, update={"version": _next_version(session, definition.workflow_id)}
+            )
+            # Match JSON column normalization before declaring this the committed result.
+            stored = dsl.WorkflowDefinition.model_validate(stored.model_dump(mode="json"))
+            body = _render_dsl_body(stored)
+            _upsert_dsl_definition(session, stored, body)
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        target = user_workflow_dir() / f"{definition.workflow_id}.yaml"
+        warning = None
+        try:
+            _atomic_write(target, body)
+        except OSError:
+            logger.exception("workflow_mirror_sync_failed", workflow_id=definition.workflow_id, version=stored.version)
+            warning = "WORKFLOW_MIRROR_SYNC_FAILED"
+        logger.info("workflow_dsl_saved", workflow_id=definition.workflow_id, version=stored.version)
+        return _SaveResult(target, stored, warning)
 
 
 def _upsert_dsl_definition(session: Session, definition: dsl.WorkflowDefinition, body: str) -> WorkflowDefinitionAsset:
@@ -182,7 +301,7 @@ def _upsert_dsl_definition(session: Session, definition: dsl.WorkflowDefinition,
     else:
         for column, value in _dsl_parent_values(definition, body=body, content_hash=content_hash).items():
             setattr(existing, column, value)
-    existing.version = 1 if is_new else existing.version + 1
+    existing.version = definition.version
     session.flush()
 
     for old_row in list(existing.nodes):
@@ -224,9 +343,6 @@ def _upsert_dsl_definition(session: Session, definition: dsl.WorkflowDefinition,
         )
     )
 
-    session.commit()
-    session.refresh(existing)
-    logger.info("workflow_dsl_saved", workflow_id=definition.workflow_id, version=existing.version)
     return existing
 
 
@@ -244,8 +360,13 @@ def load_definition(session: Session, workflow_id: str) -> dsl.WorkflowDefinitio
         ValueError: If the workflow is unknown or its rows are corrupted
             (pydantic ValidationError is a ValueError subclass).
     """
-    _validate_workflow_id(workflow_id)
+    with _workflow_lock(session, workflow_id):
+        session.expire_all()
+        return _load_definition(session, workflow_id)
 
+
+def _load_definition(session: Session, workflow_id: str) -> dsl.WorkflowDefinition:
+    """Reconstruct under the caller's same-ID coordination scope."""
     asset = session.get(WorkflowDefinitionAsset, workflow_id)
     if asset is None:
         msg = f"workflow definition not found: {workflow_id!r}"
@@ -318,32 +439,35 @@ def save_version_snapshot(
     Raises:
         ValueError: If the parent workflow row does not exist.
     """
-    _validate_workflow_id(workflow_id)
-
-    asset = session.get(WorkflowDefinitionAsset, workflow_id)
-    if asset is None:
-        msg = f"workflow definition not found: {workflow_id!r}"
-        raise ValueError(msg)
-
-    current = session.exec(
-        select(func.max(WorkflowVersionAsset.version)).where(WorkflowVersionAsset.workflow_id == workflow_id)
-    ).one()
-    version = (current or 0) + 1
-
-    snapshot = WorkflowVersionAsset(
-        workflow_id=workflow_id,
-        version=version,
-        body_hash=_sha256(body),
-        body=body,
-        created_by=created_by,
-        comment=comment,
-    )
-    session.add(snapshot)
-    asset.version = version
-    session.commit()
-    session.refresh(snapshot)
-    logger.info("workflow_version_snapshot_saved", workflow_id=workflow_id, version=version)
-    return snapshot
+    with _workflow_lock(session, workflow_id):
+        try:
+            asset = session.get(WorkflowDefinitionAsset, workflow_id)
+            if asset is None:
+                raise ValueError(f"workflow definition not found: {workflow_id!r}")
+            parsed = dsl.WorkflowDefinition.model_validate(yaml.safe_load(body))
+            if parsed.workflow_id != workflow_id:
+                raise ValueError("snapshot workflow_id does not match")
+            version = _next_version(session, workflow_id)
+            rendered = _render_dsl_body(parsed.model_copy(deep=True, update={"version": version}))
+            snapshot = WorkflowVersionAsset(
+                workflow_id=workflow_id,
+                version=version,
+                body_hash=_sha256(rendered),
+                body=rendered,
+                created_by=created_by,
+                comment=comment,
+            )
+            session.add(snapshot)
+            asset.version = version
+            session.commit()
+            session.refresh(snapshot)
+            # Returned row remains usable after the coordination scope ends its read transaction.
+            session.expunge(snapshot)
+        except Exception:
+            session.rollback()
+            raise
+        logger.info("workflow_version_snapshot_saved", workflow_id=workflow_id, version=version)
+        return snapshot
 
 
 # ---------------------------------------------------------------------------

@@ -15,7 +15,7 @@ from unittest.mock import patch
 import pytest
 import yaml
 
-from app.workflow import dsl
+from app.workflow import dsl, store
 from app.workflow.dsl import WorkflowDefinition, load_dsl_from_yaml
 from tests.unit.workflow.test_graph_builder import ProbeNode  # noqa: F401 — registers the probe node type
 
@@ -258,3 +258,13 @@ class TestStoreUsesOnlySafeYaml:
         assert not unsafe_dump, "Found unsafe yaml.dump() calls in store.py"
         unsafe_load = re.findall(r"yaml\.load\s*\(", source)
         assert not unsafe_load, "Found unsafe yaml.load() calls in store.py"
+
+
+def test_offline_save_propagates_mirror_failure(tmp_path: Path) -> None:
+    """The no-DB port must not claim success for a failed disk write."""
+    with (
+        patch.object(store, "user_workflow_dir", return_value=tmp_path),
+        patch.object(store, "_atomic_write", side_effect=OSError("disk full")),
+        pytest.raises(OSError, match="disk full"),
+    ):
+        store.save_definition(_make_definition())

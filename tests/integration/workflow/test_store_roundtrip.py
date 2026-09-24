@@ -11,6 +11,7 @@ import hashlib
 from pathlib import Path
 
 import pytest
+import yaml
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine, select
@@ -234,10 +235,16 @@ def test_save_version_snapshot_inserts_next_version(session: Session) -> None:
     """save_version_snapshot computes max(version)+1 and updates the parent."""
     save_definition(_sample_definition(), session=session)
 
-    snapshot = save_version_snapshot(session, "rt_sample", "body-v2", created_by="alice", comment="manual snapshot")
+    snapshot = save_version_snapshot(
+        session,
+        "rt_sample",
+        yaml.safe_dump(_sample_definition().model_dump(mode="json")),
+        created_by="alice",
+        comment="manual snapshot",
+    )
 
     assert snapshot.version == 2
-    assert snapshot.body == "body-v2"
+    assert yaml.safe_load(snapshot.body)["version"] == 2
     assert snapshot.created_by == "alice"
     assert snapshot.comment == "manual snapshot"
 
@@ -245,11 +252,11 @@ def test_save_version_snapshot_inserts_next_version(session: Session) -> None:
     assert asset is not None
     assert asset.version == 2  # redundant parent version update
 
-    expected_hash = hashlib.sha256(b"body-v2").hexdigest()
+    expected_hash = hashlib.sha256(snapshot.body.encode("utf-8")).hexdigest()
     assert snapshot.body_hash == expected_hash
 
     # Insert-only: another call produces version 3, never an update
-    snapshot3 = save_version_snapshot(session, "rt_sample", "body-v3")
+    snapshot3 = save_version_snapshot(session, "rt_sample", snapshot.body)
     assert snapshot3.version == 3
 
 

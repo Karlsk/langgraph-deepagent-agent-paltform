@@ -1,8 +1,7 @@
 """Integration tests for the save pipeline (PUT → three tables + YAML mirror + registry).
 
 Uses the real ``save_definition`` against a tmp user workflow directory with
-stubbed auth and no DB (the disk mirror path; the three-table roundtrip is
-covered by ``test_store_roundtrip``). Since the unified container landed, a
+stubbed auth and a guarded disposable PostgreSQL database. Since the unified container landed, a
 saved definition is registered immediately and executes through lazy
 compilation on first run — exercised here with a sandboxed python node, the
 one node type that runs end-to-end without external services.
@@ -10,6 +9,7 @@ one node type that runs end-to-end without external services.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -20,6 +20,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy.engine import Engine
+from sqlmodel import Session
+
+from app.api.v1.agent_assets_common import get_db_session
+from app.workflow.store import load_definition
 
 from app.api.v1.auth import get_current_user
 from app.workflow import api as workflow_api
@@ -87,7 +92,7 @@ def _python_payload() -> dict[str, Any]:
 
 
 @pytest.fixture()
-def integ_client(tmp_path: Path) -> TestClient:
+def integ_client(tmp_path: Path, pg_engine: Engine) -> TestClient:
     """FastAPI app with the real save pipeline (user dir = tmp_path) and stubbed auth.
 
     PUT is admin-gated (S19) and GET/execute are user-gated; ``test_api_auth``
@@ -105,6 +110,11 @@ def integ_client(tmp_path: Path) -> TestClient:
     async def stub_admin() -> MagicMock:
         return admin
 
+    def override_db() -> Iterator[Session]:
+        with Session(pg_engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db_session] = override_db
     app.dependency_overrides[require_workflow_admin] = stub_admin
     app.dependency_overrides[get_current_user] = stub_admin
     return TestClient(app)
@@ -175,14 +185,36 @@ def test_save_pipeline_replace(tmp_path: Path, integ_client: TestClient) -> None
     assert registry.get_registry_stats()["workflow_count"] == 1
 
 
-def test_save_pipeline_disk_failure_leaves_nothing_registered(tmp_path: Path, integ_client: TestClient) -> None:
-    """Unwritable user dir → 500, and the registry keeps no entry (save precedes registration)."""
+def test_save_pipeline_disk_failure_warns_after_commit(
+    tmp_path: Path, integ_client: TestClient, pg_session: Session
+) -> None:
+    """Unwritable mirror does not invalidate committed truth or its registry publication."""
     blocker = tmp_path / "blocker"
     blocker.write_text("not a directory", encoding="utf-8")
     unwritable = blocker / "nested"
     with patch("app.workflow.store.user_workflow_dir", return_value=unwritable):
         response = integ_client.put("/workflows/integ_save", json=_SAVE_PAYLOAD)
-    assert response.status_code == 500
+    assert response.status_code == 200
+    assert response.json()["data"]["metadata"]["warnings"] == [
+        {"code": "WORKFLOW_MIRROR_SYNC_FAILED", "workflow_id": "integ_save", "version": 1}
+    ]
     registry = integ_client.app.state.workflow_registry
-    assert registry.list_workflows() == []
-    assert not registry.has_workflow("integ_save")
+    assert registry.get_workflow_definition("integ_save").version == 1
+    assert load_definition(pg_session, "integ_save").version == 1
+
+
+def test_save_commit_failure_preserves_published_version(
+    tmp_path: Path, integ_client: TestClient, pg_session: Session
+) -> None:
+    """A real PUT commit failure leaves DB, registry, and existing mirror at v1."""
+    assert _put(integ_client, _SAVE_PAYLOAD, tmp_path).status_code == 200
+    before = (tmp_path / "integ_save.yaml").read_bytes()
+    replacement = {**_SAVE_PAYLOAD, "name": "must not publish"}
+    with patch.object(Session, "commit", side_effect=RuntimeError("injected database commit failure")):
+        response = _put(integ_client, replacement, tmp_path)
+    assert response.status_code == 500
+    assert (tmp_path / "integ_save.yaml").read_bytes() == before
+    current = load_definition(pg_session, "integ_save")
+    assert current.name == "Integration save" and current.version == 1
+    published = integ_client.app.state.workflow_registry.get_workflow_definition("integ_save")
+    assert published.name == "Integration save" and published.version == 1
