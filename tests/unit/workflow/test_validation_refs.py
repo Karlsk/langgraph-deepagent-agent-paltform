@@ -40,6 +40,7 @@ from app.workflow.validation import (
     check_contracts,
     check_refs,
     effective_outputs,
+    validate_definition,
 )
 
 pytestmark = pytest.mark.unit
@@ -482,12 +483,12 @@ class TestRule4Topology:
         )
         assert check_refs(defn, _CTX) == []
 
-    def test_self_ref_green_accumulate_pattern(self) -> None:
+    def test_self_ref_requires_state_for_cross_round_accumulation(self) -> None:
         defn = _defn(
             nodes=[_llm("ask", inputs={"user_prompt": "${nodes.ask.outputs.response}"})],
             edges=[_edge("ask", "END")],
         )
-        assert check_refs(defn, _CTX) == []
+        assert _codes(check_refs(defn, _CTX)) == ["REF_NOT_GUARANTEED"]
 
     def test_downstream_ref_rejected(self) -> None:
         defn = _defn(
@@ -691,7 +692,7 @@ class TestCheckBeforeFirstScope:
         issues = check_refs(defn, _CTX)
         assert _codes(issues) == ["CHECK_BEFORE_FIRST_SCOPE"]
         assert "规则4" in issues[0].message
-        assert issues[0].path == ("nodes", "1", "config", "exit_when")
+        assert issues[0].path == ("nodes", "1", "config", "exit_when", "left")
 
     def test_while_referencing_a_body_output_rejected(self) -> None:
         defn = _loop_defn(
@@ -704,7 +705,7 @@ class TestCheckBeforeFirstScope:
         )
         issues = check_refs(defn, _CTX)
         assert _codes(issues) == ["CHECK_BEFORE_FIRST_SCOPE"]
-        assert _first(issues, "CHECK_BEFORE_FIRST_SCOPE").path == ("nodes", "1", "config", "while")
+        assert _first(issues, "CHECK_BEFORE_FIRST_SCOPE").path == ("nodes", "1", "config", "while", "left")
 
     def test_iteration_sys_keys_rejected_before_the_first_round(self) -> None:
         defn = _loop_defn(
@@ -1179,3 +1180,163 @@ def test_fix01_unactivated_split_cannot_make_its_sibling_output_readable() -> No
     )
     issues = check_refs(defn, _CTX)
     assert [(issue.code, issue.path) for issue in issues] == [("REF_NOT_GUARANTEED", ("nodes", "3", "inputs", "arg"))]
+
+
+# Fix-01 Task 10: location-preserving syntax and evaluation-phase contracts.
+_BAD_REFS = [
+    {"ref": []},
+    {"ref": "input.query"},
+    {"ref": ["input", ""]},
+    {"ref": ["input", 1]},
+    "secret-marker ${input..query}",
+]
+_VALUE_SITES = [
+    ("input", ("nodes", "0", "inputs", "value")),
+    ("body", ("nodes", "0", "inputs", "body", "payload", "0", "value")),
+    ("prompt", ("nodes", "0", "inputs", "user_prompt")),
+    ("messages", ("nodes", "0", "inputs", "messages", "0", "content")),
+    ("left", ("edges", "0", "condition", "left")),
+    ("right", ("edges", "0", "condition", "right")),
+    ("items", ("nodes", "0", "config", "items")),
+    ("while", ("nodes", "0", "config", "while", "left")),
+    ("exit_when", ("nodes", "0", "config", "exit_when", "right")),
+    ("mapping", ("nodes", "0", "config", "inputs_mapping", "payload", "0")),
+]
+
+
+def _value_site_definition(site: str, value: Any) -> WorkflowDefinition:
+    node = Node(key="a", type="unknown_plugin", outputs=[FieldDef(key="response")])
+    end = _llm("end")
+    edges = [_edge("a", "end")]
+    nodes = [node, end]
+    if site == "input":
+        node.inputs = {"value": value}
+    elif site == "body":
+        node.type = "http"
+        node.inputs = {"body": {"payload": [{"value": value}]}}
+    elif site in {"prompt", "messages"}:
+        node.type = "llm"
+        node.inputs = (
+            {"user_prompt": value} if site == "prompt" else {"messages": [{"role": "user", "content": value}]}
+        )
+    elif site in {"left", "right"}:
+        edges = [_edge("a", "end", _cond(value, "x") if site == "left" else _cond("x", value))]
+    elif site == "mapping":
+        node.type = "subworkflow"
+        node.config = {"workflow_id": "child", "inputs_mapping": {"payload": [value]}}
+    else:
+        node.type = "loop"
+        node.config = {"body": ["body"], "max_iterations": 2}
+        nodes.append(_llm("body"))
+        if site == "items":
+            node.config["items"] = value
+        elif site == "while":
+            node.config["while"] = {"op": "eq", "left": value, "right": "x"}
+        else:
+            node.config.update(items=[1], exit_when={"op": "eq", "left": "x", "right": value})
+    return _defn(nodes, edges)
+
+
+@pytest.mark.parametrize(("site", "path"), _VALUE_SITES)
+@pytest.mark.parametrize("bad", _BAD_REFS)
+def test_fix01_invalid_ref_reports_exact_value_site(site: str, path: tuple[str, ...], bad: Any) -> None:
+    """Aggregate malformed references at their actual leaves without leaking input values."""
+    from_report = validate_definition(_value_site_definition(site, bad), _CTX)
+    issues = [item for item in from_report.issues if item.code == "REF_INVALID"]
+    assert len(issues) == 1
+    assert issues[0].path == path
+    assert "a" in issues[0].message and "规则" in issues[0].message
+    assert "/".join(path) in issues[0].message
+    assert "secret-marker" not in str(from_report.to_http_422())
+
+
+@pytest.mark.parametrize(("site", "path"), _VALUE_SITES)
+@pytest.mark.parametrize("value", [{"ref": "literal", "other": 1}, "$${input..query}", {"ref": ["input", "query"]}])
+def test_fix01_valid_value_site_counterparts(site: str, path: tuple[str, ...], value: Any) -> None:
+    """Preserve reference and escaped/business literal semantics at the same locations."""
+    assert check_refs(_value_site_definition(site, value), _CTX) == []
+
+
+def test_fix01_invalid_siblings_aggregate_without_losing_valid_missing_ref() -> None:
+    """Continue checking siblings after each malformed reference."""
+    defn = _value_site_definition("input", [{"ref": []}, {"ref": "secret-marker"}, "${input.missing}"])
+    issues = check_refs(defn, _CTX)
+    assert [(i.code, i.path) for i in issues] == [
+        ("REF_INVALID", ("nodes", "0", "inputs", "value", "0")),
+        ("REF_INVALID", ("nodes", "0", "inputs", "value", "1")),
+        ("REF_NOT_FOUND", ("nodes", "0", "inputs", "value", "2")),
+    ]
+    assert "secret-marker" not in str(issues)
+
+
+@pytest.mark.parametrize("section", ["outputs", "meta"])
+@pytest.mark.parametrize("cycle", [False, True])
+def test_fix01_self_reference_depends_on_evaluation_phase(section: str, cycle: bool) -> None:
+    """Allow current outputs only after execution, including within ordinary cycles."""
+    ref = {"ref": ["nodes", "a", section, "response"]}
+    a, b = _llm("a"), _llm("b")
+    edges = [_edge("a", "b", _cond(ref))]
+    if cycle:
+        edges += [_edge("b", "a", _cond(True)), _edge("b", "END", _cond(False))]
+    defn = _defn([a, b], edges)
+    assert check_refs(defn, _CTX) == []
+    a.inputs["user_prompt"] = ref
+    issues = check_refs(defn, _CTX)
+    assert _codes(issues) == ["REF_NOT_GUARANTEED"]
+    assert issues[0].path == ("nodes", "0", "inputs", "user_prompt")
+
+
+def _phase_loop() -> WorkflowDefinition:
+    loop = Node(key="loop", type="loop", config={"items": [1], "body": ["finish", "left", "choose", "right"]})
+    return _defn(
+        [_llm("before"), loop, _llm("choose"), _llm("left"), _llm("right"), _llm("finish"), _llm("end")],
+        [
+            _edge("before", "loop"),
+            _edge("loop", "end"),
+            _edge("choose", "left", _cond(True)),
+            _edge("choose", "right", _cond(False)),
+            _edge("left", "finish"),
+            _edge("right", "finish"),
+        ],
+    )
+
+
+@pytest.mark.parametrize("target", ["choose", "finish", "before", "left", "right", "loop", "index", "item"])
+@pytest.mark.parametrize("precheck", [False, True])
+@pytest.mark.parametrize("condition_key", ["exit_when", "while"])
+def test_fix01_loop_boundary_only_reads_guaranteed_current_products(
+    target: str, precheck: bool, condition_key: str,
+) -> None:
+    """Distinguish external precheck scope from guaranteed completed-body products."""
+    defn = _phase_loop()
+    cursor = target in {"index", "item"}
+    ref = (
+        ["sys", f"iteration_{target}"]
+        if cursor
+        else ["nodes", target, "outputs", "collected" if target == "loop" else "response"]
+    )
+    config = defn.nodes[1].config
+    config.update(check_before_first=precheck, max_iterations=2)
+    config[condition_key] = {"op": "truthy", "left": {"ref": ref}}
+    if condition_key == "while":
+        del config["items"]
+    issues = check_refs(defn, _CTX)
+    expected = []
+    if precheck and (cursor or target in {"choose", "finish", "left", "right"}):
+        expected = ["CHECK_BEFORE_FIRST_SCOPE"]
+    elif target in {"left", "right", "loop"}:
+        expected = ["REF_NOT_GUARANTEED"]
+    assert _codes(issues) == expected
+
+
+def test_fix01_body_cannot_read_owning_loop_completed_output() -> None:
+    """Keep unfinished loop collected outputs unavailable to its body."""
+    defn = _phase_loop()
+    defn.nodes[2].inputs["user_prompt"] = "${nodes.loop.outputs.collected}"
+    assert _codes(check_refs(defn, _CTX)) == ["REF_NOT_GUARANTEED"]
+
+
+def test_fix01_nested_ref_type_applies_to_leaf_not_container_parameter() -> None:
+    """Avoid comparing nested leaf types against the enclosing HTTP body parameter."""
+    defn = _defn([_http("a", {"body": {"message": {"ref": ["input", "query"]}}})], [])
+    assert check_refs(defn, _CTX) == []

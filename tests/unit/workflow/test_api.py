@@ -44,6 +44,8 @@ from app.workflow.var_pool import VarPool
 from tests.unit.workflow.test_cli import _ECHO_YAML, _FAIL_YAML, _FailNode
 from tests.unit.workflow.test_graph_builder import ProbeNode  # noqa: F401 — registers the probe node type
 
+from tests.unit.workflow.test_validation_refs import _BAD_REFS, _VALUE_SITES, _value_site_definition
+
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("isolated_user_workflow_dir")]
 
 
@@ -1882,3 +1884,165 @@ def test_unknown_plugin_draft_is_editable_and_failed_compile_can_retry(save_clie
     assert response.status_code == 200
     assert response.json()["data"]["response"] == "hello"
     assert save_client.get("/workflows/echo_demo").json()["data"]["version"] == 2
+
+
+_FIX01_CODES = [
+    "REF_INVALID",
+    "GRAPH_TOPOLOGY_INVALID",
+    "GRAPH_JOIN_AMBIGUOUS",
+    "LOOP_NESTING_FORBIDDEN",
+    "LOOP_BODY_INVALID",
+    "LOOP_CONFIG_INVALID",
+    "CYCLE_ENTRY_AMBIGUOUS",
+    "REF_NOT_GUARANTEED",
+]
+
+
+def _fix01_save_pair(code: str, *, valid: bool) -> dsl.WorkflowDefinition:
+    """Each negative has a minimally repaired graph that traverses the real PUT pipeline."""
+    a = dsl.Node(key="a", type="unknown_plugin", outputs=[dsl.FieldDef(key="response")])
+    end = dsl.Node(key="end", type="unknown_plugin", outputs=[dsl.FieldDef(key="done")])
+    nodes = [a, end]
+    edges = [dsl.Edge(source="a", target="end")]
+    entry = "a"
+    if code == "REF_INVALID":
+        a.inputs = {"value": {"nested": ["$${input..secret-marker}" if valid else "${input..secret-marker}"]}}
+    elif code == "GRAPH_TOPOLOGY_INVALID":
+        edges[0].target = "end" if valid else "missing"
+    elif code == "REF_NOT_GUARANTEED":
+        ref = {"ref": ["nodes", "a", "outputs", "response"]}
+        if valid:
+            edges[0].condition = dsl.ConditionTree(op="truthy", left=ref)
+        else:
+            a.inputs = {"value": ref}
+    elif code == "GRAPH_JOIN_AMBIGUOUS":
+        nodes = [a, *(dsl.Node(key=key, type="unknown_plugin") for key in ["left", "right", "cross"]), end]
+        pairs = [("a", "left"), ("a", "right"), ("left", "cross"), ("right", "cross"), ("cross", "end")]
+        if not valid:
+            pairs.append(("left", "end"))
+        edges = [dsl.Edge(source=source, target=target) for source, target in pairs]
+    elif code == "CYCLE_ENTRY_AMBIGUOUS":
+        entry = "seed"
+        nodes = [dsl.Node(key="seed", type="unknown_plugin"), a, dsl.Node(key="b", type="unknown_plugin"), end]
+        edges = [
+            dsl.Edge(source="seed", target="a", condition=dsl.ConditionTree(op="truthy", left=True)),
+            dsl.Edge(source="a", target="b"),
+            dsl.Edge(source="b", target="a", condition=dsl.ConditionTree(op="truthy", left=True)),
+            dsl.Edge(source="b", target="end", condition=dsl.ConditionTree(op="truthy", left=False)),
+        ]
+        if not valid:
+            edges.insert(1, dsl.Edge(source="seed", target="b", condition=dsl.ConditionTree(op="truthy", left=False)))
+    else:
+        entry = "batch"
+        batch = dsl.Node(key="batch", type="loop", config={"items": [1], "body": ["a"], "max_iterations": 2})
+        nodes = [batch, a, end]
+        edges = [dsl.Edge(source="batch", target="end")]
+        if code == "LOOP_BODY_INVALID":
+            nodes.append(dsl.Node(key="b", type="unknown_plugin"))
+            batch.config["body"].append("b")
+            if valid:
+                edges.append(dsl.Edge(source="a", target="b"))
+        elif code == "LOOP_CONFIG_INVALID":
+            if not valid:
+                batch.config["while"] = {"op": "truthy", "left": True}
+        elif code == "LOOP_NESTING_FORBIDDEN":
+            inner = dsl.Node(key="inner", type="loop", config={"items": [1], "body": ["b"]})
+            nodes += [inner, dsl.Node(key="b", type="unknown_plugin")]
+            if valid:
+                edges = [dsl.Edge(source="batch", target="inner"), dsl.Edge(source="inner", target="end")]
+            else:
+                batch.config["body"] = ["inner"]
+    return dsl.WorkflowDefinition(
+        workflow_id="fix01_save", entry_point=entry, nodes=nodes, edges=edges, outputs=end.outputs
+    )
+
+
+@pytest.mark.parametrize("code", _FIX01_CODES)
+def test_fix01_all_new_codes_real_put_422_and_valid_counterpart(
+    save_client: TestClient,
+    db_engine: Engine,
+    code: str,
+    isolated_user_workflow_dir: Path,
+) -> None:
+    """Reject each new error before persistence, then save its repaired counterpart."""
+    definition = _fix01_save_pair(code, valid=False)
+    expected_path = {
+        "REF_INVALID": "nodes/0/inputs/value/nested/0",
+        "GRAPH_TOPOLOGY_INVALID": "edges/0/target",
+        "GRAPH_JOIN_AMBIGUOUS": "nodes/0",
+        "LOOP_NESTING_FORBIDDEN": "nodes/0/config/body",
+        "LOOP_BODY_INVALID": "nodes/0/config/body",
+        "LOOP_CONFIG_INVALID": "nodes/0/config",
+        "CYCLE_ENTRY_AMBIGUOUS": "nodes/1",
+        "REF_NOT_GUARANTEED": "nodes/0/inputs/value",
+    }[code]
+    response = _put(save_client, definition.workflow_id, definition.model_dump(mode="json", by_alias=True))
+    assert response.status_code == 422, response.text
+    issues = response.json()["data"]["metadata"]["issues"]
+    matching = [issue for issue in issues if issue["code"] == code and issue["field"] == expected_path]
+    assert len(matching) == 1
+    assert matching[0]["field"] == expected_path
+    assert expected_path in matching[0]["message"]
+    assert "secret-marker" not in response.text
+    assert not save_client.app.state.workflow_registry.has_workflow(definition.workflow_id)
+    assert not (isolated_user_workflow_dir / f"{definition.workflow_id}.yaml").exists()
+    assert _snapshots(db_engine, definition.workflow_id) == []
+    with DBSession(db_engine) as session:
+        assert session.get(WorkflowDefinitionAsset, definition.workflow_id) is None
+    repaired = _fix01_save_pair(code, valid=True)
+    response = _put(save_client, repaired.workflow_id, repaired.model_dump(mode="json", by_alias=True))
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["schema_version"] == "2"
+    assert response.json()["data"]["version"] == 1
+    assert save_client.app.state.workflow_registry.has_workflow(repaired.workflow_id)
+    assert len(_snapshots(db_engine, repaired.workflow_id)) == 1
+
+
+@pytest.mark.parametrize(("site", "path"), _VALUE_SITES)
+@pytest.mark.parametrize("bad", _BAD_REFS)
+def test_fix01_invalid_ref_positions_real_put(
+    save_client: TestClient, site: str, path: tuple[str, ...], bad: Any
+) -> None:
+    """Expose exact invalid value locations in real PUT responses without secret values."""
+    definition = _value_site_definition(site, bad)
+    response = _put(save_client, definition.workflow_id, definition.model_dump(mode="json", by_alias=True))
+    assert response.status_code == 422, response.text
+    issues = response.json()["data"]["metadata"]["issues"]
+    assert [(i["code"], i["field"]) for i in issues] == [("REF_INVALID", "/".join(path))]
+    assert "secret-marker" not in response.text
+
+
+@pytest.mark.parametrize(
+    "write", ["main = 7", "def main(value):\n    return {'result': value}", "if True:\n    main = 7"]
+)
+def test_fix01_python_entry_rejected_before_save_policy(save_client: TestClient, write: str) -> None:
+    """Reject an overwritten callable, while retaining sandbox enforcement for valid code."""
+    node = dsl.Node(
+        key="a",
+        type="python",
+        inputs={"value": "x"},
+        outputs=[dsl.FieldDef(key="result")],
+        config={"code": "def main(value):\n    return {'result': value}\n" + write},
+    )
+    definition = dsl.WorkflowDefinition(
+        workflow_id="python_contract", entry_point="a", nodes=[node], outputs=node.outputs
+    )
+    response = _put(save_client, definition.workflow_id, definition.model_dump(mode="json", by_alias=True))
+    assert response.status_code == 422
+    assert response.json()["data"]["metadata"]["issues"][0]["code"] == "PYTHON_MAIN_MISSING"
+    node.config["code"] = "def main(*, value):\n    return {'result': value}"
+    response = _put(save_client, definition.workflow_id, definition.model_dump(mode="json", by_alias=True))
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["nodes"][0]["config"]["sandboxed"] is True
+
+
+@pytest.mark.parametrize(("site", "path"), _VALUE_SITES)
+@pytest.mark.parametrize("value", [{"ref": "literal", "other": 1}, "$${input..query}", {"ref": ["input", "query"]}])
+def test_fix01_valid_ref_positions_real_put(
+    save_client: TestClient, site: str, path: tuple[str, ...], value: Any
+) -> None:
+    """Accept valid references and literal business objects at every value site."""
+    definition = _value_site_definition(site, value)
+    response = _put(save_client, definition.workflow_id, definition.model_dump(mode="json", by_alias=True))
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["workflow_id"] == definition.workflow_id

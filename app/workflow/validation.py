@@ -19,7 +19,7 @@ from collections.abc import Callable, Iterator, Mapping
 from enum import StrEnum
 from typing import Any, NamedTuple
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from app.workflow.dsl import (
     NODE_KEY_RE,
@@ -28,6 +28,8 @@ from app.workflow.dsl import (
     Node,
     WorkflowDefinition,
 )
+from app.workflow.models import InvalidRefError
+from app.workflow.nodes.loop_node import LoopConfig
 from app.workflow.topology import analyze_topology
 from app.workflow.value_resolver import extract_ref_paths
 from app.workflow.var_pool import RESERVED_ROOTS, RefPath
@@ -262,7 +264,10 @@ def check_refs(
     scope = _RefScope.build(defn)
     issues = _check_loop_configs(defn)
     for site in _iter_ref_sites(defn):
-        issues.extend(_check_ref_site(defn, scope, site))
+        if isinstance(site, ValidationIssue):
+            issues.append(site)
+        else:
+            issues.extend(_check_ref_site(defn, scope, site))
     return issues
 
 
@@ -463,6 +468,59 @@ def _iter_scope_returns(node: ast.AST) -> Iterator[ast.Return]:
         yield from _iter_scope_returns(child)
 
 
+def _declares_global_main(node: ast.AST) -> bool:
+    """Detect a global declaration in this scope, including nested control flow."""
+    if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef | ast.Lambda):
+        return False
+    if isinstance(node, ast.Global):
+        return "main" in node.names
+    return any(_declares_global_main(child) for child in ast.iter_child_nodes(node))
+
+
+def _writes_main(node: ast.AST, *, module_scope: bool = True) -> bool:
+    """Find static module writes, respecting executed class and uncalled function scopes."""
+    if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+        if module_scope and node.name == "main":
+            return True
+        # Definitions evaluate their defaults/decorators/bases in the enclosing scope.
+        expressions: list[ast.AST] = list(node.decorator_list)
+        if isinstance(node, ast.ClassDef):
+            expressions.extend(node.bases)
+            expressions.extend(node.keywords)
+            class_global = any(_declares_global_main(statement) for statement in node.body)
+            if any(_writes_main(statement, module_scope=class_global) for statement in node.body):
+                return True
+        else:
+            expressions.extend(node.args.defaults)
+            expressions.extend(value for value in node.args.kw_defaults if value is not None)
+        return any(_writes_main(value, module_scope=module_scope) for value in expressions)
+    if isinstance(node, ast.Lambda):
+        return any(
+            _writes_main(value, module_scope=module_scope)
+            for value in [*node.args.defaults, *node.args.kw_defaults]
+            if value is not None
+        )
+    if isinstance(node, ast.AnnAssign):
+        return node.value is not None and (
+            _writes_main(node.target, module_scope=module_scope) or _writes_main(node.value, module_scope=module_scope)
+        )
+    if isinstance(node, ast.Import | ast.ImportFrom):
+        return module_scope and any((alias.asname or alias.name.split(".")[0]) == "main" for alias in node.names)
+    if module_scope:
+        if isinstance(node, ast.ExceptHandler) and node.name == "main":
+            return True
+        if isinstance(node, ast.MatchAs | ast.MatchStar) and node.name == "main":
+            return True
+        if isinstance(node, ast.MatchMapping) and node.rest == "main":
+            return True
+    if isinstance(node, ast.Name):
+        return module_scope and node.id == "main" and isinstance(node.ctx, ast.Store | ast.Del)
+    if isinstance(node, ast.comprehension):
+        # Comprehension targets are local, but walrus expressions bind outside it.
+        return any(_writes_main(value, module_scope=module_scope) for value in [node.iter, *node.ifs])
+    return any(_writes_main(child, module_scope=module_scope) for child in ast.iter_child_nodes(node))
+
+
 def _check_python_contract(node: Node, index: int) -> list[ValidationIssue]:
     """Python code contract (spec-p2 TC-P2-07): main / params / literal return keys."""
     path = ("nodes", str(index), "config", "code")
@@ -472,10 +530,7 @@ def _check_python_contract(node: Node, index: int) -> list[ValidationIssue]:
         return [
             ValidationIssue(
                 code="PYTHON_MAIN_MISSING",
-                message=(
-                    f"节点 {node.key!r} 的 config.code 缺失或非字符串（{locator}），"
-                    "无法确认 def main 定义"
-                ),
+                message=(f"节点 {node.key!r} 的 config.code 缺失或非字符串（{locator}），无法确认 def main 定义"),
                 path=path,
             ),
         ]
@@ -492,17 +547,15 @@ def _check_python_contract(node: Node, index: int) -> list[ValidationIssue]:
                 path=path,
             ),
         ]
-    main_fn = next(
-        (item for item in ast.walk(tree) if isinstance(item, ast.FunctionDef) and item.name == "main"),
-        None,
-    )
-    if main_fn is None:
+    mains = [item for item in tree.body if isinstance(item, ast.FunctionDef) and item.name == "main"]
+    main_fn = mains[0] if len(mains) == 1 else None
+    if main_fn is None or any(_writes_main(item) for item in tree.body if item is not main_fn):
         return [
             ValidationIssue(
                 code="PYTHON_MAIN_MISSING",
                 message=(
-                    f"节点 {node.key!r} 未定义 def main（{locator}）："
-                    "python 节点代码必须定义 main(...)"
+                    f"节点 {node.key!r} 缺少唯一且未被覆盖的模块顶层同步 def main（{locator}）："
+                    "python 节点入口须满足 §4.8 调用规则"
                 ),
                 path=path,
             ),
@@ -511,8 +564,10 @@ def _check_python_contract(node: Node, index: int) -> list[ValidationIssue]:
     args = main_fn.args
     param_names = [arg.arg for arg in [*args.posonlyargs, *args.args, *args.kwonlyargs]]
     expected, actual = set(node.inputs), set(param_names)
-    if expected != actual:
+    if expected != actual or args.posonlyargs or args.vararg is not None or args.kwarg is not None:
         parts: list[str] = []
+        if args.posonlyargs or args.vararg is not None or args.kwarg is not None:
+            parts.append("§4.8 禁止 positional-only、*args、**kwargs；入口须支持 main(**inputs)")
         if expected - actual:
             parts.append(f"缺少形参: {sorted(expected - actual)}")
         if actual - expected:
@@ -520,10 +575,7 @@ def _check_python_contract(node: Node, index: int) -> list[ValidationIssue]:
         issues.append(
             ValidationIssue(
                 code="PYTHON_PARAMS_MISMATCH",
-                message=(
-                    f"节点 {node.key!r} 的 main() 形参与 inputs key 不一致（{locator}）："
-                    f"{'；'.join(parts)}"
-                ),
+                message=(f"节点 {node.key!r} 的 main() 形参与 inputs key 不一致（{locator}）：{'；'.join(parts)}"),
                 path=path,
             ),
         )
@@ -690,37 +742,50 @@ _LOOP_REF_CONFIG_KEYS: tuple[str, ...] = ("items", "exit_when", "while")
 _LOOP_LATE_CONFIG_KEYS: frozenset[str] = frozenset({"exit_when", "while"})
 
 
+class _RefPhase(StrEnum):
+    before_node = "before_node"
+    after_node = "after_node"
+    loop_boundary = "loop_boundary"
+
+
 class _RefSite(NamedTuple):
-    """One collected reference plus everything the eight rules need to judge it."""
+    """A reference's precise value locator and evaluation phase."""
 
-    path: tuple[str, ...]  # DSL locator of the value holding the reference
+    path: tuple[str, ...]
     ref: RefPath
-    owner: str  # node key holding the reference (an edge contributes its source)
-    param: str | None  # top-level inputs key, when the site is a node input
-    direct: bool  # True when the value is a bare ``{ref: [...]}`` leaf (rule 2)
-    late: bool  # True for loop exit_when/while (evaluated after the body)
+    owner: str
+    param: str | None
+    direct: bool
+    phase: _RefPhase
+
+    @property
+    def late(self) -> bool:
+        return self.phase is _RefPhase.loop_boundary
 
 
-def _iter_ref_sites(defn: WorkflowDefinition) -> Iterator[_RefSite]:
-    """Collect every save-time visible reference (rule 7: one pipeline, both syntaxes)."""
+def _iter_ref_sites(defn: WorkflowDefinition) -> Iterator[_RefSite | ValidationIssue]:
+    """Visit only runtime value sites, never static code/configuration strings."""
     for i, node in enumerate(defn.nodes):
         for key, value in node.inputs.items():
             yield from _sites_in(value, ("nodes", str(i), "inputs", key), node.key, key)
-        if node.type == "loop":
-            for cfg_key in _LOOP_REF_CONFIG_KEYS:
-                if cfg_key in node.config:
-                    yield from _sites_in(
-                        node.config[cfg_key],
-                        ("nodes", str(i), "config", cfg_key),
-                        node.key,
-                        None,
-                        late=cfg_key in _LOOP_LATE_CONFIG_KEYS,
-                    )
+        config_keys = _LOOP_REF_CONFIG_KEYS if node.type == "loop" else ()
+        if node.type == "subworkflow":
+            config_keys = ("inputs_mapping",)
+        for key in config_keys:
+            if key in node.config:
+                phase = (
+                    _RefPhase.loop_boundary
+                    if node.type == "loop" and key in _LOOP_LATE_CONFIG_KEYS
+                    else _RefPhase.before_node
+                )
+                yield from _sites_in(node.config[key], ("nodes", str(i), "config", key), node.key, None, phase=phase)
     for i, edge in enumerate(defn.edges):
         if edge.condition is None:
             continue
         for side, value in (("left", edge.condition.left), ("right", edge.condition.right)):
-            yield from _sites_in(value, ("edges", str(i), "condition", side), edge.source, None)
+            yield from _sites_in(
+                value, ("edges", str(i), "condition", side), edge.source, None, phase=_RefPhase.after_node
+            )
 
 
 def _sites_in(
@@ -729,20 +794,26 @@ def _sites_in(
     owner: str,
     param: str | None,
     *,
-    late: bool = False,
-) -> Iterator[_RefSite]:
-    if isinstance(value, dict) and set(value) == {"ref"}:
-        segments = value["ref"]
-        # 非法 {ref} 形状由运行期 InvalidRefError 兜底（§4.3），保存期不重复报错
-        if (
-            isinstance(segments, list)
-            and segments
-            and all(isinstance(seg, str) and seg for seg in segments)
-        ):
-            yield _RefSite(path, tuple(segments), owner, param, True, late)
+    phase: _RefPhase = _RefPhase.before_node,
+) -> Iterator[_RefSite | ValidationIssue]:
+    direct = isinstance(value, dict) and set(value) == {"ref"}
+    if not direct and isinstance(value, dict | list):
+        entries = value.items() if isinstance(value, dict) else enumerate(value)
+        for key, item in entries:
+            yield from _sites_in(item, (*path, str(key)), owner, None, phase=phase)
         return
-    for ref in extract_ref_paths(value):
-        yield _RefSite(path, ref, owner, param, False, late)
+    try:
+        refs = extract_ref_paths(value)
+    except InvalidRefError:
+        # Exception text contains the submitted value, which can contain secrets.
+        yield ValidationIssue(
+            code="REF_INVALID",
+            message=f"节点 {owner!r} 的引用形态非法（{'/'.join(path)}，规则7/V-03）：ref 必须是非空字符串段列表，模板路径不得含空段",
+            path=path,
+        )
+        return
+    for ref in refs:
+        yield _RefSite(path, ref, owner, param, direct, phase)
 
 
 class _RefScope(NamedTuple):
@@ -757,6 +828,7 @@ class _RefScope(NamedTuple):
     round_descendants: Mapping[str, frozenset[str]]
     cycle_exits: Mapping[frozenset[str], frozenset[str]]
     pre_body: frozenset[str]
+    body_completed: Mapping[str, frozenset[str]]
 
     @classmethod
     def build(cls, defn: WorkflowDefinition) -> _RefScope:
@@ -780,27 +852,61 @@ class _RefScope(NamedTuple):
             facts.round_descendants,
             facts.cycle_exits,
             pre_body,
+            {
+                key: facts.guaranteed_before.get(body.terminal, frozenset()) | {body.terminal}
+                for key, body in facts.bodies.items()
+            },
         )
 
 
 def _check_loop_configs(defn: WorkflowDefinition) -> list[ValidationIssue]:
-    """Rule 6: while mode must declare max_iterations explicitly (§5.3)."""
+    """Save-phase shape/driver checks; runtime LoopNode guards remain independent."""
     issues: list[ValidationIssue] = []
     for i, node in enumerate(defn.nodes):
-        if node.type != "loop" or "while" not in node.config:
+        if node.type != "loop":
             continue
-        if node.config.get("max_iterations") is not None:
+        path = ("nodes", str(i), "config")
+        missing_max = node.config.get("while") is not None and node.config.get("max_iterations") is None
+        if missing_max:
+            issues.append(
+                ValidationIssue(
+                    code="WHILE_MAX_ITERATIONS_REQUIRED",
+                    message=f"loop 节点 {node.key!r} 使用 while 模式必须显式配置 max_iterations（{'/'.join(path)}/while，规则6）",
+                    path=(*path, "while"),
+                )
+            )
+        try:
+            config = LoopConfig.model_validate(node.config)
+        except ValidationError as exc:
+            for error in exc.errors(include_input=False, include_context=False):
+                location = tuple(str(segment) for segment in error["loc"])
+                # Ownership/body diagnostics come from topology, and rule 6 wins.
+                if location[:1] == ("body",) or (missing_max and location[:1] == ("max_iterations",)):
+                    continue
+                issue_path = (*path, *location)
+                issues.append(
+                    ValidationIssue(
+                        code="LOOP_CONFIG_INVALID",
+                        message=f"loop 节点 {node.key!r} 的配置形态非法（{'/'.join(issue_path)}，§4.8/V-16）",
+                        path=issue_path,
+                    )
+                )
             continue
-        issues.append(
-            ValidationIssue(
-                code="WHILE_MAX_ITERATIONS_REQUIRED",
-                message=(
-                    f"loop 节点 {node.key!r} 使用 while 模式必须显式配置 max_iterations"
-                    f"（nodes/{i}/config/while，规则6）"
-                ),
-                path=("nodes", str(i), "config", "while"),
-            ),
-        )
+        detail: str | None = None
+        if (config.items is None) == (config.while_ is None):
+            detail = "items 与 while 必须且只能配置一项"
+        elif config.parallel and (
+            config.while_ is not None or config.exit_when is not None or config.check_before_first
+        ):
+            detail = "parallel 仅允许 foreach，不支持 while、exit_when 或 check_before_first"
+        if detail is not None:
+            issues.append(
+                ValidationIssue(
+                    code="LOOP_CONFIG_INVALID",
+                    message=f"loop 节点 {node.key!r} {detail}（{'/'.join(path)}，§4.8/V-16）",
+                    path=path,
+                )
+            )
     return issues
 
 
@@ -922,9 +1028,7 @@ def _check_sys_ref(
     if key in SYS_CHAT_KEYS:
         if defn.kind == "chat":
             return []
-        return [
-            _issue("REF_NOT_FOUND", site, "仅 kind=chat 暴露 sys.history / sys.history_text（V-12）", "规则1")
-        ]
+        return [_issue("REF_NOT_FOUND", site, "仅 kind=chat 暴露 sys.history / sys.history_text（V-12）", "规则1")]
     if key in SYS_LOOP_KEYS:
         if site.late and site.owner in scope.pre_body:
             return [
@@ -938,7 +1042,7 @@ def _check_sys_ref(
                     "规则4",
                 )
             ]
-        if scope.body_of.get(site.owner) is not None:
+        if site.late or scope.body_of.get(site.owner) is not None:
             return []
         return [_issue("REF_LOOP_SCOPE", site, "仅在 loop body 作用域内可见（iteration_overlay 注入）", "规则4")]
     allowed = sorted(SYS_BOOTSTRAP_KEYS | SYS_CHAT_KEYS | SYS_LOOP_KEYS)
@@ -1022,8 +1126,9 @@ def _check_visibility(scope: _RefScope, site: _RefSite, target: str) -> list[Val
                         "规则4",
                     )
                 ]
-            # do-while：exit_when/while 在每轮 body 之后求值，天然可读 body outputs（§5.3）
-            return []
+            if target in scope.body_completed.get(loop_key, frozenset()):
+                return []
+            return [_issue("REF_NOT_GUARANTEED", site, "本轮条件路径不保证该 body 节点已执行（V-09）", "规则4")]
         return [
             _issue(
                 "REF_LOOP_SCOPE",
@@ -1035,6 +1140,12 @@ def _check_visibility(scope: _RefScope, site: _RefSite, target: str) -> list[Val
                 "规则4",
             )
         ]
+    if owner == target:
+        if site.phase is _RefPhase.after_node:
+            return []
+        return [_issue("REF_NOT_GUARANTEED", site, "求值时当前节点尚未完成；跨轮数据须走 state（V-05）", "规则3")]
+    if scope.body_of.get(owner) == target:
+        return [_issue("REF_NOT_GUARANTEED", site, "所属 loop 尚未完成，collected 只在完成后可见（V-08）", "规则4")]
     cycle = scope.cycle_of.get(target)
     if cycle is not None:
         if scope.cycle_of.get(owner) == cycle:
@@ -1047,7 +1158,7 @@ def _check_visibility(scope: _RefScope, site: _RefSite, target: str) -> list[Val
                         "规则8",
                     )
                 ]
-            if target == owner or target in scope.guaranteed_before.get(owner, frozenset()):
+            if target in scope.guaranteed_before.get(owner, frozenset()):
                 return []
             if owner in scope.round_descendants.get(target, frozenset()):
                 return [_issue("REF_NOT_GUARANTEED", site, "同轮条件路径不保证该节点已执行（V-22）", "规则8")]
@@ -1065,7 +1176,7 @@ def _check_visibility(scope: _RefScope, site: _RefSite, target: str) -> list[Val
                 "规则8",
             )
         ]
-    if owner == target or target in scope.guaranteed_before.get(owner, frozenset()):
+    if target in scope.guaranteed_before.get(owner, frozenset()):
         return []
     if target in scope.ancestors.get(owner, frozenset()):
         return [_issue("REF_NOT_GUARANTEED", site, "到达该节点时不保证引用目标已产生输出", "规则3")]

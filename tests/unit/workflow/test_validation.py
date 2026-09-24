@@ -550,3 +550,147 @@ class TestLoopStructure:
             [Edge(source="loop1", target="END")],
         )
         assert self._codes(defn) == ["LOOP_BODY_INVALID"]
+
+
+_MAIN_VALUE = "def main(value):\n    return {'result': value}"
+
+
+@pytest.mark.parametrize(
+    ("code", "inputs", "expected"),
+    [
+        (_MAIN_VALUE, {"value": "x"}, None),
+        ("def main(*, value):\n    return {'result': value}", {"value": "x"}, None),
+        ("def main(value, *, other):\n    return {'result': value}", {"value": "x", "other": 1}, None),
+        ("def main(value='x'):\n    return {'result': value}", {"value": "x"}, None),
+        ("def main(value='x'):\n    return {'result': value}", {}, "PYTHON_PARAMS_MISMATCH"),
+        ("def main(value, /):\n    return {'result': value}", {"value": "x"}, "PYTHON_PARAMS_MISMATCH"),
+        ("def main(value, *args):\n    return {'result': value}", {"value": "x"}, "PYTHON_PARAMS_MISMATCH"),
+        ("def main(value, **kwargs):\n    return {'result': value}", {"value": "x"}, "PYTHON_PARAMS_MISMATCH"),
+        (
+            "def outer():\n    def main(value):\n        return {'result': value}",
+            {"value": "x"},
+            "PYTHON_MAIN_MISSING",
+        ),
+        (
+            "class Outer:\n    def main(value):\n        return {'result': value}",
+            {"value": "x"},
+            "PYTHON_MAIN_MISSING",
+        ),
+        ("async def main(value):\n    return {'result': value}", {"value": "x"}, "PYTHON_MAIN_MISSING"),
+        (_MAIN_VALUE + "\ndef helper():\n    main = 7\n    return main", {"value": "x"}, None),
+        (_MAIN_VALUE + "\nclass Helper:\n    main = 7", {"value": "x"}, None),
+        (_MAIN_VALUE + "\nfrom math import *", {"value": "x"}, None),
+        (_MAIN_VALUE + "\n[main for main in []]", {"value": "x"}, None),
+        (_MAIN_VALUE + "\nmain: object", {"value": "x"}, None),
+    ],
+)
+def test_fix01_main_binding_must_match_callable_entry(code: str, inputs: dict, expected: str | None) -> None:
+    """Require a module callable whose explicit parameters match keyword invocation."""
+    node = Node(key="a", type="python", config={"code": code}, inputs=inputs, outputs=[FieldDef(key="result")])
+    defn = WorkflowDefinition(workflow_id="python_contract", entry_point="a", nodes=[node], outputs=node.outputs)
+    issues = validate_definition(defn, ValidationContext()).issues
+    assert [issue.code for issue in issues] == ([] if expected is None else [expected])
+
+
+@pytest.mark.parametrize(
+    "write",
+    [
+        "main = 7",
+        "main: int = 7",
+        "main += 1",
+        "del main",
+        "import math as main",
+        "from math import floor as main",
+        "import main.child",
+        "def main(value):\n    return {'result': value}",
+        "async def main(value):\n    pass",
+        "class main:\n    pass",
+        "if True:\n    main = 7",
+        "if True:\n    def main(value):\n        pass",
+        "for main in []:\n    pass",
+        "while False:\n    main = 7",
+        "try:\n    pass\nexcept Exception as main:\n    pass",
+        "with context() as main:\n    pass",
+        "match 1:\n    case main:\n        pass",
+        "(main := 7)",
+        "other, main = (1, 7)",
+        "[other, *main] = [1, 7]",
+        "[(main := value) for value in []]",
+    ],
+)
+def test_fix01_main_module_rebinding_rejected(write: str) -> None:
+    """Reject obvious module writes that replace or delete the selected main function."""
+    node = Node(
+        key="a",
+        type="python",
+        config={"code": _MAIN_VALUE + "\n" + write},
+        inputs={"value": "x"},
+        outputs=[FieldDef(key="result")],
+    )
+    defn = WorkflowDefinition(workflow_id="python_contract", entry_point="a", nodes=[node], outputs=node.outputs)
+    issues = validate_definition(defn, ValidationContext()).issues
+    assert [issue.code for issue in issues] == ["PYTHON_MAIN_MISSING"]
+    assert issues[0].path == ("nodes", "0", "config", "code")
+
+
+@pytest.mark.parametrize(
+    ("config", "code", "tail"),
+    [
+        ({}, "LOOP_CONFIG_INVALID", ()),
+        ({"items": [], "while": {"op": "truthy", "left": True}, "max_iterations": 2}, "LOOP_CONFIG_INVALID", ()),
+        ({"while": {"op": "truthy", "left": True}, "max_iterations": 2, "parallel": True}, "LOOP_CONFIG_INVALID", ()),
+        ({"items": [], "parallel": True, "exit_when": {"op": "truthy", "left": True}}, "LOOP_CONFIG_INVALID", ()),
+        ({"items": [], "parallel": True, "check_before_first": True}, "LOOP_CONFIG_INVALID", ()),
+        ({"items": [], "max_iterations": 0}, "LOOP_CONFIG_INVALID", ("max_iterations",)),
+        ({"items": [], "max_concurrency": 0}, "LOOP_CONFIG_INVALID", ("max_concurrency",)),
+        ({"items": [], "parallel": "secret-marker"}, "LOOP_CONFIG_INVALID", ("parallel",)),
+        (
+            {"items": [], "exit_when": {"op": "secret-marker", "left": True}},
+            "LOOP_CONFIG_INVALID",
+            ("exit_when", "op"),
+        ),
+        ({"while": {"op": "truthy", "left": True}}, "WHILE_MAX_ITERATIONS_REQUIRED", ("while",)),
+        (
+            {"while": {"op": "truthy", "left": True}, "max_iterations": None},
+            "WHILE_MAX_ITERATIONS_REQUIRED",
+            ("while",),
+        ),
+        ({"items": [], "body": []}, "LOOP_BODY_INVALID", ("body",)),
+        ({"items": []}, None, ()),
+        ({"items": [], "parallel": True}, None, ()),
+        ({"items": [], "while": None}, None, ()),
+        ({"while": {"op": "truthy", "left": True}, "max_iterations": 2}, None, ()),
+    ],
+)
+def test_fix01_loop_configuration_save_gate(config: dict, code: str | None, tail: tuple[str, ...]) -> None:
+    """Reject invalid loop drivers and shapes before compilation with specific diagnostics."""
+    loop = Node(key="batch", type="loop", config={"body": ["body"], **config})
+    defn = WorkflowDefinition(
+        workflow_id="loop_config",
+        entry_point="batch",
+        nodes=[loop, Node(key="body", type="unknown_plugin")],
+        outputs=[FieldDef(key="collected", type=FieldType.list)],
+    )
+    issues = validate_definition(defn, ValidationContext()).issues
+    assert [issue.code for issue in issues] == ([] if code is None else [code])
+    if code:
+        assert issues[0].path == ("nodes", "0", "config", *tail)
+        assert "secret-marker" not in issues[0].message
+
+
+@pytest.mark.parametrize(("suffix", "invalid"), [
+    ("class Helper:\n    global main\n    main = 7", True),
+    ("class Helper:\n    global main\n    def main(value):\n        return {'result': value}", True),
+    ("class Helper:\n    if True:\n        global main\n        del main", True),
+    ("class Helper:\n    class Inner:\n        global main\n        main = 7", True),
+    ("class Helper:\n    main = 7", False),
+    ("class Helper:\n    def other():\n        global main\n        main = 7\n    main = 8", False),
+    ("def helper():\n    global main\n    main = 7", False),
+])
+def test_fix01_executed_class_globals_follow_module_binding_scope(suffix: str, invalid: bool) -> None:
+    """Inspect executed class globals without confusing uncalled function scopes."""
+    node = Node(key="a", type="python", inputs={"value": "x"}, outputs=[FieldDef(key="result")],
+                config={"code": _MAIN_VALUE + "\n" + suffix})
+    defn = WorkflowDefinition(workflow_id="class_scope", entry_point="a", nodes=[node], outputs=node.outputs)
+    issues = validate_definition(defn, ValidationContext()).issues
+    assert [issue.code for issue in issues] == (["PYTHON_MAIN_MISSING"] if invalid else [])
