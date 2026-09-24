@@ -1,10 +1,11 @@
 # Fix-01 实测验收与后续交接
 
 日期：2026-09-25（Asia/Shanghai；日志时间为 UTC）。分支：`workflow-reimp`。
-审查基线 `1725133`；Task 12 起点/最终检查时的 HEAD 为 `6bf0d77`，检查包含本次未提交工作区改动。
-§1–§7 保留 Task 12 实施时的历史证据与当时的待办状态，不能当作本次最终波次的新结果。
+审查基线 `1725133`；Task 12 当时检查的 HEAD 为 `6bf0d77`，包含的工作区改动随后提交为 `f3704b4`。
+§1–§7 保留 Task 12 实施时的历史证据，不能当作本次最终波次的新结果。
 整分支首轮终审在 `f3704b4` 提出 I1–I5；本次合并修正及最新验证见 §8。
-**本次修正后的 ONE scoped 独立复核仍待控制器执行**，不等于最终批准。
+**最终独立审查已闭环（2026-09-25）**：首轮整分支审查后，唯一一次 scoped 复核确认 I1–I5 全部 ADDRESSED，
+Spec PASS / Quality APPROVED / Ready to merge；M1/M2 为非阻塞维护项。完整原文见 [最终评审归档](fix-01-final-review.md)。
 未 merge/push/deploy，未对用户开发或生产数据库执行 reset。
 
 ## 1. 实施提交与环境
@@ -133,7 +134,7 @@ CLI bootstrap 等子进程代码同样不冒计覆盖。明细来源 `/private/t
 不等长内部条件 join（`test_unequal_fanout_with_inner_condition_joins_once`）、隔轮未选分支清理
 （`test_alternating_body_paths_do_not_leak_previous_outputs`）、深对象 get→set→drain 隔离
 （`test_nested_values_are_detached_at_every_boundary`）、main 绑定（`test_fix01_main_binding_must_match_callable_entry`）。
-这代表测试通过，**不代替待执行的整分支独立审查**。
+以上为当时的测试证据；后续整分支审查及修正复核已完成，实际范围与结论见 [最终评审归档](fix-01-final-review.md)。
 
 DB/registry/mirror 注入测试还包括 `test_registry_publication_failure_does_not_fail_commit`、
 `test_postcommit_reload_failure_keeps_success_and_attempts_mirror`、`test_postcommit_sync_outage_keeps_baseline`、
@@ -251,13 +252,15 @@ ports.py:87 `Neo4jQueryPort.current_node` 是最高契约 §4.12 的公开签名
   不作安全漏洞或具体修复版本断言。本次未做无关升级；保留依赖维护后续项。
 - Task 11 Rich 引发的 standalone structlog UserWarning 已通过显式 plain_traceback 修复并保留脱敏，
   U 本次不含该警告。不据此声明宿主其他日志 formatter 全部验证。
-- **最终流程待办**：Task 12 独立评审、整分支独立终审及必要修正由控制器执行；本文件不预写其通过结论。
+- **最终流程已闭环**：十二项任务独立评审、整分支首轮终审、I1–I5 修正与唯一一次 scoped 复核均已完成；
+  原始评审发现及最终处置见 [最终评审归档](fix-01-final-review.md)，修正波次实测见 §8。
 
 
-## 8. I1–I5 合并终审修正波次（最新证据，scoped 复核待完成）
+## 8. I1–I5 合并终审修正波次（最新证据，scoped 复核已通过）
 
 生产/测试修正提交：`14a857d`（`fix(workflow): close final fix-01 composition gaps`）。
-本波次源码范围：`f3704b4..14a857d`；后续本记录更新仅为文档提交，一并交 ONE scoped 复核。
+本波次源码范围：`f3704b4..14a857d`；文档证据提交 `843aa78` 一并纳入唯一一次 scoped 复核，
+实际复核范围为 `f3704b4..843aa78`，五项均获 ADDRESSED。
 源码/测试稳定于 **2026-09-25 07:05:20 Asia/Shanghai（2026-09-24 23:05:20 UTC）**。
 以下所有最终 suite 均在该稳定点之后执行，源码 SHA-256 manifest 复核一致；没有用 precheck 替代最终结果。
 
@@ -306,5 +309,18 @@ registry 17/17、state 11/11、store 7/7、validation 7/7。reset 此波次只�
   GC 观察位置不等于连接来源证明。仍需归因和关闭所属 fixture，未压制警告、未做无关清理。
 - **M2**：既有 `multidict==6.3.0` yanked / Memory Leak 维护项保留；本波次未改锁或升级依赖，
   不声称本地泄漏已复现、属于安全漏洞、或某版本已验证修复。
-- **ONE scoped 独立复核仍待完成**。两份完整审查报告的持久归档及最终状态由控制器在复核后处理。
-  以上表示五项修正及验证证据齐备，不能解释为最终批准、合并或部署。
+- **唯一一次 scoped 独立复核已通过**：I1–I5 全部 ADDRESSED，新增问题 0 Critical / 0 Important / 0 Minor；
+  Spec PASS / Quality APPROVED / Ready to merge，M1/M2 非阻塞。此结论不表示已合并或部署。
+
+## 9. 最终独立评审闭环
+
+| 评审 | 实际范围 | 结论与处置 |
+| --- | --- | --- |
+| 首轮整分支独立终审 | `1725133..f3704b4` | 0 Critical / 5 Important / 2 Minor；当时要求 With fixes，原始发现完整保留 |
+| 唯一一次修正 scoped 复核 | `f3704b4..843aa78`（源码修正 `14a857d`，文档 `843aa78`） | I1–I5 全部 ADDRESSED；0 新问题；Spec PASS / Quality APPROVED / Ready to merge |
+
+两份真实评审全文见 [持久归档](fix-01-final-review.md)，后一次结论关闭前一次的五项阻塞发现。
+复核遵循 Ruling 37：撤回 Ruling 36 的额外 resolver 要求；宿主不转发子流程 `config.version`，
+该 P4 能力及其余 P3–P8 完整交付仍不属于本次完成声明。M1/M2 按 §8 保留。
+本次最终文档整理仅做链接、状态和差异静态检查，没有重跑行为 suite，也未改动源码或测试。
+专用 `15439` 临时 PostgreSQL 容器已由控制器清理；没有对开发/生产目标执行 reset，未 push/merge/deploy。
