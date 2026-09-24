@@ -1168,3 +1168,14 @@ def test_fix01_an_exit_role_does_not_guarantee_that_exit_executed() -> None:
         ],
     )
     assert [issue.code for issue in check_refs(defn, _CTX)] == ["REF_NOT_GUARANTEED"]
+
+
+def test_fix01_unactivated_split_cannot_make_its_sibling_output_readable() -> None:
+    """Entering one arm does not produce outputs from its unreachable sibling."""
+    defn = _defn(
+        [_py("a"), _py("left"), _py("right"), _py("join", {"arg": {"ref": ["nodes", "right", "outputs"]}})],
+        [_edge("a", "left"), _edge("a", "right"), _edge("left", "join"), _edge("right", "join")],
+        entry_point="left",
+    )
+    issues = check_refs(defn, _CTX)
+    assert [(issue.code, issue.path) for issue in issues] == [("REF_NOT_GUARANTEED", ("nodes", "3", "inputs", "arg"))]

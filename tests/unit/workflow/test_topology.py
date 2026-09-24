@@ -504,3 +504,80 @@ def test_default_route_changes_compiler_join_guarantees_without_mutating_dsl() -
     assert facts.joins[0].branches[0].members == frozenset({"choose", "left", "fallback"})
     assert [item.source for item in facts.joins[0].branches[0].completion_edges] == ["left", "fallback"]
     assert len(defn.edges) == 6
+
+
+def test_entry_inside_arm_does_not_activate_the_unreachable_split() -> None:
+    """Only entry-reachable arms can contribute AND completion guarantees."""
+    defn = make_definition(
+        entry_point="left",
+        nodes=[make_node(key) for key in ["a", "left", "right", "join"]],
+        edges=[edge("a", "left"), edge("a", "right"), edge("left", "join"), edge("right", "join")],
+    )
+    facts = analyze_topology(defn)
+    assert facts.issues == ()
+    assert facts.joins == ()
+    assert facts.guaranteed_before["join"] == frozenset({"left"})
+    assert facts.guaranteed_before["right"] == frozenset()
+    defn.nodes[-1] = make_node("join", inputs={"value": {"ref": ["nodes", "left", "outputs", "value"]}})
+    built = GraphBuilder().build_graph(defn)
+    updates = list(built.compiled_graph.stream({}, stream_mode="updates"))
+    assert [key for update in updates for key in update] == ["left", "join"]
+    assert updates[-1]["join"]["nodes__join__outputs"] == {"value": "from_left"}
+
+
+def test_completed_join_does_not_make_later_exclusive_returns_coactive() -> None:
+    """A common AND completion ends branch independence before a later choice."""
+    defn = make_definition(
+        nodes=[make_node(key) for key in ["a", "left", "right", "join", "later"]],
+        edges=[
+            edge("a", "left"),
+            edge("a", "right"),
+            edge("left", "join"),
+            edge("right", "join"),
+            edge("join", "a", True),
+            edge("join", "later", True),
+            edge("later", "a", True),
+            edge("later", "END", True),
+        ],
+    )
+    facts = analyze_topology(defn)
+    assert facts.issues == ()
+    assert facts.cycle_entries == {frozenset({"a", "left", "right", "join", "later"}): "a"}
+    assert [(region.source, region.join) for region in facts.joins] == [("a", "join")]
+    assert facts.guaranteed_before["join"] == frozenset({"a", "left", "right"})
+    assert facts.guaranteed_before["later"] == frozenset({"a", "left", "right", "join"})
+    GraphBuilder().build_graph(defn)
+
+
+def test_new_parallel_returns_after_completed_join_are_still_rejected() -> None:
+    """Completing one fan-out cannot legitimize an independent later fan-out return."""
+    keys = ["a", "left", "right", "join", "later_left", "later_right"]
+    edges = [
+        edge("a", "left"),
+        edge("a", "right"),
+        edge("left", "join"),
+        edge("right", "join"),
+        edge("join", "later_left"),
+        edge("join", "later_right"),
+        edge("later_left", "a", True),
+        edge("later_left", "END", True),
+        edge("later_right", "a", True),
+        edge("later_right", "END", True),
+    ]
+    facts = analyze_topology(make_definition(nodes=[make_node(key) for key in keys], edges=edges))
+    assert "GRAPH_TOPOLOGY_INVALID" in {issue.code for issue in facts.issues}
+
+
+def test_unreachable_crossing_region_keeps_its_structural_diagnostic() -> None:
+    """Filtering activation facts must not silently accept malformed draft regions."""
+    keys = ["entry", "a", "left", "right", "cross", "join"]
+    edges = [
+        edge("a", "left"),
+        edge("a", "right"),
+        edge("left", "cross"),
+        edge("left", "join"),
+        edge("right", "cross"),
+        edge("cross", "join"),
+    ]
+    defn = make_definition(entry_point="entry", nodes=[make_node(key) for key in keys], edges=edges)
+    assert "GRAPH_JOIN_AMBIGUOUS" in {issue.code for issue in analyze_topology(defn).issues}

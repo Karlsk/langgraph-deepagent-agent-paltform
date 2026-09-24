@@ -298,16 +298,31 @@ def _round_facts(
             TopologyEdge(edge.index, edge.source, return_keys[edge.index], edge.conditional) for edge in returning
         )
         round_nodes = members | frozenset(return_keys.values())
+        leaving = [edge for edge in edges if edge.source in members and edge.target not in members]
+        # Exit alternatives participate in postdominance too: an arm that can
+        # leave the round before a join has not necessarily completed there.
+        analysis_edges = expanded + tuple(
+            TopologyEdge(edge.index, edge.source, "END", edge.conditional) for edge in leaving
+        )
+        regions = _join_regions(defn, round_nodes, analysis_edges, [])
+        joins = {region.source: region.join for region in regions}
         graph = _adjacency(round_nodes, expanded)
-        descendants = {key: _reach(graph, key) for key in round_nodes}
         sources = sorted(return_keys.values())
         coactive = False
         for index, left in enumerate(sources):
             for right in sources[index + 1 :]:
                 for split in members:
                     branches = [edge.target for edge in expanded if edge.source == split and not edge.conditional]
+                    join = joins.get(split)
+                    # An arm stops being independently active at its proven
+                    # completion barrier. Choices after it execute once, not
+                    # once for each ancestral arm.
+                    branch_reach = {
+                        branch: frozenset() if branch == join else _reach(graph, branch, join) | {branch}
+                        for branch in branches
+                    }
                     if any(
-                        left in descendants[a] | {a} and right in descendants[b] | {b}
+                        left in branch_reach[a] and right in branch_reach[b]
                         for a in branches
                         for b in branches
                         if a != b
@@ -323,7 +338,6 @@ def _round_facts(
                 )
             )
             continue
-        leaving = [edge for edge in edges if edge.source in members and edge.target not in members]
         exits[members] = frozenset(edge.source for edge in leaving if edge.conditional)
         if not exits[members]:
             issues.append(_issue("CYCLE_NO_CONDITIONAL_EXIT", entry, path, "普通环必须具有条件退出边（V-21）"))
@@ -476,8 +490,17 @@ def analyze_topology(defn: WorkflowDefinition) -> TopologyAnalysis:
         graph[key].add(body.entry)
     descendants = {key: _reach(graph, key) for key in nodes}
     entries, cycle_exits, round_edges = _round_facts(defn, frozenset(outer), outer_edges, issues)
-    joins = _join_regions(defn, frozenset(outer), round_edges, issues)
-    guaranteed = _guarantees(frozenset(outer), round_edges, joins, defn.entry_point)
+    # Declarations outside the entry's reachable graph are editable draft
+    # structure, not activated producers. In particular an unreachable split
+    # cannot manufacture an AND barrier when execution starts inside one arm.
+    active = (descendants.get(defn.entry_point, frozenset()) | {defn.entry_point}) & outer
+    active_edges = tuple(
+        edge for edge in round_edges if edge.source in active and (edge.target in active or edge.target == "END")
+    )
+    structural_joins = _join_regions(defn, frozenset(outer), round_edges, issues)
+    joins = tuple(region for region in structural_joins if region.source in active)
+    guaranteed = dict.fromkeys(nodes, frozenset[str]())
+    guaranteed.update(_guarantees(frozenset(active), active_edges, joins, defn.entry_point))
     round_graph = _adjacency(nodes, round_edges + tuple(edge for body in bodies.values() for edge in body.edges))
     round_descendants = {key: _reach(round_graph, key) for key in nodes}
     for key, body in bodies.items():
