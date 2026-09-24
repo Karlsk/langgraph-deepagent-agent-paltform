@@ -22,6 +22,7 @@ from slowapi.errors import RateLimitExceeded
 from sqlmodel import Session as DBSession
 from sqlmodel import SQLModel, col, create_engine, select
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.pool import StaticPool
 
 from app.api.v1.agent_assets_common import get_db_session
@@ -32,6 +33,7 @@ from app.workflow import api as workflow_api
 from app.workflow import dsl
 from app.workflow import store as workflow_store
 from app.workflow.cli import build_registry
+from app.workflow.graph_builder import GraphBuilder
 from app.workflow.dsl import load_dsl_from_yaml
 from app.workflow.logging_conf import redact_processor
 from app.workflow.models import ExecutionLog, WorkflowValidationError
@@ -97,6 +99,22 @@ def _add_mock_auth(app: FastAPI, username: str = "test_user") -> None:
         return mock_user
 
     app.dependency_overrides[get_current_user] = mock_get_current_user
+
+
+def _configure_database(app: FastAPI, engine: Engine) -> None:
+    """Persist explicit fixture definitions and give each HTTP request its own Session."""
+    registry = getattr(app.state, "workflow_registry", None)
+    if registry is not None:
+        with DBSession(engine) as session:
+            for workflow_id in registry.list_workflows():
+                if session.get(WorkflowDefinitionAsset, workflow_id) is None:
+                    workflow_store.save_definition(registry.get_workflow_definition(workflow_id), session=session)
+
+    def database() -> Generator[DBSession, None, None]:
+        with DBSession(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db_session] = database
 
 
 _SECOND_YAML = """
@@ -280,13 +298,14 @@ def test_api_unknown_workflow_returns_404(client: TestClient) -> None:
     assert envelope["data"] is None
 
 
-def test_api_failure_envelope_redacted(client: TestClient) -> None:
+def test_api_failure_envelope_redacted(client: TestClient, db_engine: Engine) -> None:
     """H6: node exception embedding a dummy secret never leaks via the envelope."""
     register_node_type("fail_leak", _FailNode)
     app_state = client.app.state
     fail_path = Path(app_state.workflow_directory) / "fail_demo.yaml"
     fail_path.write_text(_FAIL_YAML, encoding="utf-8")
     app_state.workflow_registry = build_registry(app_state.workflow_directory)  # rebuild with new definition
+    _configure_database(client.app, db_engine)
     response = client.post("/workflows/fail_demo/execute", json={})
     assert response.status_code == 500
     assert "sk-live-leak-999" not in response.text
@@ -296,7 +315,7 @@ def test_api_failure_envelope_redacted(client: TestClient) -> None:
     assert "execution_logs" in envelope["data"]["metadata"]
 
 
-def test_api_missing_registry_injection_returns_500(tmp_path: Path) -> None:
+def test_api_missing_registry_injection_returns_500(tmp_path: Path, db_engine: Engine) -> None:
     """G7: without host-injected app.state.workflow_registry the endpoint fails loudly (no implicit cache)."""
     (tmp_path / "echo_demo.yaml").write_text(_ECHO_YAML, encoding="utf-8")
     app = FastAPI()
@@ -304,6 +323,7 @@ def test_api_missing_registry_injection_returns_500(tmp_path: Path) -> None:
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(workflow_api.router)
     _add_mock_auth(app)
+    _configure_database(app, db_engine)
     with TestClient(app) as test_client:
         response = test_client.post("/workflows/echo_demo/execute", json={})
     assert response.status_code == 500
@@ -326,7 +346,7 @@ def test_api_projection_list_output_passes_through() -> None:
     assert content == {"code": 200, "message": "success", "data": [{"workflow_id": "a"}, {"workflow_id": "b"}]}
 
 
-def test_list_workflows_empty(tmp_path: Path) -> None:
+def test_list_workflows_empty(tmp_path: Path, db_engine: Engine) -> None:
     """Empty registry returns data=[], code=200."""
     app = FastAPI()
     app.state.limiter = workflow_api.limiter
@@ -334,6 +354,7 @@ def test_list_workflows_empty(tmp_path: Path) -> None:
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(workflow_api.router)
     _add_mock_auth(app)
+    _configure_database(app, db_engine)
     with TestClient(app) as test_client:
         response = test_client.get("/workflows")
     assert response.status_code == 200
@@ -343,7 +364,7 @@ def test_list_workflows_empty(tmp_path: Path) -> None:
     assert envelope["data"] == []
 
 
-def test_list_workflows_returns_summaries_sorted(tmp_path: Path) -> None:
+def test_list_workflows_returns_summaries_sorted(tmp_path: Path, db_engine: Engine) -> None:
     """Two registered workflows: returns 2 summaries sorted by workflow_id ascending."""
     (tmp_path / "echo_demo.yaml").write_text(_ECHO_YAML, encoding="utf-8")
     (tmp_path / "alpha_workflow.yaml").write_text(_SECOND_YAML, encoding="utf-8")
@@ -353,6 +374,7 @@ def test_list_workflows_returns_summaries_sorted(tmp_path: Path) -> None:
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(workflow_api.router)
     _add_mock_auth(app)
+    _configure_database(app, db_engine)
     with TestClient(app) as test_client:
         response = test_client.get("/workflows")
     assert response.status_code == 200
@@ -366,7 +388,7 @@ def test_list_workflows_returns_summaries_sorted(tmp_path: Path) -> None:
     assert data[1]["entry_point"] == "greet"
 
 
-def test_list_workflows_reflects_registry_changes(tmp_path: Path) -> None:
+def test_list_workflows_reflects_registry_changes(tmp_path: Path, db_engine: Engine) -> None:
     """H4: no module-level cache; consecutive calls reflect registry changes in real time."""
     (tmp_path / "echo_demo.yaml").write_text(_ECHO_YAML, encoding="utf-8")
     app = FastAPI()
@@ -375,22 +397,25 @@ def test_list_workflows_reflects_registry_changes(tmp_path: Path) -> None:
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(workflow_api.router)
     _add_mock_auth(app)
+    _configure_database(app, db_engine)
     with TestClient(app) as test_client:
         first = test_client.get("/workflows").json()["data"]
         assert len(first) == 1
         (tmp_path / "alpha_workflow.yaml").write_text(_SECOND_YAML, encoding="utf-8")
         app.state.workflow_registry = build_registry(tmp_path)
+        _configure_database(app, db_engine)
         second = test_client.get("/workflows").json()["data"]
         assert len(second) == 2
 
 
-def test_list_workflows_missing_registry_returns_500(tmp_path: Path) -> None:
+def test_list_workflows_missing_registry_returns_500(tmp_path: Path, db_engine: Engine) -> None:
     """H4/G7: list endpoint also requires host-injected registry."""
     app = FastAPI()
     app.state.limiter = workflow_api.limiter
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(workflow_api.router)
     _add_mock_auth(app)
+    _configure_database(app, db_engine)
     with TestClient(app) as test_client:
         response = test_client.get("/workflows")
     assert response.status_code == 500
@@ -443,13 +468,14 @@ def test_get_workflow_unknown_returns_404(client: TestClient) -> None:
     assert envelope["data"] is None
 
 
-def test_get_workflow_missing_registry_returns_500(tmp_path: Path) -> None:
+def test_get_workflow_missing_registry_returns_500(tmp_path: Path, db_engine: Engine) -> None:
     """H4/G7: detail endpoint also requires host-injected registry."""
     app = FastAPI()
     app.state.limiter = workflow_api.limiter
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(workflow_api.router)
     _add_mock_auth(app)
+    _configure_database(app, db_engine)
     with TestClient(app) as test_client:
         response = test_client.get("/workflows/any_id")
     assert response.status_code == 500
@@ -489,7 +515,7 @@ def test_execute_embeds_execution_logs(client: TestClient) -> None:
     assert log_entry["node_name"] == "greet"
 
 
-def test_execute_logs_redact_secrets(tmp_path: Path) -> None:
+def test_execute_logs_redact_secrets(tmp_path: Path, db_engine: Engine) -> None:
     """H6: execution_logs redact secret-looking keys (api_key -> ***REDACTED***)."""
     (tmp_path / "secret_demo.yaml").write_text(_REDACT_DEMO_YAML, encoding="utf-8")
     app = FastAPI()
@@ -498,6 +524,7 @@ def test_execute_logs_redact_secrets(tmp_path: Path) -> None:
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(workflow_api.router)
     _add_mock_auth(app)
+    _configure_database(app, db_engine)
     with TestClient(app) as test_client:
         response = test_client.post("/workflows/secret_demo/execute", json={})
     assert response.status_code == 200
@@ -509,7 +536,7 @@ def test_execute_logs_redact_secrets(tmp_path: Path) -> None:
     assert output_data["result"] == "ok"
 
 
-def test_execute_logs_truncate_long_values(tmp_path: Path) -> None:
+def test_execute_logs_truncate_long_values(tmp_path: Path, db_engine: Engine) -> None:
     """spec-04: string values > 500 chars in execution_logs are truncated (max_len=500)."""
     (tmp_path / "long_demo.yaml").write_text(_LONG_YAML, encoding="utf-8")
     app = FastAPI()
@@ -518,6 +545,7 @@ def test_execute_logs_truncate_long_values(tmp_path: Path) -> None:
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(workflow_api.router)
     _add_mock_auth(app)
+    _configure_database(app, db_engine)
     with TestClient(app) as test_client:
         response = test_client.post("/workflows/long_demo/execute", json={})
     assert response.status_code == 200
@@ -527,13 +555,14 @@ def test_execute_logs_truncate_long_values(tmp_path: Path) -> None:
     assert blob.endswith("...(truncated)")
 
 
-def test_execute_failure_includes_execution_logs(client: TestClient) -> None:
+def test_execute_failure_includes_execution_logs(client: TestClient, db_engine: Engine) -> None:
     """Failed execution envelope includes partial traces in data.metadata (Dify-like)."""
     register_node_type("fail_leak", _FailNode)
     app_state = client.app.state
     fail_path = Path(app_state.workflow_directory) / "fail_demo.yaml"
     fail_path.write_text(_FAIL_YAML, encoding="utf-8")
     app_state.workflow_registry = build_registry(app_state.workflow_directory)
+    _configure_database(client.app, db_engine)
     response = client.post("/workflows/fail_demo/execute", json={})
     assert response.status_code == 500
     data = response.json()["data"]
@@ -556,13 +585,14 @@ def test_execute_persists_run_listable_via_history(client: TestClient) -> None:
     assert page["items"][0]["status"] == "success"
 
 
-def test_execute_failure_persists_run(client: TestClient) -> None:
+def test_execute_failure_persists_run(client: TestClient, db_engine: Engine) -> None:
     """Failed execution also persists a WorkflowRun row with status=failed."""
     register_node_type("fail_leak", _FailNode)
     app_state = client.app.state
     fail_path = Path(app_state.workflow_directory) / "fail_demo.yaml"
     fail_path.write_text(_FAIL_YAML, encoding="utf-8")
     app_state.workflow_registry = build_registry(app_state.workflow_directory)
+    _configure_database(client.app, db_engine)
 
     response = client.post("/workflows/fail_demo/execute", json={})
     assert response.status_code == 500
@@ -683,7 +713,7 @@ def _dsl_payload(**overrides: Any) -> dict[str, Any]:
 
 
 @pytest.fixture()
-def db_engine() -> Engine:
+def db_engine() -> Generator[Engine, None, None]:
     """In-memory SQLite with the full metadata (zero external services, R7)."""
     engine = create_engine(
         "sqlite://",
@@ -691,7 +721,10 @@ def db_engine() -> Engine:
         poolclass=StaticPool,
     )
     SQLModel.metadata.create_all(engine)
-    return engine
+    try:
+        yield engine
+    finally:
+        engine.dispose()
 
 
 @pytest.fixture()
@@ -1661,13 +1694,14 @@ def test_get_workflow_catalog_unknown_returns_404(client: TestClient) -> None:
     assert envelope["data"] is None
 
 
-def test_get_workflow_catalog_missing_registry_returns_500(tmp_path: Path) -> None:
+def test_get_workflow_catalog_missing_registry_returns_500(tmp_path: Path, db_engine: Engine) -> None:
     """H4/G7: the catalog route also requires the host-injected registry."""
     app = FastAPI()
     app.state.limiter = workflow_api.limiter
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(workflow_api.router)
     _add_mock_auth(app)
+    _configure_database(app, db_engine)
     with TestClient(app) as test_client:
         response = test_client.get("/workflows/any_id/catalog")
     assert response.status_code == 500
@@ -1745,3 +1779,104 @@ def test_postcommit_reload_failure_keeps_success_and_attempts_mirror(
     with DBSession(db_engine) as session:
         current = workflow_store.load_definition(session, "save_test")
     assert current.version == 2 and current.name == "committed replacement"
+
+
+def test_host_reads_and_executes_database_without_registry_entry(client: TestClient, db_engine: Engine) -> None:
+    """A committed DB update is visible without a local publication or disk mirror."""
+    registry = client.app.state.workflow_registry
+    with DBSession(db_engine) as session:
+        definition = workflow_store.load_definition(session, "echo_demo")
+        definition.name = "fresh DB definition"
+        definition.nodes[0].inputs["response"] = "new DB output"
+        workflow_store.save_definition(definition, session=session)
+    registry.delete_workflow("echo_demo")
+    detail = client.get("/workflows/echo_demo")
+    assert detail.status_code == 200
+    assert detail.json()["data"]["name"] == "fresh DB definition"
+    assert detail.json()["data"]["version"] == 2
+    assert "echo_demo" in [row["workflow_id"] for row in client.get("/workflows").json()["data"]]
+    assert client.get("/workflows/echo_demo/catalog").status_code == 200
+    execution = client.post("/workflows/echo_demo/execute", json={})
+    assert execution.status_code == 200
+    assert execution.json()["data"]["response"] == "new DB output"
+
+
+def test_host_does_not_serve_deleted_database_definition(client: TestClient, db_engine: Engine) -> None:
+    """A stale local graph cannot conceal a deletion committed by another worker."""
+    with DBSession(db_engine) as session:
+        workflow_store._delete_current_definition(session, "echo_demo")
+    for suffix in ("", "/catalog"):
+        assert client.get(f"/workflows/echo_demo{suffix}").status_code == 404
+    assert client.post("/workflows/echo_demo/execute", json={}).status_code == 404
+    assert "echo_demo" not in [row["workflow_id"] for row in client.get("/workflows").json()["data"]]
+
+
+@pytest.mark.parametrize("suffix", ["", "/echo_demo", "/echo_demo/catalog", "/echo_demo/execute"])
+def test_host_database_outage_returns_503_without_cached_fallback(client: TestClient, suffix: str) -> None:
+    """DB outage is unavailable even though a successful graph is already cached."""
+    with (
+        patch.object(DBSession, "exec", side_effect=OperationalError("select", {}, Exception("offline"))),
+        patch.object(DBSession, "get", side_effect=OperationalError("select", {}, Exception("offline"))),
+    ):
+        response = (
+            client.post(f"/workflows{suffix}", json={})
+            if suffix.endswith("execute")
+            else client.get(f"/workflows{suffix}")
+        )
+    assert response.status_code == 503
+    assert response.json()["message"] == "WORKFLOW_DATABASE_UNAVAILABLE"
+
+
+@pytest.mark.parametrize("suffix", ["", "/catalog", "/execute"])
+def test_corrupt_database_definition_never_uses_cached_graph(
+    client: TestClient, db_engine: Engine, suffix: str
+) -> None:
+    """Invalid authoritative content is not replaced by a previously healthy mirror/cache."""
+    with DBSession(db_engine) as session:
+        row = session.get(WorkflowDefinitionAsset, "echo_demo")
+        row.nodes.clear()
+        session.commit()
+    response = (
+        client.post(f"/workflows/echo_demo{suffix}", json={})
+        if suffix == "/execute"
+        else client.get(f"/workflows/echo_demo{suffix}")
+    )
+    assert response.status_code == 500
+    assert not client.app.state.workflow_registry.has_workflow("echo_demo")
+
+
+def test_host_repeated_execute_keeps_successful_version_cache(client: TestClient) -> None:
+    """Refresh before each host request must reuse unchanged successful builds."""
+    client.app.state.workflow_registry.delete_workflow("echo_demo")
+    original = GraphBuilder.build_graph
+    builds = []
+
+    def build(builder: GraphBuilder, definition: dsl.WorkflowDefinition, **kwargs: Any) -> Any:
+        builds.append(definition.version)
+        return original(builder, definition, **kwargs)
+
+    with patch.object(GraphBuilder, "build_graph", build):
+        for _ in range(2):
+            response = client.post("/workflows/echo_demo/execute", json={})
+            assert response.status_code == 200
+            assert response.json()["data"]["response"] == "hello"
+    assert builds == [1]
+
+
+def test_unknown_plugin_draft_is_editable_and_failed_compile_can_retry(save_client: TestClient) -> None:
+    """An uninstalled dependency fails only execution and can recover without a new version."""
+    payload = yaml.safe_load(_ECHO_YAML)
+    payload["nodes"][0]["type"] = "late_plugin"
+    with patch.object(GraphBuilder, "build_graph", side_effect=AssertionError("save/read compiled")):
+        assert _put(save_client, "echo_demo", payload).status_code == 200
+        assert save_client.get("/workflows/echo_demo").status_code == 200
+        assert save_client.get("/workflows/echo_demo/catalog").status_code == 200
+        payload["name"] = "editable draft"
+        assert _put(save_client, "echo_demo", payload).status_code == 200
+    assert save_client.post("/workflows/echo_demo/execute", json={}).status_code == 500
+    assert save_client.get("/workflows/echo_demo").json()["data"]["name"] == "editable draft"
+    register_node_type("late_plugin", ProbeNode)
+    response = save_client.post("/workflows/echo_demo/execute", json={})
+    assert response.status_code == 200
+    assert response.json()["data"]["response"] == "hello"
+    assert save_client.get("/workflows/echo_demo").json()["data"]["version"] == 2

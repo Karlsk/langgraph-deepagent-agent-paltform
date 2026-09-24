@@ -20,7 +20,7 @@ from langgraph.graph import END, START, StateGraph, add_messages
 from langgraph.graph.state import CompiledStateGraph
 
 from app.core.logging import logger
-from app.services.agents.workflow_bridge import get_workflow_registry
+from app.services.agents.workflow_bridge import execute_host_workflow
 from app.utils import extract_text_content
 
 
@@ -76,8 +76,7 @@ def build_chatflow_graph(workflow_id: str, checkpointer: BaseCheckpointSaver | N
     """
 
     async def chatflow(state: ChatflowState) -> dict[str, Any]:
-        registry = get_workflow_registry()
-        result = await run_in_threadpool(registry.execute_workflow, workflow_id, {"messages": state["messages"]})
+        result = await run_in_threadpool(execute_host_workflow, workflow_id, {"messages": state["messages"]})
         if result.status == "failed":
             logger.warning(
                 "chatflow_workflow_failed",

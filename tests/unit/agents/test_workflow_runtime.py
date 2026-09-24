@@ -20,7 +20,7 @@ from langgraph.checkpoint.memory import MemorySaver
 
 from app.models.agent_assets import AgentApp
 from app.schemas import Message
-from app.services.agents import runtime
+from app.services.agents import chatflow_graph, runtime
 from app.services.agents.chatflow_graph import build_chatflow_graph, extract_reply
 from app.services.agents.workflow_bridge import (
     get_workflow_registry,
@@ -80,9 +80,14 @@ class FakeRegistry:
 
 
 @pytest.fixture(autouse=True)
-def reset_bridge() -> Generator[None, None, None]:
+def reset_bridge(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]:
     """Isolate the module-level registry bridge between tests."""
     reset_workflow_registry()
+    monkeypatch.setattr(
+        chatflow_graph,
+        "execute_host_workflow",
+        lambda workflow_id, payload: get_workflow_registry().execute_workflow(workflow_id, payload),
+    )
     yield
     reset_workflow_registry()
 

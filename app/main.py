@@ -11,6 +11,7 @@ from fastapi import (
     Request,
     status,
 )
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -42,12 +43,12 @@ from app.core.observability import langfuse_init
 from app.services.agents.bootstrap import ensure_all_agent_workspaces, ensure_default_agent_app
 from app.services.agents.mcp_manager import ToolCatalogEntry, build_tool_catalog, get_mcp_tools, shutdown_mcp_clients
 from app.core.langgraph.tools import tools as builtin_tools
-from app.services.agents.workflow_bridge import set_workflow_registry
+from app.services.agents.workflow_bridge import initialize_host_workflows, set_workflow_registry
 from app.services.database import database_service
 from app.services.llm.provider_service import resolve_chat_model
 from app.services.memory import memory_service
-from app.workflow.cli import DEFAULT_CONFIG_DIR, build_registry
-from app.workflow.store import backfill_workflows_from_disk
+from app.workflow.ports import NodeDeps
+from app.workflow.registry import WorkflowRegistry
 
 # Load environment variables
 load_dotenv()
@@ -91,12 +92,11 @@ async def lifespan(app: FastAPI):
             except Exception as e:
                 logger.exception("mcp_tools_pre_warm_failed_degraded", error=str(e))
             await ensure_all_agent_workspaces(db_session)
-            try:
-                backfill_workflows_from_disk(db_session)
-            except Exception as e:
-                logger.exception("workflow_backfill_failed", error=str(e))
     except Exception as e:
         logger.exception("agent_workspace_bootstrap_failed", error=str(e))
+
+    # DB is authoritative: an outage must fail startup, not serve stale disk graphs.
+    await run_in_threadpool(initialize_host_workflows, app.state.workflow_registry)
 
     yield
 
@@ -191,12 +191,9 @@ def _build_tool_resolver():
 # The chat model factory and tool resolver are injected here — and only here — so the engine
 # can resolve provider_ref credentials and tool names without importing any host module
 # (CONTRACT §3 red line 4, S20).
-app.state.workflow_registry = build_registry(
-    DEFAULT_CONFIG_DIR,
-    chat_model_factory=resolve_chat_model,
-    tool_resolver=_build_tool_resolver(),
+app.state.workflow_registry = WorkflowRegistry(
+    deps=NodeDeps(chat_model_factory=resolve_chat_model, tool_resolver=_build_tool_resolver()),
 )
-logger.info("workflow_registry_built", directory=str(DEFAULT_CONFIG_DIR))
 
 # Hand the registry to the runtime layer: get_runtime builds a WorkflowAppRuntime
 # outside any request/app scope, so it reads the registry back through this

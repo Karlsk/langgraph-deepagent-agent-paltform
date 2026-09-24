@@ -95,7 +95,7 @@ def test_import_app_main_smoke() -> None:
     assert f"{API}/auth/sessions" not in routes
 
 
-def test_lifespan_shutdown_closes_shared_checkpoint_pool(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_lifespan_shutdown_closes_shared_checkpoint_pool(db_engine: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     """Shutdown closes the shared checkpoint connection pool (old lifespan contract)."""
     monkeypatch.setattr(cache_service, "initialize", AsyncMock(return_value=None))
     monkeypatch.setattr(cache_service, "close", AsyncMock(return_value=None))

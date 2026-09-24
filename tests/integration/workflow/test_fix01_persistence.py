@@ -13,8 +13,12 @@ from sqlmodel import Session, select
 
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
-from app.workflow import api, store
-from app.workflow.registry import WorkflowRegistry
+from app.services.agents import workflow_bridge as bridge
+from app.workflow import api, dsl, store
+from app.workflow.registry import RunResult, WorkflowRegistry
+from app.workflow.models import WorkflowNotFoundError
+from app.workflow.var_pool import VarPool
+from tests.unit.workflow.test_graph_builder import ProbeNode, make_definition
 from tests.unit.workflow.test_store import _make_definition
 
 pytestmark = pytest.mark.integration
@@ -370,3 +374,76 @@ def test_snapshot_port_shares_allocator_and_normalizes_assigned_version(pg_sessi
     snapshots = list(pg_session.exec(select(WorkflowVersionAsset).order_by(WorkflowVersionAsset.version)))
     assert snapshots[0].body == original
     assert [yaml.safe_load(row.body)["version"] for row in snapshots] == [1, 2, 3]
+
+
+def test_host_execution_refreshes_referenced_child_from_other_worker(pg_engine: Engine, mirror_dir: Path) -> None:
+    """A warmed parent cannot run a stale or deleted child from its process cache."""
+    child = make_definition(workflow_id="child", outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+    parent = make_definition(
+        workflow_id="parent",
+        nodes=[dsl.Node(key="a", type="subworkflow", config={"workflow_id": "child"}, outputs=child.outputs)],
+        outputs=child.outputs,
+    )
+    registry = WorkflowRegistry()
+    with Session(pg_engine) as writer:
+        store.save_definition(child, session=writer)
+        store.save_definition(parent, session=writer)
+    with Session(pg_engine) as reader:
+        assert bridge._execute_current_workflow(reader, registry, "parent", {}).output == {"value": "from_a"}
+    with Session(pg_engine) as writer:
+        child.nodes[0].inputs["value"] = "worker two"
+        store.save_definition(child, session=writer)
+    with Session(pg_engine) as reader:
+        assert bridge._execute_current_workflow(reader, registry, "parent", {}).output == {"value": "worker two"}
+    with Session(pg_engine) as writer:
+        store.delete_definition_yaml("child", session=writer)
+    with Session(pg_engine) as reader:
+        assert bridge._execute_current_workflow(reader, registry, "parent", {}).status == "failed"
+    assert not registry.has_workflow("child")
+
+
+@pytest.mark.parametrize("delete_current", [False, True])
+def test_save_new_version_while_old_host_run_is_active(
+    pg_engine: Engine, mirror_dir: Path, delete_current: bool
+) -> None:
+    """A graph in flight holds v1 while new host requests resolve committed v2."""
+    definition = make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+    registry = WorkflowRegistry()
+    entered, release = Event(), Event()
+    original = ProbeNode.execute
+
+    def blocking_execute(node: ProbeNode, pool: VarPool) -> dict:
+        if node._resolved_inputs["value"] == "from_a":
+            entered.set()
+            assert release.wait(timeout=15)
+        return original(node, pool)
+
+    def execute() -> RunResult:
+        with Session(pg_engine) as reader:
+            return bridge._execute_current_workflow(reader, registry, "wf_test", {})
+
+    with Session(pg_engine) as writer:
+        store.save_definition(definition, session=writer)
+    with patch.object(ProbeNode, "execute", blocking_execute), ThreadPoolExecutor(max_workers=2) as executor:
+        old = executor.submit(execute)
+        try:
+            assert entered.wait(timeout=5)
+            definition.nodes[0].inputs["value"] = "version two"
+            with Session(pg_engine) as writer:
+                if delete_current:
+                    store.delete_definition_yaml("wf_test", session=writer)
+                else:
+                    store.save_definition(definition, session=writer)
+            if delete_current:
+                with pytest.raises(WorkflowNotFoundError):
+                    executor.submit(execute).result(timeout=5)
+                assert not registry.has_workflow("wf_test")
+            else:
+                new = executor.submit(execute).result(timeout=5)
+                assert new.workflow_version == 2
+                assert new.output == {"value": "version two"}
+        finally:
+            release.set()
+        previous = old.result(timeout=5)
+    assert previous.workflow_version == 1
+    assert previous.output == {"value": "from_a"}

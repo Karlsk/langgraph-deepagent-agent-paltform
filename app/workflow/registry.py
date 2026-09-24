@@ -115,7 +115,8 @@ class WorkflowRegistry:
     cache keyed ``(id, version)``. ``register_workflow`` compiles eagerly
     (fail-fast graph validation, node instances available for queries);
     ``register_uncompiled`` stores only and lets the first execute compile.
-    A same-version re-registration drops the stale cache entry so the next
+    An unchanged refresh preserves its successful compile. Changed same-version
+    content drops the stale cache entry so the next
     run recompiles; older pinned versions keep their cached graphs until
     ``delete_workflow`` removes every ``(id, *)`` entry.
     """
@@ -166,16 +167,17 @@ class WorkflowRegistry:
 
         Eager compilation fails fast on graph-level violations and fills the
         compile cache for ``(id, version)``, making node instances available
-        to queries before any run. Re-registration under the same version
-        drops the stale cache entry first.
+        to queries before any run. A failed replacement leaves the previous
+        definition and successful compile intact.
         """
+        definition = definition.model_copy(deep=True)
         workflow_id = definition.workflow_id
         with self._meta_lock:
+            edges = dict(default_edges) if default_edges is not None else self._default_edges.get(workflow_id)
+            result = self._builder.build_graph(definition, default_edges=edges)
             self._definitions[workflow_id] = definition
-            if default_edges is not None:
-                self._default_edges[workflow_id] = dict(default_edges)
-            self._compiled.pop((workflow_id, definition.version), None)
-            result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+            if edges is not None:
+                self._default_edges[workflow_id] = edges
             self._compiled[(workflow_id, definition.version)] = (definition, result)
         return workflow_id
 
@@ -185,8 +187,11 @@ class WorkflowRegistry:
         Same storage as ``register_workflow`` (S13 atomic replace semantics);
         only the eager compile is skipped, which is what the API save path uses.
         """
+        definition = definition.model_copy(deep=True)
         workflow_id = definition.workflow_id
         with self._meta_lock:
+            if self._definitions.get(workflow_id) == definition:
+                return workflow_id
             self._definitions[workflow_id] = definition
             self._compiled.pop((workflow_id, definition.version), None)
         return workflow_id
@@ -210,11 +215,13 @@ class WorkflowRegistry:
 
     def has_workflow(self, workflow_id: str) -> bool:
         """Check whether a workflow id is registered."""
-        return workflow_id in self._definitions
+        with self._meta_lock:
+            return workflow_id in self._definitions
 
     def list_workflows(self) -> list[str]:
         """Return registered workflow ids in sorted order."""
-        return sorted(self._definitions)
+        with self._meta_lock:
+            return sorted(self._definitions)
 
     def execute_workflow(
         self,
@@ -374,16 +381,21 @@ class WorkflowRegistry:
     # -- queries --------------------------------------------------------------
 
     def get_workflow_definition(self, workflow_id: str) -> dsl.WorkflowDefinition | None:
-        """Return the stored definition, or None for unknown ids."""
-        return self._definitions.get(workflow_id)
+        """Return a detached definition, or None for unknown ids."""
+        with self._meta_lock:
+            definition = self._definitions.get(workflow_id)
+            return definition.model_copy(deep=True) if definition is not None else None
 
     def get_uncompiled(self, workflow_id: str) -> dsl.WorkflowDefinition | None:
         """Alias over the unified definition store (api compat; retired with the API rework)."""
-        return self._definitions.get(workflow_id)
+        with self._meta_lock:
+            definition = self._definitions.get(workflow_id)
+            return definition.model_copy(deep=True) if definition is not None else None
 
     def list_uncompiled(self) -> list[str]:
         """Alias over the unified definition store (api compat; retired with the API rework)."""
-        return sorted(self._definitions)
+        with self._meta_lock:
+            return sorted(self._definitions)
 
     def get_node_by_name(self, workflow_id: str, node_name: str) -> BaseNode | None:
         """Return the node instance from the latest compiled version, or None when absent."""
@@ -398,11 +410,12 @@ class WorkflowRegistry:
 
     def get_registry_stats(self) -> dict[str, Any]:
         """Return registry-level counters and ids."""
-        return {
-            "workflow_count": len(self._definitions),
-            "workflow_ids": self.list_workflows(),
-            "node_count": sum(len(entry[1].nodes_map) for entry in self._compiled.values()),
-        }
+        with self._meta_lock:
+            return {
+                "workflow_count": len(self._definitions),
+                "workflow_ids": self.list_workflows(),
+                "node_count": sum(len(entry[1].nodes_map) for entry in self._compiled.values()),
+            }
 
     # -- internals ------------------------------------------------------------
 

@@ -25,6 +25,7 @@ from app.api.v1.agent_assets_common import get_db_session
 from app.api.v1.auth import get_current_user
 from app.core.config import settings
 from app.workflow import api as workflow_api
+from app.workflow.store import save_definition
 from app.workflow.cli import build_registry
 from tests.unit.workflow.test_cli import _ECHO_YAML
 
@@ -59,6 +60,8 @@ def client(tmp_path: Path) -> Generator[TestClient, None, None]:
     app = FastAPI()
     app.state.limiter = workflow_api.limiter
     app.state.workflow_registry = build_registry(tmp_path)
+    with DBSession(engine) as session:
+        save_definition(app.state.workflow_registry.get_workflow_definition("echo_demo"), session=session)
     app.state.workflow_directory = tmp_path
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.dependency_overrides[get_db_session] = _get_session

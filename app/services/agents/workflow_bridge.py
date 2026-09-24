@@ -7,7 +7,19 @@ it back. This seam lives in the host layer (``app/services/agents``) on purpose:
 the workflow engine (``app/workflow``) must never hold process-global state.
 """
 
-from app.workflow.registry import WorkflowRegistry
+from typing import Any
+
+import structlog
+from sqlmodel import Session, select
+
+from app.models.workflow_definition import WorkflowDefinitionAsset
+from app.services.database import database_service
+from app.workflow.dsl import WorkflowDefinition
+from app.workflow.models import WorkflowNotFoundError
+from app.workflow.registry import RunResult, WorkflowRegistry
+from app.workflow.store import _workflow_lock, load_definition
+
+logger = structlog.get_logger(__name__)
 
 _REGISTRY: WorkflowRegistry | None = None
 
@@ -35,3 +47,77 @@ def reset_workflow_registry() -> None:
     """Drop the injected registry (test isolation / shutdown hook)."""
     global _REGISTRY  # noqa: PLW0603 — module-level bridge seam
     _REGISTRY = None
+
+
+def _refresh_current_definition(
+    session: Session, registry: WorkflowRegistry, workflow_id: str
+) -> WorkflowDefinition | None:
+    """Read and publish one committed definition under the shared same-ID lock."""
+    with _workflow_lock(session, workflow_id):
+        if session.get(WorkflowDefinitionAsset, workflow_id) is None:
+            registry.delete_workflow(workflow_id)
+            return None
+        try:
+            definition = load_definition(session, workflow_id)
+        except ValueError:
+            registry.delete_workflow(workflow_id)
+            logger.exception("workflow_definition_invalid", workflow_id=workflow_id)
+            raise
+        registry.register_uncompiled(definition)
+        return definition
+
+
+def _load_current_definitions(session: Session, registry: WorkflowRegistry) -> list[WorkflowDefinition]:
+    """Enumerate DB truth only, isolate malformed rows, and propagate DB outages."""
+    workflow_ids = sorted(session.exec(select(WorkflowDefinitionAsset.workflow_id)).all())
+    definitions = []
+    for workflow_id in sorted(set(workflow_ids) | set(registry.list_workflows())):
+        try:
+            definition = _refresh_current_definition(session, registry, workflow_id)
+        except ValueError:
+            continue  # Already identified in diagnostics; never hide it with cached/YAML data.
+        if definition is not None:
+            definitions.append(definition)
+    return definitions
+
+
+def _execute_current_workflow(
+    session: Session, registry: WorkflowRegistry, workflow_id: str, payload: dict[str, Any]
+) -> RunResult:
+    """Refresh the reachable current definitions, then run outside all DB locks.
+
+    Each ID has its own consistency boundary; this is not a global snapshot.
+    The existing registry owns nested version/rule semantics. The host only
+    ensures stale process entries cannot hide committed updates or deletions.
+    """
+    pending = [workflow_id]
+    visited: set[str] = set()
+    while pending:
+        current_id = pending.pop()
+        if current_id in visited:
+            continue
+        visited.add(current_id)
+        definition = _refresh_current_definition(session, registry, current_id)
+        if definition is None:
+            if current_id == workflow_id:
+                raise WorkflowNotFoundError(f"workflow not found: {workflow_id}")
+            continue
+        for node in definition.nodes:
+            child_id = node.config.get("workflow_id")
+            if node.type == "subworkflow" and isinstance(child_id, str) and child_id.strip():
+                pending.append(child_id.strip())
+    return registry.execute_workflow(workflow_id, payload)
+
+
+def execute_host_workflow(workflow_id: str, payload: dict[str, Any]) -> RunResult:
+    """Worker entry for AgentApp execution; owns a fresh synchronous DB session."""
+    registry = get_workflow_registry()
+    with Session(database_service.engine) as session:
+        return _execute_current_workflow(session, registry, workflow_id, payload)
+
+
+def initialize_host_workflows(registry: WorkflowRegistry) -> None:
+    """Worker entry for definition-only startup; DB failure aborts availability."""
+    with Session(database_service.engine) as session:
+        definitions = _load_current_definitions(session, registry)
+    logger.info("workflow_definitions_loaded", count=len(definitions))

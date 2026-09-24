@@ -12,6 +12,8 @@ Zero network / LLM / external services; the probe node type comes from
 from __future__ import annotations
 
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from dataclasses import FrozenInstanceError
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -118,7 +120,8 @@ def test_register_and_get() -> None:
     assert registry.has_workflow("wf_test")
     assert registry.list_workflows() == ["wf_test"]
     assert registry.get_workflow("wf_test") is not None
-    assert registry.get_workflow_definition("wf_test") is defn
+    assert registry.get_workflow_definition("wf_test") == defn
+    assert registry.get_workflow_definition("wf_test") is not defn
     assert registry.get_node_by_name("wf_test", "a") is not None
     assert registry.get_registry_stats() == {"workflow_count": 1, "workflow_ids": ["wf_test"], "node_count": 1}
 
@@ -251,9 +254,7 @@ def test_execute_unknown_workflow_raises() -> None:
 def test_execute_input_contract_violation_fails_the_run() -> None:
     """A payload violating the inputs contract becomes a failed RunResult naming the keys."""
     registry = WorkflowRegistry()
-    registry.register_workflow(
-        make_definition(inputs=[dsl.FieldDef(key="q", type=dsl.FieldType.str)])
-    )
+    registry.register_workflow(make_definition(inputs=[dsl.FieldDef(key="q", type=dsl.FieldType.str)]))
     result = registry.execute_workflow("wf_test", {"unexpected": 1})
     assert result.status == "failed"
     assert "missing required input keys" in (result.error_message or "")
@@ -262,7 +263,9 @@ def test_execute_input_contract_violation_fails_the_run() -> None:
 def test_execute_failure_returns_failed_result_and_resets_collector() -> None:
     """Node exceptions are caught: status='failed', error_message set, ContextVar reset (S11)."""
     registry = WorkflowRegistry()
-    registry.register_workflow(make_definition(nodes=[make_node("a", inputs={"value": {"ref": ["nodes", "nope", "outputs", "x"]}})]))
+    registry.register_workflow(
+        make_definition(nodes=[make_node("a", inputs={"value": {"ref": ["nodes", "nope", "outputs", "x"]}})])
+    )
     result = registry.execute_workflow("wf_test", {})
     assert result.status == "failed"
     assert "MissingRefError" in (result.error_message or "")
@@ -353,9 +356,7 @@ def test_secrets_resolve_from_process_env() -> None:
 def test_missing_secret_source_fails_the_run_without_echoing_values() -> None:
     """A missing env source fails with ConfigError naming the source, never the value."""
     registry = WorkflowRegistry()
-    registry.register_workflow(
-        make_definition(secrets={"token": dsl.SecretRef(env="WF_TEST_MISSING_SOURCE")})
-    )
+    registry.register_workflow(make_definition(secrets={"token": dsl.SecretRef(env="WF_TEST_MISSING_SOURCE")}))
     result = registry.execute_workflow("wf_test", {})
     assert result.status == "failed"
     assert "WF_TEST_MISSING_SOURCE" in (result.error_message or "")
@@ -459,3 +460,83 @@ def test_build_registry_registers_dsl_files(tmp_path: Path) -> None:
     assert registry.list_workflows() == ["wf_demo"]
     result = registry.execute_workflow("wf_demo", {})
     assert result.output == {"value": "fixed"}
+
+
+@pytest.mark.parametrize("eager", [False, True])
+def test_registered_definition_and_queries_are_detached(eager: bool) -> None:
+    """Caller and query mutations cannot change a registered graph's configuration."""
+    registry = WorkflowRegistry()
+    definition = make_definition().model_copy(update={"config": {"values": [1]}})
+    register = registry.register_workflow if eager else registry.register_uncompiled
+    register(definition)
+    definition.config["values"].append(2)
+    for query in (registry.get_workflow_definition, registry.get_uncompiled):
+        view = query("wf_test")
+        assert view is not None
+        assert view.config == {"values": [1]}
+        view.config["values"].append(3)
+    assert registry.get_workflow_definition("wf_test").config == {"values": [1]}
+
+
+def test_unchanged_authoritative_refresh_reuses_successful_compile(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Repeated refresh of an unchanged DB definition must not rebuild working nodes."""
+    registry = WorkflowRegistry()
+    definition = make_definition()
+    registry.register_uncompiled(definition)
+    builds = []
+    original = GraphBuilder.build_graph
+
+    def build(builder: GraphBuilder, definition: dsl.WorkflowDefinition, **kwargs: Any) -> Any:
+        builds.append(definition.version)
+        return original(builder, definition, **kwargs)
+
+    monkeypatch.setattr(GraphBuilder, "build_graph", build)
+    assert registry.execute_workflow("wf_test", {}).status == "success"
+    registry.register_uncompiled(definition.model_copy(deep=True))
+    assert registry.execute_workflow("wf_test", {}).status == "success"
+    assert builds == [1]
+
+
+def test_failed_compile_can_retry_and_concurrent_first_use_shares_complete_graph(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A failed build poisons no cache; simultaneous callers see one complete success."""
+    registry = WorkflowRegistry()
+    registry.register_uncompiled(make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)]))
+    original = GraphBuilder.build_graph
+    attempts: list[int] = []
+    start = Barrier(4)
+
+    def build(builder: GraphBuilder, definition: dsl.WorkflowDefinition, **kwargs: Any) -> Any:
+        attempts.append(definition.version)
+        if len(attempts) == 1:
+            raise RuntimeError("plugin temporarily unavailable")
+        return original(builder, definition, **kwargs)
+
+    def execute() -> RunResult:
+        start.wait(timeout=5)
+        return registry.execute_workflow("wf_test", {})
+
+    monkeypatch.setattr(GraphBuilder, "build_graph", build)
+    with pytest.raises(RuntimeError, match="temporarily unavailable"):
+        registry.execute_workflow("wf_test", {})
+    assert registry.get_node_by_name("wf_test", "a") is None
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        futures = [executor.submit(execute) for _ in range(4)]
+        results = [future.result(timeout=10) for future in futures]
+    assert all(result.status == "success" and result.output == {"value": "from_a"} for result in results)
+    assert attempts == [1, 1]
+
+
+def test_eager_failed_replacement_keeps_previous_definition_and_graph(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Explicit eager registration publishes only a completely built replacement."""
+    registry = WorkflowRegistry()
+    registry.register_workflow(make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)]))
+    replacement = make_definition().model_copy(update={"version": 2})
+    with monkeypatch.context() as changes:
+        changes.setattr(GraphBuilder, "build_graph", lambda *args, **kwargs: (_ for _ in ()).throw(ValueError("bad")))
+        with pytest.raises(ValueError, match="bad"):
+            registry.register_workflow(replacement)
+    result = registry.execute_workflow("wf_test", {})
+    assert result.workflow_version == 1
+    assert result.output == {"value": "from_a"}

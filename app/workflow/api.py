@@ -37,6 +37,11 @@ from app.models.workflow_definition import WorkflowDefinitionAsset
 from app.models.workflow_run import WorkflowRun
 from app.schemas.base import ApiResponse as HostApiResponse
 from app.schemas.base import PageResult
+from app.services.agents.workflow_bridge import (
+    _execute_current_workflow,
+    _load_current_definitions,
+    _refresh_current_definition,
+)
 from app.services.llm.provider_service import validate_reference
 from app.workflow import dsl
 from app.workflow.auth import require_workflow_admin
@@ -335,12 +340,14 @@ def _publish_current_definition(db: DBSession, registry: WorkflowRegistry, workf
 async def list_workflows(
     request: Request,
     _user: User = Depends(get_current_user),
+    db: DBSession = Depends(get_db_session),
 ) -> JSONResponse:
     """List all registered workflows as summaries (CONTRACT §4.13).
 
     Args:
         request: FastAPI request object required by the slowapi limiter and registry lookup.
         _user: Current authenticated user (auth gate).
+        db: Request-scoped session for authoritative definition reads.
 
     Returns:
         JSONResponse carrying the host unified envelope with ``data`` as a list of summaries.
@@ -350,12 +357,12 @@ async def list_workflows(
     except RuntimeError as exc:
         logger.exception("api_workflow_registry_missing")
         return _project_to_host_envelope(ApiResponse(success=False, error=str(exc)), 500)
-    summaries: list[dict[str, Any]] = []
-    for wf_id in registry.list_workflows():
-        definition = registry.get_workflow_definition(wf_id)
-        if definition is not None:
-            summaries.append(_definition_summary(definition))
-    summaries.sort(key=lambda summary: summary["workflow_id"])
+    try:
+        definitions = await run_in_threadpool(_load_current_definitions, db, registry)
+    except SQLAlchemyError:
+        logger.exception("api_workflow_database_unavailable")
+        return _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)
+    summaries = [_definition_summary(definition) for definition in definitions]
     return _project_to_host_envelope(ApiResponse(success=True, data=summaries), 200)
 
 
@@ -463,6 +470,7 @@ async def get_workflow(
     workflow_id: str,
     format: Literal["json", "yaml"] = "json",
     _user: User = Depends(get_current_user),
+    db: DBSession = Depends(get_db_session),
 ) -> JSONResponse:
     """Return a single workflow definition (CONTRACT §4.13).
 
@@ -471,6 +479,7 @@ async def get_workflow(
         workflow_id: Registered workflow to inspect.
         format: ``"json"`` (default) or ``"yaml"`` for read-only preview.
         _user: Current authenticated user (auth gate).
+        db: Request-scoped session for authoritative definition reads.
 
     Returns:
         JSONResponse carrying the host unified envelope.
@@ -481,7 +490,13 @@ async def get_workflow(
         logger.exception("api_workflow_registry_missing")
         return _project_to_host_envelope(ApiResponse(success=False, error=str(exc)), 500)
 
-    definition = registry.get_workflow_definition(workflow_id)
+    try:
+        definition = await run_in_threadpool(_refresh_current_definition, db, registry, workflow_id)
+    except SQLAlchemyError:
+        logger.exception("api_workflow_database_unavailable", workflow_id=workflow_id)
+        return _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)
+    except ValueError:
+        return _project_to_host_envelope(ApiResponse(success=False, error="DEFINITION_INVALID"), 500)
     if definition is None:
         logger.warning("api_workflow_definition_not_found", workflow_id=workflow_id)
         return _project_to_host_envelope(
@@ -512,18 +527,19 @@ async def get_workflow_catalog(
     request: Request,
     workflow_id: str,
     _user: User = Depends(get_current_user),
+    db: DBSession = Depends(get_db_session),
 ) -> JSONResponse:
     """Return the variable catalog of one definition (spec-p2 §3.6, TC-P2-13).
 
     The editor's variable picker data source: full ref paths per entry, the
     effective outputs contract per node, and loop-body scoping. Computed from
-    the registry's in-memory definition, so a saved-but-uncompiled draft is
-    catalogued too (§4.16) — no compilation and no DB read are involved.
+    the committed DB definition without compilation, including plugin drafts.
 
     Args:
         request: FastAPI request (limiter + registry lookup).
         workflow_id: Registered workflow to catalogue.
         _user: Current authenticated user (auth gate).
+        db: Request-scoped session for authoritative definition reads.
 
     Returns:
         JSONResponse carrying the host unified envelope with the catalog as data.
@@ -534,7 +550,13 @@ async def get_workflow_catalog(
         logger.exception("api_workflow_registry_missing")
         return _project_to_host_envelope(ApiResponse(success=False, error=str(exc)), 500)
 
-    definition = registry.get_workflow_definition(workflow_id)
+    try:
+        definition = await run_in_threadpool(_refresh_current_definition, db, registry, workflow_id)
+    except SQLAlchemyError:
+        logger.exception("api_workflow_database_unavailable", workflow_id=workflow_id)
+        return _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)
+    except ValueError:
+        return _project_to_host_envelope(ApiResponse(success=False, error="DEFINITION_INVALID"), 500)
     if definition is None:
         logger.warning("api_workflow_catalog_not_found", workflow_id=workflow_id)
         return _project_to_host_envelope(
@@ -593,7 +615,10 @@ async def execute_workflow(
     try:
         # Resolved inside the try block so a missing injection lands in the envelope (R6).
         registry = get_registry(request)
-        result = await run_in_threadpool(registry.execute_workflow, workflow_id, input_data)
+        result = await run_in_threadpool(_execute_current_workflow, db, registry, workflow_id, input_data)
+    except SQLAlchemyError:
+        logger.exception("api_workflow_database_unavailable", workflow_id=workflow_id)
+        return _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)
     except WorkflowNotFoundError as exc:
         logger.warning("api_workflow_not_found", workflow_id=workflow_id)
         return _project_to_host_envelope(
