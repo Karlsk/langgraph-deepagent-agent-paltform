@@ -28,7 +28,8 @@
 > 修订记录（2026-09-22，TC-P2-01 开工歧义裁决，随 CONTRACT v2.2.2）：`VarPool.__init__`
 > 增可选 `state_vars` / `writer_kind`（set_state 的 add/last 判定与「仅 assign」运行期
 > 守卫的信息来源）；违例统一 `WriteOutOfScopeError`（§3.1 同步）
-> 状态：已冻结（随 CONTRACT v2.1.0，2026-09-21）
+> 状态：随 CONTRACT v2.3.0 / Fix-01 修订（2026-09-24，已授权实施）。
+> 历史 P2 交付/EXP 结果不构成 Fix-01 验收；新配方和预算门控 OPEN，Task 2 实测后冻结。
 
 ## 1. 阶段目标
 
@@ -129,6 +130,10 @@ class LoopLimitExceededError(WorkflowEngineError): ... # max_iterations 命中�
 `build_initial_state(defn, payload, *, secrets_env)` 纯函数（graph_builder 侧，
 CONTRACT v2 §4.9）；新增 `has / drain / scoped`。异常基类为 v1 已上线的
 `WorkflowEngineError`（不重命名，AD-V2-18）。
+
+Fix-01：上述签名不变；get/get_or、snapshot、写收集及 drain、iteration_overlay/scoped、
+build_initial_state 和 Send payload 均隔离嵌套可变值。ref 类型保真，不保证共享 Python 身份；
+不以只读包装替代 list/dict，assign-only 与 writer 守卫不变（CONTRACT §4.2/R14）。
 
 ### 3.2 值语法（单一递归解析器）
 
@@ -260,18 +265,23 @@ class VariableCatalog(BaseModel):
 
 def check_refs(defn: WorkflowDefinition, ctx: ValidationContext) -> list[ValidationIssue]:
     """
-    1. 引用存在性：node_key / 字段必须在契约内（含嵌套深度，§3.4）→ REF_NOT_FOUND
+    1. 先递归识别非法引用形态（空 ref/非 list/空段/非 str/非法模板）→ REF_INVALID；
+       保存期聚合 issue，不泄漏 InvalidRefError；转义与普通业务对象不误判。
+       引用存在性：node_key / 字段必须在契约内（含嵌套深度，§3.4）→ REF_NOT_FOUND
     2. 类型兼容：ref 目标类型 ↔ 参数声明类型（int→float 放宽；json→str 需 str 化提示）
        → REF_TYPE_INCOMPATIBLE
     3. 拓扑规则：禁止引用下游节点 → REF_DOWNSTREAM；
-       **并行兄弟分支互不可见**（无拓扑序关系即互不可见）→ REF_SIBLING_INVISIBLE
+       **并行兄弟分支互不可见** → REF_SIBLING_INVISIBLE；统一 topology 按求值时机
+       判定：inputs 自引用或互斥分支值未保证产生 → REF_NOT_GUARANTEED；出边条件
+       可读源节点本次输出，真实 join 后才可读已完成分支。
     4. 循环作用域：loop body 节点的 outputs 只能被 body 内引用；
        body 外只能引用 nodes.<loop_key>.outputs.collected（§5.4）→ REF_LOOP_SCOPE
     5. json 黑盒：禁止对 type=json 的字段做子路径引用 → JSON_BLACKBOX_PATH
     6. while 模式必须显式配 max_iterations（§5.3）→ WHILE_MAX_ITERATIONS_REQUIRED
     7. 模板内 ${} 与 {ref} 走同一收集-校验管线（extract_ref_paths）
     8. dispatch 环作用域（v2.1.0，V-22，细化见 spec-p8 §2.4）：
-       环成员引用环内单轮展开序在后的成员 → REF_DOWNSTREAM（V-22 ①，跨轮上下文
+       入口由 entry_point 或环外连接确定，多个入口 → CYCLE_ENTRY_AMBIGUOUS；
+       不按 nodes 列表猜序。环成员引用环内单轮展开序在后的成员 → REF_DOWNSTREAM（V-22 ①，跨轮上下文
        必须走 state + assign，禁止直接引用）；环外节点引用环成员 → 仅离环条件
        出边的 source 节点（exit 节点）末轮 outputs 可见，其余 → CYCLE_MEMBER_INVISIBLE
     """
@@ -311,32 +321,18 @@ edges:
     max_iterations: 30                              # while 模式必填（保存期强制）
 ```
 
-### 5.2 LangGraph 编译：游标节点 + 图环 + 条件路由
+### 5.2 LangGraph 编译：显式条件 body 与独立游标
 
-```
-get_alerts ─→ loop_alerts.__cursor__ ─→ <body 首节点> ─→ ... ─→ <body 末节点>
-                    ▲                                                │
-                    └───────────── router="continue"（回边=迭代） ◄───┘
-             loop_alerts.__cursor__ ──router="exit"──→ llm_summary
-```
+body 仅声明成员，执行顺序由显式 edges 决定，不取 body[0] 或隐式补链。
+body 必须是唯一入口/共同末节点的 DAG，所有成员从入口可达且可达末节点；每个 source
+只能单条普通出边或顺序首选条件出边。禁止 fan-out、内部回边、越界进出、断连及多入口/末节点。
+末节点→cursor 由编译器生成；loop 本身的单条普通出边表示结束去向（省略即结束工作流）。
+保存校验、编译、catalog、output 投影共用 topology.py，不在各处重建不同事实。
 
-```python
-# 编译期伪代码
-def compile_loop(node, graph, pool_spec):
-    cursor = f"{node.key}.__cursor__"
-    graph.add_node(cursor, make_cursor_fn(node))        # 私有 channel: {index, items}
-    graph.add_conditional_edges(cursor,
-        router_fn,                                      # §5.3，条件树求值器复用
-        {"continue": node.config.body[0], "exit": loop_downstream(node)})
-    graph.add_edge(last_body_node(node), cursor)        # 回边 → LangGraph 图环 = 迭代
-
-def cursor_fn(state):
-    idx = state.cursor.index + 1
-    pool.set_system("iteration_index", idx)
-    if node.config.items:                               # foreach 模式
-        pool.set_system("iteration_item", items[idx])
-    return {"cursor": {"index": idx}}                   # while 模式不注入 item
-```
+cursor 保留父图环语义，每 loop/run/Send 实例独立上下文；body 节点及条件经只读视图读取
+所属 sys.iteration_index/item，不写全局共享 sys（添加 sys merge reducer 也不合格）。
+while 无 item 不残留其他 loop 的 item。独立 loops 可在 fan-out 并发，body 外不可读游标。
+具体原生连边和递归预算须先关闭 Fix-01 EXP（Task 2），再实现生产配方。
 
 ### 5.3 退出条件（配置位置 + 求值时机）
 
@@ -349,23 +345,23 @@ def cursor_fn(state):
 | ③ 业务提前退出 | `exit_when`（ConditionTree，可选） / while 模式即 `while` 取反 | 条件树求值 | **do-while 语义：首轮 body 之后才求值**（首轮前求值必然引用不到 body outputs） |
 
 需要零轮执行语义时再开 `check_before_first: true`（该模式下 exit_when/while 只允许引用
-body 外变量，保存期强制）；默认不启用。
+body 外已有变量，不可读游标/body 输出，保存期强制）；默认不启用。正常 do-while
+检查可读本轮游标及保证已执行的输出；每个边界只求值一次。零轮仍输出 collected=[]。
 
 ### 5.4 运行期语义与作用域规则
 
-```python
-# 每轮迭代：cursor 通过 iteration_overlay 注入只读 sys.iteration_index / sys.iteration_item
-# body 节点正常读写自己的 outputs（写守卫不变）；每轮结束聚合：
-collected.append({"iteration_index": idx,
-                  "outputs": {bk: pool.nodes[bk].outputs for bk in body}})
-# 每轮 body 每个节点落一行 workflow_node_run(iteration_index=idx)（recorder 由 P3 接入）
-```
+每轮重新开始 body outputs/meta 视图，按本轮选中路径执行；共同末节点完成后聚合恰一项：
+`{iteration_index: int, outputs: {实际执行的 body_key: 本次完整字典}}`。
+未执行成员不得出现旧值、空占位；失败不伪造成功项。并行实例输出视图始终是 dict，
+finalize 按 index 排序，collected 单点维护或等价幂等增量，不对完整列表重复 add。
+普通节点 outputs/meta 每次完整覆盖，空 `{}` 同样清旧键；BaseNode 中央模板处理且保留
+输出契约闸门（CONTRACT §4.7）。workflow output 合并不同外层终端字段，同名多提供者拒绝。
 
-- **body 节点的 outputs 只能在 body 内引用**；body 外可见的唯一循环产物是
-  `nodes.<loop_key>.outputs.collected`（想取单字段 → python 节点投影）；
-- 嵌套 loop：body 成员可为 loop 节点（保存期按 body 包含树校验，不允许交叉包含）；
-- loop 节点自身不可被条件边回流（避免双环混淆 → 保存期 ValidationIssue
-  `LOOP_EDGE_BACK_TO_LOOP`）。
+- body 输出只在 body 内可见，外部只可读 loop.collected；body 不是 workflow output 终端。
+- **禁止任何同图 loop 套 loop**（串行/并行全部组合），旧「body 成员可为 loop」撤销。
+- loop→task 子流→子 task 自身 loop 可组合，池/游标/预算独立，不继承父 overlay；
+  完整 inputs_mapping、版本 pin、kind/depth/cycle 校验仍归 P4。
+- 显式回边不能重入已完成 loop（LOOP_EDGE_BACK_TO_LOOP）；普通回边环跨轮数据走 state。
 
 ## 6. 并发编排
 
@@ -379,9 +375,11 @@ edges:
   - {source: check_b, target: merge}        # 汇合节点等待全部分支（原生 join）
 ```
 
-- 实现零成本（多出边 = LangGraph 原生并行；每节点私有 outputs channel 天然无写冲突）；
-- 唯一新增的是 §4 规则 3：**兄弟分支互不可见**（check_a ↔ check_b 不能互相引用）；
-- 测试覆盖：并发分支写守卫、join 后才可读双方。
+- 编译器须建立真实汇合屏障：等待本次实际启动的全部分支，长短分支/内部条件/loop
+  分支完成后仅执行一次；普通条件汇合不得等未选中路径。
+- 并非所有入边直接 add_edge 就能满足 join，也不能把所有多入边改成 AND。
+  无法明确分析边界 → GRAPH_JOIN_AMBIGUOUS 保存拒绝；兄弟引用继续拒绝。
+- 测试覆盖不等长、分支内条件、独立 loops、重复激活、无未选择路径等待及真实并发。
 
 ### 6.2 for-each 并行：`loop.parallel: true` + Send API
 
@@ -396,26 +394,15 @@ edges:
   outputs: [{key: collected, type: list}]
 ```
 
-```python
-# 编译期：parallel loop 的 cursor 改为分发器
-def dispatch(state):
-    return [Send(node.config.body[0], {"__iteration__": {"index": i, "item": it}})
-            for i, it in enumerate(items)]        # 每项一个 body 实例，LangGraph 并发调度
+Fix-01 并行语义（具体配方待 Task 2 EXP）：items 分发前只解析一次，超 max_iterations
+且 raise_on_max=true → LoopLimitExceededError、零 Send/零 body；false → 只前 N 项并 warning，
+恰 N 不误报。parallel 仅 foreach，与 while/exit_when/check_before_first 冲突在保存期拒绝。
+每实例执行显式条件图，不能遍历 body 列表顺序；per-loop max_concurrency 限制实例并发，
+不压制无关 fan-out。finalize 等实际实例并按 index 排序；空 items 仍有 collected=[] 并走外部后继。
+局部字典隔离及 outputs 契约不许降级，EXP 不成立时阻塞，不可串行 map fallback。
 
-# 汇合（finalize 节点）：
-#   - 所有实例完成后进入 loop 唯一下游
-#   - collected 按 iteration_index 排序聚合（结果顺序确定，与完成顺序无关）
-#   - max_concurrency 信号量在 LLM 节点 acquire/release
-# VarPool 隔离：每个 Send 实例带独立 iteration overlay；body 节点 outputs 写进
-#   自己实例的 overlay，finalize 统一收进 collected —— §5.4 的 body 作用域规则
-#   的第二重作用：并行实例互不干扰
-```
-
-**前置 EXP 项（R-EXP 红线，先探索后编码）**：`EXP-SEND` —— LangGraph 1.x 的
-`Send`/map-reduce 语义与 checkpointer 重放、recorder 的 NodeMeta.iteration_index
-注入、条件路由组合边界的实测记录（写入 `docs/workflow-reimpl-plan/spec/
-api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
-**已于 2026-09-23 闭环（EXP-SEND-1..9）：方案可行，降级预案不触发**，落地约定见 TC-P2-11 结论。
+旧 EXP-SEND-1..9 为历史原生观察，不能代替 Fix-01 条件 body/隔离/安全阀/预算验证；
+`api-exploration-1x.md` 的 Fix-01 VARCHAN/LOOPCYCLE/SEND 门控均 OPEN。
 
 ## 7. 任务卡（TC）
 
@@ -478,7 +465,9 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
 ### TC-P2-07 python 节点代码契约
 - RED：`tests/unit/workflow/nodes/test_python_node.py`
   - 保存期 AST：`def main` 缺失 → ValidationIssue（`PYTHON_MAIN_MISSING`）；
-    形参 ⊄ inputs keys → `PYTHON_PARAMS_MISMATCH`；
+    只认模块顶层同步 main；嵌套/类方法/async、多个 main 或顶层覆盖 main 拒绝；
+    普通/keyword-only 参数与 inputs key 集合必须相等，默认值不放宽；
+    positional-only、*args、**kwargs 拒绝 → `PYTHON_PARAMS_MISMATCH`；
     return 字面量 key ⊄ outputs → 报错（静态可见部分）
   - 运行期：返回 key 集合 ≠ 声明 outputs → ContractMismatchError（错误信息列出
     多/缺哪些 key）；类型不符同样报错
@@ -507,7 +496,9 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
     exit_when 提前命中（引用 body 节点 outputs）
   - while 模式：首轮必执行（do-while 语义断言）、条件取反退出、max_iterations 必填
   - `collected` 聚合结构与顺序
-- GREEN：loop 编译（§5.2）+ cursor 节点 + 聚合 reducer
+  - Fix-01：显式条件 body 重排列表不改执行图，交替分支无旧输出/游标泄漏；共同末节点
+    后求值、check_before_first 零轮、独立 loop 并发、所有同图嵌套拒绝
+- GREEN：loop 编译（§5.2）+ 独立 cursor overlay + 每轮实际路径单点聚合；先关闭 Fix-01 EXP
 
 ### TC-P2-10 fan-out 校验与并发测试
 - RED：`tests/unit/workflow/test_fanout.py`
@@ -519,9 +510,9 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
 ### TC-P2-11 EXP-SEND 探索（阻塞 TC-P2-12）
 - 内容：`Send` 与 checkpointer 重放、recorder 迭代标签注入、`returnDirect`/条件路由
   组合边界实测，记录进 api-exploration 文档体系
-- DoD：探索项关闭 + 结论（可行/降级方案：编译为串行 map）回写本 spec
-- **结论（已闭环，2026-09-23，记录见 `docs/workflow-reimpl-plan/spec/api-exploration-1x.md`
-  § EXP-SEND-1..9）：方案可行，降级预案（编译为串行 map）不触发。** 关键实测事实：
+- DoD（Fix-01）：追加门控关闭，原生配方/有限预算回写；不成立则阻塞，不允许串行降级
+- **历史结论（仅旧配方，2026-09-23；以下不得作为 Fix-01 依据）：** 原记录见 `docs/workflow-reimpl-plan/spec/api-exploration-1x.md`
+  § EXP-SEND-1..9。当时结论为方案可行、降级预案未触发；以下为历史实测事实及旧推论：
   1. Send 实例真并发（`Barrier(3)` 通过），实例数 = items 数；payload **完全替换**节点入参
      → 分发器必须打包 `{**state_snapshot, "__iteration__": {index, item}}`（EXP-SEND-1/6）；
   2. 并行实例写 LastValue 必冲突（`InvalidUpdateError`）→ CONTRACT §4.10 的
@@ -540,12 +531,17 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
      `max_iterations × (len(body)+1)` 项远超需求（方向安全）→ **公式不改**（EXP-SEND-8）。
 
 ### TC-P2-12 for-each 并行
+
+**Fix-01 修订要求**：以 §6.2 为当前语义；增加每实例条件路径、零轮后继、超限零分发、
+每轮实际执行集及深层可变值隔离反例。旧 body 顺序链、仅双向拒绝部分嵌套、全局 body
+add-reducer 与旧公式安全性结论不再适用，新配方受 Task 2 OPEN 门控。
+
 - RED：`tests/unit/workflow/test_loop_parallel.py`
   - N 项 body 并发、`collected` 按 index 排序（乱序完成仍有序）
   - `max_concurrency` 信号量上限断言
   - 实例隔离：body outputs 互不串写（overlay 断言）
-- GREEN：Send 分发 + finalize 聚合（依赖 TC-P2-11 结论）
-- **落地结论（2026-09-24）**：编译形态 = `{key}.__cursor__`（分发器）→ 条件边返回
+- GREEN：Send 条件图实例 + finalize 聚合（依赖 TC-P2-11 的 Fix-01 追加门控，不能复用旧闭环）
+- **历史落地结论（2026-09-24，Fix-01 已覆盖；以下仅记录旧实现）**：编译形态 = `{key}.__cursor__`（分发器）→ 条件边返回
   `[Send("{key}.__body__", {**snapshot, "__iteration__": {index, item}}), ...]`
   → `{key}.__body__`（一个实例跑完整条 body 链，per-loop 信号量限流）→
   `{key}.__finalize__`（按 `iteration_index` 聚合成 V-11 `collected`，并承载 V-23 投影）
@@ -577,8 +573,9 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
      节点时列出——否则会提供 `check_refs` 必拒的候选；
   3. react `tools` **不新增 catalog 段**（catalog 是变量目录，不是工具注册表）；
   4. `NodeCatalog.meta` **只列 `finished_at`**。
-  展开口径与保存期同源（复用 `validation.effective_outputs` / `raw_loop_bodies` /
-  `MAX_FIELDS_DEPTH`，body 归属同样只认声明不认边）：`type=json` 黑盒不展开、
+  Fix-01 展开口径与保存期同源：body 成员归属/有效输出/终端事实共用 topology.py，
+  fields 深度保持 MAX_FIELDS_DEPTH；以下原 private helper 名称只是历史实现，非冻结端口。
+  当前展开规则：`type=json` 黑盒不展开、
   嵌套止于 `MAX_FIELDS_DEPTH`、未声明 outputs 回落类型默认；`config` 只出顶层键
   （值为宿主所有，flat-root 规则）；`state` 条目带 `reducer=` 标注（V-19/V-20）；
   **无 secrets 段**（R5：选择器不得枚举凭据键）。为让 catalog 与 `check_refs`
@@ -588,7 +585,14 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
 
 ## 8. DoD
 
-全部达成（2026-09-24 交付自检，`app/workflow` 覆盖率 95%）：
+**Fix-01 验收待完成**（历史 P2 绿灯不能证明组合语义正确）：
+
+- [ ] VARCHAN/LOOPCYCLE/SEND Fix-01 门控关闭，有限预算在 CONTRACT §4.9 冻结。
+- [ ] 显式条件 body、所有同图嵌套拒绝、独立上下文、交替分支、并行安全阀全部覆盖。
+- [ ] 不等长/条件嵌套 fan-out 真汇合，普通输出完整覆盖（含空 dict），多终端字段合并。
+- [ ] ref/Python 422、可变值边界隔离，以及 spec-fix-01 §14 的完整回归达成。
+
+下列仅为 **历史 P2 自检记录**（2026-09-24，覆盖率 95%），不代表 Fix-01 验收：
 
 - [x] `uv run pytest -m unit tests/unit/workflow` 全绿（1019 passed）；新增文件覆盖率
       ≥ 80%：`catalog.py` 100%、`value_resolver.py` 100%、`conditions.py` 99%、
@@ -622,7 +626,8 @@ uv run pytest -m integration tests/integration/workflow
 make lint && make typecheck
 ```
 
-集成用例走真实 Postgres：`.env.development` 的 `POSTGRES_HOST=db` 是 compose 内部
+以下为历史 P2 环境记录，不可照搬到 Fix-01；当前验收须显式隔离 PostgreSQL。
+历史集成用例走真实 Postgres：`.env.development` 的 `POSTGRES_HOST=db` 是 compose 内部
 主机名，宿主机直跑会 8 条 500（`could not translate host name "db"`）。宿主机验收需
 指向发布端口，`deploy-db-1` 映射为 `15432`：
 
@@ -654,7 +659,7 @@ POSTGRES_HOST=localhost POSTGRES_PORT=15432 \
 
 - ~~**workflow 级 `output` 通道的投影规则未在契约中规定**~~ **已闭合（2026-09-22 用户
   裁决，CONTRACT v2.2.1 V-23）**：「同名投影」冻结为规范形态——workflow `outputs` 的
-  每个 key 必须在终端节点（无出边）的 outputs 契约中**唯一**命中同名 key（0 命中/
+  每个 key 必须在外层终端（无后继或到 END，排除 loop body）的 outputs 契约中**唯一**命中同名 key（0 命中/
   多命中 → 保存期 `OUTPUT_KEY_UNPROJECTED`，check_contracts，TC-P2-04 附用例），
   编译期把命中节点 `outputs.<key>` 直投 `output.<key>`（sdn 样例
   `outputs: [{key: report, type: str}]` 即此形态）；**不引入显式 output 映射声明**。

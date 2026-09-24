@@ -2,11 +2,41 @@
 
 | 项 | 值 |
 | --- | --- |
-| 文档版本 | v1.1（实测闭环）；TC4-6 全部回填完成，2026-07-30 |
+| 文档版本 | v1.2（2026-09-24）：历史实验保留；Fix-01 追加门控 OPEN |
 | 角色 | CONTRACT 第 7 章 **R-EXP 探索先行规则**的执行载体 |
 | 执行时机 | Phase 0（spec-00 TC4-6），**全部闭环是 M1 开工前置条件** |
 | 版本基准（uv.lock） | langgraph 1.0.2 / langchain 1.0.5 / langchain-core 1.0.4 / langchain-openai 1.0.2 / pydantic 2.11 / Python 3.13 / tenacity 9.1.2 / httpx 0.28.1 |
 | 门禁映射 | EXP-G → spec-02/06/07；EXP-C → spec-03/07；EXP-L → spec-04；EXP-X → spec-00/01 |
+
+---
+
+## Fix-01 追加门控（2026-09-24；全部 OPEN，尚无新实测结论）
+
+最高权威为 [CONTRACT v2.3.0](../../changelog/workflow-reimp/CONTRACT-v2.md)；
+Task 2 必须记录当前依赖版本、离线命令、观测、所选原生配方及项目编译器回归要求。
+
+| 原 EXP 分类 | Fix-01 必测范围 | 状态 |
+| --- | --- | --- |
+| EXP-VARCHAN | 嵌套可变值读写/drain/overlay 隔离；多个独立 loop scope；多终端 output 合并；无全局 sys 写冲突；普通 outputs 空字典完整覆盖 | OPEN |
+| EXP-LOOPCYCLE | 显式条件 body 唯一入口/共同末节点；交替分支无旧值；同图嵌套拒绝；支持结构及合成节点真实步数 | OPEN |
+| EXP-SEND | 每实例条件图与本地字典/输出闸门；超限零分发；空 items 后继；乱序有序聚合；独立预算/并发上限 | OPEN |
+
+fan-out 同时测不等长、分支内条件、独立 loop、重复激活与 join 恰一次；不等待未选路径。
+**有限预算公式 OPEN**：Task 2 测量所选原生配方，定义包含 cursor/dispatch/finalize/join
+合成节点、普通长路径与支持环结构的有限成本，在 CONTRACT §4.9 冻结后才可实施依赖生产代码。
+禁止凭基础 25、极大常数或历史脚本宣称安全；此处不发明任何系数。
+
+**下文历史证据的适用范围**：所有既有版本、命令、原始观察、勾选与「闭环」小结原样保留，
+仅对当时探针成立，不能关闭上表。尤其下列推论已被 Fix-01 撤销：
+
+- 线性 body/等长菱形可推广到隐式 body 链、任意条件 DAG 或不等长 join；
+- EXP-LOOPCYCLE-3 的嵌套原生小图可作为同图 loop 嵌套受支持的证明；当前输入一律拒绝；
+- 单 cursor 覆写全局 sys 能证明多个 loop/run/Send 的上下文隔离；
+- EXP-SEND-2 的共享 LastValue 冲突必然要求所有 body outputs/meta 对节点暴露 add-reducer list；
+- EXP-LOOPCYCLE-1/闭环小结、EXP-SEND-8/闭环小结的旧公式安全结论能覆盖新配方或深嵌套；
+- 旧 AD-V2-15「失败可降级串行 map」仍可执行。当前原生配方失败须阻塞并报告，不降级。
+
+历史签字不表示 Fix-01 已验收，也不改写历史测量事实；Task 2 将在相应分类追加新证据。
 
 ---
 
@@ -430,7 +460,7 @@
 
 ---
 
-## 闭环签字
+## 历史闭环签字（不含 Fix-01；追加门控仍 OPEN）
 
 - [x] EXP-G1..G8 全部闭环（执行人 / 日期：spec-00 TC4 执行工程师 / 2026-07-30）
 - [x] EXP-C1..C3 全部闭环（执行人 / 日期：spec-00 TC5 执行工程师 / 2026-07-30）

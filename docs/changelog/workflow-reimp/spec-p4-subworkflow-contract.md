@@ -3,7 +3,7 @@
 > 阶段：P4
 > 前置依赖：spec-p1+P2 合并里程碑（kind / workflow_version 快照表 / 统一值语法 / validation.check_refs）
 > 上游文档：[analysis-05 §1.d §1.e](2026-09-20-analysis-05-issues-and-backend-redesign.md)
-> 状态：已冻结（随 CONTRACT v2.1.0，2026-09-21；内容较 v2.0.0 零变更）
+> 状态：随 CONTRACT v2.3.0 / Fix-01 对齐组合边界（2026-09-24）；P4 完整功能仍待交付。
 
 ## 1. 阶段目标
 
@@ -15,6 +15,13 @@
 4. 新增静态依赖表 `workflow_reference`：保存时重算，删除/下线被引用流时阻断并列出
    影响面；环检测与深度限制从运行期**前移到保存期**（运行期双检保留）。
 5. 嵌套规则强制：**task 禁止嵌套 chat**（父 chat/task → 子 task 均可）。
+
+**Fix-01 边界**：禁止的是同一工作流图中 loop 直接套 loop；允许 loop→task 子流→子流自身
+loop。父子池、游标、执行预算独立，父 overlay 不得隐式传入子流；只经 inputs_mapping
+显式传值（包括父 sys.iteration_item）。Fix-01 只锁接口兼容和隔离替身，不宣称 P4 的
+版本 pin、kind/depth/cycle、映射、依赖表或被引用删除拦截已完成。
+正常删除保留版本/运行历史，重建同 ID 按历史 max+1；本次 reset 的旧显式 pin 必须阻断
+apply，不能静默改绑，见 CONTRACT §4.17 / spec-fix-01 §11。
 
 ## 2. 范围外
 
@@ -110,6 +117,8 @@ def assert_deletable(workflow_id: str) -> list[str]:   # 被引用则返回影�
   - 子流执行失败 → 父流该节点 status=failed，error 透传
   - **loop body 内嵌子流**（spec-p2 §5）：inputs_mapping 允许引用
     `sys.iteration_item`（每轮迭代注入的只读位）；并行实例下每轮映射值互不串写
+  - 父 loop→task 子流→子 task loop：两层游标、池、预算独立；子流不继承父 overlay，
+    显式 mapping 值以隔离副本传入，子流自身迭代不污染父轮次
 - GREEN：subworkflow_node v2 改造（复用 registry._run_nested，注入 RunContext）
 
 ### TC-P4-04 版本钉选

@@ -4,7 +4,8 @@
 > 里程碑内先行交付本 spec：模型/五表落库/快照表，VarPool/执行链随后）
 > 前置依赖：[CONTRACT v2](CONTRACT-v2.md)（冻结签名以契约为准）
 > 上游文档：[analysis-05 §2 DSL v2 草案](2026-09-20-analysis-05-issues-and-backend-redesign.md)
-> 状态：已冻结（随 CONTRACT v2.1.0，2026-09-21）
+> 状态：随 CONTRACT v2.3.0 / Fix-01 修订（2026-09-24，已授权实施；验收未完成）。
+> 旧 P1 交付事实保留为历史；execute 未编译 409 已撤销，当前首次执行懒编译。
 > 本版修订（2026-09-22，T9 文档同步）：按已落地代码回写——迁移器整体删除，
 > TC-P1-02 / TC-P1-03 取消，§1 / §3 / §4 / §5 / §6 / §7 / §8 / §9 的迁移相关条目
 > 改为「存量 v1 以新 DSL 重建 + 样例全绿」口径，并新增 §10 实现偏差记录与
@@ -38,7 +39,7 @@
 - 审计 run 树（P3；本阶段只建 `workflow_runs` / `workflow_node_runs` 两表）
 - subworkflow 契约化（P4）
 - 发布门禁与 draft/published 状态机（P5；本阶段只落 `status` 字段与不可变版本快照表）
-- DSL 定义的编译与执行链（P2；本阶段保存后进入「未编译集」，execute 返回 409，见 §11）
+- DSL 定义的编译与执行链（P2；旧 P1 execute 409 仅为历史，现按 Fix-01 首次执行懒编译，见 §11）
 - 前端改动（下阶段）
 
 ## 3. 冻结契约（CONTRACT v2 条目，实现须逐字匹配）
@@ -92,11 +93,15 @@ down_revision `q2e5f7g9h3i4`）：DROP legacy 三表（`workflow_definition` /
 - **快照表**：`workflow_version(workflow_id, version, body_hash, body, created_at,
   created_by, comment)`，`(workflow_id, version)` 唯一
 
-真源与镜像：三表是唯一事实源，`body` 列与 `app/workflow/config/user/` 下的磁盘 YAML
-均为运行期镜像（镜像供 CLI / registry 冷启动加载，`backfill_workflows_from_disk(session)`
-按 `schema_version` 分派回填）。DSL 读路径 `load_definition(session, workflow_id)`
-由三表全列组装，不依赖 body 反序列化；v1 的 `store._asset_to_definition`
-（仍按表字段手拼、`state_schema={}`）原样保留供 v1 引擎使用，P2 随 v1 一并删除。
+真源与镜像（Fix-01）：定义三表是当前业务真源；快照是版本编号与历史真源。
+服务端冷启动/GET/执行只从三表加载，不扫描 YAML、不 backfill、不在 DB 失败时回退磁盘。
+CLI 显式 YAML 离线入口保留。保存先分配历史 max(version)+1（忽略客户端 version），
+再渲染 body/hash，三表与快照同事务提交；成功后发布权威回读定义并尽力写镜像，镜像失败
+不把 DB 成功变成失败（metadata.warnings 见 CONTRACT §4.16）。启动不编译，首次执行
+成功编译后按 (workflow_id, version) 缓存；失败不缓存、不影响其他草稿。
+正常删除只删当前定义，保留历史快照/run，重建同 ID 续号；sync 只 DB→YAML，不改版本。
+新增 sync DTO/服务、ORM UTC 时间对齐和一次性历史 reset 的精确范围见 CONTRACT §4.16/17；
+reset 不属于日常启动/迁移/删除，不执行于用户开发或生产验收库。
 
 ## 5. 任务卡（TC）
 
@@ -127,8 +132,8 @@ down_revision `q2e5f7g9h3i4`）：DROP legacy 三表（`workflow_definition` /
     - node：`key` / `type` / `name` / `config` / `inputs` / `outputs` / `is_answer`
     - edge：`source` / `target` / `condition`（ConditionTree JSON）/ `label`
   - `workflow_version` 快照随每次保存自增（version=1,2,…）
-- GREEN：`save_definition` = 磁盘镜像原子写 + 三表 upsert（子表先 DELETE 后 INSERT）+
-  快照插入；`load_definition` 由三表全列组装（fail fast：未知 id / 行损坏 → `ValueError`）
+- GREEN（Fix-01 修订）：`save_definition` = 同 ID 协调下先分配版本、三表 upsert
+  （子表先 DELETE 后 INSERT）+ 快照同事务提交，之后尽力原子写镜像；`load_definition` 由三表全列组装（fail fast：未知 id / 行损坏 → `ValueError`）
   - DSL 路径不再有「body 缺失回退拼装」分支（三表即真源）；v1 的
     `_asset_to_definition` 保留原样供 v1 引擎使用，P2 随 v1 删除
 
@@ -139,10 +144,9 @@ down_revision `q2e5f7g9h3i4`）：DROP legacy 三表（`workflow_definition` /
     （`ValidationReport.to_http_422`，AD-V2-16）
   - PUT 成功后**保存不编译**，定义注册进 registry「未编译集」；GET 列表合并
     已编译 + 未编译两集；GET 详情返回 `model_dump`
-  - 对未编译 id 调 execute → 409（P1 过渡态，见 §11）
-- GREEN：schema 与路由更新；`registry.register_uncompiled / get_uncompiled /
-  list_uncompiled / delete_workflow` + `load_definitions_from_dir(dir) -> (legacy, dsl)`
-  （按 `schema_version` 分派）
+  - 对未编译 id 首次 execute 懒编译；旧 P1 409 断言已失效（历史见 §11）
+- GREEN：schema 与路由更新；服务端使用仅注册定义入口加载 DB，首次执行懒编译；
+  `load_definitions_from_dir` 仅留 CLI 显式离线路径，不作为服务端初始化。
 
 ### TC-P1-06 版本快照表（为 P4/P5 预埋）
 - 新表 `workflow_version(workflow_id, version, body_hash, body, created_at,
@@ -152,6 +156,9 @@ down_revision `q2e5f7g9h3i4`）：DROP legacy 三表（`workflow_definition` /
 - RED：连续两次 PUT 产生 version=1,2 两条快照；快照不可 UPDATE（无更新路径）
 
 ## 6. DoD
+
+旧 P1 清单不代表 Fix-01 验收；新增生命周期/sync/懒编译/Schema 的验收以 spec-fix-01 §14
+为准。Fix-01 集成和迁移只用隔离 PostgreSQL，以下历史 dev DROP/CREATE 命令不得重放。
 
 - [ ] `uv run pytest -m unit tests/unit/workflow/test_dsl.py
       tests/unit/workflow/test_validation.py tests/unit/workflow/test_samples.py`
@@ -223,7 +230,10 @@ make migrate && uv run python -c "from app.workflow.store import save_definition
 3. `MEMORY_ON_TASK` 触发口径为 kind=task 且 `features.memory.enabled is true`
    （inert 的 `{enabled: false}` 不报）。
 
-## 11. P1 过渡期运行态（保存不编译）
+## 11. 历史 P1 过渡期运行态（已撤销，不作为 Fix-01 要求）
+
+以下记录仅描述 2026-09-22 的过渡实现。当前服务端 DB 加载、懒编译及 409 撤销以 §4
+和 CONTRACT §4.16 为准；目录扫描只可用于显式离线 CLI，不可恢复为服务端 fallback。
 
 - DSL 保存后进入 registry「未编译集」（`register_uncompiled`），可被 list / GET 详情
   读取，但**不编译**；对其 id 调 execute 返回 **409**，直至 P2 的 v2 执行链落地。

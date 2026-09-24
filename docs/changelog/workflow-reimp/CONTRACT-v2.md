@@ -1,10 +1,11 @@
 # 工作流引擎 · 编码契约 v2（CONTRACT v2）
 
-> 状态：**v2.2.0 冻结生效（2026-09-22；P1 落地回写：迁移器整体删除、
-> 「定义三表 = 唯一真源」的五表布局（§4.17）、全局去 v2 代码命名、§4.5 三处口径修正）**
-> ——P1（DSL 骨架 + 保存期校验 + 五表 + store/registry/API）已交付；P2 起按本文件开工。
+> 状态：**v2.3.0 Fix-01 修订冻结生效（2026-09-24，用户已批准并授权实施）**。
+> 包含 v2.2.1/2 修订及 Fix-01 的 DB 真源、隔离、显式条件 body、sync 和输出规则；
+> **执行预算公式仍为 OPEN 门控**（§4.9/§7/§12-5），Task 2 实测回写前不得实施依赖配方。
+> 本次仅冻结契约，不宣称 Fix-01 代码、EXP 或验收已完成；旧 P1 409 仅为历史。
 > 取代：`docs/workflow-reimpl-plan/spec/CONTRACT.md`（v1 契约，头部已加取代通告；仅对 v1 存量代码继续生效）。
-> 权威链（冲突时上者胜）：**本文件 > spec-p1..p8 > analysis-05 > v1 代码约定**。
+> 权威链（冲突时上者胜）：**本文件 > spec-fix-01 / spec-p1..p8 > analysis-05 > v1 代码约定**。
 > 配套：[README](README.md) · [spec-p1](spec-p1-dsl-v2-skeleton.md) · [spec-p2](spec-p2-varpool-ref-validation.md) ·
 > [spec-p3](spec-p3-audit-run-tree.md) · [spec-p4](spec-p4-subworkflow-contract.md) ·
 > [spec-p5](spec-p5-chat-memory-endpoints-publish.md) · [spec-p6](spec-p6-streaming-debug-snippet.md) ·
@@ -15,9 +16,11 @@
 | # | 决策 | 内容 |
 | --- | --- | --- |
 | **AD-V2-13** | **P1+P2 合并交付（无迁移器）** | 不做影子期：DSL 模型 / 快照表与 VarPool / 统一值语法 / 条件树 / 校验链 / 新执行链在**同一里程碑一次切换**。spec-p1 原文「PUT 一律写新 DSL」维持。**迁移器已于 2026-09-22 整体删除**（裁决：无线上业务数据、无历史包袱，破坏性改造优于兼容层）——存量 v1 定义**不迁移**，需以新 DSL 重建；`status` 枚举不含 `needs_migration`，`MIGRATION_*` issue 码全部取消；DB 内禁止双规范共存，切换 revision 直接清理 legacy 定义行（§4.17） |
-| **AD-V2-14** | **VarPool = 只读视图 + 写入收集** | 节点拿到基于当前 LangGraph state 构造的 VarPool；`set*()` 只记入 pending，`drain()` 交出 channel 更新。符合函数式 state 模型，fan-out 天然无写冲突，checkpoint 重放安全 |
-| **AD-V2-15** | **loop = 父图环 + 游标节点** | body 节点即父图节点，`{key}.__cursor__` 回边成环，并行用 Send。保留原生 checkpoint/中断/流式与节点级审计；EXP-SEND 不通过则并行降级为串行 map |
+| **AD-V2-14** | **VarPool = 只读视图 + 写入收集** | 节点拿到基于当前 LangGraph state 构造的 VarPool；`set*()` 只记入 pending，`drain()` 交出 channel 更新。读值、写收集、drain、初始状态和派生视图均隔离嵌套可变对象；类型保真不保证对象身份共享，assign-only 写守卫不变 |
+| **AD-V2-15** | **loop = 父图环 + 游标节点** | 串行 body 保留父图环与 `{key}.__cursor__`，并行用隔离 Send 实例执行 body 条件图（原生配方受 §7 EXP 门控）。保留原生 checkpoint/中断/流式与节点级审计；Fix-01 禁同图 loop 嵌套，body 按显式边执行条件 DAG。EXP 不通过则阻塞依赖实现，禁止并行降级为串行 map |
 | **AD-V2-16** | **校验 = 单一入口 + 结构化报告** | `validate_definition(defn, ctx) -> ValidationReport`；子检查器返回 `ValidationIssue`（code/message/path/severity/phase）。废弃 spec-p1 `validate_v2 -> list[str]` 与 spec-p2「返回异常对象」两种形态 |
+
+> 以下日期块保留历史裁决；与 v2.3.0 冲突的 P1 409、旧公式及旧实现描述已失效，以当前正文为准。
 
 > 2026-09-21 全量文档审计后的补充裁决（随 v2.0.0 一并冻结，均已在正文就地落实）：
 > 校验器统一为 `validation.py` 的 `check_refs`（§4.3/§4.5，废弃 ref_validator.py 形态）；
@@ -53,7 +56,7 @@
 > ④ **§4.5 三处口径修正**：`ValidationIssue.path` 段全为 `str`；
 > `FIELDS_DEPTH_INVALID` 上限冻结为 `MAX_FIELDS_DEPTH = 3`；`MEMORY_ON_TASK`
 > 触发口径 = kind=task 且 `features.memory.enabled is true`。
-> ⑤ **P1 过渡期运行态**：新 DSL 保存后只入 registry「未编译集」（可 list / GET），
+> ⑤ **历史 P1 过渡期运行态（已被 P2/Fix-01 撤销，不再生效）**：新 DSL 保存后只入 registry「未编译集」（可 list / GET），
 > execute 返回 **409**，直至 P2 新执行链落地（§4.16）。
 > ⑥ **遗留缺口**：workflow 级 `output` 通道如何由节点输出投影填充，本契约尚未规定；
 > 现行样例的做法是 workflow `outputs` 的 key 与终端节点输出 key 同名、不新造字段，
@@ -77,6 +80,7 @@ app/workflow/
   value_resolver.py    # 新（§4.3）
   conditions.py        # 新（§4.4）
   validation.py        # 新（§4.5）
+  topology.py          # Fix-01：纯拓扑事实，供 validation/compiler/catalog/output 投影共用
   catalog.py           # 新（§4.6）
   rules.py             # 新（§4.14）
   outputs_contract.py  # 新（§4.15）
@@ -123,6 +127,9 @@ dsl.py（纯数据，含 ConditionTree） ← conditions.py ← value_resolver.p
                                                                     ▲
                                                         api.py（组合根，唯一例外）
 ```
+
+Fix-01：`topology.py` 只依赖 DSL/本包纯分析及第三方库，不依赖 DB/registry/节点实例；
+validation、graph_builder、catalog、output 投影共用它的外层图、body、终端、join 和环入口事实。
 
 规则：依赖只能沿上图箭头方向；`dsl.py` 不 import 本包任何行为模块（仅 pydantic / stdlib / yaml）；`ports.py` 不 import 本包任何模块。
 
@@ -222,7 +229,7 @@ class WorkflowDefinition(BaseModel):
     description: str = ""
     status: Literal["draft", "published"] = "draft"   # v2.2.0：needs_migration 随迁移器删除
     entry_point: str
-    version: int = 1                      # 快照版本号（store 维护，PUT 不可写）
+    version: int = 1                      # 服务端按历史快照 max+1 分配；客户端回传值忽略（§4.17）
     inputs: list[FieldDef] = Field(default_factory=list)    # 仅 task 允许非空
     outputs: list[FieldDef] = Field(default_factory=list)   # 仅 task 允许非空
     features: FeaturesConfig = Field(default_factory=FeaturesConfig)
@@ -294,6 +301,12 @@ class VarPool:
 ```
 
 与 spec-p2 §3.1 的差异（§11.3 回写）：`set(node_key, field, value)` → `set(field, value)`（写入身份构造期绑定，跨节点伪造写结构上不可能）；`init_inputs / init_static` 收敛为 §4.9 `build_initial_state` 纯函数；新增 `has / drain / scoped`；v2.2.2 构造器增 `state_vars` / `writer_kind`（set_state 的 add/last 判定与 assign 守卫的信息来源，用户裁决 2026-09-22）。
+
+**Fix-01 隔离边界（不改以上公开签名）**：get/get_or 命中结果、snapshot、iteration_overlay、
+scoped 都提供类型保真的嵌套隔离副本；set/set_meta/set_system/set_state 收集与 drain 交付
+同样隔离外部持有者。get→set→drain 后任一旧对象的修改不能污染 state、pending、其他视图
+或后续 run。build_initial_state 的 payload/config/default/secrets 与各 Send 实例也必须隔离。
+不以只读包装类型替代 list/dict，不绕过 writer 身份及 assign-only 守卫。
 
 ### 4.3 `app/workflow/value_resolver.py`（统一值语法）
 
@@ -378,6 +391,9 @@ ISSUE_CODES: frozenset[str] = frozenset({
     # MEMORY_ON_TASK 触发口径（v2.2.0）：kind=task 且 features.memory.enabled is true；
     # inert 的 memory: {enabled: false} 不报。
     # 引用（spec-p2 §4）
+    "REF_INVALID", "GRAPH_TOPOLOGY_INVALID", "GRAPH_JOIN_AMBIGUOUS",
+    "LOOP_NESTING_FORBIDDEN", "LOOP_BODY_INVALID", "LOOP_CONFIG_INVALID",
+    "CYCLE_ENTRY_AMBIGUOUS", "REF_NOT_GUARANTEED",  # Fix-01 新增八码
     "REF_NOT_FOUND", "REF_DEPTH_EXCEEDED", "REF_TYPE_INCOMPATIBLE",
     "REF_DOWNSTREAM", "REF_SIBLING_INVISIBLE", "REF_LOOP_SCOPE",
     "JSON_BLACKBOX_PATH", "WHILE_MAX_ITERATIONS_REQUIRED",
@@ -440,6 +456,15 @@ def check_nesting(defn, ctx) -> list[ValidationIssue]: ...
 def check_publish_gate(defn, ctx) -> list[ValidationIssue]: ...
 ```
 
+Fix-01 错误码使用：非法 ref 对象/模板路径 → REF_INVALID；不存在目标才用 REF_NOT_FOUND。
+边端点/不支持结构 → GRAPH_TOPOLOGY_INVALID；汇合边界不能唯一推导 → GRAPH_JOIN_AMBIGUOUS；
+任意同图 loop 嵌套 → LOOP_NESTING_FORBIDDEN；body 缺边、断连、多入口/末节点、内部环、
+越界 → LOOP_BODY_INVALID；驱动/parallel 配置冲突 → LOOP_CONFIG_INVALID；普通回边环入口
+不唯一 → CYCLE_ENTRY_AMBIGUOUS；inputs 自引用/求值时刻不保证已产生 → REF_NOT_GUARANTEED。
+保留更具体的既有码（如 LOOP_BODY_FANOUT / REF_LOOP_SCOPE / REF_DOWNSTREAM），不叠加
+重复通用 issue。递归覆盖全部值位置；InvalidRefError 在保存期转精确 DSL 路径的 issue/422，
+运行期异常族不变。拓扑校验不实例化插件，草稿未知插件不妨碍结构校验。
+
 ### 4.6 `app/workflow/catalog.py`
 
 ```python
@@ -467,6 +492,8 @@ def build_catalog(defn: WorkflowDefinition) -> VariableCatalog: ...
 ### 4.7 `app/workflow/nodes/base.py`（BaseNode v2）
 
 ```python
+from copy import deepcopy
+
 class BaseNode(ABC):
     key: str
     node_type: str
@@ -496,7 +523,12 @@ class BaseNode(ABC):
             for k, v in out.items():
                 pool.set(k, v)
             pool.set_meta("finished_at", _utcnow_iso())
-            return pool.drain()
+            updates = pool.drain()
+            # 引擎模板统一发布完整 outputs，out={} 也必须覆盖旧 channel；
+            # 中央模板适配使用现有映射；节点 execute 不得自行触碰 channel。
+            output_channel, _ = channel_name_for(("nodes", self.key, "outputs"))
+            updates[output_channel] = deepcopy(out)
+            return updates
         return RunnableLambda(_fn)"""
 
 def _validate_outputs_contract(node: BaseNode, out: dict) -> None:
@@ -508,6 +540,11 @@ def _validate_outputs_contract(node: BaseNode, out: dict) -> None:
 outputs dict 模板：execute 内经 `pool.set_state(var, value)` 收集，drain 交出
 `state__{var}` channel 更新；outputs 契约恒为空）。其余节点类型一律沿用唯一模板。
 
+**Fix-01 决策 15**：上面模板里的完整 outputs 发布必须覆盖空字典场景：前次返回可选字段、
+本次返回 `{}` 时终态 channel 必为 `{}`。仅 `for out.items()` 加 drain 不足以保证此语义。
+实现应在 BaseNode 中央模板的一处私有适配完成，保持 execute/build_runnable/VarPool 公开签名
+及统一 `_validate_outputs_contract` 闸门；不得逐节点类型绕过。meta 同样完整覆盖。
+
 线程安全（V-15）：fan-out 并发依赖 LangGraph 线程执行器；节点不得持有跨 run 可变实例属性（v1 `LLMNode.messages` 实例缓存为典型违例，llm v2 改造中删除）。
 
 ### 4.8 各节点类型契约（config 模型定义在各节点模块，`extra="forbid"`）
@@ -516,7 +553,7 @@ outputs dict 模板：execute 内经 `pool.set_state(var, value)` 收集，drain
 | --- | --- | --- | --- |
 | llm | `system_prompt`、`user_prompt`（模板/引用）；可选 `messages: [{role, content}]`（显式逃生舱） | `LLMConfig`：llm_type/model_name/base_url(+env)/api_key_env/temperature/max_tokens/top_p/max_retries/retry_base_delay/extra_params/provider_ref（去 system_prompt，迁 inputs） | `response: str`、`model: str`、`tokens: object{in,out,total}` |
 | http | `url/method/headers/body/params/query`（全部值语法） | `HTTPConfig`：timeout/max_retries/retry_base_delay/retry_on_status/mock_enabled/mock_responses/verify_ssl（去 url/method/body_template/response_path，全迁 inputs） | `status_code: int`、`url: str`、`response: json`（默认黑盒；可改 object+fields） |
-| python | 形参名 = inputs key（`def main(**形参)`，AST 强校验） | `PythonConfig`：code/sandboxed（去 entry/state_keys/inputs dot-path） | 必须显式声明（缺失 → error） |
+| python | 模块顶层同步 `main`，普通/keyword-only 形参名集合 = inputs keys；可按 kwargs 调用，拒绝 positional-only、*args、**kwargs、多定义或覆盖 main（AST 强校验） | `PythonConfig`：code/sandboxed（去 entry/state_keys/inputs dot-path） | 必须显式声明（缺失 → error） |
 | react | 同 llm + `tools`（list，值语法） | `ReactConfig`：max_iterations/tool 配置 | `result: str`、`messages: list` |
 | loop | —（见 LoopConfig） | `LoopConfig`（nodes/loop_node.py） | `collected: list` |
 | subworkflow | —（映射在 config） | `SubWorkflowNodeConfig`（spec-p4 §3，微调见 §11.3） | 子流 outputs 契约（P4 自动同步） |
@@ -530,7 +567,7 @@ class LoopConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
     items: Any | None = None                # 值语法（list）；items/while 二选一必填
     while_: ConditionTree | None = Field(default=None, alias="while")
-    body: list[str]                         # 显式成员，非空不重复
+    body: list[str]                         # 成员集合，非空不重复；顺序只由显式 edges 决定
     max_iterations: int = Field(default=100, ge=1)
     exit_when: ConditionTree | None = None
     check_before_first: bool = False
@@ -538,6 +575,13 @@ class LoopConfig(BaseModel):
     max_concurrency: int = Field(default=5, ge=1)
     raise_on_max: bool = False
 ```
+
+Fix-01 LoopConfig 语义：body 是唯一入口、唯一共同末节点的条件 DAG；所有成员从入口可达
+且可达末节点。单成员无需内部边；多成员必须显式连边，禁止隐式补链、body fan-out、
+内部回边、同图 loop 套 loop（所有串并组合）及跨 loop 共用成员。外部只进 loop，body
+不直连外部/END；末节点→cursor 由编译器合成。loop 单条普通出边是完成后去向，缺省结束。
+parallel 仅 foreach，不能配 while/exit_when/check_before_first；不合法保存期拒绝。
+loop→task 子流→子流自身 loop 允许；子流独立运行，完整 pin/kind/depth/cycle/mapping 由 P4 交付。
 
 llm 消息构造（V-13，冻结）：默认 `messages = [SystemMessage(system_prompt), HumanMessage(user_prompt)]`，二者均先 resolve_value；**不隐式读任何全局 messages / sys.history**；声明 `inputs.messages` 时按声明顺序构造并覆盖默认两条。
 
@@ -557,10 +601,11 @@ class GraphBuilder:
                     default_edges: dict[str, str] | None = None) -> BuildResult: ...
     # 步骤（顺序冻结）：
     #  1 create_state(defn)（§4.10）
-    #  2 环结构校验（v2.1.0 扩展）：loop 结构（body 成员存在 / 无交叉包含 / loop 不被
-    #    条件边回流）+ dispatch 回边环（含条件出边可离环 CYCLE_NO_CONDITIONAL_EXIT /
-    #    无条件出边禁止离环 CYCLE_UNCONDITIONAL_EXIT / 环引用规则 V-22 / max_cycles 范围）
-    #  3 add_node：业务节点（BaseNode.build_runnable；assign 为覆写例外）+ 每个 loop 追加 f"{key}.__cursor__"
+    #  2 复用 topology：显式条件 body DAG、禁同图嵌套/越界/fan-out；
+    #    普通回边环按 entry_point 或环外连接确定唯一入口，多入口拒绝；保留 V-22、
+    #    CYCLE_NO_CONDITIONAL_EXIT / CYCLE_UNCONDITIONAL_EXIT / max_cycles 范围。
+    #  3 add_node：业务执行单元（BaseNode.build_runnable；assign 为覆写例外）与
+    #    loop cursor、join 等合成节点，具体隔离图配方由 §7 EXP 冻结。
     #  4 连边：条件出边 router_fn 按 Edge 顺序 evaluate_condition，首个命中即走；
     #    全不命中 → no_match_policy（raise=ConditionNotMatchedError / default_edges[source]）；
     #    同 source 混合普通边+条件边 → ValueError（沿用 v1）；多无条件出边 = fan-out（原生并行）
@@ -568,14 +613,18 @@ class GraphBuilder:
     #  6 recursion_limit 计算
 
     def recursion_limit(self, defn: WorkflowDefinition) -> int:
-        """= 25 + Σ over loops( max_iterations × (len(body) + 1) )
-               + Σ over dispatch_cycles( max_cycles × (环内节点数 + 1) )（冻结公式，v2.1.0 扩展）。
-           registry 执行时以本值注入 config（LangGraph 默认 25 会误杀多轮 loop）。"""
+        """Fix-01 EXP gate OPEN：Task 2 必须实测所选原生配方，定义包含合成节点的
+           有限拓扑成本，并在此冻结明确公式后，才可实施依赖它的生产代码。
+           旧 25 + Σ loops(max_iterations*(len(body)+1)) + Σ cycles(max_cycles*(size+1))
+           已撤销安全性结论，不作为新实现公式；不得用极大常数替代实测。
+           预算覆盖长普通路径、条件最长路径、串行轮数、并行 dispatch/finalize、
+           cursor/汇合合成节点及固定调度开销；子 task 独立计算。
+           registry 仍以本值注入 config；签名不变。"""
 
 def build_initial_state(defn: WorkflowDefinition, payload: dict[str, Any],
                         *, secrets_env: Mapping[str, str]) -> dict[str, Any]:
     """run 引导纯函数（取代 VarPool.init_inputs/init_static）：
-       input = 契约校验+默认值填充后的 payload；config = defn.config；
+       input = 契约校验+默认值填充后的 payload 隔离副本；config = defn.config 隔离副本；
        secrets = {k: env/解析值}；sys = {trace_id, run_id, started_at}；
        state = {var: default}（v2.1.0，dispatch 环跨轮变量首轮安全的唯一保证）；
        output = {}；nodes__* = {}。作为 astream/invoke 的 input。"""
@@ -586,14 +635,15 @@ def build_initial_state(defn: WorkflowDefinition, payload: dict[str, Any],
 ```python
 def create_state(defn: WorkflowDefinition) -> type[BaseModel]:
     """v2 state 模型：
-       顶层 LastValue channels：sys / input / config / secrets / output / state__{var}
-         （v2.1.0：state 变量各占一 channel；reducer=add → Annotated[list, operator.add]（单元素追加），
-           reducer=last → LastValue）
-       每节点：nodes__{key}__outputs: dict = {}、nodes__{key}__meta: dict = {}
-       loop 节点：collected 覆盖为 Annotated[list, operator.add]（每轮 append 一项）
-       并行 loop 的 body 节点：nodes__{bk}__outputs 覆盖为 Annotated[list, operator.add]
-         （每 Send 实例 append {"iteration_index", "outputs"}，finalize 按 index 排序
-           收进 collected —— EXP-SEND 验证点）
+       sys/input/config/secrets：bootstrap LastValue；迭代游标按 loop/run/实例隔离，
+         不得由多个 cursor 覆写全局 sys，也不能仅给 sys 添加 merge reducer。
+       state__{var}：reducer=add → Annotated[list, operator.add]（assign 单元素追加），
+         reducer=last → LastValue；写守卫保留。
+       每普通节点 outputs/meta：LastValue dict，每次完整覆盖（包括空 dict）。
+       workflow output：按字段合并不同终端贡献；同名多提供者保存期拒绝（V-23）。
+       loop outputs：dict，collected 单点维护完整列表或等价幂等增量，禁止完整列表反复 add。
+       并行实例内部 outputs 始终为该实例字典；聚合 channel 可按 EXP 调整，
+         不得把聚合 list 暴露成节点 outputs。不得机械要求所有聚合使用 add reducer。
        ConfigDict(extra="forbid")：channel 集合构造期冻结（EXP-G8 沿用）"""
 ```
 
@@ -784,25 +834,47 @@ def extract_answer(defn: WorkflowDefinition, pool_snapshot: dict) -> str: ...
 
 ### 4.16 `app/workflow/api.py`（端点变更）
 
-> **P1 交付口径（2026-09-22，v2.2.0）**：`GET /workflows`、`GET /workflows/{id}`、`PUT /workflows/{id}`、
-> `POST /workflows/{id}/execute` 四个端点已按「仅新 DSL」改造完成；其余端点仍为 P2–P5 的冻结目标。
-> P1 **保存不编译**：PUT 成功后定义进入 registry「未编译集」（`register_uncompiled`），
-> 可列表、可详情、可再次 PUT，但执行返回 **409**（v2.2.0 ⑤）。
+> **Fix-01 当前语义**：服务端启动/GET/执行只从 DB 三表取得已提交定义，不扫描或回退 YAML；
+> DB 整体不可用报服务不可用，损坏行逐项定位。启动仅反序列化，不实例化节点或编译图。
+> PUT 保存草稿不编译，首次执行指定版本才编译，成功缓存 `(workflow_id, version)`；失败不缓存，
+> 不影响其他定义。新版本不得原地修改 active run 持有的定义/图；查询返回值隔离；并发首次
+> 编译不得发布半初始化缓存。显式 register_workflow 立即编译端口保留。
+> **P1 的未编译 execute=409 已撤销**；编译失败沿用现有 execute 脱敏错误信封。
+> 同步 Session 接口保留；async 路由的 DB/文件阻塞适配须在执行器 worker 中运行。
 
 | 端点 | 变更 |
 | --- | --- |
-| `GET /workflows` | **P1 已交付**：列表项 = 已编译流摘要 ∪ 未编译 DSL 摘要，按 `workflow_id` 排序；未编译项含 `workflow_id/name/kind/status/version/schema_version/compiled:false` |
-| `GET /workflows/{id}` | **P1 已交付**：未命中已编译集时回退未编译集，返回完整 DSL 视图（`format=json\|yaml`）；两处都无 → 404。响应含 `schema_version: "2"` + `kind` 等 DSL 字段。~~`needs_migration` 流返回 v1 详情 + 迁移报告摘要~~（随迁移器删除作废，v2.2.0 ①） |
-| `PUT /workflows/{id}` | **P1 已交付**：body 一律新 DSL（`schema_version: "2"`）；处理序 = 解析 DSL → `validate_definition`（AD-V2-16，error 硬 422 + `to_http_422` 挂 `metadata.issues`）→ 节点级守卫（http SSRF / python 沙箱 AST / provider_ref）→ 落库（定义三表 + `workflow_version` 快照 + 磁盘 YAML 镜像）→ **回读** → `register_uncompiled`；200 返回回读后的定义。落库失败 500，无需回滚 registry（注册只在持久化成功后发生） |
+| `GET /workflows` | 当前 DB 定义摘要，按 workflow_id 排序；registry 仅为缓存，不覆盖 DB 真源 |
+| `GET /workflows/{id}` | 从三表一致性重建完整 DSL（format=json\|yaml）；未知 ID → 404，无磁盘 fallback |
+| `PUT /workflows/{id}` | DSL 解析 → validate_definition/既有安全守卫 → DB 事务分配版本并保存三表/快照 → commit → 权威回读并发布未编译定义、尽力更新镜像（两者失败互不阻断）。200 data 仍为完整 DSL；DB 失败 rollback/500，镜像失败仅 metadata 告警 |
 | `POST /workflows/{id}/tasks` | 新（P5）：body = inputs 对象 → `{outputs, run_id, workflow_version, duration_ms}`；422 字段级；kind=chat → 409 |
 | `POST /workflows/{id}/publish` | 新（P5）：`{version, published_at, no_change?}`；422 门禁清单 |
 | `GET /workflows/{id}/versions` | 新（P5）：快照列表（version/kind/created_at/comment，倒序分页）。快照行由 P1 的 `save_version_snapshot` 写入 |
 | `GET /workflows/{id}/catalog` | 新（P2）：`VariableCatalog` |
-| `POST /workflows/{id}/execute` | **P1 过渡语义**：定义存在但未编译 → **409**（message 说明「已按 DSL 保存但尚未编译」）；不存在 → 404。P5 起改为分流：task 内部转发 /tasks + Deprecation header；chat → 409；一个周期后移除 |
+| `POST /workflows/{id}/execute` | DB 当前版本懒编译并执行，未知 ID → 404；不再采用 P1 未编译 409。P5 起 task 内部转发 /tasks + Deprecation header，chat → 409，一个周期后移除（原定边界不变） |
 | `GET /workflows/{id}/runs?root_run_id=` | 新（P3）：run 树；详情含 `nodes[].sub_run_id` |
 | `GET /runs?session_id=` | 新（P3）：**全局端点**，跨 workflow 查会话数据流（按 session 聚合 run 树） |
-| `DELETE /workflows/{id}` | **P1 已支持未编译集删除**（内存 + 磁盘 + DB 三处一致）；被引用 → 409 + 影响面（P4） |
+| `DELETE /workflows/{id}` | 先提交定义三表删除，再清当前 registry/cache、尽力删镜像；保留快照与 run 历史，同 ID 重建续号。被引用 → 409 + 影响面仍由 P4 交付 |
 | `POST /workflows/{id}/nodes/{key}/debug` | P6 候选（立项时再冻结） |
+
+**Fix-01 新路由**：`POST /workflows/sync`（在动态 ID 路由前登记），沿用 API 前缀、
+管理员鉴权、DB 依赖、统一响应信封和独立 `workflows_sync` 限流键；不接收任意路径。
+`data` 为 §4.17 `WorkflowSyncReport`。请求 DTO 单点定义于 `api.py`：
+
+```python
+class WorkflowSyncRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    workflow_ids: list[str] | None = None
+    dry_run: bool = False
+```
+
+null/省略 ID = 当前 DB ID 与受管理镜像 ID 的并集；非空列表去重后稳定按 ID 排序。
+空列表/非法 ID（含不安全路径）→ 422。dry-run 仅比较，DB/registry/文件/版本零写入。
+批量完成 → 200（单项失败隔离，ok=false）；DB 整体不可访问 → 503，不能伪装成成功空报告。
+401/403/422 沿用现有鉴权/格式语义。仅执行一次，不隐含后台重试或定时任务。
+PUT 镜像失败 metadata.warnings 冻结为列表，每项 `{code: "WORKFLOW_MIRROR_SYNC_FAILED", workflow_id: str, version: int}`；
+data 仍为已提交完整 DSL。失败日志事件
+`workflow_mirror_sync_failed`，不回显异常原文、服务器路径或凭据。
 
 422 报文红线：`message` 走 `_redacted_summary`，**不得回显密钥输入值**（R5）；字段级明细只出现在 `metadata.issues`，
 其 `message` 由校验器生成（含节点 key + 完整路径 + 违例规则），同样不得包含用户提交的密钥明文。
@@ -835,7 +907,7 @@ workflows（定义头，全列 = DSL 全字段）：
   description    TEXT NOT NULL DEFAULT ''
   status         VARCHAR(16) NOT NULL DEFAULT 'draft'   -- 无 needs_migration（v2.2.0 ①）
   entry_point    VARCHAR(128) NOT NULL
-  version        INT NOT NULL DEFAULT 1                 -- 每次保存自增
+  version        INT NOT NULL DEFAULT 1                 -- 快照 max+1 的冗余值，非独立计数器
   inputs         JSON NOT NULL DEFAULT '[]'             -- list[FieldDef]
   outputs        JSON NOT NULL DEFAULT '[]'             -- list[FieldDef]
   features       JSON NOT NULL DEFAULT '{}'             -- FeaturesConfig
@@ -917,14 +989,17 @@ workflow_node_runs（审计节点行，P1 建表，P3 填充）：
   created_at TIMESTAMPTZ NOT NULL
 ```
 
-**store 冻结签名与语义（P1 已交付）**
+**store 冻结签名与语义（Fix-01 修订，实施待验收）**
 
 ```python
-def save_definition(defn: dsl.WorkflowDefinition, *, session: Session | None = None) -> Path:
-    """渲染 body → 原子写磁盘 YAML 镜像 → **仅当传入 session 时**落库：
-       upsert workflows 头行（新建 version=1，否则 version+1）→ 子表 delete+insert
-       （nodes/edges 全量替换）→ 以该 version 插入 workflow_version 快照 → commit。
-       返回镜像 YAML 路径。session 缺省 = 只写磁盘（CLI/离线场景），引擎不自持连接。"""
+def save_definition(definition: dsl.WorkflowDefinition, *, session: Session | None = None) -> Path:
+    """公开参数名保持现有 definition（旧文档 defn 为简写，不授权代码改名）。
+       session 非空：同 ID 跨进程协调下分配快照 max(version)+1（无历史为 1），
+       忽略客户端 version；先定版本，再渲染规范 body/hash；三表及快照同事务 commit。
+       DB 失败 rollback，不更新 registry/磁盘；成功后尽力原子更新镜像。
+       返回目标 Path；镜像失败只告警，Path 不保证存在。宿主负责提交后权威回读注册；
+       私有保存结果可携带版本/告警，不能再次保存来获取 metadata。
+       session=None：显式离线只写文件，文件失败报错；引擎不自持连接。"""
 
 def load_definition(session: Session, workflow_id: str) -> dsl.WorkflowDefinition:
     """**从定义三表拼装重建** DSL（不解析 body）；未知 id 或行损坏 → `ValueError`（fail fast，
@@ -935,19 +1010,69 @@ def load_definition(session: Session, workflow_id: str) -> dsl.WorkflowDefinitio
 def save_version_snapshot(session: Session, workflow_id: str, body: str, *,
                           created_by: str | None = None,
                           comment: str | None = None) -> WorkflowVersionAsset:
-    """独立快照入口：version = max(version)+1，body_hash = sha256(body)，无 UPDATE 路径；
-       同步冗余更新 parent 行 version 以保持列表廉价。"""
+    """独立快照入口：同 ID 协调下 version=max(version)+1，再以分配版本规范化正文；
+       body_hash=sha256(最终 body)，无 UPDATE 路径；同步冗余 parent.version。"""
 
 def backfill_workflows_from_disk(session: Session) -> int:
-    """扫描 config/user/*.yaml 按 schema_version 分派：'2' 走 DSL 三表落库，其余走 v1 路径；
-       返回导入条数。仅用于开发态引导。"""
+    """历史兼容声明，不属于本轮服务端路径；启动/GET/执行/sync 禁止调用，
+       Fix-01 不交付 YAML 导入、双向同步或自动 backfill。"""
 def user_workflow_dir() -> Path: ...   # app/workflow/config/user
 ```
 
-真源与镜像关系（冻结）：**定义三表是唯一真源**；`workflows.body` 列与磁盘
-`app/workflow/config/user/<workflow_id>.yaml` 均为**运行态镜像**，由 `save_definition` 单向写出，
-仅用于人读、diff、`content_hash` 一致性与 `backfill_workflows_from_disk` 的开发态引导。
-读路径（registry 启动加载、GET 详情）**不得**以 body/YAML 覆盖三表拼装结果。
+**Fix-01 sync DTO 与服务冻结（均在 store.py，不新增模块）**：
+
+```python
+class WorkflowSyncItem(BaseModel):
+    workflow_id: str
+    version: int | None
+    status: Literal["unchanged", "created", "updated", "would_create", "would_update", "orphan", "failed"]
+    db_hash: str | None
+    disk_hash: str | None
+    error: str | None
+
+class WorkflowSyncReport(BaseModel):
+    dry_run: bool
+    ok: bool
+    summary: dict[str, int]
+    items: list[WorkflowSyncItem]
+
+def sync_workflow_mirrors(session: Session, workflow_ids: list[str] | None = None,
+                          *, dry_run: bool = False) -> WorkflowSyncReport: ...
+```
+
+summary 必含全部七计数器（零也返回）：unchanged / created / updated / would_create /
+would_update / orphan / failed；计数和等于 items 数。items 去重按 workflow_id 排序；ok 恰为
+failed==0。db_hash 为三表权威定义规范化后的 SHA-256，disk_hash 为替换前文件字节 hash；
+缺失/不可读取的 hash 为 null，失败项可保留已知 version/hash。orphan 的 version/db_hash
+为 null，保留文件且不当作失败；指定 ID 两边都不存在 → failed/WORKFLOW_NOT_FOUND。
+error 成功时 null，失败仅可为脱敏稳定码 WORKFLOW_NOT_FOUND / DEFINITION_INVALID /
+MIRROR_READ_FAILED / MIRROR_WRITE_FAILED / SYNC_FAILED，不带异常、路径或凭据；DB 整体
+不可用（连接/可用性故障）由路由转 503；单定义解析损坏仅 failed/DEFINITION_INVALID，
+不得误报整体故障。dry-run 使用 would_create/would_update，不产生 created/updated。
+
+真源与镜像：三表是当前定义真源；快照是历史及版本分配真源。body/content_hash/YAML
+只为派生产物，sync 必须从三表一致重建，不能信任旧 body/hash。规范 YAML 为 UTF-8、固定
+换行/结尾换行、mapping 键排序，所有 list 顺序保留（尤其条件 edges）。hash 相同跳过替换，
+缺失创建，差异临时文件+原子替换；失败保留旧完整文件。只管 user_workflow_dir 受管理路径，
+孤立项仅报告，禁止导入、双向同步、删孤立文件。sync 不分配版本/快照、不编译、不改 registry。
+
+保存/删除/sync 必须使用跨进程有效的同 ID 协调：包括首次创建、删除后重建、版本分配、
+一致性回读和发布前重新确认当前 DB 状态。迟到的保存/sync 不得覆盖更高版本或复活已删 ID；
+registry 只发布重新确认的当前已提交定义，active run 持有的旧图/定义不被原地修改。
+DB commit 后进程退出，重启仍从三表恢复。阻塞适配由宿主 executor 承载，同步 Session
+冻结端口不改；store 不依赖 registry。正常删除仅删定义三表，DB 失败保留现有缓存/镜像，
+成功后清当前缓存并尽力删镜像，镜像失败告警。历史快照/run 保留，残留 YAML 成 orphan；
+删除后日常 execute 不得执行该 ID，同 ID 重建从历史最大版本继续编号。
+
+**Schema 与本次 reset 例外**：WorkflowVersionAsset.created_at 及上列工作流所属时间列
+ORM/DDL 同为有时区 UTC/TIMESTAMPTZ；旧 naive 时间按 UTC 转换，不按机器本地时区猜测，
+不全局修改其他模块时间列。增量 migration 保留当前定义三表，与历史 reset 分开。
+独立维护脚本默认 dry-run，维护窗口显式 apply；仅清 workflow_node_runs / workflow_runs /
+workflow_version，保留当前定义业务字段及其他所有模块/模板/孤立 YAML。先验证三表可重建，
+旧显式子流版本 pin 阻断 apply；事务内每个当前定义重建 version=1 的 body/hash/基线快照，
+提交后清缓存、从 DB 重载、复用 sync 重建镜像。镜像失败不回滚 DB；报告受影响发布指纹但
+不改 AgentApp。不得启动自动 reset、日常迁移清历史或在用户开发/生产库执行验收 reset。
+正常删除续号规则不变；此一次性例外及门控见 §13 和 spec-fix-01 §11。
 
 ## 5. 异常族契约（单点定义于 `app/workflow/models.py`，v1+v2 共用）
 
@@ -1000,21 +1125,21 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 ### 6.2 v2 新增语义（V 系列，冻结）
 
 - **V-01 值语法三叶**：`{ref: [...]}` / 字符串模板（`${}` 插值、`$${` 转义）/ YAML 字面量；点分文本只允许出现在 `${}` 内。
-- **V-02 类型保真**：ref 取值原样传递；模板插值 str 化（dict/list 用 json.dumps）。
-- **V-03 唯一校验管线**：所有值（含 inputs_mapping、prompt、条件左右值、loop items）经 `extract_ref_paths` → 同一 `check_refs`。
+- **V-02 类型保真**：ref 类型保真且隔离副本传递（不保证对象身份）；模板插值 str 化（dict/list 用 json.dumps）。
+- **V-03 唯一校验管线**：所有值（含 inputs_mapping、prompt、条件左右值、loop items）递归经 `extract_ref_paths` → 同一 `check_refs`；非法形态统一 REF_INVALID/422，转义模板不算引用，不抛漏 InvalidRefError。
 - **V-04 secrets 只引用**：YAML/DB 中仅 `SecretRef{env|provider}`；解析在 `build_initial_state`（宿主注入 `secrets_env`）。
-- **V-05 契约深度规则**：引用深度 ≤ 声明 `fields` 深度；`type: json` 黑盒禁子路径引用（拆字段过 python 节点）。
+- **V-05 契约深度规则**：引用深度 ≤ 声明 `fields` 深度；引用可见性基于 topology 与求值时机，inputs 自身 outputs 不可见，完成后出边条件可读自身本次输出，互斥/可跳过路径值未保证产生则拒绝；`type: json` 黑盒禁子路径引用（拆字段过 python 节点）。
 - **V-06 写入守卫**：节点只能写 `nodes.<key>.outputs.*` 与 `meta.*`；`sys.*` 仅游标/引导节点。
-- **V-07 fan-out**：同一 source 多条无条件出边 = 原生并行；**兄弟分支互不可见**（无拓扑序即不可引用）；join 节点等全部分支完成。
-- **V-08 loop 作用域**：body 节点 outputs 仅 body 内可见；body 外唯一可见 `nodes.<loop>.outputs.collected`（投影过 python 节点）。
-- **V-09 do-while**：`exit_when` / `while` 仅在**首轮 body 完成后**求值；`check_before_first: true` 时只允许引用 body 外变量（保存期强制）。
-- **V-10 while 安全阀**：while 模式 `max_iterations` 保存期必填；命中记 `loop_max_iterations_hit` warning 后正常退出，`raise_on_max` 才抛错。
-- **V-11 collected 结构**：`[{iteration_index: int, outputs: {<body_key>: {...}}}, ...]`，并行模式按 index 排序（与完成顺序无关）。
+- **V-07 fan-out**：同一 source 多条无条件出边 = 原生并行；**兄弟分支互不可见**（无拓扑序即不可引用）；join 每次激活仅在实际启动的全部分支完成后执行一次，支持不等长/内部条件/loop 分支，未选择条件路径不得被等待；歧义拓扑保存期拒绝。
+- **V-08 loop 作用域**：body 节点 outputs 仅 body 内可见；body 外唯一可见 `nodes.<loop>.outputs.collected`（投影过 python 节点）。body 为显式条件 DAG，禁止任何同图 loop 嵌套与 body fan-out，独立 task 子流 loop 允许（P4 完整契约仍待交付）。
+- **V-09 do-while**：`exit_when` / `while` 仅在**首轮 body 完成后**求值；`check_before_first: true` 首轮前额外检查，只可读 body 外已有值，不可读迭代游标/body 输出；正常检查可读本轮游标和保证已执行的输出；一次边界只求值一次，允许零轮。
+- **V-10 while 安全阀**：while 模式 `max_iterations` 保存期必填；命中记 `loop_max_iterations_hit` warning 后正常退出，`raise_on_max` 才抛错。并行 foreach 分发前解析一次 items，超 N 且 raise 时零 Send/零 body；否则只前 N 项并 warning，恰 N 不误报。
+- **V-11 collected 结构**：`[{iteration_index: int, outputs: {<body_key>: {...}}}, ...]`，每轮恰一项且只含实际执行节点，不为未执行节点填旧值/占位；每轮清 body 输出/meta 视图。并行按 index 排序，失败不伪造成功项；空 items/前置退出产生 collected=[]。
 - **V-12 memory 显式引用**：chat 历史以只读 `sys.history`（list）/ `sys.history_text`（str）暴露；prompt 未显式 `${sys.history_text}` 则不注入（无任何隐式合并）。
 - **V-13 llm 消息构造**：`[SystemMessage(system_prompt), HumanMessage(user_prompt)]`；`inputs.messages` 声明即覆盖；不读全局 messages。
 - **V-14 节点无状态**：task 连续两次执行，第二次 VarPool 不含第一次任何输出（纯函数语义，TC-P5-06 防回归）。
 - **V-15 线程安全**：fan-out 依赖 LangGraph 线程执行器；节点禁跨 run 可变实例属性。
-- **V-16 loop 编译**（AD-V2-15）：`{key}.__cursor__` 节点（私有 channel `{index, items}`）+ body 末节点回边成环 + cursor 条件路由 `{continue: body[0], exit: 唯一下游}`；每轮 cursor 经 `set_system("iteration_index"/"iteration_item")` 注入并 append 一项 collected；并行模式 cursor 改为 `dispatch() -> [Send(body[0], {"__iteration__": {index, item}})]`，body channel 为 add-reducer，finalize 排序（EXP-SEND 验证）。
+- **V-16 loop 编译**（AD-V2-15，Fix-01 修订）：cursor + 显式条件 body 唯一入口/共同末节点回边；不取 body[0] 猜入口、不按列表补链。loop/run/Send 实例各自持有游标 overlay，body 节点及条件读取所属 sys.iteration_*，不得共享全局 sys；while 无 item 不残留旧值，body 外不可读游标。并行每实例执行条件图并保留输出闸门，per-loop max_concurrency、finalize 等所有实际实例、空项也走完成后继；具体原生配方与有限预算由 Task 2 EXP 关闭后冻结，禁止串行降级。子 task 独立 VarPool/预算，不隐式继承父 overlay。
 - **V-17 版本不可变**：run 执行钉 `(workflow_id, version)` 快照，后续编辑不影响旧 run 重放。
 - **V-18 审计容错**：recorder 写库失败不中断业务 run（结构化日志告警 + best-effort）。
 - **V-19 state 写入**（v2.1.0，spec-p8）：state 仅经 assign 节点的 `config.values` 写入
@@ -1030,14 +1155,15 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
   顶层 `max_cycles`（默认 25）为每环轮次上限，超限 run 置 failed（错误信息含环成员）；
   环内节点**无条件出边禁止离环**（`CYCLE_UNCONDITIONAL_EXIT`），退出路径必须是条件出边。
 - **V-22 环引用规则**（v2.1.0，spec-p8）：① 环成员间引用仅允许**同轮拓扑序在前**
-  （`REF_DOWNSTREAM` 按环的单轮展开序判定）；② 跨轮上下文一律走 state（`default`
+  （`REF_DOWNSTREAM` 按环的单轮展开序判定）；入口由 entry_point 或环外连接唯一确定，
+  不按 nodes 排列猜测，多入口/复杂边界拒绝；inputs 自引用不允许；② 跨轮上下文一律走 state（`default`
   兜首轮安全）；③ 环外引用仅允许 **exit 节点**（拥有离环条件出边的节点）的末轮
   outputs + state，其余环成员 → `CYCLE_MEMBER_INVISIBLE`（exit 节点角色等价于
   loop 节点的 `collected`：环对外的结论门面）。
 - **V-23 output 同名投影**（v2.2.1，spec-p2 §12 缺口闭合）：workflow `outputs` 的每个 key
-  必须在终端节点（无出边）的 outputs 契约中**唯一**命中同名 key（0 命中 / ≥2 命中均报
+  必须在外层终端节点（无外层后继或显式到 END；排除 loop body）的 outputs 契约中**唯一**命中同名 key（0 命中 / ≥2 命中均报
   `OUTPUT_KEY_UNPROJECTED`，check_contracts）；编译期把命中节点 `nodes.<key>.outputs.<K>`
-  直投 `output.<K>`（同名直投，不新造字段、不引入显式映射声明）。
+  直投 `output.<K>`，不同终端字段合并而非覆盖（同名直投，不新造字段、不引入显式映射声明）。
 
 ## 7. 探索先行规则（R-EXP）
 
@@ -1050,19 +1176,19 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 | **EXP-VARCHAN** | pydantic 动态 state + `nodes__{key}__outputs` channel 并发写（两节点同 superstep 写不同 channel）+ extra="forbid" 行为复核 | TC-P2-03 |
 | **EXP-CALLBACK** | langchain 1.x `.invoke(messages, config={"callbacks": [...]})` 传播 + span_id/usage 提取 | TC-P3-05 |
 
-降级预案（冻结）：EXP-SEND 不通过 → for-each 并行编译为串行 map（`parallel: true` 保存期 warning），其余语义不变。
-
-> **门禁状态**：EXP-VARCHAN（2026-09-22）、EXP-LOOPCYCLE（2026-09-23）、EXP-SEND-1..9（2026-09-23）均已闭环，
-> 记录见 `api-exploration-1x.md`。**EXP-SEND 实测可行 → 上述降级预案不触发**（`parallel: true` 按 §4.10 的
-> add-reducer 方案编译，保存期不产 warning）；`nodes__{bk}__meta` 与 outputs 同根因一并覆盖为 add-reducer
-> （EXP-SEND-2 备忘，§4.10 文本遗漏，零冻结签名改动）。EXP-CALLBACK 仍为 TC-P3-05 的前置门禁。
+**Fix-01 EXP 门控：OPEN（2026-09-24）**。上述旧 P2 已关闭记录只证明当时实验形态；
+不能证明新条件 body、独立 loop、交替分支清理、正确 join 或预算。旧串行 map 降级预案作废；
+原生配方不成立则报告反例并阻塞依赖实现。Task 2 必须关闭 VARCHAN/LOOPCYCLE/SEND 的
+Fix-01 追加门控并在 §4.9 冻结实测有限公式；未关闭前不得开始依赖配方的生产任务。
+EXP-CALLBACK 原 P3 门控保持。历史公式、直接嵌套、全局 sys、强制 body add reducer 的
+观测与结论保留在 api-exploration-1x.md 的历史块，不是 Fix-01 验收证据。
 
 ## 8. 红线（R1..R10 沿用 v1，v2 追加）
 
 - **R11** 值取用唯一入口：`resolve_value` / `render_template`；节点内出现 `str.format` / `.replace("{` / 手写 dot-path 解析 → 打回。
 - **R12** 校验唯一入口：`validate_definition`；api 层不得散落各处自拼校验。
 - **R13** 异常族单点：v2 新异常只准在 `models.py` 定义；spec 文档引用 `WorkflowError` 视为笔误。
-- **R14** 并发正确性：任何「共享可变对象跨节点传递」的实现（而非 channel 更新）→ 打回（AD-V2-14 的动机）。
+- **R14** 并发正确性：任何「共享可变对象跨节点传递」的实现（而非 channel 更新）→ 打回（AD-V2-14 的动机）；包括嵌套读值/写收集/drain/overlay/scoped/初始状态/Send 边界，类型保真不能作为共享身份理由。
 
 ## 9. 适配决策
 
@@ -1071,7 +1197,7 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 - **AD-V2-17 模型容差**：`WorkflowDefinition` 顶层 `extra="ignore"`（K1），所有组件模型 `extra="forbid"`（抓拼写错）。
 - **AD-V2-18 异常命名**：不重命名 v1 根类（`WorkflowEngineError`）；spec 中 `WorkflowError` 一律按此读。
 - **AD-V2-19 NodeDeps 收敛**：v1 工厂散落 kwargs（chat_model_factory 等）收敛为单一依赖包注入。
-- **AD-V2-20 存量整改窗口**（v2.2.0 修订）：迁移器删除后不再有「批量迁移报告 + `needs_migration` 隔离」路径。存量流一律**以新 DSL 手工重建**：保存期校验链（AD-V2-16）是唯一门禁，error 硬 422 拒绝写入，人工修复后重新 PUT；校验不降级、不给明文密钥等 error 项发豁免开关。整改窗口由「未编译集 + 422 拒绝」提供（可反复保存草稿、不可执行、不可发布），而非校验放宽。
+- **AD-V2-20 存量整改窗口**（v2.2.0 修订）：迁移器删除后不再有「批量迁移报告 + `needs_migration` 隔离」路径。存量流一律**以新 DSL 手工重建**：保存期校验链（AD-V2-16）是唯一门禁，error 硬 422 拒绝写入，人工修复后重新 PUT；校验不降级、不给明文密钥等 error 项发豁免开关。整改窗口由「未编译集 + 422 拒绝」提供（可反复保存草稿，Fix-01 首次执行懒编译；发布门禁仍由 P5 控制），而非校验放宽。
 
 ## 10. 机器门禁（P1+P2 合并里程碑切换后全绿；`rg` 均指 ripgrep）
 
@@ -1170,19 +1296,24 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 | spec-p5 §3 | `extract_answer` 兜底 `ValueError` | 保留（保存期 ANSWER_OUTLET_MISSING 已拦截） |
 | spec-p8 §2.4 | 边条件写作 `{op, path, value}` | 冻结形态为 `{op, left, right}`（`left` 通常是 `{ref: [...]}`；一元 op 无 `right`，§4.1/§4.4） |
 
-## 12. 已决问题与遗留门控项（v2.2.0）
+## 12. 已决问题与遗留门控项（v2.3.0 Fix-01）
 
 1. `json` 黑盒经 python 投影后，子字段类型只能靠人工声明（object+fields）。**已裁决**：v2 接受无自动样例推断；前端便利性（从样例响应推断 fields）保留为 spec-p2 §10 所列 UI 项，不进引擎。
-2. `workflows.version`（行内计数器）与 `workflow_version.version`（快照表）双计数器。**已裁决**：切换日起快照表为唯一真源，行内列仅作展示冗余（读路径一律以快照表为准）。P1 实现：`save_definition` 在同一事务内先自增行内 `version`、再以该值写快照行，两者恒等。
+2. `workflows.version` 为冗余值；快照 max(version)+1 为唯一编号来源。先分配再渲染，客户端 version 忽略；正常删定义保留快照/run，同 ID 重建续号。三表是当前业务定义真源，快照是历史与编号真源（§4.17）。
 3. run 保留策略（TC-P3-09）是否级联删 `workflow_node_runs`。**已裁决**：是（FK CASCADE 已保证，debug TTL 清理只删主行即可）。
 4. loop body 内 fan-out（body 含并行分支）。**已裁决**：P2 保存期拒绝（新 issue code `LOOP_BODY_FANOUT`，已加入 §4.5 ISSUE_CODES）；P6 再评估放开。
-5. `recursion_limit` 公式（§4.9）在深嵌套 loop 下的上限安全边际。**已闭环（2026-09-23）**：EXP-LOOPCYCLE-1 实测每轮消耗 `len(body)+1` super-step，另有 +2 常数开销（START 入口步 + 末轮 exit 路由步），基础 25 已覆盖；超限抛 `GraphRecursionError`（原样透出）。嵌套环可编译可运行（EXP-LOOPCYCLE-3）。公式不变。
+5. **Fix-01 执行预算门控 OPEN**：旧「基础 25 覆盖深嵌套」「公式不变」结论撤销；直接同图嵌套已为非法输入。Task 2 须实测新配方、覆盖合成节点与允许拓扑，冻结 §4.9 有限公式后关闭；旧 EXP 原始观测不构成本门控证据，未指定新系数。
 6. react 节点 `tools` 引用在 catalog 的暴露形态。**已闭环（2026-09-24 用户裁决，TC-P2-13）**：catalog **不新增 tools 段、不暴露工具清单**——它是变量目录，不是工具注册表；react 节点在 `nodes.<key>` 下只出 `outputs`（`result`/`messages`）与 `meta`，`tools` 引用的合法性由 `check_refs` 规则1/2 判定（`INPUT_PARAM_TYPES["react"]["tools"] = {list, json}`）。§4.6 冻结签名不变（`VariableCatalog` 仍为 `sys/input/config/state/nodes` 五段，无 secrets 段）。同轮定稿三项实现口径：① `CatalogEntry.path` 为**完整 ref 路径**（如 `["nodes","fetch","outputs","response"]`），可直接落入 `{ref:[...]}`/`${...}`；② `sys.iteration_index/iteration_item` **仅当定义含 loop 节点时**列出（chat 键仍按 `kind=chat` 门控，V-12）；③ `NodeCatalog.meta` **只列 `finished_at`**（str）。展开规则复用保存期口径：`type=json` 黑盒不展开、嵌套止于 `MAX_FIELDS_DEPTH`、节点 outputs 取 `effective_outputs`（声明优先，空则回落类型默认）。
 7. sdn 存量明文密钥：~~切换日批量迁移将报 error，该流置 `needs_migration` 不可执行~~（迁移器删除后该路径作废）。**已裁决（2026-09-21）+ 已落地（2026-09-22，P1）**：不给一次性豁免开关；sdn 样例已按新 DSL 手工重写为 `state` + `assign` + 条件回边的 dispatch 规范形态（spec-p8 §2.5 参考实现），密钥改为 `secrets.sdn_password.env: SDN_PASSWORD`（R5，`.env.example` 已登记注释项）；保存期校验对该样例零 error 级 issue。其余用户流如遇同类 error，一律 422 拒绝 + 人工修复后重新 PUT（AD-V2-20）。
 8. sdn DSL 参考实现位于 `app/workflow/config/user/`（`.gitignore` 忽略的运行时目录），CI 不可见：`tests/unit/workflow/test_samples.py` 以 `skipif` 守卫，本地存在即校验。**遗留**：是否在 P2 前把它提升为 tracked 模板（如 `config/examples/`），由用户在 P2 立项时决定。
 9. 流级 `output` 通道的投影规则（v2.2.0 ⑥）。**已闭合（2026-09-22 用户裁决，v2.2.1）**：「同名投影」冻结为规范形态（V-23）——workflow `outputs` 的每个 key 必须在终端节点 outputs 契约中**唯一**命中同名 key（0 命中/多命中 → 保存期 `OUTPUT_KEY_UNPROJECTED`，check_contracts，TC-P2-04 附用例），编译期直投 `output.<key>`。投影实现归编译器（graph_builder），P5 `outputs_contract.validate_outputs` 只做运行期类型复核。
 
 ## 13. 变更管理与 Phase 自检
+
+- **2026-09-24 v2.3.0 Fix-01 修订获批**：§3 变更清单逐项落入本契约；新增 sync DTO/服务
+  端口与八个保存码，保留无关冻结端口。一次性历史 reset 仅为 §4.17 精确例外，正常删除
+  保留历史不变；不得自动执行。当前只是契约对齐，Fix-01 验收未完成，Task 2 预算门控 OPEN。
+- 下列 v2.0–v2.2.2 记录为历史修订日志，旧 P1 409、旧预算安全结论不再构成有效要求。
 
 - 变更记录：2026-09-20 草案；2026-09-21 全量文档审计修正 + **v2.0.0 冻结**（§0 四项裁决 + 补充裁决、§12 已决项）；同日第二轮评审（spec-p7/p8 + 四项歧义裁决：assign=set_state+覆写模板 / 环引用=方案 C / 禁无条件离环 / M9 升级）→ **v2.1.0 冻结**（新增 §4.1 StateVar 与两顶层字段、§4.2 state 根与 set_state、§4.5 十四个新 issue code、§4.6 state 区、§4.7 覆写例外、§4.8 三节点行、§4.9/4.10/4.12/4.13 扩展、V-19..V-22、§11.1 一行）。同日 spec-p7 §6 参考代码回填（neo4j 查询语义定稿：PLAN_JSON 形状 / Cypher / supervision 游标 = 可选输入键 `current_node` + `run()` 增同名形参 / next-node 失败回退完整 DAG）→ **v2.1.1**（签名扩展：Neo4jQueryPort.run 增 `current_node: str | None = None` 形参 + §4.8 neo4j 行增可选 inputs 键；spec-p7 §6 由待补转冻结）。2026-09-22 **P1 落地回写 → v2.2.0 冻结**（第三轮裁决，六项）：①**迁移器整体删除**（§4.13 整节作废、§2.1 白名单去 `migrate.py`、§4.5 去 `MIGRATION_*` 三码、§4.1 `status` 去 `needs_migration`、AD-V2-20 与 §11.2/§11.3/§12-7 相应改写；TC-P1-02/03 取消）；②**§4.17 重写**为「五表布局 + 定义三表 = 唯一真源」（`workflows`/`workflow_nodes`/`workflow_edges` 全列化，`body` 列与磁盘 YAML 降为运行态镜像，`workflow_runs`/`workflow_node_runs` 审计双表本轮建表，revision `r5a8c2e9d4f1` 删表重建、无回填）；③**全局去 v2 代码命名**（`models_v2.py→dsl.py`、`WorkflowDefinitionV2→WorkflowDefinition`、`NodeV2→Node`、`EdgeV2→Edge`、`StateVarV2→StateVar`、`*NodeConfigV2→*NodeConfig`、`load_definition_v2_from_yaml→load_dsl_from_yaml`、`create_v2_state→create_state`、`test_models_v2.py→test_dsl.py`；v1 同名类靠模块路径区分至 P2 删除）；④**§4.5 三处口径修正**（`ValidationIssue.path` 段一律 `str`、冻结 `MAX_FIELDS_DEPTH = 3`、`MEMORY_ON_TASK` 触发条件改为 `kind=task 且 memory.enabled=true`）；⑤**P1 过渡期运行态**入契约（§4.16：保存不编译 → registry 未编译集，`execute` 返回 409，GET 列表/详情合并两集）；⑥记录**遗留缺口**：流级 `output` 通道投影规则未冻结（§12-9，须由 P2 或 P5 闭合）。同步回写 spec-p1/p2/p3/p4/p5/p6/p7/p8 + README；spec-p8 §2.4 边条件示例由 `{op,path,value}` 修正为冻结形态 `{op,left,right}`。P1 实现偏差三项记入 spec-p1 §10。2026-09-22 **P2 开工前契约-spec 差异审计 → v2.2.1**（四项回写）：① `check_refs` 计数修正为**八规则**（含 dispatch 环 V-22；§4.5 注释与 spec-p2 TC-P2-04 同步）；② **output 同名投影冻结**（新增 V-23 + `OUTPUT_KEY_UNPROJECTED` 入 ISSUE_CODES + §11.3/§12-9 缺口闭合；用户裁决 2026-09-22：同名投影为规范形态 + 保存期校验，不引入显式映射声明）；③ **一元 op 违例双层口径定稿**（dsl 模型层 pydantic `ValidationError` + `evaluate_condition` 运行期 `InvalidRefError`，spec-p2 TC-P2-05 回写）；④ **v1 退役口径修正**（§4.10/§11.2 的「`StateModelFactory`/`utils.map_output_to_state`/`synthesize_run_input` P6 清理」与 §10 门禁冲突作废，改为随 P2 切换日一并删除）。2026-09-22 **TC-P2-01 开工歧义裁决 → v2.2.2**（第五轮裁决，一项）：`VarPool.__init__` 增可选关键字 **`state_vars: Mapping[str, StateVar] | None = None` + `writer_kind: str | None = None`**（`set_state` 的 add/last 判定与「仅 assign」运行期守卫在原冻结签名下无信息来源，用户拍板取「扩构造器」方案）；`set_state` 违例统一 `WriteOutOfScopeError`（非 assign / 只读池 / var ∉ state_vars）；派生视图（`iteration_overlay`/`scoped`）继承 `state_vars`、`writer_kind` 退化为 `None`。§4.2/§5 同步；spec-p2 §3.1 与 spec-p8 §2.2 回写。此后任何签名改动仍走本节变更流程（提案 + 影响面 + 评审），禁止静默修改。
 - 每 Phase 交付自检（逐项打勾）：
