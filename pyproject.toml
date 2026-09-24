@@ -45,6 +45,7 @@ dependencies = [
     "deepagents==0.7.5",
     "langchain-mcp-adapters",
     "httpx>=0.28.1",
+    "rich>=15.0.0",
 ]
 
 [project.optional-dependencies]

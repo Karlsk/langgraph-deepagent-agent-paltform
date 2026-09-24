@@ -123,7 +123,13 @@ def setup_logging(level: str = "INFO", *, json_output: bool = False) -> None:
         return
 
     # Standalone CLI convention: logs go to stderr, stdout stays machine-readable.
-    renderer = structlog.processors.JSONRenderer() if json_output else structlog.dev.ConsoleRenderer()
+    # Exceptions are formatted before redaction below; render that safe string
+    # even when Rich is installed, rather than requesting raw exception details.
+    renderer = (
+        structlog.processors.JSONRenderer()
+        if json_output
+        else structlog.dev.ConsoleRenderer(exception_formatter=structlog.dev.plain_traceback)
+    )
     # cast keeps the frozen redact_processor signature (§4.11) while satisfying Processor.
     processors = cast(
         "list[Processor]",

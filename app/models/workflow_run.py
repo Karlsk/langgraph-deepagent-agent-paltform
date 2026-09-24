@@ -6,10 +6,10 @@ columns (root/parent/session/trace) landed ahead of spec-p3. Per-node
 audit rows live in ``WorkflowNodeRunAsset``.
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Optional
 
-from sqlalchemy import JSON, Column, DateTime, ForeignKey, Index, String, Text
+from sqlalchemy import JSON, Column, DateTime, ForeignKey, Index, String, Text, text
 from sqlmodel import Field
 
 from app.models.base import BaseModel
@@ -43,9 +43,12 @@ class WorkflowRun(BaseModel, table=True):
     """
 
     __tablename__ = "workflow_runs"  # pyright: ignore[reportAssignmentType]
-    __table_args__ = (
-        Index("ix_workflow_runs_created_at", "created_at"),
+
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(UTC),
+        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("now()")),
     )
+    __table_args__ = (Index("ix_workflow_runs_created_at", "created_at"),)
 
     id: int = Field(default=None, primary_key=True)
     workflow_id: str = Field(index=True)
@@ -92,6 +95,11 @@ class WorkflowNodeRunAsset(BaseModel, table=True):
     """
 
     __tablename__ = "workflow_node_runs"  # pyright: ignore[reportAssignmentType]
+
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(UTC),
+        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("now()")),
+    )
 
     id: Optional[int] = Field(default=None, primary_key=True)
     run_id: str = Field(

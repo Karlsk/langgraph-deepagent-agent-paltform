@@ -123,3 +123,23 @@ def test_setup_logging_skips_when_host_configured() -> None:
     assert logging_conf._configured is True  # noqa: SLF001 — flag introspection
     # Host chain untouched: no redact_processor appended by setup_logging
     assert redact_processor not in structlog.get_config()["processors"]
+
+
+@pytest.mark.parametrize("json_output", [False, True])
+@pytest.mark.filterwarnings("error::UserWarning")
+def test_preformatted_exception_keeps_traceback_and_redaction(
+    json_output: bool, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Installing Rich must not warn on the already formatted, redacted exception string."""
+    setup_logging(json_output=json_output)
+    logger = structlog.get_logger("exception_redaction")
+    message = "upstream failed api_key=demo-not-a-real-key"
+    try:
+        raise RuntimeError(message)
+    except RuntimeError:
+        logger.exception("workflow_failure_observed")
+    captured = capsys.readouterr().err
+    assert "workflow_failure_observed" in captured
+    assert "Traceback" in captured and "RuntimeError" in captured
+    assert "demo-not-a-real-key" not in captured
+    assert "api_key=***" in captured

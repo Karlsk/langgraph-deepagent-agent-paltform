@@ -63,3 +63,47 @@
    P1+P2 里程碑内手工重写**为 dispatch 回边 + state/assign 规范形态（spec-p8 §2.5，
    明文凭据改 `secrets.sdn_password.env: SDN_PASSWORD`）。环引用规则定稿为方案 C
    （环外仅 exit 节点末轮 outputs + state 可见；跨轮上下文一律走 state）。
+
+## Fix-01 工作流时间戳与一次性历史重建
+
+增量迁移 `s6b9d3f0a5c2` 接在 `r5a8c2e9d4f1` 后，仅将 `workflows`、
+`workflow_version`、`workflow_runs`、`workflow_node_runs` 的 `created_at`
+从 UTC-naive 转为 TIMESTAMPTZ；`workflows.updated_at` 与节点
+`started_at/finished_at` 原本已经有时区。迁移不删除任何定义或历史；回退仅恢复
+UTC-naive 列类型，不重建表。其他模块时间列不变。
+
+历史重建独立于迁移、启动和日常 sync。操作前先停掉所有工作流写入者和执行器，
+备份需要保留的历史，确认目标环境、主机、端口、库名；完成迁移后才执行维护脚本。
+下面是运维命令示例，不能直接当作当前开发库的执行授权：
+
+```bash
+uv run python scripts/reset_workflow_history.py --env development --dry-run
+uv run python scripts/reset_workflow_history.py --env development --apply
+```
+
+必须指定 `--env development|staging|production|test`；省略模式时默认 dry-run，
+`--dry-run` 和 `--apply` 互斥。脚本先从项目根目录寻找所选环境配置（依次为
+`.env.<env>.local`、`.env.<env>`、`.env.local`、`.env`，只采用首个存在的文件），
+显式 `POSTGRES_*` 进程变量优先；不读取宿主已构造的全局数据库连接，也不默认补连接凭据。
+控制台通过 Rich 输出环境、目标身份（不含凭据）、六表计数、预计基线/镜像数，
+以及需要重新发布的 AgentApp ID、工作流 ID 和旧发布指纹。
+
+预检从当前定义三表重建 DSL，发现损坏字段、无法解析的子流或显式旧版本 pin 时阻断。
+包括显式 `version: 1`：它也代表旧行为，不能自动重绑成新基线。先人工处理引用定义，
+再重跑 dry-run。脚本不会自动修改 AgentApp 发布状态或指纹。
+
+apply 先展示影响范围，再在同一事务里锁定六张工作流表、重新预检，按
+`workflow_node_runs → workflow_runs → workflow_version` 清历史，每个当前工作流
+重建一份版本 1 的正确正文/hash/快照，快照记录共同 UTC 重建时间及
+`reset_workflow_history` 来源。校验当前业务定义不变、运行历史为空、基线完整后只提交一次；
+提交前任何异常整体回滚。当前定义三表的业务内容、用户、AgentApp、会话及其他模块均保留。
+
+提交后复用手动 sync 服务重建镜像；孤立 YAML、模板和 examples 不删除。镜像失败返回非零状态，
+并明确告知 DB 已提交，应重试手动 `POST /workflows/sync`，不要为修镜像再次 apply。
+独立脚本无法清除其他进程缓存：**恢复流量前必须重启所有工作流服务/执行器**，
+由它们从 DB 重载定义。再次 apply 会删除上次重建后产生的新历史，不是幂等的日常任务。
+
+本任务验收只针对专用一次性 PostgreSQL `127.0.0.1:15439/workflow_fix01_test`；
+测试在连接前核验后端、主机、端口、库名、测试用户，并核验实际数据库名。
+所有镜像（含真实脚本 apply 子进程）均位于临时目录，脚本子进程在排除 config 的临时项目副本中运行；
+未对真实开发/生产数据库或当前仓库的 `config/user` 执行历史重建。
