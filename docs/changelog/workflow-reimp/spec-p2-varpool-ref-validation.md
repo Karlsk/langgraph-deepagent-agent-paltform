@@ -566,6 +566,25 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
   - GET /workflows/{id}/catalog 返回 §3.6 结构；loop body 节点 scope=loop_body；
     未保存草稿用内存定义计算
 - GREEN：路由 + build_catalog
+- **落地结论（2026-09-24）**：`app/workflow/catalog.py` 落地 §4.6 冻结三模型 +
+  `build_catalog`，路由 `GET /workflows/{workflow_id}/catalog` 复用详情路由的
+  限流/鉴权/信封口径（404 未知 id、500 缺注册表注入），从 registry 的**内存定义**
+  计算，故保存未编译的草稿同样可编目（§4.16）。四项形态裁决（CONTRACT §12-6 已闭环）：
+  1. `CatalogEntry.path` = **完整 ref 路径**（`["nodes","fetch","outputs","response"]`），
+     前端可直接落入 `{ref:[...]}` / `${...}`；
+  2. `sys` 只列**本定义实际可见**的封闭集：bootstrap 三键恒在，`history`/`history_text`
+     按 `kind=chat` 门控（V-12），`iteration_index`/`iteration_item` 仅当定义含 loop
+     节点时列出——否则会提供 `check_refs` 必拒的候选；
+  3. react `tools` **不新增 catalog 段**（catalog 是变量目录，不是工具注册表）；
+  4. `NodeCatalog.meta` **只列 `finished_at`**。
+  展开口径与保存期同源（复用 `validation.effective_outputs` / `raw_loop_bodies` /
+  `MAX_FIELDS_DEPTH`，body 归属同样只认声明不认边）：`type=json` 黑盒不展开、
+  嵌套止于 `MAX_FIELDS_DEPTH`、未声明 outputs 回落类型默认；`config` 只出顶层键
+  （值为宿主所有，flat-root 规则）；`state` 条目带 `reducer=` 标注（V-19/V-20）；
+  **无 secrets 段**（R5：选择器不得枚举凭据键）。为让 catalog 与 `check_refs`
+  共用同一 `sys` 封闭集来源，`validation` 的三个私有常量提升为
+  `SYS_BOOTSTRAP_KEYS` / `SYS_CHAT_KEYS` / `SYS_LOOP_KEYS`（`raw_loop_bodies` 同理），
+  零冻结签名改动，并由 `test_catalog.py` 的漂移用例锁住。
 
 ## 8. DoD
 
