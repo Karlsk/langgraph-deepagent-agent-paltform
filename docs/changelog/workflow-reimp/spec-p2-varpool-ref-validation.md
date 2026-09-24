@@ -588,17 +588,31 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
 
 ## 8. DoD
 
-- [ ] `uv run pytest -m unit tests/unit/workflow` 全绿；新增文件覆盖率 ≥ 80%
-- [ ] `resolve_dot_path` 静默 None 从 v2 执行路径消失；`{node}_result` 魔法键消失
-- [ ] sdn 样例 `validate_definition` 全绿（明文密码已按 spec-p1 §6 改为 env 引用；
+全部达成（2026-09-24 交付自检，`app/workflow` 覆盖率 95%）：
+
+- [x] `uv run pytest -m unit tests/unit/workflow` 全绿（1019 passed）；新增文件覆盖率
+      ≥ 80%：`catalog.py` 100%、`value_resolver.py` 100%、`conditions.py` 99%、
+      `var_pool.py` 98%
+- [x] `resolve_dot_path` 静默 None 从 v2 执行路径消失；`{node}_result` 魔法键消失
+      （全库仅剩 `models.py` / `subworkflow_node.py` 的说明性 docstring 与
+      `test_subworkflow_node.py::test_..._magic_key_is_retired` 反向锁）
+- [x] sdn 样例 `validate_definition` 全绿（明文密码已按 spec-p1 §6 改为 env 引用；
       形态为 spec-p8 的 dispatch 回边 + state/assign，环内唯一写口 `assign_round`，
-      `max_cycles: 25`）
-- [ ] 手写样例全部通过 `check_refs`（`app/workflow/config/examples/` 与
+      `max_cycles: 25`）—— 用例 `test_samples.py::test_sdn_sample_*`（6 条）
+- [x] 手写样例全部通过 `check_refs`（`app/workflow/config/examples/` 与
       `app/workflow/config/user/`；后者为 gitignore 运行期目录，单测以 skipif 守卫）
-- [ ] v1 引擎删除后，v1 平行副本 `app/sdn/config/sdn_alert_inspection.template.yaml`
-      一并处理（spec-p1 §9 记录的遗留项）
-- [ ] fan-out 并发测试通过；loop 三通道退出各有用例；while 缺 max_iterations 保存失败
-- [ ] `make lint && make typecheck` 通过；EXP-SEND 关闭后 parallel loop 才合入
+      —— 用例 `test_samples_refs.py`，含两条负向对照（REF_NOT_FOUND /
+      JSON_BLACKBOX_PATH）证明「绿」不是空跑
+- [x] v1 引擎删除后，v1 平行副本 `app/sdn/config/sdn_alert_inspection.template.yaml`
+      一并处理（spec-p1 §9 记录的遗留项）—— 按用户裁决改写为 schema-2 模板并留在
+      模板位（commit `ce638e0`），不再是 v1 形态；其 assign/dispatch 节点在 spec-p8
+      落地前不可执行，故只入模板位、不入 `config/user/`
+- [x] fan-out 并发测试通过（`test_fanout.py`）；loop 三通道退出各有用例
+      （游标耗尽 / `max_iterations` 触顶 + `on_max=raise` → `LOOP_LIMIT_EXCEEDED` /
+      `exit_when` 与 `while` 条件，见 `test_loop_node.py`）；while 缺
+      `max_iterations` 保存失败（`test_validation_refs.py::test_while_requires_max_iterations`）
+- [x] `make lint && make typecheck` 通过（ruff 全绿、pyright 0 errors）；
+      EXP-SEND 关闭后 parallel loop 才合入（TC-P2-11 → TC-P2-12 顺序，见 §12）
 
 ## 9. 验收命令
 
@@ -606,6 +620,15 @@ api-exploration-1x.md` 体系），EXP-SEND 关闭前 TC-P2-12 不得开工。
 uv run pytest -m unit tests/unit/workflow
 uv run pytest -m integration tests/integration/workflow
 make lint && make typecheck
+```
+
+集成用例走真实 Postgres：`.env.development` 的 `POSTGRES_HOST=db` 是 compose 内部
+主机名，宿主机直跑会 8 条 500（`could not translate host name "db"`）。宿主机验收需
+指向发布端口，`deploy-db-1` 映射为 `15432`：
+
+```bash
+POSTGRES_HOST=localhost POSTGRES_PORT=15432 \
+  uv run pytest -m integration tests/integration/workflow   # 45 passed
 ```
 
 ## 10. 前端对接契约预告
