@@ -64,7 +64,7 @@ class NestedWorkflowError(WorkflowEngineError):
 class MissingRefError(WorkflowEngineError):
     """Runtime reference miss on a value ref / template / condition operand.
 
-    Replaces the v1 ``resolve_dot_path`` silent-None behaviour (CONTRACT §5).
+    Replaces the v1 dot-path helper's silent-None behaviour (CONTRACT §5, §11.1).
     """
 
 

@@ -1,7 +1,7 @@
 """Generic ``python`` code node: sandboxed or trusted in-process ``def main`` execution.
 
 Config is exactly ``code`` plus ``sandboxed`` (S14 extra="forbid"); the v1
-``entry`` loader, ``state_keys`` write channel and dot-path ``inputs`` map are
+``entry`` loader, its state-write channel and dot-path ``inputs`` map are
 gone (spec-p2 TC-P2-07, CONTRACT-v2 §11.2). Input variables come from ``inputs``
 in the unified value syntax and are passed as ``main(**resolved)`` keyword
 arguments; the returned dict is gated by the declared outputs contract

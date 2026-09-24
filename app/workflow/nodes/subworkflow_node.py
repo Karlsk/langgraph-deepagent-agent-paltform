@@ -7,11 +7,11 @@ registry out of ``nodes/*`` is dependency red-line 2.
 
 v2 shape (spec-p4 §3 config, CONTRACT §11.3): ``inputs_mapping`` values are
 unified value syntax resolved against the VarPool, so a dangling reference
-raises MissingRefError instead of being silently skipped, and v1's
-``inherit_input`` / dot-path ``input_map`` are gone. The node returns the inner
-run's whole ``output`` dict; the frozen §4.7 template writes it into this node's
-private outputs channel, which is what makes v1's ``{node}_result`` magic key and
-``dual_write=False`` clobber guard structurally unnecessary. The outputs contract
+raises MissingRefError instead of being silently skipped, and v1's implicit
+input inheritance plus its dot-path ``input_map`` are gone. The node returns the
+inner run's whole ``output`` dict; the frozen §4.7 template writes it into this
+node's private outputs channel, which is what makes v1's per-node result magic
+key and its clobber guard structurally unnecessary (§11.1). The outputs contract
 is the child's contract, synced at save time in P4 — nothing is materialized
 here.
 

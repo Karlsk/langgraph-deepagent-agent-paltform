@@ -6,7 +6,8 @@ may be literals, ``${}`` templates or ``{ref}`` leaves resolved against the
 VarPool. ``ReactConfig`` adds ``max_iterations`` and ``mcp_servers`` on top of
 the llm provider fields. Tools cross the boundary as instances resolved by the
 injected ``ToolResolver``; the node never imports app.services.* / app.core.*
-(dependency red-line), and the v1 implicit ``state["messages"]`` read is gone.
+(dependency red-line), and the v1 implicit read of the global messages channel
+is gone (V-13: only the declared ``inputs.messages`` escape hatch is honoured).
 
 Two P2 interpretations, both contract-neutral:
 
@@ -107,7 +108,7 @@ class ReactNode(BaseNode):
         if tools is not None and not isinstance(tools, (list, str, Mapping)):
             msg = f"ReactNode '{self.key}': inputs.tools must be a list of tool names (value syntax allowed)"
             raise WorkflowValidationError(msg)
-        declared = self.inputs.get("messages")
+        declared = self.inputs["messages"] if "messages" in self.inputs else None
         if isinstance(declared, list):
             for item in declared:
                 role = item.get("role") if isinstance(item, Mapping) else None
