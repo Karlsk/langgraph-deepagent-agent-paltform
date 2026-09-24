@@ -45,7 +45,7 @@ from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import create_node
 from app.workflow.nodes.loop_node import ROUTE_CONTINUE, ROUTE_EXIT, LoopConfig, LoopNode, cursor_channel_for
 from app.workflow.ports import NodeDeps
-from app.workflow.state import create_state
+from app.workflow.state import create_state, parallel_body_members
 from app.workflow.validation import effective_outputs
 from app.workflow.var_pool import VarPool
 
@@ -138,20 +138,25 @@ class GraphBuilder:
         A loop is the sanctioned exception to "one DSL key = one graph node":
         V-16 registers its cursor under ``{key}.__cursor__`` instead, so the
         declared key stays in ``nodes_map`` (audit, catalog) but is never
-        executable on its own.
+        executable on its own. A parallel loop adds two more synthetic nodes
+        (``__body__`` / ``__finalize__``) and takes its body members out of the
+        graph, since one Send instance runs the whole chain.
         """
         nodes_map: dict[str, BaseNode] = {}
         owners = _output_projection(defn)
+        parallel_bodies = parallel_body_members(defn)
         for node_def in defn.nodes:
             ctor_kwargs: dict[str, Any] = {}
             if node_def.type == "http":
                 ctor_kwargs["allow_private_networks"] = defn.features.allow_private_networks
             try:
                 node = create_node(node_def, deps=self._deps, **ctor_kwargs)
-                graph_name = node_def.key
                 if isinstance(node, LoopNode):
-                    node.validate_config()  # items / while 二选一（§5.1）
-                    graph_name = node.cursor_name
+                    node.validate_config()  # items / while 二选一（§5.1）+ 并行守卫
+                nodes_map[node_def.key] = node
+                if node_def.key in parallel_bodies:
+                    continue  # 由所属 loop 的 __body__ 包装节点执行，不单独入图
+                graph_name = node.cursor_name if isinstance(node, LoopNode) else node_def.key
                 runnable: Any = node.build_runnable()
                 owner_keys = [key for key in owners if owners[key] == [node_def.key]]
                 if owner_keys:
@@ -160,10 +165,11 @@ class GraphBuilder:
             except Exception:
                 logger.error("node_build_failed", workflow_id=defn.workflow_id, node_key=node_def.key)
                 raise
-            nodes_map[node_def.key] = node
         loops = _loop_nodes(nodes_map)
         for node in loops.values():
             node.bind_nested_loops([member for member in node.body if member in loops])
+        _reject_parallel_nesting(defn, loops)
+        _add_parallel_bodies(graph, nodes_map, loops, owners)
         return nodes_map
 
     def _add_edges(
@@ -390,31 +396,95 @@ def _loop_exits(defn: WorkflowDefinition, loops: Mapping[str, LoopNode]) -> dict
     return {key: (target or "END") for key, target in exits.items()}
 
 
+def _reject_parallel_nesting(defn: WorkflowDefinition, loops: Mapping[str, LoopNode]) -> None:
+    """Reject a parallel loop nested inside another loop, in either direction.
+
+    A nested loop compiles to a graph cycle, which cannot run inside one Send
+    instance; an enclosing loop re-runs its body, and the parallel member's
+    append-only channels (§4.10) cannot be reset between the rounds.
+    """
+    for key, node in loops.items():
+        for member in node.body:
+            if member not in loops:
+                continue
+            if node.parallel:
+                msg = (
+                    f"workflow '{defn.workflow_id}': parallel loop '{key}' cannot contain loop "
+                    f"'{member}' — a nested loop compiles to a graph cycle, which cannot run "
+                    "inside one Send instance"
+                )
+                raise WorkflowValidationError(msg)
+            if loops[member].parallel:
+                msg = (
+                    f"workflow '{defn.workflow_id}': loop '{key}' cannot contain the parallel "
+                    f"loop '{member}' — its append-only body channels cannot be reset between "
+                    "the enclosing rounds"
+                )
+                raise WorkflowValidationError(msg)
+
+
+def _add_parallel_bodies(
+    graph: StateGraph,
+    nodes_map: Mapping[str, BaseNode],
+    loops: Mapping[str, LoopNode],
+    owners: Mapping[str, list[str]],
+) -> None:
+    """Register the two synthetic nodes of every parallel loop (``__body__`` / ``__finalize__``).
+
+    ``__finalize__`` is the loop's only ``collected`` writer, so the V-23 output
+    projection attaches to it rather than to the cursor.
+    """
+    for key, node in loops.items():
+        if not node.parallel:
+            continue
+        node.bind_body_nodes({member: nodes_map[member] for member in node.body})
+        graph.add_node(node.body_name, node.build_body_runnable())
+        finalize: Any = node.build_finalize_runnable()
+        owner_keys = [output for output in owners if owners[output] == [key]]
+        if owner_keys:
+            finalize = _projected_runnable(finalize, key, owner_keys)
+        graph.add_node(node.finalize_name, finalize)
+
+
 def _wire_loops(
     graph: StateGraph,
     defn: WorkflowDefinition,
     loops: Mapping[str, LoopNode],
     exits: Mapping[str, str],
 ) -> None:
-    """Compile each loop: cursor route + linear body chain + back edge = parent-graph cycle (V-16)."""
+    """Compile each loop: cursor route + linear body chain + back edge = parent-graph cycle (V-16).
+
+    A parallel loop gets the Send shape instead: cursor fan-out -> one body
+    instance per item -> finalize -> the loop's single exit.
+    """
     for key, node in loops.items():
         body = node.body
-        path_map: dict[Any, Any] = {
-            ROUTE_CONTINUE: _graph_name(body[0], loops),
-            ROUTE_EXIT: _graph_name(exits[key], loops),
-        }
-        graph.add_conditional_edges(node.cursor_name, node.build_router(), path_map)
-        for position, member in enumerate(body[:-1]):
-            if member not in loops:  # 嵌套 loop 经自己的 exit 抵达下一成员
-                graph.add_edge(member, _graph_name(body[position + 1], loops))
-        if body[-1] not in loops:
-            graph.add_edge(body[-1], node.cursor_name)  # 回边 → 图环 = 迭代
+        if node.parallel:
+            graph.add_conditional_edges(
+                node.cursor_name,
+                node.build_router(),
+                {node.body_name: node.body_name, node.finalize_name: node.finalize_name},
+            )
+            graph.add_edge(node.body_name, node.finalize_name)
+            graph.add_edge(node.finalize_name, _graph_name(exits[key], loops))
+        else:
+            path_map: dict[Any, Any] = {
+                ROUTE_CONTINUE: _graph_name(body[0], loops),
+                ROUTE_EXIT: _graph_name(exits[key], loops),
+            }
+            graph.add_conditional_edges(node.cursor_name, node.build_router(), path_map)
+            for position, member in enumerate(body[:-1]):
+                if member not in loops:  # 嵌套 loop 经自己的 exit 抵达下一成员
+                    graph.add_edge(member, _graph_name(body[position + 1], loops))
+            if body[-1] not in loops:
+                graph.add_edge(body[-1], node.cursor_name)  # 回边 → 图环 = 迭代
         logger.debug(
             "loop_compiled",
             workflow_id=defn.workflow_id,
             node=key,
             cursor=node.cursor_name,
             body=body,
+            parallel=node.parallel,
             exit_target=exits[key],
         )
 
@@ -591,7 +661,8 @@ def build_initial_state(
     ``config`` = ``defn.config``; ``secrets`` = resolved refs; ``sys`` =
     ``{trace_id, run_id, started_at}``; ``state__{var}`` = declared default
     (the dispatch-cycle first-round safety, v2.1.0); ``output``, ``nodes__*``
-    and the loop cursor channels start empty.
+    and the loop cursor channels start empty — a parallel loop's body channels
+    start as empty lists, matching their append-only reducer (§4.10).
     """
     state: dict[str, Any] = {
         "sys": {
@@ -606,9 +677,14 @@ def build_initial_state(
     }
     for name, var in defn.state.items():
         state[f"state__{name}"] = _state_var_default(var)
+    parallel_bodies = parallel_body_members(defn)
     for node in defn.nodes:
-        state[f"nodes__{node.key}__outputs"] = {}
-        state[f"nodes__{node.key}__meta"] = {}
+        if node.key in parallel_bodies:
+            state[f"nodes__{node.key}__outputs"] = []
+            state[f"nodes__{node.key}__meta"] = []
+        else:
+            state[f"nodes__{node.key}__outputs"] = {}
+            state[f"nodes__{node.key}__meta"] = {}
         if node.type == "loop":
             state[cursor_channel_for(node.key)] = {}
     return state

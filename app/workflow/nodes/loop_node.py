@@ -25,8 +25,14 @@ safety valve (V-10 — ``loop_max_iterations_hit`` warning then a normal exit, o
 is 0-based and identical in ``sys`` and in ``collected``.
 
 Body channels are LastValue, so each round overwrites the previous one (V-21);
-``collected`` is the only product that survives the loop (V-08). The parallel
-(``Send``) form of this node is TC-P2-12 and stays gated behind EXP-SEND.
+``collected`` is the only product that survives the loop (V-08).
+
+``parallel: true`` compiles to the ``Send`` map-reduce form instead (EXP-SEND):
+the cursor becomes a dispatcher, one ``{key}.__body__`` instance runs the whole
+body chain per item under a per-loop ``max_concurrency`` semaphore, and
+``{key}.__finalize__`` sorts the appended instances into ``collected`` (V-11).
+Every item is dispatched at once, so the round-boundary knobs (``while``,
+``exit_when``, ``check_before_first``) are rejected on the parallel form.
 
 Dependency red-line: langgraph/langchain public API + app.workflow internals
 only; never app.core / app.services.
@@ -34,11 +40,13 @@ only; never app.core / app.services.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+import threading
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal, override
 
 import structlog
 from langchain_core.runnables import Runnable, RunnableLambda
+from langgraph.types import Send
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.workflow.conditions import evaluate_condition
@@ -57,8 +65,12 @@ from app.workflow.var_pool import VarPool
 logger = structlog.get_logger(__name__)
 
 CURSOR_SUFFIX = ".__cursor__"
+BODY_SUFFIX = ".__body__"
+FINALIZE_SUFFIX = ".__finalize__"
 ROUTE_CONTINUE: Literal["continue"] = "continue"
 ROUTE_EXIT: Literal["exit"] = "exit"
+# Per-instance label inside the Send payload (EXP-SEND-6); never a state channel.
+ITERATION_KEY = "__iteration__"
 
 DEFAULT_OUTPUTS: list[FieldDef] = [FieldDef(key="collected", type=FieldType.list)]
 
@@ -119,6 +131,7 @@ class LoopNode(BaseNode):
         self._loop_config = cfg
         self.inputs = dict(inputs or {})
         self._nested_loops: list[str] = []
+        self._body_nodes: dict[str, BaseNode] = {}
 
     @property
     def cursor_name(self) -> str:
@@ -145,6 +158,33 @@ class LoopNode(BaseNode):
         """Safety-valve bound (§5.3 ②), the loop term of ``recursion_limit`` (§4.9)."""
         return self._loop_config.max_iterations
 
+    @property
+    def parallel(self) -> bool:
+        """True for the ``Send`` map-reduce form: one body instance per item."""
+        return self._loop_config.parallel
+
+    @property
+    def max_concurrency(self) -> int:
+        """Upper bound of simultaneously running body instances (§4.8)."""
+        return self._loop_config.max_concurrency
+
+    @property
+    def body_name(self) -> str:
+        """Graph node name running one body instance of a parallel loop."""
+        return f"{self.key}{BODY_SUFFIX}"
+
+    @property
+    def finalize_name(self) -> str:
+        """Graph node name aggregating every instance into ``collected`` (V-11)."""
+        return f"{self.key}{FINALIZE_SUFFIX}"
+
+    def bind_body_nodes(self, nodes: Mapping[str, BaseNode]) -> None:
+        """Record the body member instances the parallel wrapper runs (compile time).
+
+        Mirrors :meth:`bind_nested_loops`: a binding, not run state (V-15).
+        """
+        self._body_nodes = dict(nodes)
+
     def bind_nested_loops(self, keys: list[str]) -> None:
         """Record the body members that are loops themselves (compile-time, V-16).
 
@@ -157,13 +197,29 @@ class LoopNode(BaseNode):
 
     @override
     def validate_config(self) -> None:
-        """Exactly one iteration driver: ``items`` (foreach) or ``while`` (condition)."""
+        """Exactly one iteration driver: ``items`` (foreach) or ``while`` (condition).
+
+        The parallel form is foreach-only and has no round boundary, so ``while``
+        and the round-boundary exits are rejected on it.
+        """
         cfg = self._loop_config
         if cfg.items is None and cfg.while_ is None:
             msg = f"LoopNode '{self.key}': config.items or config.while is required (foreach / while mode)"
             raise WorkflowValidationError(msg)
         if cfg.items is not None and cfg.while_ is not None:
             msg = f"LoopNode '{self.key}': config.items and config.while are mutually exclusive"
+            raise WorkflowValidationError(msg)
+        if cfg.parallel and cfg.while_ is not None:
+            msg = (
+                f"LoopNode '{self.key}': parallel requires config.items (foreach) — a while "
+                "condition has no item set to dispatch"
+            )
+            raise WorkflowValidationError(msg)
+        if cfg.parallel and (cfg.exit_when is not None or cfg.check_before_first):
+            msg = (
+                f"LoopNode '{self.key}': parallel dispatches every item at once, so the "
+                "round-boundary knobs exit_when / check_before_first do not apply"
+            )
             raise WorkflowValidationError(msg)
 
     @override
@@ -177,7 +233,9 @@ class LoopNode(BaseNode):
 
     @override
     def build_runnable(self) -> Runnable:
-        """The cursor node: aggregate the finished round, decide, then inject the next."""
+        """The cursor node: serial round boundary, or the parallel dispatcher."""
+        if self._loop_config.parallel:
+            return RunnableLambda(self._dispatch_step)
 
         def _fn(state: dict) -> dict:
             data = state if isinstance(state, Mapping) else dict(state)
@@ -185,8 +243,10 @@ class LoopNode(BaseNode):
 
         return RunnableLambda(_fn)
 
-    def build_router(self) -> Callable[[Any], str]:
-        """Conditional-edge router reading the route the cursor wrote (EXP-LOOPCYCLE-4)."""
+    def build_router(self) -> Callable[[Any], Any]:
+        """Conditional-edge router: the serial route, or the parallel Send fan-out."""
+        if self._loop_config.parallel:
+            return self._build_send_router()
         channel = self.cursor_channel
         key = self.key
 
@@ -199,6 +259,115 @@ class LoopNode(BaseNode):
             return str(route)
 
         return router
+
+    # --- parallel (Send) form --------------------------------------------
+
+    def build_body_runnable(self) -> Runnable:
+        """One Send instance = one whole body chain run (§4.10, EXP-SEND-6).
+
+        ``max_concurrency`` is a compile-time per-loop semaphore (EXP-SEND-7):
+        the graph-wide config knob of the same name would also throttle
+        unrelated fan-out branches.
+        """
+        gate = threading.Semaphore(self._loop_config.max_concurrency)
+        members = [(key, self._body_nodes[key].build_runnable()) for key in self.body]
+
+        def _fn(state: dict) -> dict:
+            data = state if isinstance(state, Mapping) else dict(state)
+            iteration = dict(data.get(ITERATION_KEY) or {})
+            index = int(iteration.get("index", 0))
+            with gate:
+                return self._run_instance(dict(data), index, iteration.get("item"), members)
+
+        return RunnableLambda(_fn)
+
+    def build_finalize_runnable(self) -> Runnable:
+        """Aggregate the appended instances into ``collected`` (V-11).
+
+        EXP-SEND-9: the add-reducer append order is the task order and the API
+        promises nothing, so the index sort here is a requirement.
+        """
+        body_keys = list(self.body)
+
+        def _fn(state: dict) -> dict:
+            data = state if isinstance(state, Mapping) else dict(state)
+            pool = VarPool(dict(data), writer_key=self.key)
+            pool.set("collected", _collect_instances(data, body_keys))
+            updates = pool.drain()
+            logger.debug(
+                "loop_parallel_finalized",
+                node=self.key,
+                iterations=len(updates[self.outputs_channel]["collected"]),
+            )
+            return updates
+
+        return RunnableLambda(_fn)
+
+    def _build_send_router(self) -> Callable[[Any], Any]:
+        """Fan out one Send per item; an empty item list goes straight to finalize.
+
+        EXP-SEND-1/6: a Send payload *replaces* the node input, so the router
+        packs the state snapshot next to the per-instance ``__iteration__``.
+        """
+        body_name = self.body_name
+        finalize_name = self.finalize_name
+        channel = self.cursor_channel
+        key = self.key
+
+        def router(state: Any) -> Any:
+            data = state if isinstance(state, Mapping) else dict(state)
+            items = list((data.get(channel) or {}).get("items") or [])
+            if not items:
+                return finalize_name
+            snapshot = dict(data)
+            logger.debug("loop_parallel_fanout", node=key, instances=len(items))
+            return [
+                Send(body_name, {**snapshot, ITERATION_KEY: {"index": index, "item": item}})
+                for index, item in enumerate(items)
+            ]
+
+        return router
+
+    def _dispatch_step(self, state: dict) -> dict:
+        """Resolve the items once and publish them for the Send router."""
+        data = state if isinstance(state, Mapping) else dict(state)
+        items = self._resolve_items(VarPool(dict(data)))
+        updates: dict[str, Any] = {self.cursor_channel: {"index": 0, "items": items}}
+        if items:
+            return updates
+        # EXP-SEND-5：零 Send 会跳过整条 body/finalize 分支，collected 只能由分发器写
+        writer = VarPool(dict(data), writer_key=self.key)
+        writer.set("collected", [])
+        updates.update(writer.drain())
+        logger.debug("loop_exited", node=self.key, reason="items_empty", iterations=0)
+        return updates
+
+    def _run_instance(
+        self,
+        data: dict[str, Any],
+        index: int,
+        item: Any,
+        members: Sequence[tuple[str, Runnable]],
+    ) -> dict[str, Any]:
+        """Run the body chain once for ``index``, on a private view of the snapshot.
+
+        Each member goes through its own ``build_runnable`` — the frozen §4.7
+        execution unit, outputs contract gate included — and its outputs are fed
+        back into the view so the next member reads *this* instance's results.
+        """
+        view = {key: value for key, value in data.items() if key != ITERATION_KEY}
+        view["sys"] = {**(data.get("sys") or {}), "iteration_index": index, "iteration_item": item}
+        updates: dict[str, Any] = {}
+        for key, runnable in members:
+            drained = dict(runnable.invoke(view))
+            outputs = dict(drained.get(f"nodes__{key}__outputs") or {})
+            meta = dict(drained.get(f"nodes__{key}__meta") or {})
+            meta["iteration_index"] = index
+            view[f"nodes__{key}__outputs"] = outputs
+            updates[f"nodes__{key}__outputs"] = [{"iteration_index": index, "outputs": outputs}]
+            updates[f"nodes__{key}__meta"] = [meta]
+        logger.debug("loop_parallel_instance_done", node=self.key, iteration_index=index)
+        return updates
 
     # --- cursor step ------------------------------------------------------
 
@@ -282,6 +451,21 @@ class LoopNode(BaseNode):
             if cfg.while_ is not None and not evaluate_condition(cfg.while_, view):
                 return ROUTE_EXIT, "while_false"
         return ROUTE_CONTINUE, ""
+
+
+def _collect_instances(data: Mapping[str, Any], body_keys: Sequence[str]) -> list[dict[str, Any]]:
+    """Group the appended body entries into the V-11 ``collected`` shape, index order.
+
+    The body channels of a parallel loop are append-only lists of
+    ``{"iteration_index", "outputs"}`` (§4.10), one entry per instance and body
+    member; entries of the same index are merged into one round.
+    """
+    per_index: dict[int, dict[str, Any]] = {}
+    for key in body_keys:
+        for entry in data.get(f"nodes__{key}__outputs") or []:
+            index = int(entry["iteration_index"])
+            per_index.setdefault(index, {})[key] = dict(entry.get("outputs") or {})
+    return [{"iteration_index": index, "outputs": per_index[index]} for index in sorted(per_index)]
 
 
 register_node_type("loop", LoopNode)
