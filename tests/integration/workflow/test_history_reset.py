@@ -15,7 +15,7 @@ from uuid import uuid4
 import pytest
 import yaml
 from sqlalchemy import MetaData, Table, delete, event, func, text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 from sqlmodel import Session, SQLModel, select
 
 from app.models.agent_assets import AgentApp
@@ -67,9 +67,38 @@ def database_state(engine: Engine) -> dict[str, list[dict[str, Any]]]:
         }
 
 
+def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+    url = engine.url
+    overrides = {
+        "POSTGRES_HOST": str(url.host),
+        "POSTGRES_PORT": str(url.port),
+        "POSTGRES_DB": str(url.database),
+        "POSTGRES_USER": str(url.username),
+        "POSTGRES_PASSWORD": str(url.password),
+    }
+    for name, value in overrides.items():
+        monkeypatch.setenv(name, value)
+    assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+    return overrides
+
+
 @pytest.fixture()
-def seeded(isolated_engine: Engine, mirror_dir: Path) -> Engine:  # noqa: F811 — imported pytest fixture
-    """Seed multiple current revisions, audit trees, and protected foreign-module rows."""
+def seeded(
+    isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+    mirror_dir: Path,
+    reset: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Engine:
+    """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+    bind_reset_environment(reset, isolated_engine, monkeypatch)
+    original_create_engine = reset.create_engine
+
+    def guarded_create_engine(url: Any) -> Engine:
+        assert make_url(url) == isolated_engine.url, "refusing a reset connection outside the verified target"
+        return original_create_engine(url)
+
+    monkeypatch.setattr(reset, "create_engine", guarded_create_engine)
     with Session(isolated_engine) as session:
         for model in (WorkflowNodeRunAsset, WorkflowRun, WorkflowVersionAsset, WorkflowDefinitionAsset):
             session.exec(delete(model))
@@ -271,7 +300,9 @@ def test_cli_environment_is_resolved_before_connection(
     )
 
 
-def test_cli_subprocess_uses_temporary_mirror_root(reset: ModuleType, seeded: Engine, tmp_path: Path) -> None:
+def test_cli_subprocess_uses_temporary_mirror_root(
+    reset: ModuleType, seeded: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Run the actual CLI file in an isolated project copy, never the real config/user directory."""
     checkout = tmp_path / "isolated_cli"
     shutil.copytree(ROOT / "app", checkout / "app", ignore=shutil.ignore_patterns("__pycache__", "config"))
@@ -282,7 +313,16 @@ def test_cli_subprocess_uses_temporary_mirror_root(reset: ModuleType, seeded: En
         shutil.copy2(ROOT / name, checkout / name)
     uv = shutil.which("uv")
     assert uv is not None
-    env = dict(os.environ, APP_ENV="development", UV_PROJECT_ENVIRONMENT=str(ROOT / ".venv"))
+    for name in ("POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD"):
+        monkeypatch.setenv(name, "1" if name == "POSTGRES_PORT" else "conflicting-ambient")
+    overrides = bind_reset_environment(reset, seeded, monkeypatch)
+    env = dict(os.environ, APP_ENV="development", UV_PROJECT_ENVIRONMENT=str(ROOT / ".venv"), **overrides)
+    # Assert before launching any subprocess which could create a DB connection.
+    assert env["POSTGRES_HOST"] == seeded.url.host
+    assert env["POSTGRES_PORT"] == str(seeded.url.port)
+    assert env["POSTGRES_DB"] == seeded.url.database
+    assert env["POSTGRES_USER"] == seeded.url.username
+    assert env["POSTGRES_PASSWORD"] == seeded.url.password
     env.pop("PYTHONPATH", None)
     for flag in ("--dry-run", "--apply"):
         completed = subprocess.run(  # noqa: S603 — fixed local CLI/arguments
@@ -403,3 +443,28 @@ def test_apply_reports_impact_before_mutations(
     monkeypatch.setattr(reset, "_reset_history", observe)
     monkeypatch.setattr(sys, "argv", ["reset_workflow_history.py", "--env", "test", "--apply"])
     assert reset.main() == 0
+
+
+def test_reset_fixture_replaces_conflicting_ambient_before_connection(
+    reset: ModuleType, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A valid disposable URL must override conflicting ambient settings before main can connect."""
+    expected = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+    for name in ("POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD"):
+        monkeypatch.setenv(name, "1" if name == "POSTGRES_PORT" else "conflicting-ambient")
+    observed = []
+    original = reset.create_engine
+
+    def guarded_factory(url: Any) -> Engine:
+        assert url == expected, "refusing an unguarded reset target before any connection"
+        observed.append(url)
+        return original(url)
+
+    monkeypatch.setattr(reset, "create_engine", guarded_factory)
+    engine = request.getfixturevalue("seeded")
+    assert observed == []
+    # This assertion fails before calling main when fixture binding is missing.
+    assert reset._database_url("test") == engine.url
+    monkeypatch.setattr(sys, "argv", ["reset_workflow_history.py", "--env", "test", "--dry-run"])
+    assert reset.main() == 0
+    assert observed == [engine.url]
