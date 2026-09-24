@@ -15,7 +15,7 @@ check_publish_gate -> spec-p5).
 from __future__ import annotations
 
 import ast
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping
 from enum import StrEnum
 from typing import Any, NamedTuple
 
@@ -23,18 +23,16 @@ from pydantic import BaseModel, Field
 
 from app.workflow.dsl import (
     NODE_KEY_RE,
-    Edge,
     FieldDef,
     FieldType,
     Node,
     WorkflowDefinition,
 )
+from app.workflow.topology import analyze_topology
 from app.workflow.value_resolver import extract_ref_paths
 from app.workflow.var_pool import RESERVED_ROOTS, RefPath
 
 MAX_FIELDS_DEPTH = 3  # nested FieldDef depth cap, aligned with ref MAX_DEPTH (§4.3)
-
-END_LITERAL = "END"  # the only non-node edge target (dsl.Edge)
 
 
 class Severity(StrEnum):
@@ -62,37 +60,78 @@ class ValidationIssue(BaseModel):
     phase: Phase = Phase.save
 
 
-ISSUE_CODES: frozenset[str] = frozenset({
-    # Structure codes defined by spec-p1.
-    "NODE_KEY_INVALID", "NODE_KEY_DUP", "ENTRY_MISSING", "KIND_INPUTS_FORBIDDEN",
-    "KIND_OUTPUTS_REQUIRED", "SECRET_PLAINTEXT", "SECRET_REF_AMBIGUOUS",
-    "MEMORY_WINDOW_INVALID", "MEMORY_ON_TASK", "FIELDS_DEPTH_INVALID",
-    "JSON_FIELDS_FORBIDDEN",
-    # Reference rules defined by spec-p2 section 4.
-    "REF_NOT_FOUND", "REF_DEPTH_EXCEEDED", "REF_TYPE_INCOMPATIBLE",
-    "REF_DOWNSTREAM", "REF_SIBLING_INVISIBLE", "REF_LOOP_SCOPE",
-    "JSON_BLACKBOX_PATH", "WHILE_MAX_ITERATIONS_REQUIRED",
-    "CHECK_BEFORE_FIRST_SCOPE", "LOOP_MEMBER_MISSING", "LOOP_NESTED_CROSS",
-    "LOOP_EDGE_BACK_TO_LOOP", "LOOP_BODY_FANOUT",
-    # Node contract codes defined by spec-p2 section 3.5 and section 4.8.
-    "PYTHON_MAIN_MISSING", "PYTHON_PARAMS_MISMATCH", "PYTHON_RETURN_KEYS",
-    "NODE_INPUTS_UNKNOWN_KEY",
-    # Output projection code (CONTRACT v2.2.1, V-23).
-    "OUTPUT_KEY_UNPROJECTED",
-    # Nesting rules defined by spec-p4.
-    "NEST_CHAT_FORBIDDEN", "NEST_CYCLE", "NEST_DEPTH", "SUBWORKFLOW_NOT_FOUND",
-    "MAPPING_MISSING_FIELD", "MAPPING_EXTRA_KEY",
-    # Publish gate codes defined by spec-p5.
-    "PUBLISH_OUTPUTS_INCOMPLETE", "PUBLISH_DEP_NOT_PUBLISHED", "ANSWER_OUTLET_MISSING",
-    # Neo4j node codes defined by spec-p7.
-    "NEO4J_FUNCTION_UNKNOWN", "NEO4J_GRAPH_DB_INVALID", "NEO4J_INPUTS_MISSING",
-    "NEO4J_OUTPUTS_SHAPE",
-    # State, assign, merge and dispatch-cycle codes defined by spec-p8.
-    "STATE_UNDECLARED_WRITE", "STATE_REDUCER_TYPE_MISMATCH", "STATE_WRITE_OUTSIDE_ASSIGN",
-    "STATE_PARALLEL_LAST", "CYCLE_NO_CONDITIONAL_EXIT", "CYCLE_UNCONDITIONAL_EXIT",
-    "CYCLE_MEMBER_INVISIBLE", "MAX_CYCLES_RANGE", "MERGE_STRATEGY_UNKNOWN",
-    "MERGE_OUTPUTS_SHAPE",
-})
+ISSUE_CODES: frozenset[str] = frozenset(
+    {
+        # Structure codes defined by spec-p1.
+        "NODE_KEY_INVALID",
+        "NODE_KEY_DUP",
+        "ENTRY_MISSING",
+        "KIND_INPUTS_FORBIDDEN",
+        "KIND_OUTPUTS_REQUIRED",
+        "SECRET_PLAINTEXT",
+        "SECRET_REF_AMBIGUOUS",
+        "MEMORY_WINDOW_INVALID",
+        "MEMORY_ON_TASK",
+        "FIELDS_DEPTH_INVALID",
+        "JSON_FIELDS_FORBIDDEN",
+        # Reference rules defined by spec-p2 section 4.
+        "REF_INVALID",
+        "GRAPH_TOPOLOGY_INVALID",
+        "GRAPH_JOIN_AMBIGUOUS",
+        "LOOP_NESTING_FORBIDDEN",
+        "LOOP_BODY_INVALID",
+        "LOOP_CONFIG_INVALID",
+        "CYCLE_ENTRY_AMBIGUOUS",
+        "REF_NOT_GUARANTEED",
+        "REF_NOT_FOUND",
+        "REF_DEPTH_EXCEEDED",
+        "REF_TYPE_INCOMPATIBLE",
+        "REF_DOWNSTREAM",
+        "REF_SIBLING_INVISIBLE",
+        "REF_LOOP_SCOPE",
+        "JSON_BLACKBOX_PATH",
+        "WHILE_MAX_ITERATIONS_REQUIRED",
+        "CHECK_BEFORE_FIRST_SCOPE",
+        "LOOP_MEMBER_MISSING",
+        "LOOP_NESTED_CROSS",
+        "LOOP_EDGE_BACK_TO_LOOP",
+        "LOOP_BODY_FANOUT",
+        # Node contract codes defined by spec-p2 section 3.5 and section 4.8.
+        "PYTHON_MAIN_MISSING",
+        "PYTHON_PARAMS_MISMATCH",
+        "PYTHON_RETURN_KEYS",
+        "NODE_INPUTS_UNKNOWN_KEY",
+        # Output projection code (CONTRACT v2.2.1, V-23).
+        "OUTPUT_KEY_UNPROJECTED",
+        # Nesting rules defined by spec-p4.
+        "NEST_CHAT_FORBIDDEN",
+        "NEST_CYCLE",
+        "NEST_DEPTH",
+        "SUBWORKFLOW_NOT_FOUND",
+        "MAPPING_MISSING_FIELD",
+        "MAPPING_EXTRA_KEY",
+        # Publish gate codes defined by spec-p5.
+        "PUBLISH_OUTPUTS_INCOMPLETE",
+        "PUBLISH_DEP_NOT_PUBLISHED",
+        "ANSWER_OUTLET_MISSING",
+        # Neo4j node codes defined by spec-p7.
+        "NEO4J_FUNCTION_UNKNOWN",
+        "NEO4J_GRAPH_DB_INVALID",
+        "NEO4J_INPUTS_MISSING",
+        "NEO4J_OUTPUTS_SHAPE",
+        # State, assign, merge and dispatch-cycle codes defined by spec-p8.
+        "STATE_UNDECLARED_WRITE",
+        "STATE_REDUCER_TYPE_MISMATCH",
+        "STATE_WRITE_OUTSIDE_ASSIGN",
+        "STATE_PARALLEL_LAST",
+        "CYCLE_NO_CONDITIONAL_EXIT",
+        "CYCLE_UNCONDITIONAL_EXIT",
+        "CYCLE_MEMBER_INVISIBLE",
+        "MAX_CYCLES_RANGE",
+        "MERGE_STRATEGY_UNKNOWN",
+        "MERGE_OUTPUTS_SHAPE",
+    }
+)
 
 
 class ValidationReport(BaseModel):
@@ -163,7 +202,6 @@ def validate_definition(
 def _structure_rules() -> list[Callable[[WorkflowDefinition], list[ValidationIssue]]]:
     return [
         _check_node_keys,
-        _check_entry_point,
         _check_kind_contracts,
         _check_secrets,
         _check_memory,
@@ -269,21 +307,6 @@ def _check_node_keys(defn: WorkflowDefinition) -> list[ValidationIssue]:
             )
         seen.add(node.key)
     return issues
-
-
-def _check_entry_point(defn: WorkflowDefinition) -> list[ValidationIssue]:
-    if defn.entry_point in {node.key for node in defn.nodes}:
-        return []
-    return [
-        ValidationIssue(
-            code="ENTRY_MISSING",
-            message=(
-                f"入口节点 {defn.entry_point!r} 不存在（entry_point），"
-                f"可用节点：{sorted(node.key for node in defn.nodes)}"
-            ),
-            path=("entry_point",),
-        ),
-    ]
 
 
 def _check_kind_contracts(defn: WorkflowDefinition) -> list[ValidationIssue]:
@@ -413,170 +436,21 @@ def _check_field_defs(defn: WorkflowDefinition) -> list[ValidationIssue]:
 
 
 def _check_loop_structure(defn: WorkflowDefinition) -> list[ValidationIssue]:
-    """Loop 编排的保存期结构规则（spec-p2 §5.4 / CONTRACT §6 裁决 4）.
-
-    三条不变量，与 graph_builder 的编译期守卫一一对应（编译期抛
-    WorkflowValidationError，保存期必须以同样的口径拦成 422）：
-
-    1. body 包含树：成员必须是已声明节点（LOOP_MEMBER_MISSING）；一个节点只能属于
-       一个 body，包含关系不得成环（LOOP_NESTED_CROSS）；
-    2. 回边由编译器合成：body 内不得声明指回自身或任意外层 loop 的边
-       （LOOP_EDGE_BACK_TO_LOOP）；
-    3. body 是线性链、loop 出口唯一且无条件：其余形态一律 LOOP_BODY_FANOUT。
-    """
-    index = {node.key: i for i, node in enumerate(defn.nodes)}
-    bodies = raw_loop_bodies(defn)
-    owner: dict[str, str] = {}
-    issues: list[ValidationIssue] = []
-    for key, members in bodies.items():
-        locator = ("nodes", str(index[key]), "config", "body")
-        for member in members:
-            if member not in index:
-                issues.append(
-                    ValidationIssue(
-                        code="LOOP_MEMBER_MISSING",
-                        message=f"loop 节点 {key!r} 的 body 成员 {member!r} 不是已声明的节点（{'/'.join(locator)}，§5.4）",
-                        path=locator,
-                    )
-                )
-                continue
-            previous = owner.get(member)
-            if previous is None:
-                owner[member] = key
-            elif previous != key:
-                issues.append(
-                    ValidationIssue(
-                        code="LOOP_NESTED_CROSS",
-                        message=(
-                            f"节点 {member!r} 同时属于 loop {previous!r} 与 {key!r} 的 body："
-                            f"嵌套必须是包含树，不允许交叉包含（{'/'.join(locator)}，§5.4）"
-                        ),
-                        path=locator,
-                    )
-                )
-    issues.extend(_loop_nesting_cycles(defn, index, bodies))
-    issues.extend(_loop_edge_issues(defn, bodies, owner))
-    return issues
-
-
-def _loop_nesting_cycles(
-    defn: WorkflowDefinition,
-    index: Mapping[str, int],
-    bodies: Mapping[str, list[str]],
-) -> list[ValidationIssue]:
-    """One LOOP_NESTED_CROSS per loop sitting on a body-containment cycle (§5.4)."""
-    parent = {member: key for key, members in bodies.items() for member in members if member in bodies}
-    issues: list[ValidationIssue] = []
-    for key in bodies:
-        seen: set[str] = set()
-        cursor = key
-        chain = [cursor]
-        while cursor in parent and cursor not in seen:
-            seen.add(cursor)
-            cursor = parent[cursor]
-            chain.append(cursor)
-        if cursor not in seen:
-            continue
-        locator = ("nodes", str(index[key]), "config", "body")
-        issues.append(
-            ValidationIssue(
-                code="LOOP_NESTED_CROSS",
-                message=(
-                    f"loop 节点 {key!r} 处在 body 包含环上：{' -> '.join(chain)}"
-                    f"（{'/'.join(locator)}，§5.4 嵌套必须是包含树）"
-                ),
-                path=locator,
-            )
-        )
-    return issues
-
-
-def _loop_edge_issues(
-    defn: WorkflowDefinition,
-    bodies: Mapping[str, list[str]],
-    owner: Mapping[str, str],
-) -> list[ValidationIssue]:
-    """Rules 2/3 of :func:`_check_loop_structure`, judged per declared edge."""
-    out_edges: dict[str, list[tuple[int, Edge]]] = {}
-    for i, edge in enumerate(defn.edges):
-        out_edges.setdefault(edge.source, []).append((i, edge))
-    issues: list[ValidationIssue] = []
-    for key, members in bodies.items():
-        exits = out_edges.get(key, [])
-        if exits:
-            bad = next(
-                ((i, edge) for i, edge in exits if edge.condition is not None or edge.target != exits[0][1].target),
-                None,
-            )
-            if bad is not None:
-                issues.append(
-                    ValidationIssue(
-                        code="LOOP_BODY_FANOUT",
-                        message=(
-                            f"loop 节点 {key!r} 的出口必须是单条无条件边（游标 router 独占分支），"
-                            f"实际为 {bad[1].source} -> {bad[1].target}"
-                            f"（edges/{bad[0]}，§5.2/§5.4）"
-                        ),
-                        path=("edges", str(bad[0])),
-                    )
-                )
-        for position, member in enumerate(members):
-            expected = members[position + 1] if position + 1 < len(members) else None
-            enclosing = _enclosing_loops(member, owner)
-            for i, edge in out_edges.get(member, []):
-                if edge.target in enclosing:
-                    issues.append(
-                        ValidationIssue(
-                            code="LOOP_EDGE_BACK_TO_LOOP",
-                            message=(
-                                f"边 {edge.source} -> {edge.target} 回流到 loop 自身：迭代回边由编译器合成，"
-                                f"不得声明（edges/{i}，§5.4）"
-                            ),
-                            path=("edges", str(i)),
-                        )
-                    )
-                    continue
-                if member in bodies:
-                    continue  # 嵌套 loop 的出边是它自己的出口，已在上面判定
-                if edge.condition is not None or edge.target != expected:
-                    issues.append(
-                        ValidationIssue(
-                            code="LOOP_BODY_FANOUT",
-                            message=(
-                                f"loop 节点 {key!r} 的 body 必须是线性链 {members}："
-                                f"{member!r} 只能无条件流向 {expected!r}，实际为 {edge.target!r}"
-                                f"（edges/{i}，§5.4；P2 保存期拒绝 body 内 fan-out）"
-                            ),
-                            path=("edges", str(i)),
-                        )
-                    )
-    return issues
-
-
-def _enclosing_loops(member: str, owner: Mapping[str, str]) -> set[str]:
-    """Every loop whose body transitively contains ``member`` (self-cycles stop)."""
-    enclosing: set[str] = set()
-    cursor = owner.get(member)
-    while cursor is not None and cursor not in enclosing:
-        enclosing.add(cursor)
-        cursor = owner.get(cursor)
-    return enclosing
+    """Project shared pure topology issues into the frozen validation report."""
+    return [
+        ValidationIssue(code=issue.code, message=issue.message, path=issue.path)
+        for issue in analyze_topology(defn).issues
+    ]
 
 
 def raw_loop_bodies(defn: WorkflowDefinition) -> dict[str, list[str]]:
-    """Declared body members per loop node, unfiltered (§5.1: never edge-inferred).
-
-    A malformed ``body`` (missing / not a list) is skipped on purpose: shape
-    errors belong to ``LoopConfig``, this rule only judges declared membership.
-    """
-    bodies: dict[str, list[str]] = {}
-    for node in defn.nodes:
-        if node.type != "loop":
-            continue
-        body = node.config.get("body")
-        if isinstance(body, list):
-            bodies[node.key] = [member for member in body if isinstance(member, str)]
-    return bodies
+    """Compatibility projection of shared declared ownership."""
+    analysis = analyze_topology(defn)
+    return {
+        node.key: sorted(member for member, owner in analysis.body_owner.items() if owner == node.key)
+        for node in defn.nodes
+        if node.type == "loop"
+    }
 
 
 def _iter_scope_returns(node: ast.AST) -> Iterator[ast.Return]:
@@ -770,9 +644,9 @@ def _check_inputs_registry(node: Node, index: int) -> list[ValidationIssue]:
 
 
 def _terminal_nodes(defn: WorkflowDefinition) -> list[Node]:
-    """Nodes with no out-edge to another node (an END edge does not disqualify)."""
-    non_terminal = {edge.source for edge in defn.edges if edge.target != END_LITERAL}
-    return [node for node in defn.nodes if node.key not in non_terminal]
+    """Project the shared V-23 outer terminal candidates."""
+    terminals = analyze_topology(defn).terminals
+    return [node for node in defn.nodes if node.key in terminals]
 
 
 def _check_output_projection(defn: WorkflowDefinition) -> list[ValidationIssue]:
@@ -879,129 +753,34 @@ class _RefScope(NamedTuple):
     descendants: Mapping[str, frozenset[str]]
     body_of: Mapping[str, str]  # loop body member -> loop key
     cycle_of: Mapping[str, frozenset[str]]
-    cycle_order: Mapping[str, int]  # 单轮展开序（V-22 ①）
+    guaranteed_before: Mapping[str, frozenset[str]]
+    round_descendants: Mapping[str, frozenset[str]]
     cycle_exits: Mapping[frozenset[str], frozenset[str]]
-    pre_body: frozenset[str]  # check_before_first=true 的 loop（V-09 首轮前求值）
+    pre_body: frozenset[str]
 
     @classmethod
     def build(cls, defn: WorkflowDefinition) -> _RefScope:
+        facts = analyze_topology(defn)
         index = {node.key: i for i, node in enumerate(defn.nodes)}
-        declared = [edge for edge in defn.edges if edge.target != END_LITERAL]
-        bodies = _loop_bodies(defn, index)
-        body_of = {member: loop_key for loop_key, members in bodies.items() for member in members}
         pre_body = frozenset(
-            node.key
-            for node in defn.nodes
-            if node.type == "loop" and bool(node.config.get("check_before_first"))
+            node.key for node in defn.nodes if node.type == "loop" and bool(node.config.get("check_before_first"))
         )
-        # 可达闭包按「声明边 + loop→body 隐式边」计算；环检测只看声明边。
-        adjacency = _adjacency(declared, index)
-        for loop_key, members in bodies.items():
-            adjacency[loop_key].extend(members)
-        descendants = {key: _reach(adjacency, key) for key in index}
-        cycle_of: dict[str, frozenset[str]] = {}
-        cycle_order: dict[str, int] = {}
-        cycle_exits: dict[frozenset[str], frozenset[str]] = {}
-        for members in _cycles(list(index), descendants):
-            for key in members:
-                cycle_of[key] = members
-            cycle_order.update(_cycle_expansion_order(members, declared, index))
-            cycle_exits[members] = frozenset(
-                edge.source
-                for edge in declared
-                if edge.source in members
-                and edge.target not in members
-                and edge.condition is not None
-            )
+        cycle_of = {key: members for members in facts.cycle_entries for key in members}
         ancestors = {
-            key: frozenset(other for other in index if key in descendants.get(other, frozenset()))
+            key: frozenset(other for other in index if key in facts.descendants.get(other, frozenset()))
             for key in index
         }
-        return cls(index, ancestors, descendants, body_of, cycle_of, cycle_order, cycle_exits, pre_body)
-
-
-def _loop_bodies(defn: WorkflowDefinition, index: Mapping[str, int]) -> dict[str, list[str]]:
-    """Declared body members per loop node, restricted to declared nodes (§4 规则4)."""
-    return {
-        key: [member for member in members if member in index]
-        for key, members in raw_loop_bodies(defn).items()
-    }
-
-
-def _adjacency(edges: Sequence[Edge], index: Mapping[str, int]) -> dict[str, list[str]]:
-    adjacency: dict[str, list[str]] = {key: [] for key in index}
-    for edge in edges:
-        if edge.source in adjacency and edge.target in index:
-            adjacency[edge.source].append(edge.target)
-    return adjacency
-
-
-def _reach(adjacency: Mapping[str, list[str]], start: str) -> frozenset[str]:
-    seen: set[str] = set()
-    stack = list(adjacency.get(start, []))
-    while stack:
-        current = stack.pop()
-        if current in seen:
-            continue
-        seen.add(current)
-        stack.extend(adjacency.get(current, []))
-    return frozenset(seen)
-
-
-def _cycles(keys: list[str], descendants: Mapping[str, frozenset[str]]) -> list[frozenset[str]]:
-    """Group mutually reachable nodes into dispatch cycles (V-22)."""
-    found: list[frozenset[str]] = []
-    assigned: set[str] = set()
-    for key in keys:
-        if key in assigned:
-            continue
-        peers = {
-            other
-            for other in keys
-            if other != key and key in descendants.get(other, frozenset()) and other in descendants[key]
-        }
-        if not peers and key not in descendants[key]:
-            assigned.add(key)
-            continue
-        members = frozenset({key, *peers})
-        assigned.update(members)
-        found.append(members)
-    return found
-
-
-def _cycle_expansion_order(
-    members: frozenset[str],
-    edges: Sequence[Edge],
-    index: Mapping[str, int],
-) -> dict[str, int]:
-    """Single-round expansion order: depth-first from the cycle entry (V-22 ①).
-
-    The entry is the member with an incoming edge from outside the cycle
-    (declaration order breaks ties); members the walk cannot reach are appended
-    in declaration order so every member still gets a position.
-    """
-    entries = [
-        edge.target
-        for edge in edges
-        if edge.target in members and edge.source in index and edge.source not in members
-    ]
-    ordered = sorted(members, key=lambda key: index.get(key, 0))
-    start = min(entries, key=lambda key: index.get(key, 0)) if entries else ordered[0]
-    order: dict[str, int] = {}
-    stack = [start]
-    while stack:
-        current = stack.pop()
-        if current in order:
-            continue
-        order[current] = len(order)
-        successors = [
-            edge.target for edge in edges if edge.source == current and edge.target in members
-        ]
-        stack.extend(reversed(successors))
-    for key in ordered:
-        if key not in order:
-            order[key] = len(order)
-    return order
+        return cls(
+            index,
+            ancestors,
+            facts.descendants,
+            facts.body_owner,
+            cycle_of,
+            facts.guaranteed_before,
+            facts.round_descendants,
+            facts.cycle_exits,
+            pre_body,
+        )
 
 
 def _check_loop_configs(defn: WorkflowDefinition) -> list[ValidationIssue]:
@@ -1259,7 +1038,7 @@ def _check_visibility(scope: _RefScope, site: _RefSite, target: str) -> list[Val
     cycle = scope.cycle_of.get(target)
     if cycle is not None:
         if scope.cycle_of.get(owner) == cycle:
-            if scope.cycle_order.get(target, 0) > scope.cycle_order.get(owner, 0):
+            if target in scope.round_descendants.get(owner, frozenset()) and owner != target:
                 return [
                     _issue(
                         "REF_DOWNSTREAM",
@@ -1268,10 +1047,16 @@ def _check_visibility(scope: _RefScope, site: _RefSite, target: str) -> list[Val
                         "规则8",
                     )
                 ]
-            return []
+            if target == owner or target in scope.guaranteed_before.get(owner, frozenset()):
+                return []
+            if owner in scope.round_descendants.get(target, frozenset()):
+                return [_issue("REF_NOT_GUARANTEED", site, "同轮条件路径不保证该节点已执行（V-22）", "规则8")]
+            return [_issue("REF_SIBLING_INVISIBLE", site, "同轮并行兄弟分支互不可见（V-22）", "规则8")]
         exits = scope.cycle_exits.get(cycle, frozenset())
         if target in exits and owner in scope.descendants.get(target, frozenset()):
-            return []
+            if target in scope.guaranteed_before.get(owner, frozenset()):
+                return []
+            return [_issue("REF_NOT_GUARANTEED", site, "所选退出路径不保证该 exit 节点已执行（V-22）", "规则8")]
         return [
             _issue(
                 "CYCLE_MEMBER_INVISIBLE",
@@ -1280,8 +1065,10 @@ def _check_visibility(scope: _RefScope, site: _RefSite, target: str) -> list[Val
                 "规则8",
             )
         ]
-    if owner == target or target in scope.ancestors.get(owner, frozenset()):
+    if owner == target or target in scope.guaranteed_before.get(owner, frozenset()):
         return []
+    if target in scope.ancestors.get(owner, frozenset()):
+        return [_issue("REF_NOT_GUARANTEED", site, "到达该节点时不保证引用目标已产生输出", "规则3")]
     if target in scope.descendants.get(owner, frozenset()):
         return [_issue("REF_DOWNSTREAM", site, "指向下游节点：只能引用拓扑序在前的节点", "规则3")]
     return [_issue("REF_SIBLING_INVISIBLE", site, "指向并行兄弟分支：无拓扑序关系即互不可见", "规则3")]

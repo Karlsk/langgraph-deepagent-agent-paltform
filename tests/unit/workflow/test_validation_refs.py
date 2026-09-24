@@ -641,13 +641,14 @@ class TestLoopScopeAndWhile:
                 Node(
                     key="loop_alerts",
                     type="loop",
-                    config={"items": {"ref": ["nodes", "get", "outputs", "payload", "data"]}, "body": ["loop_alerts"]},
+                    config={"items": {"ref": ["nodes", "get", "outputs", "payload", "data"]}, "body": ["body_step"]},
                     outputs=[FieldDef(key="collected", type=FieldType.list)],
                 ),
             ],
             edges=[_edge("get", "loop_alerts"), _edge("loop_alerts", "END")],
             outputs=[FieldDef(key="collected", type=FieldType.list)],
         )
+        green.nodes.append(_py("body_step"))
         assert check_refs(green, _CTX) == []
 
         blackbox = _defn(
@@ -658,7 +659,7 @@ class TestLoopScopeAndWhile:
                     type="loop",
                     config={
                         "items": {"ref": ["nodes", "fetch", "outputs", "response", "data"]},
-                        "body": ["loop_alerts"],
+                        "body": ["body_step"],
                     },
                     outputs=[FieldDef(key="collected", type=FieldType.list)],
                 ),
@@ -666,6 +667,7 @@ class TestLoopScopeAndWhile:
             edges=[_edge("fetch", "loop_alerts"), _edge("loop_alerts", "END")],
             outputs=[FieldDef(key="collected", type=FieldType.list)],
         )
+        blackbox.nodes.append(_py("body_step"))
         issues = check_refs(blackbox, _CTX)
         assert _codes(issues) == ["JSON_BLACKBOX_PATH"]
         assert issues[0].path == ("nodes", "1", "config", "items")
@@ -1105,3 +1107,64 @@ class TestMalformedRefShapes:
             edges=[_edge("ask", "tail"), _edge("tail", "END")],
         )
         assert check_refs(defn, _CTX) == []
+
+
+def test_fix01_exclusive_merge_rejects_optional_predecessor_output() -> None:
+    """Optional branch values become readable only after a proven AND join."""
+    defn = _defn(
+        [_py("choose"), _py("left"), _py("right"), _py("finish", {"arg": {"ref": ["nodes", "left", "outputs"]}})],
+        [
+            _edge("choose", "left", _cond(True)),
+            _edge("choose", "right", _cond(False)),
+            _edge("left", "finish"),
+            _edge("right", "finish"),
+        ],
+    )
+    issues = check_refs(defn, _CTX)
+    assert [(issue.code, issue.path) for issue in issues] == [("REF_NOT_GUARANTEED", ("nodes", "3", "inputs", "arg"))]
+    defn.edges[:2] = [_edge("choose", "left"), _edge("choose", "right")]
+    assert check_refs(defn, _CTX) == []
+
+
+def test_fix01_cycle_refs_follow_entry_point_not_node_order() -> None:
+    """Same-round visibility follows the semantic entry when declarations move."""
+    defn = _defn(
+        [_py("b", {"arg": {"ref": ["nodes", "a", "outputs"]}}), _py("a")],
+        [_edge("a", "b"), _edge("b", "a", _cond(True)), _edge("b", "END", _cond(False))],
+        entry_point="a",
+    )
+    assert check_refs(defn, _CTX) == []
+    defn.nodes[1].inputs = {"arg": {"ref": ["nodes", "b", "outputs"]}}
+    assert [issue.code for issue in check_refs(defn, _CTX)] == ["REF_DOWNSTREAM"]
+
+
+def test_fix01_parallel_siblings_inside_cycle_remain_invisible() -> None:
+    """A deterministic round does not order two concurrently activated arms."""
+    defn = _defn(
+        [_py("a"), _py("left"), _py("right", {"arg": {"ref": ["nodes", "left", "outputs"]}}), _py("join")],
+        [
+            _edge("a", "left"),
+            _edge("a", "right"),
+            _edge("left", "join"),
+            _edge("right", "join"),
+            _edge("join", "a", _cond(True)),
+            _edge("join", "END", _cond(False)),
+        ],
+    )
+    assert [issue.code for issue in check_refs(defn, _CTX)] == ["REF_SIBLING_INVISIBLE"]
+
+
+def test_fix01_an_exit_role_does_not_guarantee_that_exit_executed() -> None:
+    """A different selected cycle exit cannot make an unexecuted exit readable."""
+    defn = _defn(
+        [_py("a"), _py("left"), _py("right"), _py("finish", {"arg": {"ref": ["nodes", "left", "outputs"]}})],
+        [
+            _edge("a", "left", _cond(True)),
+            _edge("a", "right", _cond(False)),
+            _edge("left", "a", _cond(True)),
+            _edge("left", "finish", _cond(False)),
+            _edge("right", "a", _cond(True)),
+            _edge("right", "finish", _cond(False)),
+        ],
+    )
+    assert [issue.code for issue in check_refs(defn, _CTX)] == ["REF_NOT_GUARANTEED"]

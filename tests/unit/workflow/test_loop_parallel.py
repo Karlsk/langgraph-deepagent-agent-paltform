@@ -441,5 +441,5 @@ class TestParallelConfigGuards:
             {"body": ["inner"], "parallel": True},
             [inner, _body("leaf", {"tag": "x"})],
         )
-        with pytest.raises(WorkflowValidationError, match="parallel"):
+        with pytest.raises(WorkflowValidationError, match="LOOP_NESTING_FORBIDDEN"):
             _run(defn)

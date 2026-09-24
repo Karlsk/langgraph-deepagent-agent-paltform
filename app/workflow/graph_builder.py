@@ -3,7 +3,7 @@
 Six-step frozen build order: ``create_state`` -> structural validation ->
 ``add_node`` (uniform factory ctor, VarPool write path) -> edges (ConditionTree
 routers via ``evaluate_condition``; multiple unconditional out-edges = native
-fan-out) -> loop compilation (TC-P2-09, empty until the loop DSL lands) ->
+fan-out) -> explicit serial body wiring (Send adapters are upgraded separately) ->
 ``recursion_limit``. ``build_initial_state`` is the run bootstrap pure function
 replacing v1 ``VarPool.init_inputs/init_static``.
 
@@ -35,7 +35,7 @@ from langchain_core.runnables import RunnableLambda
 from langgraph.graph import END, StateGraph
 
 from app.workflow.conditions import evaluate_condition
-from app.workflow.dsl import Edge, FieldType, FieldDef, StateVar, WorkflowDefinition
+from app.workflow.dsl import ConditionOp, ConditionTree, Edge, FieldType, FieldDef, StateVar, WorkflowDefinition
 from app.workflow.models import (
     ConditionNotMatchedError,
     ConfigError,
@@ -46,6 +46,7 @@ from app.workflow.nodes.factory import create_node
 from app.workflow.nodes.loop_node import ROUTE_CONTINUE, ROUTE_EXIT, LoopConfig, LoopNode, cursor_channel_for
 from app.workflow.ports import NodeDeps
 from app.workflow.state import create_state, parallel_body_members
+from app.workflow.topology import TopologyAnalysis, analyze_topology
 from app.workflow.validation import effective_outputs
 from app.workflow.var_pool import VarPool
 
@@ -83,24 +84,22 @@ class GraphBuilder:
     ) -> BuildResult:
         """Six-step build (CONTRACT §4.9, order frozen)."""
         state_model = create_state(defn)  # 1
-        self._validate_definition(defn)  # 2 (dispatch cycle checks land with the loop DSL)
+        topology = self._validate_definition(defn, default_edges)  # 2, before any node factory call
         graph = StateGraph(state_model)
-        nodes_map = self._add_nodes(graph, defn)  # 3
-        self._add_edges(graph, defn, nodes_map, default_edges)  # 4 loop 环在步骤 4 内编译（V-16）
+        nodes_map = self._add_nodes(graph, defn, topology)  # 3
+        self._add_edges(graph, defn, nodes_map, default_edges, topology)  # 4 loop 环在步骤 4 内编译（V-16）
         graph.set_entry_point(_graph_name(defn.entry_point, _loop_nodes(nodes_map)))
         compiled = graph.compile()  # 5
         loop_cursors = {key: node.cursor_name for key, node in _loop_nodes(nodes_map).items()}
         return BuildResult(compiled_graph=compiled, nodes_map=nodes_map, loop_cursors=loop_cursors)  # 6
 
     def recursion_limit(self, defn: WorkflowDefinition) -> int:
-        """Frozen formula (CONTRACT §4.9, v2.1.0 extension).
+        """Legacy estimate pending the verified Fix-01 compiler cost ledger.
 
-        ``25 + Σ loops(max_iterations × (len(body) + 1))
-        + Σ dispatch_cycles(max_cycles × (环内节点数 + 1))``. Dispatch cycles are
-        the non-trivial SCCs of the node graph; a loop contributes its own term
-        instead — EXP-LOOPCYCLE-1 measured ``len(body) + 1`` super-steps per
-        round, and the base 25 absorbs the +2 constant overhead (START step and
-        final exit routing step).
+        Task 8 replaces this historical base-25 calculation with CONTRACT §4.9
+        W+1 and accounts for all generated nodes, including effective offline
+        default routes. Task 7 only shares the ordinary-cycle topology facts;
+        this estimate must not be cited as the new budget implementation.
         """
         limit = _BASE_LIMIT
         for node in defn.nodes:
@@ -111,28 +110,31 @@ class GraphBuilder:
             limit += defn.max_cycles * (len(cycle) + 1)
         return limit
 
-    def _validate_definition(self, defn: WorkflowDefinition) -> None:
+    def _validate_definition(
+        self,
+        defn: WorkflowDefinition,
+        default_edges: dict[str, str] | None = None,
+    ) -> TopologyAnalysis:
         """Graph-level validation (C5): every error names workflow_id and the offender."""
         workflow_id = defn.workflow_id
         if not workflow_id:
             msg = "workflow_id must be non-empty"
             raise ValueError(msg)
-        node_keys = {node.key for node in defn.nodes}
-        if defn.entry_point not in node_keys:
-            msg = f"workflow '{workflow_id}': entry_point '{defn.entry_point}' not in nodes {sorted(node_keys)}"
-            raise ValueError(msg)
-        for edge in defn.edges:
-            if edge.source not in node_keys:
-                msg = f"workflow '{workflow_id}': edge source '{edge.source}' not in nodes {sorted(node_keys)}"
-                raise ValueError(msg)
-            if edge.target not in node_keys and edge.target != "END":
-                msg = (
-                    f"workflow '{workflow_id}': edge target '{edge.target}' "
-                    f"not in nodes {sorted(node_keys)} or literal 'END'"
-                )
-                raise ValueError(msg)
+        effective = _effective_definition(defn, default_edges) if self.no_match_policy == "default" else defn
+        analysis = analyze_topology(effective)
+        if analysis.issues:
+            detail = f"workflow {workflow_id!r}: " + "; ".join(f"{issue.code}: {issue.message}" for issue in analysis.issues)
+            if any(
+                issue.code == "ENTRY_MISSING" or (issue.code == "GRAPH_TOPOLOGY_INVALID" and issue.path[0] == "edges")
+                for issue in analysis.issues
+            ):
+                raise ValueError(detail)
+            raise WorkflowValidationError(detail)
+        return analysis
 
-    def _add_nodes(self, graph: StateGraph, defn: WorkflowDefinition) -> dict[str, BaseNode]:
+    def _add_nodes(
+        self, graph: StateGraph, defn: WorkflowDefinition, topology: TopologyAnalysis
+    ) -> dict[str, BaseNode]:
         """Create each node through the uniform factory ctor and attach its runnable.
 
         A loop is the sanctioned exception to "one DSL key = one graph node":
@@ -143,7 +145,7 @@ class GraphBuilder:
         graph, since one Send instance runs the whole chain.
         """
         nodes_map: dict[str, BaseNode] = {}
-        owners = _output_projection(defn)
+        owners = _output_projection(defn, topology)
         parallel_bodies = parallel_body_members(defn)
         for node_def in defn.nodes:
             ctor_kwargs: dict[str, Any] = {}
@@ -163,12 +165,9 @@ class GraphBuilder:
                     runnable = _projected_runnable(runnable, node_def.key, owner_keys)
                 graph.add_node(graph_name, runnable)
             except Exception:
-                logger.error("node_build_failed", workflow_id=defn.workflow_id, node_key=node_def.key)
+                logger.exception("node_build_failed", workflow_id=defn.workflow_id, node_key=node_def.key)
                 raise
         loops = _loop_nodes(nodes_map)
-        for node in loops.values():
-            node.bind_nested_loops([member for member in node.body if member in loops])
-        _reject_parallel_nesting(defn, loops)
         _add_parallel_bodies(graph, nodes_map, loops, owners)
         return nodes_map
 
@@ -178,27 +177,22 @@ class GraphBuilder:
         defn: WorkflowDefinition,
         nodes_map: dict[str, BaseNode],
         default_edges: dict[str, str] | None,
+        topology: TopologyAnalysis,
     ) -> None:
         """Group edges by source; mixing normal and conditional edges per source is rejected (C3).
 
-        Loop compilation (V-16) runs first and consumes two declared edge
-        classes: a loop key's out-edge is its single exit target, and an
-        intra-body edge is replaced by the synthesized body chain (cursor ->
-        body[0] -> ... -> body[-1] -> cursor). Remaining edges keep their DSL
-        keys and resolve to graph names through :func:`_graph_name`, which maps
-        a loop key to its cursor.
+        Loop cursors consume their own exit edge. Serial body edges are routed
+        verbatim in declaration order; only entry and terminal cursor links
+        are synthesized from shared facts. Parallel instance adaptation remains
+        owned by the Send body compiler.
         """
         loops = _loop_nodes(nodes_map)
-        owner = _body_owner(defn, loops)
-        _wire_loops(graph, defn, loops, _loop_exits(defn, loops))
+        _wire_loops(graph, defn, loops, _loop_exits(topology, loops), topology)
         normal: dict[str, list[Edge]] = {}
         conditional: dict[str, list[Edge]] = {}
-        for edge in _routed_edges(defn, loops, owner):
+        for edge in _routed_edges(defn, loops, topology):
             bucket = conditional if edge.condition is not None else normal
             bucket.setdefault(edge.source, []).append(edge)
-        for source in normal.keys() & conditional.keys():
-            msg = f"workflow '{defn.workflow_id}': source '{source}' mixes normal and conditional edges"
-            raise ValueError(msg)
         for source, edges in normal.items():
             for edge in edges:
                 # 多无条件出边 = fan-out（原生并行，CONTRACT §4.9 步骤 4）
@@ -267,14 +261,39 @@ class GraphBuilder:
         return router
 
 
-def _output_projection(defn: WorkflowDefinition) -> dict[str, list[str]]:
+def _effective_definition(
+    defn: WorkflowDefinition,
+    default_edges: Mapping[str, str] | None,
+) -> WorkflowDefinition:
+    """Analyze offline fallback routes as last exclusive alternatives, on a copy.
+
+    Only analysis sees these synthetic condition edges. Runtime routers still
+    receive the original declared conditions and their explicit default target.
+    """
+    nodes = {node.key for node in defn.nodes}
+    sources = dict.fromkeys(edge.source for edge in defn.edges if edge.condition is not None)
+    extra: list[Edge] = []
+    for source in sources:
+        target = (default_edges or {}).get(source)
+        if target is None:
+            raise ValueError(
+                f"workflow '{defn.workflow_id}': no_match_policy='default' requires default_edges['{source}']"
+            )
+        if target not in nodes and target != "END":
+            raise ValueError(
+                f"workflow '{defn.workflow_id}': default target '{target}' for '{source}' is not a declared node or END"
+            )
+        if not any(edge.source == source and edge.target == target for edge in defn.edges):
+            extra.append(Edge(source=source, target=target, condition=ConditionTree(op=ConditionOp.truthy, left=True)))
+    return defn.model_copy(deep=True, update={"edges": [*(edge.model_copy(deep=True) for edge in defn.edges), *extra]})
+
+
+def _output_projection(defn: WorkflowDefinition, topology: TopologyAnalysis | None = None) -> dict[str, list[str]]:
     """Terminal-node ownership map for the workflow outputs contract (V-23).
 
-    A terminal node is one with no out-edge to another node (edges to END
-    don't disqualify; a fan-out terminal that also flows onward loses its
-    terminal status). Loop body members are never terminal — the compiler gives
-    each one a successor — and V-08 keeps their outputs inside the body, so the
-    only loop product that can be projected is ``collected``. Each outputs key
+    Shared V-23 candidates have no outer successor or an explicit END edge,
+    including a conditional exit with another continuing path. Body members
+    never project; only their owner's completed ``collected`` can leave scope. Each outputs key
     maps to every terminal node that owns a same-named output key; only unique
     owners project at runtime.
     Ownership is judged on the *effective* contract (declared outputs, else the
@@ -282,13 +301,11 @@ def _output_projection(defn: WorkflowDefinition) -> dict[str, list[str]]:
     check; ambiguous and unmatched keys are skipped defensively here because
     compilation also runs on definitions saved before that check existed.
     """
-    non_terminal = {edge.source for edge in defn.edges if edge.target != "END"}
-    for body in _declared_bodies(defn).values():
-        non_terminal.update(body)
+    terminals = (topology or analyze_topology(defn)).terminals
     contract_keys = {output.key for output in defn.outputs}
     owners: dict[str, list[str]] = {}
     for node in defn.nodes:
-        if node.key in non_terminal:
+        if node.key not in terminals:
             continue
         for output in effective_outputs(node):
             if output.key in contract_keys:
@@ -314,20 +331,6 @@ def _loop_nodes(nodes_map: Mapping[str, BaseNode]) -> dict[str, LoopNode]:
     return {key: node for key, node in nodes_map.items() if isinstance(node, LoopNode)}
 
 
-def _declared_bodies(defn: WorkflowDefinition) -> dict[str, list[str]]:
-    """Body members per loop key straight from the DSL config (never edge-inferred).
-
-    Tolerant of a malformed config on purpose: this only feeds projection
-    bookkeeping, while ``create_node`` / ``LoopConfig`` own the loud failure.
-    """
-    bodies: dict[str, list[str]] = {}
-    for node in defn.nodes:
-        body = node.config.get("body") if node.type == "loop" else None
-        if isinstance(body, list):
-            bodies[node.key] = [member for member in body if isinstance(member, str)]
-    return bodies
-
-
 def _graph_name(key: str, loops: Mapping[str, LoopNode]) -> Any:
     """Graph node name of a DSL key: a loop is represented by its cursor (V-16)."""
     if key == "END":
@@ -336,91 +339,10 @@ def _graph_name(key: str, loops: Mapping[str, LoopNode]) -> Any:
     return node.cursor_name if node is not None else key
 
 
-def _body_owner(defn: WorkflowDefinition, loops: Mapping[str, LoopNode]) -> dict[str, str]:
-    """Map every body member to its enclosing loop (LOOP_MEMBER_MISSING / LOOP_NESTED_CROSS)."""
-    declared = {node.key for node in defn.nodes}
-    owner: dict[str, str] = {}
-    for key, node in loops.items():
-        for member in node.body:
-            if member not in declared:
-                msg = (
-                    f"workflow '{defn.workflow_id}': loop '{key}' body member '{member}' "
-                    f"is not a declared node {sorted(declared)}"
-                )
-                raise WorkflowValidationError(msg)
-            previous = owner.get(member)
-            if previous is not None and previous != key:
-                msg = (
-                    f"workflow '{defn.workflow_id}': body member '{member}' is claimed by loops "
-                    f"'{previous}' and '{key}' — nested loops must not cross-contain"
-                )
-                raise WorkflowValidationError(msg)
-            owner[member] = key
-    return owner
-
-
-def _loop_exits(defn: WorkflowDefinition, loops: Mapping[str, LoopNode]) -> dict[str, str]:
-    """One exit target per loop (V-16: ``{continue: body[0], exit: 唯一下游}``).
-
-    Resolution order: the loop's own declared out-edge (unconditional, single
-    distinct target); else — when the loop sits inside another body — the next
-    body member, or the enclosing cursor when it is the last member; else END.
-    """
-    declared: dict[str, list[str]] = {}
-    for edge in defn.edges:
-        if edge.source not in loops:
-            continue
-        if edge.condition is not None:
-            msg = (
-                f"workflow '{defn.workflow_id}': out-edge of loop '{edge.source}' must be "
-                "unconditional — the cursor router owns the loop's single branch"
-            )
-            raise WorkflowValidationError(msg)
-        declared.setdefault(edge.source, []).append(edge.target)
-    exits: dict[str, str | None] = dict.fromkeys(loops, None)
-    for key, targets in declared.items():
-        if len(set(targets)) > 1:
-            msg = (
-                f"workflow '{defn.workflow_id}': loop '{key}' must have exactly one downstream "
-                f"target, got {sorted(set(targets))}"
-            )
-            raise WorkflowValidationError(msg)
-        exits[key] = targets[0]
-    for parent in loops.values():
-        body = parent.body
-        for position, member in enumerate(body[:-1]):
-            if member in loops and exits[member] is None:
-                exits[member] = body[position + 1]
-        if body[-1] in loops and exits[body[-1]] is None:
-            exits[body[-1]] = parent.cursor_name  # 已是图节点名（非 DSL key）
-    return {key: (target or "END") for key, target in exits.items()}
-
-
-def _reject_parallel_nesting(defn: WorkflowDefinition, loops: Mapping[str, LoopNode]) -> None:
-    """Reject a parallel loop nested inside another loop, in either direction.
-
-    A nested loop compiles to a graph cycle, which cannot run inside one Send
-    instance; an enclosing loop re-runs its body, and the parallel member's
-    append-only channels (§4.10) cannot be reset between the rounds.
-    """
-    for key, node in loops.items():
-        for member in node.body:
-            if member not in loops:
-                continue
-            if node.parallel:
-                msg = (
-                    f"workflow '{defn.workflow_id}': parallel loop '{key}' cannot contain loop "
-                    f"'{member}' — a nested loop compiles to a graph cycle, which cannot run "
-                    "inside one Send instance"
-                )
-                raise WorkflowValidationError(msg)
-            if loops[member].parallel:
-                msg = (
-                    f"workflow '{defn.workflow_id}': loop '{key}' cannot contain the parallel "
-                    f"loop '{member}' — its append-only body channels cannot be reset between "
-                    "the enclosing rounds"
-                )
-                raise WorkflowValidationError(msg)
+def _loop_exits(topology: TopologyAnalysis, loops: Mapping[str, LoopNode]) -> dict[str, str]:
+    """Validated loop nodes have one ordinary successor, or implicitly terminate."""
+    edges = topology.outer_edges
+    return {key: next((edge.target for edge in edges if edge.source == key), "END") for key in loops}
 
 
 def _add_parallel_bodies(
@@ -451,14 +373,11 @@ def _wire_loops(
     defn: WorkflowDefinition,
     loops: Mapping[str, LoopNode],
     exits: Mapping[str, str],
+    topology: TopologyAnalysis,
 ) -> None:
-    """Compile each loop: cursor route + linear body chain + back edge = parent-graph cycle (V-16).
-
-    A parallel loop gets the Send shape instead: cursor fan-out -> one body
-    instance per item -> finalize -> the loop's single exit.
-    """
+    """Wire shared serial entry/terminal facts; Send adapters are upgraded in Task 9."""
     for key, node in loops.items():
-        body = node.body
+        body = topology.bodies[key]
         if node.parallel:
             graph.add_conditional_edges(
                 node.cursor_name,
@@ -469,21 +388,17 @@ def _wire_loops(
             graph.add_edge(node.finalize_name, _graph_name(exits[key], loops))
         else:
             path_map: dict[Any, Any] = {
-                ROUTE_CONTINUE: _graph_name(body[0], loops),
+                ROUTE_CONTINUE: _graph_name(body.entry, loops),
                 ROUTE_EXIT: _graph_name(exits[key], loops),
             }
             graph.add_conditional_edges(node.cursor_name, node.build_router(), path_map)
-            for position, member in enumerate(body[:-1]):
-                if member not in loops:  # 嵌套 loop 经自己的 exit 抵达下一成员
-                    graph.add_edge(member, _graph_name(body[position + 1], loops))
-            if body[-1] not in loops:
-                graph.add_edge(body[-1], node.cursor_name)  # 回边 → 图环 = 迭代
+            graph.add_edge(body.terminal, node.cursor_name)
         logger.debug(
             "loop_compiled",
             workflow_id=defn.workflow_id,
             node=key,
             cursor=node.cursor_name,
-            body=body,
+            body=sorted(body.members),
             parallel=node.parallel,
             exit_target=exits[key],
         )
@@ -492,94 +407,21 @@ def _wire_loops(
 def _routed_edges(
     defn: WorkflowDefinition,
     loops: Mapping[str, LoopNode],
-    owner: Mapping[str, str],
+    topology: TopologyAnalysis,
 ) -> list[Edge]:
-    """Declared edges minus the ones loop compilation owns, with body scope enforced (V-08)."""
-    routed: list[Edge] = []
-    for edge in defn.edges:
-        if edge.source in loops:
-            continue  # loop 出边 = exit，已由 _loop_exits 消费
-        loop_key = owner.get(edge.source)
-        if loop_key is not None:
-            _check_body_edge(defn, edge, loop_key, loops[loop_key], owner)
-            continue  # body 内部边 = 链，已由 _wire_loops 合成
-        if edge.target in owner:
-            msg = (
-                f"workflow '{defn.workflow_id}': '{edge.target}' is inside loop "
-                f"'{owner[edge.target]}' and can only be entered through its cursor"
-            )
-            raise WorkflowValidationError(msg)
-        routed.append(edge)
-    return routed
-
-
-def _check_body_edge(
-    defn: WorkflowDefinition,
-    edge: Edge,
-    loop_key: str,
-    loop: LoopNode,
-    owner: Mapping[str, str],
-) -> None:
-    """A body member's out-edge must be the chain link to the next member (§5.4)."""
-    body = loop.body
-    if edge.target == loop_key:
-        msg = (
-            f"workflow '{defn.workflow_id}': edge '{edge.source}' -> '{loop_key}' flows back into "
-            "the loop itself (LOOP_EDGE_BACK_TO_LOOP); the compiler synthesizes the back edge"
-        )
-        raise WorkflowValidationError(msg)
-    position = body.index(edge.source)
-    expected = body[position + 1] if position + 1 < len(body) else None
-    if edge.condition is not None or edge.target != expected or owner.get(edge.target) != loop_key:
-        msg = (
-            f"workflow '{defn.workflow_id}': body of loop '{loop_key}' must be the linear chain "
-            f"{body}, so '{edge.source}' may only flow to {expected!r} — got '{edge.target}' "
-            "(LOOP_BODY_FANOUT)"
-        )
-        raise WorkflowValidationError(msg)
+    """Keep outer edges and serial body's explicit ordered routing edges."""
+    return [
+        defn.edges[edge.index]
+        for edge in topology.edges
+        if edge.index < len(defn.edges)
+        and edge.source not in loops
+        and not (edge.source in topology.body_owner and loops[topology.body_owner[edge.source]].parallel)
+    ]
 
 
 def _dispatch_cycles(defn: WorkflowDefinition) -> list[list[str]]:
-    """Return the node keys of every non-trivial SCC (dispatch back-edge cycles, V-21)."""
-    adjacency: dict[str, list[str]] = {node.key: [] for node in defn.nodes}
-    for edge in defn.edges:
-        if edge.target != "END" and edge.target in adjacency:
-            adjacency[edge.source].append(edge.target)
-    index = 0
-    indices: dict[str, int] = {}
-    lowlinks: dict[str, int] = {}
-    on_stack: set[str] = set()
-    stack: list[str] = []
-    cycles: list[list[str]] = []
-
-    def strongconnect(vertex: str) -> None:
-        nonlocal index
-        indices[vertex] = index
-        lowlinks[vertex] = index
-        index += 1
-        stack.append(vertex)
-        on_stack.add(vertex)
-        for successor in adjacency[vertex]:
-            if successor not in indices:
-                strongconnect(successor)
-                lowlinks[vertex] = min(lowlinks[vertex], lowlinks[successor])
-            elif successor in on_stack:
-                lowlinks[vertex] = min(lowlinks[vertex], indices[successor])
-        if lowlinks[vertex] == indices[vertex]:
-            component: list[str] = []
-            while True:
-                member = stack.pop()
-                on_stack.discard(member)
-                component.append(member)
-                if member == vertex:
-                    break
-            if len(component) > 1 or vertex in adjacency[vertex]:
-                cycles.append(sorted(component))
-
-    for key in adjacency:
-        if key not in indices:
-            strongconnect(key)
-    return cycles
+    """Compatibility projection of the shared ordinary SCC facts."""
+    return [sorted(members) for members in analyze_topology(defn).cycle_entries]
 
 
 def _check_input_type(field: FieldDef, value: Any) -> bool:

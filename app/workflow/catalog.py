@@ -12,19 +12,19 @@ definition so an uncompiled draft is catalogued too (§4.16).
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from typing import Literal
 
 from pydantic import BaseModel
 
 from app.workflow.dsl import FieldDef, FieldType, WorkflowDefinition
+from app.workflow.topology import analyze_topology
 from app.workflow.validation import (
     MAX_FIELDS_DEPTH,
     SYS_BOOTSTRAP_KEYS,
     SYS_CHAT_KEYS,
     SYS_LOOP_KEYS,
     effective_outputs,
-    raw_loop_bodies,
 )
 
 
@@ -131,18 +131,7 @@ def _state_entries(defn: WorkflowDefinition) -> list[CatalogEntry]:
     ]
 
 
-def _loop_owners(defn: WorkflowDefinition) -> dict[str, str]:
-    """Owning loop per body member, from the declared ``config.body`` (§5.1).
-
-    Membership is declared, never edge-inferred — the same source
-    ``validation.raw_loop_bodies`` judges loop structure from. A member belongs
-    to exactly one body (cross-containment is LOOP_NESTED_CROSS), so the map is
-    the innermost enclosing loop by construction.
-    """
-    return {member: key for key, members in raw_loop_bodies(defn).items() for member in members}
-
-
-def _node_catalog(defn: WorkflowDefinition, owners: dict[str, str]) -> dict[str, NodeCatalog]:
+def _node_catalog(defn: WorkflowDefinition, owners: Mapping[str, str]) -> dict[str, NodeCatalog]:
     """Per-node contracts, keyed by node key in declaration order."""
     catalogs: dict[str, NodeCatalog] = {}
     for node in defn.nodes:
@@ -151,9 +140,7 @@ def _node_catalog(defn: WorkflowDefinition, owners: dict[str, str]) -> dict[str,
             key=node.key,
             kind=node.type,
             outputs=list(_expand_fields(effective_outputs(node), ["nodes", node.key, "outputs"])),
-            meta=[
-                _entry(["nodes", node.key, "meta", key], type_) for key, type_ in _META_TYPES.items()
-            ],
+            meta=[_entry(["nodes", node.key, "meta", key], type_) for key, type_ in _META_TYPES.items()],
             scope="loop_body" if loop_key is not None else "global",
             loop_key=loop_key,
         )
@@ -175,5 +162,5 @@ def build_catalog(defn: WorkflowDefinition) -> VariableCatalog:
         input=list(_expand_fields(defn.inputs, ["input"])),
         config=_config_entries(defn),
         state=_state_entries(defn),
-        nodes=_node_catalog(defn, _loop_owners(defn)),
+        nodes=_node_catalog(defn, analyze_topology(defn).body_owner),
     )

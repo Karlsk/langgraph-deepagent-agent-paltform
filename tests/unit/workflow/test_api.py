@@ -1320,8 +1320,8 @@ def test_save_workflow_subworkflow_dangling_reference_accepted(save_client: Test
     assert save_client.app.state.workflow_registry.list_uncompiled() == ["wf_dangling"]
 
 
-def test_save_workflow_dangling_edge_deferred_to_compile_phase(save_client: TestClient) -> None:
-    """Graph-level edge checks belong to the compile phase (spec-p2), not to save."""
+def test_save_workflow_dangling_edge_is_rejected_before_persistence(save_client: TestClient) -> None:
+    """Fix-01 rejects dangling endpoints in the shared save-time topology analysis."""
     payload = _dsl_payload(
         workflow_id="dangling",
         kind="chat",
@@ -1333,8 +1333,10 @@ def test_save_workflow_dangling_edge_deferred_to_compile_phase(save_client: Test
     )
     response = _put(save_client, "dangling", payload)
 
-    assert response.status_code == 200
-    assert save_client.app.state.workflow_registry.list_uncompiled() == ["dangling"]
+    assert response.status_code == 422
+    issues = response.json()["data"]["metadata"]["issues"]
+    assert [(issue["code"], issue["field"]) for issue in issues] == [("GRAPH_TOPOLOGY_INVALID", "edges/0/target")]
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
 
 
 def test_delete_workflow_happy_path(client: TestClient) -> None:

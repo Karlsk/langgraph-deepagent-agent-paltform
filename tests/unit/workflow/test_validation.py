@@ -431,16 +431,16 @@ class TestLoopStructure:
             ],
             [Edge(source="loop1", target="END")],
         )
-        assert self._codes(defn) == ["LOOP_NESTED_CROSS", "LOOP_NESTED_CROSS"]
+        assert self._codes(defn).count("LOOP_NESTING_FORBIDDEN") == 2
 
     def test_self_containing_loop_rejected(self) -> None:
         defn = _loop_definition(
             [_loop_node("loop1", {"items": [1], "body": ["loop1"]})],
             [Edge(source="loop1", target="END")],
         )
-        assert self._codes(defn) == ["LOOP_NESTED_CROSS"]
+        assert "LOOP_NESTING_FORBIDDEN" in self._codes(defn)
 
-    def test_nested_loop_bodies_are_green(self) -> None:
+    def test_nested_loop_bodies_are_forbidden(self) -> None:
         defn = _loop_definition(
             [
                 _loop_node("outer", {"items": [1], "body": ["inner", "after"]}),
@@ -450,7 +450,7 @@ class TestLoopStructure:
             ],
             [Edge(source="inner", target="after"), Edge(source="outer", target="END")],
         )
-        assert self._codes(defn) == []
+        assert "LOOP_NESTING_FORBIDDEN" in self._codes(defn)
 
     def test_edge_back_into_the_loop_rejected(self) -> None:
         defn = _loop_definition(
@@ -471,7 +471,7 @@ class TestLoopStructure:
             ],
             [Edge(source="b", target="outer"), Edge(source="outer", target="END")],
         )
-        assert self._codes(defn) == ["LOOP_EDGE_BACK_TO_LOOP"]
+        assert "LOOP_NESTING_FORBIDDEN" in self._codes(defn)
 
     def test_body_fanout_rejected(self) -> None:
         defn = _loop_definition(
@@ -482,7 +482,7 @@ class TestLoopStructure:
         assert [issue.code for issue in issues] == ["LOOP_BODY_FANOUT"]
         assert issues[0].path == ("edges", "2")
 
-    def test_conditional_body_edge_rejected(self) -> None:
+    def test_conditional_body_edge_is_supported(self) -> None:
         defn = _loop_definition(
             [_loop_node(), _member("m0"), _member("m1")],
             [
@@ -494,14 +494,14 @@ class TestLoopStructure:
                 Edge(source="loop1", target="END"),
             ],
         )
-        assert self._codes(defn) == ["LOOP_BODY_FANOUT"]
+        assert self._codes(defn) == []
 
     def test_edge_leaving_the_body_rejected(self) -> None:
         defn = _loop_definition(
             [_loop_node(), _member("m0"), _member("m1"), _member("tail")],
             [Edge(source="m0", target="m1"), Edge(source="m1", target="tail"), Edge(source="loop1", target="tail")],
         )
-        assert self._codes(defn) == ["LOOP_BODY_FANOUT"]
+        assert self._codes(defn) == ["LOOP_BODY_INVALID"]
 
     def test_loop_exit_must_be_single_and_unconditional(self) -> None:
         doubled = _loop_definition(
@@ -540,13 +540,13 @@ class TestLoopStructure:
                 Edge(source="outer", target="END"),
             ],
         )
-        assert self._codes(defn) == ["LOOP_BODY_FANOUT"]
+        assert "LOOP_NESTING_FORBIDDEN" in self._codes(defn)
+        assert "LOOP_BODY_FANOUT" in self._codes(defn)
 
-    def test_non_list_body_is_ignored_here(self) -> None:
-        """Shape errors belong to ``LoopConfig``; the structure rule stays silent."""
+    def test_non_list_body_is_rejected_at_save(self) -> None:
+        """Malformed body is a structured save error before node construction."""
         defn = _loop_definition(
             [_loop_node(config={"items": [1], "body": "m0"}), _member("m0")],
             [Edge(source="loop1", target="END")],
         )
-        assert self._codes(defn) == []
-
+        assert self._codes(defn) == ["LOOP_BODY_INVALID"]

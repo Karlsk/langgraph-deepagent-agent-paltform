@@ -20,7 +20,8 @@ from typing import Any
 import pytest
 
 from app.workflow.catalog import _SYS_TYPES, CatalogEntry, NodeCatalog, VariableCatalog, build_catalog
-from app.workflow.dsl import FieldDef, FieldType, Node, StateVar, WorkflowDefinition
+from app.workflow.dsl import ConditionOp, ConditionTree, Edge, FieldDef, FieldType, Node, StateVar, WorkflowDefinition
+from app.workflow.topology import analyze_topology
 from app.workflow.validation import (
     MAX_FIELDS_DEPTH,
     SYS_BOOTSTRAP_KEYS,
@@ -273,3 +274,34 @@ class TestCatalogShape:
     def test_sys_type_table_matches_the_validation_closed_set(self) -> None:
         """Drift lock: the catalog may only type keys ``check_refs`` accepts as sys refs."""
         assert set(_SYS_TYPES) == SYS_BOOTSTRAP_KEYS | SYS_CHAT_KEYS | SYS_LOOP_KEYS
+
+
+def test_fix01_catalog_scope_uses_explicit_body_facts_for_unknown_drafts() -> None:
+    """Conditional body membership stays stable when node/member lists move."""
+    defn = _defn(
+        [
+            _node("finish", "uninstalled_plugin", outputs=[_field("result")]),
+            _node("right", "subworkflow", config={"workflow_id": "unloaded_child"}),
+            _node("batch", "loop", config={"body": ["finish", "right", "choose", "left"], "items": [1]}),
+            _node("choose", "uninstalled_plugin"),
+            _node("left", "uninstalled_plugin"),
+        ],
+        entry_point="batch",
+    )
+    defn.edges = [
+        Edge(source="choose", target="left", condition=ConditionTree(op=ConditionOp.truthy, left=True)),
+        Edge(source="choose", target="right", condition=ConditionTree(op=ConditionOp.truthy, left=False)),
+        Edge(source="left", target="finish"),
+        Edge(source="right", target="finish"),
+    ]
+    facts = analyze_topology(defn)
+    assert facts.issues == ()
+    catalog = build_catalog(defn)
+    assert catalog.nodes["batch"].scope == "global"
+    for key in ("choose", "left", "right", "finish"):
+        assert catalog.nodes[key].scope == "loop_body"
+        assert catalog.nodes[key].loop_key == facts.body_owner[key] == "batch"
+    assert _paths(catalog.nodes["finish"].outputs) == [["nodes", "finish", "outputs", "result"]]
+    defn.nodes.reverse()
+    defn.nodes[2].config["body"].reverse()
+    assert build_catalog(defn).nodes == catalog.nodes

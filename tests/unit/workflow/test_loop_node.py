@@ -429,7 +429,7 @@ class TestWhileMode:
 
 
 class TestNestedLoop:
-    def test_inner_loop_runs_to_completion_inside_the_outer_body(self) -> None:
+    def test_inner_loop_is_rejected_inside_the_outer_body(self) -> None:
         defn = make_definition(
             entry_point="seed",
             nodes=[
@@ -445,14 +445,8 @@ class TestNestedLoop:
                 Edge(source="loop1", target="END"),
             ],
         )
-        final = _run(defn)
-        outer = _collected(final, "loop1")
-        assert [entry["iteration_index"] for entry in outer] == [0, 1]
-        assert list(outer[0]["outputs"]) == ["inner", "after"]
-        inner_rounds = [entry["outputs"]["inner"]["collected"] for entry in outer]
-        assert [len(rounds) for rounds in inner_rounds] == [2, 2]
-        assert inner_rounds[0][1]["outputs"]["inner_b"]["item"] == "i1"
-        assert inner_rounds[1][0]["outputs"]["inner_b"]["item"] == "i0"
+        with pytest.raises(WorkflowValidationError, match="LOOP_NESTING_FORBIDDEN"):
+            _run(defn)
 
 
 class TestRecursionLimit:
@@ -507,14 +501,15 @@ class TestCompileGuards:
         with pytest.raises(WorkflowValidationError, match="LOOP_EDGE_BACK_TO_LOOP"):
             self._build(defn)
 
-    def test_body_edge_must_follow_the_declared_chain(self) -> None:
+    def test_body_edge_order_overrides_member_declaration_order(self) -> None:
         defn = _defn(
             {"items": [1], "body": ["b0", "b1"]},
             [_iteration_probe("b0"), _echo("b1", {"x": "y"})],
             body_edges=[Edge(source="b1", target="b0")],
         )
-        with pytest.raises(WorkflowValidationError, match="LOOP_BODY_FANOUT"):
-            self._build(defn)
+        final = _run(defn)
+        assert final["nodes__b0__outputs"]["index"] == 0
+        assert final["nodes__b1__outputs"] == {"x": "y"}
 
     def test_edge_out_of_the_body_is_rejected(self) -> None:
         defn = _defn(
@@ -523,7 +518,7 @@ class TestCompileGuards:
             body_edges=[Edge(source="b", target="tail")],
             tail=_echo("tail", {"x": "y"}),
         )
-        with pytest.raises(WorkflowValidationError, match="linear chain"):
+        with pytest.raises(WorkflowValidationError, match="LOOP_BODY_INVALID"):
             self._build(defn)
 
     def test_body_member_cannot_be_entered_from_outside(self) -> None:
@@ -532,7 +527,7 @@ class TestCompileGuards:
             [_iteration_probe()],
             body_edges=[Edge(source="seed", target="b")],
         )
-        with pytest.raises(WorkflowValidationError, match="cursor"):
+        with pytest.raises(WorkflowValidationError, match="LOOP_BODY_INVALID"):
             self._build(defn)
 
     def test_loop_must_have_a_single_downstream(self) -> None:
@@ -542,7 +537,7 @@ class TestCompileGuards:
             tail=_echo("tail", {"x": "y"}),
         )
         defn.edges.append(Edge(source="loop1", target="END"))
-        with pytest.raises(WorkflowValidationError, match="exactly one downstream"):
+        with pytest.raises(WorkflowValidationError, match="LOOP_BODY_FANOUT"):
             self._build(defn)
 
     def test_conditional_out_edge_of_a_loop_is_rejected(self) -> None:
@@ -559,7 +554,7 @@ class TestCompileGuards:
                 condition=ConditionTree(op=ConditionOp.truthy, left={"ref": ["input", "x"]}),
             ),
         ]
-        with pytest.raises(WorkflowValidationError, match="unconditional"):
+        with pytest.raises(WorkflowValidationError, match="LOOP_BODY_FANOUT"):
             self._build(defn)
 
     def test_a_node_cannot_sit_in_two_bodies(self) -> None:
@@ -577,7 +572,7 @@ class TestCompileGuards:
                 Edge(source="loop2", target="END"),
             ],
         )
-        with pytest.raises(WorkflowValidationError, match="cross-contain"):
+        with pytest.raises(WorkflowValidationError, match="LOOP_NESTED_CROSS"):
             self._build(defn)
 
 
