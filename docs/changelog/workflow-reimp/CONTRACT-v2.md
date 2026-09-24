@@ -81,6 +81,7 @@ app/workflow/
   conditions.py        # 新（§4.4）
   validation.py        # 新（§4.5）
   topology.py          # Fix-01：纯拓扑事实，供 validation/compiler/catalog/output 投影共用
+  loop_config.py       # Fix-01 终审修正：共享纯 LoopConfig；nodes.loop_node 保持原公开导出
   catalog.py           # 新（§4.6）
   rules.py             # 新（§4.14）
   outputs_contract.py  # 新（§4.15）
@@ -130,6 +131,9 @@ dsl.py（纯数据，含 ConditionTree） ← conditions.py ← value_resolver.p
 
 Fix-01：`topology.py` 只依赖 DSL/本包纯分析及第三方库，不依赖 DB/registry/节点实例；
 validation、graph_builder、catalog、output 投影共用它的外层图、body、终端、join 和环入口事实。
+`loop_config.py` 仅依赖 DSL / Pydantic / stdlib，持有下列冻结 LoopConfig 数据模型；
+`nodes.loop_node.LoopConfig` 原公开导入路径继续导出同一类。state / validation / compiler
+复用该模型的非 strict Boolean 解析，避免 state 导入节点行为产生循环依赖。
 
 规则：依赖只能沿上图箭头方向；`dsl.py` 不 import 本包任何行为模块（仅 pydantic / stdlib / yaml）；`ports.py` 不 import 本包任何模块。
 
@@ -547,7 +551,7 @@ outputs dict 模板：execute 内经 `pool.set_state(var, value)` 收集，drain
 
 线程安全（V-15）：fan-out 并发依赖 LangGraph 线程执行器；节点不得持有跨 run 可变实例属性（v1 `LLMNode.messages` 实例缓存为典型违例，llm v2 改造中删除）。
 
-### 4.8 各节点类型契约（config 模型定义在各节点模块，`extra="forbid"`）
+### 4.8 各节点类型契约（config 模型由各节点模块公开导出，`extra="forbid"`）
 
 | 类型 | inputs keys（值语法） | config 模型（v2 字段） | 默认 outputs |
 | --- | --- | --- | --- |
@@ -562,7 +566,7 @@ outputs dict 模板：execute 内经 `pool.set_state(var, value)` 收集，drain
 | merge（v2.1.0） | 任意键（值语法；未执行侧容忍 → None，V-20） | `MergeNodeConfig`：`strategy: Literal["first_non_null"]` | 恰一个字段 |
 
 ```python
-# app/workflow/nodes/loop_node.py
+# app/workflow/nodes/loop_node.py 公开导出；类实现位于纯数据模块 loop_config.py
 class LoopConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
     items: Any | None = None                # 值语法（list）；items/while 二选一必填

@@ -4,14 +4,18 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from io import StringIO
 from pathlib import Path
+import traceback
 from threading import Event, get_ident
 from time import monotonic
 from typing import Any
 from unittest.mock import Mock
 
 import pytest
+import structlog
 import yaml
+from pydantic import ValidationError
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from slowapi import _rate_limit_exceeded_handler
@@ -25,6 +29,7 @@ from app.api.v1.agent_assets_common import get_db_session
 from app.api.v1.auth import get_current_user
 from app.core.config import settings
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
+from app.services.agents import workflow_bridge as bridge
 from app.workflow import api, store
 from app.workflow.registry import WorkflowRegistry
 from tests.unit.workflow.test_api_auth import _make_user
@@ -318,3 +323,121 @@ def test_validation_envelope_never_echoes_arbitrary_input(sync_client: TestClien
     assert "unsafe" not in response.text and "/private/server" not in response.text
     assert response.json()["code"] == 422
     assert response.json()["data"]["metadata"]["issues"]
+
+
+@pytest.mark.parametrize(
+    ("scope", "field", "bad"),
+    [
+        ("parent", field, bad)
+        for field in ("inputs", "outputs", "features", "config", "secrets", "state", "ui_layout")
+        for bad in (({}, False, None, "", 0) if field in {"inputs", "outputs"} else ([], False, None, "", 0))
+    ]
+    + [
+        ("node", field, bad)
+        for field in ("inputs", "config", "outputs")
+        for bad in (({}, False, None, "", 0) if field == "outputs" else ([], False, None, "", 0))
+    ],
+)
+def test_falsey_corrupt_json_isolated_across_authoritative_paths(
+    pg_session: Session, mirror_dir: Path, sync_client: TestClient, scope: str, field: str, bad: Any
+) -> None:
+    """Wrong-type JSON cannot be normalized into success or rewrite a healthy mirror."""
+    broken = _make_definition().model_copy(update={"workflow_id": "broken"})
+    healthy = _make_definition().model_copy(update={"workflow_id": "healthy"})
+    store.save_definition(broken, session=pg_session)
+    store.save_definition(healthy, session=pg_session)
+    before = (mirror_dir / "broken.yaml").read_bytes()
+    row = pg_session.get(WorkflowDefinitionAsset, "broken")
+    target = row if scope == "parent" else row.nodes[0]
+    setattr(target, field, bad)
+    pg_session.add(target)
+    pg_session.commit()
+    with pytest.raises(ValidationError) as exc:
+        store.load_definition(pg_session, "broken")
+    location = (field,) if scope == "parent" else ("nodes", 0, field)
+    assert location in [error["loc"] for error in exc.value.errors(include_input=False)]
+    registry = WorkflowRegistry()
+    registry.register_uncompiled(broken)
+    sync_client.app.state.workflow_registry = registry
+    loaded = bridge._load_current_definitions(pg_session, registry)
+    assert [definition.workflow_id for definition in loaded] == ["healthy"]
+    assert registry.list_workflows() == ["healthy"]
+    response = sync_client.get("/workflows/broken")
+    assert response.status_code == 500
+    assert response.json()["message"] == "DEFINITION_INVALID"
+    assert "Traceback" not in response.text
+    assert sync_client.get("/workflows/healthy").status_code == 200
+    response = sync_client.post("/workflows/sync", json={"workflow_ids": ["broken", "healthy"]})
+    assert response.status_code == 200
+    body = response.json()["data"]
+    assert body["ok"] is False
+    assert [(item["workflow_id"], item["status"], item["error"]) for item in body["items"]] == [
+        ("broken", "failed", "DEFINITION_INVALID"),
+        ("healthy", "unchanged", None),
+    ]
+    assert (mirror_dir / "broken.yaml").read_bytes() == before
+
+
+def test_malformed_json_diagnostics_omit_stored_values(
+    pg_session: Session, mirror_dir: Path, sync_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Location diagnostics must not carry submitted database values into host tracebacks."""
+    store.save_definition(_make_definition(), session=pg_session)
+    row = pg_session.get(WorkflowDefinitionAsset, "test_wf")
+    row.config = ["credential-marker"]
+    pg_session.add(row)
+    pg_session.commit()
+    with pytest.raises(ValidationError) as exc:
+        store.load_definition(pg_session, "test_wf")
+    assert "credential-marker" not in str(exc.value)
+    assert "credential-marker" not in repr(exc.value.errors())
+    assert exc.value.errors(include_input=False)[0]["loc"] == ("config",)
+    assert "credential-marker" not in "".join(traceback.format_exception(exc.value))
+    stream = StringIO()
+    logger = structlog.wrap_logger(
+        structlog.PrintLogger(file=stream),
+        processors=[structlog.processors.format_exc_info, structlog.processors.JSONRenderer()],
+    )
+    monkeypatch.setattr(bridge, "logger", logger)
+    monkeypatch.setattr(store, "logger", logger)
+    registry = WorkflowRegistry()
+    sync_client.app.state.workflow_registry = registry
+    with pytest.raises(ValidationError):
+        bridge._refresh_current_definition(pg_session, registry, "test_wf")
+    response = sync_client.get("/workflows/test_wf")
+    assert response.status_code == 500 and "credential-marker" not in response.text
+    response = sync_client.post("/workflows/sync", json={})
+    assert response.json()["data"]["items"][0]["error"] == "DEFINITION_INVALID"
+    assert "credential-marker" not in response.text
+    diagnostic = stream.getvalue()
+    assert "workflow_definition_invalid" in diagnostic and "Traceback" in diagnostic
+    assert "credential-marker" not in diagnostic
+
+
+def test_valid_empty_json_shapes_remain_loadable(
+    pg_session: Session, mirror_dir: Path, sync_client: TestClient
+) -> None:
+    """Empty lists/dictionaries retain their meaning at every authoritative entry point."""
+    definition = _make_definition()
+    definition.inputs = []
+    definition.outputs = []
+    definition.config = {}
+    definition.secrets = {}
+    definition.state = {}
+    definition.ui_layout = {}
+    for node in definition.nodes:
+        node.inputs = {}
+        node.outputs = []
+        node.config = {}
+    store.save_definition(definition, session=pg_session)
+    row = pg_session.get(WorkflowDefinitionAsset, "test_wf")
+    row.features = {}
+    pg_session.add(row)
+    pg_session.commit()
+    assert store.load_definition(pg_session, "test_wf") == definition
+    registry = WorkflowRegistry()
+    sync_client.app.state.workflow_registry = registry
+    assert bridge._load_current_definitions(pg_session, registry) == [definition]
+    assert sync_client.get("/workflows/test_wf").status_code == 200
+    response = sync_client.post("/workflows/sync", json={})
+    assert response.json()["data"]["ok"] is True

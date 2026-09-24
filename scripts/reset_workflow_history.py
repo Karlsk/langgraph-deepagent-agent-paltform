@@ -118,30 +118,7 @@ def _preflight(session: Session) -> Preflight:
         key = asset.workflow_id
         try:
             store._validate_workflow_id(key)
-            # The normal loader intentionally defaults falsey JSON. Maintenance
-            # must not silently normalize a malformed stored row during a reset.
-            for row, prefix, fields in [
-                (
-                    asset,
-                    "",
-                    {
-                        "inputs": list,
-                        "outputs": list,
-                        "features": dict,
-                        "config": dict,
-                        "secrets": dict,
-                        "state": dict,
-                        "ui_layout": dict,
-                    },
-                ),
-                *(
-                    (node, f"nodes/{index}/", {"inputs": dict, "config": dict, "outputs": list})
-                    for index, node in enumerate(asset.nodes)
-                ),
-            ]:
-                for field, expected in fields.items():
-                    if not isinstance(getattr(row, field), expected):
-                        report.issues.append(ResetIssue(workflow_id=key, field=prefix + field, code="MALFORMED_ROW"))
+            # Normal loading and reset share faithful JSON reconstruction.
             definition = store._load_definition(session, key)
             report.definitions[key] = definition
         except ValidationError as exc:

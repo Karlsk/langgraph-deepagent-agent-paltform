@@ -26,6 +26,8 @@ from __future__ import annotations
 import os
 import threading
 import uuid
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -60,6 +62,13 @@ _RUN_STACK: ContextVar[tuple[str, ...]] = ContextVar("workflow_run_stack", defau
 # _run_nested reads it to derive the child RunContext; execute_workflow owns
 # the paired set/reset.
 _RUN_CONTEXT: ContextVar[RunContext | None] = ContextVar("workflow_run_context", default=None)
+
+
+# Private host selection is invocation-local and registry-specific. LangGraph
+# propagates this context into nested nodes and parallel Send workers.
+_SELECTED_DEFINITIONS: ContextVar[tuple[WorkflowRegistry, Mapping[str, dsl.WorkflowDefinition | None]] | None] = (
+    ContextVar("workflow_selected_definitions", default=None)
+)
 
 
 @dataclass(frozen=True)
@@ -420,6 +429,18 @@ class WorkflowRegistry:
 
     # -- internals ------------------------------------------------------------
 
+    @contextmanager
+    def _selected_definitions(self, definitions: Mapping[str, dsl.WorkflowDefinition | None]) -> Iterator[None]:
+        """Bind a host-refreshed current tree for one invocation, never republish it."""
+        selected = {
+            key: value.model_copy(deep=True) if value is not None else None for key, value in definitions.items()
+        }
+        token = _SELECTED_DEFINITIONS.set((self, selected))
+        try:
+            yield
+        finally:
+            _SELECTED_DEFINITIONS.reset(token)
+
     def _resolve(
         self,
         workflow_id: str,
@@ -434,7 +455,13 @@ class WorkflowRegistry:
         silent fallback.
         """
         with self._meta_lock:
-            definition = self._definitions.get(workflow_id)
+            selection = _SELECTED_DEFINITIONS.get()
+            scoped = selection is not None and selection[0] is self
+            definition = (
+                selection[1].get(workflow_id)
+                if scoped and selection is not None
+                else self._definitions.get(workflow_id)
+            )
             if definition is None:
                 msg = f"workflow not found: {workflow_id}"
                 raise WorkflowNotFoundError(msg)
@@ -445,10 +472,12 @@ class WorkflowRegistry:
                     raise WorkflowNotFoundError(msg)
                 return cached
             cached = self._compiled.get((workflow_id, definition.version))
-            if cached is not None and cached[0] is definition:
+            if cached is not None and (cached[0] is definition or (scoped and cached[0] == definition)):
                 return cached
             result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
-            self._compiled[(workflow_id, definition.version)] = (definition, result)
+            current = self._definitions.get(workflow_id)
+            if current is not None and (current is definition or (scoped and current == definition)):
+                self._compiled[(workflow_id, definition.version)] = (current, result)
             return (definition, result)
 
     @staticmethod

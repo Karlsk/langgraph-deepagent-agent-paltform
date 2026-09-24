@@ -87,17 +87,19 @@ def _execute_current_workflow(
     """Refresh the reachable current definitions, then run outside all DB locks.
 
     Each ID has its own consistency boundary; this is not a global snapshot.
+    Retain the actual selected tree for the entire invocation so concurrent
+    publication cannot redirect its root or an intermediate into unvisited cache.
     The existing registry owns nested version/rule semantics. The host only
     ensures stale process entries cannot hide committed updates or deletions.
     """
     pending = [workflow_id]
-    visited: set[str] = set()
+    selected: dict[str, WorkflowDefinition | None] = {}
     while pending:
         current_id = pending.pop()
-        if current_id in visited:
+        if current_id in selected:
             continue
-        visited.add(current_id)
         definition = _refresh_current_definition(session, registry, current_id)
+        selected[current_id] = definition
         if definition is None:
             if current_id == workflow_id:
                 raise WorkflowNotFoundError(f"workflow not found: {workflow_id}")
@@ -106,7 +108,8 @@ def _execute_current_workflow(
             child_id = node.config.get("workflow_id")
             if node.type == "subworkflow" and isinstance(child_id, str) and child_id.strip():
                 pending.append(child_id.strip())
-    return registry.execute_workflow(workflow_id, payload)
+    with registry._selected_definitions(selected):
+        return registry.execute_workflow(workflow_id, payload)
 
 
 def execute_host_workflow(workflow_id: str, payload: dict[str, Any]) -> RunResult:

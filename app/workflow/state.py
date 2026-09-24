@@ -10,7 +10,7 @@ also own a private append channel for completed instances. Body outputs/meta
 remain dictionaries inside isolated child graphs.
 
 Dependency red-line: this module imports ONLY pydantic, stdlib, and
-app.workflow.dsl.
+app.workflow.dsl / loop_config.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from app.workflow.dsl import FieldType, StateVar, WorkflowDefinition
+from app.workflow.loop_config import _parsed_loop_configs
 
 # Loose containers pass through untouched; scalars keep their declared type.
 _SCALAR_TYPES: dict[FieldType, Any] = {
@@ -35,14 +36,25 @@ _SCALAR_TYPES: dict[FieldType, Any] = {
 }
 
 
-def _merge_output(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[str, Any]:
+def _merge_output(
+    left: dict[str, Any] | None,
+    right: dict[str, Any] | list[Any] | None,
+) -> dict[str, Any]:
     """Merge-reducer for the ``output`` channel (V-23).
 
     Terminal nodes each project their own subset of the workflow outputs, so
-    the channel combines partial writes instead of last-write-wins.
+    the channel replaces each provider-owned key set, preserving other owners.
+    Private [owned_keys, values] writes use built-in lists so pending checkpoint
+    serialization preserves their shape; the stored channel is always a dict.
     """
     merged = dict(left or {})
-    merged.update(right or {})
+    if isinstance(right, list):
+        owned, values = right
+        for key in owned:
+            merged.pop(key, None)
+        merged.update(values)
+    else:
+        merged.update(right or {})
     return merged
 
 
@@ -99,13 +111,7 @@ def parallel_body_members(defn: WorkflowDefinition) -> set[str]:
     The compiler uses membership to omit their executable parent nodes.
     All node channels retain the ordinary dictionary contract.
     """
-    members: set[str] = set()
-    for node in defn.nodes:
-        config = node.config if node.type == "loop" else {}
-        body = config.get("body")
-        if config.get("parallel") is True and isinstance(body, list):
-            members.update(key for key in body if isinstance(key, str))
-    return members
+    return {key for config in _parsed_loop_configs(defn).values() if config.parallel for key in config.body}
 
 
 def create_state(defn: WorkflowDefinition) -> type[BaseModel]:
@@ -130,6 +136,7 @@ def create_state(defn: WorkflowDefinition) -> type[BaseModel]:
         "secrets": (dict[str, Any], Field(default_factory=dict)),
         "output": (Annotated[dict[str, Any], _merge_output], Field(default_factory=dict)),
     }
+    loops = _parsed_loop_configs(defn)
     for name, var in defn.state.items():
         fields[f"state__{name}"] = _state_var_channel(var)
     for node in defn.nodes:
@@ -137,7 +144,7 @@ def create_state(defn: WorkflowDefinition) -> type[BaseModel]:
         fields[f"nodes__{node.key}__meta"] = (dict[str, Any], Field(default_factory=dict))
         if node.type == "loop":
             fields[_cursor_channel(node.key)] = (dict[str, Any], Field(default_factory=dict))
-            if node.config.get("parallel") is True:
+            if node.key in loops and loops[node.key].parallel:
                 fields[f"loop__{node.key}__entries"] = _append_channel()
     # AD-11: create_model's typed overloads cannot express dynamic **kwargs;
     # minimal, localized pyright relaxation on this single call.

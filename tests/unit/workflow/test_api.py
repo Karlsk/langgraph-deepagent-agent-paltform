@@ -44,6 +44,7 @@ from app.workflow.var_pool import VarPool
 from tests.unit.workflow.test_cli import _ECHO_YAML, _FAIL_YAML, _FailNode
 from tests.unit.workflow.test_graph_builder import ProbeNode  # noqa: F401 — registers the probe node type
 
+from tests.unit.workflow.test_final_fix01 import alias_definition
 from tests.unit.workflow.test_validation_refs import _BAD_REFS, _VALUE_SITES, _value_site_definition
 
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("isolated_user_workflow_dir")]
@@ -2046,3 +2047,16 @@ def test_fix01_valid_ref_positions_real_put(
     response = _put(save_client, definition.workflow_id, definition.model_dump(mode="json", by_alias=True))
     assert response.status_code == 200, response.text
     assert response.json()["data"]["workflow_id"] == definition.workflow_id
+
+
+@pytest.mark.parametrize("case", ["self", "future", "sibling", "optional", "cycle"])
+def test_output_alias_rejected_before_persistence(save_client: TestClient, db_engine: Engine, case: str) -> None:
+    """Real PUT cannot save an alias whose provider is unavailable at evaluation."""
+    definition = alias_definition(case)
+    response = _put(save_client, definition.workflow_id, definition.model_dump(mode="json", by_alias=True))
+    assert response.status_code == 422, response.text
+    issues = response.json()["data"]["metadata"]["issues"]
+    assert len(issues) == 1 and issues[0]["code"].startswith("REF_")
+    with DBSession(db_engine) as session:
+        assert session.get(WorkflowDefinitionAsset, definition.workflow_id) is None
+    assert not _snapshots(db_engine, definition.workflow_id)

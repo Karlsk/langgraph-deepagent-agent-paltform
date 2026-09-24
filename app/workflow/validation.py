@@ -29,7 +29,7 @@ from app.workflow.dsl import (
     WorkflowDefinition,
 )
 from app.workflow.models import InvalidRefError
-from app.workflow.nodes.loop_node import LoopConfig
+from app.workflow.loop_config import LoopConfig, _parsed_loop_configs
 from app.workflow.topology import analyze_topology
 from app.workflow.value_resolver import extract_ref_paths
 from app.workflow.var_pool import RESERVED_ROOTS, RefPath
@@ -834,9 +834,7 @@ class _RefScope(NamedTuple):
     def build(cls, defn: WorkflowDefinition) -> _RefScope:
         facts = analyze_topology(defn)
         index = {node.key: i for i, node in enumerate(defn.nodes)}
-        pre_body = frozenset(
-            node.key for node in defn.nodes if node.type == "loop" and bool(node.config.get("check_before_first"))
-        )
+        pre_body = frozenset(key for key, config in _parsed_loop_configs(defn).items() if config.check_before_first)
         cycle_of = {key: members for members in facts.cycle_entries for key in members}
         ancestors = {
             key: frozenset(other for other in index if key in facts.descendants.get(other, frozenset()))
@@ -988,7 +986,16 @@ def _check_typed_root(
     if code is not None:
         detail, rule = _WALK_DETAIL[code]
         return [_issue(code, site, detail, rule)]
-    return _check_param_type(defn, scope, site, leaf.type if leaf is not None else None)
+    issues = _check_param_type(defn, scope, site, leaf.type if leaf is not None else None)
+    if issues or site.ref[0] != "output":
+        return issues
+    providers = [
+        node.key
+        for node in _terminal_nodes(defn)
+        if any(field.key == site.ref[1] for field in effective_outputs(node))
+    ]
+    # V-23 reports missing/ambiguous providers once at the output declaration.
+    return _check_visibility(scope, site, providers[0]) if len(providers) == 1 else []
 
 
 def _check_state_ref(

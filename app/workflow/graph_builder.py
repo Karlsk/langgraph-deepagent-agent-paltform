@@ -47,7 +47,8 @@ from app.workflow.models import (
 )
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import create_node
-from app.workflow.nodes.loop_node import ROUTE_CONTINUE, ROUTE_EXIT, LoopConfig, LoopNode, cursor_channel_for
+from app.workflow.loop_config import LoopConfig, _parsed_loop_configs
+from app.workflow.nodes.loop_node import ROUTE_CONTINUE, ROUTE_EXIT, LoopNode, cursor_channel_for
 from app.workflow.ports import NodeDeps
 from app.workflow.state import create_state, parallel_body_members
 from app.workflow.topology import TopologyAnalysis, analyze_topology
@@ -490,7 +491,8 @@ def _projected_runnable(runnable: Any, node_key: str, projected_keys: list[str])
     def _project(updates: Any) -> Any:
         node_outputs = dict(updates.get(channel) or {})
         projected = {key: node_outputs[key] for key in sorted(keys & set(node_outputs))}
-        return {**updates, "output": projected}
+        # Built-in containers also survive checkpoint pending-write serialization.
+        return {**updates, "output": [sorted(keys), projected]}
 
     return runnable | RunnableLambda(_project)
 
@@ -719,6 +721,7 @@ def build_initial_state(
         "secrets": _resolved_secrets(defn, secrets_env),
         "output": {},
     }
+    loops = _parsed_loop_configs(defn)
     for name, var in defn.state.items():
         state[f"state__{name}"] = _state_var_default(var)
     for node in defn.nodes:
@@ -726,6 +729,6 @@ def build_initial_state(
         state[f"nodes__{node.key}__meta"] = {}
         if node.type == "loop":
             state[cursor_channel_for(node.key)] = {}
-            if node.config.get("parallel") is True:
+            if node.key in loops and loops[node.key].parallel:
                 state[f"loop__{node.key}__entries"] = []
     return state

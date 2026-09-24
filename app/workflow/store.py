@@ -21,7 +21,8 @@ from typing import Any, Literal
 
 import structlog
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
+from pydantic_core import InitErrorDetails
 from sqlalchemy import func, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError, TimeoutError
@@ -384,22 +385,22 @@ def _load_definition(session: Session, workflow_id: str) -> dsl.WorkflowDefiniti
         "status": asset.status,
         "entry_point": asset.entry_point,
         "version": asset.version,
-        "inputs": asset.inputs or [],
-        "outputs": asset.outputs or [],
-        "features": asset.features or {},
-        "config": asset.config or {},
-        "secrets": asset.secrets or {},
-        "state": asset.state or {},
+        "inputs": asset.inputs,
+        "outputs": asset.outputs,
+        "features": asset.features,
+        "config": asset.config,
+        "secrets": asset.secrets,
+        "state": asset.state,
         "max_cycles": asset.max_cycles,
-        "ui_layout": asset.ui_layout or {},
+        "ui_layout": asset.ui_layout,
         "nodes": [
             {
                 "key": n.name,
                 "type": n.type,
                 "name": n.label or "",
-                "inputs": n.inputs or {},
-                "config": n.config or {},
-                "outputs": n.outputs or [],
+                "inputs": n.inputs,
+                "config": n.config,
+                "outputs": n.outputs,
                 "is_answer": bool(n.is_answer),
             }
             for n in sorted(asset.nodes, key=lambda n: n.id or 0)
@@ -414,7 +415,21 @@ def _load_definition(session: Session, workflow_id: str) -> dsl.WorkflowDefiniti
             for e in sorted(asset.edges, key=lambda e: e.id or 0)
         ],
     }
-    return dsl.WorkflowDefinition.model_validate(data)
+    try:
+        return dsl.WorkflowDefinition.model_validate(data)
+    except ValidationError as exc:
+        # DB corruption diagnostics retain locators, never stored values or
+        # validator messages that might embed configuration/secrets.
+        errors: list[InitErrorDetails] = [
+            {
+                "type": "value_error",
+                "loc": error["loc"],
+                "input": None,
+                "ctx": {"error": ValueError("invalid stored definition field")},
+            }
+            for error in exc.errors(include_input=False, include_context=False)
+        ]
+        raise ValidationError.from_exception_data("Stored workflow definition", errors, hide_input=True) from None
 
 
 def save_version_snapshot(
