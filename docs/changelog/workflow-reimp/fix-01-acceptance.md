@@ -2,8 +2,9 @@
 
 日期：2026-09-25（Asia/Shanghai；日志时间为 UTC）。分支：`workflow-reimp`。
 审查基线 `1725133`；Task 12 起点/最终检查时的 HEAD 为 `6bf0d77`，检查包含本次未提交工作区改动。
-Tasks 1–11 已完成逐任务独立评审（含 Task 7/11 修正复审）。本记录是 Task 12 实施者的实际检查证据，
-**Task 12 独立评审与整分支独立终审尚待控制器执行**，不等于最终批准。
+§1–§7 保留 Task 12 实施时的历史证据与当时的待办状态，不能当作本次最终波次的新结果。
+整分支首轮终审在 `f3704b4` 提出 I1–I5；本次合并修正及最新验证见 §8。
+**本次修正后的 ONE scoped 独立复核仍待控制器执行**，不等于最终批准。
 未 merge/push/deploy，未对用户开发或生产数据库执行 reset。
 
 ## 1. 实施提交与环境
@@ -47,7 +48,7 @@ export WORKFLOW_TEST_DATABASE_URL=postgresql+psycopg2://workflow_test:workflow_t
 前三项用于全部 Python 检查；APP_ENV/POSTGRES/WORKFLOW_TEST_DATABASE_URL 显式用于 PostgreSQL 集成命令。
 UV_NO_SYNC 仅固定已有环境，不屏蔽警告。独立 coverage 文件避免并行进程覆盖证据。
 
-## 2. 最终检查实测
+## 2. Task 12 历史检查实测
 
 以下均在最后一次源码/测试修改与格式化后执行；退出码均为 0。没有失败或 skipped 测试。
 176 deselected 是全项目 `-m unit` 对非单测标记的正常筛选，不是 skip；非 workflow 的真实服务集成不在本次范围。
@@ -251,3 +252,59 @@ ports.py:87 `Neo4jQueryPort.current_node` 是最高契约 §4.12 的公开签名
 - Task 11 Rich 引发的 standalone structlog UserWarning 已通过显式 plain_traceback 修复并保留脱敏，
   U 本次不含该警告。不据此声明宿主其他日志 formatter 全部验证。
 - **最终流程待办**：Task 12 独立评审、整分支独立终审及必要修正由控制器执行；本文件不预写其通过结论。
+
+
+## 8. I1–I5 合并终审修正波次（最新证据，scoped 复核待完成）
+
+生产/测试修正提交：`14a857d`（`fix(workflow): close final fix-01 composition gaps`）。
+本波次源码范围：`f3704b4..14a857d`；后续本记录更新仅为文档提交，一并交 ONE scoped 复核。
+源码/测试稳定于 **2026-09-25 07:05:20 Asia/Shanghai（2026-09-24 23:05:20 UTC）**。
+以下所有最终 suite 均在该稳定点之后执行，源码 SHA-256 manifest 复核一致；没有用 precheck 替代最终结果。
+
+| Finding | 最终修正与真实回归 |
+| --- | --- |
+| I1 | `output.<key>` 保留 schema/depth/type 检查，再以唯一 V-23 provider 应用相同求值时机规则。self/future/sibling/可跳过路径/cycle 五类均由真实 PUT 在持久化前 422 拒绝；已投影下游读取和源节点出边条件的正例实际编译执行成功。见 `test_final_fix01.py::test_output_alias_has_provider_timing`、`test_projected_alias_available_to_downstream_and_source_condition` 与 `test_api.py::test_output_alias_rejected_before_persistence`。 |
+| I2 | 纯 `loop_config.py` 共享冻结模型，原 `nodes.loop_node.LoopConfig` 导出同一类；state/body 分区/initial state/precheck 与预算/runtime 同用非 strict Boolean 解析。32 个 parallel 与 32 个 precheck 变体完成校验及实际执行，10 个非法形态保留精确 issue；无 StrictBool 或 DSL 收紧。 |
+| I3 | 私有 JSON-native `[owned_keys, present_values]` 更新由 output reducer 消费；同一 provider 清除缺失 optional 键，保留其他 provider，公开 output 始终 dict。四个循环/空输出/并行终端 checkpoint 回归，以及真实 MemorySaver pending-clear 序列化、失败 peer、resume 且已完成 producer 不重跑的测试通过。没有 None 替代、LastValue 整体覆盖或新图节点，W+1/B+1 未改。 |
+| I4 | host 捕获已刷新 current definition tree，私有 registry-specific ContextVar 将根及中间节点执行绑定到该选择，含缺失 None；不把旧选择重新发布到当前缓存。六个 root/intermediate × stale/absent/deleted cache 的确定性交错回归，以及 scope identity/nested/finally、双 run 真正重叠、parallel Send→child 传播通过；真实 PG 更新/删除/active-run 测试仍通过。 |
+| I5 | DB parent/node list/dict 列原样交 DSL 校验，删除 falsey 默认化；reset 复用同一加载检查。50 个真实 PG 错型 falsey JSON case 经 load/bootstrap/GET/sync 均隔离坏行、保留健康 peer/镜像；有效空形态通过；dummy marker 不出现在异常 `.errors()`、格式化 traceback/host log、GET 或 sync 响应。 |
+
+I4 边界经生产调用链复核：API/AgentApp 的 current host 路径不接收 version；SubWorkflowNode
+只调用冻结三参 runner，不转发 DSL `config.version`。显式旧版本 registry API 的既有行为保留，
+P4 的 DSL version 转发/历史 DB 加载/永久 pin 仍未交付。Ruling 36 提出的按需历史后代 resolver
+已按新证据撤销（Ruling 37），相关临时扩展和不可触发的测试均未提交；不拿模拟转发证明产品能力。
+无全局数据库快照、无 DB import 进入 registry、无跨 invoke 持锁。
+
+### 本波次最终检查
+
+复现采用 §1 的同一完整 disposable DB/tokenizer 环境，唯 `UV_CACHE_DIR=/private/tmp/codex-uv-cache`。
+所有 DB 操作使用既有目标 guard 和正式 escalation；无真实开发/生产 reset、真实 LLM/外部 HTTP 或依赖升级。
+
+| Gate | 实际命令 | 最终结果 | 日志 |
+| --- | --- | --- | --- |
+| W | `COVERAGE_FILE=/private/tmp/final-fix-final-workflow.coverage uv run pytest -m unit tests/unit/workflow --cov=app/workflow --cov-branch --cov-report=json:/private/tmp/final-fix-final-workflow-coverage.json` | **1666 passed，22.44s，0 warnings** | `/private/tmp/final-fix-final-workflow.log` |
+| U | `COVERAGE_FILE=/private/tmp/final-fix-final-fullunit.coverage uv run pytest -m unit --cov=app --cov=scripts --cov=alembic --cov-branch --cov-report=json:/private/tmp/final-fix-final-fullunit-coverage.json` | **2615 passed，228 deselected，356 warnings，67.10s** | `/private/tmp/final-fix-final-fullunit.log` |
+| I | `COVERAGE_FILE=/private/tmp/final-fix-final-integration.coverage uv run pytest -m integration tests/integration/workflow --cov=app --cov=scripts --cov=alembic --cov-branch --cov-report=json:/private/tmp/final-fix-final-integration-coverage.json` | **169 passed，26.29s，0 warnings** | `/private/tmp/final-fix-final-integration.log` |
+| L/T | `make check`（make lint + make typecheck） | **通过；0 errors / 0 warnings / 0 informations** | `/private/tmp/final-fix-final-check.log` |
+| M | CONTRACT §10 literal scans、既有 public AST 签名对比、`git diff --check` | **通过**；保留既有 CLI JSON print / Neo4j current_node 例外 | `/private/tmp/final-fix-final-machine-gates.json`、`/private/tmp/final-fix-final-signatures.log` |
+
+没有失败或 skip。228 deselected 为 unit marker 筛选。之前 precheck 的 1666/2615/169 与
+346 warnings 只作历史观察；上表 **356** 才是最后稳定源码上的实际 warning 数。
+
+合并三个最终 coverage 文件并将 `git diff --unified=0 f3704b4..14a857d -- app scripts alembic`
+新增行与 executed/missing lines 交集：**89/89 = 100% 新增可执行行**，新增行起点分支弧
+**23/24 = 95.83%**。新纯模块中的移动代码仍计入新增分母，无排除未执行生产行。
+八个新增语句文件分项：host bridge 5/5、graph_builder 5/5、loop_config 35/35、loop_node 2/2、
+registry 17/17、state 11/11、store 7/7、validation 7/7。reset 此波次只有删除重复检查及注释，无新增语句。
+工作流目录总语句 **3826/4094 = 93.45%**，分支 **1116/1228 = 90.88%**，综合 92.86%。
+证据：`/private/tmp/final-fix-final-combined-coverage.json`、`/private/tmp/final-fix-final-changed-coverage.json`；
+该方法与 §2 一致，达到 ≥80% 门槛，不把旧 Task 12 覆盖率当成本波次新增覆盖率。
+
+### 剩余维护与审批状态
+
+- **M1**：最终 U 日志逐条计数 **356 条 SQLite ResourceWarning**，没有其他 warning 类型；
+  GC 观察位置不等于连接来源证明。仍需归因和关闭所属 fixture，未压制警告、未做无关清理。
+- **M2**：既有 `multidict==6.3.0` yanked / Memory Leak 维护项保留；本波次未改锁或升级依赖，
+  不声称本地泄漏已复现、属于安全漏洞、或某版本已验证修复。
+- **ONE scoped 独立复核仍待完成**。两份完整审查报告的持久归档及最终状态由控制器在复核后处理。
+  以上表示五项修正及验证证据齐备，不能解释为最终批准、合并或部署。
