@@ -785,3 +785,42 @@ class TestOutputProjectionContract:
             outputs=[FieldDef(key="value", type=FieldType.str)],
         )
         assert _output_projection(defn) == {"value": ["b"]}
+
+
+@pytest.mark.parametrize("boundary", ["payload", "config", "input_default", "state_last", "state_add"])
+def test_initial_states_isolate_nested_run_boundaries(boundary: str) -> None:
+    """Run-local mutations cannot change payload, definitions or another run."""
+    shared = {"items": [1]}
+    defn = make_definition(
+        inputs=[FieldDef(key="data", type=FieldType.json, required=False, default=shared)],
+        state={
+            "last": StateVar(type=FieldType.json, default=shared),
+            "add": StateVar(type=FieldType.list, default=[shared], reducer="add"),
+        },
+        secrets={"credential": SecretRef(env="TEST_CREDENTIAL")},
+    )
+    defn.config = {"data": shared}
+    payload = {"data": shared} if boundary == "payload" else {}
+    env = {"TEST_CREDENTIAL": "resolved"}
+    first = build_initial_state(defn, payload, secrets_env=env)
+    second = build_initial_state(defn, payload, secrets_env=env)
+    values = {
+        "payload": first["input"]["data"],
+        "input_default": first["input"]["data"],
+        "config": first["config"]["data"],
+        "state_last": first["state__last"],
+        "state_add": first["state__add"][0],
+    }
+    assert type(values[boundary]) is dict and type(values[boundary]["items"]) is list
+    values[boundary]["items"].append(2)
+    first["secrets"]["credential"] = "changed"
+    assert shared == {"items": [1]}
+    assert second["input"] == {"data": {"items": [1]}}
+    assert second["config"] == {"data": {"items": [1]}}
+    assert second["state__last"] == {"items": [1]}
+    assert second["state__add"] == [{"items": [1]}]
+    assert second["secrets"] == {"credential": "resolved"}
+    assert env == {"TEST_CREDENTIAL": "resolved"}
+    third = build_initial_state(defn, payload, secrets_env=env)
+    assert third["input"] == second["input"]
+    assert third["config"] == second["config"]

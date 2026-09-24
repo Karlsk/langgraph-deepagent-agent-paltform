@@ -657,8 +657,8 @@ def build_initial_state(
 ) -> dict[str, Any]:
     """Run bootstrap pure function (CONTRACT §4.9), the astream/invoke input.
 
-    ``input`` = contract-validated payload with defaults filled;
-    ``config`` = ``defn.config``; ``secrets`` = resolved refs; ``sys`` =
+    ``input`` = detached contract-validated payload with defaults filled;
+    ``config`` = detached ``defn.config``; ``secrets`` = resolved refs; ``sys`` =
     ``{trace_id, run_id, started_at}``; ``state__{var}`` = declared default
     (the dispatch-cycle first-round safety, v2.1.0); ``output``, ``nodes__*``
     and the loop cursor channels start empty — a parallel loop's body channels
@@ -670,8 +670,8 @@ def build_initial_state(
             "run_id": uuid4().hex,
             "started_at": datetime.now(timezone.utc).isoformat(),
         },
-        "input": _validated_input(defn, payload),
-        "config": dict(defn.config),
+        "input": deepcopy(_validated_input(defn, payload)),
+        "config": deepcopy(defn.config),
         "secrets": _resolved_secrets(defn, secrets_env),
         "output": {},
     }

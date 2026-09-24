@@ -18,6 +18,7 @@ import pytest
 from app.workflow.dsl import Edge, FieldDef, FieldType, Node, WorkflowDefinition
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
+from app.workflow.nodes.python_node import PythonNode
 from app.workflow.validation import ValidationContext, ValidationIssue, check_refs
 from app.workflow.var_pool import VarPool
 from tests.unit.workflow.test_graph_builder import compile_and_run, make_definition, make_node
@@ -84,6 +85,38 @@ def _codes(issues: list[ValidationIssue]) -> list[str]:
 
 
 class TestFanOutConcurrency:
+    def test_siblings_mutate_only_their_own_upstream_copies(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        barrier = threading.Barrier(2)
+        execute = PythonNode.execute
+
+        def execute_together(node: PythonNode, pool: VarPool) -> dict[str, Any]:
+            result = execute(node, pool)
+            barrier.wait(timeout=5)
+            return result
+
+        monkeypatch.setattr(PythonNode, "execute", execute_together)
+        branches = [
+            Node(
+                key=key,
+                type="python",
+                inputs={"value": {"ref": ["nodes", "a", "outputs", "value"]}, "tag": key},
+                config={
+                    "code": "def main(value, tag):\n    value['items'].append(tag)\n    return {'value': value}\n"
+                },
+                outputs=[FieldDef(key="value", type=FieldType.json)],
+            )
+            for key in ("b", "c")
+        ]
+        defn = make_definition(
+            nodes=[make_node("a", {"value": {"items": []}}, [FieldDef(key="value", type=FieldType.json)]), *branches],
+            edges=[Edge(source="a", target="b"), Edge(source="a", target="c")],
+        )
+        for _ in range(2):
+            final = compile_and_run(defn)
+            assert final["nodes__a__outputs"] == {"value": {"items": []}}
+            assert final["nodes__b__outputs"] == {"value": {"items": ["b"]}}
+            assert final["nodes__c__outputs"] == {"value": {"items": ["c"]}}
+
     def test_two_branches_execute_in_the_same_super_step(self) -> None:
         _RENDEZVOUS["two"] = threading.Barrier(2)
         defn = make_definition(

@@ -274,3 +274,113 @@ class TestSetState:
         pool = VarPool(_state(), writer_key="assign_round", writer_kind="assign")
         with pytest.raises(WriteOutOfScopeError):
             pool.set_state("latest", "v")
+
+
+def test_nested_values_are_detached_at_every_boundary() -> None:
+    """Local mutations cannot cross get, set, drain or derived-view boundaries."""
+    state = {"nodes__source__outputs": {"value": [{"items": [1]}]}, "sys": {}}
+    pool = VarPool(state, writer_key="sink")
+    value = pool.get(("nodes", "source", "outputs", "value"))
+    assert type(value) is list and type(value[0]) is dict
+    pool.set("value", value)
+    value[0]["items"].append(2)
+    first = pool.drain()
+    assert state["nodes__source__outputs"]["value"] == [{"items": [1]}]
+    assert first["nodes__sink__outputs"]["value"] == [{"items": [1]}]
+    overlay_item = {"items": [3]}
+    overlay = pool.iteration_overlay(0, overlay_item).scoped("other")
+    overlay_item["items"].append(4)
+    assert overlay.get(("sys", "iteration_item")) == {"items": [3]}
+    pool.set("value", [{"items": [5]}])
+    pool.drain()["nodes__sink__outputs"]["value"][0]["items"].append(6)
+    assert first["nodes__sink__outputs"]["value"] == [{"items": [1]}]
+    assert pool.drain() == {}
+
+
+@pytest.mark.parametrize("method", ["get", "get_or"])
+@pytest.mark.parametrize(
+    "channel,path",
+    [
+        ("input", ("input", "value")),
+        ("config", ("config", "value")),
+        ("secrets", ("secrets", "value")),
+        ("output", ("output", "value")),
+        ("sys", ("sys", "value")),
+        ("nodes__source__outputs", ("nodes", "source", "outputs", "value")),
+        ("nodes__source__meta", ("nodes", "source", "meta", "value")),
+        ("state__value", ("state", "value")),
+    ],
+)
+def test_read_mutation_never_writes_state(method: str, channel: str, path: tuple[str, ...]) -> None:
+    """Every readable namespace returns concrete containers detached from state."""
+    nested = {"items": [1]}
+    state = {channel: nested if channel == "state__value" else {"value": nested}}
+    pool = VarPool(state)
+    value = getattr(pool, method)(path)
+    assert type(value) is dict and type(value["items"]) is list
+    value["items"].append(2)
+    assert nested == {"items": [1]}
+    assert pool.get(path) == {"items": [1]}
+    assert pool.drain() == {}
+
+
+@pytest.mark.parametrize(
+    "method,field,channel",
+    [
+        ("set", "value", "nodes__sink.__cursor____outputs"),
+        ("set_meta", "value", "nodes__sink.__cursor____meta"),
+        ("set_system", "value", "sys"),
+        ("set_state", "last", "state__last"),
+        ("set_state", "add", "state__add"),
+    ],
+)
+def test_setters_capture_nested_values(method: str, field: str, channel: str) -> None:
+    """Each setter captures its value before the caller can mutate it again."""
+    pool = VarPool(
+        {"sys": {}},
+        writer_key="sink.__cursor__",
+        writer_kind="assign",
+        state_vars={"last": StateVar(type="json"), "add": StateVar(type="list", reducer="add")},
+    )
+    value = {"items": [1]}
+    getattr(pool, method)(field, value)
+    value["items"].append(2)
+    first = pool.drain()[channel]
+    captured = first[0] if field == "add" else first if field == "last" else first[field]
+    assert captured == {"items": [1]}
+    getattr(pool, method)(field, value)
+    captured["items"].append(9)
+    second = pool.drain()[channel]
+    captured_second = second[0] if field == "add" else second if field == "last" else second[field]
+    assert captured_second == {"items": [1, 2]}
+    assert value == {"items": [1, 2]}
+    assert pool.drain() == {}
+
+
+def test_derived_views_snapshot_and_sys_merge_are_detached() -> None:
+    """Overlay inputs, exports and sys updates never expose another view's values."""
+    state = {"sys": {"history": [{"items": [1]}]}}
+    supplied = {"iteration_item": {"items": [2]}}
+    base = VarPool(state, overlay=supplied, writer_key="assigner", writer_kind="assign", state_vars=_state_vars())
+    scoped = base.scoped("loop.__cursor__")
+    derived = base.iteration_overlay(3, {"items": [3]})
+    supplied["iteration_item"]["items"].append(9)
+    assert base.get(("sys", "iteration_item")) == {"items": [2]}
+    assert scoped.get(("sys", "iteration_item")) == {"items": [2]}
+    for pool in (base, scoped, derived):
+        pool.get(("sys", "iteration_item"))["items"].append(8)
+        snapshot = pool.snapshot()
+        snapshot["sys"]["history"][0]["items"].append(8)
+        snapshot["sys"]["iteration_item"]["items"].append(8)
+    assert derived.get(("sys", "iteration_item")) == {"items": [3]}
+    scoped.set_system("iteration_index", 4)
+    first = scoped.drain()
+    first["sys"]["history"][0]["items"].append(7)
+    first["sys"]["iteration_item"]["items"].append(7)
+    scoped.set_system("iteration_index", 5)
+    second = scoped.drain()
+    assert second["sys"] == {"history": [{"items": [1]}], "iteration_item": {"items": [2]}, "iteration_index": 5}
+    assert state == {"sys": {"history": [{"items": [1]}]}}
+    for pool in (scoped, derived, derived.scoped("other")):
+        with pytest.raises(WriteOutOfScopeError):
+            pool.set_state("latest", "forbidden")

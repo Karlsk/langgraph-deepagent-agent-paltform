@@ -27,6 +27,7 @@ from app.workflow.models import ContractMismatchError, WorkflowValidationError
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import create_node, register_node_type
 from app.workflow.nodes.loop_node import LoopNode
+from app.workflow.nodes.python_node import PythonNode
 from app.workflow.state import create_state
 from app.workflow.value_resolver import resolve_value
 from app.workflow.var_pool import VarPool
@@ -216,6 +217,65 @@ class TestParallelCompilation:
 
 
 class TestParallelExecution:
+    def test_parallel_iterations_mutate_private_input_config_and_item_copies(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        barrier = threading.Barrier(3)
+        execute = PythonNode.execute
+
+        def execute_together(node: PythonNode, pool: VarPool) -> dict[str, Any]:
+            result = execute(node, pool)
+            barrier.wait(timeout=5)
+            return result
+
+        monkeypatch.setattr(PythonNode, "execute", execute_together)
+        body = Node(
+            key="mutate",
+            type="python",
+            inputs={
+                "data": {"ref": ["input", "data"]},
+                "config": {"ref": ["config", "data"]},
+                "item": {"ref": ["sys", "iteration_item"]},
+                "index": {"ref": ["sys", "iteration_index"]},
+            },
+            config={
+                "code": (
+                    "def main(data, config, item, index):\n"
+                    "    data['items'].append(index)\n"
+                    "    config['items'].append(index)\n"
+                    "    item['items'].append(index)\n"
+                    "    return {'data': data, 'config': config, 'item': item}\n"
+                )
+            },
+            outputs=[FieldDef(key=key, type=FieldType.json) for key in ("data", "config", "item")],
+        )
+        shared = {"items": []}
+        payload = {"data": shared}
+        defn = _defn({"body": ["mutate"], "parallel": True, "max_concurrency": 3}, [body], items=[shared] * 3)
+        defn.inputs = [FieldDef(key="data", type=FieldType.json)]
+        defn.config = {"data": shared}
+        graph = GraphBuilder().build_graph(defn).compiled_graph
+        for _ in range(2):
+            initial = build_initial_state(defn, payload, secrets_env={})
+            final = graph.invoke(initial)
+            assert _collected(final) == [
+                {
+                    "iteration_index": i,
+                    "outputs": {
+                        "mutate": {
+                            "data": {"items": [i]},
+                            "config": {"items": [i]},
+                            "item": {"items": [i]},
+                        }
+                    },
+                }
+                for i in range(3)
+            ]
+            assert final["nodes__seed__outputs"] == {"data": [{"items": []}] * 3}
+            assert initial["input"] == {"data": {"items": []}}
+            assert initial["config"] == {"data": {"items": []}}
+            assert shared == {"items": []}
+
     def test_every_item_runs_in_its_own_concurrent_instance(self) -> None:
         """Four items rendezvous on a Barrier(4): a serialized schedule cannot pass."""
         _BARRIERS["four"] = threading.Barrier(4, timeout=5)

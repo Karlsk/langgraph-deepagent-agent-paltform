@@ -89,7 +89,7 @@ class VarPool:
         """
         self._state = state if isinstance(state, Mapping) else dict(state)
         self._writer_key = writer_key
-        self._overlay = dict(overlay) if overlay else {}
+        self._overlay = deepcopy(dict(overlay)) if overlay else {}
         self._state_vars = state_vars
         self._writer_kind = writer_kind
         self._pending: dict[str, Any] = {}
@@ -98,7 +98,7 @@ class VarPool:
     # --- reads ---
 
     def get(self, path: RefPath) -> Any:
-        """Return the value at ``path``; raise MissingRefError when it is absent."""
+        """Return a detached value at ``path``; raise MissingRefError on absence."""
         channel, rest = channel_name_for(path)
         current = self._channel_value(channel)
         for segment in rest:
@@ -106,7 +106,7 @@ class VarPool:
                 current = current[segment]
             else:
                 raise MissingRefError(f"ref not found: {'.'.join(path)}")
-        return current
+        return deepcopy(current)
 
     def get_or(self, path: RefPath, default: Any = None) -> Any:
         """Like :meth:`get` but returns ``default`` on a miss (shape errors still raise)."""
@@ -146,13 +146,13 @@ class VarPool:
         """Collect ``field`` into this node's own outputs channel update."""
         key = self._assert_writable()
         outputs = self._pending.setdefault(f"nodes__{key}__outputs", {})
-        outputs[field] = value
+        outputs[field] = deepcopy(value)
 
     def set_meta(self, key: str, value: Any) -> None:
         """Collect ``key`` into this node's own meta channel update."""
         writer = self._assert_writable()
         meta = self._pending.setdefault(f"nodes__{writer}__meta", {})
-        meta[key] = value
+        meta[key] = deepcopy(value)
 
     def set_system(self, key: str, value: Any) -> None:
         """Collect a ``sys.*`` key; reserved for cursor / engine bootstrap nodes."""
@@ -161,7 +161,7 @@ class VarPool:
             raise WriteOutOfScopeError(
                 f"set_system is reserved for cursor/engine nodes, got {writer!r}"
             )
-        self._pending_sys[key] = value
+        self._pending_sys[key] = deepcopy(value)
 
     def set_state(self, var: str, value: Any) -> None:
         """Collect a state write (V-19): assign-only, add wraps / last overwrites."""
@@ -175,15 +175,16 @@ class VarPool:
             raise WriteOutOfScopeError(f"state var {var!r} is not declared in workflow state")
         channel = f"state__{var}"
         if declared[var].reducer == "add":
-            self._pending[channel] = self._pending.get(channel, []) + [value]
+            self._pending[channel] = self._pending.get(channel, []) + [deepcopy(value)]
         else:
-            self._pending[channel] = value
+            self._pending[channel] = deepcopy(value)
 
     def drain(self) -> dict[str, Any]:
-        """Hand out pending channel updates and reset the collector."""
+        """Hand out detached channel updates and reset the collector."""
         drained = dict(self._pending)
         if self._pending_sys:
             drained["sys"] = {**self._channel_value("sys"), **self._pending_sys}
+        drained = deepcopy(drained)
         self._pending.clear()
         self._pending_sys.clear()
         return drained

@@ -175,6 +175,19 @@ class TestValidateConfig:
 
 
 class TestRuntime:
+    def test_trusted_python_mutation_keeps_upstream_and_repeated_run_inputs_unchanged(self) -> None:
+        node = make_node(
+            "def main(value):\n    value[0]['items'].append(2)\n    return {'result': value}\n",
+            inputs={"value": {"ref": ["nodes", "source", "outputs", "value"]}},
+            outputs=[FieldDef(key="result", type=FieldType.list)],
+            config={"sandboxed": False},
+        )
+        state = _state(nodes__source__outputs={"value": [{"items": [1]}]})
+        for _ in range(2):
+            result = run_node(node, state)
+            assert result["nodes__py1__outputs"] == {"result": [{"items": [1, 2]}]}
+            assert state["nodes__source__outputs"] == {"value": [{"items": [1]}]}
+
     def test_main_receives_resolved_inputs(self) -> None:
         node = make_node(
             "def main(a, b):\n    return {'result': f'{a}-{b}'}\n",
