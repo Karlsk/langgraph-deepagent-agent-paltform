@@ -22,6 +22,8 @@ from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[3]
 REVISION = "s6b9d3f0a5c2"
+META_REVISION = "u7c3a9e4b2d1"
+REVISION_ORDER = ("r5a8c2e9d4f1", REVISION, META_REVISION)
 COLUMNS = {
     "workflows": ("created_at", "updated_at"),
     "workflow_version": ("created_at",),
@@ -37,17 +39,36 @@ def isolated_engine() -> Iterator[Engine]:
     assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
         "postgresql",
         "127.0.0.1",
-        15439,
+        15449,
         "workflow_fix01_test",
         "workflow_test",
     )
     engine = create_engine(url)
-    with engine.connect() as connection:
-        assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+    incoming: str | None = None
     try:
+        with engine.connect() as connection:
+            assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+            assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+            incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+        assert incoming in REVISION_ORDER
         yield engine
     finally:
-        engine.dispose()
+        try:
+            if incoming is not None:
+                with engine.connect() as connection:
+                    current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+                assert current in REVISION_ORDER
+                if current != incoming:
+                    direction = "upgrade" if REVISION_ORDER.index(current) < REVISION_ORDER.index(incoming) else "downgrade"
+                    migrate(engine, direction, incoming)
+                if incoming == META_REVISION:
+                    with engine.connect() as connection:
+                        assert "meta" in {
+                            column["name"] for column in inspect(connection).get_columns("workflow_node_runs")
+                        }
+                        connection.execute(text("SELECT meta FROM workflow_node_runs LIMIT 1")).all()
+        finally:
+            engine.dispose()
 
 
 def migrate(engine: Engine, direction: str, revision: str) -> None:
@@ -78,8 +99,8 @@ def test_incremental_migration_preserves_rows_and_utc_instants(isolated_engine: 
     assert (ROOT / "alembic/versions/s6b9d3f0a5c2_workflow_timestamp_alignment.py").exists()
     with isolated_engine.connect() as connection:
         current = connection.scalar(text("SELECT version_num FROM alembic_version"))
-    assert current in ("r5a8c2e9d4f1", REVISION)
-    if current == REVISION:
+    assert current in REVISION_ORDER
+    if current != "r5a8c2e9d4f1":
         migrate(isolated_engine, "downgrade", "r5a8c2e9d4f1")
     instant = datetime(2024, 1, 2, 3, 4, 5)
     with isolated_engine.begin() as connection:
@@ -128,7 +149,7 @@ def test_incremental_migration_preserves_rows_and_utc_instants(isolated_engine: 
         oids = connection.execute(
             text("SELECT relname,oid FROM pg_class WHERE relname IN ('workflows','workflow_nodes','workflow_edges')")
         ).all()
-    migrate(isolated_engine, "upgrade", "head")
+    migrate(isolated_engine, "upgrade", REVISION)
     with isolated_engine.connect() as connection:
         connection.execute(text("SET TIME ZONE 'Asia/Shanghai'"))
         assert connection.scalar(text("SELECT version_num FROM alembic_version")) == REVISION
@@ -157,7 +178,10 @@ def test_incremental_migration_preserves_rows_and_utc_instants(isolated_engine: 
     with isolated_engine.connect() as connection:
         assert connection.scalar(text("SELECT created_at FROM workflow_version")) == instant
         assert connection.scalar(text("SELECT body FROM workflow_version")) == "untouched history"
-    migrate(isolated_engine, "upgrade", "head")
+    migrate(isolated_engine, "upgrade", current)
+    if current == META_REVISION:
+        with isolated_engine.connect() as connection:
+            assert connection.scalar(text("SELECT meta FROM workflow_node_runs WHERE run_id = 'old_run'")) == {}
 
 
 def test_workflow_orm_has_aware_timestamps_only() -> None:

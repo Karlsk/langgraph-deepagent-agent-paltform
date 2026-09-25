@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from sqlalchemy import delete
+from sqlalchemy import delete, text
 from sqlalchemy.engine import Engine, make_url
 from sqlmodel import Session, create_engine
 
@@ -23,16 +23,25 @@ def pg_engine() -> Iterator[Engine]:
     if not raw:
         pytest.fail("WORKFLOW_TEST_DATABASE_URL must name the disposable workflow_fix01_test database")
     url = make_url(raw)
-    if url.get_backend_name() != "postgresql" or url.database != "workflow_fix01_test":
-        pytest.fail("workflow integration tests require PostgreSQL database workflow_fix01_test")
+    if (url.get_backend_name(), url.host, url.port, url.database, url.username) != (
+        "postgresql", "127.0.0.1", 15449, "workflow_fix01_test", "workflow_test"
+    ):
+        pytest.fail("workflow integration tests require the isolated PostgreSQL test endpoint")
     engine = create_engine(url, pool_size=5, max_overflow=5)
-    with engine.begin() as connection:
-        connection.execute(delete(WorkflowDefinitionAsset))
-        connection.execute(delete(WorkflowVersionAsset))
-        connection.execute(delete(WorkflowRun))
-    register_node_type("probe", ProbeNode)
-    yield engine
-    engine.dispose()
+    try:
+        with engine.begin() as connection:
+            if (
+                connection.scalar(text("SELECT current_database()")),
+                connection.scalar(text("SELECT current_user")),
+            ) != ("workflow_fix01_test", "workflow_test"):
+                pytest.fail("workflow integration tests require the live isolated PostgreSQL identity")
+            connection.execute(delete(WorkflowDefinitionAsset))
+            connection.execute(delete(WorkflowVersionAsset))
+            connection.execute(delete(WorkflowRun))
+        register_node_type("probe", ProbeNode)
+        yield engine
+    finally:
+        engine.dispose()
 
 
 @pytest.fixture()

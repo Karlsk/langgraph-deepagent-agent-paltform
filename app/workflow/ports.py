@@ -13,7 +13,7 @@ at runtime, and the import direction (registry -> ports) stays one-way.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Callable, Protocol
 
 if TYPE_CHECKING:
@@ -129,6 +129,7 @@ class RunContext:
     trace_id: str = ""
     definition_snapshot: str = ""  # 本次运行的完整 YAML
     created_by: str | None = None
+    input_data: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -140,6 +141,7 @@ class NodeMeta:
     sub_run_id: str | None = None  # subworkflow 节点 -> 子 run
     span_id: str | None = None
     tokens: dict[str, int] | None = None
+    meta: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

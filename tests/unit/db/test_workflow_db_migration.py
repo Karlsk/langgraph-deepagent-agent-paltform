@@ -23,11 +23,22 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import StaticPool
 
+from app.models.workflow_run import WorkflowNodeRunAsset
+
 pytestmark = pytest.mark.unit
 
 _ALEMBIC_DIR = Path(__file__).resolve().parents[3] / "alembic"
 _PRE_REVISION = "q2e5f7g9h3i4"
 _HEAD_REVISION = "r5a8c2e9d4f1"  # workflow 5-table redesign (spec-p1)
+
+
+def test_node_run_meta_has_detached_empty_default() -> None:
+    """Each ORM row owns an independent structured metadata payload."""
+    first = WorkflowNodeRunAsset(run_id="first", node_key="n", node_type="probe", status="running")
+    second = WorkflowNodeRunAsset(run_id="second", node_key="n", node_type="probe", status="running")
+    first.meta["warnings"] = ["loop_max_iterations_hit"]
+    assert second.meta == {}
+    assert WorkflowNodeRunAsset.__table__.columns["meta"].nullable is False
 
 
 def _script() -> ScriptDirectory:

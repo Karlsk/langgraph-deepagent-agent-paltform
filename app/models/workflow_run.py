@@ -92,6 +92,7 @@ class WorkflowNodeRunAsset(BaseModel, table=True):
         started_at / finished_at: Node execution window.
         duration_ms: Wall-clock duration in milliseconds.
         tokens: Token usage dict when the node called an LLM.
+        meta: Structured node audit metadata, including warnings.
     """
 
     __tablename__ = "workflow_node_runs"  # pyright: ignore[reportAssignmentType]
@@ -124,3 +125,4 @@ class WorkflowNodeRunAsset(BaseModel, table=True):
     finished_at: Optional[datetime] = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
     duration_ms: Optional[float] = Field(default=None)
     tokens: Optional[dict[str, Any]] = Field(default=None, sa_column=Column(JSON, nullable=True))
+    meta: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False, server_default="{}"))
