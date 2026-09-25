@@ -202,6 +202,13 @@ class Settings:
         self.WORKFLOW_ADMIN_USERNAMES: list[str] = parse_list_from_env("WORKFLOW_ADMIN_USERNAMES", [])
         # Old flat run lists remain available for one version cycle; no rolling sunset.
         self.WORKFLOW_RUNS_SUNSET_AT = parse_http_date_from_env("WORKFLOW_RUNS_SUNSET_AT")
+        # Explicit host maintenance only; this setting never starts a scheduler.
+        try:
+            self.WORKFLOW_DEBUG_RUN_TTL = int(os.getenv("WORKFLOW_DEBUG_RUN_TTL", "7"))
+            if self.WORKFLOW_DEBUG_RUN_TTL <= 0:
+                raise ValueError("nonpositive retention")
+        except ValueError as exc:
+            raise ValueError("WORKFLOW_DEBUG_RUN_TTL must be a positive integer number of days") from exc
 
         # Workflow HTTP SSRF allowlist (spec-20: optional host whitelist, env-only)
         # Empty list = allow all public hosts (private networks always blocked)
