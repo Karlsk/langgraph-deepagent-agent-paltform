@@ -28,6 +28,8 @@ from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, ConfigDict, Field
 from tenacity import RetryError, Retrying, retry_if_exception, stop_after_attempt, wait_exponential
 
+from app.workflow._audit import _LLM_INVOCATION, _NODE_META, _LLMInvocation
+from app.workflow._callbacks import _invocation_config
 from app.workflow.dsl import FieldDef, FieldType
 from app.workflow.models import ConfigError, ExecutionLog, LLMNodeError
 from app.workflow.nodes.base import BaseNode
@@ -212,7 +214,23 @@ class LLMNode(BaseNode):
         try:
             for attempt in retrying:
                 with attempt:
-                    result = llm.invoke(messages)
+                    probe = _LLMInvocation()
+                    token = _LLM_INVOCATION.set(probe)
+                    meta = _NODE_META.get()
+                    if meta is not None:
+                        meta.attempt = attempt.retry_state.attempt_number
+                        meta.span_id = None
+                        meta.tokens = None
+                    try:
+                        result = llm.invoke(
+                            messages, config=_invocation_config(self.deps.callbacks if self.deps else None)
+                        )
+                        probe.tokens = self._project_output(result)["tokens"]
+                    finally:
+                        if meta is not None:
+                            meta.span_id = probe.span_id
+                            meta.tokens = probe.tokens
+                        _LLM_INVOCATION.reset(token)
             return result
         except RetryError:
             raise  # unreachable with reraise=True, but satisfies the type checker

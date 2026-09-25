@@ -41,6 +41,7 @@ from pydantic import ValidationError
 
 from app.workflow import dsl
 from app.workflow._audit import _NODE_META, _RUN_CONTEXT, _record_best_effort
+from app.workflow._callbacks import _invocation_config
 from app.workflow.graph_builder import BuildResult, GraphBuilder, _compiled_budget, build_initial_state
 from app.workflow.models import (
     ExecutionLog,
@@ -274,9 +275,8 @@ class WorkflowRegistry:
             if self._recorder is not None:
                 _record_best_effort(self._recorder.start_run, ctx)  # 3
             with _compiled_budget(build.compiled_graph):
-                config: dict[str, Any] = {"recursion_limit": self._builder.recursion_limit(definition)}
-            if self._deps.callbacks:
-                config["callbacks"] = self._deps.callbacks
+                config = _invocation_config(self._deps.callbacks)
+                config["recursion_limit"] = self._builder.recursion_limit(definition)
             final = build.compiled_graph.invoke(initial, config=config)  # 4
             output = dict(final.get("output") or {})  # 5 projected channel (V-23)
         except Exception as exc:

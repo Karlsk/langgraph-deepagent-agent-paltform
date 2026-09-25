@@ -33,7 +33,7 @@ class FakeLLM:
         self.calls: list[list[Any]] = []
         self.side_effect = list(side_effect) if side_effect is not None else []
 
-    def invoke(self, messages: list[Any]) -> Any:
+    def invoke(self, messages: list[Any], config: Any = None) -> Any:
         self.calls.append(list(messages))
         if self.side_effect:
             item = self.side_effect.pop(0)

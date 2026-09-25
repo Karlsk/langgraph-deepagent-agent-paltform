@@ -5,6 +5,7 @@ from langfuse.langchain import CallbackHandler
 
 from app.core.config import settings
 from app.core.logging import logger
+from app.core.workflow_tracing import WorkflowCallbackHandler, _mask_workflow_observation
 
 
 def langfuse_init():
@@ -20,6 +21,7 @@ def langfuse_init():
         host=settings.LANGFUSE_HOST,
         environment=settings.ENVIRONMENT.value,
         debug=settings.DEBUG,
+        mask=_mask_workflow_observation,
     )
 
     try:
@@ -37,7 +39,16 @@ def get_langfuse_callback_handler() -> CallbackHandler:
     Returns:
         CallbackHandler: Configured Langfuse callback handler.
     """
-    return CallbackHandler()
+    # Configure resources before a callback can implicitly create an unmasked client.
+    Langfuse(
+        tracing_enabled=settings.LANGFUSE_TRACING_ENABLED,
+        public_key=settings.LANGFUSE_PUBLIC_KEY,
+        secret_key=settings.LANGFUSE_SECRET_KEY,
+        host=settings.LANGFUSE_HOST,
+        environment=settings.ENVIRONMENT.value,
+        mask=_mask_workflow_observation,
+    )
+    return WorkflowCallbackHandler(public_key=settings.LANGFUSE_PUBLIC_KEY)
 
 
 langfuse_callback_handler = get_langfuse_callback_handler()

@@ -12,6 +12,7 @@ from typing import Any
 import structlog
 from sqlmodel import Session, select
 
+from app.core.workflow_tracing import _workflow_trace
 from app.models.workflow_definition import WorkflowDefinitionAsset
 from app.services.database import database_service
 from app.workflow.dsl import WorkflowDefinition
@@ -118,7 +119,8 @@ def _execute_current_workflow_details(
         definition = selected[workflow_id]
         if definition is None:
             raise WorkflowNotFoundError(f"workflow not found: {workflow_id}")
-        return registry.execute_workflow(workflow_id, payload, run_ctx=run_ctx), definition
+        with _workflow_trace(workflow_id, run_ctx) as traced_ctx:
+            return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
 
 
 def _execute_current_workflow(

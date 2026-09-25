@@ -7,6 +7,7 @@ Host callbacks may enrich the active metadata without widening VarPool/NodeDeps.
 
 from collections.abc import Callable
 from contextvars import ContextVar
+from dataclasses import dataclass
 from traceback import extract_tb
 from typing import Any
 
@@ -56,3 +57,15 @@ def _log_failure(action: str, exception_type: str, traceback: list[dict[str, Any
             exception_type=exception_type,
             traceback=traceback,
         )
+
+
+@dataclass
+class _LLMInvocation:
+    """One synchronous model attempt; callback workers mutate only this probe."""
+
+    callback_run_id: str | None = None
+    span_id: str | None = None
+    tokens: dict[str, int] | None = None
+
+
+_LLM_INVOCATION: ContextVar[_LLMInvocation | None] = ContextVar("workflow_llm_invocation", default=None)

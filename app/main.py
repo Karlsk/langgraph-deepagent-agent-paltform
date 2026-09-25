@@ -39,7 +39,7 @@ from app.core.middleware import (
     MetricsMiddleware,
     ProfilingMiddleware,
 )
-from app.core.observability import langfuse_init
+from app.core.observability import langfuse_callback_handler, langfuse_init
 from app.services.agents.bootstrap import ensure_all_agent_workspaces, ensure_default_agent_app
 from app.services.agents.mcp_manager import ToolCatalogEntry, build_tool_catalog, get_mcp_tools, shutdown_mcp_clients
 from app.core.langgraph.tools import tools as builtin_tools
@@ -194,7 +194,11 @@ def _build_tool_resolver():
 # can resolve provider_ref credentials and tool names without importing any host module
 # (CONTRACT §3 red line 4, S20).
 app.state.workflow_registry = WorkflowRegistry(
-    deps=NodeDeps(chat_model_factory=resolve_chat_model, tool_resolver=_build_tool_resolver()),
+    deps=NodeDeps(
+        chat_model_factory=resolve_chat_model,
+        tool_resolver=_build_tool_resolver(),
+        callbacks=[langfuse_callback_handler] if settings.LANGFUSE_TRACING_ENABLED else None,
+    ),
     recorder=DbRunRecorder(lambda: Session(database_service.engine)),
 )
 
