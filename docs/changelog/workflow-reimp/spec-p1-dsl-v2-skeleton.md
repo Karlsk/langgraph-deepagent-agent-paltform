@@ -4,8 +4,13 @@
 > 里程碑内先行交付本 spec：模型/五表落库/快照表，VarPool/执行链随后）
 > 前置依赖：[CONTRACT v2](CONTRACT-v2.md)（冻结签名以契约为准）
 > 上游文档：[analysis-05 §2 DSL v2 草案](2026-09-20-analysis-05-issues-and-backend-redesign.md)
-> 状态：随 CONTRACT v2.3.0 / Fix-01 修订（2026-09-24，已授权实施；验收未完成）。
-> 当前 DB 真源、版本续号、懒编译、sync/reset 的实测见 [Fix-01 验收记录](fix-01-acceptance.md)。
+> 当前状态（2026-09-25）：P1/P2 合并里程碑与获批 Fix-01 范围已实施并完成验收；
+> 十二任务及最终独立审查闭环。最终实测见 [Fix-01 验收记录 §8–9](fix-01-acceptance.md)，
+> 两轮评审原文见 [最终评审归档](fix-01-final-review.md)：首轮 5 Important / 2 Minor，
+> 修正 `14a857d`、文档 `843aa78` 后，唯一 scoped 复核确认 I1–I5 全部 ADDRESSED，
+> Spec PASS / Quality APPROVED / Ready to merge；M1/M2 为非阻塞维护项。
+> 此状态不表示已 merge/deploy 或已在真实开发/生产目标执行破坏性迁移、reset。
+> 当前 DB 真源、版本续号、懒编译、sync/reset 的实测与环境见 [Fix-01 验收记录](fix-01-acceptance.md)。
 > 旧 P1 交付事实保留为历史；execute 未编译 409 已撤销，当前首次执行懒编译。
 > 本版修订（2026-09-22，T9 文档同步）：按已落地代码回写——迁移器整体删除，
 > TC-P1-02 / TC-P1-03 取消，§1 / §3 / §4 / §5 / §6 / §7 / §8 / §9 的迁移相关条目
@@ -53,9 +58,9 @@ WorkflowDefinition / NODE_KEY_RE / load_dsl_from_yaml` 全部冻结于
 见契约 §10 机器门禁与 AD-V2-13）。
 本 spec 早期版本内嵌的模型副本已删除，避免双源漂移。
 
-落地位置（代码事实，2026-09-22）：模型全部落在 `app/workflow/dsl.py`
-（`Node.type` 为无枚举约束的 `str`，插件类型不设 `NodeType`），与 v1
-`app/workflow/models.py` 过渡期同名类共存，**以模块路径区分（P2 删 v1 后唯一化）**。
+落地位置：DSL 模型落在 `app/workflow/dsl.py`（`Node.type` 为无枚举约束的 `str`，
+插件类型不设 `NodeType`）。2026-09-22 曾与 v1 同名类过渡共存；P2 已删除 v1 DSL，
+`app/workflow/models.py` 仍保留异常族与 `ExecutionLog`，不再定义 v1 DSL 模型。
 
 本 spec 独有的冻结条目（同步冻结于 CONTRACT v2 §4.13）：
 
@@ -135,7 +140,7 @@ reset 不属于日常启动/迁移/删除，不执行于用户开发或生产验
 - GREEN（Fix-01 修订）：`save_definition` = 同 ID 协调下先分配版本、三表 upsert
   （子表先 DELETE 后 INSERT）+ 快照同事务提交，之后尽力原子写镜像；`load_definition` 由三表全列组装（fail fast：未知 id / 行损坏 → `ValueError`）
   - DSL 路径不再有「body 缺失回退拼装」分支（三表即真源）；v1 的
-    `_asset_to_definition` 保留原样供 v1 引擎使用，P2 随 v1 删除
+    `_asset_to_definition` 保留原样供 v1 引擎使用，P2 随 v1 删除（历史 P1 卡片）
 
 ### TC-P1-05 API DTO 切换到 DSL
 - RED：`tests/unit/workflow/test_api.py` 增用例
@@ -155,36 +160,40 @@ reset 不属于日常启动/迁移/删除，不执行于用户开发或生产验
   （`save_version_snapshot(session, workflow_id, body, *, created_by, comment)`）
 - RED：连续两次 PUT 产生 version=1,2 两条快照；快照不可 UPDATE（无更新路径）
 
-## 6. DoD
+## 6. DoD 与当前验收
 
-旧 P1 清单不代表 Fix-01 验收；新增生命周期/sync/懒编译/Schema 的验收以 spec-fix-01 §14
-为准。Fix-01 集成和迁移只用隔离 PostgreSQL，以下历史 dev DROP/CREATE 命令不得重放。
+**当前结论（2026-09-25）**：P1/P2 合并里程碑及获批 Fix-01 范围的 DoD 已按
+[spec-fix-01 §14](spec-fix-01.md#14-验收标准) 完成；最终 W/U/I/L/T/M 实测、
+覆盖率、隔离 PostgreSQL 目标和修正波次见 [验收记录 §1、§8–9](fix-01-acceptance.md)，
+独立评审结论见 [最终评审归档](fix-01-final-review.md)。P3 审计运行链、P4 子流
+完整契约、P5–P8 完整交付仍在边界外；SubWorkflowNode 目前不转发 DSL
+`config.version`，direct registry 的旧版本 API 既有能力不构成 P4 交付。
+M1（SQLite ResourceWarning 归因/清理）与 M2（锁定 `multidict==6.3.0`
+维护）保留为非阻塞后续项，见验收记录 §8 与最终评审归档。
 
-- [ ] `uv run pytest -m unit tests/unit/workflow/test_dsl.py
+以下 **2026-09-22 原 P1 检查清单仅作历史计划**；未勾选不表示今日待办，
+也不能由后来 Fix-01 数字逐项倒填当日结果。尤其旧 dev 库破坏性迁移项
+不表示曾在真实开发目标执行。现行迁移/reset 验收只在
+[验收记录 §1](fix-01-acceptance.md) 指明的隔离 PostgreSQL
+`127.0.0.1:15439/workflow_fix01_test` 完成，临时容器已清理；没有对真实开发/生产目标 reset。
+
+- [ ] 当时计划：`uv run pytest -m unit tests/unit/workflow/test_dsl.py
       tests/unit/workflow/test_validation.py tests/unit/workflow/test_samples.py`
-      全绿，新增文件覆盖率 ≥ 80%
-- [ ] `uv run pytest -m integration tests/integration/workflow/` 全绿
-      （`test_store_roundtrip.py` / `test_save_workflow.py` / `test_examples.py`）
-- [ ] `make lint && make typecheck` 通过
-- [ ] **sdn 样例修正**（本里程碑内完成）：`config/user/sdn_alert_inspection.yaml`
-      明文密码改为 env 引用（`SDN_PASSWORD`，DSL secrets 为
-      `{sdn_password: {env: SDN_PASSWORD}}`，红线 R5），部署文档同步注明环境变量
-- [ ] 7 个样例 `load_dsl_from_yaml` + `validate_definition` 全绿（sdn 样例位于
-      gitignore 目录，单测以 skipif 守卫）
-      —— 已跟踪样例：`config/examples/{minimal,http_demo,condition_branch}.yaml`；
-      gitignore 运行期目录：`config/user/{demo_minimal,demo-trace,
-      condition_branch_demo,sdn_alert_inspection}.yaml`
-- [ ] Alembic migration 在 dev 库 `make migrate` 成功（`r5a8c2e9d4f1` 五表重设计，
-      破坏性 DROP+CREATE 定义三表并清空 legacy 行）
+      全绿，新增文件覆盖率 ≥ 80%。
+- [ ] 当时计划：`uv run pytest -m integration tests/integration/workflow/` 全绿
+      （`test_store_roundtrip.py` / `test_save_workflow.py` / `test_examples.py`）。
+- [ ] 当时计划：`make lint && make typecheck` 通过。
+- [ ] 当时计划：sdn 样例明文密码改为 env 引用（`SDN_PASSWORD`，红线 R5）。
+- [ ] 当时计划：7 个样例 `load_dsl_from_yaml` + `validate_definition` 全绿；
+      其中 `config/user/` 属 gitignore 运行期目录，原单测以 skipif 守卫。
+- [ ] 当时计划：Alembic 五表重设计 migration 在 dev 库 `make migrate` 成功；
+      此破坏性 DROP/CREATE 目标未经本次真实开发库验收，不可把计划当执行记录。
 
-## 7. 验收命令
+## 7. 验收命令与环境
 
-```bash
-uv run pytest -m unit tests/unit/workflow -k "dsl or validation or samples"
-uv run pytest -m integration tests/integration/workflow
-make lint && make typecheck
-make migrate && uv run python -c "from app.workflow.store import save_definition, load_definition; ..."
-```
+当前已执行的完整命令、结果及隔离测试环境前缀见 [Fix-01 验收记录 §1、§8](fix-01-acceptance.md)；
+其 W/U/I/L/T/M 表是现行证据，本次文档收口未重跑行为测试。旧 P1 的 dev 库
+`make migrate` 与占位式 store 探针仅为历史计划，不是可直接重放的现行验收命令。
 
 ## 8. 前端对接契约预告
 
@@ -192,8 +201,9 @@ make migrate && uv run python -c "from app.workflow.store import save_definition
   secrets/features/state/max_cycles/ui_layout`；PUT **只接受 `schema_version: "2"`**，
   v1 形态 payload 直接 422（原「旧前端零改动可用、向后兼容一个迁移周期」的口径随
   迁移器删除作废，前端需同批改造）
-- GET 列表合并已编译（legacy）与未编译（DSL）两集；legacy 项填常量默认值
-  （kind=task / status=draft / version=1），P2 删 v1 引擎后这些项消失
+- 历史 P1 前端预告曾要求 GET 列表合并已编译 v1 legacy 与未编译 DSL 两集、
+  给 legacy 项填默认值；P2 删除 v1 引擎后此过渡行为已结束。当前列表/详情
+  以 DB 定义三表为源，保存未编译草稿可读取，首次执行按版本懒编译（§4）。
 - 前端后续按 `kind` 渲染不同表单（执行对话框 task=结构化表单 / chat=对话）
 - `inputs[].type` 枚举与前端 ExecuteInputFields 现有类型映射对齐
   （str/int/float/bool/list/json）
@@ -204,15 +214,17 @@ make migrate && uv run python -c "from app.workflow.store import save_definition
   已按裁决改为 env 引用（`secrets.sdn_password.env: SDN_PASSWORD`，§6 DoD，红线 R5），
   全库不落明文。原「迁移器报 error + `needs_migration` 隔离 + 人工修复（AD-V2-20）」
   路径随迁移器删除作废，仅作历史记录
-- **sdn 手工循环（M9，v2.1.0 升级裁决）**：已按 spec-p8 规范形态手工重写为
+- **sdn 手工循环（M9，v2.1.0 升级裁决；历史样例记录）**：当时按 spec-p8 规范形态手工重写为
   dispatch 回边 + state/assign（`config/user/sdn_alert_inspection.yaml`：
   `state.accumulated_checks`(reducer add) / `state.remaining_alerts`(reducer last)，
   环内唯一写入口 `assign_round`，回边 `assign_round → prepare_check`
   on `has_next eq "true"`，出口 → `prep` → `llm_summary` → `report` → END，
   `max_cycles: 25`）。`MIGRATION_MANUAL_LOOP` 分级随迁移器删除作废。
-  **遗留项**：该文件位于 gitignore 的运行期目录，单测以 skipif 守卫；v1 平行副本
-  `app/sdn/config/sdn_alert_inspection.template.yaml` 保留 v1 形态，至 P2 删除
-  v1 引擎时一并处理
+  **后续处置**：运行期 `config/user/` 位于 gitignore 目录，原单测以 skipif 守卫；
+  tracked 平行模板 `app/sdn/config/sdn_alert_inspection.template.yaml` 已在 P2 改为
+  `schema_version: '2'`（见 [spec-p2 §8](spec-p2-varpool-ref-validation.md)，
+  commit `ce638e0`），不再是 v1 副本。模板仍含 assign/dispatch 形态，
+  P8 完整实现未交付；模板位不等于运行期样例已可执行。
 - `(workflow_id, version)` 唯一化影响 PK 语义：本阶段 workflow_id 仍为主键，
   版本只存在于快照表，P5 再评估是否改复合键（analysis-05 §4.3）
 - **切换与回滚**（AD-V2-13）：合并交付无中间态可退——切换失败回滚 =

@@ -28,8 +28,12 @@
 > 修订记录（2026-09-22，TC-P2-01 开工歧义裁决，随 CONTRACT v2.2.2）：`VarPool.__init__`
 > 增可选 `state_vars` / `writer_kind`（set_state 的 add/last 判定与「仅 assign」运行期
 > 守卫的信息来源）；违例统一 `WriteOutOfScopeError`（§3.1 同步）
-> 状态：随 CONTRACT v2.3.0 / Fix-01 修订（2026-09-24，已授权实施）。
-> 历史 P2 交付/EXP 结果不构成 Fix-01 验收；Task 2 原生配方/预算已关闭，精确公式见 CONTRACT §4.9；Tasks 6–10 生产回归已评审，最终检查见 [验收记录](fix-01-acceptance.md)。
+> 当前状态（2026-09-25）：P1/P2 合并里程碑与获批 Fix-01 范围已实施并完成验收；
+> 十二任务及最终独立审查闭环。最终 W/U/I/L/T/M 实测见 [验收记录 §8–9](fix-01-acceptance.md)，
+> 首轮 5 Important / 2 Minor 与唯一 scoped 复核原文见 [最终评审归档](fix-01-final-review.md)。
+> 源码修正 `14a857d`、文档 `843aa78` 后，I1–I5 全部 ADDRESSED，
+> Spec PASS / Quality APPROVED / Ready to merge；M1/M2 为非阻塞维护项。
+> 历史 P2/EXP 数字不替代最终证据；未 merge/deploy，未在真实开发/生产目标执行 reset。
 
 ## 1. 阶段目标
 
@@ -57,7 +61,8 @@
 ## 2. 范围外（本阶段不做）
 
 - subworkflow 契约映射（P4，但引用校验复用本阶段 check_refs）
-- 审计表结构（P3；本阶段保证循环迭代上下文可被 recorder 消费）
+- 审计运行链（P3；审计两表结构已在 P1 建齐，本阶段保证循环迭代上下文可被
+  recorder 消费）
 - 发布门禁 / 记忆开关 / 端点分流（P5）
 - SSE 流式、单节点调试、snippet（P6）
 
@@ -227,8 +232,8 @@ class FieldDef(BaseModel):
 
 ```python
 # app/workflow/catalog.py（新文件）
-# 全文出现的 WorkflowDefinition 均指 app/workflow/dsl.py 的定义（与 v1 同名类
-# 以模块路径区分，本阶段删除 v1 引擎后唯一化）
+# 全文出现的 WorkflowDefinition 均指 app/workflow/dsl.py 的定义；
+# 与 v1 同名类按模块路径区分仅是历史 P1 过渡状态，P2 已删除 v1 DSL。
 
 def build_catalog(defn: WorkflowDefinition) -> VariableCatalog: ...
 
@@ -565,12 +570,13 @@ add-reducer 与旧公式安全性结论不再适用，新配方已由 Task 2 原
 - RED：`tests/unit/workflow/test_api.py` 增 catalog 用例（AD-08：workflow API 单测
   统一落在 `tests/unit/workflow/`，不放 `tests/unit/api/v1/`）
   - GET /workflows/{id}/catalog 返回 §3.6 结构；loop body 节点 scope=loop_body；
-    未保存草稿用内存定义计算
+    `build_catalog` 可对未保存草稿纯内存计算（不表示 GET endpoint 接收未保存草稿）
 - GREEN：路由 + build_catalog
-- **落地结论（2026-09-24）**：`app/workflow/catalog.py` 落地 §4.6 冻结三模型 +
-  `build_catalog`，路由 `GET /workflows/{workflow_id}/catalog` 复用详情路由的
-  限流/鉴权/信封口径（404 未知 id、500 缺注册表注入），从 registry 的**内存定义**
-  计算，故保存未编译的草稿同样可编目（§4.16）。四项形态裁决（CONTRACT §12-6 已闭环）：
+- **落地结论（2026-09-24；现行读取源按 Fix-01 更新）**：`app/workflow/catalog.py`
+  落地 §4.6 冻结三模型 + 纯 `build_catalog`；路由 `GET /workflows/{workflow_id}/catalog`
+  复用详情路由的限流/鉴权/信封口径（404 未知 id、500 缺注册表注入），
+  先从 DB 刷新当前定义，再由内存中的定义计算目录；已保存但未编译的草稿可编目，
+  未保存草稿只具有纯函数内存计算能力（§4.16）。四项形态裁决（CONTRACT §12-6 已闭环）：
   1. `CatalogEntry.path` = **完整 ref 路径**（`["nodes","fetch","outputs","response"]`），
      前端可直接落入 `{ref:[...]}` / `${...}`；
   2. `sys` 只列**本定义实际可见**的封闭集：bootstrap 三键恒在，`history`/`history_text`
@@ -590,12 +596,24 @@ add-reducer 与旧公式安全性结论不再适用，新配方已由 Task 2 原
 
 ## 8. DoD
 
-**Fix-01 实测验收与交接**：以下生产证据见 [验收记录](fix-01-acceptance.md)；整分支独立终审待完成，历史 P2 数字不作当前证据：
+**当前验收（2026-09-25）**：获批 Fix-01 范围及 P1/P2 合并里程碑的 DoD 已闭环，
+以 [spec-fix-01 §14](spec-fix-01.md#14-验收标准)、[验收记录 §8–9](fix-01-acceptance.md)
+及 [最终独立评审归档](fix-01-final-review.md) 为准。首轮整分支审查
+`1725133..f3704b4` 的 5 Important / 2 Minor 已经源码 `14a857d` 与文档 `843aa78`
+修正；唯一 `f3704b4..843aa78` scoped 复核确认 I1–I5 全部 ADDRESSED，
+Spec PASS / Quality APPROVED / Ready to merge。下列勾选为该范围内的当前结论，
+不是 P3/P4/P5–P8 完整交付或真实目标环境部署/重建的声明：
 
 - [x] VARCHAN/LOOPCYCLE/SEND Fix-01 门控关闭，有限预算在 CONTRACT §4.9 冻结。
 - [x] 显式条件 body、所有同图嵌套拒绝、独立上下文、交替分支、并行安全阀全部覆盖。
 - [x] 不等长/条件嵌套 fan-out 真汇合，普通输出完整覆盖（含空 dict），多终端字段合并。
-- [x] ref/Python 422、可变值边界隔离，以及 spec-fix-01 §14 的完整回归测试通过；文档与整分支终审待确认。
+- [x] ref/Python 422、可变值边界隔离，以及 spec-fix-01 §14 的完整回归测试通过；
+      文档、首轮整分支终审与唯一 scoped 复核均已关闭。
+
+P3 recorder/审计链、P4 子流完整契约及 P5–P8 完整实现仍未交付；
+SubWorkflowNode 当前不转发 DSL `config.version`，direct registry 已有旧版本 API
+不等于 P4 version pin。M1（SQLite ResourceWarning 归因/清理）与 M2
+（锁定 multidict 维护）是非阻塞后续项，见验收记录 §8 与最终评审归档。
 
 下列仅为 **历史 P2 自检记录**（2026-09-24，覆盖率 95%），不代表 Fix-01 验收：
 
@@ -623,23 +641,14 @@ add-reducer 与旧公式安全性结论不再适用，新配方已由 Task 2 原
 - [x] `make lint && make typecheck` 通过（ruff 全绿、pyright 0 errors）；
       EXP-SEND 关闭后 parallel loop 才合入（TC-P2-11 → TC-P2-12 顺序，见 §12）
 
-## 9. 验收命令
+## 9. 验收命令与环境
 
-```bash
-uv run pytest -m unit tests/unit/workflow
-uv run pytest -m integration tests/integration/workflow
-make lint && make typecheck
-```
-
-以下为历史 P2 环境记录，不可照搬到 Fix-01；当前验收须显式隔离 PostgreSQL。
-历史集成用例走真实 Postgres：`.env.development` 的 `POSTGRES_HOST=db` 是 compose 内部
-主机名，宿主机直跑会 8 条 500（`could not translate host name "db"`）。宿主机验收需
-指向发布端口，`deploy-db-1` 映射为 `15432`：
-
-```bash
-POSTGRES_HOST=localhost POSTGRES_PORT=15432 \
-  uv run pytest -m integration tests/integration/workflow   # 45 passed
-```
+当前已执行的完整 W/U/I/L/T/M 命令和结果见 [Fix-01 验收记录 §8](fix-01-acceptance.md)；
+隔离环境的精确 `APP_ENV`、`POSTGRES_*`、`WORKFLOW_TEST_DATABASE_URL` 前缀见
+同记录 §1。PostgreSQL 仅使用一次性 `127.0.0.1:15439/workflow_fix01_test`
+（验收后容器已清理）；不得把旧 `.env.development` 的 compose 内部 `db` 或
+历史 `localhost:15432` 映射当成现行命令，也没有在真实开发/生产库执行 reset。
+本次文档收口未重跑行为测试。
 
 ## 10. 前端对接契约预告
 

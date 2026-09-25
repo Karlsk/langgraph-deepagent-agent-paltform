@@ -19,8 +19,8 @@ M1/M2 为非阻塞维护项。实测与交付边界见 [Fix-01 验收与交接](
 | [04 · 本仓库现状](2026-09-20-research-04-codebase-current-state.md) | DSL/state/registry/nodes/store/api/chatflow 逐文件现状与问题证据（带文件:行号） |
 | [05 · 问题分析与后端重设计](2026-09-20-analysis-05-issues-and-backend-redesign.md) | **核心交付物**：a–g 逐项判定、DSL v2/VarPool/审计模型设计、分期 P1–P6、风险与待决策点 |
 | [**CONTRACT v2（编码契约）**](CONTRACT-v2.md) | **最高权威（v2.3.0 Fix-01 修订冻结，原生预算门控 CLOSED）**：冻结 spec-p1~p8 全部公开签名、异常族、V 系列语义、EXP 项、机器门禁、v1→v2 破坏性变更表、已决问题与遗留门控项 |
-| [spec-p1 · DSL v2 骨架](spec-p1-dsl-v2-skeleton.md) | RDP（**前半已实施，2026-09-22**）：schema_version/kind/inputs-outputs；历史 P1 交付 = DSL 骨架（`dsl.py`）+ 保存期校验（`validation.py`，仅 `check_structure`，其余为 stub）+ **五表 DB redesign**（定义三表 `workflows`/`workflow_nodes`/`workflow_edges` 为唯一事实源，`body` 列与磁盘 YAML 只是运行期镜像；审计两表 `workflow_runs`/`workflow_node_runs` 已建齐 P3 全列；快照表 `workflow_version`；revision `r5a8c2e9d4f1`）+ 三表 store 回读与版本快照 + registry uncompiled 集 + DSL-only PUT/GET/execute（历史 P1 execute → 409，现已撤销，首次执行懒编译）+ 7 个样例手工重写；**迁移器已删除（2026-09-21 裁决）：存量 v1 定义不迁移，须以新 DSL 重写**；**与 spec-p2 同一交付里程碑** |
-| [spec-p2 · VarPool + Ref + 编排](spec-p2-varpool-ref-validation.md) | RDP：命名空间变量池（只读视图+写入收集）、统一值语法（递归解析器）、结构化 Ref、条件树、保存期校验、变量目录、loop 与 fan-out/for-each 并发；**与 spec-p1 同一交付里程碑** |
+| [spec-p1 · DSL v2 骨架](spec-p1-dsl-v2-skeleton.md) | **P1/P2 合并里程碑及获批 Fix-01 范围已验收**；本篇保存 2026-09-22 的 P1 任务卡/过渡清单，现行 DoD 与隔离 PostgreSQL 证据见 §6–7 及 [Fix-01 验收记录](fix-01-acceptance.md)。DSL 骨架、定义三表 DB 真源、版本快照、保存不编译与首次执行懒编译已落地；迁移器已删除，旧 P1 execute 409 已撤销。旧 dev 破坏性迁移计划不等于在真实目标执行。 |
+| [spec-p2 · VarPool + Ref + 编排](spec-p2-varpool-ref-validation.md) | **同一里程碑及获批 Fix-01 范围已验收**；VarPool、统一值语法、结构化 Ref、条件树、保存期校验、变量目录、loop 与 fan-out/for-each 编排的当前证据见 §8–9 及 [最终评审归档](fix-01-final-review.md)。旧 P2 自检数字和 `15432` 环境记录仅属历史；P3/P4/P5–P8 完整交付另计。 |
 | [spec-fix-01 · P1/P2 根依赖修复](spec-fix-01.md) | **实施与最终独立审查已闭环（2026-09-25）**：15 项裁决、DB 真源/hash sync、懒编译、隔离、汇合/loop、版本及历史清理工具；十二任务已评审。最终源码修正 `14a857d`，复核至 `843aa78`：Ready to merge，M1/M2 非阻塞 |
 | [spec-p3 · 审计 run 树](spec-p3-audit-run-tree.md) | RDP：RunRecorder 端口三路径覆盖 + Langfuse（审计两表 workflow_runs/workflow_node_runs 已随 P1 五表 redesign 建齐全部 P3 列集，P3 只写/读、无 schema 迁移） |
 | [spec-p4 · subworkflow 契约化](spec-p4-subworkflow-contract.md) | RDP：inputs_mapping 校验、禁 inherit_input、版本钉选、workflow_reference 表、禁嵌 chat |
@@ -42,7 +42,7 @@ M1/M2 为非阻塞维护项。实测与交付边界见 [Fix-01 验收与交接](
    trace_id + 定义快照）与 `workflow_node_runs`（sub_run_id 下钻、iteration 行）两表
    **已随 P1 五表 redesign 建齐全部列**（revision `r5a8c2e9d4f1`），
    持久化下沉到引擎端口以覆盖 API/子流/chat 三路径（P3 只写/读）。
-5. 当前按获批 Fix-01 修复 P1/P2 根依赖，CONTRACT **v2.3.0** 为最高权威；
+5. 获批 Fix-01 对 P1/P2 根依赖的修复与最终独立审查已闭环，CONTRACT **v2.3.0** 为最高权威；
    P3–P8 完整交付边界保留。禁止同图 loop 嵌套，body 显式条件 DAG，子 task loop
    保持隔离；DB 真源、单向 sync、正常删除留历史，reset 只限本次独立维护例外。
 6. **三轮评审后的定稿修订**（已回写各 spec）：outputs 契约支持嵌套 `fields` 且
