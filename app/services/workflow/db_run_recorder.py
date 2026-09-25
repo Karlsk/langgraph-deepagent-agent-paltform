@@ -56,11 +56,28 @@ def _mask_code_literals(code: str) -> str:
             return isinstance(target.slice.value, str) and _SECRET_KEY_RE.search(target.slice.value) is not None
         return False
 
-    candidates: list[ast.Constant] = []
+    candidates: list[ast.expr] = []
+
+    def static_string_literals(value: ast.expr | None) -> list[ast.expr]:
+        if isinstance(value, ast.Constant) and isinstance(value.value, str):
+            return [value]
+        if isinstance(value, ast.JoinedStr) and all(
+            isinstance(part, ast.Constant) and isinstance(part.value, str) for part in value.values
+        ):
+            return [value]
+        if isinstance(value, ast.BinOp) and isinstance(value.op, ast.Add):
+            left = static_string_literals(value.left)
+            right = static_string_literals(value.right)
+            return [*left, *right] if left and right else []
+        if isinstance(value, ast.BinOp) and isinstance(value.op, ast.Mult):
+            if isinstance(value.left, ast.Constant) and type(value.left.value) is int:
+                return static_string_literals(value.right)
+            if isinstance(value.right, ast.Constant) and type(value.right.value) is int:
+                return static_string_literals(value.left)
+        return []
 
     def add_literal(value: ast.expr | None) -> None:
-        if isinstance(value, ast.Constant) and isinstance(value.value, str):
-            candidates.append(value)
+        candidates.extend(static_string_literals(value))
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign) and any(secret_target(target) for target in node.targets):

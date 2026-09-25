@@ -15,6 +15,7 @@ from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 from app.services.workflow.db_run_recorder import DbRunRecorder
 from app.workflow.dsl import WorkflowDefinition
 from app.workflow.models import ExecutionLog
+from app.workflow.nodes.python_node import PythonConfig
 from app.workflow.ports import NodeMeta, RunContext
 from app.workflow.registry import RunResult
 
@@ -293,3 +294,48 @@ def test_nested_literal_under_secret_input_is_masked(pg_engine: Engine) -> None:
         persisted = yaml.safe_load(row.definition_snapshot)
         assert "nested-canary" not in row.definition_snapshot
         assert persisted["nodes"][0]["inputs"]["password"] == {"literal": "***REDACTED***"}  # noqa: S105
+
+
+def test_static_composed_code_credentials_are_masked_without_changing_dynamic_refs(pg_engine: Engine) -> None:
+    """Static string expressions are credentials; dynamic refs and annotations remain code."""
+    code = (
+        'password = "expression-canary" + "tail"\n'
+        'api_key = ("nested-canary" + "middle") + "end"\n'
+        'cookie = "repeat-canary" * 2\n'
+        'token = f"fstring-canary"\n'
+        'headers = {"Authorization": "Basic " + "dict-canary"}\n'
+        'def main(password: "str" = "default-canary" + "suffix"):\n'
+        '    send(password="keyword-canary" + "suffix")\n'
+        '    dynamic_password = secrets["password"]\n'
+        '    password = "public-prefix" + secrets["password"]\n'
+        "    return dynamic_password"
+    )
+    definition = {
+        "schema_version": "2",
+        "workflow_id": "wf",
+        "entry_point": "step",
+        "nodes": [{"key": "step", "type": "python", "config": {"code": code}}],
+        "edges": [{"source": "step", "target": "END"}],
+    }
+    WorkflowDefinition.model_validate(definition)
+    PythonConfig.model_validate({"code": code})
+    recorder = DbRunRecorder(lambda: Session(pg_engine))
+    snapshot = yaml.safe_dump(definition)
+    recorder.start_run(RunContext(run_id="static-expression", workflow_id="wf", definition_snapshot=snapshot))
+    with Session(pg_engine) as check:
+        row = check.exec(select(WorkflowRun).where(WorkflowRun.run_id == "static-expression")).one()
+        stored_code = yaml.safe_load(row.definition_snapshot)["nodes"][0]["config"]["code"]
+        for canary in (
+            "expression-canary",
+            "nested-canary",
+            "repeat-canary",
+            "fstring-canary",
+            "dict-canary",
+            "default-canary",
+            "keyword-canary",
+        ):
+            assert canary not in stored_code
+        assert 'dynamic_password = secrets["password"]' in stored_code
+        assert 'password = "public-prefix" + secrets["password"]' in stored_code
+        assert 'def main(password: "str"' in stored_code
+        ast.parse(stored_code)
