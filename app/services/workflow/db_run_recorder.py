@@ -8,12 +8,14 @@ import re
 from collections.abc import Callable
 from contextvars import ContextVar
 from datetime import UTC, datetime
+from threading import Lock
 from typing import Any
 
 import yaml
 from sqlmodel import Session, select
 
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
+from app.workflow._audit import _LOOP_ACTIVATION
 from app.workflow.logging_conf import SECRET_KEY_PATTERNS, redact
 from app.workflow.ports import NodeMeta, RunContext
 from app.workflow.registry import RunResult
@@ -201,6 +203,8 @@ class DbRunRecorder:
     def __init__(self, session_factory: Callable[[], Session]) -> None:
         """Store a factory; no Session is retained across recorder calls."""
         self._session_factory = session_factory
+        self._pending_loops: dict[tuple[str, str, str], int] = {}
+        self._loop_lock = Lock()
         self._pending_nodes: ContextVar[tuple[tuple[str, str, int], ...]] = ContextVar(
             "workflow_pending_node_rows", default=()
         )
@@ -273,7 +277,12 @@ class DbRunRecorder:
                 raise
         if row_id is None:
             raise LookupError("persisted node row has no id")
-        self._pending_nodes.set((*self._pending_nodes.get(), (run_id, node_key, row_id)))
+        activation = _LOOP_ACTIVATION.get()
+        if activation is not None:
+            with self._loop_lock:
+                self._pending_loops[(run_id, node_key, activation)] = row_id
+        else:
+            self._pending_nodes.set((*self._pending_nodes.get(), (run_id, node_key, row_id)))
 
     def finish_node(
         self,
@@ -289,9 +298,16 @@ class DbRunRecorder:
             (index for index in range(len(pending) - 1, -1, -1) if pending[index][:2] == (run_id, node_key)),
             None,
         )
-        if index is None:
+        activation = _LOOP_ACTIVATION.get()
+        if activation is not None:
+            with self._loop_lock:
+                row_id = self._pending_loops.pop((run_id, node_key, activation), None)
+            if row_id is None:
+                raise LookupError("no pending row for this loop activation")
+        elif index is not None:
+            row_id = pending[index][2]
+        else:
             raise LookupError("no pending node row for this execution context")
-        row_id = pending[index][2]
         try:
             with self._session_factory() as session:
                 try:
@@ -320,4 +336,5 @@ class DbRunRecorder:
                     session.rollback()
                     raise
         finally:
-            self._pending_nodes.set((*pending[:index], *pending[index + 1 :]))
+            if activation is None and index is not None:
+                self._pending_nodes.set((*pending[:index], *pending[index + 1 :]))

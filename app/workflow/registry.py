@@ -40,7 +40,7 @@ import yaml
 from pydantic import ValidationError
 
 from app.workflow import dsl
-from app.workflow._audit import _NODE_META, _RUN_CONTEXT, _record_best_effort
+from app.workflow._audit import _LOOP_AUDIT, _NODE_META, _RUN_CONTEXT, _LoopAudit, _record_best_effort
 from app.workflow._callbacks import _invocation_config
 from app.workflow.graph_builder import BuildResult, GraphBuilder, _compiled_budget, build_initial_state
 from app.workflow.models import (
@@ -258,6 +258,8 @@ class WorkflowRegistry:
         ctx = self._build_run_context(definition, run_id, run_ctx)
         stack_token = _RUN_STACK.set((*_RUN_STACK.get(), workflow_id))
         context_token: Token[RunContext | None] | None = None
+        loop_audit = _LoopAudit()
+        loop_token = _LOOP_AUDIT.set(loop_audit)
         collector = RunLogCollector(run_id)
         collector_token = set_run_collector(collector)
         started_at = datetime.now()
@@ -284,6 +286,9 @@ class WorkflowRegistry:
             status = "failed"
             error_message = f"{type(exc).__name__}: {exc}"
         finally:
+            if self._recorder is not None and start_reached:
+                loop_audit.drain(self._recorder, run_id, error_message or "workflow ended before loop completion")
+            _LOOP_AUDIT.reset(loop_token)
             _RUN_COLLECTOR.reset(collector_token)  # noqa: SLF001 — paired set/reset (S11)
             if context_token is not None:
                 _RUN_CONTEXT.reset(context_token)

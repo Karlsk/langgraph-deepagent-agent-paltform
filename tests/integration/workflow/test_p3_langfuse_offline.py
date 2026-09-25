@@ -1,5 +1,6 @@
 """Genuine SDK exporter, fake chat model and guarded PostgreSQL audit equality."""
 
+import asyncio
 import json
 import re
 import socket
@@ -14,9 +15,10 @@ import langfuse._client.span_processor as span_processor
 import opentelemetry.trace as otel_trace
 import pytest
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.runnables import RunnableLambda
+from langgraph.checkpoint.memory import MemorySaver
 from langfuse import Langfuse
 from langfuse._client.resource_manager import LangfuseResourceManager
 from opentelemetry.sdk.trace import TracerProvider
@@ -30,13 +32,17 @@ from sqlmodel import Session, select
 from app.core import observability
 from app.core.config import settings
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
+from app.services.agents import workflow_bridge
+from app.services.agents.chatflow_graph import build_chatflow_graph
+from app.services.agents.runtime import WorkflowAppRuntime
 from app.services.agents.workflow_bridge import _execute_current_workflow
 from app.services.workflow.db_run_recorder import DbRunRecorder
 from app.workflow._audit import _LLM_INVOCATION, _NODE_META, _RUN_CONTEXT
 from app.workflow.dsl import Edge, FieldDef, FieldType, Node
 from app.workflow.ports import NodeDeps, RunContext
 from app.workflow.registry import WorkflowRegistry
-from app.workflow.store import save_definition
+from app.workflow.store import load_definition, save_definition
+from tests.unit.agents.test_workflow_runtime import _make_app
 from tests.unit.workflow.test_graph_builder import make_definition
 
 pytestmark = pytest.mark.integration
@@ -404,3 +410,75 @@ def test_retry_and_failure_keep_final_span_and_reset_context(
         assert node.attempt == 1 and node.span_id != old_span_id
         assert child.trace_id != old_run.trace_id
         assert node.tokens == {"in": 2, "out": 3, "total": 5}
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_actual_async_chatgraph_retains_sdk_ancestor_through_threadpool(
+    pg_engine: Engine,
+    mirror_dir: Any,
+    offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+    monkeypatch: pytest.MonkeyPatch,
+    stream: bool,
+) -> None:
+    """Actual chat entry, worker bridge, child SDK and DB agree on ownership/trace."""
+    exporter, provider = offline_sdk
+    handler = observability.get_langfuse_callback_handler()
+    _save_tree(pg_engine)
+    with Session(pg_engine) as session:
+        parent = load_definition(session, "parent")
+        parent.kind = "chat"
+        parent.inputs = [FieldDef(key="messages", type=FieldType.list)]
+        save_definition(parent, session=session)
+    monkeypatch.setattr(workflow_bridge.database_service, "engine", pg_engine)
+    workflow_bridge.set_workflow_registry(_registry(pg_engine, handler))
+    saver = MemorySaver()
+    graph = build_chatflow_graph("parent", saver)
+    runtime = WorkflowAppRuntime(app_cfg=_make_app(workflow_id="parent"), graph=graph, checkpointer=saver)
+    config = runtime._build_config("offline-chat-session", "17", "ada")
+    config["callbacks"] = [handler]
+    config["run_name"] = "actual-upstream-chat"
+
+    async def turn() -> None:
+        payload = {"messages": [HumanMessage(content="hello")]}
+        if stream:
+            chunks = [chunk async for chunk in runtime._stream(payload, config)]
+            assert len(chunks) == 1 and "ok" in chunks[0].content
+        else:
+            output = await runtime._run(payload, config)
+            assert "ok" in str(output)
+        assert _RUN_CONTEXT.get() is None and _NODE_META.get() is None and _LLM_INVOCATION.get() is None
+
+    try:
+        asyncio.run(turn())
+    finally:
+        workflow_bridge.reset_workflow_registry()
+    provider.force_flush()
+    spans = {span.context.span_id: span for span in exporter.get_finished_spans()}
+    upstream = next(span for span in spans.values() if span.name == "actual-upstream-chat")
+    with Session(pg_engine) as session:
+        runs = session.exec(select(WorkflowRun)).all()
+        nodes = session.exec(select(WorkflowNodeRunAsset)).all()
+    assert len(runs) == 2
+    root = next(run for run in runs if run.parent_run_id is None)
+    child = next(run for run in runs if run.parent_run_id is not None)
+    assert root.kind == "chat" and root.trigger == "chat" and root.mode == "release"
+    assert root.created_by == child.created_by == "ada"
+    assert root.session_id == child.session_id == "offline-chat-session"
+    assert child.parent_run_id == child.root_run_id == root.root_run_id == root.run_id
+    assert root.trace_id == child.trace_id == f"{upstream.context.trace_id:032x}"
+    node = next(node for node in nodes if node.node_type == "llm")
+    assert node.run_id == child.run_id and node.span_id is not None
+    generation = spans[int(node.span_id, 16)]
+    assert f"{generation.context.trace_id:032x}" == child.trace_id
+    assert node.tokens == {"in": 2, "out": 3, "total": 5}
+    assert json.loads(generation.attributes["langfuse.observation.usage_details"]) == {
+        "input": 2,
+        "output": 3,
+        "total": 5,
+    }
+    ancestors = []
+    current = generation
+    while current.parent and current.parent.span_id in spans:
+        current = spans[current.parent.span_id]
+        ancestors.append(current.name)
+    assert "actual-upstream-chat" in ancestors and "chatflow" in ancestors and "sub" in ancestors

@@ -8,12 +8,13 @@ Host callbacks may enrich the active metadata without widening VarPool/NodeDeps.
 from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
+from threading import Lock
 from traceback import extract_tb
 from typing import Any
 
 import structlog
 
-from app.workflow.ports import NodeMeta, RunContext
+from app.workflow.ports import NodeMeta, RunContext, RunRecorder
 
 logger = structlog.get_logger(__name__)
 
@@ -69,3 +70,66 @@ class _LLMInvocation:
 
 
 _LLM_INVOCATION: ContextVar[_LLMInvocation | None] = ContextVar("workflow_llm_invocation", default=None)
+
+
+# The engine carries opaque activation tags only. Persisted row IDs remain
+# host-owned; this binding is set just for a recorder call, never across ticks.
+_LOOP_ACTIVATION: ContextVar[str | None] = ContextVar("workflow_loop_activation", default=None)
+
+
+class _LoopAudit:
+    """One run's pending logical loops, shared by its graph workers."""
+
+    def __init__(self) -> None:
+        self._pending: set[tuple[str, str]] = set()
+        self._bounded: set[tuple[str, str]] = set()
+        self._lock = Lock()
+
+    def start(self, key: str, activation: str, recorder: RunRecorder, run_id: str, inputs: dict) -> None:
+        """Keep an opaque tag even if the best-effort start fails."""
+        with self._lock:
+            self._pending.add((key, activation))
+        token = _LOOP_ACTIVATION.set(activation)
+        try:
+            _record_best_effort(recorder.start_node, run_id, key, "loop", inputs)
+        finally:
+            _LOOP_ACTIVATION.reset(token)
+
+    def bound_hit(self, key: str, activation: str) -> None:
+        """Remember a dispatch decision if later body failure requires draining."""
+        with self._lock:
+            self._bounded.add((key, activation))
+
+    def finish(
+        self,
+        key: str,
+        activation: str,
+        recorder: RunRecorder,
+        run_id: str,
+        outputs: dict | None,
+        error: str | None,
+        meta: NodeMeta,
+    ) -> None:
+        """Finish each activation once, including DB outage paths."""
+        with self._lock:
+            if (key, activation) not in self._pending:
+                return
+            self._pending.remove((key, activation))
+            if (key, activation) in self._bounded:
+                meta.meta = {"warnings": ["loop_max_iterations_hit"]}
+                self._bounded.remove((key, activation))
+        token = _LOOP_ACTIVATION.set(activation)
+        try:
+            _record_best_effort(recorder.finish_node, run_id, key, outputs, error, meta)
+        finally:
+            _LOOP_ACTIVATION.reset(token)
+
+    def drain(self, recorder: RunRecorder, run_id: str, error: str) -> None:
+        """Close unfinished loops after graph workers settle, before finish_run."""
+        with self._lock:
+            pending = tuple(self._pending)
+        for key, activation in pending:
+            self.finish(key, activation, recorder, run_id, None, error, NodeMeta())
+
+
+_LOOP_AUDIT: ContextVar[_LoopAudit | None] = ContextVar("workflow_loop_audit", default=None)

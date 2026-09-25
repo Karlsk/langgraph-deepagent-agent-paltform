@@ -77,6 +77,7 @@ class BaseNode(ABC):
         self.outputs = list(outputs) if outputs else []
         self.deps = deps
         self._audit_inputs: dict[str, Any] = {}
+        self._audit_loop_channel: str | None = None
 
     @abstractmethod
     def validate_config(self) -> None:
@@ -93,7 +94,10 @@ class BaseNode(ABC):
             pool = VarPool(state, writer_key=self.key)
             ctx = _RUN_CONTEXT.get()
             recorder = self.deps.recorder if self.deps is not None else None
-            meta = NodeMeta()
+            # Compiler-owned membership selects this invocation's cursor. The
+            # detached serial/Send view never reads another worker's sys state.
+            cursor = state.get(self._audit_loop_channel, {}) if self._audit_loop_channel else None
+            meta = NodeMeta(iteration_index=int(cursor.get("index", 1)) - 1 if cursor is not None else None)
             token = _NODE_META.set(meta)
             out: dict[str, Any] | None = None
             error: str | None = None

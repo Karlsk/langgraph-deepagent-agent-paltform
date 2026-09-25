@@ -40,6 +40,7 @@ only; never app.core / app.services.
 from __future__ import annotations
 
 import threading
+import uuid
 from collections.abc import Callable, Mapping
 from copy import deepcopy
 from typing import Any, Literal, override
@@ -48,6 +49,7 @@ import structlog
 from langchain_core.runnables import Runnable, RunnableConfig, RunnableLambda
 from langgraph.types import Send
 
+from app.workflow._audit import _LOOP_AUDIT, _RUN_CONTEXT
 from app.workflow.conditions import evaluate_condition
 from app.workflow.dsl import FieldDef, FieldType
 from app.workflow.loop_config import LoopConfig as LoopConfig
@@ -58,7 +60,7 @@ from app.workflow.models import (
 )
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
-from app.workflow.ports import NodeDeps
+from app.workflow.ports import NodeDeps, NodeMeta
 from app.workflow.value_resolver import resolve_value
 from app.workflow.var_pool import VarPool
 
@@ -213,14 +215,8 @@ class LoopNode(BaseNode):
     @override
     def build_runnable(self) -> Runnable:
         """The cursor node: serial round boundary, or the parallel dispatcher."""
-        if self._loop_config.parallel:
-            return RunnableLambda(self._dispatch_step)
-
-        def _fn(state: dict) -> dict:
-            data = state if isinstance(state, Mapping) else dict(state)
-            return self._cursor_step(dict(data))
-
-        return RunnableLambda(_fn)
+        step = self._dispatch_step if self.parallel else self._cursor_step
+        return RunnableLambda(self._audited_step(step, terminal=False))
 
     def build_router(self) -> Callable[[Any], Any]:
         """Conditional-edge router: the serial route, or the parallel Send fan-out."""
@@ -282,7 +278,44 @@ class LoopNode(BaseNode):
             )
             return updates
 
-        return RunnableLambda(_fn)
+        return RunnableLambda(self._audited_step(_fn, terminal=True))
+
+    def _audited_step(self, step: Callable[[dict], dict], *, terminal: bool) -> Callable[[dict], dict]:
+        """Bind opaque loop identity around recorder calls across synthetic ticks."""
+
+        def invoke(state: dict) -> dict:
+            data = dict(state)
+            cursor = dict(data.get(self.cursor_channel) or {})
+            activation = cursor.get("activation_id")
+            audit = _LOOP_AUDIT.get()
+            ctx = _RUN_CONTEXT.get()
+            recorder = self.deps.recorder if self.deps is not None else None
+            if audit is None or ctx is None or recorder is None:
+                return step(data)
+            if activation is None:
+                activation = uuid.uuid4().hex
+                audit.start(self.key, activation, recorder, ctx.run_id, {})
+            meta = NodeMeta()
+            try:
+                updates = step(data)
+                next_cursor = dict(updates.get(self.cursor_channel) or cursor)
+                next_cursor["activation_id"] = activation
+                updates[self.cursor_channel] = next_cursor
+                if next_cursor.get("reason") == "max_iterations":
+                    audit.bound_hit(self.key, activation)
+                    meta.meta = {"warnings": ["loop_max_iterations_hit"]}
+                if terminal or (not self.parallel and next_cursor.get("route") == ROUTE_EXIT):
+                    audit.finish(
+                        self.key, activation, recorder, ctx.run_id, updates.get(self.outputs_channel), None, meta
+                    )
+                return updates
+            except Exception as exc:
+                if isinstance(exc, LoopLimitExceededError) or cursor.get("reason") == "max_iterations":
+                    meta.meta = {"warnings": ["loop_max_iterations_hit"]}
+                audit.finish(self.key, activation, recorder, ctx.run_id, None, f"{type(exc).__name__}: {exc}", meta)
+                raise
+
+        return invoke
 
     def _build_send_router(self) -> Callable[[Any], Any]:
         """Fan out one Send per item; an empty item list goes straight to finalize.
@@ -313,6 +346,7 @@ class LoopNode(BaseNode):
         """Resolve the items once and publish them for the Send router."""
         data = state if isinstance(state, Mapping) else dict(state)
         items = self._resolve_items(VarPool(dict(data)))
+        reason = "max_iterations" if len(items) > self.max_iterations else "items_exhausted"
         if len(items) > self.max_iterations:
             if self._loop_config.raise_on_max:
                 raise LoopLimitExceededError(f"LoopNode '{self.key}' exceeded max_iterations={self.max_iterations}")
@@ -323,7 +357,7 @@ class LoopNode(BaseNode):
                 iterations=self.max_iterations,
             )
             items = items[: self.max_iterations]
-        updates: dict[str, Any] = {self.cursor_channel: {"index": 0, "items": items}}
+        updates: dict[str, Any] = {self.cursor_channel: {"index": 0, "items": items, "reason": reason}}
         if items:
             return updates
         # Empty items still route to finalize; publish complete empty outputs now.
@@ -381,7 +415,7 @@ class LoopNode(BaseNode):
         outputs_writer = VarPool(data, writer_key=self.key)
         outputs_writer.set("collected", collected)
         updates: dict[str, Any] = outputs_writer.drain()
-        updates[self.cursor_channel] = {"index": index, "items": items, "route": route}
+        updates[self.cursor_channel] = {"index": index, "items": items, "route": route, "reason": reason}
         if route == ROUTE_EXIT:
             logger.debug("loop_exited", node=self.key, reason=reason, iterations=index)
             return updates

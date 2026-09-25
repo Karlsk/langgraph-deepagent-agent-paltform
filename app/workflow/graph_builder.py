@@ -303,6 +303,8 @@ class GraphBuilder:
                 logger.exception("node_build_failed", workflow_id=defn.workflow_id, node_key=node_def.key)
                 raise
         loops = _loop_nodes(nodes_map)
+        for member, owner in topology.body_owner.items():
+            nodes_map[member]._audit_loop_channel = loops[owner].cursor_channel
         for key, node in nodes_map.items():
             if key in parallel_bodies:
                 continue
