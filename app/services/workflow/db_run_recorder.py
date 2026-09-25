@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 from collections.abc import Callable
@@ -24,11 +25,6 @@ _SECRET_TEXT_RE = re.compile(
     r'(?P<value>"[^"]*"|\'[^\']*\'|(?:Basic|Bearer)\s+\S+|\S+)',
     re.IGNORECASE,
 )
-_QUOTED_CODE_SECRET_RE = re.compile(
-    r'(?P<key>["\']?(?:api_key|apikey|token|secret|password|authorization|cookie)["\']?\s*[:=]\s*)'
-    r'(?P<quote>["\'])(?P<value>.*?)(?P=quote)',
-    re.IGNORECASE,
-)
 
 
 def _mask_text(value: str) -> str:
@@ -45,11 +41,69 @@ def _mask_snapshot_text(value: str) -> str:
 
 
 def _mask_code_literals(code: str) -> str:
-    """Preserve executable code syntax while masking quoted credential literals."""
-    return _QUOTED_CODE_SECRET_RE.sub(
-        lambda match: f"{match.group('key')}{match.group('quote')}***{match.group('quote')}",
-        code,
-    )
+    """Mask string literals assigned to secret names, never type annotations."""
+    try:
+        tree = ast.parse(code)
+    except (SyntaxError, ValueError):
+        return code
+
+    def secret_target(target: ast.expr) -> bool:
+        if isinstance(target, ast.Name):
+            return _SECRET_KEY_RE.search(target.id) is not None
+        if isinstance(target, ast.Attribute):
+            return _SECRET_KEY_RE.search(target.attr) is not None
+        if isinstance(target, ast.Subscript) and isinstance(target.slice, ast.Constant):
+            return isinstance(target.slice.value, str) and _SECRET_KEY_RE.search(target.slice.value) is not None
+        return False
+
+    candidates: list[ast.Constant] = []
+
+    def add_literal(value: ast.expr | None) -> None:
+        if isinstance(value, ast.Constant) and isinstance(value.value, str):
+            candidates.append(value)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and any(secret_target(target) for target in node.targets):
+            add_literal(node.value)
+        elif isinstance(node, ast.AnnAssign) and secret_target(node.target):
+            add_literal(node.value)
+        elif isinstance(node, ast.NamedExpr) and secret_target(node.target):
+            add_literal(node.value)
+        elif isinstance(node, ast.Dict):
+            for key, value in zip(node.keys, node.values, strict=True):
+                if isinstance(key, ast.Constant) and isinstance(key.value, str) and _SECRET_KEY_RE.search(key.value):
+                    add_literal(value)
+        elif isinstance(node, ast.Call):
+            for keyword in node.keywords:
+                if keyword.arg is not None and _SECRET_KEY_RE.search(keyword.arg):
+                    add_literal(keyword.value)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            positional = [*node.args.posonlyargs, *node.args.args]
+            if node.args.defaults:
+                for argument, default in zip(positional[-len(node.args.defaults) :], node.args.defaults, strict=True):
+                    if _SECRET_KEY_RE.search(argument.arg):
+                        add_literal(default)
+            for argument, default in zip(node.args.kwonlyargs, node.args.kw_defaults, strict=True):
+                if _SECRET_KEY_RE.search(argument.arg):
+                    add_literal(default)
+
+    lines = code.splitlines(keepends=True)
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line.encode("utf-8")))
+    replacements: dict[tuple[int, int], bytes] = {}
+    for literal in candidates:
+        segment = ast.get_source_segment(code, literal)
+        if segment is None or literal.end_lineno is None or literal.end_col_offset is None:
+            continue
+        quote = next((mark for mark in ('"""', "'''", '"', "'") if segment.startswith(mark)), '"')
+        start = offsets[literal.lineno - 1] + literal.col_offset
+        end = offsets[literal.end_lineno - 1] + literal.end_col_offset
+        replacements[(start, end)] = f"{quote}***{quote}".encode("utf-8")
+    result = code.encode("utf-8")
+    for (start, end), replacement in sorted(replacements.items(), reverse=True):
+        result = result[:start] + replacement + result[end:]
+    return result.decode("utf-8")
 
 
 def _sanitize(value: Any, *, max_len: int) -> Any:
@@ -87,6 +141,19 @@ def _sanitize_snapshot(snapshot: str) -> tuple[str, int]:
             return _REDACTED
         return {str(key): scrub(item) if key in {"env", "provider"} else _REDACTED for key, item in ref.items()}
 
+    def scrub_secret_value(value: Any) -> Any:
+        if value is None or value == "":
+            return value
+        if isinstance(value, dict) and set(value) == {"ref"}:
+            return scrub(value)
+        if isinstance(value, dict):
+            return {str(key): scrub_secret_value(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [scrub_secret_value(item) for item in value]
+        if isinstance(value, str) and "${" in value:
+            return _mask_snapshot_text(value)
+        return _REDACTED
+
     def scrub(value: Any, *, root: bool = False) -> Any:
         if isinstance(value, dict):
             cleaned: dict[str, Any] = {}
@@ -98,12 +165,7 @@ def _sanitize_snapshot(snapshot: str) -> tuple[str, int]:
                 elif key == "code" and isinstance(item, str):
                     cleaned[name] = _mask_code_literals(item)
                 elif _SECRET_KEY_RE.search(name) or (field_is_secret and key == "default"):
-                    if isinstance(item, (dict, list)):
-                        cleaned[name] = scrub(item)
-                    elif isinstance(item, str) and "${" in item:
-                        cleaned[name] = _mask_snapshot_text(item)
-                    else:
-                        cleaned[name] = _REDACTED
+                    cleaned[name] = scrub_secret_value(item)
                 else:
                     cleaned[name] = scrub(item)
             return cleaned

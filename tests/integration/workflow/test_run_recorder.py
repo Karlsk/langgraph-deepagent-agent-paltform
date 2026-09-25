@@ -1,5 +1,6 @@
 """Recorder persistence against the verified disposable PostgreSQL database."""
 
+import ast
 import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -210,7 +211,7 @@ def test_definition_snapshot_preserves_valid_refs_templates_schema_and_code(pg_e
         "schema_version": "2",
         "workflow_id": "wf",
         "entry_point": "step",
-        "inputs": [{"key": "password", "type": "str", "required": False}],
+        "inputs": [{"key": "password", "type": "str", "required": False, "default": None}],
         "secrets": {"credential": {"env": "SERVICE_TOKEN_ENV"}},
         "nodes": [
             {
@@ -220,7 +221,7 @@ def test_definition_snapshot_preserves_valid_refs_templates_schema_and_code(pg_e
                     "password": {"ref": ["secrets", "credential"]},
                     "Authorization": "Bearer ${secrets.credential}",
                 },
-                "config": {"code": 'def main(token: str):\n    return {"value": token}'},
+                "config": {"code": 'def main(password: "str"):\n    return {"value": password}'},
             }
         ],
         "edges": [{"source": "step", "target": "END"}],
@@ -241,8 +242,21 @@ def test_definition_snapshot_preserves_valid_refs_templates_schema_and_code(pg_e
         assert "definition-literal-canary" not in row.definition_snapshot
         assert persisted["config"]["password"] == "***REDACTED***"  # noqa: S105 — redaction marker
         assert persisted["nodes"] == definition["nodes"]
+    definition["nodes"][0]["inputs"]["password"] = {"literal": "nested-canary"}
+    recorder.start_run(
+        RunContext(run_id="nested-literal-dsl", workflow_id="wf", definition_snapshot=yaml.safe_dump(definition))
+    )
+    with Session(pg_engine) as check:
+        row = check.exec(select(WorkflowRun).where(WorkflowRun.run_id == "nested-literal-dsl")).one()
+        persisted = yaml.safe_load(row.definition_snapshot)
+        assert "nested-canary" not in row.definition_snapshot
+        assert persisted["nodes"][0]["inputs"]["password"] == {"literal": "***REDACTED***"}  # noqa: S105
     definition["nodes"][0]["config"]["code"] = (
-        'password = "code-literal-canary"\ndef main(token: str):\n    return {"value": token}'
+        'api_key = "plain-canary"\n'
+        'password: "str" = "code-literal-canary"\n'
+        'def main(password: "str" = "default-canary"):\n'
+        '    send(password="kw-canary")\n'
+        '    return {"password": "dict-canary", "value": password}'
     )
     recorder.start_run(
         RunContext(run_id="code-literal-dsl", workflow_id="wf", definition_snapshot=yaml.safe_dump(definition))
@@ -250,6 +264,32 @@ def test_definition_snapshot_preserves_valid_refs_templates_schema_and_code(pg_e
     with Session(pg_engine) as check:
         row = check.exec(select(WorkflowRun).where(WorkflowRun.run_id == "code-literal-dsl")).one()
         persisted_code = yaml.safe_load(row.definition_snapshot)["nodes"][0]["config"]["code"]
-        assert "code-literal-canary" not in persisted_code
-        assert 'password = "***"' in persisted_code
-        assert "def main(token: str):" in persisted_code
+        for canary in ("plain-canary", "code-literal-canary", "default-canary", "kw-canary", "dict-canary"):
+            assert canary not in persisted_code
+        assert 'api_key = "***"' in persisted_code
+        assert 'password: "str" = "***"' in persisted_code
+        assert 'def main(password: "str" = "***"):' in persisted_code
+        assert 'send(password="***")' in persisted_code
+        assert 'return {"password": "***", "value": password}' in persisted_code
+        ast.parse(persisted_code)
+
+
+def test_nested_literal_under_secret_input_is_masked(pg_engine: Engine) -> None:
+    """A secret-named literal container may not bypass snapshot masking."""
+    definition = {
+        "schema_version": "2",
+        "workflow_id": "wf",
+        "entry_point": "step",
+        "nodes": [{"key": "step", "type": "python", "inputs": {"password": {"literal": "nested-canary"}}}],
+        "edges": [{"source": "step", "target": "END"}],
+    }
+    WorkflowDefinition.model_validate(definition)
+    recorder = DbRunRecorder(lambda: Session(pg_engine))
+    recorder.start_run(
+        RunContext(run_id="nested-alone", workflow_id="wf", definition_snapshot=yaml.safe_dump(definition))
+    )
+    with Session(pg_engine) as check:
+        row = check.exec(select(WorkflowRun).where(WorkflowRun.run_id == "nested-alone")).one()
+        persisted = yaml.safe_load(row.definition_snapshot)
+        assert "nested-canary" not in row.definition_snapshot
+        assert persisted["nodes"][0]["inputs"]["password"] == {"literal": "***REDACTED***"}  # noqa: S105
