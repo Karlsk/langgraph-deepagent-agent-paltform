@@ -1,0 +1,216 @@
+"""Host database implementation of the frozen workflow audit port."""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Callable
+from contextvars import ContextVar
+from datetime import UTC, datetime
+from typing import Any
+
+import yaml
+from sqlmodel import Session, select
+
+from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
+from app.workflow.logging_conf import SECRET_KEY_PATTERNS, _redact_text, redact
+from app.workflow.ports import NodeMeta, RunContext
+from app.workflow.registry import RunResult
+
+_REDACTED = "***REDACTED***"
+_SECRET_KEY_RE = re.compile("|".join(re.escape(part) for part in SECRET_KEY_PATTERNS), re.IGNORECASE)
+_SECRET_TEXT_RE = re.compile(
+    r"((?:api_key|apikey|token|secret|password|authorization|cookie)\s*:\s*)(?:[^\s,;}:]+|\"[^\"]*\")",
+    re.IGNORECASE,
+)
+_AUTH_HEADER_RE = re.compile(r"(authorization\s*:\s*)(?:Bearer\s+)?\S+", re.IGNORECASE)
+
+
+def _mask_text(value: str) -> str:
+    """Mask credential assignments in free text as well as JSON fragments."""
+    value = _AUTH_HEADER_RE.sub(r"\1***", value)
+    return _SECRET_TEXT_RE.sub(r"\1***", _redact_text(value))
+
+
+def _sanitize(value: Any, *, max_len: int) -> Any:
+    """Normalize arbitrary runtime data before key and text redaction."""
+    if isinstance(value, dict):
+        return {
+            str(key): _REDACTED if _SECRET_KEY_RE.search(str(key)) else _sanitize(item, max_len=max_len)
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [_sanitize(item, max_len=max_len) for item in value]
+    if isinstance(value, str):
+        return redact(_mask_text(value), max_len=max_len)
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    normalized = json.loads(json.dumps(value, default=str))
+    return _sanitize(normalized, max_len=max_len)
+
+
+def _sanitize_snapshot(snapshot: str) -> tuple[str, int]:
+    """Keep the full DSL while masking literals and retaining env references."""
+    if not snapshot:
+        return "", 0
+    try:
+        definition = yaml.safe_load(snapshot)
+    except yaml.YAMLError:
+        return _mask_text(snapshot), 0
+    if not isinstance(definition, dict):
+        return _mask_text(snapshot), 0
+    nodes = definition.get("nodes")
+    node_count = len(nodes) if isinstance(nodes, list) else 0
+
+    def scrub_ref(ref: Any) -> Any:
+        if not isinstance(ref, dict):
+            return _REDACTED
+        return {str(key): scrub(item) if key in {"env", "provider"} else _REDACTED for key, item in ref.items()}
+
+    def scrub(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {
+                str(key): (
+                    {str(name): scrub_ref(ref) for name, ref in item.items()}
+                    if key == "secrets" and isinstance(item, dict)
+                    else _REDACTED
+                    if _SECRET_KEY_RE.search(str(key))
+                    else scrub(item)
+                )
+                for key, item in value.items()
+            }
+        if isinstance(value, list):
+            return [scrub(item) for item in value]
+        if isinstance(value, str):
+            return _mask_text(value)
+        return value
+
+    return yaml.safe_dump(scrub(definition), sort_keys=False, allow_unicode=True), node_count
+
+
+class DbRunRecorder:
+    """Persist each audit transition in a fresh host-owned SQLModel session."""
+
+    def __init__(self, session_factory: Callable[[], Session]) -> None:
+        """Store a factory; no Session is retained across recorder calls."""
+        self._session_factory = session_factory
+        self._pending_nodes: ContextVar[tuple[tuple[str, str, int], ...]] = ContextVar(
+            "workflow_pending_node_rows", default=()
+        )
+
+    def start_run(self, ctx: RunContext) -> None:
+        """Commit a running row before execution begins."""
+        snapshot, node_count = _sanitize_snapshot(ctx.definition_snapshot)
+        row = WorkflowRun(
+            workflow_id=ctx.workflow_id,
+            run_id=ctx.run_id,
+            status="running",
+            input_data=_sanitize(ctx.input_data, max_len=500),
+            root_run_id=ctx.root_run_id or ctx.run_id,
+            parent_run_id=ctx.parent_run_id,
+            parent_node_key=ctx.parent_node_key,
+            session_id=ctx.session_id,
+            trace_id=ctx.trace_id,
+            workflow_version=ctx.workflow_version,
+            kind=ctx.kind,
+            mode=ctx.mode,
+            trigger=ctx.trigger,
+            definition_snapshot=snapshot,
+            created_by=ctx.created_by,
+            node_count=node_count,
+        )
+        with self._session_factory() as session:
+            try:
+                session.add(row)
+                session.commit()
+            except Exception:
+                session.rollback()
+                raise
+
+    def finish_run(self, run_id: str, result: RunResult) -> None:
+        """Update the exact running row with the final result."""
+        with self._session_factory() as session:
+            try:
+                row = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == run_id)).one()
+                row.status = result.status
+                row.output_data = _sanitize(result.output, max_len=10_000)
+                row.error_message = _sanitize(result.error_message, max_len=10_000)
+                row.execution_logs = [
+                    _sanitize(log.model_dump(mode="json"), max_len=500) for log in result.execution_logs
+                ]
+                row.duration_ms = result.duration_ms
+                session.add(row)
+                session.commit()
+            except Exception:
+                session.rollback()
+                raise
+
+    def start_node(self, run_id: str, node_key: str, node_type: str, inputs: dict) -> None:
+        """Commit a running node row and retain its ID in this invocation."""
+        row = WorkflowNodeRunAsset(
+            run_id=run_id,
+            node_key=node_key,
+            node_type=node_type,
+            status="running",
+            inputs=_sanitize(inputs, max_len=500),
+            started_at=datetime.now(UTC),
+        )
+        with self._session_factory() as session:
+            try:
+                session.add(row)
+                session.commit()
+                session.refresh(row)
+                row_id = row.id
+            except Exception:
+                session.rollback()
+                raise
+        if row_id is None:
+            raise LookupError("persisted node row has no id")
+        self._pending_nodes.set((*self._pending_nodes.get(), (run_id, node_key, row_id)))
+
+    def finish_node(
+        self,
+        run_id: str,
+        node_key: str,
+        outputs: dict | None,
+        error: str | None,
+        meta: NodeMeta,
+    ) -> None:
+        """Finish only the row started in this execution context."""
+        pending = self._pending_nodes.get()
+        index = next(
+            (index for index in range(len(pending) - 1, -1, -1) if pending[index][:2] == (run_id, node_key)),
+            None,
+        )
+        if index is None:
+            raise LookupError("no pending node row for this execution context")
+        row_id = pending[index][2]
+        try:
+            with self._session_factory() as session:
+                try:
+                    row = session.get(WorkflowNodeRunAsset, row_id)
+                    if row is None:
+                        raise LookupError("pending node row is missing")
+                    row.status = "failed" if error is not None else "success"
+                    row.outputs = _sanitize(outputs or {}, max_len=10_000)
+                    row.error = _sanitize(error, max_len=10_000)
+                    row.attempt = meta.attempt
+                    row.iteration_index = meta.iteration_index
+                    row.sub_run_id = meta.sub_run_id
+                    row.span_id = meta.span_id
+                    row.tokens = dict(meta.tokens) if meta.tokens is not None else None
+                    row.meta = _sanitize(meta.meta, max_len=500)
+                    row.finished_at = datetime.now(UTC)
+                    started = row.started_at
+                    if started is not None and started.tzinfo is None:
+                        started = started.replace(tzinfo=UTC)
+                    row.duration_ms = (
+                        (row.finished_at - started).total_seconds() * 1000.0 if started is not None else None
+                    )
+                    session.add(row)
+                    session.commit()
+                except Exception:
+                    session.rollback()
+                    raise
+        finally:
+            self._pending_nodes.set((*pending[:index], *pending[index + 1 :]))
