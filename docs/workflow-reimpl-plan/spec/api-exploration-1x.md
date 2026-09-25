@@ -608,3 +608,20 @@ Task 8/9 必须对项目编译图重复上述零分发、条件隔离、字典�
   initial state 和预算；不替代 P4 mapping/pinning/depth/cycle 的完整交付。
 
 当前最终检查见验收记录。没有新增 P3 checkpoint/audit 接线，没有 P5–P8 实施声明。
+
+## P3 EXP-CALLBACK（2026-09-25，CLOSED）
+
+安装版本：langchain-core 1.5.4、langgraph 1.2.11、langfuse 3.9.1、OTel SDK 1.34.1。
+三条原生离线脚本经探索子代理执行和主代理独立复跑，退出码均为 0：
+
+- 真实 CallbackHandler + 假 ChatModel + 内存 exporter：callbacks 父链、指定 trace、usage 提取通过。
+- threadpool→Send→独立 child invoke：两根 run 共 6 个实例的 ContextVar 隔离通过。
+- 同一个宿主 CallbackHandler 子类：两根 run、四个同名 LLM 实例，按当前 callback run_id
+  提取真实 observation.id/trace_id，经各调用 ContextVar 回传；4 个 span 与 exporter 精确对应，usage 不串线。
+
+完整脚本、输出、源码行号、失败尝试与生产边界见
+[P3 探索证据](../../changelog/workflow-reimp/p3-callback-exploration.md)。
+SDK 导入前禁网，假凭据，未访问真实 LLM 或 Langfuse 平台。
+仅普通 metadata.trace_id 无法指定 OTel trace；须宿主 root observation 的 trace_context。
+不使用并发共享的 last_trace_id；SDK runs 内部映射依赖仅限宿主适配层并须回归验证。
+本条关闭 TC-P3-05 技术可行性门禁，不关闭生产节点/DB 接入、重试异常清理、整体 P3 验收或真实平台联调。

@@ -3,37 +3,47 @@
 > 阶段：P3
 > 前置依赖：spec-p1+P2 合并里程碑合入后实施（CONTRACT v2 AD-V2-13；原「不依赖 P2、可在 P1 后先行」的排序弹性随合并取消）
 > 上游文档：[analysis-05 §1.f](2026-09-20-analysis-05-issues-and-backend-redesign.md)
-> 修订记录：v2.1.0（随契约第二轮评审）——TC-P3-08 增 dispatch 回边环
-> （V-21，spec-p8）的审计断言；其余内容零变更
-> 状态：已冻结（随 CONTRACT v2.1.0，2026-09-21）
+> 历史修订：v2.1.0 增 dispatch 回边环审计断言；本轮以 v2.4.0 裁决明确 P3/P8 验收边界。
+> 状态：开工契约修订已逐项确认（CONTRACT v2.4.0，2026-09-25）；EXP-CALLBACK 技术探索已关闭，实施计划已获用户确认，实施中，尚未验收。
+> 本次裁决：节点 meta 增量迁移、RunContext 输入、会话权限、离线 Langfuse 验收、running 中间态及可选固定 Sunset 日期；
+> dispatch 精确轮次与 max_cycles 业务告警留 P8 联合验收。
+
+实施入口：[8 项实施计划](../../superpowers/plans/2026-09-25-workflow-p3-audit-run-tree.md) ·
+[七项裁决与基线](p3-preflight.md) · [EXP-CALLBACK 证据](p3-callback-exploration.md)。
 
 ## 1. 阶段目标
 
 1. run 树审计表 `workflow_runs`：**已随 P1 五表重构建齐全部列**（root_run_id /
    parent_run_id / parent_node_key / session_id / trace_id / workflow_version /
    mode / trigger / definition_snapshot，Alembic revision
-   `r5a8c2e9d4f1_workflow_five_table_redesign.py`）；P3 只负责写入/读取，
-   不再做任何 schema 迁移。
+   `r5a8c2e9d4f1_workflow_five_table_redesign.py`）；P3 负责写入/读取，
+   不重建审计表。v2.4.0 仅允许下述节点 meta 列的保留数据增量迁移。
 2. `workflow_node_runs` 表（节点级一行：attempt / iteration_index / sub_run_id）：
-   **同样已由 P1 revision `r5a8c2e9d4f1` 建齐全部列**，P3 只写/读。
-3. 持久化**下沉到引擎层**：`ports.py` 新增 RunRecorder 端口，宿主注入 DB 实现，
+   **原列集已由 P1 revision `r5a8c2e9d4f1` 建齐**，P3 增 `meta` JSON 列并写/读。
+3. 审计生命周期由引擎驱动：接通 `ports.py` 已有 RunRecorder 端口，宿主注入 DB 实现，
    覆盖三条路径（API execute / subworkflow 嵌套 / chatflow 包装），子流独立落库，
-   废弃"日志字符串前缀拍平"（registry.py:324-335）。
+   保持 P1/P2 已实现的子流日志不带前缀拍平语义。
 4. LLMNode 调用带上 callbacks/config，接入 Langfuse（修复 AGENTS.md 红线违规，
    llm_node.py:184 现状裸 invoke）。
 5. runs API 支持按 root_run_id / session_id 查询 run 树；旧端点保留一个迁移周期。
-6. 顺带修正：per-workflow 串行锁改为按 run 隔离（analysis-05 §4.2）。
+6. 验证并保持 P1/P2 已实现的执行并发隔离与注册表更新安全（analysis-05 §4.2）。
 
 ## 2. 范围外
 
 - draft/published 发布门禁（P5）
 - SSE 流式（P6）
 - 前端 Trace 抽屉改造（下阶段，本阶段只保证 API 形态可用）
+- dispatch 精确轮次标注及 max_cycles 业务计数/告警（P8 联合验收）
+- 真实 Langfuse 平台可见性（单列环境联调，本轮自动验收不连接真实服务）
 
 ## 3. 冻结契约
 
+以下端口以 CONTRACT §4.11/§4.12 为单一权威；RunContext 默认值沿用上位契约。
+
 ```python
 # app/workflow/ports.py（扩展）
+from dataclasses import dataclass, field
+from typing import Any, Protocol
 
 class RunRecorder(Protocol):
     """引擎层审计端口。宿主注入 DB 实现；引擎不得 import app.core/app.models。"""
@@ -50,17 +60,19 @@ class RunRecorder(Protocol):
 class RunContext:
     run_id: str
     workflow_id: str
-    workflow_version: int
-    kind: str                     # chat | task
-    mode: str                     # debug | release | single_node
-    trigger: str                  # api | chat | subworkflow
-    root_run_id: str              # 自身为根时 = run_id
-    parent_run_id: str | None
-    parent_node_key: str | None
-    session_id: str | None
-    trace_id: str
-    definition_snapshot: str      # 本次运行的完整 YAML
-    created_by: str | None
+    workflow_version: int = 1
+    kind: str = "task"            # chat | task
+    mode: str = "release"         # debug | release | single_node
+    trigger: str = "api"          # api | chat | subworkflow
+    root_run_id: str = ""         # 自身为根时 = run_id
+    parent_run_id: str | None = None
+    parent_node_key: str | None = None
+    session_id: str | None = None
+    trace_id: str = ""
+    definition_snapshot: str = "" # 本次运行的完整 YAML
+    created_by: str | None = None
+    input_data: dict[str, Any] = field(default_factory=dict)
+    # 本次实际输入的隔离副本；子流只记录自己的映射入参，宿主落库时脱敏/截断。
 
 @dataclass
 class NodeMeta:
@@ -69,18 +81,23 @@ class NodeMeta:
     sub_run_id: str | None = None # subworkflow 节点 -> 子 run
     span_id: str | None = None
     tokens: dict[str, int] | None = None
+    meta: dict[str, Any] = field(default_factory=dict)
+    # {"warnings": ["loop_max_iterations_hit"]}；与业务 outputs 分离。
 ```
 
-## 4. 数据模型（已由 P1 交付，本阶段无 Alembic migration）
+## 4. 数据模型（P1 基础表 + P3 节点 meta 增量迁移）
 
 > 裁决回写（2026-09-21）：审计两表 **`workflow_runs`（复数）与 `workflow_node_runs`
 > 已随 P1 五表 redesign 由 Alembic revision `r5a8c2e9d4f1_workflow_five_table_redesign.py`
-> 建齐全部 P3 列集**。原「workflow_run 扩列 / 新表 workflow_node_run / 存量回填
-> （root_run_id = run_id）」的建表类任务视为 **P1 已交付**，P3 不再有 schema 迁移；
-> 迁移器已删除、无生产存量数据，回填项一并作废。P3 只写/读这两张表。
+> 建齐当时的 P3 列集**。原「workflow_run 扩列 / 新表 workflow_node_run / 存量回填
+> （root_run_id = run_id）」的建表类任务视为 **P1 已交付**。
+> **2026-09-25 修订**：仅新增 `workflow_node_runs.meta` JSON 列，既有行默认 `{}`，
+> 使用保留数据的增量迁移；不重建或清空两表，也不新增 run 级 meta。
+> 原 DSL 迁移器删除与 root_run_id 历史回填作废结论不变。
 
 ```
 workflow_runs（已存在，列集齐备）：
+  status           VARCHAR NOT NULL（running | success | failed）
   root_run_id       VARCHAR NULL   索引
   parent_run_id     VARCHAR NULL
   parent_node_key   VARCHAR(128) NULL
@@ -100,13 +117,14 @@ workflow_node_runs（已存在，列集齐备）：
   attempt       INT NOT NULL DEFAULT 1
   iteration_index INT NULL
   sub_run_id    VARCHAR NULL      索引（下钻子 run）
-  status        VARCHAR(16)
+  status        VARCHAR(16)（running | success | failed）
   inputs        JSON  （脱敏 + 截断 500 字符/键，沿用现状规则）
   outputs       JSON  （截断 10000）
   error         TEXT NULL
   span_id       VARCHAR NULL
   started_at / finished_at TIMESTAMPTZ, duration_ms FLOAT
   tokens        JSON NULL
+  meta          JSON NOT NULL DEFAULT '{}'（节点审计元数据，含 warnings）
 ```
 
 ## 5. 任务卡（TC）
@@ -116,6 +134,10 @@ workflow_node_runs（已存在，列集齐备）：
   - start_run + finish_run 落一行 workflow_runs（全部列断言）
   - start_node/finish_node 落 workflow_node_runs；error 非空时 status=failed
   - inputs 脱敏（Authorization/password 头打码）与截断
+  - RunContext.input_data 正确写入 run 入参；NodeMeta.meta 写入节点 meta，均脱敏
+  - meta 增量迁移保留既有 run/node 行，既有节点 meta 默认为空对象
+  - start_run/start_node 即持久化 running；完成更新为 success/failed；
+    未收到 finish 的运行保留 running，不因已有部分记录而报告成功
 - GREEN：`app/services/workflow/db_run_recorder.py`（宿主侧实现，实现端口协议）
 
 ### TC-P3-02 registry 执行层接入
@@ -154,8 +176,11 @@ workflow_node_runs（已存在，列集齐备）：
     每个子 run 带 parent_node_key）
   - `GET /runs?session_id=` 跨 workflow 查会话数据流
   - `GET /workflows/{id}/runs/{run_id}` 详情含 nodes 数组（含 sub_run_id 引用）
-  - 旧 `GET /workflows/{id}/runs` 扁平列表端点保留，响应加新字段（deprecation
-    header：`Sunset` 一个版本周期）
+  - 旧 `GET /workflows/{id}/runs` 扁平列表端点保留一个版本周期，响应加新字段，
+    始终提供弃用提示；仅部署配置固定下线日期时发送 `Sunset`（HTTP-date），
+    未配置则省略，不生成滚动日期。配置值必须合法。
+  - 会话记录：管理员可查全部，普通用户仅可查自己会话及子流；列表、root_run_id
+    树、run_id 详情统一校验，不能换查询入口绕过。非会话记录沿用现有权限。
 - GREEN：路由实现；响应 schema 含 `nodes[].sub_run_id` 供前端树化
 
 ### TC-P3-07 串行锁改按 run
@@ -172,10 +197,11 @@ workflow_node_runs（已存在，列集齐备）：
     `started_at/finished_at` 可体现并发重叠；失败实例单独成行 status=failed
   - fan-out 分支：并发分支各自的行齐全，join 节点行在两侧完成后写入
   - max_iterations 命中：loop 节点行 meta 记 `loop_max_iterations_hit`
-  - dispatch 回边环（v2.1.0，V-21，spec-p8）：环跑 K 轮 → 每个环成员落
-    K 行（同 node_key 多行，轮次不单独标注、按 started_at 升序可辨）；exit
-    节点离环后，环外下游节点行在所有环行之后；max_cycles 命中时 run 级
-    meta 记 `dispatch_max_cycles_hit` warning
+  - 已有 dispatch 回边的实际执行：同 node_key 每次激活独立成行，按 started_at
+    可辨执行顺序；离环后的下游节点记录在实际前序完成后。P3 不新增业务轮次计数。
+  - **P8 联合验收项**：按 CONTRACT V-21 标注 dispatch iteration_index，并验证
+    max_cycles 精确计数、失败语义与 `dispatch_max_cycles_hit`；不计入 P3 完成门禁。
+    原「轮次不单独标注」不能覆盖 V-21；本轮延期不取消 P8 契约。
 - GREEN：cursor / Send 分发器把迭代上下文传给 recorder（NodeMeta.iteration_index）
 
 ### TC-P3-09 保留策略
@@ -190,10 +216,12 @@ workflow_node_runs（已存在，列集齐备）：
 - [ ] 一次含子流的执行：`?root_run_id=` 查询返回完整树；子流节点行 sub_run_id
       指向子 run
 - [ ] definition_snapshot 存本次执行所用完整 YAML（改定义后再跑不影响旧 run）
-- [ ] Langfuse 中能看到 LLM 节点 span 且 trace_id 与 workflow_runs.trace_id 一致
+- [ ] 真实 Langfuse SDK + 离线 exporter + 假 LLM 验证 LLM span、token usage
+      与 workflow_runs.trace_id 一致；真实平台可见性在独立联调项记录，不宣称已验证
 - [ ] `make lint && make typecheck`；新增代码覆盖率 ≥ 80%
-- [ ] 无新增 Alembic migration：审计两表已由 P1 revision `r5a8c2e9d4f1` 建齐
-      （迁移器已删除，无存量数据回填项）
+- [ ] 仅新增 workflow_node_runs.meta 的保留数据增量迁移，验证既有审计行保留；
+      不重建/清空审计表，无 root_run_id 历史回填或 run 级 meta 扩展
+- [ ] 会话审计权限在列表、运行树和详情一致，普通用户不能读取他人会话及子流
 - [ ] loop 串行/并行与 fan-out 分支的 node_run 行齐全、iteration_index 正确（TC-P3-08）
 
 ## 7. 验收命令
@@ -202,8 +230,12 @@ workflow_node_runs（已存在，列集齐备）：
 uv run pytest -m unit tests/unit/workflow -k "api or runs"
 uv run pytest -m integration tests/integration/workflow
 make lint && make typecheck
-make migrate
+# 仅对已核验身份的一次性隔离 PostgreSQL 执行迁移与数据保留测试；
+# 不将未指定目标的 make migrate 当成当前开发/生产库执行授权。
 ```
+
+真实 Langfuse 服务的 trace/span 可见性另行记录测试环境、trace_id 与人工观察证据；
+本轮自动验收不调用真实 LLM、不向真实 Langfuse 发请求。
 
 ## 8. 前端对接契约预告
 

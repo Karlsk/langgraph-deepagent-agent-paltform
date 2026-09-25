@@ -1,6 +1,7 @@
 # 工作流引擎 · 编码契约 v2（CONTRACT v2）
 
-> 状态：**v2.3.0 Fix-01 修订冻结生效（2026-09-24，用户已批准并授权实施）**。
+> 状态：**v2.4.0 P3 开工修订冻结生效（2026-09-25，用户已逐项批准）**。
+> P3 当前处于前置探索与实施计划审阅阶段，尚未交付；本次修订不改变已验收的 Fix-01 结论。
 > 包含 v2.2.1/2 修订及 Fix-01 的 DB 真源、隔离、显式条件 body、sync 和输出规则；
 > **Task 2 原生配方/预算 EXP 与独立评审已关闭**；Tasks 3–11 已实现并逐任务评审通过。
 > Task 12 最终检查与交接见 [Fix-01 验收记录](fix-01-acceptance.md)；整分支独立终审另行完成。旧 P1 409 仅为历史。
@@ -63,6 +64,23 @@
 > 该缺口须由 P2（引用校验）或 P5（发布门禁）闭合。
 
 ## 1. 契约效力与优先级
+
+**P3 开工裁决（2026-09-25）**：
+
+- TC-P3-08 本阶段覆盖普通节点、子流、串并行 loop、fan-out 与已有普通回边执行的审计；
+  dispatch 精确轮次 / `iteration_index` 和 `max_cycles` 业务计数及告警留 P8 联合验收。
+- `NodeMeta.meta` 为默认空的字典；`workflow_node_runs.meta` 为 JSON 列，保存结构化节点审计元数据。
+  允许仅为该列进行保留数据的增量迁移；P3 不增加 run 级 meta，也不重建或清空审计表。
+- `RunContext.input_data` 为默认空的字典，引擎为每个实际运行填充输入的隔离副本，
+  宿主持久化统一脱敏及截断；不增加运行表入参列。
+- 会话审计：管理员可查全部，普通用户仅可查自己会话及其子流；所有运行列表、
+  root_run_id 树、run_id 详情均使用同一权限规则。非会话运行保留现有访问策略。
+- P3 自动验收使用真实 Langfuse SDK + 离线 exporter + 假 LLM，验证 trace/span/token
+  关联；真实 Langfuse 平台可见性为独立环境联调项，不能用离线结果宣称平台已验证。
+- run/node 审计开始即持久化为 `running`，完成改为 `success` / `failed`；
+  进程异常退出而未完成的记录保持 `running`，不伪造成功。本阶段不增加自动恢复任务。
+- 旧 runs 扁平列表接口保留一个版本周期并始终提供弃用提示；仅当部署配置固定
+  下线日期时发送 `Sunset`，未配置则省略，不计算滚动日期或编造发布时间。
 
 1. 本文件冻结的公开签名（§4）**逐字一致**（导入路径 `app.workflow.*`），偏差打回。
 2. 八份 spec（p1..p8）中与 §4 冲突的签名，以本文件为准；差异清单见 §11.3「spec 回写清单」。
@@ -760,6 +778,7 @@ class WorkflowRegistry:
 ### 4.12 `app/workflow/ports.py`（扩展；不 import 本包任何模块）
 
 ```python
+from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
 
 # ---- v1 三个 Callable 别名保留（不破坏既有注入）----
@@ -804,7 +823,7 @@ class Neo4jQueryPort(Protocol):        # v2.1.0（spec-p7）；v2.1.1 增 curren
     #   plan_simple 忽略；next-node 查询失败回退完整 DAG——均冻结于 spec-p7 §6）
 ```
 
-`RunContext` / `NodeMeta`（dataclass，冻结自 spec-p3 §3，仅补默认值）：
+`RunContext` / `NodeMeta`（dataclass；v2.4.0 增 input_data / meta，其余冻结字段不变）：
 
 ```python
 @dataclass
@@ -822,6 +841,8 @@ class RunContext:
     trace_id: str = ""
     definition_snapshot: str = ""        # 本次运行的完整 YAML
     created_by: str | None = None
+    input_data: dict[str, Any] = field(default_factory=dict)
+    # 每个 run 自己的实际输入隔离副本；DB recorder 负责脱敏/截断，不允许子流继承父输入。
 
 @dataclass
 class NodeMeta:
@@ -830,6 +851,8 @@ class NodeMeta:
     sub_run_id: str | None = None       # subworkflow 节点 -> 子 run
     span_id: str | None = None
     tokens: dict[str, int] | None = None
+    meta: dict[str, Any] = field(default_factory=dict)
+    # loop 上限告警：{"warnings": ["loop_max_iterations_hit"]}；保持与业务 outputs 分离。
 
 @dataclass
 class RunEvent:                          # P6 EventSink 载荷
@@ -915,6 +938,10 @@ def extract_answer(defn: WorkflowDefinition, pool_snapshot: dict) -> str: ...
 | `GET /runs?session_id=` | 新（P3）：**全局端点**，跨 workflow 查会话数据流（按 session 聚合 run 树） |
 | `DELETE /workflows/{id}` | 先提交定义三表删除，再清当前 registry/cache、尽力删镜像；保留快照与 run 历史，同 ID 重建续号。被引用 → 409 + 影响面仍由 P4 交付 |
 | `POST /workflows/{id}/nodes/{key}/debug` | P6 候选（立项时再冻结） |
+
+**P3 会话审计权限（v2.4.0）**：上述 run 树/会话端点及既有 run 列表和详情均须鉴权。
+管理员可查全部；普通用户仅可查自己会话的记录及其子流。权限不得因换用 workflow_id、
+root_run_id 或 run_id 绕过。非会话运行沿用既有访问策略；未知或无权访问的记录不泄露内容。
 
 **Fix-01 新路由**：`POST /workflows/sync`（在动态 ID 路由前登记），沿用 API 前缀、
 管理员鉴权、DB 依赖、统一响应信封和独立 `workflows_sync` 限流键；不接收任意路径。
@@ -1020,7 +1047,7 @@ workflow_runs（审计 run 树，P1 建表含 P3 全列，P3 只做读写）：
   id PK autoincrement
   workflow_id VARCHAR NOT NULL 索引
   run_id      VARCHAR NOT NULL 唯一索引
-  status      VARCHAR NOT NULL            -- success | failed
+  status      VARCHAR NOT NULL            -- running | success | failed
   input_data / output_data JSON NOT NULL
   error_message TEXT NULL
   execution_logs JSON NOT NULL            -- 兼容旧逐节点日志数组
@@ -1036,17 +1063,22 @@ workflow_runs（审计 run 树，P1 建表含 P3 全列，P3 只做读写）：
   definition_snapshot TEXT NULL
   created_at TIMESTAMPTZ NOT NULL 索引
 
-workflow_node_runs（审计节点行，P1 建表，P3 填充）：
+workflow_node_runs（审计节点行，P1 建表；P3 增 meta 列并填充）：
   id PK autoincrement
   run_id VARCHAR NOT NULL FK workflow_runs.run_id ON DELETE CASCADE 索引
   node_key VARCHAR(128) NOT NULL / node_type VARCHAR(64) NOT NULL
   attempt INT NOT NULL DEFAULT 1 / iteration_index INT NULL / sub_run_id VARCHAR NULL 索引
   status VARCHAR(16) NOT NULL
+  -- start_node 为 running；finish_node 为 success / failed
   inputs JSON NOT NULL（脱敏 + 每键截断 500）/ outputs JSON NOT NULL（截断 10000）
   error TEXT NULL / span_id VARCHAR NULL
   started_at / finished_at TIMESTAMPTZ NULL / duration_ms FLOAT NULL / tokens JSON NULL
+  meta JSON NOT NULL DEFAULT '{}'           -- v2.4.0：节点审计元数据，含 warnings
   created_at TIMESTAMPTZ NOT NULL
 ```
+
+P3 仅为 `workflow_node_runs.meta` 新增保留数据的增量 migration，既有行默认 `{}`；
+其余 P1 审计列不重建、不清表、不回填运行历史。该字段经与审计输入输出一致的脱敏边界后落库。
 
 **store 冻结签名与语义（Fix-01 已实现；最终证据见验收记录）**
 
@@ -1213,6 +1245,8 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
   轮次记 `workflow_node_runs.iteration_index`；跨轮保留数据仅经 state（reducer）；
   顶层 `max_cycles`（默认 25）为每环轮次上限，超限 run 置 failed（错误信息含环成员）；
   环内节点**无条件出边禁止离环**（`CYCLE_UNCONDITIONAL_EXIT`），退出路径必须是条件出边。
+  P3 只对当前实际执行的环成员逐次留痕；本条精确业务轮次、`iteration_index` 与
+  上限告警在 P8 联合验收，不作为 P3 本次里程碑完成条件。
 - **V-22 环引用规则**（v2.1.0，spec-p8）：① 环成员间引用仅允许**同轮拓扑序在前**
   （`REF_DOWNSTREAM` 按环的单轮展开序判定）；入口由 entry_point 或环外连接唯一确定，
   不按 nodes 排列猜测，多入口/复杂边界拒绝；inputs 自引用不允许；② 跨轮上下文一律走 state（`default`
@@ -1241,7 +1275,9 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 不能证明新条件 body、独立 loop、交替分支清理、正确 join 或预算。旧串行 map 降级预案作废；
 原生配方不成立则报告反例并阻塞依赖实现。Task 2 已关闭 VARCHAN/LOOPCYCLE/SEND 的
 原生追加门控；生产适配仍须满足 §4.9 配方/账本前提，不能用旧探针替代新回归。
-EXP-CALLBACK 原 P3 门控保持。历史公式、直接嵌套、全局 sys、强制 body add reducer 的
+**EXP-CALLBACK：CLOSED（2026-09-25）**，真实 SDK 离线回调、trace/span/usage 及并发回传
+经探索和主代理复跑通过，见 [P3 探索证据](p3-callback-exploration.md) 与 api-exploration-1x.md 追加节。
+仅关闭技术可行性门禁，P3 生产接入和验收尚未完成。历史公式、直接嵌套、全局 sys、强制 body add reducer 的
 观测与结论保留在 api-exploration-1x.md 的历史块，不是 Fix-01 验收证据。
 
 ## 8. 红线（R1..R10 沿用 v1，v2 追加）
@@ -1350,7 +1386,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 | spec-p2 §3.5 | llm outputs `tokens: object` | `tokens: object{in,out,total}`（fields 显式） |
 | spec-p2 §4.x/§12 | `output` 通道（流级 outputs）投影规则缺失 | **已闭合（v2.2.1）**：冻结「同名投影」为规范形态（V-23，唯一命中 + 直投），保存期校验 `OUTPUT_KEY_UNPROJECTED`（check_contracts）；投影实现归编译器，P5 `validate_outputs` 只做类型复核 |
 | spec-p3 §3 | `RunRecorder.finish_run(run_id, result: RunResult)` | 保留；`RunResult` 定义冻结于 §4.11（v1 形态 + workflow_version/root_run_id） |
-| spec-p3 §4 | 建表/回填 migration | 表已由 P1 建好（`workflow_runs`/`workflow_node_runs` 全列）；P3 无新 migration，只做读写；`root_run_id` 存量回填作废（无存量数据） |
+| spec-p3 §4 | 建表/回填 migration | 审计两表由 P1 建好；v2.4.0 仅允许节点 `meta` JSON 列的保留数据增量迁移；不重建表，`root_run_id` 历史回填仍作废 |
 | spec-p4 §3 | `WorkflowRuleError(WorkflowError)`；`validate_inputs_mapping -> list[str]` | 基类改 `WorkflowEngineError`；返回沿用 list[str]（规则级，不与 ValidationIssue 混用） |
 | spec-p4 TC-P4-05 | `inherit_input` 迁移期兼容 | DSL 无该字段（组件级 `extra="forbid"` 解析期即拦截），卡片改为排除性断言 |
 | spec-p5 §3 | `FieldError` 未定义；`validate_inputs/outputs` 返回 `list[FieldError]` | `FieldError` 冻结于 outputs_contract.py（§4.15） |
@@ -1371,6 +1407,10 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 
 ## 13. 变更管理与 Phase 自检
 
+- **2026-09-25 v2.4.0 P3 开工修订**：用户逐项批准 §1 的 P3/P8 边界、节点 meta 与
+  最小增量迁移、会话审计权限、RunContext.input_data、离线 Langfuse 验收口径、running 中间态
+  及旧接口可选固定 Sunset 日期。
+  EXP-CALLBACK 技术探索已关闭（§7），P3 实施/验收尚未关闭；不得把本次契约批准写成实现完成。
 - **2026-09-25 Task 12 交接**：Tasks 2–11 的原生/生产/隔离 PostgreSQL 证据已汇总到 [验收记录](fix-01-acceptance.md)，保留 P3–P8 边界；整分支终审待控制器执行。
 - **历史：2026-09-24 v2.3.0 Fix-01 修订获批**：§3 变更清单逐项落入本契约；新增 sync DTO/服务
   端口与八个保存码，保留无关冻结端口。一次性历史 reset 仅为 §4.17 精确例外，正常删除
@@ -1386,4 +1426,3 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
   4. §10 对应阶段门禁全绿
   5. 本阶段 spec 的 TC 全部关闭 + DoD 全勾
   6. 触及签名的改动未偏离本文件 §4（或已走变更流程）
-

@@ -1,0 +1,6 @@
+Langfuse was not able to parse the LLM model. The LLM call will be recorded without model name. Please create an issue: https://github.com/langfuse/langfuse/issues/new/choose
+PASS callbacks [('chain', '01a0d77c-b28b-71a1-8990-9551bc1eaab9', None), ('llm', '01a0d77c-b28c-7fc3-bd7d-f9fbdd0d5005', '01a0d77c-b28b-71a1-8990-9551bc1eaab9')]
+PASS usage {'input_tokens': 3, 'output_tokens': 2, 'total_tokens': 5}
+PASS trace_id 1234567890abcdef1234567890abcdef root_span 7df5b752751b4d32
+PASS observations [('LangfuseChain', '1234567890abcdef1234567890abcdef', '500e3fdeac223346'), ('LangfuseGeneration', '1234567890abcdef1234567890abcdef', '76ef4b040c3ace80')]
+PASS exported_spans [('FakeChat', '76ef4b040c3ace80', '500e3fdeac223346'), ('RunnableLambda', '500e3fdeac223346', '7df5b752751b4d32'), ('workflow-root', '7df5b752751b4d32', 'ebcdf85578ea7f0a')]
