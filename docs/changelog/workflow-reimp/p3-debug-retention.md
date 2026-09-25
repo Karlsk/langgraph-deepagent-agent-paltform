@@ -49,9 +49,17 @@ with Session(engine) as session:
 整树每个 run 必须为 `mode=debug` 且 `status IN ('success','failed')`；running、未知
 状态、release、single_node 或其他非 debug 后代都阻止整树清理。孤立子记录不冒充根。
 
+资格检查还要求：树中每个成员的 root/parent 引用若指向**真实存在**的运行行，该行必须
+也在本候选树闭包内。任何指向树外祖先的交叉归属都让整棵候选树保留，不能只跳过共享
+子行而删除其他成员。例如 C.root_run_id=A、C.parent_run_id=B，A/B 是两个实际根，
+则两个候选树都保留，即使 A/B 均已过期且完成，也须先修复归属再清理。运行中、release
+或新鲜的 B 同样不能经 A 间接丢失后代。不存在的祖先 ID 不构成冲突，允许 best-effort
+审计缺口；树内已有行的引用环由 UNION 去重终止。此约束与上述后代扩展共同保证删除
+集合不与任何保留的现存运行共享祖先边。
+
 `root_run_id` / `parent_run_id` 是普通字符串，没有 FK。因此表锁只保证**本事务内**
 没有幽灵子运行插入，不保证提交后任意新写入不会成为孤儿；维护前置条件是必要约束。
-不增加祖先存在性检查，不改变 recorder 在父审计失败后的 best-effort 子记录行为。
+不在 recorder 写入路径增加祖先存在性门禁，不改变父审计失败后的 best-effort 子记录行为。
 `workflow_node_runs.run_id` 才有 FK `ON DELETE CASCADE`，随删除的每个运行清除节点行；
 不显式清空节点表，不影响保留树中的节点。
 
@@ -82,9 +90,22 @@ WITH RECURSIVE tree(root_id, run_id, mode, status) AS (
     SELECT tree.root_id, child.run_id, child.mode, child.status
     FROM tree JOIN workflow_runs AS child
       ON child.parent_run_id = tree.run_id OR child.root_run_id = tree.run_id
-), eligible AS (
+), completed AS (
     SELECT root_id FROM tree GROUP BY root_id
     HAVING bool_and(mode = 'debug' AND status IN ('success', 'failed'))
+), eligible AS (
+    SELECT completed.root_id FROM completed
+    WHERE NOT EXISTS (
+        SELECT 1 FROM tree AS member
+        JOIN workflow_runs AS run_row ON run_row.run_id = member.run_id
+        JOIN workflow_runs AS ancestor
+          ON ancestor.run_id IN (run_row.parent_run_id, run_row.root_run_id)
+        WHERE member.root_id = completed.root_id
+          AND NOT EXISTS (
+              SELECT 1 FROM tree AS owned
+              WHERE owned.root_id = completed.root_id AND owned.run_id = ancestor.run_id
+          )
+    )
 )
 SELECT tree.root_id, tree.run_id FROM tree JOIN eligible USING (root_id);
 SELECT DISTINCT root_id FROM retention_members ORDER BY root_id;
@@ -100,4 +121,4 @@ ROLLBACK;
 `workflow_test`，并查询 live `current_database()` / `current_user` 后才能建测试记录。
 该 URL 只用于任务自有的一次性数据库，不能复用到部署环境。
 测试包括根/后代/节点级联、严格边界、保护状态、异常回滚、等待锁时的真实并发写入、
-事务内幽灵 INSERT 冲突，以及本文 SQL 的预览与回滚演练；结果另见任务报告。
+事务内幽灵 INSERT 冲突、跨根归属冲突的整树保留、缺失祖先与内部环，以及本文 SQL 的预览与回滚演练；结果另见任务报告。

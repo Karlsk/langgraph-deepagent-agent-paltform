@@ -27,9 +27,22 @@ WITH RECURSIVE tree(root_id, run_id, mode, status) AS (
     SELECT tree.root_id, child.run_id, child.mode, child.status
     FROM tree JOIN workflow_runs AS child
       ON child.parent_run_id = tree.run_id OR child.root_run_id = tree.run_id
-), eligible AS (
+), completed AS (
     SELECT root_id FROM tree GROUP BY root_id
     HAVING bool_and(mode = 'debug' AND status IN ('success', 'failed'))
+), eligible AS (
+    SELECT completed.root_id FROM completed
+    WHERE NOT EXISTS (
+        SELECT 1 FROM tree AS member
+        JOIN workflow_runs AS run_row ON run_row.run_id = member.run_id
+        JOIN workflow_runs AS ancestor
+          ON ancestor.run_id IN (run_row.parent_run_id, run_row.root_run_id)
+        WHERE member.root_id = completed.root_id
+          AND NOT EXISTS (
+              SELECT 1 FROM tree AS owned
+              WHERE owned.root_id = completed.root_id AND owned.run_id = ancestor.run_id
+          )
+    )
 )
 SELECT tree.root_id, tree.run_id FROM tree JOIN eligible USING (root_id)
 """
@@ -42,7 +55,10 @@ def delete_expired_debug_runs(session: Session, *, now: datetime, ttl: timedelta
     A table lock serializes existing and phantom run writes until commit; the
     eligibility query runs after acquiring it, so it sees writers that committed
     while we waited. Only success/failed debug trees strictly older than cutoff
-    qualify. Descendant ages do not matter. Node rows disappear by FK CASCADE.
+    qualify. Any member referencing an existing ancestor outside its tree rejects
+    the whole candidate, preserving trees with conflicting ancestry. Missing
+    ancestor rows are tolerated. Descendant ages do not matter. Node rows disappear
+    by FK CASCADE.
     Any database error rolls the entire transaction back and propagates.
 
     This sync host function belongs in a maintenance worker, never an async route.

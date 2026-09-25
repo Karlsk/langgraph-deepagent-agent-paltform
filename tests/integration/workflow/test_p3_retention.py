@@ -251,3 +251,62 @@ def test_repeatable_read_is_rejected(pg_engine: Engine) -> None:
         with pytest.raises(ValueError, match="READ COMMITTED"):
             clean(session)
         assert not session.in_transaction()
+
+
+@pytest.mark.parametrize("operation", ["helper", "manual"])
+@pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+@pytest.mark.parametrize("cross_link", ["parent", "root"])
+@pytest.mark.parametrize("depth", ["direct", "deep"])
+def test_cross_root_ancestry_preserves_whole_connected_trees(
+    pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+) -> None:
+    """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+    overrides = {
+        "running": {"status": "running"},
+        "release": {"mode": "release"},
+        "fresh": {"created_at": NOW},
+        "eligible": {},
+    }
+    rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+    external = "other-b"
+    if depth == "deep":
+        rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+        external = "other-middle"
+    rows.append(
+        run(
+            "shared-child",
+            root_run_id="candidate-a" if cross_link == "parent" else external,
+            parent_run_id=external if cross_link == "parent" else "candidate-a",
+        )
+    )
+    rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+    seed(pg_engine, rows)
+    if operation == "helper":
+        with Session(pg_engine) as session:
+            assert clean(session) == 0
+    else:
+        assert manual_cleanup(pg_engine, commit=True) == (0, [])
+    expected = {"candidate-a", "other-b", "shared-child", "shared-leaf"}
+    if depth == "deep":
+        expected.add("other-middle")
+    assert remaining(pg_engine) == (expected, expected)
+
+
+@pytest.mark.parametrize("operation", ["helper", "manual"])
+def test_missing_ancestor_and_internal_cycles_do_not_block_completed_tree(pg_engine: Engine, operation: str) -> None:
+    """The ownership guard checks actual external rows, allowing partial audit gaps and finite cycles."""
+    seed(
+        pg_engine,
+        [
+            run("partial-root"),
+            run("partial-child", root_run_id="partial-root", parent_run_id="missing-parent"),
+            run("cycle-first", root_run_id="partial-root", parent_run_id="cycle-last"),
+            run("cycle-last", root_run_id="missing-root", parent_run_id="cycle-first"),
+        ],
+    )
+    if operation == "helper":
+        with Session(pg_engine) as session:
+            assert clean(session) == 1
+    else:
+        assert manual_cleanup(pg_engine, commit=True) == (1, ["partial-root"])
+    assert remaining(pg_engine) == (set(), set())
