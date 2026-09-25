@@ -1,8 +1,7 @@
 # 工作流引擎 · 编码契约 v2（CONTRACT v2）
 
-> 状态：**v2.4.0 P3 开工修订冻结生效（2026-09-25，用户已逐项批准）**。
-> **P4 修订候选 v2.5.0（2026-09-26，书面审阅中）**：下文 P4 新条款承接八项已确认裁决；
-> 完整字段、签名与验收设计尚待书面批准，尚未实施，不能将候选稿当作已冻结版本。
+> 状态：**v2.5.0 P4 开工修订冻结生效（2026-09-26，完整书面稿已获用户批准）**。
+> 八项裁决及提交 `518c22b` 的完整书面稿已批准；P4 实施计划待审阅，尚未编码/验收。
 > 裁决见 [P4 进度记录](p4-progress.md)，完整设计见 [P4 spec](spec-p4-subworkflow-contract.md)。
 > 获批 P3 范围已实现并验收（最终源码 `963faa4`），见 [P3 验收记录](p3-acceptance.md)；本次交付不改变已验收的 Fix-01 结论。
 > 包含 v2.2.1/2 修订及 Fix-01 的 DB 真源、隔离、显式条件 body、sync 和输出规则；
@@ -68,7 +67,7 @@
 
 ## 1. 契约效力与优先级
 
-**P4 开工裁决（2026-09-26，候选 v2.5.0，完整书面稿待审）**：
+**P4 开工裁决（2026-09-26，v2.5.0，完整书面稿已批准）**：
 
 1. 宿主提供按版本的子流定义及全局深度上限；统一校验器不访问数据库。
 2. 按实际钉选快照单向展开；路径内重复 workflow_id 即为环，包括不同版本；根计一层，默认最多三层。
@@ -443,7 +442,7 @@ ISSUE_CODES: frozenset[str] = frozenset({
     # 嵌套（spec-p4）
     "NEST_CHAT_FORBIDDEN", "NEST_CYCLE", "NEST_DEPTH", "SUBWORKFLOW_NOT_FOUND",
     "MAPPING_MISSING_FIELD", "MAPPING_EXTRA_KEY",
-    "SUBWORKFLOW_CONFIG_INVALID", "SUBWORKFLOW_VERSION_PINNED",  # P4 候选 v2.5.0
+    "SUBWORKFLOW_CONFIG_INVALID", "SUBWORKFLOW_VERSION_PINNED",  # P4 v2.5.0
     # 发布（spec-p5）
     "PUBLISH_OUTPUTS_INCOMPLETE", "PUBLISH_DEP_NOT_PUBLISHED", "ANSWER_OUTLET_MISSING",
     # 迁移码（MIGRATION_*）已随迁移器删除而取消（v2.2.0 ①）
@@ -479,7 +478,7 @@ class ValidationContext(BaseModel):
     chat_workflow_ids: set[str] = set()             # kind 推断（P1）
     workflow_versions: dict[str, dict[int, WorkflowDefinition]] = Field(default_factory=dict)
     max_nesting_depth: int = Field(default=3, ge=1)
-    # P4 候选：宿主加载的隔离快照事实；第一层 key=id，第二层 key=version。
+    # P4：宿主加载的隔离快照事实；第一层 key=id，第二层 key=version。
 
 def validate_definition(defn: WorkflowDefinition,
                         ctx: ValidationContext) -> ValidationReport:
@@ -496,7 +495,7 @@ def check_nesting(defn, ctx) -> list[ValidationIssue]: ...
 def check_publish_gate(defn, ctx) -> list[ValidationIssue]: ...
 ```
 
-**P4 校验事实与归一化（候选 v2.5.0）**：`known_workflows` 表示当前仍存在的定义，
+**P4 校验事实与归一化（v2.5.0）**：`known_workflows` 表示当前仍存在的定义，
 `workflow_versions` 表示校验涉及的不可变快照，键与快照自身 id/version 必须一致。
 子流 kind/inputs/outputs/下级 pin 一律取选中快照，不取当前 `WorkflowMeta.inputs/kind`；
 自动选版取事务内该 ID 的最高已提交快照号，不接受客户端顶层 version 指派版本。
@@ -638,7 +637,7 @@ Fix-01 LoopConfig 语义：body 是唯一入口、唯一共同末节点的条件
 parallel 仅 foreach，不能配 while/exit_when/check_before_first；不合法保存期拒绝。
 loop→task 子流→子流自身 loop 允许；子流独立运行，完整 pin/kind/depth/cycle/mapping 由 P4 交付。
 
-**P4 子流配置（候选 v2.5.0；公开导出路径不变）**：
+**P4 子流配置（v2.5.0；公开导出路径不变）**：
 
 ```python
 # app.workflow.nodes.subworkflow_node
@@ -826,7 +825,7 @@ class WorkflowRegistry:
     # 废弃 _merge_inner_logs 前缀拍平（P3）
 ```
 
-**P4 选版与期限（候选 v2.5.0）**：`WorkflowRunner` 保留 §4.12 三个位置参数。
+**P4 选版与期限（v2.5.0）**：`WorkflowRunner` 保留 §4.12 三个位置参数。
 私有适配从本次运行持有的不可变父定义和 caller_label 取得子 pin/timeout，不能查询
 父流最新版替代。宿主提前加载选定的可达版本快照并以私有隔离上下文传入；registry
 不查询 DB。版本缓存不是快照真源，冷缓存/进程重启仍须能执行同一指定版本。
@@ -958,7 +957,7 @@ def validate_inputs_mapping(mapping: dict[str, Any],
     # 值内引用经 extract_ref_paths 收集后走 check_refs 同一套规则
 ```
 
-P4 候选补充：上述签名不变。保存期私有遍历按 `(id, version)` 选择后继，逐路径使用
+P4 补充：上述签名不变。保存期私有遍历按 `(id, version)` 选择后继，逐路径使用
 规则；不能把不同版本/不同分支的边合并成一个 ID 图而造成假环或假超深。
 环以路径中 workflow_id 重复为准，根深度为 1；运行守卫复用相同纯规则。
 所有声明的子流调用均参与静态检查，不因条件分支可能不执行而豁免。
@@ -1150,7 +1149,7 @@ workflow_node_runs（审计节点行，P1 建表；P3 增 meta 列并填充）�
 P3 仅为 `workflow_node_runs.meta` 新增保留数据的增量 migration，既有行默认 `{}`；
 其余 P1 审计列不重建、不清表、不回填运行历史。该字段经与审计输入输出一致的脱敏边界后落库。
 
-**P4 引用服务（候选 v2.5.0，宿主 store 适配）**：
+**P4 引用服务（v2.5.0，宿主 store 适配）**：
 
 ```python
 class WorkflowReferenceImpact(BaseModel):
@@ -1486,7 +1485,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 | spec-p3 §3 | `RunRecorder.finish_run(run_id, result: RunResult)` | 保留；`RunResult` 定义冻结于 §4.11（v1 形态 + workflow_version/root_run_id） |
 | spec-p3 §4 | 建表/回填 migration | 审计两表由 P1 建好；v2.4.0 仅允许节点 `meta` JSON 列的保留数据增量迁移；不重建表，`root_run_id` 历史回填仍作废 |
 | spec-p4 §3 | `WorkflowRuleError(WorkflowError)`；`validate_inputs_mapping -> list[str]` | 基类改 `WorkflowEngineError`；返回沿用 list[str]（规则级，不与 ValidationIssue 混用） |
-| spec-p4 TC-P4-05 | `inherit_input` 迁移期兼容 / 解析期即拦截 | P4 候选裁决 4：通用 Node.config 保留；子流严格配置在统一保存校验中拒绝并返回 422，直接构造配置模型仍 ValidationError；无兼容迁移 |
+| spec-p4 TC-P4-05 | `inherit_input` 迁移期兼容 / 解析期即拦截 | P4 裁决 4：通用 Node.config 保留；子流严格配置在统一保存校验中拒绝并返回 422，直接构造配置模型仍 ValidationError；无兼容迁移 |
 | spec-p5 §3 | `FieldError` 未定义；`validate_inputs/outputs` 返回 `list[FieldError]` | `FieldError` 冻结于 outputs_contract.py（§4.15） |
 | spec-p5 §3 | `extract_answer` 兜底 `ValueError` | 保留（保存期 ANSWER_OUTLET_MISSING 已拦截） |
 | spec-p8 §2.4 | 边条件写作 `{op, path, value}` | 冻结形态为 `{op, left, right}`（`left` 通常是 `{ref: [...]}`；一元 op 无 `right`，§4.1/§4.4） |
@@ -1505,11 +1504,11 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 
 ## 13. 变更管理与 Phase 自检
 
-- **2026-09-26 v2.5.0 P4 候选修订，完整书面稿待批准**：八项逐项裁决见
+- **2026-09-26 v2.5.0 P4 修订，完整书面稿已批准**：八项逐项裁决见
   [P4 进度记录](p4-progress.md)；新增版本事实与深度上限、两诊断码、引用 Session/影响面
   接口，明确按 pin 单向嵌套、完整依赖链删除保护、保存期配置拒绝、节点边界超时及离线
   显式 pin。未改变三参数 WorkflowRunner、四个 rules 函数或 registry 公开执行签名。
-  P4 尚未编码/验收；此候选稿不使已验收 P3/Fix-01 结论失效。
+  P4 尚未编码/验收；本次修订不使已验收 P3/Fix-01 结论失效。
 - **2026-09-25 v2.4.0 P3 开工修订**：用户逐项批准 §1 的 P3/P8 边界、节点 meta 与
   最小增量迁移、会话审计权限、RunContext.input_data、离线 Langfuse 验收口径、running 中间态
   及旧接口可选固定 Sunset 日期。
