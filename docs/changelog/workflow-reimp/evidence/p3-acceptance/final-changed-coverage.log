@@ -1,0 +1,15 @@
+{
+    'base': '12744a8',
+    'head': '176a48ddf54b35f301bba21aeddc650d4a4f116c',
+    'coverage_source':
+'docs/changelog/workflow-reimp/evidence/p3-acceptance/final-combined-coverage.js
+on',
+    'method': 'Added source lines intersect coverage executed/missing lines; no
+production exclusions',
+    'covered': 647,
+    'executable': 690,
+    'percent': 93.76811594202898,
+    'covered_branches': 182,
+    'branches': 206,
+    'unmeasured_files': []
+}

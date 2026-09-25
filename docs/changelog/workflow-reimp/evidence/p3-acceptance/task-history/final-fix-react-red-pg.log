@@ -1,0 +1,72 @@
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_persisted_llm_snapshot_preserves_safe_config_and_masks_unrelated_literals[react] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+node_type = 'react'
+
+    @pytest.mark.parametrize("node_type", ["llm", "react"])
+    def test_persisted_llm_snapshot_preserves_safe_config_and_masks_unrelated_literals(
+        pg_engine: Engine, node_type: str
+    ) -> None:
+        """Stored LLM-backed definitions remain executable without credential literals."""
+        safe_config = {
+            "llm_type": "openai",
+            "model_name": "example-model",
+            "max_tokens": 123,
+            "api_key_env": "EXAMPLE_API_KEY",
+            "base_url_env": "EXAMPLE_BASE_URL",
+            "extra_params": {"payload_api_key_env": "extra-credential-canary"},
+        }
+        definition = {
+            "schema_version": "2",
+            "workflow_id": "llm-snapshot",
+            "entry_point": "generate",
+            "inputs": [{"key": "prompt", "type": "str", "required": True}],
+            "secrets": {
+                "service_key": {"env": "SERVICE_TOKEN_ENV"},
+                "provider_credential": {"provider": "vault-account"},
+            },
+            "nodes": [
+                {
+                    "key": "generate",
+                    "type": node_type,
+                    "inputs": {
+                        "prompt": "Answer ${input.prompt} with ${secrets.service_key}",
+                        "payload_api_key_env": "input-credential-canary",
+                    },
+                    "config": safe_config,
+                    "outputs": [{"key": "answer", "type": "str"}],
+                }
+            ],
+            "edges": [{"source": "generate", "target": "END"}],
+            "config": {"payload_api_key_env": "root-credential-canary"},
+        }
+        WorkflowDefinition.model_validate(definition)
+        config_model = LLMConfig if node_type == "llm" else ReactConfig
+        config_model.model_validate(safe_config)
+        recorder = DbRunRecorder(lambda: Session(pg_engine))
+        recorder.start_run(
+            RunContext(
+                run_id="llm-snapshot",
+                workflow_id="llm-snapshot",
+                definition_snapshot=yaml.safe_dump(definition),
+            )
+        )
+        with Session(pg_engine) as check:
+            row = check.exec(select(WorkflowRun).where(WorkflowRun.run_id == "llm-snapshot")).one()
+            stored = yaml.safe_load(row.definition_snapshot)
+            reparsed = WorkflowDefinition.model_validate(stored)
+            stored_config = reparsed.nodes[0].config
+>           assert config_model.model_validate(stored_config).model_dump(exclude={"extra_params"}) == config_model.model_validate(
+                safe_config
+            ).model_dump(exclude={"extra_params"})
+E           pydantic_core._pydantic_core.ValidationError: 1 validation error for ReactConfig
+E           max_tokens
+E             Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='***REDACTED***', input_type=str]
+E               For further information visit https://errors.pydantic.dev/2.11/v/int_parsing
+
+tests/integration/workflow/test_run_recorder.py:333: ValidationError
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_run_recorder.py::test_persisted_llm_snapshot_preserves_safe_config_and_masks_unrelated_literals[react]
+1 failed, 1 passed, 5 deselected in 0.44s

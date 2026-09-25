@@ -1,0 +1,601 @@
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+_________________ test_upstream_sdk_parent_is_preserved[True] __________________
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-630/test_upstream_sdk_parent_is_pr1')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x124363110>, <opentelemetry.sdk.trace.TracerProvider object at 0x1243620d0>)
+explicit_trace = True
+
+    @pytest.mark.parametrize("explicit_trace", [False, True])
+    def test_upstream_sdk_parent_is_preserved(
+        pg_engine: Engine, mirror_dir: Any, offline_sdk: tuple[InMemorySpanExporter, TracerProvider], explicit_trace: bool,
+    ) -> None:
+        """An existing chat parent remains ancestor unless the caller pins another trace."""
+        exporter, provider = offline_sdk
+        handler = observability.get_langfuse_callback_handler()
+        registry = _registry(pg_engine, handler)
+        _save_tree(pg_engine)
+        with Session(pg_engine) as session:
+            result = RunnableLambda(lambda _: _execute_current_workflow(session, registry, "parent", {}, run_ctx=RunContext(
+                    run_id="upstream-test", workflow_id="parent", trace_id="c" * 32 if explicit_trace else ""
+                ))).invoke(
+                {}, config={"callbacks": [handler], "run_name": "upstream-chat"}
+            )
+        assert result.status == "success"
+        provider.force_flush()
+        spans = {span.context.span_id: span for span in exporter.get_finished_spans()}
+        upstream = next(span for span in spans.values() if span.name == "upstream-chat")
+        with Session(pg_engine) as session:
+            root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
+            assert root.trace_id == ("c" * 32 if explicit_trace else f"{upstream.context.trace_id:032x}")
+            child_node = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.node_type == "llm")).one()
+>           assert child_node.span_id is not None
+E           AssertionError: assert None is not None
+E            +  where None = WorkflowNodeRunAsset(created_at=datetime.datetime(2026, 9, 25, 11, 15, 17, 692527, tzinfo=datetime.timezone.utc), node...tetime.datetime(2026, 9, 25, 11, 15, 17, 700654, tzinfo=datetime.timezone.utc), tokens={'in': 2, 'out': 3, 'total': 5}).span_id
+
+tests/integration/workflow/test_p3_langfuse_offline.py:177: AssertionError
+------------------------------ Captured log setup ------------------------------
+DEBUG    langfuse:media_upload_consumer.py:33 Thread: Media upload consumer thread #0 started and actively processing queue items
+DEBUG    langfuse:prompt_cache.py:150 Prompt cache initialized.
+DEBUG    langfuse:score_ingestion_consumer.py:124 Startup: Score ingestion consumer thread #0 started with batch size 15 and interval 1s
+INFO     langfuse:resource_manager.py:290 Startup: Langfuse tracer successfully initialized | public_key=pk-p3-offline | base_url=http://127.0.0.1:9 | environment=test | sample_rate=1.0 | media_threads=1
+------------------------------ Captured log call -------------------------------
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_start, run_id: 01a0d, parent_run_id: None
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_start, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_start, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_start, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_start, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_start, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_start, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chat_model_start, run_id: 01a0d, parent_run_id: 01a0d
+WARNING  langfuse:CallbackHandler.py:878 Langfuse was not able to parse the LLM model. The LLM call will be recorded without model name. Please create an issue: https://github.com/langfuse/langfuse/issues/new/choose
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_llm_end, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:span_processor.py:148 Trace: Processing span name='FakeChat' | Full details:
+{
+  "name": "FakeChat",
+  "context": {
+    "trace_id": "3900524c3dcced3c869602640760ff37",
+    "span_id": "91e376ce11e9c423",
+    "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": "ef11a22be0165e06",
+  "start_time": "2026-09-25T11:15:17.696836Z",
+  "end_time": "2026-09-25T11:15:17.697734Z",
+  "status": {
+    "status_code": "UNSET"
+  },
+  "attributes": {
+    "langfuse.environment": "test",
+    "langfuse.observation.input": "[{\"role\": \"system\", \"content\": \"\"}, {\"role\": \"user\", \"content\": \"password=*** xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...(truncated)\"}]",
+    "langfuse.observation.model.parameters": "{}",
+    "langfuse.observation.metadata.ls_integration": "langchain_chat_model",
+    "langfuse.observation.metadata.langgraph_step": 1,
+    "langfuse.observation.metadata.langgraph_node": "llm",
+    "langfuse.observation.metadata.langgraph_triggers": "[\"branch:to:llm\"]",
+    "langfuse.observation.metadata.langgraph_path": "[\"__pregel_pull\", \"llm\"]",
+    "langfuse.observation.metadata.langgraph_checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f|llm:1c5b6aef-8011-4330-c050-c435fa3d70cb",
+    "langfuse.observation.metadata.checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f",
+    "langfuse.observation.metadata.ls_provider": "fake",
+    "langfuse.observation.metadata.ls_model_type": "chat",
+    "langfuse.observation.metadata.lc_versions": "{\"langchain-core\": \"1.5.4\", \"langchain\": \"1.3.15\"}",
+    "langfuse.observation.type": "generation",
+    "langfuse.observation.output": "{\"role\": \"assistant\", \"content\": \"ok\"}",
+    "langfuse.observation.usage_details": "{\"input\": 2, \"output\": 3, \"total\": 5}"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+    "attributes": {
+      "telemetry.sdk.language": "python",
+      "telemetry.sdk.name": "opentelemetry",
+      "telemetry.sdk.version": "1.34.1",
+      "service.name": "unknown_service"
+    },
+    "schema_url": ""
+  },
+  "instrumentationScope": {
+    "name": "langfuse-sdk",
+    "version": "3.9.1",
+    "schema_url": "",
+    "attributes": {
+      "public_key": "pk-p3-offline"
+    }
+  }
+}
+
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_end, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:span_processor.py:148 Trace: Processing span name='_fn' | Full details:
+{
+  "name": "_fn",
+  "context": {
+    "trace_id": "3900524c3dcced3c869602640760ff37",
+    "span_id": "ef11a22be0165e06",
+    "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": "8518f2fc966a888b",
+  "start_time": "2026-09-25T11:15:17.692235Z",
+  "end_time": "2026-09-25T11:15:17.702264Z",
+  "status": {
+    "status_code": "UNSET"
+  },
+  "attributes": {
+    "langfuse.environment": "test",
+    "langfuse.observation.input": "sys={'trace_id': 'cccccccccccccccccccccccccccccccc', 'run_id': 'd90c1e720bae46ff9552d4ab15be6871', 'started_at': '2026-09-25T11:15:17.686537+00:00'} input={} config={} secrets={} output={} nodes__llm__outputs={} nodes__llm__meta={}",
+    "langfuse.observation.metadata.tags": "[\"seq:step:1\"]",
+    "langfuse.observation.metadata.ls_integration": "langgraph",
+    "langfuse.observation.metadata.langgraph_step": 1,
+    "langfuse.observation.metadata.langgraph_node": "llm",
+    "langfuse.observation.metadata.langgraph_triggers": "[\"branch:to:llm\"]",
+    "langfuse.observation.metadata.langgraph_path": "[\"__pregel_pull\", \"llm\"]",
+    "langfuse.observation.metadata.langgraph_checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f|llm:1c5b6aef-8011-4330-c050-c435fa3d70cb",
+    "langfuse.observation.metadata.checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f",
+    "langfuse.observation.type": "chain",
+    "langfuse.observation.output": "{\"nodes__llm__outputs\": {\"response\": \"ok\", \"model\": \"gpt-4o-mini\", \"tokens\": \"***REDACTED***\"}, \"nodes__llm__meta\": {\"finished_at\": \"2026-09-25T11:15:17.698013+00:00\"}}"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+    "attributes": {
+      "telemetry.sdk.language": "python",
+      "telemetry.sdk.name": "opentelemetry",
+      "telemetry.sdk.version": "1.34.1",
+      "service.name": "unknown_service"
+    },
+    "schema_url": ""
+  },
+  "instrumentationScope": {
+    "name": "langfuse-sdk",
+    "version": "3.9.1",
+    "schema_url": "",
+    "attributes": {
+      "public_key": "pk-p3-offline"
+    }
+  }
+}
+
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_start, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_end, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:span_processor.py:148 Trace: Processing span name='_project' | Full details:
+{
+  "name": "_project",
+  "context": {
+    "trace_id": "3900524c3dcced3c869602640760ff37",
+    "span_id": "408dde00536b6531",
+    "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": "8518f2fc966a888b",
+  "start_time": "2026-09-25T11:15:17.702454Z",
+  "end_time": "2026-09-25T11:15:17.702722Z",
+  "status": {
+    "status_code": "UNSET"
+  },
+  "attributes": {
+    "langfuse.environment": "test",
+    "langfuse.observation.input": "{\"nodes__llm__outputs\": {\"response\": \"ok\", \"model\": \"gpt-4o-mini\", \"tokens\": \"***REDACTED***\"}, \"nodes__llm__meta\": {\"finished_at\": \"2026-09-25T11:15:17.698013+00:00\"}}",
+    "langfuse.observation.metadata.tags": "[\"seq:step:2\"]",
+    "langfuse.observation.metadata.ls_integration": "langgraph",
+    "langfuse.observation.metadata.langgraph_step": 1,
+    "langfuse.observation.metadata.langgraph_node": "llm",
+    "langfuse.observation.metadata.langgraph_triggers": "[\"branch:to:llm\"]",
+    "langfuse.observation.metadata.langgraph_path": "[\"__pregel_pull\", \"llm\"]",
+    "langfuse.observation.metadata.langgraph_checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f|llm:1c5b6aef-8011-4330-c050-c435fa3d70cb",
+    "langfuse.observation.metadata.checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f",
+    "langfuse.observation.type": "chain",
+    "langfuse.observation.output": "{\"nodes__llm__outputs\": {\"response\": \"ok\", \"model\": \"gpt-4o-mini\", \"tokens\": \"***REDACTED***\"}, \"nodes__llm__meta\": {\"finished_at\": \"2026-09-25T11:15:17.698013+00:00\"}, \"output\": [[\"response\"], {\"response\": \"ok\"}]}"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+    "attributes": {
+      "telemetry.sdk.language": "python",
+      "telemetry.sdk.name": "opentelemetry",
+      "telemetry.sdk.version": "1.34.1",
+      "service.name": "unknown_service"
+    },
+    "schema_url": ""
+  },
+  "instrumentationScope": {
+    "name": "langfuse-sdk",
+    "version": "3.9.1",
+    "schema_url": "",
+    "attributes": {
+      "public_key": "pk-p3-offline"
+    }
+  }
+}
+
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_end, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:span_processor.py:148 Trace: Processing span name='llm' | Full details:
+{
+  "name": "llm",
+  "context": {
+    "trace_id": "3900524c3dcced3c869602640760ff37",
+    "span_id": "8518f2fc966a888b",
+    "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": "bbf8781b6c8cc32a",
+  "start_time": "2026-09-25T11:15:17.692030Z",
+  "end_time": "2026-09-25T11:15:17.702885Z",
+  "status": {
+    "status_code": "UNSET"
+  },
+  "attributes": {
+    "langfuse.environment": "test",
+    "langfuse.observation.input": "sys={'trace_id': 'cccccccccccccccccccccccccccccccc', 'run_id': 'd90c1e720bae46ff9552d4ab15be6871', 'started_at': '2026-09-25T11:15:17.686537+00:00'} input={} config={} secrets={} output={} nodes__llm__outputs={} nodes__llm__meta={}",
+    "langfuse.observation.metadata.tags": "[\"graph:step:1\"]",
+    "langfuse.observation.metadata.ls_integration": "langgraph",
+    "langfuse.observation.metadata.langgraph_step": 1,
+    "langfuse.observation.metadata.langgraph_node": "llm",
+    "langfuse.observation.metadata.langgraph_triggers": "[\"branch:to:llm\"]",
+    "langfuse.observation.metadata.langgraph_path": "[\"__pregel_pull\", \"llm\"]",
+    "langfuse.observation.metadata.langgraph_checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f|llm:1c5b6aef-8011-4330-c050-c435fa3d70cb",
+    "langfuse.observation.metadata.checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f",
+    "langfuse.observation.type": "chain",
+    "langfuse.observation.output": "{\"nodes__llm__outputs\": {\"response\": \"ok\", \"model\": \"gpt-4o-mini\", \"tokens\": \"***REDACTED***\"}, \"nodes__llm__meta\": {\"finished_at\": \"2026-09-25T11:15:17.698013+00:00\"}, \"output\": [[\"response\"], {\"response\": \"ok\"}]}"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+    "attributes": {
+      "telemetry.sdk.language": "python",
+      "telemetry.sdk.name": "opentelemetry",
+      "telemetry.sdk.version": "1.34.1",
+      "service.name": "unknown_service"
+    },
+    "schema_url": ""
+  },
+  "instrumentationScope": {
+    "name": "langfuse-sdk",
+    "version": "3.9.1",
+    "schema_url": "",
+    "attributes": {
+      "public_key": "pk-p3-offline"
+    }
+  }
+}
+
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_end, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:span_processor.py:148 Trace: Processing span name='LangGraph' | Full details:
+{
+  "name": "LangGraph",
+  "context": {
+    "trace_id": "3900524c3dcced3c869602640760ff37",
+    "span_id": "bbf8781b6c8cc32a",
+    "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": "8bcfaa9c97af3e49",
+  "start_time": "2026-09-25T11:15:17.691502Z",
+  "end_time": "2026-09-25T11:15:17.703144Z",
+  "status": {
+    "status_code": "UNSET"
+  },
+  "attributes": {
+    "langfuse.environment": "test",
+    "langfuse.observation.input": "{\"sys\": {\"trace_id\": \"cccccccccccccccccccccccccccccccc\", \"run_id\": \"d90c1e720bae46ff9552d4ab15be6871\", \"started_at\": \"2026-09-25T11:15:17.686537+00:00\"}, \"input\": {}, \"config\": {}, \"secrets\": \"***REDACTED***\", \"output\": {}, \"nodes__llm__outputs\": {}, \"nodes__llm__meta\": {}}",
+    "langfuse.observation.metadata.ls_integration": "langgraph",
+    "langfuse.observation.metadata.langgraph_step": 1,
+    "langfuse.observation.metadata.langgraph_node": "sub",
+    "langfuse.observation.metadata.langgraph_triggers": "[\"branch:to:sub\"]",
+    "langfuse.observation.metadata.langgraph_path": "[\"__pregel_pull\", \"sub\"]",
+    "langfuse.observation.metadata.langgraph_checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f",
+    "langfuse.observation.metadata.checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f",
+    "langfuse.observation.type": "chain",
+    "langfuse.observation.output": "{\"sys\": {\"trace_id\": \"cccccccccccccccccccccccccccccccc\", \"run_id\": \"d90c1e720bae46ff9552d4ab15be6871\", \"started_at\": \"2026-09-25T11:15:17.686537+00:00\"}, \"input\": {}, \"config\": {}, \"secrets\": \"***REDACTED***\", \"output\": {\"response\": \"ok\"}, \"nodes__llm__outputs\": {\"response\": \"ok\", \"model\": \"gpt-4o-mini\", \"tokens\": \"***REDACTED***\"}, \"nodes__llm__meta\": {\"finished_at\": \"2026-09-25T11:15:17.698013+00:00\"}}"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+    "attributes": {
+      "telemetry.sdk.language": "python",
+      "telemetry.sdk.name": "opentelemetry",
+      "telemetry.sdk.version": "1.34.1",
+      "service.name": "unknown_service"
+    },
+    "schema_url": ""
+  },
+  "instrumentationScope": {
+    "name": "langfuse-sdk",
+    "version": "3.9.1",
+    "schema_url": "",
+    "attributes": {
+      "public_key": "pk-p3-offline"
+    }
+  }
+}
+
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_end, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:span_processor.py:148 Trace: Processing span name='_fn' | Full details:
+{
+  "name": "_fn",
+  "context": {
+    "trace_id": "3900524c3dcced3c869602640760ff37",
+    "span_id": "8bcfaa9c97af3e49",
+    "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": "feab0df64a244bb3",
+  "start_time": "2026-09-25T11:15:17.677570Z",
+  "end_time": "2026-09-25T11:15:17.709747Z",
+  "status": {
+    "status_code": "UNSET"
+  },
+  "attributes": {
+    "langfuse.environment": "test",
+    "langfuse.observation.input": "sys={'trace_id': 'cccccccccccccccccccccccccccccccc', 'run_id': 'upstream-test', 'started_at': '2026-09-25T11:15:17.668542+00:00'} input={} config={} secrets={} output={} nodes__sub__outputs={} nodes__sub__meta={}",
+    "langfuse.observation.metadata.tags": "[\"seq:step:1\"]",
+    "langfuse.observation.metadata.ls_integration": "langgraph",
+    "langfuse.observation.metadata.langgraph_step": 1,
+    "langfuse.observation.metadata.langgraph_node": "sub",
+    "langfuse.observation.metadata.langgraph_triggers": "[\"branch:to:sub\"]",
+    "langfuse.observation.metadata.langgraph_path": "[\"__pregel_pull\", \"sub\"]",
+    "langfuse.observation.metadata.langgraph_checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f",
+    "langfuse.observation.metadata.checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f",
+    "langfuse.observation.type": "chain",
+    "langfuse.observation.output": "{\"nodes__sub__outputs\": {\"response\": \"ok\"}, \"nodes__sub__meta\": {\"finished_at\": \"2026-09-25T11:15:17.706471+00:00\"}}"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+    "attributes": {
+      "telemetry.sdk.language": "python",
+      "telemetry.sdk.name": "opentelemetry",
+      "telemetry.sdk.version": "1.34.1",
+      "service.name": "unknown_service"
+    },
+    "schema_url": ""
+  },
+  "instrumentationScope": {
+    "name": "langfuse-sdk",
+    "version": "3.9.1",
+    "schema_url": "",
+    "attributes": {
+      "public_key": "pk-p3-offline"
+    }
+  }
+}
+
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_start, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_end, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:span_processor.py:148 Trace: Processing span name='_project' | Full details:
+{
+  "name": "_project",
+  "context": {
+    "trace_id": "3900524c3dcced3c869602640760ff37",
+    "span_id": "225d5ea732f1365a",
+    "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": "feab0df64a244bb3",
+  "start_time": "2026-09-25T11:15:17.709939Z",
+  "end_time": "2026-09-25T11:15:17.710190Z",
+  "status": {
+    "status_code": "UNSET"
+  },
+  "attributes": {
+    "langfuse.environment": "test",
+    "langfuse.observation.input": "{\"nodes__sub__outputs\": {\"response\": \"ok\"}, \"nodes__sub__meta\": {\"finished_at\": \"2026-09-25T11:15:17.706471+00:00\"}}",
+    "langfuse.observation.metadata.tags": "[\"seq:step:2\"]",
+    "langfuse.observation.metadata.ls_integration": "langgraph",
+    "langfuse.observation.metadata.langgraph_step": 1,
+    "langfuse.observation.metadata.langgraph_node": "sub",
+    "langfuse.observation.metadata.langgraph_triggers": "[\"branch:to:sub\"]",
+    "langfuse.observation.metadata.langgraph_path": "[\"__pregel_pull\", \"sub\"]",
+    "langfuse.observation.metadata.langgraph_checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f",
+    "langfuse.observation.metadata.checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f",
+    "langfuse.observation.type": "chain",
+    "langfuse.observation.output": "{\"nodes__sub__outputs\": {\"response\": \"ok\"}, \"nodes__sub__meta\": {\"finished_at\": \"2026-09-25T11:15:17.706471+00:00\"}, \"output\": [[\"response\"], {\"response\": \"ok\"}]}"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+    "attributes": {
+      "telemetry.sdk.language": "python",
+      "telemetry.sdk.name": "opentelemetry",
+      "telemetry.sdk.version": "1.34.1",
+      "service.name": "unknown_service"
+    },
+    "schema_url": ""
+  },
+  "instrumentationScope": {
+    "name": "langfuse-sdk",
+    "version": "3.9.1",
+    "schema_url": "",
+    "attributes": {
+      "public_key": "pk-p3-offline"
+    }
+  }
+}
+
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_end, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:span_processor.py:148 Trace: Processing span name='sub' | Full details:
+{
+  "name": "sub",
+  "context": {
+    "trace_id": "3900524c3dcced3c869602640760ff37",
+    "span_id": "feab0df64a244bb3",
+    "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": "258085aa71eb4a26",
+  "start_time": "2026-09-25T11:15:17.677370Z",
+  "end_time": "2026-09-25T11:15:17.710336Z",
+  "status": {
+    "status_code": "UNSET"
+  },
+  "attributes": {
+    "langfuse.environment": "test",
+    "langfuse.observation.input": "sys={'trace_id': 'cccccccccccccccccccccccccccccccc', 'run_id': 'upstream-test', 'started_at': '2026-09-25T11:15:17.668542+00:00'} input={} config={} secrets={} output={} nodes__sub__outputs={} nodes__sub__meta={}",
+    "langfuse.observation.metadata.tags": "[\"graph:step:1\"]",
+    "langfuse.observation.metadata.ls_integration": "langgraph",
+    "langfuse.observation.metadata.langgraph_step": 1,
+    "langfuse.observation.metadata.langgraph_node": "sub",
+    "langfuse.observation.metadata.langgraph_triggers": "[\"branch:to:sub\"]",
+    "langfuse.observation.metadata.langgraph_path": "[\"__pregel_pull\", \"sub\"]",
+    "langfuse.observation.metadata.langgraph_checkpoint_ns": "sub:8a68ca34-299b-90b7-552e-24291604495f",
+    "langfuse.observation.type": "chain",
+    "langfuse.observation.output": "{\"nodes__sub__outputs\": {\"response\": \"ok\"}, \"nodes__sub__meta\": {\"finished_at\": \"2026-09-25T11:15:17.706471+00:00\"}, \"output\": [[\"response\"], {\"response\": \"ok\"}]}"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+    "attributes": {
+      "telemetry.sdk.language": "python",
+      "telemetry.sdk.name": "opentelemetry",
+      "telemetry.sdk.version": "1.34.1",
+      "service.name": "unknown_service"
+    },
+    "schema_url": ""
+  },
+  "instrumentationScope": {
+    "name": "langfuse-sdk",
+    "version": "3.9.1",
+    "schema_url": "",
+    "attributes": {
+      "public_key": "pk-p3-offline"
+    }
+  }
+}
+
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_end, run_id: 01a0d, parent_run_id: 01a0d
+DEBUG    langfuse:span_processor.py:148 Trace: Processing span name='LangGraph' | Full details:
+{
+  "name": "LangGraph",
+  "context": {
+    "trace_id": "3900524c3dcced3c869602640760ff37",
+    "span_id": "258085aa71eb4a26",
+    "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": "d9099a81b5e71b2a",
+  "start_time": "2026-09-25T11:15:17.676810Z",
+  "end_time": "2026-09-25T11:15:17.710572Z",
+  "status": {
+    "status_code": "UNSET"
+  },
+  "attributes": {
+    "langfuse.environment": "test",
+    "langfuse.observation.input": "{\"sys\": {\"trace_id\": \"cccccccccccccccccccccccccccccccc\", \"run_id\": \"upstream-test\", \"started_at\": \"2026-09-25T11:15:17.668542+00:00\"}, \"input\": {}, \"config\": {}, \"secrets\": \"***REDACTED***\", \"output\": {}, \"nodes__sub__outputs\": {}, \"nodes__sub__meta\": {}}",
+    "langfuse.observation.metadata.ls_integration": "langgraph",
+    "langfuse.observation.type": "chain",
+    "langfuse.observation.output": "{\"sys\": {\"trace_id\": \"cccccccccccccccccccccccccccccccc\", \"run_id\": \"upstream-test\", \"started_at\": \"2026-09-25T11:15:17.668542+00:00\"}, \"input\": {}, \"config\": {}, \"secrets\": \"***REDACTED***\", \"output\": {\"response\": \"ok\"}, \"nodes__sub__outputs\": {\"response\": \"ok\"}, \"nodes__sub__meta\": {\"finished_at\": \"2026-09-25T11:15:17.706471+00:00\"}}"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+    "attributes": {
+      "telemetry.sdk.language": "python",
+      "telemetry.sdk.name": "opentelemetry",
+      "telemetry.sdk.version": "1.34.1",
+      "service.name": "unknown_service"
+    },
+    "schema_url": ""
+  },
+  "instrumentationScope": {
+    "name": "langfuse-sdk",
+    "version": "3.9.1",
+    "schema_url": "",
+    "attributes": {
+      "public_key": "pk-p3-offline"
+    }
+  }
+}
+
+DEBUG    langfuse:span_processor.py:148 Trace: Processing span name='workflow_run' | Full details:
+{
+  "name": "workflow_run",
+  "context": {
+    "trace_id": "cccccccccccccccccccccccccccccccc",
+    "span_id": "b76ddc775678528b",
+    "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": "09d167b9103c5eb1",
+  "start_time": "2026-09-25T11:15:17.664778Z",
+  "end_time": "2026-09-25T11:15:17.713307Z",
+  "status": {
+    "status_code": "UNSET"
+  },
+  "attributes": {
+    "langfuse.observation.type": "span",
+    "langfuse.environment": "test",
+    "langfuse.observation.metadata.workflow_run_id": "upstream-test",
+    "langfuse.internal.as_root": true
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+    "attributes": {
+      "telemetry.sdk.language": "python",
+      "telemetry.sdk.name": "opentelemetry",
+      "telemetry.sdk.version": "1.34.1",
+      "service.name": "unknown_service"
+    },
+    "schema_url": ""
+  },
+  "instrumentationScope": {
+    "name": "langfuse-sdk",
+    "version": "3.9.1",
+    "schema_url": "",
+    "attributes": {
+      "public_key": "pk-p3-offline"
+    }
+  }
+}
+
+DEBUG    langfuse:CallbackHandler.py:1015 Event: on_chain_end, run_id: 01a0d, parent_run_id: None
+DEBUG    langfuse:span_processor.py:148 Trace: Processing span name='upstream-chat' | Full details:
+{
+  "name": "upstream-chat",
+  "context": {
+    "trace_id": "3900524c3dcced3c869602640760ff37",
+    "span_id": "d9099a81b5e71b2a",
+    "trace_state": "[]"
+  },
+  "kind": "SpanKind.INTERNAL",
+  "parent_id": null,
+  "start_time": "2026-09-25T11:15:17.647073Z",
+  "end_time": "2026-09-25T11:15:17.713551Z",
+  "status": {
+    "status_code": "UNSET"
+  },
+  "attributes": {
+    "langfuse.environment": "test",
+    "langfuse.observation.input": "{}",
+    "langfuse.observation.type": "chain",
+    "langfuse.observation.output": "RunResult(workflow_id='parent', run_id='upstream-test', output={'response': 'ok'}, execution_logs=[ExecutionLog(node_name='sub', node_type='subworkflow', timestamp=datetime.datetime(2026, 9, 25, 19, 15, 17, 706460), input_data={'workflow_id': 'child', 'version': None, 'mapped_keys': [], 'timeout': 600}, output_data={'output_keys': ['response'], 'run_id': 'd90c1e720bae46ff9552d4ab15be6871', 'inner_log_count': 1}, execution_time_ms=23.668583016842604, error=None)], started_at=datetime.datetime(202...(truncated)"
+  },
+  "events": [],
+  "links": [],
+  "resource": {
+    "attributes": {
+      "telemetry.sdk.language": "python",
+      "telemetry.sdk.name": "opentelemetry",
+      "telemetry.sdk.version": "1.34.1",
+      "service.name": "unknown_service"
+    },
+    "schema_url": ""
+  },
+  "instrumentationScope": {
+    "name": "langfuse-sdk",
+    "version": "3.9.1",
+    "schema_url": "",
+    "attributes": {
+      "public_key": "pk-p3-offline"
+    }
+  }
+}
+---------------------------- Captured log teardown -----------------------------
+DEBUG    langfuse:resource_manager.py:365 Shutdown: Waiting for 1 media upload thread(s) to complete processing
+DEBUG    langfuse:media_upload_consumer.py:41 Thread: Pausing media upload consumer thread #0
+DEBUG    langfuse:resource_manager.py:378 Shutdown: Media upload thread #0 successfully terminated
+DEBUG    langfuse:resource_manager.py:382 Shutdown: Waiting for 1 score ingestion thread(s) to complete processing
+DEBUG    langfuse:resource_manager.py:395 Shutdown: Score ingestion thread #0 successfully terminated
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_upstream_sdk_parent_is_preserved[True]
+1 failed, 1 passed, 6 deselected in 4.83s

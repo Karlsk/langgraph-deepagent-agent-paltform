@@ -1,7 +1,7 @@
 # P3 开工裁决与基线
 
 日期：2026-09-25。基准提交：`12744a8`，分支：`workflow-reimp`。
-状态：契约修订已逐项确认；实施计划已获用户确认，实施中，尚未验收。
+历史开工状态：契约修订和实施计划已确认。本篇保留当时基线，不改写历史 NOT_RUN；当前 P3 已验收，见 [最终验收与交接](p3-acceptance.md)。
 继续使用当前分支、子代理逐项实施及独立复核，沿用用户已经确认的工作方式。
 计划：[P3 Run Tree Audit Implementation Plan](../../superpowers/plans/2026-09-25-workflow-p3-audit-run-tree.md)。
 

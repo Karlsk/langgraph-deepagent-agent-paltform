@@ -1,0 +1,15 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "python",
+    ".superpowers/sdd/2026-09-25-workflow-p3-audit-run-tree/refreshed-machine-gates.py"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "head": "963faa4bc6fac46ba22ceaff8e71b3f34dd8611a",
+  "started_at": "2026-09-25T15:28:20.628522+00:00",
+  "finished_at": "2026-09-25T15:28:20.814905+00:00",
+  "elapsed_seconds": 0.186383,
+  "exit_code": 0,
+  "log": "refreshed-machine-gates.log"
+}

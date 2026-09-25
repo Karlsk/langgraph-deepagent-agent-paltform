@@ -1,0 +1,134 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collected 1763 items
+
+tests/unit/workflow/nodes/test_base.py ................................. [  1%]
+.                                                                        [  1%]
+tests/unit/workflow/nodes/test_factory.py ......................         [  3%]
+tests/unit/workflow/nodes/test_http_node.py ............................ [  4%]
+....................                                                     [  5%]
+tests/unit/workflow/nodes/test_llm_node.py ............................. [  7%]
+............                                                             [  8%]
+tests/unit/workflow/nodes/test_llm_node_callbacks.py ........            [  8%]
+tests/unit/workflow/nodes/test_python_node.py .......................    [  9%]
+tests/unit/workflow/nodes/test_react_node.py ........................... [ 11%]
+.................                                                        [ 12%]
+tests/unit/workflow/nodes/test_subworkflow_node.py ..................... [ 13%]
+.................                                                        [ 14%]
+tests/unit/workflow/test_api.py ........................................ [ 16%]
+........................................................................ [ 20%]
+........................................................................ [ 25%]
+..............                                                           [ 25%]
+tests/unit/workflow/test_api_auth.py ....................                [ 26%]
+tests/unit/workflow/test_api_runs_p3.py ................................ [ 28%]
+.                                                                        [ 28%]
+tests/unit/workflow/test_catalog.py .....................                [ 30%]
+tests/unit/workflow/test_cli.py .......                                  [ 30%]
+tests/unit/workflow/test_condition_tree.py ............................. [ 32%]
+...........                                                              [ 32%]
+tests/unit/workflow/test_db_run_recorder.py ...........                  [ 33%]
+tests/unit/workflow/test_dsl.py ........................................ [ 35%]
+                                                                         [ 35%]
+tests/unit/workflow/test_fanout.py ........................              [ 36%]
+tests/unit/workflow/test_final_fix01.py ................................ [ 38%]
+......................................................                   [ 41%]
+tests/unit/workflow/test_fix01_experiments.py .......................... [ 43%]
+.............                                                            [ 44%]
+tests/unit/workflow/test_graph_builder.py .............................. [ 45%]
+....................................                                     [ 47%]
+tests/unit/workflow/test_http_ssrf.py .............................      [ 49%]
+tests/unit/workflow/test_logging_conf.py .........                       [ 49%]
+tests/unit/workflow/test_loop_node.py .................................. [ 51%]
+.......................                                                  [ 53%]
+tests/unit/workflow/test_loop_parallel.py .............................. [ 54%]
+.........                                                                [ 55%]
+tests/unit/workflow/test_models.py .....                                 [ 55%]
+tests/unit/workflow/test_p3_loop_audit.py ..............                 [ 56%]
+tests/unit/workflow/test_package_import.py ....                          [ 56%]
+tests/unit/workflow/test_ports_p3.py ..                                  [ 56%]
+tests/unit/workflow/test_registry.py ................................... [ 58%]
+...                                                                      [ 58%]
+tests/unit/workflow/test_registry_concurrency.py .                       [ 59%]
+tests/unit/workflow/test_registry_nesting.py ...................         [ 60%]
+tests/unit/workflow/test_registry_recorder.py .............              [ 60%]
+tests/unit/workflow/test_run_retention.py .............                  [ 61%]
+tests/unit/workflow/test_samples.py .................................    [ 63%]
+tests/unit/workflow/test_samples_refs.py ............................... [ 65%]
+.....                                                                    [ 65%]
+tests/unit/workflow/test_sandbox.py .................................... [ 67%]
+........................................................................ [ 71%]
+....                                                                     [ 71%]
+tests/unit/workflow/test_server_bootstrap.py .....                       [ 72%]
+tests/unit/workflow/test_state.py ....                                   [ 72%]
+tests/unit/workflow/test_store.py ..................                     [ 73%]
+tests/unit/workflow/test_sync.py .........................               [ 74%]
+tests/unit/workflow/test_topology.py ................................... [ 76%]
+.................                                                        [ 77%]
+tests/unit/workflow/test_validation.py ................................. [ 79%]
+.......................................................................  [ 83%]
+tests/unit/workflow/test_validation_refs.py ............................ [ 85%]
+........................................................................ [ 89%]
+........................................................................ [ 93%]
+..................                                                       [ 94%]
+tests/unit/workflow/test_value_resolver.py ............................. [ 96%]
+.....                                                                    [ 96%]
+tests/unit/workflow/test_var_pool.py ................................... [ 98%]
+.............................                                            [100%]
+
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.13.11-final-0 _______________
+
+Name                                     Stmts   Miss Branch BrPart  Cover   Missing
+------------------------------------------------------------------------------------
+app/workflow/__init__.py                     1      0      0      0   100%
+app/workflow/__main__.py                     2      0      0      0   100%
+app/workflow/_audit.py                      61      1      6      1    97%   116
+app/workflow/_callbacks.py                  12      0      6      1    94%   17->12
+app/workflow/api.py                        389     27     74      4    93%   210-211, 281-282, 360, 382-391, 401-406, 772-774, 800-802, 828-830, 973-975, 984
+app/workflow/auth.py                         9      0      2      0   100%
+app/workflow/catalog.py                     57      0     10      0   100%
+app/workflow/cli.py                         85      4      8      0    96%   131-134
+app/workflow/conditions.py                  78      1     44      2    98%   124->123, 132
+app/workflow/dsl.py                        143      0     18      0   100%
+app/workflow/graph_builder.py              394     14    152      7    96%   233, 244, 256-257, 321-323, 385-389, 391-392, 631, 641, 643
+app/workflow/logging_conf.py                57      0     22      0   100%
+app/workflow/loop_config.py                 35      0      8      0   100%
+app/workflow/models.py                      26      0      0      0   100%
+app/workflow/nodes/__init__.py               8      0      0      0   100%
+app/workflow/nodes/base.py                 126      3     44      2    97%   111-112, 159, 163->161
+app/workflow/nodes/factory.py               27      0      4      0   100%
+app/workflow/nodes/http_node.py            149      5     22      2    96%   170-171, 187-188, 229
+app/workflow/nodes/llm_node.py             179      6     38      4    94%   112-114, 148->exit, 150->148, 236, 351-352
+app/workflow/nodes/loop_node.py            265      1     60      2    99%   271, 313->315
+app/workflow/nodes/python_node.py           74      2     10      1    96%   118-119
+app/workflow/nodes/react_node.py           100      2     24      3    96%   113->exit, 115->113, 157-161
+app/workflow/nodes/subworkflow_node.py      65      0      6      0   100%
+app/workflow/ports.py                       52      0      0      0   100%
+app/workflow/registry.py                   235      1     44      3    99%   376, 384->386, 492->494
+app/workflow/sandbox.py                    113      3     38      2    97%   225, 263-264
+app/workflow/sandbox_worker.py              85     51     16      1    39%   170, 178-198, 203, 208-217, 222-223, 228-250, 254
+app/workflow/security.py                    34      6     14      0    88%   46-47, 64-65, 71-72
+app/workflow/state.py                       48      2     18      2    94%   81, 83
+app/workflow/store.py                      386    133    104      8    62%   80-81, 114, 118, 128-167, 172-174, 182->184, 185-187, 195-197, 215, 279-281, 376-377, 460-488, 516, 561, 572, 574-576, 627-630, 643-665, 683-710, 719-721
+app/workflow/topology.py                   306      0    134      1    99%   438->440
+app/workflow/validation.py                 493     14    256     11    97%   200, 306, 349, 357, 453-454, 465, 498, 515, 539-540, 588->587, 1098, 1120, 1171
+app/workflow/value_resolver.py              89      0     50      0   100%
+app/workflow/var_pool.py                   114      0     38      0   100%
+------------------------------------------------------------------------------------
+TOTAL                                     4297    276   1270     57    93%
+Coverage JSON written to file docs/changelog/workflow-reimp/evidence/p3-acceptance/final-workflow-coverage.json
+============================= slowest 10 durations =============================
+2.28s call     tests/unit/workflow/test_server_bootstrap.py::test_main_lifespan_bootstraps_db_in_worker
+0.64s call     tests/unit/workflow/test_graph_builder.py::test_compiler_long_chain_has_finite_measured_budget[100]
+0.28s call     tests/unit/workflow/test_loop_parallel.py::TestParallelExecution::test_max_concurrency_caps_the_live_instances
+0.26s call     tests/unit/workflow/test_samples.py::test_sdn_sample_writes_state_only_through_assign
+0.19s call     tests/unit/workflow/test_loop_parallel.py::TestParallelExecution::test_collected_is_index_sorted_when_instances_finish_in_reverse
+0.18s call     tests/unit/workflow/test_p3_loop_audit.py::test_loop_recorder_outage_does_not_change_result_or_leak_scope[start_node]
+0.18s setup    tests/unit/workflow/test_api_runs_p3.py::test_detail_contains_node_metadata_and_additive_run_fields
+0.16s setup    tests/unit/workflow/test_api.py::test_save_workflow_reports_validation_issues
+0.15s call     tests/unit/workflow/test_fix01_experiments.py::test_chain_budget_strict_fencepost[100]
+0.15s setup    tests/unit/workflow/test_api.py::test_fix01_invalid_ref_positions_real_put[bad0-items-path6]
+============================ 1763 passed in 27.90s =============================

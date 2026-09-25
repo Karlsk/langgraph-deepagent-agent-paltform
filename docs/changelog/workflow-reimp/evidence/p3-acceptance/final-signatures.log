@@ -1,0 +1,84 @@
+{
+    'checks': [
+        {'symbol': 'ChatModelFactory', 'matches': True},
+        {'symbol': 'WorkflowRunner', 'matches': True},
+        {'symbol': 'ToolResolver', 'matches': True},
+        {'symbol': 'RunResult.decorators', 'matches': True},
+        {'symbol': 'RunResult.duration_ms', 'matches': True},
+        {'symbol': 'RunResult.fields', 'matches': True},
+        {'symbol': 'WorkflowRegistry.__init__', 'matches': True},
+        {'symbol': 'WorkflowRegistry.register_workflow', 'matches': False},
+        {'symbol': 'WorkflowRegistry.delete_workflow', 'matches': True},
+        {'symbol': 'WorkflowRegistry.get_workflow', 'matches': True},
+        {'symbol': 'WorkflowRegistry.has_workflow', 'matches': True},
+        {'symbol': 'WorkflowRegistry.list_workflows', 'matches': True},
+        {'symbol': 'WorkflowRegistry.execute_workflow', 'matches': True},
+        {'symbol': 'RunRecorder.start_run', 'matches': True},
+        {'symbol': 'RunRecorder.finish_run', 'matches': True},
+        {'symbol': 'RunRecorder.start_node', 'matches': True},
+        {'symbol': 'RunRecorder.finish_node', 'matches': True},
+        {'symbol': 'EventSink.emit', 'matches': True},
+        {'symbol': 'NodeDeps.__init__', 'matches': True},
+        {'symbol': 'Neo4jQueryPort.run', 'matches': True},
+        {'symbol': 'RunContext.decorators', 'matches': True},
+        {'symbol': 'RunContext.fields', 'matches': True},
+        {'symbol': 'NodeMeta.decorators', 'matches': True},
+        {'symbol': 'NodeMeta.fields', 'matches': True},
+        {'symbol': 'RunEvent.decorators', 'matches': True},
+        {'symbol': 'RunEvent.fields', 'matches': True}
+    ],
+    'errors': [
+        {
+            'symbol': 'WorkflowRegistry.register_workflow',
+            'matches': False,
+            'expected': {
+                'posonly': [],
+                'positional': [('self', None), ('defn', 'WorkflowDefinition')],
+                'defaults': [],
+                'vararg': None,
+                'keyword': [('default_edges', 'dict[str, str] | None')],
+                'keyword_defaults': ['None'],
+                'kwarg': None,
+                'returns': 'str'
+            },
+            'actual': {
+                'posonly': [],
+                'positional': [
+                    ('self', None),
+                    ('definition', 'dsl.WorkflowDefinition')
+                ],
+                'defaults': [],
+                'vararg': None,
+                'keyword': [('default_edges', 'dict[str, str] | None')],
+                'keyword_defaults': ['None'],
+                'kwarg': None,
+                'returns': 'str'
+            }
+        }
+    ],
+    'private_adapter': {
+        'symbol': 'WorkflowRegistry._run_nested',
+        'unchanged_from_P3_base': True,
+        'actual': {
+            'posonly': [],
+            'positional': [
+                ('self', None),
+                ('workflow_id', 'str'),
+                ('payload', 'dict[str, Any]'),
+                ('caller_label', 'str')
+            ],
+            'defaults': [],
+            'vararg': None,
+            'keyword': [
+                ('version', 'int | None'),
+                ('parent', 'RunContext | None')
+            ],
+            'keyword_defaults': ['None', 'None'],
+            'kwarg': None,
+            'returns': 'dict[str, Any]'
+        },
+        'note': 'Existing private adapter implements the
+three-positional-argument WorkflowRunner; CONTRACT 4.11 sketch differs. Explicit
+review item, not a claim of textual equality.'
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "-c",
+    "import inspect, app.workflow.models as m; from app.workflow.nodes.base import BaseNode; print({\"BaseNode\":{name:str(inspect.signature(getattr(BaseNode,name))) for name in (\"__init__\",\"validate_config\",\"execute\",\"build_runnable\")},\"abstract\":sorted(BaseNode.__abstractmethods__),\"exceptions\":{name:[cls.__name__ for cls in getattr(m,name).__mro__[:3]] for name in (\"WorkflowEngineError\",\"ConfigError\",\"WorkflowNotFoundError\",\"ConditionNotMatchedError\",\"LLMNodeError\",\"HTTPNodeError\",\"PythonNodeError\",\"WorkflowValidationError\",\"NestedWorkflowError\",\"MissingRefError\",\"InvalidRefError\",\"WriteOutOfScopeError\",\"ContractMismatchError\",\"LoopLimitExceededError\",\"WorkflowRuleError\")}})"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "head": "176a48ddf54b35f301bba21aeddc650d4a4f116c",
+  "started_at": "2026-09-25T14:55:44.731571+00:00",
+  "finished_at": "2026-09-25T14:55:46.254800+00:00",
+  "elapsed_seconds": 1.523229,
+  "exit_code": 0,
+  "log": "final-base-exceptions.log"
+}

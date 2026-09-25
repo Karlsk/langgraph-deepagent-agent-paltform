@@ -1,0 +1,16 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "-c",
+    "import os, psycopg2; c=psycopg2.connect(host=os.environ[\"POSTGRES_HOST\"],port=os.environ[\"POSTGRES_PORT\"],dbname=os.environ[\"POSTGRES_DB\"],user=os.environ[\"POSTGRES_USER\"],password=os.environ[\"POSTGRES_PASSWORD\"]); q=c.cursor(); q.execute(\"select current_database(), current_user, inet_server_port()\"); print({\"identity\":q.fetchone()}); q.execute(\"select version_num from alembic_version\"); print({\"migration_heads\":q.fetchall()}); c.close()"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "head": "963faa4bc6fac46ba22ceaff8e71b3f34dd8611a",
+  "started_at": "2026-09-25T15:31:17.020524+00:00",
+  "finished_at": "2026-09-25T15:31:17.114723+00:00",
+  "elapsed_seconds": 0.094199,
+  "exit_code": 0,
+  "log": "refreshed-db-after.log"
+}

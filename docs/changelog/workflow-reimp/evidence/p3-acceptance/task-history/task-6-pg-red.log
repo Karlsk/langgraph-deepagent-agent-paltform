@@ -1,0 +1,21 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________ test_postgres_owner_filter_tree_detail_session_and_count ___________
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13a2f7490>
+
+    def test_postgres_owner_filter_tree_detail_session_and_count(pg_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> None:
+        """The guarded real DB enforces identical visibility even for malformed ancestry."""
+        monkeypatch.setattr(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin"])
+        try:
+            users = seed_runs(pg_engine)
+            with runs_client(pg_engine, users["owner-a"]) as client:
+                data = client.get("/workflows/main/runs?pageSize=1").json()["data"]
+>               assert data["total"] == 2 and data["items"][0]["run_id"] == "public"
+E               assert (5 == 2)
+
+tests/integration/workflow/test_p3_runs_api.py:23: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_p3_runs_api.py::test_postgres_owner_filter_tree_detail_session_and_count
+1 failed in 1.22s

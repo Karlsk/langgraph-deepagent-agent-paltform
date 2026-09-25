@@ -1,0 +1,18 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "pytest",
+    "-m",
+    "integration",
+    "tests/integration/workflow/test_run_recorder.py",
+    "-q"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "head": "23c123487f5b82d693382b701df0314e1c26d37f",
+  "started_at": "2026-09-25T14:35:33.528107+00:00",
+  "finished_at": "2026-09-25T14:35:35.868882+00:00",
+  "elapsed_seconds": 2.340775,
+  "exit_code": 0,
+  "log": "final-fix2-recorder-pg.log"
+}

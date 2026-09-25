@@ -1,0 +1,1402 @@
+.........FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF..                              [100%]
+=================================== FAILURES ===================================
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-running-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'running', cross_link = 'parent'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 1 == 0
+E                +  where 1 = clean(<sqlmodel.orm.session.Session object at 0x1093b5250>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-running-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'running', cross_link = 'parent'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (1, ['candidate-a']) == (0, [])
+E
+E             At index 0 diff: 1 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-release-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'release', cross_link = 'parent'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 1 == 0
+E                +  where 1 = clean(<sqlmodel.orm.session.Session object at 0x1093b5250>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-release-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'release', cross_link = 'parent'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (1, ['candidate-a']) == (0, [])
+E
+E             At index 0 diff: 1 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-fresh-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'fresh', cross_link = 'parent'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 1 == 0
+E                +  where 1 = clean(<sqlmodel.orm.session.Session object at 0x10f13d150>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-fresh-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'fresh', cross_link = 'parent'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (1, ['candidate-a']) == (0, [])
+E
+E             At index 0 diff: 1 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-eligible-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'eligible', cross_link = 'parent'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 2 == 0
+E                +  where 2 = clean(<sqlmodel.orm.session.Session object at 0x10f13c550>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-eligible-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'eligible', cross_link = 'parent'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (2, ['candida...', 'other-b']) == (0, [])
+E
+E             At index 0 diff: 2 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-running-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'running', cross_link = 'root'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 1 == 0
+E                +  where 1 = clean(<sqlmodel.orm.session.Session object at 0x10f13dc50>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-running-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'running', cross_link = 'root'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (1, ['candidate-a']) == (0, [])
+E
+E             At index 0 diff: 1 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-release-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'release', cross_link = 'root'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 1 == 0
+E                +  where 1 = clean(<sqlmodel.orm.session.Session object at 0x10f13e450>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-release-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'release', cross_link = 'root'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (1, ['candidate-a']) == (0, [])
+E
+E             At index 0 diff: 1 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-fresh-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'fresh', cross_link = 'root', depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 1 == 0
+E                +  where 1 = clean(<sqlmodel.orm.session.Session object at 0x10f13ec50>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-fresh-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'fresh', cross_link = 'root', depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (1, ['candidate-a']) == (0, [])
+E
+E             At index 0 diff: 1 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-eligible-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'eligible', cross_link = 'root'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 2 == 0
+E                +  where 2 = clean(<sqlmodel.orm.session.Session object at 0x10eb0bd50>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-eligible-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'eligible', cross_link = 'root'
+depth = 'direct'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (2, ['candida...', 'other-b']) == (0, [])
+E
+E             At index 0 diff: 2 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-running-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'running', cross_link = 'parent'
+depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 1 == 0
+E                +  where 1 = clean(<sqlmodel.orm.session.Session object at 0x10f13f050>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-running-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'running', cross_link = 'parent'
+depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (1, ['candidate-a']) == (0, [])
+E
+E             At index 0 diff: 1 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-release-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'release', cross_link = 'parent'
+depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 1 == 0
+E                +  where 1 = clean(<sqlmodel.orm.session.Session object at 0x10f13ee50>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-release-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'release', cross_link = 'parent'
+depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (1, ['candidate-a']) == (0, [])
+E
+E             At index 0 diff: 1 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-fresh-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'fresh', cross_link = 'parent', depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 1 == 0
+E                +  where 1 = clean(<sqlmodel.orm.session.Session object at 0x10f13cc50>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-fresh-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'fresh', cross_link = 'parent', depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (1, ['candidate-a']) == (0, [])
+E
+E             At index 0 diff: 1 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-eligible-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'eligible', cross_link = 'parent'
+depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 2 == 0
+E                +  where 2 = clean(<sqlmodel.orm.session.Session object at 0x10f13db50>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-eligible-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'eligible', cross_link = 'parent'
+depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (2, ['candida...', 'other-b']) == (0, [])
+E
+E             At index 0 diff: 2 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-running-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'running', cross_link = 'root', depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 1 == 0
+E                +  where 1 = clean(<sqlmodel.orm.session.Session object at 0x10f13cd50>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-running-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'running', cross_link = 'root', depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (1, ['candidate-a']) == (0, [])
+E
+E             At index 0 diff: 1 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-release-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'release', cross_link = 'root', depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 1 == 0
+E                +  where 1 = clean(<sqlmodel.orm.session.Session object at 0x1093b5650>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-release-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'release', cross_link = 'root', depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (1, ['candidate-a']) == (0, [])
+E
+E             At index 0 diff: 1 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-fresh-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'fresh', cross_link = 'root', depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 1 == 0
+E                +  where 1 = clean(<sqlmodel.orm.session.Session object at 0x10f13d150>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-fresh-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'fresh', cross_link = 'root', depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (1, ['candidate-a']) == (0, [])
+E
+E             At index 0 diff: 1 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-eligible-helper] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'helper', protected = 'eligible', cross_link = 'root'
+depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+>               assert clean(session) == 0
+E               assert 2 == 0
+E                +  where 2 = clean(<sqlmodel.orm.session.Session object at 0x10f13c950>)
+
+tests/integration/workflow/test_p3_retention.py:286: AssertionError
+_ test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-eligible-manual] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+operation = 'manual', protected = 'eligible', cross_link = 'root'
+depth = 'deep'
+
+    @pytest.mark.parametrize("operation", ["helper", "manual"])
+    @pytest.mark.parametrize("protected", ["running", "release", "fresh", "eligible"])
+    @pytest.mark.parametrize("cross_link", ["parent", "root"])
+    @pytest.mark.parametrize("depth", ["direct", "deep"])
+    def test_cross_root_ancestry_preserves_whole_connected_trees(
+        pg_engine: Engine, operation: str, protected: str, cross_link: str, depth: str
+    ) -> None:
+        """No shared descendant or candidate ancestor is deleted through contradictory ownership."""
+        overrides = {
+            "running": {"status": "running"},
+            "release": {"mode": "release"},
+            "fresh": {"created_at": NOW},
+            "eligible": {},
+        }
+        rows = [run("candidate-a"), run("other-b", **overrides[protected])]
+        external = "other-b"
+        if depth == "deep":
+            rows.append(run("other-middle", root_run_id="other-b", parent_run_id="other-b"))
+            external = "other-middle"
+        rows.append(
+            run(
+                "shared-child",
+                root_run_id="candidate-a" if cross_link == "parent" else external,
+                parent_run_id=external if cross_link == "parent" else "candidate-a",
+            )
+        )
+        rows.append(run("shared-leaf", root_run_id="candidate-a", parent_run_id="shared-child"))
+        seed(pg_engine, rows)
+        if operation == "helper":
+            with Session(pg_engine) as session:
+                assert clean(session) == 0
+        else:
+>           assert manual_cleanup(pg_engine, commit=True) == (0, [])
+E           AssertionError: assert (2, ['candida...', 'other-b']) == (0, [])
+E
+E             At index 0 diff: 2 != 0
+E             Use -v to get more diff
+
+tests/integration/workflow/test_p3_retention.py:288: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-running-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-running-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-release-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-release-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-fresh-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-fresh-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-eligible-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-parent-eligible-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-running-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-running-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-release-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-release-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-fresh-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-fresh-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-eligible-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[direct-root-eligible-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-running-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-running-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-release-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-release-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-fresh-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-fresh-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-eligible-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-parent-eligible-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-running-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-running-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-release-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-release-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-fresh-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-fresh-manual]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-eligible-helper]
+FAILED tests/integration/workflow/test_p3_retention.py::test_cross_root_ancestry_preserves_whole_connected_trees[deep-root-eligible-manual]
+32 failed, 11 passed in 2.01s

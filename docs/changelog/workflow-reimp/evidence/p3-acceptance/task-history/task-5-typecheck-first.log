@@ -1,0 +1,5 @@
+uv run pyright
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/workflow_tracing.py
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/workflow_tracing.py:28:9 - warning: Method "on_chat_model_start" is not marked as override but is overriding a method in class "LangchainCallbackHandler" (reportImplicitOverride)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/workflow_tracing.py:49:9 - warning: Method "on_llm_end" is not marked as override but is overriding a method in class "LangchainCallbackHandler" (reportImplicitOverride)
+0 errors, 2 warnings, 0 informations

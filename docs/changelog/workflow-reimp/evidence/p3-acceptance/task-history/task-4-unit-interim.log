@@ -1,0 +1,38 @@
+......F.....                                                             [100%]
+=================================== FAILURES ===================================
+_____________ test_stream_and_failed_turn_get_independent_contexts _____________
+
+    def test_stream_and_failed_turn_get_independent_contexts() -> None:
+        """Streaming reaches the same seam, and a failed turn cannot leak its context."""
+        registry = FakeRegistry(output_messages=[AIMessage(content="hi")])
+        set_workflow_registry(registry)  # type: ignore[arg-type]
+        graph = build_chatflow_graph("wf-1", MemorySaver())
+        rt = runtime.WorkflowAppRuntime(app_cfg=_make_app(), graph=graph, checkpointer=None)
+        config = rt._build_config("session-b", "17", "ada")
+
+        async def invoke_all() -> list[runtime.StreamChunk]:
+            await rt._run({"messages": [HumanMessage(content="first")]}, config)
+            registry.fail_next = True
+            with pytest.raises(RuntimeError, match="boom"):
+                await rt._run({"messages": [HumanMessage(content="failed")]}, config)
+            chunks = [chunk async for chunk in rt._stream({"messages": [HumanMessage(content="streamed")]}, config)]
+            return chunks
+
+        chunks = asyncio.run(invoke_all())
+        assert [chunk.content for chunk in chunks] == ["hi"]
+        assert len(registry.contexts) == 3
+        assert len({ctx.run_id for ctx in registry.contexts if ctx is not None}) == 3
+        assert all(ctx is not None and ctx.session_id == "session-b" and ctx.created_by == "ada" for ctx in registry.contexts)
+>       assert [str(message.content) for message in registry.calls[-1]["messages"]] == ["first", "hi", "streamed"]
+E       AssertionError: assert ['first', 'hi...', 'streamed'] == ['first', 'hi', 'streamed']
+E
+E         At index 2 diff: 'failed' != 'streamed'
+E         Left contains one more item: 'streamed'
+E         Use -v to get more diff
+
+tests/unit/agents/test_workflow_runtime.py:257: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  app.core.logging:chatflow_graph.py:102 {"workflow_id": "wf-1", "run_id": "run-fixed", "error_message": "boom", "event": "chatflow_workflow_failed", "logger": "app.core.logging", "level": "warning", "timestamp": "2026-09-25T10:33:22.361243Z", "func_name": "chatflow", "module": "chatflow_graph", "lineno": 102, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/agents/chatflow_graph.py", "filename": "chatflow_graph.py", "environment": "test"}
+=========================== short test summary info ============================
+FAILED tests/unit/agents/test_workflow_runtime.py::test_stream_and_failed_turn_get_independent_contexts
+1 failed, 11 passed in 2.94s

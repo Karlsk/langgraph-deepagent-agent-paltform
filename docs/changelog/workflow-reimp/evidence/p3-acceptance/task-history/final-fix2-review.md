@@ -1,0 +1,9 @@
+# P3 additional I1 fix: scoped re-review
+
+**I1 — Legitimate LLM configuration corrupted in persisted snapshots: ADDRESSED.** The `23c1234..176a48d` diff now validates the exact `nodes[*].config` mapping with `LLMConfig` or `ReactConfig` before exempting the documented `max_tokens`, `api_key_env`, and `base_url_env` slots. It preserves accepted raw `max_tokens` values and types, including `123`, `"123"`, `123.0`, `true`, and `null`, while the persisted config remains model-valid. The fallback for invalid config retains generic credential masking. The exemption does not extend into `extra_params`, node inputs, or root config, and it does not globally exempt `*_env` names.
+
+**New breakage in this fix diff:** None found. The two-file change adds model-backed validation at the existing structural path and extends the persisted PostgreSQL regression. No public interface or schema changed.
+
+**Retained evidence:** The recorded RED selector exited 1 with six failures for coercible string, float, and bool values on both node types; the matching GREEN selector exited 0 with 11 passed. Full recorder integration exited 0 with 16 passed, focused unit with 11 passed, full unit with 2715 passed and 328 deselected, lint with all checks passed, and typecheck with 0 errors and 0 warnings. The adjacent command metadata and log summaries agree. An independent no-DB probe against source at `176a48d` also passed for all ten accepted raw value/type cases, model reparsing, nested/input/root credential canaries, and invalid-value masking. No broad suite was rerun for this review.
+
+**Scope and verdict:** I1 is closed for this additional fix round. M1 was already addressed in the prior review. M2 (invalid Python source in a direct recorder call) remains the explicitly deferred, nonblocking limitation; this diff does not touch it. Scoped review is clean and ready for controller-owned formal P3 verification.

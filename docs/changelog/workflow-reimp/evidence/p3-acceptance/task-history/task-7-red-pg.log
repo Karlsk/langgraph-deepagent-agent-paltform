@@ -1,0 +1,715 @@
+FFFFFFFFFF                                                               [100%]
+=================================== FAILURES ===================================
+__ test_loop_rows_indices_bounds_and_failure_drain[False-items-False-False-] ___
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+parallel = False, driver = 'items', bounded = False, empty = False, failure = ''
+
+    @pytest.mark.parametrize("parallel,driver,bounded,empty,failure", [
+        (False, "items", False, False, ""), (False, "items", True, False, ""),
+        (False, "while", True, False, ""), (True, "items", True, False, ""),
+        (True, "items", False, False, ""), (True, "items", False, True, ""),
+        (False, "items", True, False, "bound"), (True, "items", True, False, "bound"),
+        (False, "items", False, False, "body"), (True, "items", False, False, "body"),
+    ])
+    def test_loop_rows_indices_bounds_and_failure_drain(pg_engine: Engine, parallel: bool, driver: str,
+                                                      bounded: bool, empty: bool, failure: str) -> None:
+        """Only actual invocations persist, and exactly one loop row closes per run."""
+        recorder = DbRunRecorder(lambda: Session(pg_engine))
+        registry = WorkflowRegistry(recorder=recorder)
+        registry.register_workflow(loop_definition(parallel=parallel, driver=driver, bounded=bounded,
+            empty=empty, fail=failure == "body", raise_on_max=failure == "bound"))
+        result = registry.execute_workflow("wf_test", {})
+        assert result.status == ("failed" if failure else "success")
+        with Session(pg_engine) as session:
+            rows = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == result.run_id)).all()
+            root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
+        loops = [row for row in rows if row.node_key == "bounded_loop"]
+        bodies = sorted([row for row in rows if row.node_key == "body_task"], key=lambda row: row.id or 0)
+>       assert len(loops) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/integration/workflow/test_loop_audit.py:36: AssertionError
+___ test_loop_rows_indices_bounds_and_failure_drain[False-items-True-False-] ___
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+parallel = False, driver = 'items', bounded = True, empty = False, failure = ''
+
+    @pytest.mark.parametrize("parallel,driver,bounded,empty,failure", [
+        (False, "items", False, False, ""), (False, "items", True, False, ""),
+        (False, "while", True, False, ""), (True, "items", True, False, ""),
+        (True, "items", False, False, ""), (True, "items", False, True, ""),
+        (False, "items", True, False, "bound"), (True, "items", True, False, "bound"),
+        (False, "items", False, False, "body"), (True, "items", False, False, "body"),
+    ])
+    def test_loop_rows_indices_bounds_and_failure_drain(pg_engine: Engine, parallel: bool, driver: str,
+                                                      bounded: bool, empty: bool, failure: str) -> None:
+        """Only actual invocations persist, and exactly one loop row closes per run."""
+        recorder = DbRunRecorder(lambda: Session(pg_engine))
+        registry = WorkflowRegistry(recorder=recorder)
+        registry.register_workflow(loop_definition(parallel=parallel, driver=driver, bounded=bounded,
+            empty=empty, fail=failure == "body", raise_on_max=failure == "bound"))
+        result = registry.execute_workflow("wf_test", {})
+        assert result.status == ("failed" if failure else "success")
+        with Session(pg_engine) as session:
+            rows = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == result.run_id)).all()
+            root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
+        loops = [row for row in rows if row.node_key == "bounded_loop"]
+        bodies = sorted([row for row in rows if row.node_key == "body_task"], key=lambda row: row.id or 0)
+>       assert len(loops) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/integration/workflow/test_loop_audit.py:36: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.nodes.loop_node:loop_node.py:425 {"node": "bounded_loop", "max_iterations": 3, "iterations": 3, "event": "loop_max_iterations_hit", "logger": "app.workflow.nodes.loop_node", "level": "warning", "timestamp": "2026-09-25T12:15:17.617366Z", "lineno": 425, "filename": "loop_node.py", "module": "loop_node", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/loop_node.py", "func_name": "_decide", "environment": "test"}
+___ test_loop_rows_indices_bounds_and_failure_drain[False-while-True-False-] ___
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+parallel = False, driver = 'while', bounded = True, empty = False, failure = ''
+
+    @pytest.mark.parametrize("parallel,driver,bounded,empty,failure", [
+        (False, "items", False, False, ""), (False, "items", True, False, ""),
+        (False, "while", True, False, ""), (True, "items", True, False, ""),
+        (True, "items", False, False, ""), (True, "items", False, True, ""),
+        (False, "items", True, False, "bound"), (True, "items", True, False, "bound"),
+        (False, "items", False, False, "body"), (True, "items", False, False, "body"),
+    ])
+    def test_loop_rows_indices_bounds_and_failure_drain(pg_engine: Engine, parallel: bool, driver: str,
+                                                      bounded: bool, empty: bool, failure: str) -> None:
+        """Only actual invocations persist, and exactly one loop row closes per run."""
+        recorder = DbRunRecorder(lambda: Session(pg_engine))
+        registry = WorkflowRegistry(recorder=recorder)
+        registry.register_workflow(loop_definition(parallel=parallel, driver=driver, bounded=bounded,
+            empty=empty, fail=failure == "body", raise_on_max=failure == "bound"))
+        result = registry.execute_workflow("wf_test", {})
+        assert result.status == ("failed" if failure else "success")
+        with Session(pg_engine) as session:
+            rows = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == result.run_id)).all()
+            root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
+        loops = [row for row in rows if row.node_key == "bounded_loop"]
+        bodies = sorted([row for row in rows if row.node_key == "body_task"], key=lambda row: row.id or 0)
+>       assert len(loops) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/integration/workflow/test_loop_audit.py:36: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.nodes.loop_node:loop_node.py:425 {"node": "bounded_loop", "max_iterations": 3, "iterations": 3, "event": "loop_max_iterations_hit", "logger": "app.workflow.nodes.loop_node", "level": "warning", "timestamp": "2026-09-25T12:15:17.665425Z", "lineno": 425, "filename": "loop_node.py", "module": "loop_node", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/loop_node.py", "func_name": "_decide", "environment": "test"}
+___ test_loop_rows_indices_bounds_and_failure_drain[True-items-True-False-] ____
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+parallel = True, driver = 'items', bounded = True, empty = False, failure = ''
+
+    @pytest.mark.parametrize("parallel,driver,bounded,empty,failure", [
+        (False, "items", False, False, ""), (False, "items", True, False, ""),
+        (False, "while", True, False, ""), (True, "items", True, False, ""),
+        (True, "items", False, False, ""), (True, "items", False, True, ""),
+        (False, "items", True, False, "bound"), (True, "items", True, False, "bound"),
+        (False, "items", False, False, "body"), (True, "items", False, False, "body"),
+    ])
+    def test_loop_rows_indices_bounds_and_failure_drain(pg_engine: Engine, parallel: bool, driver: str,
+                                                      bounded: bool, empty: bool, failure: str) -> None:
+        """Only actual invocations persist, and exactly one loop row closes per run."""
+        recorder = DbRunRecorder(lambda: Session(pg_engine))
+        registry = WorkflowRegistry(recorder=recorder)
+        registry.register_workflow(loop_definition(parallel=parallel, driver=driver, bounded=bounded,
+            empty=empty, fail=failure == "body", raise_on_max=failure == "bound"))
+        result = registry.execute_workflow("wf_test", {})
+        assert result.status == ("failed" if failure else "success")
+        with Session(pg_engine) as session:
+            rows = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == result.run_id)).all()
+            root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
+        loops = [row for row in rows if row.node_key == "bounded_loop"]
+        bodies = sorted([row for row in rows if row.node_key == "body_task"], key=lambda row: row.id or 0)
+>       assert len(loops) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/integration/workflow/test_loop_audit.py:36: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.nodes.loop_node:loop_node.py:319 {"node": "bounded_loop", "max_iterations": 3, "iterations": 3, "event": "loop_max_iterations_hit", "logger": "app.workflow.nodes.loop_node", "level": "warning", "timestamp": "2026-09-25T12:15:17.696915Z", "lineno": 319, "filename": "loop_node.py", "module": "loop_node", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/loop_node.py", "func_name": "_dispatch_step", "environment": "test"}
+___ test_loop_rows_indices_bounds_and_failure_drain[True-items-False-False-] ___
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+parallel = True, driver = 'items', bounded = False, empty = False, failure = ''
+
+    @pytest.mark.parametrize("parallel,driver,bounded,empty,failure", [
+        (False, "items", False, False, ""), (False, "items", True, False, ""),
+        (False, "while", True, False, ""), (True, "items", True, False, ""),
+        (True, "items", False, False, ""), (True, "items", False, True, ""),
+        (False, "items", True, False, "bound"), (True, "items", True, False, "bound"),
+        (False, "items", False, False, "body"), (True, "items", False, False, "body"),
+    ])
+    def test_loop_rows_indices_bounds_and_failure_drain(pg_engine: Engine, parallel: bool, driver: str,
+                                                      bounded: bool, empty: bool, failure: str) -> None:
+        """Only actual invocations persist, and exactly one loop row closes per run."""
+        recorder = DbRunRecorder(lambda: Session(pg_engine))
+        registry = WorkflowRegistry(recorder=recorder)
+        registry.register_workflow(loop_definition(parallel=parallel, driver=driver, bounded=bounded,
+            empty=empty, fail=failure == "body", raise_on_max=failure == "bound"))
+        result = registry.execute_workflow("wf_test", {})
+        assert result.status == ("failed" if failure else "success")
+        with Session(pg_engine) as session:
+            rows = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == result.run_id)).all()
+            root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
+        loops = [row for row in rows if row.node_key == "bounded_loop"]
+        bodies = sorted([row for row in rows if row.node_key == "body_task"], key=lambda row: row.id or 0)
+>       assert len(loops) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/integration/workflow/test_loop_audit.py:36: AssertionError
+___ test_loop_rows_indices_bounds_and_failure_drain[True-items-False-True-] ____
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+parallel = True, driver = 'items', bounded = False, empty = True, failure = ''
+
+    @pytest.mark.parametrize("parallel,driver,bounded,empty,failure", [
+        (False, "items", False, False, ""), (False, "items", True, False, ""),
+        (False, "while", True, False, ""), (True, "items", True, False, ""),
+        (True, "items", False, False, ""), (True, "items", False, True, ""),
+        (False, "items", True, False, "bound"), (True, "items", True, False, "bound"),
+        (False, "items", False, False, "body"), (True, "items", False, False, "body"),
+    ])
+    def test_loop_rows_indices_bounds_and_failure_drain(pg_engine: Engine, parallel: bool, driver: str,
+                                                      bounded: bool, empty: bool, failure: str) -> None:
+        """Only actual invocations persist, and exactly one loop row closes per run."""
+        recorder = DbRunRecorder(lambda: Session(pg_engine))
+        registry = WorkflowRegistry(recorder=recorder)
+        registry.register_workflow(loop_definition(parallel=parallel, driver=driver, bounded=bounded,
+            empty=empty, fail=failure == "body", raise_on_max=failure == "bound"))
+        result = registry.execute_workflow("wf_test", {})
+        assert result.status == ("failed" if failure else "success")
+        with Session(pg_engine) as session:
+            rows = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == result.run_id)).all()
+            root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
+        loops = [row for row in rows if row.node_key == "bounded_loop"]
+        bodies = sorted([row for row in rows if row.node_key == "body_task"], key=lambda row: row.id or 0)
+>       assert len(loops) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/integration/workflow/test_loop_audit.py:36: AssertionError
+_ test_loop_rows_indices_bounds_and_failure_drain[False-items-True-False-bound] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+parallel = False, driver = 'items', bounded = True, empty = False
+failure = 'bound'
+
+    @pytest.mark.parametrize("parallel,driver,bounded,empty,failure", [
+        (False, "items", False, False, ""), (False, "items", True, False, ""),
+        (False, "while", True, False, ""), (True, "items", True, False, ""),
+        (True, "items", False, False, ""), (True, "items", False, True, ""),
+        (False, "items", True, False, "bound"), (True, "items", True, False, "bound"),
+        (False, "items", False, False, "body"), (True, "items", False, False, "body"),
+    ])
+    def test_loop_rows_indices_bounds_and_failure_drain(pg_engine: Engine, parallel: bool, driver: str,
+                                                      bounded: bool, empty: bool, failure: str) -> None:
+        """Only actual invocations persist, and exactly one loop row closes per run."""
+        recorder = DbRunRecorder(lambda: Session(pg_engine))
+        registry = WorkflowRegistry(recorder=recorder)
+        registry.register_workflow(loop_definition(parallel=parallel, driver=driver, bounded=bounded,
+            empty=empty, fail=failure == "body", raise_on_max=failure == "bound"))
+        result = registry.execute_workflow("wf_test", {})
+        assert result.status == ("failed" if failure else "success")
+        with Session(pg_engine) as session:
+            rows = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == result.run_id)).all()
+            root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
+        loops = [row for row in rows if row.node_key == "bounded_loop"]
+        bodies = sorted([row for row in rows if row.node_key == "body_task"], key=lambda row: row.id or 0)
+>       assert len(loops) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/integration/workflow/test_loop_audit.py:36: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.registry:registry.py:283 {"workflow_id": "wf_test", "run_id": "b347fe64b47e47c3ab59536564f31f43", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-25T12:15:17.837730Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 280, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 283, "filename": "registry.py", "module": "registry", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "func_name": "execute_workflow", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 280, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/loop_node.py", line 221, in _fn
+    return self._cursor_step(dict(data))
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/loop_node.py", line 380, in _cursor_step
+    route, reason = self._decide(index, items, view)
+                    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/loop_node.py", line 424, in _decide
+    raise LoopLimitExceededError(msg)
+app.workflow.models.LoopLimitExceededError: LoopNode 'bounded_loop' exceeded max_iterations=3
+During task with name 'bounded_loop.__cursor__' and id 'd0000ca7-64f2-6b05-466c-c4b0913c09cc'
+_ test_loop_rows_indices_bounds_and_failure_drain[True-items-True-False-bound] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+parallel = True, driver = 'items', bounded = True, empty = False
+failure = 'bound'
+
+    @pytest.mark.parametrize("parallel,driver,bounded,empty,failure", [
+        (False, "items", False, False, ""), (False, "items", True, False, ""),
+        (False, "while", True, False, ""), (True, "items", True, False, ""),
+        (True, "items", False, False, ""), (True, "items", False, True, ""),
+        (False, "items", True, False, "bound"), (True, "items", True, False, "bound"),
+        (False, "items", False, False, "body"), (True, "items", False, False, "body"),
+    ])
+    def test_loop_rows_indices_bounds_and_failure_drain(pg_engine: Engine, parallel: bool, driver: str,
+                                                      bounded: bool, empty: bool, failure: str) -> None:
+        """Only actual invocations persist, and exactly one loop row closes per run."""
+        recorder = DbRunRecorder(lambda: Session(pg_engine))
+        registry = WorkflowRegistry(recorder=recorder)
+        registry.register_workflow(loop_definition(parallel=parallel, driver=driver, bounded=bounded,
+            empty=empty, fail=failure == "body", raise_on_max=failure == "bound"))
+        result = registry.execute_workflow("wf_test", {})
+        assert result.status == ("failed" if failure else "success")
+        with Session(pg_engine) as session:
+            rows = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == result.run_id)).all()
+            root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
+        loops = [row for row in rows if row.node_key == "bounded_loop"]
+        bodies = sorted([row for row in rows if row.node_key == "body_task"], key=lambda row: row.id or 0)
+>       assert len(loops) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/integration/workflow/test_loop_audit.py:36: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.registry:registry.py:283 {"workflow_id": "wf_test", "run_id": "66e36ee364f44991a7d7b338f5365181", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-25T12:15:17.882895Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 280, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 283, "filename": "registry.py", "module": "registry", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "func_name": "execute_workflow", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 280, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/loop_node.py", line 318, in _dispatch_step
+    raise LoopLimitExceededError(f"LoopNode '{self.key}' exceeded max_iterations={self.max_iterations}")
+app.workflow.models.LoopLimitExceededError: LoopNode 'bounded_loop' exceeded max_iterations=3
+During task with name 'bounded_loop.__cursor__' and id '18d036c8-550d-112d-2367-2590fb6b41e0'
+_ test_loop_rows_indices_bounds_and_failure_drain[False-items-False-False-body] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+parallel = False, driver = 'items', bounded = False, empty = False
+failure = 'body'
+
+    @pytest.mark.parametrize("parallel,driver,bounded,empty,failure", [
+        (False, "items", False, False, ""), (False, "items", True, False, ""),
+        (False, "while", True, False, ""), (True, "items", True, False, ""),
+        (True, "items", False, False, ""), (True, "items", False, True, ""),
+        (False, "items", True, False, "bound"), (True, "items", True, False, "bound"),
+        (False, "items", False, False, "body"), (True, "items", False, False, "body"),
+    ])
+    def test_loop_rows_indices_bounds_and_failure_drain(pg_engine: Engine, parallel: bool, driver: str,
+                                                      bounded: bool, empty: bool, failure: str) -> None:
+        """Only actual invocations persist, and exactly one loop row closes per run."""
+        recorder = DbRunRecorder(lambda: Session(pg_engine))
+        registry = WorkflowRegistry(recorder=recorder)
+        registry.register_workflow(loop_definition(parallel=parallel, driver=driver, bounded=bounded,
+            empty=empty, fail=failure == "body", raise_on_max=failure == "bound"))
+        result = registry.execute_workflow("wf_test", {})
+        assert result.status == ("failed" if failure else "success")
+        with Session(pg_engine) as session:
+            rows = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == result.run_id)).all()
+            root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
+        loops = [row for row in rows if row.node_key == "bounded_loop"]
+        bodies = sorted([row for row in rows if row.node_key == "body_task"], key=lambda row: row.id or 0)
+>       assert len(loops) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/integration/workflow/test_loop_audit.py:36: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.registry:registry.py:283 {"workflow_id": "wf_test", "run_id": "e9eb35f29dea4c068ab280cc2d738ed5", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-25T12:15:17.922815Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 280, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 283, "filename": "registry.py", "module": "registry", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "func_name": "execute_workflow", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 280, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 709, in invoke
+    input = step.invoke(input, config)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 112, in _fn
+    _validate_outputs_contract(self, out)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 193, in _validate_outputs_contract
+    raise ContractMismatchError(msg)
+app.workflow.models.ContractMismatchError: node 'body_task' outputs violate the declared contract: value expects str, got int
+During task with name 'body_task' and id '4f771e4b-9b3d-a9d9-638b-b9f3edf6ef27'
+_ test_loop_rows_indices_bounds_and_failure_drain[True-items-False-False-body] _
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:[REDACTED]@127.0.0.1:15449/workflow_fix01_test)
+parallel = True, driver = 'items', bounded = False, empty = False
+failure = 'body'
+
+    @pytest.mark.parametrize("parallel,driver,bounded,empty,failure", [
+        (False, "items", False, False, ""), (False, "items", True, False, ""),
+        (False, "while", True, False, ""), (True, "items", True, False, ""),
+        (True, "items", False, False, ""), (True, "items", False, True, ""),
+        (False, "items", True, False, "bound"), (True, "items", True, False, "bound"),
+        (False, "items", False, False, "body"), (True, "items", False, False, "body"),
+    ])
+    def test_loop_rows_indices_bounds_and_failure_drain(pg_engine: Engine, parallel: bool, driver: str,
+                                                      bounded: bool, empty: bool, failure: str) -> None:
+        """Only actual invocations persist, and exactly one loop row closes per run."""
+        recorder = DbRunRecorder(lambda: Session(pg_engine))
+        registry = WorkflowRegistry(recorder=recorder)
+        registry.register_workflow(loop_definition(parallel=parallel, driver=driver, bounded=bounded,
+            empty=empty, fail=failure == "body", raise_on_max=failure == "bound"))
+        result = registry.execute_workflow("wf_test", {})
+        assert result.status == ("failed" if failure else "success")
+        with Session(pg_engine) as session:
+            rows = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == result.run_id)).all()
+            root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
+        loops = [row for row in rows if row.node_key == "bounded_loop"]
+        bodies = sorted([row for row in rows if row.node_key == "body_task"], key=lambda row: row.id or 0)
+>       assert len(loops) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests/integration/workflow/test_loop_audit.py:36: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.registry:registry.py:283 {"workflow_id": "wf_test", "run_id": "e01bd4a3ede047bd92b217f4bc7978f6", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-25T12:15:17.974906Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 280, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 283, "filename": "registry.py", "module": "registry", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "func_name": "execute_workflow", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 280, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 344, in tick
+    _panic_or_proceed(
+    ~~~~~~~~~~~~~~~~~^
+        futures.done.union(f for f, t in futures.items() if t is not None),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        handled_futures=handled_futures,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 687, in _panic_or_proceed
+    raise exc
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_executor.py", line 80, in done
+    task.result()
+    ~~~~~~~~~~~^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/concurrent/futures/_base.py", line 449, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/loop_node.py", line 258, in _fn
+    return self._run_instance(dict(data), index, iteration.get("item"), config)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/loop_node.py", line 354, in _run_instance
+    completed = self._body_graph.invoke(view, {**config, "recursion_limit": self._child_limit})
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 709, in invoke
+    input = step.invoke(input, config)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 112, in _fn
+    _validate_outputs_contract(self, out)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 193, in _validate_outputs_contract
+    raise ContractMismatchError(msg)
+app.workflow.models.ContractMismatchError: node 'body_task' outputs violate the declared contract: value expects str, got int
+During task with name 'body_task' and id '9f791679-91c5-cd2e-760b-4e2d4c12a80d'
+During task with name 'bounded_loop.__body__' and id '92aa829a-bf87-50fe-dd3b-ffd8bdafb160'
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_loop_audit.py::test_loop_rows_indices_bounds_and_failure_drain[False-items-False-False-]
+FAILED tests/integration/workflow/test_loop_audit.py::test_loop_rows_indices_bounds_and_failure_drain[False-items-True-False-]
+FAILED tests/integration/workflow/test_loop_audit.py::test_loop_rows_indices_bounds_and_failure_drain[False-while-True-False-]
+FAILED tests/integration/workflow/test_loop_audit.py::test_loop_rows_indices_bounds_and_failure_drain[True-items-True-False-]
+FAILED tests/integration/workflow/test_loop_audit.py::test_loop_rows_indices_bounds_and_failure_drain[True-items-False-False-]
+FAILED tests/integration/workflow/test_loop_audit.py::test_loop_rows_indices_bounds_and_failure_drain[True-items-False-True-]
+FAILED tests/integration/workflow/test_loop_audit.py::test_loop_rows_indices_bounds_and_failure_drain[False-items-True-False-bound]
+FAILED tests/integration/workflow/test_loop_audit.py::test_loop_rows_indices_bounds_and_failure_drain[True-items-True-False-bound]
+FAILED tests/integration/workflow/test_loop_audit.py::test_loop_rows_indices_bounds_and_failure_drain[False-items-False-False-body]
+FAILED tests/integration/workflow/test_loop_audit.py::test_loop_rows_indices_bounds_and_failure_drain[True-items-False-False-body]
+10 failed in 1.09s

@@ -1,0 +1,27 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "pytest",
+    "-m",
+    "integration",
+    "tests/integration/workflow",
+    "--strict-markers",
+    "--durations=10",
+    "-s",
+    "--cov=app",
+    "--cov=scripts",
+    "--cov=alembic",
+    "--cov-branch",
+    "--cov-report=term-missing",
+    "--cov-report=json:docs/changelog/workflow-reimp/evidence/p3-acceptance/refreshed-integration-coverage.json",
+    "--cov-report=xml:docs/changelog/workflow-reimp/evidence/p3-acceptance/refreshed-integration-coverage.xml"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "head": "963faa4bc6fac46ba22ceaff8e71b3f34dd8611a",
+  "started_at": "2026-09-25T15:29:34.822304+00:00",
+  "finished_at": "2026-09-25T15:30:54.975873+00:00",
+  "elapsed_seconds": 80.153569,
+  "exit_code": 0,
+  "log": "refreshed-integration.log"
+}

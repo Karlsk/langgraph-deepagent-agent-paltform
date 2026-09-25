@@ -1,0 +1,37 @@
+{
+  "changed_production_line_coverage": "105/106 = 99.06%",
+  "files": {
+    "app/services/workflow/db_run_recorder.py": {
+      "covered": 19,
+      "statements": 19,
+      "missing_lines": []
+    },
+    "app/workflow/_audit.py": {
+      "covered": 35,
+      "statements": 36,
+      "missing_lines": [
+        116
+      ]
+    },
+    "app/workflow/graph_builder.py": {
+      "covered": 2,
+      "statements": 2,
+      "missing_lines": []
+    },
+    "app/workflow/nodes/base.py": {
+      "covered": 3,
+      "statements": 3,
+      "missing_lines": []
+    },
+    "app/workflow/nodes/loop_node.py": {
+      "covered": 40,
+      "statements": 40,
+      "missing_lines": []
+    },
+    "app/workflow/registry.py": {
+      "covered": 6,
+      "statements": 6,
+      "missing_lines": []
+    }
+  }
+}

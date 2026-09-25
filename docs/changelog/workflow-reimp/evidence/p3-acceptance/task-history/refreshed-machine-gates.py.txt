@@ -1,0 +1,46 @@
+"""Capture CONTRACT v2 section 10 search gates with distinct rg exit states."""
+
+import json
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+GATES = {
+    "retired_migration": ["rg", "-n", "migrate_v1_to_v2|MigrationReport|needs_migration|MIGRATION_", "app/"],
+    "singular_tables": ["rg", "-n", '__tablename__ = "workflow_(definition|node|edge|run|node_run)"', "app/models/"],
+    "schema_one": ["rg", "-n", 'schema_version.*"1"', "app/workflow/dsl.py", "app/workflow/store.py", "app/models/workflow_definition.py"],
+    "forbidden_core_import": ["rg", "-n", r"^\s*(from|import) app\.core", "app/workflow/", "--glob", "!api.py", "--glob", "!auth.py", "--glob", "!security.py"],
+    "unsafe_yaml": ["rg", "-n", r"yaml\.load\(", "app/workflow/"],
+    "literal_yaml_credential": ["rg", "-nUP", r"^(?P<indent>[ \t]*)(api_key|password|passwd|secret|token|access_key)[ \t]*:(?:[ \t]*(?!\{\s*(ref|env|provider)\s*:)[^\s#]|\n(?P=indent)[ \t]+(?!(?:ref|env|provider)\s*:)[^\s#])", "app/workflow/config/", "-g", "*.yaml"],
+    "old_specs": ["rg", "-n", r"ConstSpec|TemplateSpec|\{ *const:", "app/"],
+    "dot_path": ["rg", "-n", "resolve_dot_path", "app/workflow/"],
+    "placeholder": ["rg", "-n", "_PLACEHOLDER_PATTERN", "app/workflow/"],
+    "global_messages": ["rg", "-n", r'state\[.messages.\]|\.get\("messages"\)', "app/workflow/nodes/"],
+    "dual_write": ["rg", "-n", "dual_write|state_keys", "app/workflow/"],
+    "magic_result": ["rg", "-n", r"_result\b", "app/workflow/"],
+    "str_format": ["rg", "-n", r"str\.format\(", "app/workflow/nodes/"],
+}
+
+
+def main() -> int:
+    results = {}
+    failed = False
+    for name, argv in GATES.items():
+        result = subprocess.run(argv, text=True, capture_output=True, check=False)
+        status = "clear" if result.returncode == 1 else "matches" if result.returncode == 0 else "error"
+        results[name] = {"command": argv, "exit_code": result.returncode, "status": status, "stdout": result.stdout, "stderr": result.stderr}
+        failed |= status != "clear"
+    result = subprocess.run(["rg", "-n", r"\bV2\b|_v2\b", "app/workflow/"], text=True, capture_output=True, check=False)
+    lines = [line for line in result.stdout.splitlines() if not __import__("re").search(r"AD-V2-[0-9]+", line)]
+    results["v2_names"] = {"command": ["rg", "-n", r"\bV2\b|_v2\b", "app/workflow/", "then filter AD-V2-nn"], "exit_code": result.returncode, "status": "error" if result.returncode > 1 else "matches" if lines else "clear", "stdout": "\n".join(lines), "stderr": result.stderr}
+    failed |= bool(lines) or result.returncode > 1
+    report = {"at_utc": datetime.now(timezone.utc).isoformat(), "gates": results}
+    Path("docs/changelog/workflow-reimp/evidence/p3-acceptance/refreshed-machine-gates.json").write_text(json.dumps(report, indent=2) + "\n")
+    for name, record in results.items():
+        print(f"{name}: {record['status']} (rg exit {record['exit_code']})")
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

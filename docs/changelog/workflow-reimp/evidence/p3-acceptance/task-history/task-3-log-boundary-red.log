@@ -1,0 +1,38 @@
+..........F............................................................. [ 31%]
+........................................................................ [ 62%]
+........................................................................ [ 94%]
+.............                                                            [100%]
+=================================== FAILURES ===================================
+___________ test_recorder_failure_logging_at_host_processor_boundary ___________
+
+caplog = <_pytest.logging.LogCaptureFixture object at 0x10b3d7770>
+
+    def test_recorder_failure_logging_at_host_processor_boundary(caplog: pytest.LogCaptureFixture) -> None:
+        """Host formatting cannot recover DB parameters from the safe exception report."""
+        registry = WorkflowRegistry(recorder=Recorder("start_node"))
+        registry.register_workflow(make_definition())
+        assert registry.execute_workflow("wf_test", {}).status == "success"
+        assert "workflow_recorder_failed" in caplog.text
+>       assert "payload-canary-947" not in caplog.text
+E       assert 'payload-canary-947' not in "ERROR    ap...ary-947',)\n"
+E
+E         'payload-canary-947' is contained here:
+E           ameters ('payload-canary-947',)")
+E           RuntimeError: SQL parameters ('payload-canary-947',)
+
+tests/unit/workflow/test_registry_recorder.py:167: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow._audit:_audit.py:33 {"action": "start_node", "exception_type": "RuntimeError", "traceback": [{"file": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/_audit.py", "line": 31, "function": "_record_best_effort"}, {"file": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_registry_recorder.py", "line": 45, "function": "start_node"}, {"file": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_registry_recorder.py", "line": 33, "function": "_check"}], "event": "workflow_recorder_failed", "logger": "app.workflow._audit", "level": "error", "timestamp": "2026-09-25T10:05:20.201135Z", "lineno": 33, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/_audit.py", "filename": "_audit.py", "func_name": "_record_best_effort", "module": "_audit", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/_audit.py", line 31, in _record_best_effort
+    action(*args)
+    ~~~~~~^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_registry_recorder.py", line 45, in start_node
+    self._check("start_node")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_registry_recorder.py", line 33, in _check
+    raise RuntimeError("SQL parameters ('payload-canary-947',)")
+RuntimeError: SQL parameters ('payload-canary-947',)
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_registry_recorder.py::test_recorder_failure_logging_at_host_processor_boundary
+1 failed, 228 passed in 6.72s

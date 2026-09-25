@@ -1,0 +1,3 @@
+[workflow-reimp 17bee17] feat(workflow): audit each chatflow turn
+ 5 files changed, 179 insertions(+), 7 deletions(-)
+ create mode 100644 tests/integration/workflow/test_p3_chat_audit.py

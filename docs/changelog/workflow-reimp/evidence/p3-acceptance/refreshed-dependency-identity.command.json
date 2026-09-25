@@ -1,0 +1,16 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "-c",
+    "import sys, importlib.metadata as m; print({\"python\":sys.version.split()[0],\"packages\":{x:m.version(x) for x in (\"pytest\",\"pytest-cov\",\"coverage\",\"langgraph\",\"langchain-core\",\"langfuse\",\"sqlalchemy\",\"alembic\",\"psycopg2-binary\")}})"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "head": "963faa4bc6fac46ba22ceaff8e71b3f34dd8611a",
+  "started_at": "2026-09-25T15:28:20.628519+00:00",
+  "finished_at": "2026-09-25T15:28:20.726339+00:00",
+  "elapsed_seconds": 0.09782,
+  "exit_code": 0,
+  "log": "refreshed-dependency-identity.log"
+}

@@ -1,0 +1,26 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collected 1764 items / 1481 deselected / 283 selected
+
+tests/unit/workflow/nodes/test_llm_node.py ...                           [  1%]
+tests/unit/workflow/nodes/test_react_node.py .                           [  1%]
+tests/unit/workflow/test_api.py ........................................ [ 15%]
+........................................................................ [ 40%]
+........................................................................ [ 66%]
+..............                                                           [ 71%]
+tests/unit/workflow/test_api_auth.py ....................                [ 78%]
+tests/unit/workflow/test_api_runs_p3.py ................................ [ 89%]
+.                                                                        [ 90%]
+tests/unit/workflow/test_cli.py .                                        [ 90%]
+tests/unit/workflow/test_fanout.py .                                     [ 90%]
+tests/unit/workflow/test_http_ssrf.py .                                  [ 91%]
+tests/unit/workflow/test_loop_node.py ..                                 [ 91%]
+tests/unit/workflow/test_loop_parallel.py .                              [ 92%]
+tests/unit/workflow/test_registry.py .                                   [ 92%]
+tests/unit/workflow/test_registry_nesting.py .....                       [ 94%]
+tests/unit/workflow/test_sandbox.py ................                     [100%]
+
+===================== 283 passed, 1481 deselected in 9.44s =====================

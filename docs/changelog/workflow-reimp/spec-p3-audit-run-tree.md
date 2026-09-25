@@ -4,7 +4,7 @@
 > 前置依赖：spec-p1+P2 合并里程碑合入后实施（CONTRACT v2 AD-V2-13；原「不依赖 P2、可在 P1 后先行」的排序弹性随合并取消）
 > 上游文档：[analysis-05 §1.f](2026-09-20-analysis-05-issues-and-backend-redesign.md)
 > 历史修订：v2.1.0 增 dispatch 回边环审计断言；本轮以 v2.4.0 裁决明确 P3/P8 验收边界。
-> 状态：开工契约修订已逐项确认（CONTRACT v2.4.0，2026-09-25）；EXP-CALLBACK 技术探索已关闭，实施计划已获用户确认，实施中，尚未验收。
+> 状态：**获批 P3 范围已实现并验收（2026-09-25）**；最终源码 `963faa4`，CONTRACT v2.4.0。8 项实施任务、独立复核及正式验证已闭环，证据见 [P3 验收与交接](p3-acceptance.md)。
 > 本次裁决：节点 meta 增量迁移、RunContext 输入、会话权限、离线 Langfuse 验收、running 中间态及可选固定 Sunset 日期；
 > dispatch 精确轮次与 max_cycles 业务告警留 P8 联合验收。
 
@@ -24,7 +24,7 @@
    覆盖三条路径（API execute / subworkflow 嵌套 / chatflow 包装），子流独立落库，
    保持 P1/P2 已实现的子流日志不带前缀拍平语义。
 4. LLMNode 调用带上 callbacks/config，接入 Langfuse（修复 AGENTS.md 红线违规，
-   llm_node.py:184 现状裸 invoke）。
+   开工时 LLMNode 裸 invoke 的问题已修复）。
 5. runs API 支持按 root_run_id / session_id 查询 run 树；旧端点保留一个迁移周期。
 6. 验证并保持 P1/P2 已实现的执行并发隔离与注册表更新安全（analysis-05 §4.2）。
 
@@ -152,7 +152,8 @@ workflow_node_runs（已存在，列集齐备）：
 - GREEN：registry 构造函数注入 recorder（None 时为 no-op，CLI 路径不受影响）
 
 ### TC-P3-03 chatflow 路径落库
-- RED：`tests/unit/services/agents/test_chatflow_recorder.py`
+- RED：`tests/unit/agents/test_workflow_runtime.py` +
+  `tests/integration/workflow/test_p3_chat_audit.py`
   - WorkflowAppRuntime 走 workflow 引擎的每一轮对话产生 workflow_runs 行：
     trigger=chat、session_id=会话 id、mode=release
 - GREEN：chatflow_graph 通过 workflow_bridge 传入 recorder + session 上下文
@@ -211,18 +212,18 @@ workflow_node_runs（已存在，列集齐备）：
 
 ## 6. DoD
 
-- [ ] 三条路径（API/subworkflow/chatflow）各有一条 integration 测试证明
+- [x] 三条路径（API/subworkflow/chatflow）各有一条 integration 测试证明
       workflow_runs 落库且 root_run_id 串联正确
-- [ ] 一次含子流的执行：`?root_run_id=` 查询返回完整树；子流节点行 sub_run_id
+- [x] 一次含子流的执行：`?root_run_id=` 查询返回完整树；子流节点行 sub_run_id
       指向子 run
-- [ ] definition_snapshot 存本次执行所用完整 YAML（改定义后再跑不影响旧 run）
-- [ ] 真实 Langfuse SDK + 离线 exporter + 假 LLM 验证 LLM span、token usage
+- [x] definition_snapshot 存本次执行所用完整 YAML（改定义后再跑不影响旧 run）
+- [x] 真实 Langfuse SDK + 离线 exporter + 假 LLM 验证 LLM span、token usage
       与 workflow_runs.trace_id 一致；真实平台可见性在独立联调项记录，不宣称已验证
-- [ ] `make lint && make typecheck`；新增代码覆盖率 ≥ 80%
-- [ ] 仅新增 workflow_node_runs.meta 的保留数据增量迁移，验证既有审计行保留；
+- [x] `make lint && make typecheck`；新增代码覆盖率 ≥ 80%
+- [x] 仅新增 workflow_node_runs.meta 的保留数据增量迁移，验证既有审计行保留；
       不重建/清空审计表，无 root_run_id 历史回填或 run 级 meta 扩展
-- [ ] 会话审计权限在列表、运行树和详情一致，普通用户不能读取他人会话及子流
-- [ ] loop 串行/并行与 fan-out 分支的 node_run 行齐全、iteration_index 正确（TC-P3-08）
+- [x] 会话审计权限在列表、运行树和详情一致，普通用户不能读取他人会话及子流
+- [x] loop 串行/并行与 fan-out 分支的 node_run 行齐全、iteration_index 正确（TC-P3-08）
 
 ## 7. 验收命令
 
@@ -246,7 +247,7 @@ make lint && make typecheck
 
 ### 8.1 TC-P3-06 HTTP 读取形态与弃用配置
 
-本节记录 Task 6 的接口实现形态；不表示 P3 整体验收完成。所有端点继续使用
+本节记录已验收的 Task 6 接口实现形态。所有端点继续使用
 宿主 `{code, message, data}` 信封和 `workflows_detail` 限流规则：
 
 - 未传 `root_run_id` 的 `GET /workflows/{id}/runs` 保留原分页：
@@ -283,3 +284,11 @@ make lint && make typecheck
   best-effort），测试需覆盖"DB 不可用时 run 仍完成"
 - execution_logs（JSON 列）与 workflow_node_runs 并存一个周期：迁移期前端旧
   渲染继续用 execution_logs，新前端用 node_run 行；P6 后清理旧列
+
+## 10. 验收收口（2026-09-25）
+
+源码范围 `12744a8..963faa4`，TC-P3-01..09 和本篇全部 8 条 DoD 均通过。最终检查：2,716 项单元测试、269 项工作流集成测试、283 项 API/runs 选择测试；新增可执行代码行覆盖 653/696（93.82%），lint/typecheck 与 26 项公共签名检查通过。集成测试仅使用身份核验的一次性 PostgreSQL，真实 SDK 使用离线 exporter 与假 LLM。
+
+[正式验收矩阵和命令证据](evidence/p3-acceptance/verification-report.md) · [完整审查与修复过程](p3-final-review.md) · [交接边界及工程裁决](p3-acceptance.md)。此前未通过的 `176a48d` 验收报告保留；其公共注册参数偏差已按契约修复并复核。
+
+本次不宣称真实 Langfuse 平台已联调，不提前验收 P8 精确回边计数。直接 recorder 调用传入无效 Python 源码的脱敏限制、单元覆盖率运行中的 SQLite 资源警告见验收报告；不以历史失败记录或测试数量替代当前契约验收。

@@ -1,0 +1,22 @@
+{
+  "name": "codex-workflow-p3-db",
+  "id": "1e00bc0e5ab28d6616be31ea7ee91eceb8c57d445b8623d7005d259dc5abd570",
+  "task_label": "workflow-p3-audit",
+  "ports": {
+    "5432/tcp": [
+      {
+        "HostIp": "127.0.0.1",
+        "HostPort": "15449"
+      }
+    ]
+  },
+  "mounts": [],
+  "head": "963faa4bc6fac46ba22ceaff8e71b3f34dd8611a",
+  "at": "2026-09-25T15:40:24.643321+00:00",
+  "reason": "formal P3 acceptance evidence preserved; remove only task-owned disposable PostgreSQL",
+  "exit_code": 0,
+  "output": "1e00bc0e5ab28d6616be31ea7ee91eceb8c57d445b8623d7005d259dc5abd570",
+  "absence_verified": true,
+  "scratch_directory": ".superpowers/sdd/2026-09-25-workflow-p3-audit-run-tree",
+  "scratch_removed_after_verified_archive": true
+}

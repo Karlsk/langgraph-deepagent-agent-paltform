@@ -1,0 +1,669 @@
+FFFFFFFFFFFFF.FF.FFFFFFFFFFFFFFFF....................................... [ 31%]
+........................................................................ [ 62%]
+........................................................................ [ 93%]
+...............                                                          [100%]
+=================================== FAILURES ===================================
+____ test_flat_list_filters_before_count_and_pagination[owner-a-expected0] _____
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 21, 719151), id=8102, username='owner-b')})
+name = 'owner-a', expected = ['public', 'a-root']
+
+    @pytest.mark.parametrize("name,expected", [("owner-a", ["public", "a-root"]), ("owner-b", ["public", "b-root"]),
+                                               ("admin", ["deleted-session", "missing-session", "public", "b-root", "a-root"])])
+    def test_flat_list_filters_before_count_and_pagination(history: Any, name: str, expected: list[str]) -> None:
+        """A creator string cannot grant access or inflate visible totals."""
+        engine, users = history
+        with runs_client(engine, users[name]) as client:
+            for page, run_id in enumerate(expected, 1):
+                response = client.get(f"/workflows/main/runs?page={page}&pageSize=1")
+                data = response.json()["data"]
+>               assert data["total"] == len(expected)
+E               AssertionError: assert 5 == 2
+E                +  where 2 = len(['public', 'a-root'])
+
+tests/unit/workflow/test_api_runs_p3.py:120: AssertionError
+____ test_flat_list_filters_before_count_and_pagination[owner-b-expected1] _____
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 21, 902343), id=8102, username='owner-b')})
+name = 'owner-b', expected = ['public', 'b-root']
+
+    @pytest.mark.parametrize("name,expected", [("owner-a", ["public", "a-root"]), ("owner-b", ["public", "b-root"]),
+                                               ("admin", ["deleted-session", "missing-session", "public", "b-root", "a-root"])])
+    def test_flat_list_filters_before_count_and_pagination(history: Any, name: str, expected: list[str]) -> None:
+        """A creator string cannot grant access or inflate visible totals."""
+        engine, users = history
+        with runs_client(engine, users[name]) as client:
+            for page, run_id in enumerate(expected, 1):
+                response = client.get(f"/workflows/main/runs?page={page}&pageSize=1")
+                data = response.json()["data"]
+>               assert data["total"] == len(expected)
+E               AssertionError: assert 5 == 2
+E                +  where 2 = len(['public', 'b-root'])
+
+tests/unit/workflow/test_api_runs_p3.py:120: AssertionError
+_____ test_flat_list_filters_before_count_and_pagination[admin-expected2] ______
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 21, 921262), id=8102, username='owner-b')})
+name = 'admin'
+expected = ['deleted-session', 'missing-session', 'public', 'b-root', 'a-root']
+
+    @pytest.mark.parametrize("name,expected", [("owner-a", ["public", "a-root"]), ("owner-b", ["public", "b-root"]),
+                                               ("admin", ["deleted-session", "missing-session", "public", "b-root", "a-root"])])
+    def test_flat_list_filters_before_count_and_pagination(history: Any, name: str, expected: list[str]) -> None:
+        """A creator string cannot grant access or inflate visible totals."""
+        engine, users = history
+        with runs_client(engine, users[name]) as client:
+            for page, run_id in enumerate(expected, 1):
+                response = client.get(f"/workflows/main/runs?page={page}&pageSize=1")
+                data = response.json()["data"]
+                assert data["total"] == len(expected)
+                assert data["page"] == page and data["pageSize"] == 1
+>               assert [row["run_id"] for row in data["items"]] == [run_id]
+E               AssertionError: assert ['a-root'] == ['deleted-session']
+E
+E                 At index 0 diff: 'a-root' != 'deleted-session'
+E                 Use -v to get more diff
+
+tests/unit/workflow/test_api_runs_p3.py:122: AssertionError
+__________ test_tree_is_complete_ordered_and_filters_each_descendant ___________
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 21, 939275), id=8102, username='owner-b')})
+
+    def test_tree_is_complete_ordered_and_filters_each_descendant(history: Any) -> None:
+        """Tree requests cross workflow boundaries and ignore flat-list page limits."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            response = client.get("/workflows/main/runs?root_run_id=a-root&pageSize=1&page=2")
+            assert response.status_code == 200
+            rows = response.json()["data"]
+>           assert [row["run_id"] for row in rows] == ["a-root", "a-child", "a-grandchild"]
+E           TypeError: string indices must be integers, not 'str'
+
+tests/unit/workflow/test_api_runs_p3.py:134: TypeError
+_ test_guessed_ids_do_not_reveal_runs[/workflows/main/runs?root_run_id=b-root] _
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 21, 956540), id=8102, username='owner-b')})
+path = '/workflows/main/runs?root_run_id=b-root'
+
+    @pytest.mark.parametrize("path", [
+        "/workflows/main/runs?root_run_id=b-root", "/workflows/child/runs?root_run_id=b-child",
+        "/workflows/main/runs/b-root", "/workflows/child/runs/b-child",
+        "/workflows/child/runs/hidden-child", "/workflows/main/runs/missing-session",
+        "/workflows/main/runs/deleted-session", "/workflows/main/runs?root_run_id=deleted-session",
+        "/workflows/main/runs?root_run_id=missing-session", "/workflows/guessed/runs/a-root",
+        "/workflows/guessed/runs?root_run_id=a-root", "/workflows/child/runs?root_run_id=gone",
+        "/workflows/main/runs/unknown",
+    ])
+    def test_guessed_ids_do_not_reveal_runs(history: Any, path: str) -> None:
+        """Unknown roots, removed parents, and foreign owners all use nonrevealing 404."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            response = client.get(path)
+>           assert response.status_code == 404
+E           assert 200 == 404
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:154: AssertionError
+_ test_guessed_ids_do_not_reveal_runs[/workflows/child/runs?root_run_id=b-child] _
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 21, 973662), id=8102, username='owner-b')})
+path = '/workflows/child/runs?root_run_id=b-child'
+
+    @pytest.mark.parametrize("path", [
+        "/workflows/main/runs?root_run_id=b-root", "/workflows/child/runs?root_run_id=b-child",
+        "/workflows/main/runs/b-root", "/workflows/child/runs/b-child",
+        "/workflows/child/runs/hidden-child", "/workflows/main/runs/missing-session",
+        "/workflows/main/runs/deleted-session", "/workflows/main/runs?root_run_id=deleted-session",
+        "/workflows/main/runs?root_run_id=missing-session", "/workflows/guessed/runs/a-root",
+        "/workflows/guessed/runs?root_run_id=a-root", "/workflows/child/runs?root_run_id=gone",
+        "/workflows/main/runs/unknown",
+    ])
+    def test_guessed_ids_do_not_reveal_runs(history: Any, path: str) -> None:
+        """Unknown roots, removed parents, and foreign owners all use nonrevealing 404."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            response = client.get(path)
+>           assert response.status_code == 404
+E           assert 200 == 404
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:154: AssertionError
+_______ test_guessed_ids_do_not_reveal_runs[/workflows/main/runs/b-root] _______
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 21, 992868), id=8102, username='owner-b')})
+path = '/workflows/main/runs/b-root'
+
+    @pytest.mark.parametrize("path", [
+        "/workflows/main/runs?root_run_id=b-root", "/workflows/child/runs?root_run_id=b-child",
+        "/workflows/main/runs/b-root", "/workflows/child/runs/b-child",
+        "/workflows/child/runs/hidden-child", "/workflows/main/runs/missing-session",
+        "/workflows/main/runs/deleted-session", "/workflows/main/runs?root_run_id=deleted-session",
+        "/workflows/main/runs?root_run_id=missing-session", "/workflows/guessed/runs/a-root",
+        "/workflows/guessed/runs?root_run_id=a-root", "/workflows/child/runs?root_run_id=gone",
+        "/workflows/main/runs/unknown",
+    ])
+    def test_guessed_ids_do_not_reveal_runs(history: Any, path: str) -> None:
+        """Unknown roots, removed parents, and foreign owners all use nonrevealing 404."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            response = client.get(path)
+>           assert response.status_code == 404
+E           assert 200 == 404
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:154: AssertionError
+______ test_guessed_ids_do_not_reveal_runs[/workflows/child/runs/b-child] ______
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...='p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 9762), id=8102, username='owner-b')})
+path = '/workflows/child/runs/b-child'
+
+    @pytest.mark.parametrize("path", [
+        "/workflows/main/runs?root_run_id=b-root", "/workflows/child/runs?root_run_id=b-child",
+        "/workflows/main/runs/b-root", "/workflows/child/runs/b-child",
+        "/workflows/child/runs/hidden-child", "/workflows/main/runs/missing-session",
+        "/workflows/main/runs/deleted-session", "/workflows/main/runs?root_run_id=deleted-session",
+        "/workflows/main/runs?root_run_id=missing-session", "/workflows/guessed/runs/a-root",
+        "/workflows/guessed/runs?root_run_id=a-root", "/workflows/child/runs?root_run_id=gone",
+        "/workflows/main/runs/unknown",
+    ])
+    def test_guessed_ids_do_not_reveal_runs(history: Any, path: str) -> None:
+        """Unknown roots, removed parents, and foreign owners all use nonrevealing 404."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            response = client.get(path)
+>           assert response.status_code == 404
+E           assert 200 == 404
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:154: AssertionError
+___ test_guessed_ids_do_not_reveal_runs[/workflows/child/runs/hidden-child] ____
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...'p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 26965), id=8102, username='owner-b')})
+path = '/workflows/child/runs/hidden-child'
+
+    @pytest.mark.parametrize("path", [
+        "/workflows/main/runs?root_run_id=b-root", "/workflows/child/runs?root_run_id=b-child",
+        "/workflows/main/runs/b-root", "/workflows/child/runs/b-child",
+        "/workflows/child/runs/hidden-child", "/workflows/main/runs/missing-session",
+        "/workflows/main/runs/deleted-session", "/workflows/main/runs?root_run_id=deleted-session",
+        "/workflows/main/runs?root_run_id=missing-session", "/workflows/guessed/runs/a-root",
+        "/workflows/guessed/runs?root_run_id=a-root", "/workflows/child/runs?root_run_id=gone",
+        "/workflows/main/runs/unknown",
+    ])
+    def test_guessed_ids_do_not_reveal_runs(history: Any, path: str) -> None:
+        """Unknown roots, removed parents, and foreign owners all use nonrevealing 404."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            response = client.get(path)
+>           assert response.status_code == 404
+E           assert 200 == 404
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:154: AssertionError
+__ test_guessed_ids_do_not_reveal_runs[/workflows/main/runs/missing-session] ___
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...'p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 44265), id=8102, username='owner-b')})
+path = '/workflows/main/runs/missing-session'
+
+    @pytest.mark.parametrize("path", [
+        "/workflows/main/runs?root_run_id=b-root", "/workflows/child/runs?root_run_id=b-child",
+        "/workflows/main/runs/b-root", "/workflows/child/runs/b-child",
+        "/workflows/child/runs/hidden-child", "/workflows/main/runs/missing-session",
+        "/workflows/main/runs/deleted-session", "/workflows/main/runs?root_run_id=deleted-session",
+        "/workflows/main/runs?root_run_id=missing-session", "/workflows/guessed/runs/a-root",
+        "/workflows/guessed/runs?root_run_id=a-root", "/workflows/child/runs?root_run_id=gone",
+        "/workflows/main/runs/unknown",
+    ])
+    def test_guessed_ids_do_not_reveal_runs(history: Any, path: str) -> None:
+        """Unknown roots, removed parents, and foreign owners all use nonrevealing 404."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            response = client.get(path)
+>           assert response.status_code == 404
+E           assert 200 == 404
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:154: AssertionError
+__ test_guessed_ids_do_not_reveal_runs[/workflows/main/runs/deleted-session] ___
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...'p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 61372), id=8102, username='owner-b')})
+path = '/workflows/main/runs/deleted-session'
+
+    @pytest.mark.parametrize("path", [
+        "/workflows/main/runs?root_run_id=b-root", "/workflows/child/runs?root_run_id=b-child",
+        "/workflows/main/runs/b-root", "/workflows/child/runs/b-child",
+        "/workflows/child/runs/hidden-child", "/workflows/main/runs/missing-session",
+        "/workflows/main/runs/deleted-session", "/workflows/main/runs?root_run_id=deleted-session",
+        "/workflows/main/runs?root_run_id=missing-session", "/workflows/guessed/runs/a-root",
+        "/workflows/guessed/runs?root_run_id=a-root", "/workflows/child/runs?root_run_id=gone",
+        "/workflows/main/runs/unknown",
+    ])
+    def test_guessed_ids_do_not_reveal_runs(history: Any, path: str) -> None:
+        """Unknown roots, removed parents, and foreign owners all use nonrevealing 404."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            response = client.get(path)
+>           assert response.status_code == 404
+E           assert 200 == 404
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:154: AssertionError
+_ test_guessed_ids_do_not_reveal_runs[/workflows/main/runs?root_run_id=deleted-session] _
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...'p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 78478), id=8102, username='owner-b')})
+path = '/workflows/main/runs?root_run_id=deleted-session'
+
+    @pytest.mark.parametrize("path", [
+        "/workflows/main/runs?root_run_id=b-root", "/workflows/child/runs?root_run_id=b-child",
+        "/workflows/main/runs/b-root", "/workflows/child/runs/b-child",
+        "/workflows/child/runs/hidden-child", "/workflows/main/runs/missing-session",
+        "/workflows/main/runs/deleted-session", "/workflows/main/runs?root_run_id=deleted-session",
+        "/workflows/main/runs?root_run_id=missing-session", "/workflows/guessed/runs/a-root",
+        "/workflows/guessed/runs?root_run_id=a-root", "/workflows/child/runs?root_run_id=gone",
+        "/workflows/main/runs/unknown",
+    ])
+    def test_guessed_ids_do_not_reveal_runs(history: Any, path: str) -> None:
+        """Unknown roots, removed parents, and foreign owners all use nonrevealing 404."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            response = client.get(path)
+>           assert response.status_code == 404
+E           assert 200 == 404
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:154: AssertionError
+_ test_guessed_ids_do_not_reveal_runs[/workflows/main/runs?root_run_id=missing-session] _
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...'p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 98835), id=8102, username='owner-b')})
+path = '/workflows/main/runs?root_run_id=missing-session'
+
+    @pytest.mark.parametrize("path", [
+        "/workflows/main/runs?root_run_id=b-root", "/workflows/child/runs?root_run_id=b-child",
+        "/workflows/main/runs/b-root", "/workflows/child/runs/b-child",
+        "/workflows/child/runs/hidden-child", "/workflows/main/runs/missing-session",
+        "/workflows/main/runs/deleted-session", "/workflows/main/runs?root_run_id=deleted-session",
+        "/workflows/main/runs?root_run_id=missing-session", "/workflows/guessed/runs/a-root",
+        "/workflows/guessed/runs?root_run_id=a-root", "/workflows/child/runs?root_run_id=gone",
+        "/workflows/main/runs/unknown",
+    ])
+    def test_guessed_ids_do_not_reveal_runs(history: Any, path: str) -> None:
+        """Unknown roots, removed parents, and foreign owners all use nonrevealing 404."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            response = client.get(path)
+>           assert response.status_code == 404
+E           assert 200 == 404
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:154: AssertionError
+_ test_guessed_ids_do_not_reveal_runs[/workflows/guessed/runs?root_run_id=a-root] _
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 130476), id=8102, username='owner-b')})
+path = '/workflows/guessed/runs?root_run_id=a-root'
+
+    @pytest.mark.parametrize("path", [
+        "/workflows/main/runs?root_run_id=b-root", "/workflows/child/runs?root_run_id=b-child",
+        "/workflows/main/runs/b-root", "/workflows/child/runs/b-child",
+        "/workflows/child/runs/hidden-child", "/workflows/main/runs/missing-session",
+        "/workflows/main/runs/deleted-session", "/workflows/main/runs?root_run_id=deleted-session",
+        "/workflows/main/runs?root_run_id=missing-session", "/workflows/guessed/runs/a-root",
+        "/workflows/guessed/runs?root_run_id=a-root", "/workflows/child/runs?root_run_id=gone",
+        "/workflows/main/runs/unknown",
+    ])
+    def test_guessed_ids_do_not_reveal_runs(history: Any, path: str) -> None:
+        """Unknown roots, removed parents, and foreign owners all use nonrevealing 404."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            response = client.get(path)
+>           assert response.status_code == 404
+E           assert 200 == 404
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:154: AssertionError
+_ test_guessed_ids_do_not_reveal_runs[/workflows/child/runs?root_run_id=gone] __
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 147694), id=8102, username='owner-b')})
+path = '/workflows/child/runs?root_run_id=gone'
+
+    @pytest.mark.parametrize("path", [
+        "/workflows/main/runs?root_run_id=b-root", "/workflows/child/runs?root_run_id=b-child",
+        "/workflows/main/runs/b-root", "/workflows/child/runs/b-child",
+        "/workflows/child/runs/hidden-child", "/workflows/main/runs/missing-session",
+        "/workflows/main/runs/deleted-session", "/workflows/main/runs?root_run_id=deleted-session",
+        "/workflows/main/runs?root_run_id=missing-session", "/workflows/guessed/runs/a-root",
+        "/workflows/guessed/runs?root_run_id=a-root", "/workflows/child/runs?root_run_id=gone",
+        "/workflows/main/runs/unknown",
+    ])
+    def test_guessed_ids_do_not_reveal_runs(history: Any, path: str) -> None:
+        """Unknown roots, removed parents, and foreign owners all use nonrevealing 404."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            response = client.get(path)
+>           assert response.status_code == 404
+E           assert 200 == 404
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:154: AssertionError
+______ test_session_query_reuses_owner_predicate[owner-a-p3-a-expected0] _______
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 179424), id=8102, username='owner-b')})
+name = 'owner-a', session = 'p3-a'
+expected = ['a-root', 'a-child', 'a-grandchild', 'missing-parent']
+
+    @pytest.mark.parametrize("name,session,expected", [
+        ("owner-a", "p3-a", ["a-root", "a-child", "a-grandchild", "missing-parent"]),
+        ("owner-a", "p3-b", []), ("owner-a", "missing", []), ("owner-a", "p3-deleted", []),
+        ("admin", "p3-b", ["b-root", "b-child", "hidden-child"]),
+        ("admin", "p3-deleted", ["deleted-session"]), ("admin", "missing", ["missing-session"]),
+    ])
+    def test_session_query_reuses_owner_predicate(history: Any, name: str, session: str, expected: list[str]) -> None:
+        """Session reads include owned orphan children but do not infer ownership from ancestry."""
+        engine, users = history
+        with runs_client(engine, users[name]) as client:
+            response = client.get("/runs", params={"session_id": session})
+>           assert response.status_code == 200
+E           assert 404 == 200
+E            +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:169: AssertionError
+______ test_session_query_reuses_owner_predicate[owner-a-p3-b-expected1] _______
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 197991), id=8102, username='owner-b')})
+name = 'owner-a', session = 'p3-b', expected = []
+
+    @pytest.mark.parametrize("name,session,expected", [
+        ("owner-a", "p3-a", ["a-root", "a-child", "a-grandchild", "missing-parent"]),
+        ("owner-a", "p3-b", []), ("owner-a", "missing", []), ("owner-a", "p3-deleted", []),
+        ("admin", "p3-b", ["b-root", "b-child", "hidden-child"]),
+        ("admin", "p3-deleted", ["deleted-session"]), ("admin", "missing", ["missing-session"]),
+    ])
+    def test_session_query_reuses_owner_predicate(history: Any, name: str, session: str, expected: list[str]) -> None:
+        """Session reads include owned orphan children but do not infer ownership from ancestry."""
+        engine, users = history
+        with runs_client(engine, users[name]) as client:
+            response = client.get("/runs", params={"session_id": session})
+>           assert response.status_code == 200
+E           assert 404 == 200
+E            +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:169: AssertionError
+_____ test_session_query_reuses_owner_predicate[owner-a-missing-expected2] _____
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 214083), id=8102, username='owner-b')})
+name = 'owner-a', session = 'missing', expected = []
+
+    @pytest.mark.parametrize("name,session,expected", [
+        ("owner-a", "p3-a", ["a-root", "a-child", "a-grandchild", "missing-parent"]),
+        ("owner-a", "p3-b", []), ("owner-a", "missing", []), ("owner-a", "p3-deleted", []),
+        ("admin", "p3-b", ["b-root", "b-child", "hidden-child"]),
+        ("admin", "p3-deleted", ["deleted-session"]), ("admin", "missing", ["missing-session"]),
+    ])
+    def test_session_query_reuses_owner_predicate(history: Any, name: str, session: str, expected: list[str]) -> None:
+        """Session reads include owned orphan children but do not infer ownership from ancestry."""
+        engine, users = history
+        with runs_client(engine, users[name]) as client:
+            response = client.get("/runs", params={"session_id": session})
+>           assert response.status_code == 200
+E           assert 404 == 200
+E            +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:169: AssertionError
+___ test_session_query_reuses_owner_predicate[owner-a-p3-deleted-expected3] ____
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 230227), id=8102, username='owner-b')})
+name = 'owner-a', session = 'p3-deleted', expected = []
+
+    @pytest.mark.parametrize("name,session,expected", [
+        ("owner-a", "p3-a", ["a-root", "a-child", "a-grandchild", "missing-parent"]),
+        ("owner-a", "p3-b", []), ("owner-a", "missing", []), ("owner-a", "p3-deleted", []),
+        ("admin", "p3-b", ["b-root", "b-child", "hidden-child"]),
+        ("admin", "p3-deleted", ["deleted-session"]), ("admin", "missing", ["missing-session"]),
+    ])
+    def test_session_query_reuses_owner_predicate(history: Any, name: str, session: str, expected: list[str]) -> None:
+        """Session reads include owned orphan children but do not infer ownership from ancestry."""
+        engine, users = history
+        with runs_client(engine, users[name]) as client:
+            response = client.get("/runs", params={"session_id": session})
+>           assert response.status_code == 200
+E           assert 404 == 200
+E            +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:169: AssertionError
+_______ test_session_query_reuses_owner_predicate[admin-p3-b-expected4] ________
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 245733), id=8102, username='owner-b')})
+name = 'admin', session = 'p3-b'
+expected = ['b-root', 'b-child', 'hidden-child']
+
+    @pytest.mark.parametrize("name,session,expected", [
+        ("owner-a", "p3-a", ["a-root", "a-child", "a-grandchild", "missing-parent"]),
+        ("owner-a", "p3-b", []), ("owner-a", "missing", []), ("owner-a", "p3-deleted", []),
+        ("admin", "p3-b", ["b-root", "b-child", "hidden-child"]),
+        ("admin", "p3-deleted", ["deleted-session"]), ("admin", "missing", ["missing-session"]),
+    ])
+    def test_session_query_reuses_owner_predicate(history: Any, name: str, session: str, expected: list[str]) -> None:
+        """Session reads include owned orphan children but do not infer ownership from ancestry."""
+        engine, users = history
+        with runs_client(engine, users[name]) as client:
+            response = client.get("/runs", params={"session_id": session})
+>           assert response.status_code == 200
+E           assert 404 == 200
+E            +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:169: AssertionError
+____ test_session_query_reuses_owner_predicate[admin-p3-deleted-expected5] _____
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 261204), id=8102, username='owner-b')})
+name = 'admin', session = 'p3-deleted', expected = ['deleted-session']
+
+    @pytest.mark.parametrize("name,session,expected", [
+        ("owner-a", "p3-a", ["a-root", "a-child", "a-grandchild", "missing-parent"]),
+        ("owner-a", "p3-b", []), ("owner-a", "missing", []), ("owner-a", "p3-deleted", []),
+        ("admin", "p3-b", ["b-root", "b-child", "hidden-child"]),
+        ("admin", "p3-deleted", ["deleted-session"]), ("admin", "missing", ["missing-session"]),
+    ])
+    def test_session_query_reuses_owner_predicate(history: Any, name: str, session: str, expected: list[str]) -> None:
+        """Session reads include owned orphan children but do not infer ownership from ancestry."""
+        engine, users = history
+        with runs_client(engine, users[name]) as client:
+            response = client.get("/runs", params={"session_id": session})
+>           assert response.status_code == 200
+E           assert 404 == 200
+E            +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:169: AssertionError
+______ test_session_query_reuses_owner_predicate[admin-missing-expected6] ______
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 276569), id=8102, username='owner-b')})
+name = 'admin', session = 'missing', expected = ['missing-session']
+
+    @pytest.mark.parametrize("name,session,expected", [
+        ("owner-a", "p3-a", ["a-root", "a-child", "a-grandchild", "missing-parent"]),
+        ("owner-a", "p3-b", []), ("owner-a", "missing", []), ("owner-a", "p3-deleted", []),
+        ("admin", "p3-b", ["b-root", "b-child", "hidden-child"]),
+        ("admin", "p3-deleted", ["deleted-session"]), ("admin", "missing", ["missing-session"]),
+    ])
+    def test_session_query_reuses_owner_predicate(history: Any, name: str, session: str, expected: list[str]) -> None:
+        """Session reads include owned orphan children but do not infer ownership from ancestry."""
+        engine, users = history
+        with runs_client(engine, users[name]) as client:
+            response = client.get("/runs", params={"session_id": session})
+>           assert response.status_code == 200
+E           assert 404 == 200
+E            +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/unit/workflow/test_api_runs_p3.py:169: AssertionError
+__________ test_detail_contains_node_metadata_and_additive_run_fields __________
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 294054), id=8102, username='owner-b')})
+
+    def test_detail_contains_node_metadata_and_additive_run_fields(history: Any) -> None:
+        """Full node rows and old logs coexist; summaries expose only additive run fields."""
+        engine, users = history
+        with runs_client(engine, users["owner-a"]) as client:
+            detail = client.get("/workflows/main/runs/a-root").json()["data"]
+            assert detail["input_data"] == {"question": "hello"}
+            assert detail["output_data"] == {"answer": "hi"}
+            assert detail["execution_logs"] == [{"node_name": "call"}]
+>           assert detail["definition_snapshot"] == "schema_version: '2'"
+E           KeyError: 'definition_snapshot'
+
+tests/unit/workflow/test_api_runs_p3.py:181: KeyError
+__________________ test_admin_can_read_every_detail_and_tree ___________________
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 311575), id=8102, username='owner-b')})
+
+    def test_admin_can_read_every_detail_and_tree(history: Any) -> None:
+        """Admin bypass is consistent, including deleted-session audit records."""
+        engine, users = history
+        with runs_client(engine, users["admin"]) as client:
+            for run_id in ("a-root", "b-root", "missing-session", "deleted-session", "public"):
+                assert client.get(f"/workflows/main/runs/{run_id}").status_code == 200
+                assert client.get(f"/workflows/main/runs?root_run_id={run_id}").status_code == 200
+            rows = client.get("/workflows/main/runs?root_run_id=a-root").json()["data"]
+>           assert [row["run_id"] for row in rows] == ["a-root", "a-child", "a-grandchild", "hidden-child"]
+E           TypeError: string indices must be integers, not 'str'
+
+tests/unit/workflow/test_api_runs_p3.py:207: TypeError
+__________________ test_configured_sunset_is_fixed_http_date ___________________
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 344095), id=8102, username='owner-b')})
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1411d9da0>
+
+    def test_configured_sunset_is_fixed_http_date(history: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+        """A configured deployment date survives parsing and header serialization."""
+        value = "Wed, 30 Sep 2026 00:00:00 GMT"
+        monkeypatch.setenv("WORKFLOW_RUNS_SUNSET_AT", value)
+        configured = Settings()
+>       monkeypatch.setattr(settings, "WORKFLOW_RUNS_SUNSET_AT", configured.WORKFLOW_RUNS_SUNSET_AT)
+E       AttributeError: 'Settings' object has no attribute 'WORKFLOW_RUNS_SUNSET_AT'
+
+tests/unit/workflow/test_api_runs_p3.py:215: AttributeError
+________________ test_invalid_sunset_config_rejected[tomorrow] _________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1279dbe00>
+value = 'tomorrow'
+
+    @pytest.mark.parametrize("value", ["tomorrow", "2026-09-30", "Wed, 30 Sep 2026 00:00:00", "Wed, 30 Sep 2026 00:00:00 +0800",
+                                        "Tue, 30 Sep 2026 00:00:00 GMT"])
+    def test_invalid_sunset_config_rejected(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+        """Malformed or timezone-less dates must not be served as Sunset headers."""
+        monkeypatch.setenv("WORKFLOW_RUNS_SUNSET_AT", value)
+>       with pytest.raises(ValueError, match="WORKFLOW_RUNS_SUNSET_AT"):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/workflow/test_api_runs_p3.py:228: Failed
+_______________ test_invalid_sunset_config_rejected[2026-09-30] ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1416b2e40>
+value = '2026-09-30'
+
+    @pytest.mark.parametrize("value", ["tomorrow", "2026-09-30", "Wed, 30 Sep 2026 00:00:00", "Wed, 30 Sep 2026 00:00:00 +0800",
+                                        "Tue, 30 Sep 2026 00:00:00 GMT"])
+    def test_invalid_sunset_config_rejected(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+        """Malformed or timezone-less dates must not be served as Sunset headers."""
+        monkeypatch.setenv("WORKFLOW_RUNS_SUNSET_AT", value)
+>       with pytest.raises(ValueError, match="WORKFLOW_RUNS_SUNSET_AT"):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/workflow/test_api_runs_p3.py:228: Failed
+________ test_invalid_sunset_config_rejected[Wed, 30 Sep 2026 00:00:00] ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x14177e200>
+value = 'Wed, 30 Sep 2026 00:00:00'
+
+    @pytest.mark.parametrize("value", ["tomorrow", "2026-09-30", "Wed, 30 Sep 2026 00:00:00", "Wed, 30 Sep 2026 00:00:00 +0800",
+                                        "Tue, 30 Sep 2026 00:00:00 GMT"])
+    def test_invalid_sunset_config_rejected(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+        """Malformed or timezone-less dates must not be served as Sunset headers."""
+        monkeypatch.setenv("WORKFLOW_RUNS_SUNSET_AT", value)
+>       with pytest.raises(ValueError, match="WORKFLOW_RUNS_SUNSET_AT"):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/workflow/test_api_runs_p3.py:228: Failed
+_____ test_invalid_sunset_config_rejected[Wed, 30 Sep 2026 00:00:00 +0800] _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x14177e190>
+value = 'Wed, 30 Sep 2026 00:00:00 +0800'
+
+    @pytest.mark.parametrize("value", ["tomorrow", "2026-09-30", "Wed, 30 Sep 2026 00:00:00", "Wed, 30 Sep 2026 00:00:00 +0800",
+                                        "Tue, 30 Sep 2026 00:00:00 GMT"])
+    def test_invalid_sunset_config_rejected(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+        """Malformed or timezone-less dates must not be served as Sunset headers."""
+        monkeypatch.setenv("WORKFLOW_RUNS_SUNSET_AT", value)
+>       with pytest.raises(ValueError, match="WORKFLOW_RUNS_SUNSET_AT"):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/workflow/test_api_runs_p3.py:228: Failed
+______ test_invalid_sunset_config_rejected[Tue, 30 Sep 2026 00:00:00 GMT] ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x14177e7b0>
+value = 'Tue, 30 Sep 2026 00:00:00 GMT'
+
+    @pytest.mark.parametrize("value", ["tomorrow", "2026-09-30", "Wed, 30 Sep 2026 00:00:00", "Wed, 30 Sep 2026 00:00:00 +0800",
+                                        "Tue, 30 Sep 2026 00:00:00 GMT"])
+    def test_invalid_sunset_config_rejected(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+        """Malformed or timezone-less dates must not be served as Sunset headers."""
+        monkeypatch.setenv("WORKFLOW_RUNS_SUNSET_AT", value)
+>       with pytest.raises(ValueError, match="WORKFLOW_RUNS_SUNSET_AT"):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/workflow/test_api_runs_p3.py:228: Failed
+_____________ test_database_reads_do_not_block_async_route_thread ______________
+
+history = (Engine(sqlite://), {'admin': User(hashed_password='unused', email='p3-admin@example.test', created_at=datetime.dateti...p3-owner-b@example.test', created_at=datetime.datetime(2026, 9, 25, 11, 39, 22, 369608), id=8102, username='owner-b')})
+
+    def test_database_reads_do_not_block_async_route_thread(history: Any) -> None:
+        """All four queries execute SQL in worker threads, including node detail reads."""
+        engine, users = history
+        threads: list[int] = []
+
+        def record_thread(*args: Any) -> None:
+            threads.append(get_ident())
+
+        event.listen(engine, "before_cursor_execute", record_thread)
+        try:
+            with runs_client(engine, users["owner-a"]) as client:
+                assert client.portal is not None
+                loop_thread = client.portal.call(get_ident)
+                for path in ("/workflows/main/runs", "/workflows/main/runs?root_run_id=a-root",
+                             "/workflows/main/runs/a-root", "/runs?session_id=p3-a"):
+                    threads.clear()
+                    assert client.get(path).status_code == 200
+>                   assert threads and loop_thread not in threads
+E                   assert ([6163148800, 6163148800] and 6163148800 not in [6163148800, 6163148800])
+
+tests/unit/workflow/test_api_runs_p3.py:249: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_flat_list_filters_before_count_and_pagination[owner-a-expected0]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_flat_list_filters_before_count_and_pagination[owner-b-expected1]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_flat_list_filters_before_count_and_pagination[admin-expected2]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_tree_is_complete_ordered_and_filters_each_descendant
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_guessed_ids_do_not_reveal_runs[/workflows/main/runs?root_run_id=b-root]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_guessed_ids_do_not_reveal_runs[/workflows/child/runs?root_run_id=b-child]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_guessed_ids_do_not_reveal_runs[/workflows/main/runs/b-root]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_guessed_ids_do_not_reveal_runs[/workflows/child/runs/b-child]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_guessed_ids_do_not_reveal_runs[/workflows/child/runs/hidden-child]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_guessed_ids_do_not_reveal_runs[/workflows/main/runs/missing-session]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_guessed_ids_do_not_reveal_runs[/workflows/main/runs/deleted-session]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_guessed_ids_do_not_reveal_runs[/workflows/main/runs?root_run_id=deleted-session]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_guessed_ids_do_not_reveal_runs[/workflows/main/runs?root_run_id=missing-session]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_guessed_ids_do_not_reveal_runs[/workflows/guessed/runs?root_run_id=a-root]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_guessed_ids_do_not_reveal_runs[/workflows/child/runs?root_run_id=gone]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_session_query_reuses_owner_predicate[owner-a-p3-a-expected0]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_session_query_reuses_owner_predicate[owner-a-p3-b-expected1]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_session_query_reuses_owner_predicate[owner-a-missing-expected2]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_session_query_reuses_owner_predicate[owner-a-p3-deleted-expected3]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_session_query_reuses_owner_predicate[admin-p3-b-expected4]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_session_query_reuses_owner_predicate[admin-p3-deleted-expected5]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_session_query_reuses_owner_predicate[admin-missing-expected6]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_detail_contains_node_metadata_and_additive_run_fields
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_admin_can_read_every_detail_and_tree
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_configured_sunset_is_fixed_http_date
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_invalid_sunset_config_rejected[tomorrow]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_invalid_sunset_config_rejected[2026-09-30]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_invalid_sunset_config_rejected[Wed, 30 Sep 2026 00:00:00]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_invalid_sunset_config_rejected[Wed, 30 Sep 2026 00:00:00 +0800]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_invalid_sunset_config_rejected[Tue, 30 Sep 2026 00:00:00 GMT]
+FAILED tests/unit/workflow/test_api_runs_p3.py::test_database_reads_do_not_block_async_route_thread
+31 failed, 200 passed in 6.83s

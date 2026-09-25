@@ -1,0 +1,184 @@
+{
+  "at_utc": "2026-09-25T15:28:20.809255+00:00",
+  "gates": {
+    "retired_migration": {
+      "command": [
+        "rg",
+        "-n",
+        "migrate_v1_to_v2|MigrationReport|needs_migration|MIGRATION_",
+        "app/"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "singular_tables": {
+      "command": [
+        "rg",
+        "-n",
+        "__tablename__ = \"workflow_(definition|node|edge|run|node_run)\"",
+        "app/models/"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "schema_one": {
+      "command": [
+        "rg",
+        "-n",
+        "schema_version.*\"1\"",
+        "app/workflow/dsl.py",
+        "app/workflow/store.py",
+        "app/models/workflow_definition.py"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "forbidden_core_import": {
+      "command": [
+        "rg",
+        "-n",
+        "^\\s*(from|import) app\\.core",
+        "app/workflow/",
+        "--glob",
+        "!api.py",
+        "--glob",
+        "!auth.py",
+        "--glob",
+        "!security.py"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "unsafe_yaml": {
+      "command": [
+        "rg",
+        "-n",
+        "yaml\\.load\\(",
+        "app/workflow/"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "literal_yaml_credential": {
+      "command": [
+        "rg",
+        "-nUP",
+        "^(?P<indent>[ \\t]*)(api_key|password|passwd|secret|token|access_key)[ \\t]*:(?:[ \\t]*(?!\\{\\s*(ref|env|provider)\\s*:)[^\\s#]|\\n(?P=indent)[ \\t]+(?!(?:ref|env|provider)\\s*:)[^\\s#])",
+        "app/workflow/config/",
+        "-g",
+        "*.yaml"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "old_specs": {
+      "command": [
+        "rg",
+        "-n",
+        "ConstSpec|TemplateSpec|\\{ *const:",
+        "app/"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "dot_path": {
+      "command": [
+        "rg",
+        "-n",
+        "resolve_dot_path",
+        "app/workflow/"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "placeholder": {
+      "command": [
+        "rg",
+        "-n",
+        "_PLACEHOLDER_PATTERN",
+        "app/workflow/"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "global_messages": {
+      "command": [
+        "rg",
+        "-n",
+        "state\\[.messages.\\]|\\.get\\(\"messages\"\\)",
+        "app/workflow/nodes/"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "dual_write": {
+      "command": [
+        "rg",
+        "-n",
+        "dual_write|state_keys",
+        "app/workflow/"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "magic_result": {
+      "command": [
+        "rg",
+        "-n",
+        "_result\\b",
+        "app/workflow/"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "str_format": {
+      "command": [
+        "rg",
+        "-n",
+        "str\\.format\\(",
+        "app/workflow/nodes/"
+      ],
+      "exit_code": 1,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    },
+    "v2_names": {
+      "command": [
+        "rg",
+        "-n",
+        "\\bV2\\b|_v2\\b",
+        "app/workflow/",
+        "then filter AD-V2-nn"
+      ],
+      "exit_code": 0,
+      "status": "clear",
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+}

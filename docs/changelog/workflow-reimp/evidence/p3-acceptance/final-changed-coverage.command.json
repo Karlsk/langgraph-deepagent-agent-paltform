@@ -1,0 +1,19 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "python",
+    ".superpowers/sdd/2026-09-25-workflow-p3-audit-run-tree/changed-coverage.py",
+    "12744a8",
+    "176a48ddf54b35f301bba21aeddc650d4a4f116c",
+    "docs/changelog/workflow-reimp/evidence/p3-acceptance/final-combined-coverage.json",
+    "docs/changelog/workflow-reimp/evidence/p3-acceptance/final-changed-coverage.json"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "head": "176a48ddf54b35f301bba21aeddc650d4a4f116c",
+  "started_at": "2026-09-25T14:54:24.873190+00:00",
+  "finished_at": "2026-09-25T14:54:25.044635+00:00",
+  "elapsed_seconds": 0.171445,
+  "exit_code": 0,
+  "log": "final-changed-coverage.log"
+}

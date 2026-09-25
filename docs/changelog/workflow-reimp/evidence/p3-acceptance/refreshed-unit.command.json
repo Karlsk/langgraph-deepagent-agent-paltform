@@ -1,0 +1,25 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "pytest",
+    "-m",
+    "unit",
+    "--strict-markers",
+    "--durations=10",
+    "--cov=app",
+    "--cov=scripts",
+    "--cov=alembic",
+    "--cov-branch",
+    "--cov-report=term-missing",
+    "--cov-report=json:docs/changelog/workflow-reimp/evidence/p3-acceptance/refreshed-unit-coverage.json",
+    "--cov-report=xml:docs/changelog/workflow-reimp/evidence/p3-acceptance/refreshed-unit-coverage.xml"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "head": "963faa4bc6fac46ba22ceaff8e71b3f34dd8611a",
+  "started_at": "2026-09-25T15:26:51.213208+00:00",
+  "finished_at": "2026-09-25T15:28:18.451460+00:00",
+  "elapsed_seconds": 87.238252,
+  "exit_code": 0,
+  "log": "refreshed-unit.log"
+}

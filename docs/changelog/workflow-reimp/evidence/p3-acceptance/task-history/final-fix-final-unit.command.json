@@ -1,0 +1,17 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "pytest",
+    "-m",
+    "unit",
+    "-q"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "head": "83c2c5665d1aefeb58756699f9abba5283734cd4",
+  "started_at": "2026-09-25T14:06:17.460275+00:00",
+  "finished_at": "2026-09-25T14:07:13.941527+00:00",
+  "elapsed_seconds": 56.481252,
+  "exit_code": 0,
+  "log": "final-fix-final-unit.log"
+}

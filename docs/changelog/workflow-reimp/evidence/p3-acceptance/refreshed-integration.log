@@ -1,0 +1,401 @@
+Loading environment: Environment.TEST
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collected 269 items
+
+tests/integration/workflow/test_examples.py ........
+tests/integration/workflow/test_fix01_persistence.py .........................
+tests/integration/workflow/test_history_reset.py .environment: test; target: 127.0.0.1:15449/workflow_fix01_test; mode: apply
+Maintenance: stop workflow writers/executors before apply; restart all workers
+after apply before resuming traffic.
+workflows: 2
+workflow_nodes: 4
+workflow_edges: 4
+workflow_node_runs: 2
+workflow_runs: 2
+workflow_version: 6
+expected_baselines: 2
+expected_mirrors: 2
+republish: {'agent_app_id': 1, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 2, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 3, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 4, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 5, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 6, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 7, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 8, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 9, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 10, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 11, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 12, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 13, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 14, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 15, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 16, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 17, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 18, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 19, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+DB baseline committed. Restart workers to invalidate external registry caches.
+mirrors: {'unchanged': 0, 'created': 0, 'updated': 2, 'would_create': 0,
+'would_update': 0, 'orphan': 1, 'failed': 0}
+................usage: reset_workflow_history.py [-h]
+                                 --env {development,staging,production,test}
+                                 [--dry-run | --apply]
+reset_workflow_history.py: error: argument --env: invalid choice: 'invalid' (choose from development, staging, production, test)
+.usage: reset_workflow_history.py [-h]
+                                 --env {development,staging,production,test}
+                                 [--dry-run | --apply]
+reset_workflow_history.py: error: argument --dry-run: not allowed with argument --apply
+.usage: reset_workflow_history.py [-h]
+                                 --env {development,staging,production,test}
+                                 [--dry-run | --apply]
+reset_workflow_history.py: error: the following arguments are required: --env
+.DB baseline committed. Restart workers to invalidate external registry caches.
+mirrors: {'unchanged': 0, 'created': 0, 'updated': 2, 'would_create': 0,
+'would_update': 0, 'orphan': 1, 'failed': 0}
+.environment: test; target: 127.0.0.1:15449/workflow_fix01_test; mode: dry-run
+Maintenance: stop workflow writers/executors before apply; restart all workers
+after apply before resuming traffic.
+workflows: 2
+workflow_nodes: 4
+workflow_edges: 4
+workflow_node_runs: 2
+workflow_runs: 2
+workflow_version: 6
+expected_baselines: 2
+expected_mirrors: 2
+republish: {'agent_app_id': 1, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 2, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 3, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 4, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 5, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 6, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 7, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 8, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 9, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 10, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 11, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 12, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 13, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 14, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 15, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 16, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 17, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 18, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 19, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 20, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 21, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 22, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 23, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 24, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 25, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 26, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 27, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 28, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 29, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 30, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 31, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 32, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 33, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+republish: {'agent_app_id': 34, 'workflow_id': 'reset_a', 'published_hash':
+'old-fingerprint'}
+.
+tests/integration/workflow/test_loop_audit.py .......................
+tests/integration/workflow/test_p3_chat_audit.py .
+tests/integration/workflow/test_p3_langfuse_offline.py {
+  "parallel_send": false,
+  "persisted_equals_sdk": [
+    {
+      "run_id": "9fc73c1aeefe435c9f70357c51a5c19b",
+      "trace_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "span_id": "edf35fb6224be0cb",
+      "tokens": {
+        "in": 2,
+        "out": 3,
+        "total": 5
+      },
+      "exported_usage": {
+        "input": 2,
+        "output": 3,
+        "total": 5
+      }
+    },
+    {
+      "run_id": "7bec62b4d81a4453877d6ed769ce4005",
+      "trace_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "span_id": "2b9ff3cb4a3f10ca",
+      "tokens": {
+        "in": 2,
+        "out": 3,
+        "total": 5
+      },
+      "exported_usage": {
+        "input": 2,
+        "output": 3,
+        "total": 5
+      }
+    }
+  ]
+}
+.{
+  "parallel_send": true,
+  "persisted_equals_sdk": [
+    {
+      "run_id": "ca44042c22d540a7af3d0843e78cf04b",
+      "trace_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "span_id": "a885dd5301fa6364",
+      "tokens": {
+        "in": 3,
+        "out": 4,
+        "total": 7
+      },
+      "exported_usage": {
+        "input": 3,
+        "output": 4,
+        "total": 7
+      }
+    },
+    {
+      "run_id": "8c3bb724646340afabf162e7ec2d6e2c",
+      "trace_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "span_id": "b0d707262a128b21",
+      "tokens": {
+        "in": 2,
+        "out": 3,
+        "total": 5
+      },
+      "exported_usage": {
+        "input": 2,
+        "output": 3,
+        "total": 5
+      }
+    },
+    {
+      "run_id": "ca44042c22d540a7af3d0843e78cf04b",
+      "trace_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "span_id": "5b1816152994c8f7",
+      "tokens": {
+        "in": 2,
+        "out": 3,
+        "total": 5
+      },
+      "exported_usage": {
+        "input": 2,
+        "output": 3,
+        "total": 5
+      }
+    },
+    {
+      "run_id": "8c3bb724646340afabf162e7ec2d6e2c",
+      "trace_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "span_id": "9980c60d55e3ff90",
+      "tokens": {
+        "in": 3,
+        "out": 4,
+        "total": 7
+      },
+      "exported_usage": {
+        "input": 3,
+        "output": 4,
+        "total": 7
+      }
+    }
+  ]
+}
+............
+tests/integration/workflow/test_p3_meta_migration.py .
+tests/integration/workflow/test_p3_registry_audit.py ..
+tests/integration/workflow/test_p3_retention.py ...........................................
+tests/integration/workflow/test_p3_runs_api.py .
+tests/integration/workflow/test_python_sandbox_pipeline.py ......
+tests/integration/workflow/test_run_recorder.py ................
+tests/integration/workflow/test_sandbox_execution.py .....................
+tests/integration/workflow/test_save_workflow.py .....
+tests/integration/workflow/test_store_roundtrip.py ...........
+tests/integration/workflow/test_sync_api.py ....................................................................
+tests/integration/workflow/test_workflow_timestamp_migration.py ...
+
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.13.11-final-0 _______________
+
+Name                                                            Stmts   Miss Branch BrPart  Cover   Missing
+-----------------------------------------------------------------------------------------------------------
+alembic/env.py                                                     38     38      6      0     0%   7-113
+alembic/versions/s6b9d3f0a5c2_workflow_timestamp_alignment.py      13      0      4      0   100%
+app/api/v1/agent_assets_common.py                                  70     48     18      0    25%   43-44, 62-64, 69-70, 86-94, 110-114, 136-149, 178-190
+app/api/v1/auth.py                                                121     89     20      0    23%   82-93, 115-145, 169-196, 218-243, 269-314, 336-341
+app/core/cache.py                                                 158    110     36      2    26%   28, 51-60, 64, 75-84, 94-95, 103-106, 110-111, 115-118, 122-124, 128-130, 134, 138-141, 153-154, 158-168, 185-191, 201-206, 214-219, 223-228, 232-238, 242-247, 251-257, 261-266, 270-272, 284, 287, 305-307
+app/core/config.py                                                164     36     42     11    71%   41, 43, 46-47, 68-70, 87-92, 98-112, 120-126, 209-211, 226, 228-229, 238, 339
+app/core/langgraph/pool.py                                         24     14      4      0    36%   44-75
+app/core/langgraph/tools/__init__.py                                4      0      0      0   100%
+app/core/langgraph/tools/ask_human.py                               6      2      0      0    67%   25-26
+app/core/langgraph/tools/duckduckgo_search.py                       2      0      0      0   100%
+app/core/limiter.py                                                10      3      2      1    67%   20-22
+app/core/logging.py                                                72     16     10      4    73%   44-45, 50, 77, 94, 123-141, 146, 177->191, 229
+app/core/mcp_client.py                                            434    344    140      0    16%   103-112, 132, 151-170, 186-230, 277, 299-303, 312, 329-346, 351-355, 364-367, 372-374, 379, 404-414, 421-427, 450-482, 497-526, 537-547, 562-584, 610-673, 685-688, 707-730, 752-766, 775-796, 816-818, 846-881, 899-914, 919-925, 945-964, 989-1001
+app/core/metrics.py                                                25      2      0      0    92%   130-133
+app/core/observability.py                                          20      5      4      2    71%   14-15, 31-33
+app/core/workflow_tracing.py                                       73      0     12      0   100%
+app/main.py                                                       129    129     26      0     0%   3-278
+app/models/agent_assets.py                                         80      0      0      0   100%
+app/models/base.py                                                  4      0      0      0   100%
+app/models/provider.py                                             47      1      0      0    98%   33
+app/models/refresh_token.py                                        12      0      0      0   100%
+app/models/session.py                                              12      0      0      0   100%
+app/models/user.py                                                 17      3      0      0    82%   41, 46-47
+app/models/workflow_definition.py                                  60      0      0      0   100%
+app/models/workflow_run.py                                         50      0      0      0   100%
+app/schemas/__init__.py                                             4      0      0      0   100%
+app/schemas/agent_apps.py                                         241    241     26      0     0%   12-785
+app/schemas/auth.py                                                55     14     10      0    63%   121-139, 196-197
+app/schemas/base.py                                                25      4      0      0    84%   14-15, 43, 48
+app/schemas/bundle.py                                              94     94      0      0     0%   8-186
+app/schemas/chat.py                                                75      5      4      0    89%   58-65
+app/schemas/providers.py                                           85     85      6      0     0%   8-255
+app/schemas/session.py                                             15     15      0      0     0%   3-37
+app/sdn/__init__.py                                                 0      0      0      0   100%
+app/sdn/__main__.py                                                20     20      2      0     0%   17-54
+app/services/__init__.py                                            3      0      0      0   100%
+app/services/agents/__init__.py                                     0      0      0      0   100%
+app/services/agents/agent_apps_service.py                         193    193     66      0     0%   16-548
+app/services/agents/agents_service.py                              21     21     12      0     0%   9-75
+app/services/agents/assembly.py                                   249    190     86      0    18%   111-112, 116-117, 121-122, 127-129, 134-136, 141-145, 169-194, 199, 204, 226-232, 291-333, 390-425, 452-476, 514-606, 639-685, 719, 746-755, 760, 800-834
+app/services/agents/bootstrap.py                                  117    117     34      0     0%   38-319
+app/services/agents/chat_service.py                               318    318     98      0     0%   14-768
+app/services/agents/chatflow_graph.py                              44      7      8      2    75%   54-58, 102-108
+app/services/agents/context_store.py                               60     42     12      0    25%   39-43, 49, 54-57, 62-76, 81-86, 91-93, 98, 103-105, 110-112, 117-119
+app/services/agents/mcp_manager.py                                 61     40     16      0    27%   56-57, 66, 88-97, 109, 125-144, 157-159, 177-178, 187-189
+app/services/agents/mcp_stdio_registry.py                         148    148     54      0     0%   18-340
+app/services/agents/run_tracer.py                                 135    135     36      0     0%   19-345
+app/services/agents/runtime.py                                    526    369    158      5    25%   86, 91-96, 127-147, 192-193, 196-212, 217, 222, 241-255, 268-272, 289-295, 345, 366-367, 407, 411-417, 421-430, 441-459, 481-522, 532-548, 552-553, 585-608, 636-684, 700-702, 718-721, 732-733, 741-742, 754-758, 776, 805-810, 832-841, 846, 851, 867-889, 894-897, 908-911, 929-930, 971, 990, 994, 997, 999->995, 1005-1008, 1018-1021, 1050, 1055-1058, 1063-1065, 1070-1071, 1091-1094, 1099-1102, 1128-1133, 1138-1139, 1167-1206, 1217-1226, 1238-1242, 1269-1353
+app/services/agents/session_naming.py                              59     59     16      0     0%   14-115
+app/services/agents/sessions_service.py                            97     97     14      0     0%   9-214
+app/services/agents/skills_store.py                               450    374    138      0    13%   103-106, 121, 141-143, 158-161, 171, 176, 181, 186, 191, 196, 206, 211, 216, 221, 226, 231, 241, 254-265, 274-284, 298-302, 328-360, 380-422, 435-443, 448, 466-467, 489-495, 522-532, 556, 572-577, 602-606, 629-636, 656-665, 687-692, 700-705, 718-727, 751-778, 807-814, 833-845, 874-933, 965-969, 991-1025, 1043-1062, 1067, 1091-1120, 1139-1199, 1220-1232
+app/services/agents/task_buffer.py                                 67     67     12      0     0%   16-137
+app/services/agents/test_runner.py                                 88     88     10      0     0%   16-254
+app/services/agents/workflow_bridge.py                             78      6     22      4    90%   44, 81->76, 107, 121, 152-154
+app/services/bundle.py                                            212    212     74      0     0%   10-582
+app/services/database.py                                           56     34      4      0    37%   58-62, 75-81, 92-94, 105-108, 119-127, 135, 143-150
+app/services/db_service.py                                         24     24      6      0     0%   9-65
+app/services/llm/__init__.py                                        3      0      0      0   100%
+app/services/llm/discovery.py                                      16     16      4      0     0%   11-64
+app/services/llm/llm_store.py                                      63     44     16      0    24%   48-51, 64-69, 97-117, 122-130, 152-172, 196-204, 213, 228, 243-246
+app/services/llm/provider_service.py                               24     11      2      0    50%   41-42, 64-77, 92-93
+app/services/llm/registry.py                                       31      7      6      2    70%   74-75, 78-79, 103-105
+app/services/llm/service.py                                       115     82     18      0    25%   57-59, 93-96, 154-164, 172, 183-187, 218-236, 247-264, 284-315, 338-367
+app/services/memory.py                                             42     30     10      0    23%   21-52, 60-61, 72-93, 100-107
+app/services/refresh_token_store.py                                52     36      6      0    28%   36-38, 57, 70-76, 88-89, 106-110, 123-130, 146-158, 169-177
+app/services/workflow/__init__.py                                   0      0      0      0   100%
+app/services/workflow/db_run_recorder.py                          252     33    116     15    85%   52-53, 58-62, 79, 80->82, 93, 100->99, 106->105, 109-110, 120, 154-155, 157, 163, 174, 256-258, 274-276, 294-296, 298, 329, 335, 348, 354-356
+app/services/workflow/run_retention.py                             33      4     12      4    82%   70, 72, 74, 80
+app/utils/__init__.py                                               2      0      0      0   100%
+app/utils/auth.py                                                  41     27      8      0    29%   40-57, 72-94, 107, 123
+app/utils/graph.py                                                 60     42     36      1    20%   22-41, 53, 72-85, 97-104, 117-140
+app/utils/sanitization.py                                          49     41     30      0    10%   22-34, 47-53, 65-75, 87-97, 112-127
+app/workflow/__init__.py                                            1      0      0      0   100%
+app/workflow/__main__.py                                            2      2      0      0     0%   3-5
+app/workflow/_audit.py                                             61      1      6      1    97%   116
+app/workflow/_callbacks.py                                         12      0      6      1    94%   17->12
+app/workflow/api.py                                               389    110     74     14    72%   87-88, 112, 128, 144, 169, 184-185, 188-189, 210-211, 225, 228, 265-269, 312-323, 344-345, 404-406, 446-448, 453-454, 458-459, 504-523, 589-600, 606-607, 772-774, 797, 800-802, 828-830, 873-884, 888-890, 912-914, 927-928, 944-945, 970-985
+app/workflow/auth.py                                                9      1      2      1    82%   25
+app/workflow/catalog.py                                            57     22     10      0    52%   82, 92-97, 102-103, 114-118, 123, 128, 136-147, 160
+app/workflow/cli.py                                                85     48      8      0    44%   44-50, 86-94, 99, 103, 108-165
+app/workflow/conditions.py                                         78     39     44      7    43%   39-42, 48, 54, 56, 62, 70, 73-81, 89-90, 94, 99, 104-113, 120-133
+app/workflow/dsl.py                                               143     15     18      8    86%   49, 53, 92, 145, 206-207, 220-221, 225-227, 229-230, 232-236
+app/workflow/graph_builder.py                                     394     69    152     17    80%   96-98, 233, 244, 256-257, 261-269, 302-304, 321-323, 365, 383-393, 418-423, 446-461, 565, 631, 641, 643, 652-653, 656-657, 660-664, 668, 681-687, 693-698, 729
+app/workflow/logging_conf.py                                       57     14     22      3    73%   76, 84, 97, 119-154
+app/workflow/loop_config.py                                        35      6      8      2    81%   34-35, 38-39, 51-52
+app/workflow/models.py                                             26      0      0      0   100%
+app/workflow/nodes/__init__.py                                      8      0      0      0   100%
+app/workflow/nodes/base.py                                        126     17     44      7    81%   111-112, 150, 152-154, 159, 163-164, 179, 184-190, 193->192
+app/workflow/nodes/factory.py                                      27      5      4      2    77%   55-56, 62, 72-77
+app/workflow/nodes/http_node.py                                   149     89     22      0    35%   112-120, 125-148, 152-154, 163-174, 184-189, 193-194, 206, 210-246, 250-256, 260-264, 274-275
+app/workflow/nodes/llm_node.py                                    179     45     38      8    66%   112-114, 143-152, 196, 200, 220->224, 230->233, 236, 271, 274-275, 285-290, 295-300, 313-325, 335-339, 342, 348-354
+app/workflow/nodes/loop_node.py                                   265     18     60     10    91%   146, 188-189, 191-192, 194-198, 200-204, 209-213, 232-233, 271, 313->315, 435-439, 470, 472
+app/workflow/nodes/python_node.py                                  74     12     10      3    80%   60-62, 86-91, 118-119, 125-126, 128-129
+app/workflow/nodes/react_node.py                                  100     67     24      0    27%   70-80, 95-99, 104-117, 122-148, 152-166, 170-184, 188, 199
+app/workflow/nodes/subworkflow_node.py                             65      7      6      2    85%   61-62, 86-88, 112-116
+app/workflow/ports.py                                              52      0      0      0   100%
+app/workflow/registry.py                                          236     16     44     10    90%   188, 222, 294->296, 355-356, 358-359, 377, 385->387, 429, 432, 483-487, 493->495, 541-542
+app/workflow/sandbox.py                                           113     22     38     10    77%   125, 128-129, 186, 188, 190, 200, 228-230, 256-257, 260-261, 263-264, 270-272, 278, 280->exit, 291-292
+app/workflow/sandbox_worker.py                                     85     57     16      1    29%   136-141, 170, 178-198, 203, 208-217, 222-223, 228-250, 254
+app/workflow/security.py                                           34     18     14      4    42%   46-47, 51, 58, 62-76, 84
+app/workflow/state.py                                              48      9     18      1    76%   78-88, 141
+app/workflow/store.py                                             386     64    104     15    80%   54, 77-82, 114, 129, 135, 182->184, 206, 214, 255-257, 464, 467, 484-486, 516, 544-548, 561, 573-578, 588, 592, 629, 643-665, 685, 698-699, 705-706, 719-721
+app/workflow/topology.py                                          306     40    134     27    83%   154-155, 159-160, 162, 166, 180, 184, 188, 196-197, 204-205, 214-223, 260-266, 268->270, 271-279, 287-292, 314-330, 332-340, 343, 346, 368, 392, 394, 396, 399, 407->378, 438->440, 457, 471
+app/workflow/validation.py                                        493    211    256     42    51%   151, 155, 200, 268, 287, 295, 306, 320, 331, 347-357, 371-390, 400, 419, 430, 453-454, 465, 473-477, 483-496, 498, 504, 509->516, 511, 513, 515, 520, 530, 539-540, 553, 568-575, 586, 588->587, 590, 592, 676, 763, 776-781, 785-786, 801-804, 807-814, 866-901, 913-914, 936, 939, 942-944, 964, 966, 968, 972-974, 984, 987-988, 992-998, 1006-1013, 1018-1021, 1030-1056, 1064-1084, 1096-1102, 1118-1192
+app/workflow/value_resolver.py                                     89     35     50      9    54%   59, 76-77, 81, 84-90, 93->exit, 105, 116-138, 145, 147, 156
+app/workflow/var_pool.py                                          114     43     38      9    57%   42, 46, 52-54, 58-62, 65, 108, 113-116, 120-124, 128-132, 140, 159-164, 168-180, 186, 195, 202, 210
+scripts/migrate_workspace.py                                      127    127     70      0     0%   35-239
+scripts/reset_workflow_history.py                                 173     18     62      9    88%   26, 77-78, 97, 129-130, 133->132, 141-148, 170, 173, 195, 197, 203, 281-282, 296
+-----------------------------------------------------------------------------------------------------------
+TOTAL                                                           10646   5479   2914    276    45%
+Coverage XML written to file docs/changelog/workflow-reimp/evidence/p3-acceptance/refreshed-integration-coverage.xml
+Coverage JSON written to file docs/changelog/workflow-reimp/evidence/p3-acceptance/refreshed-integration-coverage.json
+============================= slowest 10 durations =============================
+2.63s call     tests/integration/workflow/test_history_reset.py::test_cli_subprocess_uses_temporary_mirror_root
+2.33s call     tests/integration/workflow/test_workflow_timestamp_migration.py::test_incremental_migration_preserves_rows_and_utc_instants
+2.05s call     tests/integration/workflow/test_p3_meta_migration.py::test_node_meta_migration_preserves_existing_audit_rows
+1.93s teardown tests/integration/workflow/test_p3_langfuse_offline.py::test_observability_failures_do_not_change_business_result[sdk_enter_error]
+1.91s teardown tests/integration/workflow/test_p3_langfuse_offline.py::test_observability_failures_do_not_change_business_result[export_error]
+1.90s teardown tests/integration/workflow/test_p3_langfuse_offline.py::test_observability_failures_do_not_change_business_result[disabled]
+1.90s teardown tests/integration/workflow/test_p3_langfuse_offline.py::test_upstream_sdk_parent_is_preserved[False]
+1.89s teardown tests/integration/workflow/test_p3_langfuse_offline.py::test_observability_failures_do_not_change_business_result[sdk_changed]
+1.88s teardown tests/integration/workflow/test_p3_langfuse_offline.py::test_observability_failures_do_not_change_business_result[export_delay]
+1.87s teardown tests/integration/workflow/test_p3_langfuse_offline.py::test_upstream_sdk_parent_is_preserved[True]
+======================== 269 passed in 68.45s (0:01:08) ========================

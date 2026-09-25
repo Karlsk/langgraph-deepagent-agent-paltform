@@ -1,0 +1,52 @@
+uv run ruff check .
+docs/changelog/workflow-reimp/evidence/p3-acceptance/final-machine-gates.py:26:5: D103 Missing docstring in public function
+   |
+26 | def main() -> int:
+   |     ^^^^ D103
+27 |     results = {}
+28 |     failed = False
+   |
+
+docs/changelog/workflow-reimp/evidence/p3-acceptance/final-machine-gates.py:30:18: S603 `subprocess` call: check for execution of untrusted input
+   |
+28 |     failed = False
+29 |     for name, argv in GATES.items():
+30 |         result = subprocess.run(argv, text=True, capture_output=True, check=False)
+   |                  ^^^^^^^^^^^^^^ S603
+31 |         status = "clear" if result.returncode == 1 else "matches" if result.returncode == 0 else "error"
+32 |         results[name] = {"command": argv, "exit_code": result.returncode, "status": status, "stdout": result.stdout, "stderr": result.…
+   |
+
+docs/changelog/workflow-reimp/evidence/p3-acceptance/final-machine-gates.py:34:14: S603 `subprocess` call: check for execution of untrusted input
+   |
+32 |         results[name] = {"command": argv, "exit_code": result.returncode, "status": status, "stdout": result.stdout, "stderr": result.…
+33 |         failed |= status != "clear"
+34 |     result = subprocess.run(["rg", "-n", r"\bV2\b|_v2\b", "app/workflow/"], text=True, capture_output=True, check=False)
+   |              ^^^^^^^^^^^^^^ S603
+35 |     lines = [line for line in result.stdout.splitlines() if not __import__("re").search(r"AD-V2-[0-9]+", line)]
+36 |     results["v2_names"] = {"command": ["rg", "-n", r"\bV2\b|_v2\b", "app/workflow/", "then filter AD-V2-nn"], "exit_code": result.retu…
+   |
+
+docs/changelog/workflow-reimp/evidence/p3-acceptance/final-machine-gates.py:34:29: S607 Starting a process with a partial executable path
+   |
+32 |         results[name] = {"command": argv, "exit_code": result.returncode, "status": status, "stdout": result.stdout, "stderr": result.…
+33 |         failed |= status != "clear"
+34 |     result = subprocess.run(["rg", "-n", r"\bV2\b|_v2\b", "app/workflow/"], text=True, capture_output=True, check=False)
+   |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ S607
+35 |     lines = [line for line in result.stdout.splitlines() if not __import__("re").search(r"AD-V2-[0-9]+", line)]
+36 |     results["v2_names"] = {"command": ["rg", "-n", r"\bV2\b|_v2\b", "app/workflow/", "then filter AD-V2-nn"], "exit_code": result.retu…
+   |
+
+docs/changelog/workflow-reimp/evidence/p3-acceptance/final-machine-gates.py:41:9: T201 `print` found
+   |
+39 |     Path("docs/changelog/workflow-reimp/evidence/p3-acceptance/final-machine-gates.json").write_text(json.dumps(report, indent=2) + "\…
+40 |     for name, record in results.items():
+41 |         print(f"{name}: {record['status']} (rg exit {record['exit_code']})")
+   |         ^^^^^ T201
+42 |     return int(failed)
+   |
+   = help: Remove `print`
+
+Found 5 errors.
+No fixes available (1 hidden fix can be enabled with the `--unsafe-fixes` option).
+make: *** [lint] Error 1

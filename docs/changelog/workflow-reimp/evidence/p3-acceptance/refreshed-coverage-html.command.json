@@ -1,0 +1,18 @@
+{
+  "command": [
+    "uv",
+    "run",
+    "coverage",
+    "html",
+    "-d",
+    "docs/changelog/workflow-reimp/evidence/p3-acceptance/refreshed-coverage-html",
+    "--include=alembic/versions/u7c3a9e4b2d1_workflow_node_run_meta.py,app/core/config.py,app/core/observability.py,app/core/workflow_tracing.py,app/main.py,app/models/workflow_run.py,app/services/agents/chatflow_graph.py,app/services/agents/workflow_bridge.py,app/services/workflow/__init__.py,app/services/workflow/db_run_recorder.py,app/services/workflow/run_retention.py,app/workflow/_audit.py,app/workflow/_callbacks.py,app/workflow/api.py,app/workflow/graph_builder.py,app/workflow/nodes/base.py,app/workflow/nodes/llm_node.py,app/workflow/nodes/loop_node.py,app/workflow/ports.py,app/workflow/registry.py"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "head": "963faa4bc6fac46ba22ceaff8e71b3f34dd8611a",
+  "started_at": "2026-09-25T15:32:09.225415+00:00",
+  "finished_at": "2026-09-25T15:32:09.732512+00:00",
+  "elapsed_seconds": 0.507097,
+  "exit_code": 0,
+  "log": "refreshed-coverage-html.log"
+}
