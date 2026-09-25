@@ -127,6 +127,18 @@ def test_register_and_get() -> None:
     assert registry.get_registry_stats() == {"workflow_count": 1, "workflow_ids": ["wf_test"], "node_count": 1}
 
 
+def test_register_with_frozen_defn_keyword_executes() -> None:
+    """The documented defn keyword registers a runnable definition."""
+    registry = WorkflowRegistry()
+    defn = make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+
+    assert registry.register_workflow(defn=defn) == "wf_test"
+    assert registry.get_workflow_definition("wf_test") == defn
+    result = registry.execute_workflow("wf_test", {})
+    assert result.status == "success"
+    assert result.output == {"value": "from_a"}
+
+
 def test_register_uncompiled_executes_lazily_and_caches_the_compile() -> None:
     """register_uncompiled stores the definition only; the first execute compiles once (cache key (id, version))."""
     registry = WorkflowRegistry()

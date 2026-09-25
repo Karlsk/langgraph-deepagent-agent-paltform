@@ -42,6 +42,7 @@ from pydantic import ValidationError
 from app.workflow import dsl
 from app.workflow._audit import _LOOP_AUDIT, _NODE_META, _RUN_CONTEXT, _LoopAudit, _record_best_effort
 from app.workflow._callbacks import _invocation_config
+from app.workflow.dsl import WorkflowDefinition
 from app.workflow.graph_builder import BuildResult, GraphBuilder, _compiled_budget, build_initial_state
 from app.workflow.models import (
     ExecutionLog,
@@ -166,7 +167,7 @@ class WorkflowRegistry:
 
     def register_workflow(
         self,
-        definition: dsl.WorkflowDefinition,
+        defn: WorkflowDefinition,
         *,
         default_edges: dict[str, str] | None = None,
     ) -> str:
@@ -177,15 +178,15 @@ class WorkflowRegistry:
         to queries before any run. A failed replacement leaves the previous
         definition and successful compile intact.
         """
-        definition = definition.model_copy(deep=True)
-        workflow_id = definition.workflow_id
+        defn = defn.model_copy(deep=True)
+        workflow_id = defn.workflow_id
         with self._meta_lock:
             edges = dict(default_edges) if default_edges is not None else self._default_edges.get(workflow_id)
-            result = self._builder.build_graph(definition, default_edges=edges)
-            self._definitions[workflow_id] = definition
+            result = self._builder.build_graph(defn, default_edges=edges)
+            self._definitions[workflow_id] = defn
             if edges is not None:
                 self._default_edges[workflow_id] = edges
-            self._compiled[(workflow_id, definition.version)] = (definition, result)
+            self._compiled[(workflow_id, defn.version)] = (defn, result)
         return workflow_id
 
     def register_uncompiled(self, definition: dsl.WorkflowDefinition) -> str:
