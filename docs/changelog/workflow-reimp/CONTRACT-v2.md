@@ -1058,8 +1058,8 @@ workflow_runs（审计 run 树，P1 建表含 P3 全列，P3 只做读写）：
   session_id VARCHAR NULL 索引 / trace_id VARCHAR NULL
   workflow_version INT NOT NULL DEFAULT 1
   kind VARCHAR(8) NOT NULL DEFAULT 'task'
-  mode VARCHAR(16) NOT NULL DEFAULT 'release'      -- debug | release
-  trigger VARCHAR(16) NOT NULL DEFAULT 'api'       -- api | session | schedule
+  mode VARCHAR(16) NOT NULL DEFAULT 'release'      -- debug | release | single_node
+  trigger VARCHAR(16) NOT NULL DEFAULT 'api'       -- api | chat | subworkflow
   definition_snapshot TEXT NULL
   created_at TIMESTAMPTZ NOT NULL 索引
 

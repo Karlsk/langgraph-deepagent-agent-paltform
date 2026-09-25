@@ -1,6 +1,6 @@
 """Persistence models for workflow execution audit (run tree, spec-p3 columns).
 
-Every workflow run (success or failure) is stored as a ``WorkflowRun`` row
+Every workflow run (running, success or failure) is stored as a ``WorkflowRun`` row
 carrying input, output, execution logs and timing data, plus the run-tree
 columns (root/parent/session/trace) landed ahead of spec-p3. Per-node
 audit rows live in ``WorkflowNodeRunAsset``.
@@ -22,7 +22,7 @@ class WorkflowRun(BaseModel, table=True):
         id: Autoincrement primary key.
         workflow_id: The workflow definition id (indexed for per-workflow listing).
         run_id: Unique run identifier from the engine (unique index for detail lookups).
-        status: Run outcome (``success`` | ``failed``).
+        status: Run lifecycle (``running`` | ``success`` | ``failed``).
         input_data: The input payload the workflow was invoked with.
         output_data: The workflow's final output state (empty on failure).
         error_message: Failure reason (None on success).
@@ -37,8 +37,8 @@ class WorkflowRun(BaseModel, table=True):
         trace_id: Distributed trace id (Langfuse/W3C).
         workflow_version: Definition version pinned by this run.
         kind: Workflow kind at run time ("task" | "chat").
-        mode: Execution mode ("debug" | "release").
-        trigger: What started the run ("api" | "session" | "schedule").
+        mode: Execution mode ("debug" | "release" | "single_node").
+        trigger: What started the run ("api" | "chat" | "subworkflow").
         definition_snapshot: Rendered definition body at run time.
     """
 
@@ -84,7 +84,7 @@ class WorkflowNodeRunAsset(BaseModel, table=True):
         attempt: Retry attempt number (1-based).
         iteration_index: Loop iteration index (NULL outside loops).
         sub_run_id: Sub-workflow run id for subworkflow nodes.
-        status: Node outcome ("success" | "failed" | "skipped").
+        status: Node lifecycle ("running" | "success" | "failed").
         inputs: Sanitized node inputs (keys capped at 500).
         outputs: Truncated node outputs (capped at 10000).
         error: Failure reason (NULL on success).

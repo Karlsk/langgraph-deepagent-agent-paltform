@@ -26,8 +26,8 @@ if TYPE_CHECKING:
 # (``temperature``, and ``max_tokens`` when set) that take precedence over the
 # provider-side ``ModelConfig.extra_params``.
 #
-# The returned object is only required to support ``invoke(messages)``; the
-# engine never inspects it. Credentials never cross this boundary as data — the
+# The returned object must support ``invoke(messages, config=...)``; the engine
+# reads its response for content and usage. Credentials never cross this boundary as data — the
 # callable closes over whatever store it needs, which keeps ``api_key`` out of
 # node config, YAML and logs (H6).
 ChatModelFactory = Callable[[str, dict[str, Any]], Any]

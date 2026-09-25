@@ -173,7 +173,13 @@ def _sanitize_snapshot(snapshot: str) -> tuple[str, int]:
             return _mask_snapshot_text(value)
         return _REDACTED
 
-    def scrub(value: Any, *, root: bool = False) -> Any:
+    def scrub(
+        value: Any,
+        *,
+        root: bool = False,
+        path: tuple[str, ...] = (),
+        llm_config: bool = False,
+    ) -> Any:
         if isinstance(value, dict):
             cleaned: dict[str, Any] = {}
             field_is_secret = _SECRET_KEY_RE.search(str(value.get("key", ""))) is not None
@@ -181,15 +187,22 @@ def _sanitize_snapshot(snapshot: str) -> tuple[str, int]:
                 name = str(key)
                 if root and key == "secrets" and isinstance(item, dict):
                     cleaned[name] = {str(ref_name): scrub_ref(ref) for ref_name, ref in item.items()}
+                elif path == ("nodes", "[]") and name == "config" and value.get("type") in {"llm", "react"}:
+                    cleaned[name] = scrub(item, path=(*path, name), llm_config=True)
                 elif key == "code" and isinstance(item, str):
                     cleaned[name] = _mask_code_literals(item)
+                elif llm_config and (
+                    (name == "max_tokens" and (item is None or type(item) is int))
+                    or (name in {"api_key_env", "base_url_env"} and (item is None or isinstance(item, str)))
+                ):
+                    cleaned[name] = scrub(item, path=(*path, name))
                 elif _SECRET_KEY_RE.search(name) or (field_is_secret and key == "default"):
                     cleaned[name] = scrub_secret_value(item)
                 else:
-                    cleaned[name] = scrub(item)
+                    cleaned[name] = scrub(item, path=(*path, name))
             return cleaned
         if isinstance(value, list):
-            return [scrub(item) for item in value]
+            return [scrub(item, path=(*path, "[]")) for item in value]
         if isinstance(value, str):
             return _mask_snapshot_text(value)
         return value

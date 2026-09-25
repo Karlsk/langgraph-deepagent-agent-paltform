@@ -15,7 +15,9 @@ from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 from app.services.workflow.db_run_recorder import DbRunRecorder
 from app.workflow.dsl import WorkflowDefinition
 from app.workflow.models import ExecutionLog
+from app.workflow.nodes.llm_node import LLMConfig
 from app.workflow.nodes.python_node import PythonConfig
+from app.workflow.nodes.react_node import ReactConfig
 from app.workflow.ports import NodeMeta, RunContext
 from app.workflow.registry import RunResult
 
@@ -273,6 +275,76 @@ def test_definition_snapshot_preserves_valid_refs_templates_schema_and_code(pg_e
         assert 'send(password="***")' in persisted_code
         assert 'return {"password": "***", "value": password}' in persisted_code
         ast.parse(persisted_code)
+
+
+@pytest.mark.parametrize("node_type", ["llm", "react"])
+def test_persisted_llm_snapshot_preserves_safe_config_and_masks_unrelated_literals(
+    pg_engine: Engine, node_type: str
+) -> None:
+    """Stored LLM-backed definitions remain executable without credential literals."""
+    safe_config = {
+        "llm_type": "openai",
+        "model_name": "example-model",
+        "max_tokens": 123,
+        "api_key_env": "EXAMPLE_API_KEY",
+        "base_url_env": "EXAMPLE_BASE_URL",
+        "extra_params": {"payload_api_key_env": "extra-credential-canary"},
+    }
+    definition = {
+        "schema_version": "2",
+        "workflow_id": "llm-snapshot",
+        "entry_point": "generate",
+        "inputs": [{"key": "prompt", "type": "str", "required": True}],
+        "secrets": {
+            "service_key": {"env": "SERVICE_TOKEN_ENV"},
+            "provider_credential": {"provider": "vault-account"},
+        },
+        "nodes": [
+            {
+                "key": "generate",
+                "type": node_type,
+                "inputs": {
+                    "prompt": "Answer ${input.prompt} with ${secrets.service_key}",
+                    "payload_api_key_env": "input-credential-canary",
+                },
+                "config": safe_config,
+                "outputs": [{"key": "answer", "type": "str"}],
+            }
+        ],
+        "edges": [{"source": "generate", "target": "END"}],
+        "config": {"payload_api_key_env": "root-credential-canary"},
+    }
+    WorkflowDefinition.model_validate(definition)
+    config_model = LLMConfig if node_type == "llm" else ReactConfig
+    config_model.model_validate(safe_config)
+    recorder = DbRunRecorder(lambda: Session(pg_engine))
+    recorder.start_run(
+        RunContext(
+            run_id="llm-snapshot",
+            workflow_id="llm-snapshot",
+            definition_snapshot=yaml.safe_dump(definition),
+        )
+    )
+    with Session(pg_engine) as check:
+        row = check.exec(select(WorkflowRun).where(WorkflowRun.run_id == "llm-snapshot")).one()
+        stored = yaml.safe_load(row.definition_snapshot)
+        reparsed = WorkflowDefinition.model_validate(stored)
+        stored_config = reparsed.nodes[0].config
+        assert config_model.model_validate(stored_config).model_dump(exclude={"extra_params"}) == config_model.model_validate(
+            safe_config
+        ).model_dump(exclude={"extra_params"})
+        assert stored_config["api_key_env"] == "EXAMPLE_API_KEY"
+        assert stored_config["base_url_env"] == "EXAMPLE_BASE_URL"
+        assert stored_config["model_name"] == safe_config["model_name"]
+        assert stored_config["extra_params"] == {"payload_api_key_env": "***REDACTED***"}  # noqa: S105
+        assert reparsed.secrets == WorkflowDefinition.model_validate(definition).secrets
+        assert stored["inputs"] == definition["inputs"]
+        assert stored["nodes"][0]["inputs"]["prompt"] == definition["nodes"][0]["inputs"]["prompt"]
+        assert stored["nodes"][0]["outputs"] == definition["nodes"][0]["outputs"]
+        assert stored["nodes"][0]["inputs"]["payload_api_key_env"] == "***REDACTED***"  # noqa: S105
+        assert stored["config"]["payload_api_key_env"] == "***REDACTED***"  # noqa: S105
+        for canary in ("extra-credential-canary", "input-credential-canary", "root-credential-canary"):
+            assert canary not in row.definition_snapshot
 
 
 def test_nested_literal_under_secret_input_is_masked(pg_engine: Engine) -> None:
