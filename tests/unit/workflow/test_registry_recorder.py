@@ -1,6 +1,7 @@
 """Lifecycle regressions through real compiled graphs and a recording port."""
 
 import logging
+from functools import partial
 from copy import deepcopy
 from typing import Any
 
@@ -103,6 +104,20 @@ def test_recorder_exceptions_are_safe_and_do_not_change_result(method: str) -> N
     assert any(log["event"] == "workflow_recorder_failed" for log in logs)
     assert "payload-canary-947" not in repr(logs)
     assert _RUN_CONTEXT.get() is None and get_run_collector() is None
+
+
+def test_partial_recorder_method_failure_remains_best_effort(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An audit callback without __name__ cannot alter the successful workflow result."""
+    recorder = Recorder("start_run")
+    monkeypatch.setattr(recorder, "start_run", partial(recorder.start_run))
+    registry = WorkflowRegistry(recorder=recorder)
+    registry.register_workflow(make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)]))
+    with structlog.testing.capture_logs() as logs:
+        result = registry.execute_workflow("wf_test", {})
+    assert result.status == "success" and result.output == {"value": "from_a"}
+    assert len(recorder.finished) == 1
+    assert any(log["event"] == "workflow_recorder_failed" for log in logs)
+    assert "payload-canary-947" not in repr(logs)
 
 
 def test_output_contract_failure_closes_node_and_keeps_prior_logs() -> None:

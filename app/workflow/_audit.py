@@ -31,7 +31,7 @@ def _record_best_effort(action: Callable[..., None], *args: Any) -> None:
         action(*args)
     except Exception as exc:  # noqa: BLE001 — the frozen audit port is best effort
         _log_failure(
-            action.__name__,
+            getattr(action, "__name__", type(action).__name__),
             type(exc).__name__,
             [
                 {"file": frame.filename, "line": frame.lineno, "function": frame.name}

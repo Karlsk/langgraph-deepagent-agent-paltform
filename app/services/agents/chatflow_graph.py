@@ -11,10 +11,12 @@ chat API/service layer knowing which engine runs underneath.
 """
 
 import json
+import uuid
 from typing import Annotated, Any, TypedDict
 
 from fastapi.concurrency import run_in_threadpool
 from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.runnables.config import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph, add_messages
 from langgraph.graph.state import CompiledStateGraph
@@ -22,6 +24,7 @@ from langgraph.graph.state import CompiledStateGraph
 from app.core.logging import logger
 from app.services.agents.workflow_bridge import execute_host_workflow
 from app.utils import extract_text_content
+from app.workflow.ports import RunContext
 
 
 class ChatflowState(TypedDict):
@@ -75,8 +78,26 @@ def build_chatflow_graph(workflow_id: str, checkpointer: BaseCheckpointSaver | N
         The compiled wrapper graph.
     """
 
-    async def chatflow(state: ChatflowState) -> dict[str, Any]:
-        result = await run_in_threadpool(execute_host_workflow, workflow_id, {"messages": state["messages"]})
+    async def chatflow(state: ChatflowState, config: RunnableConfig) -> dict[str, Any]:
+        configurable = config.get("configurable") or {}
+        metadata = config.get("metadata") or {}
+        session_id = configurable.get("thread_id")
+        username = metadata.get("username")
+        user_id = metadata.get("user_id")
+        run_ctx = RunContext(
+            run_id=uuid.uuid4().hex,
+            workflow_id=workflow_id,
+            session_id=str(session_id) if session_id is not None else None,
+            trigger="chat",
+            mode="release",
+            created_by=str(username or user_id) if username or user_id is not None else None,
+        )
+        result = await run_in_threadpool(
+            execute_host_workflow,
+            workflow_id,
+            {"messages": list(state["messages"])},
+            run_ctx=run_ctx,
+        )
         if result.status == "failed":
             logger.warning(
                 "chatflow_workflow_failed",

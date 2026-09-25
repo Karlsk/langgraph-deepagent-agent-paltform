@@ -28,6 +28,7 @@ from app.services.agents.workflow_bridge import (
     set_workflow_registry,
 )
 from app.workflow.registry import RunResult
+from app.workflow.ports import RunContext
 
 pytestmark = pytest.mark.unit
 
@@ -50,16 +51,21 @@ class FakeRegistry:
     ) -> None:
         """Bind the canned reply / status this fake replays on every call."""
         self.calls: list[dict[str, Any]] = []
+        self.contexts: list[RunContext | None] = []
         self._output_messages = output_messages
         self._output = output
         self._status = status
         self._error_message = error_message
+        self.fail_next = False
 
     def has_workflow(self, workflow_id: str) -> bool:
         return True
 
-    def execute_workflow(self, workflow_id: str, input_data: dict[str, Any]) -> RunResult:
+    def execute_workflow(
+        self, workflow_id: str, input_data: dict[str, Any], *, run_ctx: RunContext | None = None
+    ) -> RunResult:
         self.calls.append(input_data)
+        self.contexts.append(run_ctx)
         if self._output is not None:
             output = dict(self._output)
         elif self._output_messages is not None:
@@ -67,6 +73,8 @@ class FakeRegistry:
         else:
             output = {}
         now = datetime.now()
+        status = "failed" if self.fail_next else self._status
+        self.fail_next = False
         return RunResult(
             workflow_id=workflow_id,
             run_id="run-fixed",
@@ -74,8 +82,8 @@ class FakeRegistry:
             execution_logs=[],
             started_at=now,
             finished_at=now,
-            status=self._status,  # type: ignore[arg-type]
-            error_message=self._error_message,
+            status=status,  # type: ignore[arg-type]
+            error_message="boom" if status == "failed" else self._error_message,
         )
 
 
@@ -86,7 +94,9 @@ def reset_bridge(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]
     monkeypatch.setattr(
         chatflow_graph,
         "execute_host_workflow",
-        lambda workflow_id, payload: get_workflow_registry().execute_workflow(workflow_id, payload),
+        lambda workflow_id, payload, *, run_ctx=None: get_workflow_registry().execute_workflow(
+            workflow_id, payload, run_ctx=run_ctx
+        ),
     )
     yield
     reset_workflow_registry()
@@ -196,6 +206,55 @@ def test_second_turn_replays_prior_ai_message() -> None:
     assert len(registry.calls) == 2
     second_messages = registry.calls[1]["messages"]
     assert any(isinstance(m, AIMessage) and "hi" in str(m.content) for m in second_messages)
+
+
+def test_each_chat_turn_passes_fresh_session_context_and_turn_history() -> None:
+    """A shared checkpoint session yields distinct audited roots with exact replayed inputs."""
+    registry = FakeRegistry(output_messages=[AIMessage(content="hi")])
+    set_workflow_registry(registry)  # type: ignore[arg-type]
+    graph = build_chatflow_graph("wf-1", MemorySaver())
+    config = {"configurable": {"thread_id": "session-a"}, "metadata": {"user_id": 17, "username": "ada"}}
+
+    async def invoke_twice() -> None:
+        await graph.ainvoke({"messages": [HumanMessage(content="hello")]}, config=config)
+        await graph.ainvoke({"messages": [HumanMessage(content="next")]}, config=config)
+
+    asyncio.run(invoke_twice())
+
+    assert len(registry.contexts) == 2
+    first, second = registry.contexts
+    assert first is not None and second is not None
+    assert first.run_id != second.run_id
+    assert [ctx.session_id for ctx in (first, second)] == ["session-a", "session-a"]
+    assert all(ctx.workflow_id == "wf-1" and ctx.trigger == "chat" and ctx.mode == "release" for ctx in (first, second))
+    assert [ctx.created_by for ctx in (first, second)] == ["ada", "ada"]
+    assert [str(message.content) for message in registry.calls[0]["messages"]] == ["hello"]
+    assert [str(message.content) for message in registry.calls[1]["messages"]] == ["hello", "hi", "next"]
+    assert all(set(call) == {"messages"} for call in registry.calls)
+
+
+def test_stream_and_failed_turn_get_independent_contexts() -> None:
+    """Streaming reaches the same seam, and a failed turn cannot leak its context."""
+    registry = FakeRegistry(output_messages=[AIMessage(content="hi")])
+    set_workflow_registry(registry)  # type: ignore[arg-type]
+    graph = build_chatflow_graph("wf-1", MemorySaver())
+    rt = runtime.WorkflowAppRuntime(app_cfg=_make_app(), graph=graph, checkpointer=None)
+    config = rt._build_config("session-b", "17", "ada")
+
+    async def invoke_all() -> list[runtime.StreamChunk]:
+        await rt._run({"messages": [HumanMessage(content="first")]}, config)
+        registry.fail_next = True
+        with pytest.raises(RuntimeError, match="boom"):
+            await rt._run({"messages": [HumanMessage(content="failed")]}, config)
+        chunks = [chunk async for chunk in rt._stream({"messages": [HumanMessage(content="streamed")]}, config)]
+        return chunks
+
+    chunks = asyncio.run(invoke_all())
+    assert [chunk.content for chunk in chunks] == ["hi"]
+    assert len(registry.contexts) == 3
+    assert len({ctx.run_id for ctx in registry.contexts if ctx is not None}) == 3
+    assert all(ctx is not None and ctx.session_id == "session-b" and ctx.created_by == "ada" for ctx in registry.contexts)
+    assert [str(message.content) for message in registry.calls[-1]["messages"]] == ["first", "hi", "failed", "streamed"]
 
 
 def test_ainvoke_failed_run_raises() -> None:
