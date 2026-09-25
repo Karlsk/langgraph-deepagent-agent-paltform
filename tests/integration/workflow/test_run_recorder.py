@@ -12,6 +12,7 @@ from sqlmodel import Session, select
 
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 from app.services.workflow.db_run_recorder import DbRunRecorder
+from app.workflow.dsl import WorkflowDefinition
 from app.workflow.models import ExecutionLog
 from app.workflow.ports import NodeMeta, RunContext
 from app.workflow.registry import RunResult
@@ -201,3 +202,54 @@ def test_parallel_same_key_uses_separate_sessions_and_exact_rows(pg_engine: Engi
             ("first", "first", "success", 0),
             ("second", "second", "failed", 1),
         }
+
+
+def test_definition_snapshot_preserves_valid_refs_templates_schema_and_code(pg_engine: Engine) -> None:
+    """A safe DSL snapshot must retain executable structure while masking literals."""
+    definition = {
+        "schema_version": "2",
+        "workflow_id": "wf",
+        "entry_point": "step",
+        "inputs": [{"key": "password", "type": "str", "required": False}],
+        "secrets": {"credential": {"env": "SERVICE_TOKEN_ENV"}},
+        "nodes": [
+            {
+                "key": "step",
+                "type": "python",
+                "inputs": {
+                    "password": {"ref": ["secrets", "credential"]},
+                    "Authorization": "Bearer ${secrets.credential}",
+                },
+                "config": {"code": 'def main(token: str):\n    return {"value": token}'},
+            }
+        ],
+        "edges": [{"source": "step", "target": "END"}],
+    }
+    WorkflowDefinition.model_validate(definition)
+    recorder = DbRunRecorder(lambda: Session(pg_engine))
+    recorder.start_run(RunContext(run_id="safe-dsl", workflow_id="wf", definition_snapshot=yaml.safe_dump(definition)))
+    with Session(pg_engine) as check:
+        row = check.exec(select(WorkflowRun).where(WorkflowRun.run_id == "safe-dsl")).one()
+        assert yaml.safe_load(row.definition_snapshot) == definition
+    definition["config"] = {"password": "definition-literal-canary"}
+    recorder.start_run(
+        RunContext(run_id="literal-dsl", workflow_id="wf", definition_snapshot=yaml.safe_dump(definition))
+    )
+    with Session(pg_engine) as check:
+        row = check.exec(select(WorkflowRun).where(WorkflowRun.run_id == "literal-dsl")).one()
+        persisted = yaml.safe_load(row.definition_snapshot)
+        assert "definition-literal-canary" not in row.definition_snapshot
+        assert persisted["config"]["password"] == "***REDACTED***"  # noqa: S105 — redaction marker
+        assert persisted["nodes"] == definition["nodes"]
+    definition["nodes"][0]["config"]["code"] = (
+        'password = "code-literal-canary"\ndef main(token: str):\n    return {"value": token}'
+    )
+    recorder.start_run(
+        RunContext(run_id="code-literal-dsl", workflow_id="wf", definition_snapshot=yaml.safe_dump(definition))
+    )
+    with Session(pg_engine) as check:
+        row = check.exec(select(WorkflowRun).where(WorkflowRun.run_id == "code-literal-dsl")).one()
+        persisted_code = yaml.safe_load(row.definition_snapshot)["nodes"][0]["config"]["code"]
+        assert "code-literal-canary" not in persisted_code
+        assert 'password = "***"' in persisted_code
+        assert "def main(token: str):" in persisted_code

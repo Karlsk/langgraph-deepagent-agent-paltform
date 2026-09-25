@@ -13,23 +13,43 @@ import yaml
 from sqlmodel import Session, select
 
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
-from app.workflow.logging_conf import SECRET_KEY_PATTERNS, _redact_text, redact
+from app.workflow.logging_conf import SECRET_KEY_PATTERNS, redact
 from app.workflow.ports import NodeMeta, RunContext
 from app.workflow.registry import RunResult
 
 _REDACTED = "***REDACTED***"
 _SECRET_KEY_RE = re.compile("|".join(re.escape(part) for part in SECRET_KEY_PATTERNS), re.IGNORECASE)
 _SECRET_TEXT_RE = re.compile(
-    r"((?:api_key|apikey|token|secret|password|authorization|cookie)\s*:\s*)(?:[^\s,;}:]+|\"[^\"]*\")",
+    r'(?P<key>["\']?(?:api_key|apikey|token|secret|password|authorization|cookie)["\']?\s*[:=]\s*)'
+    r'(?P<value>"[^"]*"|\'[^\']*\'|(?:Basic|Bearer)\s+\S+|\S+)',
     re.IGNORECASE,
 )
-_AUTH_HEADER_RE = re.compile(r"(authorization\s*:\s*)(?:Bearer\s+)?\S+", re.IGNORECASE)
+_QUOTED_CODE_SECRET_RE = re.compile(
+    r'(?P<key>["\']?(?:api_key|apikey|token|secret|password|authorization|cookie)["\']?\s*[:=]\s*)'
+    r'(?P<quote>["\'])(?P<value>.*?)(?P=quote)',
+    re.IGNORECASE,
+)
 
 
 def _mask_text(value: str) -> str:
     """Mask credential assignments in free text as well as JSON fragments."""
-    value = _AUTH_HEADER_RE.sub(r"\1***", value)
-    return _SECRET_TEXT_RE.sub(r"\1***", _redact_text(value))
+    return _SECRET_TEXT_RE.sub(r"\g<key>***", value)
+
+
+def _mask_snapshot_text(value: str) -> str:
+    """Leave DSL template references intact while masking literal assignments."""
+    return _SECRET_TEXT_RE.sub(
+        lambda match: match.group(0) if "${" in match.group("value") else f"{match.group('key')}***",
+        value,
+    )
+
+
+def _mask_code_literals(code: str) -> str:
+    """Preserve executable code syntax while masking quoted credential literals."""
+    return _QUOTED_CODE_SECRET_RE.sub(
+        lambda match: f"{match.group('key')}{match.group('quote')}***{match.group('quote')}",
+        code,
+    )
 
 
 def _sanitize(value: Any, *, max_len: int) -> Any:
@@ -67,25 +87,33 @@ def _sanitize_snapshot(snapshot: str) -> tuple[str, int]:
             return _REDACTED
         return {str(key): scrub(item) if key in {"env", "provider"} else _REDACTED for key, item in ref.items()}
 
-    def scrub(value: Any) -> Any:
+    def scrub(value: Any, *, root: bool = False) -> Any:
         if isinstance(value, dict):
-            return {
-                str(key): (
-                    {str(name): scrub_ref(ref) for name, ref in item.items()}
-                    if key == "secrets" and isinstance(item, dict)
-                    else _REDACTED
-                    if _SECRET_KEY_RE.search(str(key))
-                    else scrub(item)
-                )
-                for key, item in value.items()
-            }
+            cleaned: dict[str, Any] = {}
+            field_is_secret = _SECRET_KEY_RE.search(str(value.get("key", ""))) is not None
+            for key, item in value.items():
+                name = str(key)
+                if root and key == "secrets" and isinstance(item, dict):
+                    cleaned[name] = {str(ref_name): scrub_ref(ref) for ref_name, ref in item.items()}
+                elif key == "code" and isinstance(item, str):
+                    cleaned[name] = _mask_code_literals(item)
+                elif _SECRET_KEY_RE.search(name) or (field_is_secret and key == "default"):
+                    if isinstance(item, (dict, list)):
+                        cleaned[name] = scrub(item)
+                    elif isinstance(item, str) and "${" in item:
+                        cleaned[name] = _mask_snapshot_text(item)
+                    else:
+                        cleaned[name] = _REDACTED
+                else:
+                    cleaned[name] = scrub(item)
+            return cleaned
         if isinstance(value, list):
             return [scrub(item) for item in value]
         if isinstance(value, str):
-            return _mask_text(value)
+            return _mask_snapshot_text(value)
         return value
 
-    return yaml.safe_dump(scrub(definition), sort_keys=False, allow_unicode=True), node_count
+    return yaml.safe_dump(scrub(definition, root=True), sort_keys=False, allow_unicode=True), node_count
 
 
 class DbRunRecorder:
