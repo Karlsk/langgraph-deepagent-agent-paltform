@@ -12,11 +12,14 @@ from threading import Lock
 from typing import Any
 
 import yaml
+from pydantic import ValidationError
 from sqlmodel import Session, select
 
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 from app.workflow._audit import _LOOP_ACTIVATION
 from app.workflow.logging_conf import SECRET_KEY_PATTERNS, redact
+from app.workflow.nodes.llm_node import LLMConfig
+from app.workflow.nodes.react_node import ReactConfig
 from app.workflow.ports import NodeMeta, RunContext
 from app.workflow.registry import RunResult
 
@@ -188,13 +191,16 @@ def _sanitize_snapshot(snapshot: str) -> tuple[str, int]:
                 if root and key == "secrets" and isinstance(item, dict):
                     cleaned[name] = {str(ref_name): scrub_ref(ref) for ref_name, ref in item.items()}
                 elif path == ("nodes", "[]") and name == "config" and value.get("type") in {"llm", "react"}:
-                    cleaned[name] = scrub(item, path=(*path, name), llm_config=True)
+                    config_model = LLMConfig if value["type"] == "llm" else ReactConfig
+                    try:
+                        config_model.model_validate(item)
+                    except ValidationError:
+                        cleaned[name] = scrub(item, path=(*path, name))
+                    else:
+                        cleaned[name] = scrub(item, path=(*path, name), llm_config=True)
                 elif key == "code" and isinstance(item, str):
                     cleaned[name] = _mask_code_literals(item)
-                elif llm_config and (
-                    (name == "max_tokens" and (item is None or type(item) is int))
-                    or (name in {"api_key_env", "base_url_env"} and (item is None or isinstance(item, str)))
-                ):
+                elif llm_config and name in {"max_tokens", "api_key_env", "base_url_env"}:
                     cleaned[name] = scrub(item, path=(*path, name))
                 elif _SECRET_KEY_RE.search(name) or (field_is_secret and key == "default"):
                     cleaned[name] = scrub_secret_value(item)

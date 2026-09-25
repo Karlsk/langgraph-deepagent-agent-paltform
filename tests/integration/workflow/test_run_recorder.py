@@ -278,14 +278,15 @@ def test_definition_snapshot_preserves_valid_refs_templates_schema_and_code(pg_e
 
 
 @pytest.mark.parametrize("node_type", ["llm", "react"])
+@pytest.mark.parametrize("max_tokens", [123, "123", 123.0, True, None])
 def test_persisted_llm_snapshot_preserves_safe_config_and_masks_unrelated_literals(
-    pg_engine: Engine, node_type: str
+    pg_engine: Engine, node_type: str, max_tokens: int | str | float | bool | None
 ) -> None:
     """Stored LLM-backed definitions remain executable without credential literals."""
     safe_config = {
         "llm_type": "openai",
         "model_name": "example-model",
-        "max_tokens": 123,
+        "max_tokens": max_tokens,
         "api_key_env": "EXAMPLE_API_KEY",
         "base_url_env": "EXAMPLE_BASE_URL",
         "extra_params": {"payload_api_key_env": "extra-credential-canary"},
@@ -330,6 +331,8 @@ def test_persisted_llm_snapshot_preserves_safe_config_and_masks_unrelated_litera
         stored = yaml.safe_load(row.definition_snapshot)
         reparsed = WorkflowDefinition.model_validate(stored)
         stored_config = reparsed.nodes[0].config
+        assert stored_config["max_tokens"] == max_tokens
+        assert type(stored_config["max_tokens"]) is type(max_tokens)
         assert config_model.model_validate(stored_config).model_dump(exclude={"extra_params"}) == config_model.model_validate(
             safe_config
         ).model_dump(exclude={"extra_params"})
@@ -345,6 +348,34 @@ def test_persisted_llm_snapshot_preserves_safe_config_and_masks_unrelated_litera
         assert stored["config"]["payload_api_key_env"] == "***REDACTED***"  # noqa: S105
         for canary in ("extra-credential-canary", "input-credential-canary", "root-credential-canary"):
             assert canary not in row.definition_snapshot
+
+
+def test_invalid_max_tokens_literal_remains_masked(pg_engine: Engine) -> None:
+    """An invalid secret-like value does not gain the config-field exemption."""
+    definition = {
+        "schema_version": "2",
+        "workflow_id": "invalid-token-limit",
+        "entry_point": "generate",
+        "nodes": [
+            {"key": "generate", "type": "llm", "config": {"max_tokens": "invalid-token-canary"}}
+        ],
+        "edges": [{"source": "generate", "target": "END"}],
+    }
+    WorkflowDefinition.model_validate(definition)
+    with pytest.raises(ValueError):
+        LLMConfig.model_validate(definition["nodes"][0]["config"])
+    recorder = DbRunRecorder(lambda: Session(pg_engine))
+    recorder.start_run(
+        RunContext(
+            run_id="invalid-token-limit",
+            workflow_id="invalid-token-limit",
+            definition_snapshot=yaml.safe_dump(definition),
+        )
+    )
+    with Session(pg_engine) as check:
+        row = check.exec(select(WorkflowRun).where(WorkflowRun.run_id == "invalid-token-limit")).one()
+        assert "invalid-token-canary" not in row.definition_snapshot
+        assert yaml.safe_load(row.definition_snapshot)["nodes"][0]["config"]["max_tokens"] == "***REDACTED***"  # noqa: S105
 
 
 def test_nested_literal_under_secret_input_is_masked(pg_engine: Engine) -> None:
