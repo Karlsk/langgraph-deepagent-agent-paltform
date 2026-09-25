@@ -28,16 +28,19 @@ import threading
 import uuid
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from contextvars import ContextVar
+from contextvars import ContextVar, Token
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
 import structlog
+import yaml
 from pydantic import ValidationError
 
 from app.workflow import dsl
+from app.workflow._audit import _NODE_META, _RUN_CONTEXT, _record_best_effort
 from app.workflow.graph_builder import BuildResult, GraphBuilder, _compiled_budget, build_initial_state
 from app.workflow.models import (
     ExecutionLog,
@@ -57,12 +60,6 @@ logger = structlog.get_logger(__name__)
 # and reset in its finally, the same paired discipline as the run collector (S11), so
 # it never leaks between runs and never crosses threads or coroutines.
 _RUN_STACK: ContextVar[tuple[str, ...]] = ContextVar("workflow_run_stack", default=())
-
-# Run context of the workflow currently executing at this stack depth (§4.11).
-# _run_nested reads it to derive the child RunContext; execute_workflow owns
-# the paired set/reset.
-_RUN_CONTEXT: ContextVar[RunContext | None] = ContextVar("workflow_run_context", default=None)
-
 
 # Private host selection is invocation-local and registry-specific. LangGraph
 # propagates this context into nested nodes and parallel Send workers.
@@ -248,7 +245,8 @@ class WorkflowRegistry:
         deps callbacks -> read the projected ``output`` channel ->
         ``recorder.finish_run``. Exceptions from any step after resolution are
         caught and recorded as a failed RunResult with partial logs (D6);
-        ``finish_run`` is reached on the failure path too so audit rows close.
+        ``finish_run`` closes failures after start; an initial-state failure
+        precedes start and therefore creates no audit row.
         Log collection stays run-scoped (S11): the collector ContextVar is set
         and reset in finally around the invoke. The workflow id is pushed onto
         ``_RUN_STACK`` for the duration of the run (S23), which is what lets a
@@ -258,17 +256,23 @@ class WorkflowRegistry:
         run_id = run_ctx.run_id if run_ctx is not None else uuid.uuid4().hex
         ctx = self._build_run_context(definition, run_id, run_ctx)
         stack_token = _RUN_STACK.set((*_RUN_STACK.get(), workflow_id))
-        context_token = _RUN_CONTEXT.set(ctx)
+        context_token: Token[RunContext | None] | None = None
         collector = RunLogCollector(run_id)
         collector_token = set_run_collector(collector)
         started_at = datetime.now()
         output: dict[str, Any] = {}
         status: Literal["success", "failed"] = "success"
         error_message: str | None = None
+        start_reached = False
         try:
             initial = build_initial_state(definition, payload, secrets_env=dict(os.environ))  # 2
+            ctx = replace(ctx, input_data=deepcopy(initial["input"]))
+            context_token = _RUN_CONTEXT.set(ctx)
+            initial["sys"]["run_id"] = ctx.run_id
+            initial["sys"]["trace_id"] = ctx.trace_id
+            start_reached = True
             if self._recorder is not None:
-                self._recorder.start_run(ctx)  # 3
+                _record_best_effort(self._recorder.start_run, ctx)  # 3
             with _compiled_budget(build.compiled_graph):
                 config: dict[str, Any] = {"recursion_limit": self._builder.recursion_limit(definition)}
             if self._deps.callbacks:
@@ -281,7 +285,8 @@ class WorkflowRegistry:
             error_message = f"{type(exc).__name__}: {exc}"
         finally:
             _RUN_COLLECTOR.reset(collector_token)  # noqa: SLF001 — paired set/reset (S11)
-            _RUN_CONTEXT.reset(context_token)
+            if context_token is not None:
+                _RUN_CONTEXT.reset(context_token)
             _RUN_STACK.reset(stack_token)
         finished_at = datetime.now()
         result = RunResult(
@@ -296,8 +301,8 @@ class WorkflowRegistry:
             workflow_version=definition.version,
             root_run_id=ctx.root_run_id,
         )
-        if self._recorder is not None:
-            self._recorder.finish_run(run_id, result)  # 6 (failure path included)
+        if self._recorder is not None and start_reached:
+            _record_best_effort(self._recorder.finish_run, run_id, result)  # 6 (failure path included)
         return result
 
     # -- nesting (S23/S24) ----------------------------------------------------
@@ -370,6 +375,9 @@ class WorkflowRegistry:
                 root_run_id=run_id,
                 parent_node_key=caller_label,
             )
+        meta = _NODE_META.get()
+        if meta is not None:
+            meta.sub_run_id = run_id
         result = self.execute_workflow(workflow_id, payload, version=version, run_ctx=ctx)
         if result.status == "failed":
             msg = f"nested workflow '{workflow_id}' failed: {result.error_message}"
@@ -500,6 +508,8 @@ class WorkflowRegistry:
             workflow_version=definition.version,
             kind=definition.kind,
             root_run_id=base.root_run_id or base.run_id,
+            trace_id=base.trace_id or uuid.uuid4().hex,
+            definition_snapshot=yaml.safe_dump(definition.model_dump(mode="json"), allow_unicode=True, sort_keys=True),
         )
 
 

@@ -20,9 +20,11 @@ from typing import Any, Protocol, runtime_checkable
 
 from langchain_core.runnables import Runnable, RunnableLambda
 
+from app.workflow._audit import _NODE_META, _RUN_CONTEXT, _record_best_effort
 from app.workflow.dsl import FieldDef, FieldType
 from app.workflow.models import ContractMismatchError, ExecutionLog
-from app.workflow.ports import NodeDeps
+from app.workflow.ports import NodeDeps, NodeMeta
+from app.workflow.value_resolver import resolve_value
 from app.workflow.var_pool import VarPool, channel_name_for
 
 
@@ -74,6 +76,7 @@ class BaseNode(ABC):
         self.config = config
         self.outputs = list(outputs) if outputs else []
         self.deps = deps
+        self._audit_inputs: dict[str, Any] = {}
 
     @abstractmethod
     def validate_config(self) -> None:
@@ -88,15 +91,41 @@ class BaseNode(ABC):
 
         def _fn(state: dict) -> dict:
             pool = VarPool(state, writer_key=self.key)
-            out = self.execute(pool)  # 异常上抛（registry 捕获 → failed run）
-            _validate_outputs_contract(self, out)  # ContractMismatchError（多/缺/类型）
-            for k, v in out.items():
-                pool.set(k, v)
-            pool.set_meta("finished_at", _utcnow_iso())
-            updates = pool.drain()
-            output_channel, _ = channel_name_for(("nodes", self.key, "outputs"))
-            updates[output_channel] = deepcopy(out)
-            return updates
+            ctx = _RUN_CONTEXT.get()
+            recorder = self.deps.recorder if self.deps is not None else None
+            meta = NodeMeta()
+            token = _NODE_META.set(meta)
+            out: dict[str, Any] | None = None
+            error: str | None = None
+            started = False
+            try:
+                if recorder is not None and ctx is not None:
+                    # Audit resolution must not introduce a new business failure.
+                    # The node's own resolver retains authority over invalid refs.
+                    try:
+                        inputs = {key: resolve_value(value, pool) for key, value in self._audit_inputs.items()}
+                    except Exception:  # noqa: BLE001 — audit must not override node resolution
+                        inputs = {}
+                    started = True
+                    _record_best_effort(recorder.start_node, ctx.run_id, self.key, self.node_type, inputs)
+                out = self.execute(pool)
+                _validate_outputs_contract(self, out)
+                for k, v in out.items():
+                    pool.set(k, v)
+                pool.set_meta("finished_at", _utcnow_iso())
+                updates = pool.drain()
+                output_channel, _ = channel_name_for(("nodes", self.key, "outputs"))
+                updates[output_channel] = deepcopy(out)
+                return updates
+            except Exception as exc:
+                error = f"{type(exc).__name__}: {exc}"
+                raise
+            finally:
+                try:
+                    if started and recorder is not None and ctx is not None:
+                        _record_best_effort(recorder.finish_node, ctx.run_id, self.key, out, error, meta)
+                finally:
+                    _NODE_META.reset(token)
 
         return RunnableLambda(_fn)
 

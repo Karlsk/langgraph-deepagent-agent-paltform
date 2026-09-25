@@ -15,6 +15,8 @@ no module-level cache or mutable globals.
 from __future__ import annotations
 
 import re
+import uuid
+from copy import deepcopy
 from typing import Any, Literal
 
 import structlog
@@ -38,7 +40,7 @@ from app.models.workflow_run import WorkflowRun
 from app.schemas.base import ApiResponse as HostApiResponse
 from app.schemas.base import PageResult
 from app.services.agents.workflow_bridge import (
-    _execute_current_workflow,
+    _execute_current_workflow_details,
     _load_current_definitions,
     _refresh_current_definition,
 )
@@ -53,6 +55,7 @@ from app.workflow.models import (
     WorkflowNotFoundError,
     WorkflowValidationError,
 )
+from app.workflow.ports import RunContext
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.sandbox import validate_code_ast
 from app.workflow.security import validate_http_url
@@ -142,55 +145,6 @@ def _dsl_to_view(definition: dsl.WorkflowDefinition, *, as_yaml: bool = False) -
 def _serialize_execution_logs(logs: list[ExecutionLog]) -> list[dict[str, Any]]:
     """Serialize execution logs with redaction (H6) and truncation (max_len=500)."""
     return [redact(log.model_dump(mode="json"), max_len=500) for log in logs]
-
-
-_MAX_FIELD_LEN = 10_000
-
-
-def _truncate_for_storage(data: Any) -> Any:
-    """Cap string values at _MAX_FIELD_LEN for safe DB storage."""
-    if isinstance(data, str):
-        return data[:_MAX_FIELD_LEN] if len(data) > _MAX_FIELD_LEN else data
-    if isinstance(data, dict):
-        return {k: _truncate_for_storage(v) for k, v in data.items()}
-    if isinstance(data, list):
-        return [_truncate_for_storage(item) for item in data]
-    return data
-
-
-def _persist_workflow_run(
-    db: DBSession,
-    *,
-    workflow_id: str,
-    run_id: str,
-    status: str,
-    input_data: dict[str, Any],
-    output_data: dict[str, Any],
-    error_message: str | None,
-    execution_logs: list[dict[str, Any]],
-    duration_ms: float,
-    node_count: int,
-    created_by: str | None,
-) -> None:
-    """Persist a WorkflowRun row; never raises (logs and swallows DB errors)."""
-    try:
-        row = WorkflowRun(
-            workflow_id=workflow_id,
-            run_id=run_id,
-            status=status,
-            input_data=_truncate_for_storage(input_data),
-            output_data=_truncate_for_storage(output_data),
-            error_message=error_message,
-            execution_logs=_truncate_for_storage(execution_logs),
-            duration_ms=duration_ms,
-            node_count=node_count,
-            created_by=created_by,
-        )
-        db.add(row)
-        db.commit()
-    except Exception:  # noqa: BLE001 — persist is best-effort
-        logger.exception("workflow_run_persist_failed", workflow_id=workflow_id, run_id=run_id)
-        db.rollback()
 
 
 _UNSUPPORTED_SCHEMA_HINT = (
@@ -600,7 +554,7 @@ async def execute_workflow(
         request: FastAPI request object required by the slowapi limiter and registry lookup.
         workflow_id: Registered workflow to execute.
         payload: Optional JSON object passed as workflow input.
-        db: Request-scoped DB session for persisting the run.
+        db: Request-scoped DB session for resolving selected definitions.
         user: Current authenticated user (auth gate + audit trail).
 
     Returns:
@@ -615,7 +569,20 @@ async def execute_workflow(
     try:
         # Resolved inside the try block so a missing injection lands in the envelope (R6).
         registry = get_registry(request)
-        result = await run_in_threadpool(_execute_current_workflow, db, registry, workflow_id, input_data)
+        run_ctx = RunContext(
+            run_id=uuid.uuid4().hex,
+            workflow_id=workflow_id,
+            created_by=user.username or str(user.id),
+            input_data=deepcopy(input_data),
+        )
+        result, definition = await run_in_threadpool(
+            _execute_current_workflow_details,
+            db,
+            registry,
+            workflow_id,
+            input_data,
+            run_ctx=run_ctx,
+        )
     except SQLAlchemyError:
         logger.exception("api_workflow_database_unavailable", workflow_id=workflow_id)
         return _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)
@@ -629,25 +596,8 @@ async def execute_workflow(
         summary = f"workflow execution failed for '{workflow_id}': {type(exc).__name__}: {exc}"
         return _project_to_host_envelope(ApiResponse(success=False, error=_redacted_summary(summary)), 500)
 
-    definition = registry.get_workflow_definition(workflow_id)
-    node_count = len(definition.nodes) if definition else 0
+    node_count = len(definition.nodes)
     serialized_logs = _serialize_execution_logs(result.execution_logs)
-    created_by = user.username or str(user.id)
-
-    await run_in_threadpool(
-        _persist_workflow_run,
-        db,
-        workflow_id=workflow_id,
-        run_id=result.run_id,
-        status=result.status,
-        input_data=input_data,
-        output_data=result.output if result.status == "success" else {},
-        error_message=result.error_message,
-        execution_logs=serialized_logs,
-        duration_ms=result.duration_ms,
-        node_count=node_count,
-        created_by=created_by,
-    )
 
     if result.status == "failed":
         logger.warning("api_workflow_execution_failed", workflow_id=workflow_id, error=result.error_message)

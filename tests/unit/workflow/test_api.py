@@ -28,6 +28,8 @@ from sqlalchemy.pool import StaticPool
 from app.api.v1.agent_assets_common import get_db_session
 from app.core.config import settings
 from app.core.logging import get_structlog_processors
+from app.models.workflow_run import WorkflowRun
+from app.services.workflow.db_run_recorder import DbRunRecorder
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.workflow import api as workflow_api
 from app.workflow import dsl
@@ -108,6 +110,8 @@ def _configure_database(app: FastAPI, engine: Engine) -> None:
     """Persist explicit fixture definitions and give each HTTP request its own Session."""
     registry = getattr(app.state, "workflow_registry", None)
     if registry is not None:
+        registry._recorder = DbRunRecorder(lambda: DBSession(engine))
+        registry._deps.recorder = registry._recorder
         with DBSession(engine) as session:
             for workflow_id in registry.list_workflows():
                 if session.get(WorkflowDefinitionAsset, workflow_id) is None:
@@ -271,6 +275,7 @@ def client(tmp_path: Path, db_engine: Engine) -> Generator[TestClient, None, Non
             yield session
 
     app.dependency_overrides[get_db_session] = _override_get_db_session
+    _configure_database(app, db_engine)
 
     with TestClient(app) as test_client:
         yield test_client
@@ -2060,3 +2065,27 @@ def test_output_alias_rejected_before_persistence(save_client: TestClient, db_en
     with DBSession(db_engine) as session:
         assert session.get(WorkflowDefinitionAsset, definition.workflow_id) is None
     assert not _snapshots(db_engine, definition.workflow_id)
+
+
+def test_execute_uses_only_recorder_writer(client: TestClient, db_engine: Engine) -> None:
+    """Removing the old API writer must leave one complete recorder-owned row."""
+    with patch.object(workflow_api, "_persist_workflow_run", create=True, side_effect=AssertionError("old writer")):
+        response = client.post("/workflows/echo_demo/execute", json={})
+    assert response.status_code == 200
+    run_id = response.json()["data"]["metadata"]["run_id"]
+    with DBSession(db_engine) as session:
+        rows = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == run_id)).all()
+        assert len(rows) == 1
+        assert rows[0].status == "success" and rows[0].created_by == "admin_user"
+        assert rows[0].definition_snapshot and rows[0].trace_id
+
+
+def test_execute_response_uses_selected_node_count(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A later registry publication cannot change metadata of the selected run."""
+    registry = client.app.state.workflow_registry
+    later = registry.get_workflow_definition("detail_test")
+    assert len(later.nodes) == 2
+    monkeypatch.setattr(registry, "get_workflow_definition", lambda workflow_id: later)
+    response = client.post("/workflows/echo_demo/execute", json={})
+    assert response.status_code == 200
+    assert response.json()["data"]["metadata"]["node_count"] == 1

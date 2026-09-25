@@ -309,7 +309,7 @@ def test_recorder_finishes_even_when_the_run_fails() -> None:
     """A failed run still reaches finish_run so the audit row closes."""
     recorder = _RecordingRecorder()
     registry = WorkflowRegistry(recorder=recorder)
-    registry.register_workflow(make_definition(inputs=[dsl.FieldDef(key="q", type=dsl.FieldType.str)]))
+    registry.register_workflow(make_definition(nodes=[make_node("a", inputs={"value": 7})]))
     result = registry.execute_workflow("wf_test", {})
     assert result.status == "failed"
     assert recorder.finished == [(result.run_id, result)]

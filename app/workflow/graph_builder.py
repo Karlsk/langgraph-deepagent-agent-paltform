@@ -295,6 +295,7 @@ class GraphBuilder:
                 ctor_kwargs["allow_private_networks"] = defn.features.allow_private_networks
             try:
                 node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+                node._audit_inputs = deepcopy(node_def.inputs)
                 if isinstance(node, LoopNode):
                     node.validate_config()  # items / while 二选一（§5.1）+ 并行守卫
                 nodes_map[node_def.key] = node

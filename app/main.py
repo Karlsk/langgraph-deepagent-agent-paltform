@@ -47,6 +47,7 @@ from app.services.agents.workflow_bridge import initialize_host_workflows, set_w
 from app.services.database import database_service
 from app.services.llm.provider_service import resolve_chat_model
 from app.services.memory import memory_service
+from app.services.workflow.db_run_recorder import DbRunRecorder
 from app.workflow.ports import NodeDeps
 from app.workflow.registry import WorkflowRegistry
 
@@ -139,6 +140,7 @@ app.add_middleware(CorrelationIdMiddleware)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)  # pyright: ignore[reportArgumentType]
 
+
 def _build_tool_resolver():
     """Build a sync tool_resolver callable for the workflow engine.
 
@@ -193,6 +195,7 @@ def _build_tool_resolver():
 # (CONTRACT §3 red line 4, S20).
 app.state.workflow_registry = WorkflowRegistry(
     deps=NodeDeps(chat_model_factory=resolve_chat_model, tool_resolver=_build_tool_resolver()),
+    recorder=DbRunRecorder(lambda: Session(database_service.engine)),
 )
 
 # Hand the registry to the runtime layer: get_runtime builds a WorkflowAppRuntime

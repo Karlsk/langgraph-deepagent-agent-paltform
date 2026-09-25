@@ -16,6 +16,7 @@ from app.models.workflow_definition import WorkflowDefinitionAsset
 from app.services.database import database_service
 from app.workflow.dsl import WorkflowDefinition
 from app.workflow.models import WorkflowNotFoundError
+from app.workflow.ports import RunContext
 from app.workflow.registry import RunResult, WorkflowRegistry
 from app.workflow.store import _workflow_lock, load_definition
 
@@ -81,9 +82,14 @@ def _load_current_definitions(session: Session, registry: WorkflowRegistry) -> l
     return definitions
 
 
-def _execute_current_workflow(
-    session: Session, registry: WorkflowRegistry, workflow_id: str, payload: dict[str, Any]
-) -> RunResult:
+def _execute_current_workflow_details(
+    session: Session,
+    registry: WorkflowRegistry,
+    workflow_id: str,
+    payload: dict[str, Any],
+    *,
+    run_ctx: RunContext | None = None,
+) -> tuple[RunResult, WorkflowDefinition]:
     """Refresh the reachable current definitions, then run outside all DB locks.
 
     Each ID has its own consistency boundary; this is not a global snapshot.
@@ -109,14 +115,34 @@ def _execute_current_workflow(
             if node.type == "subworkflow" and isinstance(child_id, str) and child_id.strip():
                 pending.append(child_id.strip())
     with registry._selected_definitions(selected):
-        return registry.execute_workflow(workflow_id, payload)
+        definition = selected[workflow_id]
+        if definition is None:
+            raise WorkflowNotFoundError(f"workflow not found: {workflow_id}")
+        return registry.execute_workflow(workflow_id, payload, run_ctx=run_ctx), definition
 
 
-def execute_host_workflow(workflow_id: str, payload: dict[str, Any]) -> RunResult:
+def _execute_current_workflow(
+    session: Session,
+    registry: WorkflowRegistry,
+    workflow_id: str,
+    payload: dict[str, Any],
+    *,
+    run_ctx: RunContext | None = None,
+) -> RunResult:
+    """Execute the selected tree, retaining the frozen registry result shape."""
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+
+
+def execute_host_workflow(
+    workflow_id: str,
+    payload: dict[str, Any],
+    *,
+    run_ctx: RunContext | None = None,
+) -> RunResult:
     """Worker entry for AgentApp execution; owns a fresh synchronous DB session."""
     registry = get_workflow_registry()
     with Session(database_service.engine) as session:
-        return _execute_current_workflow(session, registry, workflow_id, payload)
+        return _execute_current_workflow(session, registry, workflow_id, payload, run_ctx=run_ctx)
 
 
 def initialize_host_workflows(registry: WorkflowRegistry) -> None:
