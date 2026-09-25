@@ -2069,15 +2069,25 @@ def test_output_alias_rejected_before_persistence(save_client: TestClient, db_en
 
 def test_execute_uses_only_recorder_writer(client: TestClient, db_engine: Engine) -> None:
     """Removing the old API writer must leave one complete recorder-owned row."""
+    definition = dsl.WorkflowDefinition.model_validate(yaml.safe_load(_ECHO_YAML))
+    definition.inputs = [dsl.FieldDef(key="question", type=dsl.FieldType.str)]
+    with DBSession(db_engine) as session:
+        workflow_store.save_definition(definition, session=session)
     with patch.object(workflow_api, "_persist_workflow_run", create=True, side_effect=AssertionError("old writer")):
-        response = client.post("/workflows/echo_demo/execute", json={})
+        response = client.post("/workflows/echo_demo/execute", json={"input": {"question": "actual input"}})
     assert response.status_code == 200
-    run_id = response.json()["data"]["metadata"]["run_id"]
+    metadata = response.json()["data"]["metadata"]
+    assert metadata["workflow_id"] == "echo_demo" and metadata["node_count"] == 1
+    assert metadata["execution_logs"][0]["node_name"] == "greet"
+    run_id = metadata["run_id"]
     with DBSession(db_engine) as session:
         rows = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == run_id)).all()
         assert len(rows) == 1
         assert rows[0].status == "success" and rows[0].created_by == "admin_user"
         assert rows[0].definition_snapshot and rows[0].trace_id
+        assert rows[0].input_data == {"question": "actual input"}
+        assert rows[0].parent_run_id is None and rows[0].root_run_id == run_id
+        assert rows[0].execution_logs == metadata["execution_logs"]
 
 
 def test_execute_response_uses_selected_node_count(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

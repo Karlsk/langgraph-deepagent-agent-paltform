@@ -244,6 +244,39 @@ make lint && make typecheck
 - Trace 抽屉升级：扁平时间线 → run 树（子流节点点击下钻 sub_run_id）
 - 旧端点可用一个版本周期，前端切换后再删
 
+### 8.1 TC-P3-06 HTTP 读取形态与弃用配置
+
+本节记录 Task 6 的接口实现形态；不表示 P3 整体验收完成。所有端点继续使用
+宿主 `{code, message, data}` 信封和 `workflows_detail` 限流规则：
+
+- 未传 `root_run_id` 的 `GET /workflows/{id}/runs` 保留原分页：
+  `data.items / total / page / pageSize`（及原有 `metadata`）。默认每页 20，最多 100，
+  按 `created_at DESC, id DESC` 排序；`total` 与分页均在权限筛选后计算。
+- 传 `root_run_id` 时，`data` 是完整的父运行与后代摘要数组，按
+  `created_at ASC, id ASC` 排序，不受旧列表的分页截断。路径 `{id}` 必须匹配
+  可见根运行的 workflow；后代可来自其他 workflow。数组通过
+  `root_run_id / parent_run_id / parent_node_key` 重建树。
+- `GET /runs?session_id=` 的 `data` 是该会话跨 workflow 的完整摘要数组，按
+  `created_at ASC, id ASC` 排序；多个根通过 `root_run_id` 聚合。无可见记录返回 `[]`。
+- 摘要保留原字段，增加 `root_run_id / parent_run_id / parent_node_key / session_id /
+  trace_id / workflow_version / kind / mode / trigger`。
+- 详情保留 `input_data / output_data / execution_logs`，增加 `definition_snapshot`
+  与 `nodes` 数组。节点按 `started_at ASC NULLS LAST, id ASC` 排序，字段为
+  `id / run_id / node_key / node_type / attempt / iteration_index / sub_run_id / status /
+  inputs / outputs / error / span_id / started_at / finished_at / duration_ms / tokens / meta`。
+- 权限统一来自 `Session.user_id == User.id`，`created_by` 仅展示。
+  实际 NULL session 的旧运行对已登录用户继续可见；session 行丢失或删除后，普通用户
+  不可见该运行，管理员仍可查。根不存在或不可见时，即使存在后代也返回 404；
+  拥有的孤立子记录仍可经会话查询或详情读取。每个后代亦独立套用同一权限谓词。
+  未知与未授权详情/根查询返回相同 `404 / run not found / data=null`。
+
+旧扁平列表保留一个版本周期，始终返回 `Deprecation: true`。可选环境变量
+`WORKFLOW_RUNS_SUNSET_AT` 接受固定 **IMF-fixdate / GMT** 日期，例如
+`Wed, 30 Sep 2026 00:00:00 GMT`；这是格式示例，不是生产下线承诺。
+设置后原值作为 `Sunset` 头返回；未设置或空值则省略此头，不生成滚动日期。
+不合法日期、非 GMT 时区或星期与日期不一致会在配置加载时抛出 `ValueError`。
+部署方应在一个版本迁移周期内完成客户端切换后，再确定固定下线日期；本次不移除旧端点。
+
 ## 9. 风险
 
 - recorder 写库失败的容错：审计写失败不应中断业务 run（结构化日志告警 +

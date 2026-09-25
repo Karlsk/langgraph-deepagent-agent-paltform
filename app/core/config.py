@@ -7,6 +7,8 @@ configuration value parsing.
 
 import logging
 import os
+from datetime import datetime
+from email.utils import format_datetime, parsedate_to_datetime
 from enum import Enum
 from pathlib import Path
 
@@ -110,6 +112,20 @@ def parse_dict_of_lists_from_env(prefix, default_dict=None):
     return result
 
 
+def parse_http_date_from_env(env_key: str) -> datetime | None:
+    """Read an optional canonical HTTP-date (IMF-fixdate, GMT), rejecting invalid values."""
+    value = os.getenv(env_key)
+    if value is None or value == "":
+        return None
+    try:
+        parsed = parsedate_to_datetime(value)
+        if format_datetime(parsed, usegmt=True) != value:
+            raise ValueError("not a canonical HTTP-date")
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise ValueError(f"{env_key} must be an HTTP-date, e.g. Wed, 30 Sep 2026 00:00:00 GMT") from exc
+    return parsed
+
+
 class Settings:
     """Application settings without using pydantic."""
 
@@ -184,12 +200,12 @@ class Settings:
         # Workflow admin allowlist (H6: env-only, no DB migration)
         # Empty list = no one can write (safe default)
         self.WORKFLOW_ADMIN_USERNAMES: list[str] = parse_list_from_env("WORKFLOW_ADMIN_USERNAMES", [])
+        # Old flat run lists remain available for one version cycle; no rolling sunset.
+        self.WORKFLOW_RUNS_SUNSET_AT = parse_http_date_from_env("WORKFLOW_RUNS_SUNSET_AT")
 
         # Workflow HTTP SSRF allowlist (spec-20: optional host whitelist, env-only)
         # Empty list = allow all public hosts (private networks always blocked)
-        self.WORKFLOW_HTTP_ALLOWED_HOSTS: list[str] = parse_list_from_env(
-            "WORKFLOW_HTTP_ALLOWED_HOSTS", []
-        )
+        self.WORKFLOW_HTTP_ALLOWED_HOSTS: list[str] = parse_list_from_env("WORKFLOW_HTTP_ALLOWED_HOSTS", [])
 
         # Workspace roots (G2 three-layer layout; spec-g2-workspace v3.3 §2.2).
         # DATA_ROOT is the single parent of global/, agents/<app_id>/ and

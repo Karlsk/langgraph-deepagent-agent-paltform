@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 import uuid
 from copy import deepcopy
+from email.utils import format_datetime
 from typing import Any, Literal
 
 import structlog
@@ -24,19 +25,21 @@ from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session as DBSession
 from sqlmodel import col, select
+from sqlmodel.sql.expression import SelectOfScalar
 from yaml import safe_dump as yaml_safe_dump
 
 from app.api.v1.agent_assets_common import get_db_session
 from app.api.v1.auth import get_current_user
 from app.core.config import settings
 from app.core.limiter import limiter
+from app.models.session import Session as SessionRow
 from app.models.user import User
 from app.models.workflow_definition import WorkflowDefinitionAsset
-from app.models.workflow_run import WorkflowRun
+from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 from app.schemas.base import ApiResponse as HostApiResponse
 from app.schemas.base import PageResult
 from app.services.agents.workflow_bridge import (
@@ -642,22 +645,139 @@ def _run_to_summary(row: WorkflowRun) -> dict[str, Any]:
         "error_message": row.error_message,
         "created_by": row.created_by,
         "created_at": row.created_at.isoformat() if row.created_at else None,
+        "root_run_id": row.root_run_id,
+        "parent_run_id": row.parent_run_id,
+        "parent_node_key": row.parent_node_key,
+        "session_id": row.session_id,
+        "trace_id": row.trace_id,
+        "workflow_version": row.workflow_version,
+        "kind": row.kind,
+        "mode": row.mode,
+        "trigger": row.trigger,
     }
 
 
-def _run_to_detail(row: WorkflowRun) -> dict[str, Any]:
+def _run_to_detail(row: WorkflowRun, nodes: list[WorkflowNodeRunAsset]) -> dict[str, Any]:
     """Project a WorkflowRun row into a detail dict with full execution logs."""
     return {
         **_run_to_summary(row),
         "input_data": row.input_data,
         "output_data": row.output_data,
         "execution_logs": row.execution_logs,
+        "definition_snapshot": row.definition_snapshot,
+        "nodes": [_node_run_to_detail(node) for node in nodes],
     }
+
+
+def _node_run_to_detail(row: WorkflowNodeRunAsset) -> dict[str, Any]:
+    """Stable node audit projection, retaining invocation identity and metadata."""
+    return {
+        "id": row.id,
+        "run_id": row.run_id,
+        "node_key": row.node_key,
+        "node_type": row.node_type,
+        "attempt": row.attempt,
+        "iteration_index": row.iteration_index,
+        "sub_run_id": row.sub_run_id,
+        "status": row.status,
+        "inputs": row.inputs,
+        "outputs": row.outputs,
+        "error": row.error,
+        "span_id": row.span_id,
+        "started_at": row.started_at.isoformat() if row.started_at else None,
+        "finished_at": row.finished_at.isoformat() if row.finished_at else None,
+        "duration_ms": row.duration_ms,
+        "tokens": row.tokens,
+        "meta": row.meta,
+    }
+
+
+def _visible_runs_stmt(user: User) -> SelectOfScalar[WorkflowRun]:
+    """Apply the same DB authorization before every count, page, or projection.
+
+    NULL session IDs retain historical visibility. Dangling non-NULL session
+    IDs never gain access; created_by is display-only and cannot grant it.
+    """
+    stmt = select(WorkflowRun)
+    if user.username in settings.WORKFLOW_ADMIN_USERNAMES:
+        return stmt
+    owned_sessions = select(SessionRow.id).where(SessionRow.user_id == user.id)
+    return stmt.where(or_(col(WorkflowRun.session_id).is_(None), col(WorkflowRun.session_id).in_(owned_sessions)))
+
+
+def _query_workflow_runs(
+    db: DBSession, user: User, workflow_id: str, root_run_id: str | None, page: int, page_size: int
+) -> dict[str, Any] | list[dict[str, Any]] | None:
+    """Read authorized pages or a complete tree in one request worker."""
+    visible = _visible_runs_stmt(user)
+    workflow = visible.where(WorkflowRun.workflow_id == workflow_id)
+    if root_run_id is not None:
+        root = db.exec(workflow.where(WorkflowRun.run_id == root_run_id)).first()
+        if root is None or root.parent_run_id is not None:
+            return None
+        # Parent workflow identity gates entry, but children may use other definitions.
+        rows = db.exec(
+            visible.where(
+                or_(col(WorkflowRun.run_id) == root_run_id, col(WorkflowRun.root_run_id) == root_run_id)
+            ).order_by(col(WorkflowRun.created_at), col(WorkflowRun.id))
+        ).all()
+        return [_run_to_summary(row) for row in rows]
+    total = db.exec(select(func.count()).select_from(workflow.subquery())).one()
+    rows = db.exec(
+        workflow.order_by(col(WorkflowRun.created_at).desc(), col(WorkflowRun.id).desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
+    return PageResult(
+        items=[_run_to_summary(row) for row in rows], total=total, page=page, page_size=page_size
+    ).model_dump(by_alias=True)
+
+
+def _query_session_runs(db: DBSession, user: User, session_id: str) -> list[dict[str, Any]]:
+    """Read all authorized session runs across definitions, in chronological order."""
+    rows = db.exec(
+        _visible_runs_stmt(user)
+        .where(WorkflowRun.session_id == session_id)
+        .order_by(col(WorkflowRun.created_at), col(WorkflowRun.id))
+    ).all()
+    return [_run_to_summary(row) for row in rows]
+
+
+def _query_run_detail(db: DBSession, user: User, workflow_id: str, run_id: str) -> dict[str, Any] | None:
+    """Authorize a run before reading or projecting its node payloads."""
+    row = db.exec(
+        _visible_runs_stmt(user).where(WorkflowRun.workflow_id == workflow_id, WorkflowRun.run_id == run_id)
+    ).first()
+    if row is None:
+        return None
+    nodes = db.exec(
+        select(WorkflowNodeRunAsset)
+        .where(WorkflowNodeRunAsset.run_id == run_id)
+        .order_by(col(WorkflowNodeRunAsset.started_at).asc().nulls_last(), col(WorkflowNodeRunAsset.id))
+    ).all()
+    return _run_to_detail(row, list(nodes))
+
+
+@router.get("/runs", response_model=HostApiResponse[list[dict[str, Any]]])
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_detail"][0])
+async def list_session_runs(
+    request: Request,
+    session_id: str = Query(..., min_length=1),
+    db: DBSession = Depends(get_db_session),
+    user: User = Depends(get_current_user),
+) -> JSONResponse:
+    """Return the authorized cross-workflow session data flow in the unified envelope."""
+    try:
+        data = await run_in_threadpool(_query_session_runs, db, user, session_id)
+    except SQLAlchemyError:
+        logger.exception("api_workflow_runs_database_unavailable")
+        return _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)
+    return _project_to_host_envelope(ApiResponse(success=True, data=data), 200)
 
 
 @router.get(
     "/workflows/{workflow_id}/runs",
-    response_model=HostApiResponse[PageResult[dict[str, Any]]],
+    response_model=HostApiResponse[PageResult[dict[str, Any]] | list[dict[str, Any]]],
 )
 @limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_detail"][0])
 async def list_workflow_runs(
@@ -665,42 +785,34 @@ async def list_workflow_runs(
     workflow_id: str,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100, alias="pageSize"),
+    root_run_id: str | None = Query(None, min_length=1),
     db: DBSession = Depends(get_db_session),
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ) -> JSONResponse:
-    """List persisted execution runs for a workflow, newest first.
-
-    Args:
-        request: FastAPI request (limiter).
-        workflow_id: Workflow whose runs to list.
-        page: 1-based page number.
-        page_size: Rows per page.
-        db: Request-scoped DB session.
-        _user: Current authenticated user (auth gate).
-
-    Returns:
-        JSONResponse carrying a PageResult of run summaries.
-    """
-    stmt = select(WorkflowRun).where(col(WorkflowRun.workflow_id) == workflow_id)
-    count_stmt = select(func.count()).select_from(WorkflowRun).where(col(WorkflowRun.workflow_id) == workflow_id)
-    total = db.exec(count_stmt).one()
-    rows = db.exec(
-        stmt.order_by(col(WorkflowRun.created_at).desc()).offset((page - 1) * page_size).limit(page_size)
-    ).all()
-    items = [_run_to_summary(row) for row in rows]
-    result = PageResult(items=items, total=total, page=page, page_size=page_size)
-    return _project_to_host_envelope(ApiResponse(success=True, data=result.model_dump(by_alias=True)), 200)
+    """Return the legacy newest-first page, or the complete chronological root tree."""
+    headers = {}
+    if root_run_id is None:
+        headers["Deprecation"] = "true"
+        if settings.WORKFLOW_RUNS_SUNSET_AT is not None:
+            headers["Sunset"] = format_datetime(settings.WORKFLOW_RUNS_SUNSET_AT, usegmt=True)
+    try:
+        data = await run_in_threadpool(_query_workflow_runs, db, user, workflow_id, root_run_id, page, page_size)
+    except SQLAlchemyError:
+        logger.exception("api_workflow_runs_database_unavailable")
+        response = _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)
+    else:
+        if data is None:
+            response = _project_to_host_envelope(ApiResponse(success=False, error="run not found"), 404)
+        else:
+            response = _project_to_host_envelope(ApiResponse(success=True, data=data), 200)
+    response.headers.update(headers)
+    return response
 
 
 @router.get(
     "/workflows/{workflow_id}/runs/{run_id}",
     response_model=HostApiResponse[dict[str, Any]],
-    responses={
-        404: {
-            "model": HostApiResponse[None],
-            "description": "Unknown run_id: envelope with code=404, data=null",
-        },
-    },
+    responses={404: {"model": HostApiResponse[None], "description": "Unknown or unauthorized run"}},
 )
 @limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_detail"][0])
 async def get_workflow_run(
@@ -708,28 +820,17 @@ async def get_workflow_run(
     workflow_id: str,
     run_id: str,
     db: DBSession = Depends(get_db_session),
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ) -> JSONResponse:
-    """Fetch full detail of a single workflow run (with execution logs).
-
-    Args:
-        request: FastAPI request (limiter).
-        workflow_id: Workflow the run belongs to.
-        run_id: Unique run identifier.
-        db: Request-scoped DB session.
-        _user: Current authenticated user (auth gate).
-
-    Returns:
-        JSONResponse carrying the full run detail or 404.
-    """
-    stmt = select(WorkflowRun).where(
-        col(WorkflowRun.workflow_id) == workflow_id,
-        col(WorkflowRun.run_id) == run_id,
-    )
-    row = db.exec(stmt).first()
-    if row is None:
-        return _project_to_host_envelope(ApiResponse(success=False, error=f"run not found: {run_id}"), 404)
-    return _project_to_host_envelope(ApiResponse(success=True, data=_run_to_detail(row)), 200)
+    """Fetch authorized run detail with node invocations and legacy execution logs."""
+    try:
+        data = await run_in_threadpool(_query_run_detail, db, user, workflow_id, run_id)
+    except SQLAlchemyError:
+        logger.exception("api_workflow_runs_database_unavailable")
+        return _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)
+    if data is None:
+        return _project_to_host_envelope(ApiResponse(success=False, error="run not found"), 404)
+    return _project_to_host_envelope(ApiResponse(success=True, data=data), 200)
 
 
 @router.put(
