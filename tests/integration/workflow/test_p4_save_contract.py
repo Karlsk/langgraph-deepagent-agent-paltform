@@ -160,6 +160,24 @@ def test_warnings_coexist_and_bad_config_has_zero_persistence(
     assert len(pg_session.exec(select(WorkflowReferenceAsset)).all()) == 1
 
 
+@pytest.mark.parametrize("child_id", ["../child", "inner child", "a" * 65])
+def test_invalid_child_id_save_reports_config_error_without_writes(
+    client: TestClient, pg_session: Session, mirror_dir: Path, child_id: str
+) -> None:
+    """Persisted parents share the config rule and retain safe diagnostics."""
+    assert client.put("/workflows/child", json=leaf().model_dump(mode="json")).status_code == 200
+    response = client.put("/workflows/parent", json=caller(child_id=child_id).model_dump(mode="json"))
+    assert response.status_code == 422
+    assert [issue["code"] for issue in response.json()["data"]["metadata"]["issues"]] == [
+        "SUBWORKFLOW_CONFIG_INVALID"
+    ]
+    assert child_id not in response.text
+    pg_session.expire_all()
+    assert [row.workflow_id for row in pg_session.exec(select(WorkflowVersionAsset)).all()] == ["child"]
+    assert pg_session.exec(select(WorkflowReferenceAsset)).all() == []
+    assert not (mirror_dir / "parent.yaml").exists()
+
+
 def test_reference_failure_rolls_back_all_writes_and_mirror(
     pg_session: Session, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -87,6 +87,8 @@ def test_mapping_selected_child_contract(value: dict[str, Any], expected: str | 
         {"timeout": "10"},
         {"timeout": 0},
         {"workflow_id": "../secret-value"},
+        {"workflow_id": "inner child"},
+        {"workflow_id": "a" * 65},
     ],
 )
 def test_invalid_configuration_is_precise_and_redacted(bad: dict[str, Any]) -> None:

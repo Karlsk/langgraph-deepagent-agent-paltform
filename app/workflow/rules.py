@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -50,10 +51,10 @@ class SubWorkflowNodeConfig(BaseModel):
 
     @field_validator("workflow_id")
     @classmethod
-    def _reject_blank(cls, value: str) -> str:
+    def _validate_workflow_id(cls, value: str) -> str:
         stripped = value.strip()
-        if not stripped:
-            raise ValueError("SubWorkflowNodeConfig.workflow_id must be a non-empty string")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", stripped):
+            raise ValueError("SubWorkflowNodeConfig.workflow_id must match [A-Za-z0-9_-]{1,64}")
         return stripped
 
 

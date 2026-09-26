@@ -3,6 +3,7 @@
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 
 from app.workflow.dsl import FieldDef, FieldType
 from app.workflow.models import WorkflowRuleError
@@ -17,6 +18,19 @@ pytestmark = pytest.mark.unit
 def test_config_export_is_shared_with_pure_rules() -> None:
     """Saving can validate config without importing the execution node."""
     assert rules.SubWorkflowNodeConfig is ExportedSubWorkflowNodeConfig
+
+
+@pytest.mark.parametrize("workflow_id", ["../child", "inner child", "a" * 65])
+def test_public_config_rejects_invalid_workflow_id(workflow_id: str) -> None:
+    """The shared config must reject IDs that cannot be saved."""
+    with pytest.raises(ValidationError, match="workflow_id"):
+        ExportedSubWorkflowNodeConfig(workflow_id=workflow_id, version=1, inputs_mapping={})
+
+
+def test_public_config_keeps_normalized_legal_workflow_id() -> None:
+    """Surrounding whitespace is normalized before checking the legal ID."""
+    config = ExportedSubWorkflowNodeConfig(workflow_id="  child_1-  ", version=1, inputs_mapping={})
+    assert config.workflow_id == "child_1-"
 
 
 @pytest.mark.parametrize("parent_kind", ["chat", "task"])

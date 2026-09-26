@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 import yaml
+from pydantic import ValidationError
 from pydantic_core import PydanticSerializationError
 
 from app.workflow.cli import build_registry
@@ -91,6 +92,19 @@ def test_unpinned_call_fails_before_child_starts() -> None:
     assert result.status == "failed"
     assert "pinned version" in (result.error_message or "")
     assert [ctx.workflow_id for ctx in recorder.started] == ["parent"]
+
+
+@pytest.mark.parametrize("child_id", ["../child", "inner child", "a" * 65])
+def test_offline_parent_rejects_invalid_child_id_before_child_business(child_id: str) -> None:
+    """Offline registry construction must share the save-time child ID rule."""
+    recorder = _RecordingRecorder()
+    registry = WorkflowRegistry(recorder=recorder)
+    registry.register_uncompiled(leaf(child_id))
+    registry.register_uncompiled(caller(child_id=child_id))
+
+    with pytest.raises(ValidationError, match="workflow_id"):
+        registry.execute_workflow("parent", {})
+    assert recorder.started == []
 
 
 def test_stale_historical_node_contract_uses_selected_child_contract() -> None:

@@ -14,7 +14,6 @@ contracts (spec-p4). The publish gate remains a spec-p5 placeholder.
 from __future__ import annotations
 
 import ast
-import re
 from collections.abc import Callable, Iterator, Mapping
 from enum import StrEnum
 from typing import Any, NamedTuple
@@ -295,8 +294,6 @@ def _subworkflow_config(node: Node) -> SubWorkflowNodeConfig | None:
     try:
         config = SubWorkflowNodeConfig.model_validate(node.config)
     except ValidationError:
-        return None
-    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", config.workflow_id):
         return None
     return config
 
