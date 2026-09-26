@@ -28,6 +28,7 @@ from app.models.workflow_definition import (  # noqa: F401
     WorkflowNodeAsset,
     WorkflowEdgeAsset,
     WorkflowVersionAsset,
+    WorkflowReferenceAsset,
 )
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun  # noqa: F401
 

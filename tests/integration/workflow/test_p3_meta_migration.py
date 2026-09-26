@@ -15,6 +15,8 @@ pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[3]
 PREVIOUS = "s6b9d3f0a5c2"
 REVISION = "u7c3a9e4b2d1"
+P4_REVISION = "v8d4b0f5c3e2"
+REVISION_ORDER = (PREVIOUS, REVISION, P4_REVISION)
 RUN_ID = "p3_meta_migration_run"
 
 
@@ -48,7 +50,11 @@ def isolated_engine() -> Iterator[Engine]:
     assert raw, "WORKFLOW_TEST_DATABASE_URL must be explicitly set"
     url = make_url(raw)
     assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
-        "postgresql", "127.0.0.1", 15449, "workflow_fix01_test", "workflow_test"
+        "postgresql",
+        "127.0.0.1",
+        15449,
+        "workflow_fix01_test",
+        "workflow_test",
     )
     engine = create_engine(url)
     incoming: str | None = None
@@ -57,16 +63,19 @@ def isolated_engine() -> Iterator[Engine]:
             assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
             assert connection.scalar(text("SELECT current_user")) == "workflow_test"
             incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
-        assert incoming in (PREVIOUS, REVISION)
+        assert incoming in REVISION_ORDER
         yield engine
     finally:
         try:
             if incoming is not None:
                 with engine.connect() as connection:
                     current = connection.scalar(text("SELECT version_num FROM alembic_version"))
-                assert current in (PREVIOUS, REVISION)
+                assert current in REVISION_ORDER
                 if current != incoming:
-                    migrate(engine, "upgrade" if current == PREVIOUS else "downgrade", incoming)
+                    direction = (
+                        "upgrade" if REVISION_ORDER.index(current) < REVISION_ORDER.index(incoming) else "downgrade"
+                    )
+                    migrate(engine, direction, incoming)
         finally:
             engine.dispose()
 
@@ -75,7 +84,7 @@ def test_node_meta_migration_preserves_existing_audit_rows(isolated_engine: Engi
     """Old IDs and payloads survive upgrade and a downgrade/upgrade round trip."""
     with isolated_engine.connect() as connection:
         current = connection.scalar(text("SELECT version_num FROM alembic_version"))
-    if current == REVISION:
+    if current != PREVIOUS:
         migrate(isolated_engine, "downgrade", PREVIOUS)
     with isolated_engine.begin() as connection:
         connection.execute(text("DELETE FROM workflow_runs WHERE run_id = :run_id"), {"run_id": RUN_ID})
@@ -91,7 +100,7 @@ def test_node_meta_migration_preserves_existing_audit_rows(isolated_engine: Engi
             text(
                 "INSERT INTO workflow_node_runs (run_id, node_key, node_type, status, inputs, outputs) "
                 "VALUES (:run_id, 'seed_node', 'probe', 'success', '{\"answer\": 42}', "
-                "'{\"result\": \"kept\"}') RETURNING id"
+                '\'{"result": "kept"}\') RETURNING id'
             ),
             {"run_id": RUN_ID},
         )
@@ -105,18 +114,18 @@ def test_node_meta_migration_preserves_existing_audit_rows(isolated_engine: Engi
                     {"run_id": RUN_ID},
                 ).one() == (run_id, "success", {"seed": 17}, {"ok": True})
                 assert connection.execute(
-                    text(
-                        "SELECT id, status, inputs, outputs, meta FROM workflow_node_runs "
-                        "WHERE run_id = :run_id"
-                    ),
+                    text("SELECT id, status, inputs, outputs, meta FROM workflow_node_runs WHERE run_id = :run_id"),
                     {"run_id": RUN_ID},
                 ).one() == (node_id, "success", {"answer": 42}, {"result": "kept"}, {})
             migrate(isolated_engine, "downgrade", PREVIOUS)
             with isolated_engine.connect() as connection:
                 assert {"workflow_runs", "workflow_node_runs"} <= set(inspect(connection).get_table_names())
-                assert connection.scalar(
-                    text("SELECT id FROM workflow_node_runs WHERE run_id = :run_id"), {"run_id": RUN_ID}
-                ) == node_id
+                assert (
+                    connection.scalar(
+                        text("SELECT id FROM workflow_node_runs WHERE run_id = :run_id"), {"run_id": RUN_ID}
+                    )
+                    == node_id
+                )
     finally:
         with isolated_engine.begin() as connection:
             connection.execute(text("DELETE FROM workflow_runs WHERE run_id = :run_id"), {"run_id": RUN_ID})

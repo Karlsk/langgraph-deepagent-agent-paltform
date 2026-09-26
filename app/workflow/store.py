@@ -23,19 +23,21 @@ import structlog
 import yaml
 from pydantic import BaseModel, ValidationError
 from pydantic_core import InitErrorDetails
-from sqlalchemy import func, text
+from sqlalchemy import delete, func, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError, TimeoutError
 from sqlalchemy.orm import SessionTransactionOrigin
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models.workflow_definition import (
     WorkflowDefinitionAsset,
     WorkflowEdgeAsset,
     WorkflowNodeAsset,
+    WorkflowReferenceAsset,
     WorkflowVersionAsset,
 )
 from app.workflow import dsl
+from app.workflow.rules import SubWorkflowNodeConfig
 
 logger = structlog.get_logger(__name__)
 
@@ -430,6 +432,98 @@ def _load_definition(session: Session, workflow_id: str) -> dsl.WorkflowDefiniti
             for error in exc.errors(include_input=False, include_context=False)
         ]
         raise ValidationError.from_exception_data("Stored workflow definition", errors, hide_input=True) from None
+
+
+class WorkflowReferenceImpact(BaseModel):
+    """Current parent node that reaches a workflow targeted for deletion."""
+
+    workflow_id: str
+    node_key: str
+
+
+def _pinned_reference(node: dsl.Node) -> tuple[str, int]:
+    """Read a stored node's explicit pin without exposing its config in errors."""
+    try:
+        cfg = SubWorkflowNodeConfig.model_validate(node.config)
+    except ValidationError:
+        raise ValueError("invalid stored subworkflow configuration") from None
+    if cfg.version is None:
+        raise ValueError("stored subworkflow version must be pinned")
+    return cfg.workflow_id, cfg.version
+
+
+def _load_version_definition(session: Session, workflow_id: str, version: int) -> dsl.WorkflowDefinition:
+    """Read and verify one immutable snapshot; never fall back to current rows."""
+    snapshot = session.exec(
+        select(WorkflowVersionAsset).where(
+            WorkflowVersionAsset.workflow_id == workflow_id, WorkflowVersionAsset.version == version
+        )
+    ).one_or_none()
+    if snapshot is None:
+        raise ValueError("workflow version snapshot not found")
+    if _sha256(snapshot.body) != snapshot.body_hash:
+        raise ValueError("workflow version snapshot hash mismatch")
+    try:
+        definition = dsl.WorkflowDefinition.model_validate(yaml.safe_load(snapshot.body))
+    except (ValidationError, yaml.YAMLError, TypeError, ValueError):
+        raise ValueError("invalid workflow version snapshot") from None
+    if definition.workflow_id != workflow_id or definition.version != version:
+        raise ValueError("workflow version snapshot identity mismatch")
+    return definition
+
+
+def rebuild_references(session: Session, workflow_id: str) -> None:
+    """Replace one current parent's direct reference projection without committing."""
+    definition = _load_definition(session, workflow_id)
+    references = [(node.key, _pinned_reference(node)) for node in definition.nodes if node.type == "subworkflow"]
+    session.exec(delete(WorkflowReferenceAsset).where(col(WorkflowReferenceAsset.workflow_id) == workflow_id))
+    for node_key, (referenced_id, version) in references:
+        session.add(
+            WorkflowReferenceAsset(
+                workflow_id=workflow_id,
+                referenced_id=referenced_id,
+                referenced_version=version,
+                node_key=node_key,
+            )
+        )
+    session.flush()
+
+
+def assert_deletable(session: Session, workflow_id: str) -> list[WorkflowReferenceImpact]:
+    """Find current first-hop nodes reaching a target through pinned snapshots."""
+    impacts: set[tuple[str, str]] = set()
+    verified: dict[tuple[str, int], dsl.WorkflowDefinition] = {}
+
+    def reaches_target(child_id: str, version: int, path: frozenset[str]) -> bool:
+        if child_id in path:
+            raise ValueError("stored subworkflow dependency cycle")
+        if session.get(WorkflowDefinitionAsset, child_id) is None:
+            raise ValueError("stored subworkflow target does not exist")
+        key = (child_id, version)
+        if key not in verified:
+            verified[key] = _load_version_definition(session, child_id, version)
+        found = child_id == workflow_id
+        for node in verified[key].nodes:
+            if node.type != "subworkflow":
+                continue
+            referenced_id, version = _pinned_reference(node)
+            found = reaches_target(referenced_id, version, path | {child_id}) or found
+        return found
+
+    roots = session.exec(
+        select(WorkflowDefinitionAsset.workflow_id).order_by(WorkflowDefinitionAsset.workflow_id)
+    ).all()
+    for root_id in roots:
+        if root_id == workflow_id:
+            continue
+        root = _load_definition(session, root_id)
+        for node in root.nodes:
+            if node.type != "subworkflow":
+                continue
+            referenced_id, version = _pinned_reference(node)
+            if reaches_target(referenced_id, version, frozenset({root_id})):
+                impacts.add((root_id, node.key))
+    return [WorkflowReferenceImpact(workflow_id=parent, node_key=node) for parent, node in sorted(impacts)]
 
 
 def save_version_snapshot(

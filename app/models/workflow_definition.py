@@ -178,3 +178,20 @@ class WorkflowVersionAsset(SQLModel, table=True):
     body: str = Field(sa_column=Column(Text, nullable=False))
     created_by: Optional[str] = Field(default=None)
     comment: Optional[str] = Field(default=None, max_length=512)
+
+
+class WorkflowReferenceAsset(SQLModel, table=True):
+    """Direct subworkflow pins projected from one current parent definition."""
+
+    __tablename__ = "workflow_reference"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (UniqueConstraint("workflow_id", "referenced_id", "node_key", name="uq_workflow_reference_edge"),)
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    workflow_id: str = Field(
+        sa_column=Column(
+            String(64), ForeignKey("workflows.workflow_id", ondelete="CASCADE"), nullable=False, index=True
+        )
+    )
+    referenced_id: str = Field(sa_column=Column(String(64), nullable=False, index=True))
+    referenced_version: int
+    node_key: str = Field(max_length=128)
