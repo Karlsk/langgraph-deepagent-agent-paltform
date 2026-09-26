@@ -110,6 +110,6 @@ CLI 和直接 registry 执行时，子流必须写明 version，目标版本必�
 
 ## 复核与下一步
 
-主代理已阅读 P4 spec、完整 v2.4.0 契约和适用规范；只读子代理已独立盘点上述实现缺口。候选稿经过主代理文档自检；尚无 P4 实施或最终代码复核结论。
+Task 1 已完成并经独立复核：纯规则、严格配置、共享模型导出及必要旧 fixture 适配，提交 `60467b9`、`0072555`、`3050de8`。2746 项单元、269 项工作流集成通过，规则模块覆盖率 93%，lint/typecheck 通过；复核发现的未知字段测试假阳性已修正并复核通过。证据见 [P4 实施证据](evidence/p4-implementation/README.md)。这不是整个 P4 的完成或最终验收结论。
 
-下一步：Task 1 纯规则及严格配置，逐任务 TDD、门禁与独立复核。临时执行账本位于 `.superpowers/sdd/2026-09-26-workflow-p4-subworkflow-contract/progress.md`；最终证据归档到本目录后再清理。
+当前：Task 2 引用模型、快照读取和删除影响面服务，逐任务 TDD、门禁与独立复核。临时执行账本位于 `.superpowers/sdd/2026-09-26-workflow-p4-subworkflow-contract/progress.md`；最终证据归档到本目录后再清理。

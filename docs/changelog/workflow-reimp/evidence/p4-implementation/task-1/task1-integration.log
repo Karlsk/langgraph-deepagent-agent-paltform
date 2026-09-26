@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collected 269 items
+
+tests/integration/workflow/test_examples.py ........                     [  2%]
+tests/integration/workflow/test_fix01_persistence.py ................... [ 10%]
+......                                                                   [ 12%]
+tests/integration/workflow/test_history_reset.py ......................  [ 20%]
+tests/integration/workflow/test_loop_audit.py .......................    [ 28%]
+tests/integration/workflow/test_p3_chat_audit.py .                       [ 29%]
+tests/integration/workflow/test_p3_langfuse_offline.py .............     [ 34%]
+tests/integration/workflow/test_p3_meta_migration.py .                   [ 34%]
+tests/integration/workflow/test_p3_registry_audit.py ..                  [ 35%]
+tests/integration/workflow/test_p3_retention.py ........................ [ 44%]
+...................                                                      [ 51%]
+tests/integration/workflow/test_p3_runs_api.py .                         [ 51%]
+tests/integration/workflow/test_python_sandbox_pipeline.py ......        [ 53%]
+tests/integration/workflow/test_run_recorder.py ................         [ 59%]
+tests/integration/workflow/test_sandbox_execution.py ................... [ 66%]
+..                                                                       [ 67%]
+tests/integration/workflow/test_save_workflow.py .....                   [ 69%]
+tests/integration/workflow/test_store_roundtrip.py ...........           [ 73%]
+tests/integration/workflow/test_sync_api.py ............................ [ 84%]
+........................................                                 [ 98%]
+tests/integration/workflow/test_workflow_timestamp_migration.py ...      [100%]
+
+============================= 269 passed in 55.91s =============================

@@ -1,0 +1,2440 @@
+..............................F..EEEEEEEEEEE.E.EEE...EF................. [ 26%]
+.......FFFFFFFFFFFFF.................................................... [ 53%]
+........................................................................ [ 80%]
+.....................................................                    [100%]
+==================================== ERRORS ====================================
+___________ ERROR at setup of test_dry_run_changes_no_rows_or_files ____________
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_dry_run_changes_no_rows_o0')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1376083d0>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1376083d0>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+______ ERROR at setup of test_apply_preserves_business_and_other_modules _______
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_apply_preserves_business_0')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13799cc20>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13799cc20>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+__ ERROR at setup of test_preflight_blocks_without_deleting[malformed_output] __
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_preflight_blocks_without_0')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1379ec130>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1379ec130>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+___ ERROR at setup of test_preflight_blocks_without_deleting[falsey_config] ____
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_preflight_blocks_without_1')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1379ef5b0>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1379ef5b0>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+_ ERROR at setup of test_preflight_blocks_without_deleting[missing_edge_target] _
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_preflight_blocks_without_2')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1379daac0>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1379daac0>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+______ ERROR at setup of test_preflight_blocks_without_deleting[old_pin] _______
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_preflight_blocks_without_3')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137a5e430>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137a5e430>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+______ ERROR at setup of test_preflight_blocks_without_deleting[pin_one] _______
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_preflight_blocks_without_4')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137af9be0>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137af9be0>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+___ ERROR at setup of test_preflight_blocks_without_deleting[missing_child] ____
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_preflight_blocks_without_5')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137b35400>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137b35400>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+__ ERROR at setup of test_failure_after_deletes_rolls_back_entire_transaction __
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_failure_after_deletes_rol0')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137a9cc90>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137a9cc90>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+__________ ERROR at setup of test_reset_refreshes_stale_identity_map ___________
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_reset_refreshes_stale_ide0')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1379ec050>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1379ec050>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+_______ ERROR at setup of test_mirror_error_is_postcommit_and_retryable ________
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_mirror_error_is_postcommi0')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137a9da90>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137a9da90>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+_______ ERROR at setup of test_cli_subprocess_uses_temporary_mirror_root _______
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_cli_subprocess_uses_tempo0')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137b01940>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137b01940>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+____ ERROR at setup of test_commit_failure_rolls_back_history_and_baselines ____
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_commit_failure_rolls_back0')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137aad550>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137aad550>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+____________ ERROR at setup of test_verification_failure_rolls_back ____________
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_verification_failure_roll0')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137bb0e50>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137bb0e50>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+_________ ERROR at setup of test_postcommit_sync_outage_keeps_baseline _________
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_postcommit_sync_outage_ke0')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137c5c980>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137c5c980>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+_________ ERROR at setup of test_apply_reports_impact_before_mutations _________
+
+isolated_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_apply_reports_impact_befo0')
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137b644b0>
+
+    @pytest.fixture()
+    def seeded(
+        isolated_engine: Engine,  # noqa: F811 — imported pytest fixture
+        mirror_dir: Path,
+        reset: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Engine:
+        """Bind CLI connections to the verified engine, then seed protected workflow/sentinel data."""
+>       bind_reset_environment(reset, isolated_engine, monkeypatch)
+
+tests/integration/workflow/test_history_reset.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137b644b0>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+=================================== FAILURES ===================================
+_______ test_host_execution_refreshes_referenced_child_from_other_worker _______
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_host_execution_refreshes_0')
+
+    def test_host_execution_refreshes_referenced_child_from_other_worker(pg_engine: Engine, mirror_dir: Path) -> None:
+        """A warmed parent cannot run a stale or deleted child from its process cache."""
+        child = make_definition(workflow_id="child", outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+        parent = make_definition(
+            workflow_id="parent",
+            nodes=[dsl.Node(key="a", type="subworkflow", config={"workflow_id": "child"}, outputs=child.outputs)],
+            outputs=child.outputs,
+        )
+        registry = WorkflowRegistry()
+        with Session(pg_engine) as writer:
+            store.save_definition(child, session=writer)
+            store.save_definition(parent, session=writer)
+        with Session(pg_engine) as reader:
+>           assert bridge._execute_current_workflow(reader, registry, "parent", {}).output == {"value": "from_a"}
+
+tests/integration/workflow/test_fix01_persistence.py:392: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x135013e00>
+key = 'a', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='value', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x13615ce50>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "a", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:16.652357Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+______ test_reset_fixture_replaces_conflicting_ambient_before_connection _______
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+request = <FixtureRequest for <Function test_reset_fixture_replaces_conflicting_ambient_before_connection>>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137b65da0>
+
+    def test_reset_fixture_replaces_conflicting_ambient_before_connection(
+        reset: ModuleType, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A valid disposable URL must override conflicting ambient settings before main can connect."""
+        expected = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        for name in ("POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD"):
+            monkeypatch.setenv(name, "1" if name == "POSTGRES_PORT" else "conflicting-ambient")
+        observed = []
+        original = reset.create_engine
+    
+        def guarded_factory(url: Any) -> Engine:
+            assert url == expected, "refusing an unguarded reset target before any connection"
+            observed.append(url)
+            return original(url)
+    
+        monkeypatch.setattr(reset, "create_engine", guarded_factory)
+>       engine = request.getfixturevalue("seeded")
+
+tests/integration/workflow/test_history_reset.py:464: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:532: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:617: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1091: in execute
+    result = ihook.pytest_fixture_setup(fixturedef=self, request=request)
+.venv/lib/python3.13/site-packages/pluggy/_hooks.py:513: in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:120: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+.venv/lib/python3.13/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1140: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:898: in call_fixture_func
+    fixture_result = fixturefunc(**kwargs)
+tests/integration/workflow/test_history_reset.py:94: in seeded
+    bind_reset_environment(reset, isolated_engine, monkeypatch)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x137b65da0>
+
+    def bind_reset_environment(reset: ModuleType, engine: Engine, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+        """Bind every CLI setting to the verified engine and check the real resolver before connections."""
+        url = engine.url
+        overrides = {
+            "POSTGRES_HOST": str(url.host),
+            "POSTGRES_PORT": str(url.port),
+            "POSTGRES_DB": str(url.database),
+            "POSTGRES_USER": str(url.username),
+            "POSTGRES_PASSWORD": str(url.password),
+        }
+        for name, value in overrides.items():
+            monkeypatch.setenv(name, value)
+>       assert reset._database_url("test") == url, "effective reset target must equal the verified disposable engine"
+E       AssertionError: effective reset target must equal the verified disposable engine
+E       assert postgresql+ps...low_fix01_test == postgresql://...low_fix01_test
+E         
+E         Use -v to get more diff
+
+tests/integration/workflow/test_history_reset.py:82: AssertionError
+__________ test_concurrent_nested_sdk_ids_match_persisted_rows[False] __________
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_concurrent_nested_sdk_ids0')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x1353ff8c0>, <opentelemetry.sdk.trace.TracerProvider object at 0x1353ff230>)
+parallel = False
+
+    @pytest.mark.parametrize("parallel", [False, True])
+    def test_concurrent_nested_sdk_ids_match_persisted_rows(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        parallel: bool,
+    ) -> None:
+        """Lost root context, callback duplication and child-parent detachment fail here."""
+        exporter, provider = offline_sdk
+        handler = observability.get_langfuse_callback_handler()
+        count = 4 if parallel else 2
+        registry = _registry(pg_engine, handler, barrier=Barrier(count))
+        _save_tree(pg_engine, parallel=parallel)
+    
+        def run(label: str) -> Any:
+            with Session(pg_engine) as session:
+                result = _execute_current_workflow(
+                    session,
+                    registry,
+                    "parent",
+                    {},
+                    run_ctx=RunContext(
+                        run_id=label,
+                        workflow_id="parent",
+                        trace_id=label * 32,
+                    ),
+                )
+            assert _RUN_CONTEXT.get() is None and _NODE_META.get() is None and _LLM_INVOCATION.get() is None
+            return result
+    
+        with ThreadPoolExecutor(max_workers=2) as executor:
+>           results = list(executor.map(run, ["a", "b"]))
+
+tests/integration/workflow/test_p3_langfuse_offline.py:215: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../miniconda3/lib/python3.13/concurrent/futures/_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+../../../../miniconda3/lib/python3.13/concurrent/futures/_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+../../../../miniconda3/lib/python3.13/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+../../../../miniconda3/lib/python3.13/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../../../miniconda3/lib/python3.13/concurrent/futures/thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+tests/integration/workflow/test_p3_langfuse_offline.py:200: in run
+    result = _execute_current_workflow(
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x1379b3ce0>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='response', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x142b59050>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:19.473876Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:19.482092Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+__________ test_concurrent_nested_sdk_ids_match_persisted_rows[True] ___________
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_concurrent_nested_sdk_ids1')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x142bbb750>, <opentelemetry.sdk.trace.TracerProvider object at 0x142bbb390>)
+parallel = True
+
+    @pytest.mark.parametrize("parallel", [False, True])
+    def test_concurrent_nested_sdk_ids_match_persisted_rows(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        parallel: bool,
+    ) -> None:
+        """Lost root context, callback duplication and child-parent detachment fail here."""
+        exporter, provider = offline_sdk
+        handler = observability.get_langfuse_callback_handler()
+        count = 4 if parallel else 2
+        registry = _registry(pg_engine, handler, barrier=Barrier(count))
+        _save_tree(pg_engine, parallel=parallel)
+    
+        def run(label: str) -> Any:
+            with Session(pg_engine) as session:
+                result = _execute_current_workflow(
+                    session,
+                    registry,
+                    "parent",
+                    {},
+                    run_ctx=RunContext(
+                        run_id=label,
+                        workflow_id="parent",
+                        trace_id=label * 32,
+                    ),
+                )
+            assert _RUN_CONTEXT.get() is None and _NODE_META.get() is None and _LLM_INVOCATION.get() is None
+            return result
+    
+        with ThreadPoolExecutor(max_workers=2) as executor:
+>           results = list(executor.map(run, ["a", "b"]))
+
+tests/integration/workflow/test_p3_langfuse_offline.py:215: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../miniconda3/lib/python3.13/concurrent/futures/_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+../../../../miniconda3/lib/python3.13/concurrent/futures/_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+../../../../miniconda3/lib/python3.13/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+../../../../miniconda3/lib/python3.13/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../../../miniconda3/lib/python3.13/concurrent/futures/thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+tests/integration/workflow/test_p3_langfuse_offline.py:200: in run
+    result = _execute_current_workflow(
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x142ae6750>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='collected', type=<FieldType.list: 'list'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x14295f350>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:21.688590Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:21.697358Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+_________________ test_upstream_sdk_parent_is_preserved[False] _________________
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_upstream_sdk_parent_is_pr0')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x137a26990>, <opentelemetry.sdk.trace.TracerProvider object at 0x1420cd450>)
+explicit_trace = False
+
+    @pytest.mark.parametrize("explicit_trace", [False, True])
+    def test_upstream_sdk_parent_is_preserved(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        explicit_trace: bool,
+    ) -> None:
+        """An existing chat parent remains ancestor unless the caller pins another trace."""
+        exporter, provider = offline_sdk
+        handler = observability.get_langfuse_callback_handler()
+        registry = _registry(pg_engine, handler)
+        _save_tree(pg_engine)
+        with Session(pg_engine) as session:
+            result = RunnableLambda(
+                lambda _: _execute_current_workflow(
+                    session,
+                    registry,
+                    "parent",
+                    {},
+                    run_ctx=RunContext(
+                        run_id="upstream-test", workflow_id="parent", trace_id="c" * 32 if explicit_trace else ""
+                    ),
+                )
+>           ).invoke({}, config={"callbacks": [handler], "run_name": "upstream-chat"})
+
+tests/integration/workflow/test_p3_langfuse_offline.py:285: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py:5311: in invoke
+    return self._call_with_config(
+.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py:2289: in _call_with_config
+    context.run(
+.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py:526: in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py:5168: in _invoke
+    output = call_func_with_variable_args(
+.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py:526: in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+tests/integration/workflow/test_p3_langfuse_offline.py:276: in <lambda>
+    lambda _: _execute_current_workflow(
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x1361bfa70>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='response', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x1353e40d0>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:23.844749Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+_________________ test_upstream_sdk_parent_is_preserved[True] __________________
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_upstream_sdk_parent_is_pr1')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x13506ec40>, <opentelemetry.sdk.trace.TracerProvider object at 0x13506f490>)
+explicit_trace = True
+
+    @pytest.mark.parametrize("explicit_trace", [False, True])
+    def test_upstream_sdk_parent_is_preserved(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        explicit_trace: bool,
+    ) -> None:
+        """An existing chat parent remains ancestor unless the caller pins another trace."""
+        exporter, provider = offline_sdk
+        handler = observability.get_langfuse_callback_handler()
+        registry = _registry(pg_engine, handler)
+        _save_tree(pg_engine)
+        with Session(pg_engine) as session:
+            result = RunnableLambda(
+                lambda _: _execute_current_workflow(
+                    session,
+                    registry,
+                    "parent",
+                    {},
+                    run_ctx=RunContext(
+                        run_id="upstream-test", workflow_id="parent", trace_id="c" * 32 if explicit_trace else ""
+                    ),
+                )
+>           ).invoke({}, config={"callbacks": [handler], "run_name": "upstream-chat"})
+
+tests/integration/workflow/test_p3_langfuse_offline.py:285: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py:5311: in invoke
+    return self._call_with_config(
+.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py:2289: in _call_with_config
+    context.run(
+.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py:526: in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py:5168: in _invoke
+    output = call_func_with_variable_args(
+.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py:526: in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+tests/integration/workflow/test_p3_langfuse_offline.py:276: in <lambda>
+    lambda _: _execute_current_workflow(
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x137b489b0>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='response', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x1352ff6d0>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:25.974919Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+_____ test_observability_failures_do_not_change_business_result[disabled] ______
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_observability_failures_do0')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x1352b02b0>, <opentelemetry.sdk.trace.TracerProvider object at 0x13506fe10>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x135793bd0>
+mode = 'disabled'
+
+    @pytest.mark.parametrize("mode", ["disabled", "export_error", "export_delay", "sdk_changed", "sdk_enter_error"])
+    def test_observability_failures_do_not_change_business_result(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        monkeypatch: pytest.MonkeyPatch,
+        mode: str,
+    ) -> None:
+        """A failing/delayed exporter or incompatible SDK cannot fail the run."""
+        exporter, provider = offline_sdk
+        handler = observability.get_langfuse_callback_handler()
+        registry = _registry(pg_engine, handler)
+        _save_tree(pg_engine)
+        entered = Event()
+        release = Event()
+    
+        def export(spans: Any) -> Any:
+            entered.set()
+            if mode == "export_delay":
+                assert release.wait(timeout=15)
+                return SpanExportResult.SUCCESS
+            raise RuntimeError("offline exporter unavailable")
+    
+        if mode.startswith("export_"):
+            monkeypatch.setattr(exporter, "export", export)
+        elif mode == "disabled":
+            monkeypatch.setattr(settings, "LANGFUSE_TRACING_ENABLED", False)
+            registry = _registry(pg_engine, None)
+        elif mode == "sdk_changed":
+    
+            class ChangedRuns(dict):
+                """SDK internal value shape changed while its callback still works."""
+    
+                def get(self, key: Any, default: Any = None) -> Any:
+                    return object()
+    
+            handler.runs = ChangedRuns()
+        elif mode == "sdk_enter_error":
+    
+            def broken(**kwargs: Any) -> Any:
+                raise RuntimeError("offline observation failure")
+    
+            monkeypatch.setattr(Langfuse, "start_as_current_observation", lambda *_, **kw: broken(**kw))
+    
+        try:
+            with Session(pg_engine) as session:
+>               result = _execute_current_workflow(session, registry, "parent", {})
+
+tests/integration/workflow/test_p3_langfuse_offline.py:353: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x1148510f0>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='response', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x14245c750>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:28.110192Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+___ test_observability_failures_do_not_change_business_result[export_error] ____
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_observability_failures_do1')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x1350ba0f0>, <opentelemetry.sdk.trace.TracerProvider object at 0x1360243b0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x114821b00>
+mode = 'export_error'
+
+    @pytest.mark.parametrize("mode", ["disabled", "export_error", "export_delay", "sdk_changed", "sdk_enter_error"])
+    def test_observability_failures_do_not_change_business_result(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        monkeypatch: pytest.MonkeyPatch,
+        mode: str,
+    ) -> None:
+        """A failing/delayed exporter or incompatible SDK cannot fail the run."""
+        exporter, provider = offline_sdk
+        handler = observability.get_langfuse_callback_handler()
+        registry = _registry(pg_engine, handler)
+        _save_tree(pg_engine)
+        entered = Event()
+        release = Event()
+    
+        def export(spans: Any) -> Any:
+            entered.set()
+            if mode == "export_delay":
+                assert release.wait(timeout=15)
+                return SpanExportResult.SUCCESS
+            raise RuntimeError("offline exporter unavailable")
+    
+        if mode.startswith("export_"):
+            monkeypatch.setattr(exporter, "export", export)
+        elif mode == "disabled":
+            monkeypatch.setattr(settings, "LANGFUSE_TRACING_ENABLED", False)
+            registry = _registry(pg_engine, None)
+        elif mode == "sdk_changed":
+    
+            class ChangedRuns(dict):
+                """SDK internal value shape changed while its callback still works."""
+    
+                def get(self, key: Any, default: Any = None) -> Any:
+                    return object()
+    
+            handler.runs = ChangedRuns()
+        elif mode == "sdk_enter_error":
+    
+            def broken(**kwargs: Any) -> Any:
+                raise RuntimeError("offline observation failure")
+    
+            monkeypatch.setattr(Langfuse, "start_as_current_observation", lambda *_, **kw: broken(**kw))
+    
+        try:
+            with Session(pg_engine) as session:
+>               result = _execute_current_workflow(session, registry, "parent", {})
+
+tests/integration/workflow/test_p3_langfuse_offline.py:353: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x13516e7b0>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='response', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x142536250>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:30.245077Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+ERROR    opentelemetry.sdk._shared_internal:__init__.py:165 Exception while exporting Span.
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/integration/workflow/test_p3_langfuse_offline.py", line 353, in test_observability_failures_do_not_change_business_result
+    result = _execute_current_workflow(session, registry, "parent", {})
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/agents/workflow_bridge.py", line 135, in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/agents/workflow_bridge.py", line 123, in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 257, in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+                        ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 491, in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 222, in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/opentelemetry/sdk/_shared_internal/__init__.py", line 152, in _export
+    self._exporter.export(
+    ~~~~~~~~~~~~~~~~~~~~~^
+        [
+        ^
+    ...<8 lines>...
+        ]
+        ^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/integration/workflow/test_p3_langfuse_offline.py", line 328, in export
+    raise RuntimeError("offline exporter unavailable")
+RuntimeError: offline exporter unavailable
+___ test_observability_failures_do_not_change_business_result[export_delay] ____
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_observability_failures_do2')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x137867df0>, <opentelemetry.sdk.trace.TracerProvider object at 0x1378669c0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x135143070>
+mode = 'export_delay'
+
+    @pytest.mark.parametrize("mode", ["disabled", "export_error", "export_delay", "sdk_changed", "sdk_enter_error"])
+    def test_observability_failures_do_not_change_business_result(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        monkeypatch: pytest.MonkeyPatch,
+        mode: str,
+    ) -> None:
+        """A failing/delayed exporter or incompatible SDK cannot fail the run."""
+        exporter, provider = offline_sdk
+        handler = observability.get_langfuse_callback_handler()
+        registry = _registry(pg_engine, handler)
+        _save_tree(pg_engine)
+        entered = Event()
+        release = Event()
+    
+        def export(spans: Any) -> Any:
+            entered.set()
+            if mode == "export_delay":
+                assert release.wait(timeout=15)
+                return SpanExportResult.SUCCESS
+            raise RuntimeError("offline exporter unavailable")
+    
+        if mode.startswith("export_"):
+            monkeypatch.setattr(exporter, "export", export)
+        elif mode == "disabled":
+            monkeypatch.setattr(settings, "LANGFUSE_TRACING_ENABLED", False)
+            registry = _registry(pg_engine, None)
+        elif mode == "sdk_changed":
+    
+            class ChangedRuns(dict):
+                """SDK internal value shape changed while its callback still works."""
+    
+                def get(self, key: Any, default: Any = None) -> Any:
+                    return object()
+    
+            handler.runs = ChangedRuns()
+        elif mode == "sdk_enter_error":
+    
+            def broken(**kwargs: Any) -> Any:
+                raise RuntimeError("offline observation failure")
+    
+            monkeypatch.setattr(Langfuse, "start_as_current_observation", lambda *_, **kw: broken(**kw))
+    
+        try:
+            with Session(pg_engine) as session:
+>               result = _execute_current_workflow(session, registry, "parent", {})
+
+tests/integration/workflow/test_p3_langfuse_offline.py:353: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x13522c390>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='response', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x1355d23d0>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:31.391972Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+____ test_observability_failures_do_not_change_business_result[sdk_changed] ____
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_observability_failures_do3')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x142c37350>, <opentelemetry.sdk.trace.TracerProvider object at 0x142c36f10>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x133347af0>
+mode = 'sdk_changed'
+
+    @pytest.mark.parametrize("mode", ["disabled", "export_error", "export_delay", "sdk_changed", "sdk_enter_error"])
+    def test_observability_failures_do_not_change_business_result(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        monkeypatch: pytest.MonkeyPatch,
+        mode: str,
+    ) -> None:
+        """A failing/delayed exporter or incompatible SDK cannot fail the run."""
+        exporter, provider = offline_sdk
+        handler = observability.get_langfuse_callback_handler()
+        registry = _registry(pg_engine, handler)
+        _save_tree(pg_engine)
+        entered = Event()
+        release = Event()
+    
+        def export(spans: Any) -> Any:
+            entered.set()
+            if mode == "export_delay":
+                assert release.wait(timeout=15)
+                return SpanExportResult.SUCCESS
+            raise RuntimeError("offline exporter unavailable")
+    
+        if mode.startswith("export_"):
+            monkeypatch.setattr(exporter, "export", export)
+        elif mode == "disabled":
+            monkeypatch.setattr(settings, "LANGFUSE_TRACING_ENABLED", False)
+            registry = _registry(pg_engine, None)
+        elif mode == "sdk_changed":
+    
+            class ChangedRuns(dict):
+                """SDK internal value shape changed while its callback still works."""
+    
+                def get(self, key: Any, default: Any = None) -> Any:
+                    return object()
+    
+            handler.runs = ChangedRuns()
+        elif mode == "sdk_enter_error":
+    
+            def broken(**kwargs: Any) -> Any:
+                raise RuntimeError("offline observation failure")
+    
+            monkeypatch.setattr(Langfuse, "start_as_current_observation", lambda *_, **kw: broken(**kw))
+    
+        try:
+            with Session(pg_engine) as session:
+>               result = _execute_current_workflow(session, registry, "parent", {})
+
+tests/integration/workflow/test_p3_langfuse_offline.py:353: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x1353962d0>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='response', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x1351dacd0>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:33.556375Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+__ test_observability_failures_do_not_change_business_result[sdk_enter_error] __
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_observability_failures_do4')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x135349850>, <opentelemetry.sdk.trace.TracerProvider object at 0x13534b350>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x142c4ecf0>
+mode = 'sdk_enter_error'
+
+    @pytest.mark.parametrize("mode", ["disabled", "export_error", "export_delay", "sdk_changed", "sdk_enter_error"])
+    def test_observability_failures_do_not_change_business_result(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        monkeypatch: pytest.MonkeyPatch,
+        mode: str,
+    ) -> None:
+        """A failing/delayed exporter or incompatible SDK cannot fail the run."""
+        exporter, provider = offline_sdk
+        handler = observability.get_langfuse_callback_handler()
+        registry = _registry(pg_engine, handler)
+        _save_tree(pg_engine)
+        entered = Event()
+        release = Event()
+    
+        def export(spans: Any) -> Any:
+            entered.set()
+            if mode == "export_delay":
+                assert release.wait(timeout=15)
+                return SpanExportResult.SUCCESS
+            raise RuntimeError("offline exporter unavailable")
+    
+        if mode.startswith("export_"):
+            monkeypatch.setattr(exporter, "export", export)
+        elif mode == "disabled":
+            monkeypatch.setattr(settings, "LANGFUSE_TRACING_ENABLED", False)
+            registry = _registry(pg_engine, None)
+        elif mode == "sdk_changed":
+    
+            class ChangedRuns(dict):
+                """SDK internal value shape changed while its callback still works."""
+    
+                def get(self, key: Any, default: Any = None) -> Any:
+                    return object()
+    
+            handler.runs = ChangedRuns()
+        elif mode == "sdk_enter_error":
+    
+            def broken(**kwargs: Any) -> Any:
+                raise RuntimeError("offline observation failure")
+    
+            monkeypatch.setattr(Langfuse, "start_as_current_observation", lambda *_, **kw: broken(**kw))
+    
+        try:
+            with Session(pg_engine) as session:
+>               result = _execute_current_workflow(session, registry, "parent", {})
+
+tests/integration/workflow/test_p3_langfuse_offline.py:353: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x135394ad0>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='response', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x1424d8ad0>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+ERROR    app.workflow._audit:_audit.py:55 {"action": "enter", "exception_type": "RuntimeError", "traceback": [{"file": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/_audit.py", "line": 33, "function": "_record_best_effort"}, {"file": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/workflow_tracing.py", "line": 119, "function": "enter"}, {"file": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/integration/workflow/test_p3_langfuse_offline.py", "line": 349, "function": "<lambda>"}, {"file": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/integration/workflow/test_p3_langfuse_offline.py", "line": 347, "function": "broken"}], "event": "workflow_recorder_failed", "logger": "app.workflow._audit", "level": "error", "timestamp": "2026-09-26T02:21:34.734656Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/_audit.py\", line 53, in _log_failure\n    raise RuntimeError(\"workflow audit recorder failed\") from None\nRuntimeError: workflow audit recorder failed", "filename": "_audit.py", "module": "_audit", "func_name": "_log_failure", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/_audit.py", "lineno": 55, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/_audit.py", line 53, in _log_failure
+    raise RuntimeError("workflow audit recorder failed") from None
+RuntimeError: workflow audit recorder failed
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:34.735759Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+_________ test_retry_and_failure_keep_final_span_and_reset_context[1] __________
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_retry_and_failure_keep_fi0')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x135349d50>, <opentelemetry.sdk.trace.TracerProvider object at 0x135349b50>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x142c4cd00>
+failures = 1
+
+    @pytest.mark.parametrize("failures", [1, 2])
+    def test_retry_and_failure_keep_final_span_and_reset_context(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        monkeypatch: pytest.MonkeyPatch,
+        failures: int,
+    ) -> None:
+        """Final-attempt metadata cannot retain an earlier attempt or previous run."""
+        exporter, provider = offline_sdk
+        monkeypatch.setattr(tenacity.nap, "sleep", lambda _: None)
+        handler = observability.get_langfuse_callback_handler()
+        registry = _registry(pg_engine, handler, failures=failures)
+        _save_tree(pg_engine)
+        with Session(pg_engine) as session:
+>           result = _execute_current_workflow(session, registry, "parent", {})
+
+tests/integration/workflow/test_p3_langfuse_offline.py:385: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x135127540>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='response', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x14279df50>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:36.923703Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+_________ test_retry_and_failure_keep_final_span_and_reset_context[2] __________
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_retry_and_failure_keep_fi1')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x1420dbf20>, <opentelemetry.sdk.trace.TracerProvider object at 0x1420d9c70>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x135142ac0>
+failures = 2
+
+    @pytest.mark.parametrize("failures", [1, 2])
+    def test_retry_and_failure_keep_final_span_and_reset_context(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        monkeypatch: pytest.MonkeyPatch,
+        failures: int,
+    ) -> None:
+        """Final-attempt metadata cannot retain an earlier attempt or previous run."""
+        exporter, provider = offline_sdk
+        monkeypatch.setattr(tenacity.nap, "sleep", lambda _: None)
+        handler = observability.get_langfuse_callback_handler()
+        registry = _registry(pg_engine, handler, failures=failures)
+        _save_tree(pg_engine)
+        with Session(pg_engine) as session:
+>           result = _execute_current_workflow(session, registry, "parent", {})
+
+tests/integration/workflow/test_p3_langfuse_offline.py:385: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x135125180>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='response', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x135286350>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:39.115635Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+__ test_actual_async_chatgraph_retains_sdk_ancestor_through_threadpool[False] __
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_actual_async_chatgraph_re0')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x1352ce030>, <opentelemetry.sdk.trace.TracerProvider object at 0x1352cdc70>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1352adb70>
+stream = False
+
+    @pytest.mark.parametrize("stream", [False, True])
+    def test_actual_async_chatgraph_retains_sdk_ancestor_through_threadpool(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        monkeypatch: pytest.MonkeyPatch,
+        stream: bool,
+    ) -> None:
+        """Actual chat entry, worker bridge, child SDK and DB agree on ownership/trace."""
+        exporter, provider = offline_sdk
+        handler = observability.get_langfuse_callback_handler()
+        _save_tree(pg_engine)
+        with Session(pg_engine) as session:
+            parent = load_definition(session, "parent")
+            parent.kind = "chat"
+            parent.inputs = [FieldDef(key="messages", type=FieldType.list)]
+            save_definition(parent, session=session)
+        monkeypatch.setattr(workflow_bridge.database_service, "engine", pg_engine)
+        workflow_bridge.set_workflow_registry(_registry(pg_engine, handler))
+        saver = MemorySaver()
+        graph = build_chatflow_graph("parent", saver)
+        runtime = WorkflowAppRuntime(app_cfg=_make_app(workflow_id="parent"), graph=graph, checkpointer=saver)
+        config = runtime._build_config("offline-chat-session", "17", "ada")
+        config["callbacks"] = [handler]
+        config["run_name"] = "actual-upstream-chat"
+    
+        async def turn() -> None:
+            payload = {"messages": [HumanMessage(content="hello")]}
+            if stream:
+                chunks = [chunk async for chunk in runtime._stream(payload, config)]
+                assert len(chunks) == 1 and "ok" in chunks[0].content
+            else:
+                output = await runtime._run(payload, config)
+                assert "ok" in str(output)
+            assert _RUN_CONTEXT.get() is None and _NODE_META.get() is None and _LLM_INVOCATION.get() is None
+    
+        try:
+>           asyncio.run(turn())
+
+tests/integration/workflow/test_p3_langfuse_offline.py:452: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../miniconda3/lib/python3.13/asyncio/runners.py:195: in run
+    return runner.run(main)
+../../../../miniconda3/lib/python3.13/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+../../../../miniconda3/lib/python3.13/asyncio/base_events.py:725: in run_until_complete
+    return future.result()
+tests/integration/workflow/test_p3_langfuse_offline.py:447: in turn
+    output = await runtime._run(payload, config)
+app/services/agents/runtime.py:976: in _run
+    return cast(dict[str, Any], await self._graph.ainvoke(graph_input, config=config))
+.venv/lib/python3.13/site-packages/langgraph/pregel/main.py:4090: in ainvoke
+    async for chunk in self.astream(
+.venv/lib/python3.13/site-packages/langgraph/pregel/main.py:3440: in astream
+    async for _ in runner.atick(
+.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py:396: in atick
+    await arun_with_retry(
+.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py:744: in arun_with_retry
+    return await task.proc.ainvoke(task.input, config)
+.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py:756: in ainvoke
+    input = await asyncio.create_task(
+.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py:522: in ainvoke
+    ret = await self.afunc(*args, **kwargs)
+app/services/agents/chatflow_graph.py:95: in chatflow
+    result = await run_in_threadpool(
+.venv/lib/python3.13/site-packages/starlette/concurrency.py:37: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+.venv/lib/python3.13/site-packages/anyio/to_thread.py:56: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:2470: in run_sync_in_worker_thread
+    return await future
+.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:967: in run
+    result = context.run(func, *args)
+app/services/agents/workflow_bridge.py:147: in execute_host_workflow
+    return _execute_current_workflow(session, registry, workflow_id, payload, run_ctx=run_ctx)
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x142cf22b0>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='response', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x135372dd0>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+E       During task with name 'chatflow' and id 'c3f4369d-659a-8504-5a6c-6e12ddf62968'
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:41.290998Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+__ test_actual_async_chatgraph_retains_sdk_ancestor_through_threadpool[True] ___
+
+pg_engine = Engine(postgresql://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-709/test_actual_async_chatgraph_re1')
+offline_sdk = (<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x142c76a50>, <opentelemetry.sdk.trace.TracerProvider object at 0x142c74ad0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1433b8e50>
+stream = True
+
+    @pytest.mark.parametrize("stream", [False, True])
+    def test_actual_async_chatgraph_retains_sdk_ancestor_through_threadpool(
+        pg_engine: Engine,
+        mirror_dir: Any,
+        offline_sdk: tuple[InMemorySpanExporter, TracerProvider],
+        monkeypatch: pytest.MonkeyPatch,
+        stream: bool,
+    ) -> None:
+        """Actual chat entry, worker bridge, child SDK and DB agree on ownership/trace."""
+        exporter, provider = offline_sdk
+        handler = observability.get_langfuse_callback_handler()
+        _save_tree(pg_engine)
+        with Session(pg_engine) as session:
+            parent = load_definition(session, "parent")
+            parent.kind = "chat"
+            parent.inputs = [FieldDef(key="messages", type=FieldType.list)]
+            save_definition(parent, session=session)
+        monkeypatch.setattr(workflow_bridge.database_service, "engine", pg_engine)
+        workflow_bridge.set_workflow_registry(_registry(pg_engine, handler))
+        saver = MemorySaver()
+        graph = build_chatflow_graph("parent", saver)
+        runtime = WorkflowAppRuntime(app_cfg=_make_app(workflow_id="parent"), graph=graph, checkpointer=saver)
+        config = runtime._build_config("offline-chat-session", "17", "ada")
+        config["callbacks"] = [handler]
+        config["run_name"] = "actual-upstream-chat"
+    
+        async def turn() -> None:
+            payload = {"messages": [HumanMessage(content="hello")]}
+            if stream:
+                chunks = [chunk async for chunk in runtime._stream(payload, config)]
+                assert len(chunks) == 1 and "ok" in chunks[0].content
+            else:
+                output = await runtime._run(payload, config)
+                assert "ok" in str(output)
+            assert _RUN_CONTEXT.get() is None and _NODE_META.get() is None and _LLM_INVOCATION.get() is None
+    
+        try:
+>           asyncio.run(turn())
+
+tests/integration/workflow/test_p3_langfuse_offline.py:452: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../miniconda3/lib/python3.13/asyncio/runners.py:195: in run
+    return runner.run(main)
+../../../../miniconda3/lib/python3.13/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+../../../../miniconda3/lib/python3.13/asyncio/base_events.py:725: in run_until_complete
+    return future.result()
+tests/integration/workflow/test_p3_langfuse_offline.py:444: in turn
+    chunks = [chunk async for chunk in runtime._stream(payload, config)]
+app/services/agents/runtime.py:988: in _stream
+    async for update in self._graph.astream(graph_input, config, stream_mode="updates"):
+.venv/lib/python3.13/site-packages/langgraph/pregel/main.py:3440: in astream
+    async for _ in runner.atick(
+.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py:396: in atick
+    await arun_with_retry(
+.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py:744: in arun_with_retry
+    return await task.proc.ainvoke(task.input, config)
+.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py:756: in ainvoke
+    input = await asyncio.create_task(
+.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py:522: in ainvoke
+    ret = await self.afunc(*args, **kwargs)
+app/services/agents/chatflow_graph.py:95: in chatflow
+    result = await run_in_threadpool(
+.venv/lib/python3.13/site-packages/starlette/concurrency.py:37: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+.venv/lib/python3.13/site-packages/anyio/to_thread.py:56: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:2470: in run_sync_in_worker_thread
+    return await future
+.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:967: in run
+    result = context.run(func, *args)
+app/services/agents/workflow_bridge.py:147: in execute_host_workflow
+    return _execute_current_workflow(session, registry, workflow_id, payload, run_ctx=run_ctx)
+app/services/agents/workflow_bridge.py:135: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:123: in _execute_current_workflow_details
+    return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+app/workflow/registry.py:257: in execute_workflow
+    definition, build = self._resolve(workflow_id, version)  # 1
+app/workflow/registry.py:491: in _resolve
+    result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
+app/workflow/graph_builder.py:222: in build_graph
+    nodes_map = self._add_nodes(graph, defn, topology, ledger, default_edges)  # 3
+app/workflow/graph_builder.py:297: in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+app/workflow/nodes/factory.py:79: in create_node
+    return ctor(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.nodes.subworkflow_node.SubWorkflowNode object at 0x142cf3a70>
+key = 'sub', config = {'workflow_id': 'child'}, inputs = {}
+outputs = [FieldDef(key='response', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)]
+deps = <app.workflow.ports.NodeDeps object at 0x135285ad0>
+
+    def __init__(
+        self,
+        key: str,
+        config: SubWorkflowNodeConfig | dict[str, Any],
+        inputs: dict[str, Any] | None = None,
+        outputs: list[FieldDef] | None = None,
+        deps: NodeDeps | None = None,
+    ) -> None:
+        """Validate the config shape and keep the outputs contract as declared (P4 syncs it)."""
+>       cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+E       inputs_mapping
+E         Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/missing
+E       During task with name 'chatflow' and id '1e6654e2-dbea-7cd8-e370-921ca11ecc5f'
+
+app/workflow/nodes/subworkflow_node.py:57: ValidationError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.graph_builder:graph_builder.py:303 {"workflow_id": "parent", "node_key": "sub", "event": "node_build_failed", "logger": "app.workflow.graph_builder", "level": "error", "timestamp": "2026-09-26T02:21:43.404808Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py\", line 297, in _add_nodes\n    node = create_node(node_def, deps=self._deps, **ctor_kwargs)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py\", line 79, in create_node\n    return ctor(\n        key=node.key,\n    ...<4 lines>...\n        **ctor_kwargs,\n    )\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgr...(truncated)", "filename": "graph_builder.py", "module": "graph_builder", "func_name": "_add_nodes", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", "lineno": 303, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/graph_builder.py", line 297, in _add_nodes
+    node = create_node(node_def, deps=self._deps, **ctor_kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py", line 79, in create_node
+    return ctor(
+        key=node.key,
+    ...<4 lines>...
+        **ctor_kwargs,
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 57, in __init__
+    cfg = config if isinstance(config, SubWorkflowNodeConfig) else SubWorkflowNodeConfig(**config)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py", line 243, in __init__
+    validated_self = self.__pydantic_validator__.validate_python(data, self_instance=self)
+pydantic_core._pydantic_core.ValidationError: 1 validation error for SubWorkflowNodeConfig
+inputs_mapping
+  Field required [type=missing, input_value={'workflow_id': 'child'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.11/v/missing
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_fix01_persistence.py::test_host_execution_refreshes_referenced_child_from_other_worker
+FAILED tests/integration/workflow/test_history_reset.py::test_reset_fixture_replaces_conflicting_ambient_before_connection
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_concurrent_nested_sdk_ids_match_persisted_rows[False]
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_concurrent_nested_sdk_ids_match_persisted_rows[True]
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_upstream_sdk_parent_is_preserved[False]
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_upstream_sdk_parent_is_preserved[True]
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_observability_failures_do_not_change_business_result[disabled]
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_observability_failures_do_not_change_business_result[export_error]
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_observability_failures_do_not_change_business_result[export_delay]
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_observability_failures_do_not_change_business_result[sdk_changed]
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_observability_failures_do_not_change_business_result[sdk_enter_error]
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_retry_and_failure_keep_final_span_and_reset_context[1]
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_retry_and_failure_keep_final_span_and_reset_context[2]
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_actual_async_chatgraph_retains_sdk_ancestor_through_threadpool[False]
+FAILED tests/integration/workflow/test_p3_langfuse_offline.py::test_actual_async_chatgraph_retains_sdk_ancestor_through_threadpool[True]
+ERROR tests/integration/workflow/test_history_reset.py::test_dry_run_changes_no_rows_or_files
+ERROR tests/integration/workflow/test_history_reset.py::test_apply_preserves_business_and_other_modules
+ERROR tests/integration/workflow/test_history_reset.py::test_preflight_blocks_without_deleting[malformed_output]
+ERROR tests/integration/workflow/test_history_reset.py::test_preflight_blocks_without_deleting[falsey_config]
+ERROR tests/integration/workflow/test_history_reset.py::test_preflight_blocks_without_deleting[missing_edge_target]
+ERROR tests/integration/workflow/test_history_reset.py::test_preflight_blocks_without_deleting[old_pin]
+ERROR tests/integration/workflow/test_history_reset.py::test_preflight_blocks_without_deleting[pin_one]
+ERROR tests/integration/workflow/test_history_reset.py::test_preflight_blocks_without_deleting[missing_child]
+ERROR tests/integration/workflow/test_history_reset.py::test_failure_after_deletes_rolls_back_entire_transaction
+ERROR tests/integration/workflow/test_history_reset.py::test_reset_refreshes_stale_identity_map
+ERROR tests/integration/workflow/test_history_reset.py::test_mirror_error_is_postcommit_and_retryable
+ERROR tests/integration/workflow/test_history_reset.py::test_cli_subprocess_uses_temporary_mirror_root
+ERROR tests/integration/workflow/test_history_reset.py::test_commit_failure_rolls_back_history_and_baselines
+ERROR tests/integration/workflow/test_history_reset.py::test_verification_failure_rolls_back
+ERROR tests/integration/workflow/test_history_reset.py::test_postcommit_sync_outage_keeps_baseline
+ERROR tests/integration/workflow/test_history_reset.py::test_apply_reports_impact_before_mutations
+15 failed, 238 passed, 16 errors in 47.72s

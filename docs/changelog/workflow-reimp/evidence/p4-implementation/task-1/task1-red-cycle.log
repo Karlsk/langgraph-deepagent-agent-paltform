@@ -1,0 +1,18 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_cycle_members_are_complete_when_dfs_paths_rejoin _____________
+
+    def test_cycle_members_are_complete_when_dfs_paths_rejoin() -> None:
+        """A descendant that rejoins a completed branch still belongs to a cycle."""
+>       assert check_cycle({"a": {"b", "c"}, "b": {"a"}, "c": {"b"}}) == ["a", "b", "c"]
+E       AssertionError: assert ['a', 'b'] == ['a', 'b', 'c']
+E         
+E         Right contains one more item: 'c'
+E         Use -v to get more diff
+
+tests/unit/workflow/test_rules.py:42: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+Loading environment: Environment.TEST
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_rules.py::test_cycle_members_are_complete_when_dfs_paths_rejoin
+1 failed in 0.90s

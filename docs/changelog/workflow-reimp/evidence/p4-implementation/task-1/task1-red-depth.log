@@ -1,0 +1,17 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______ test_depth_still_reports_an_independent_deep_branch_beside_a_cycle ______
+
+    def test_depth_still_reports_an_independent_deep_branch_beside_a_cycle() -> None:
+        """A cycle in one component must not hide depth errors in another."""
+        graph = {"a": {"b"}, "b": {"a"}, "root": {"x"}, "x": {"y"}, "y": {"z"}}
+>       assert check_depth(graph, 3) == ["z"]
+E       AssertionError: assert [] == ['z']
+E         
+E         Right contains one more item: 'z'
+E         Use -v to get more diff
+
+tests/unit/workflow/test_rules.py:67: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_rules.py::test_depth_still_reports_an_independent_deep_branch_beside_a_cycle
+1 failed in 0.86s
