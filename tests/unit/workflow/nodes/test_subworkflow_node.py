@@ -106,7 +106,7 @@ def make_node(
     bundle = deps if deps is not None else make_deps(runner)[0]
     return SubWorkflowNode(
         key,
-        {"workflow_id": INNER_WORKFLOW} if config is None else config,
+        {"workflow_id": INNER_WORKFLOW, "inputs_mapping": {}} if config is None else config,
         {} if inputs is None else inputs,
         outputs,
         bundle,
@@ -153,15 +153,29 @@ class TestConfig:
             SubWorkflowNodeConfig(workflow_id=blank)
 
     def test_defaults(self) -> None:
-        """Version pins nothing, the mapping starts empty and timeout is 600s (spec-p4 §3)."""
-        cfg = SubWorkflowNodeConfig(workflow_id=INNER_WORKFLOW)
+        """Version pins nothing and timeout is 600s when mapping is explicit."""
+        cfg = SubWorkflowNodeConfig(workflow_id=INNER_WORKFLOW, inputs_mapping={})
         assert cfg.version is None
         assert cfg.inputs_mapping == {}
         assert cfg.timeout == 600
 
+    def test_inputs_mapping_is_required_even_when_empty(self) -> None:
+        with pytest.raises(ValidationError, match="inputs_mapping"):
+            SubWorkflowNodeConfig.model_validate({"workflow_id": INNER_WORKFLOW})
+
+    @pytest.mark.parametrize("bad", [True, "3", 0, -1])
+    def test_version_is_a_strict_positive_integer(self, bad: object) -> None:
+        with pytest.raises(ValidationError):
+            SubWorkflowNodeConfig.model_validate({"workflow_id": INNER_WORKFLOW, "version": bad, "inputs_mapping": {}})
+
+    @pytest.mark.parametrize("bad", [True, "3", 0, -1])
+    def test_timeout_is_a_strict_positive_integer(self, bad: object) -> None:
+        with pytest.raises(ValidationError):
+            SubWorkflowNodeConfig.model_validate({"workflow_id": INNER_WORKFLOW, "timeout": bad, "inputs_mapping": {}})
+
     def test_workflow_id_is_stripped(self) -> None:
         """Surrounding whitespace in YAML must not become part of the reference."""
-        cfg = SubWorkflowNodeConfig(workflow_id="  inner_wf  ")
+        cfg = SubWorkflowNodeConfig(workflow_id="  inner_wf  ", inputs_mapping={})
         assert cfg.workflow_id == "inner_wf"
 
     def test_extra_field_forbidden(self) -> None:
@@ -203,7 +217,7 @@ class TestConstruction:
 
     def test_accepts_config_instance(self) -> None:
         """A pre-validated config object is used as-is."""
-        cfg = SubWorkflowNodeConfig(workflow_id=INNER_WORKFLOW, version=3)
+        cfg = SubWorkflowNodeConfig(workflow_id=INNER_WORKFLOW, version=3, inputs_mapping={})
         assert make_node(cfg).config["version"] == 3
 
 
@@ -345,7 +359,7 @@ class TestExecute:
 
     def test_missing_deps_raises_config_error_naming_the_node(self) -> None:
         """The message identifies which node is mis-assembled."""
-        node = SubWorkflowNode("call_inner", {"workflow_id": INNER_WORKFLOW}, {})
+        node = SubWorkflowNode("call_inner", {"workflow_id": INNER_WORKFLOW, "inputs_mapping": {}}, {})
         with pytest.raises(ConfigError, match="call_inner"):
             run_node(node, _state("call_inner"))
 

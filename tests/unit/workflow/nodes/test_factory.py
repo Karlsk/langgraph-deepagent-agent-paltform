@@ -235,6 +235,8 @@ class TestBuiltinTypesGoThroughTheRegistry:
 
     def test_subworkflow_node(self) -> None:
         """SubWorkflowNode keeps its mapping in config and its contract empty until P4 syncs it."""
-        node = create_node(make_definition("subworkflow", key="call", config={"workflow_id": "inner"}))
+        node = create_node(
+            make_definition("subworkflow", key="call", config={"workflow_id": "inner", "inputs_mapping": {}})
+        )
         assert isinstance(node, SubWorkflowNode)
         assert node.outputs == []

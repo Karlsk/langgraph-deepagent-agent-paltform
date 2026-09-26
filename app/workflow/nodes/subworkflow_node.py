@@ -29,38 +29,17 @@ import time
 from typing import Any, override
 
 import structlog
-from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.workflow.dsl import FieldDef
 from app.workflow.models import ConfigError, ExecutionLog, WorkflowValidationError
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
 from app.workflow.ports import NodeDeps, WorkflowRunner
+from app.workflow.rules import SubWorkflowNodeConfig
 from app.workflow.value_resolver import resolve_value
 from app.workflow.var_pool import VarPool
 
 logger = structlog.get_logger(__name__)
-
-
-class SubWorkflowNodeConfig(BaseModel):
-    """Reference to another registered workflow (spec-p4 §3, S14 extra='forbid')."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    workflow_id: str
-    version: int | None = None  # None => 该流当前最新快照（保存时固化，spec-p4）
-    inputs_mapping: dict[str, Any] = Field(default_factory=dict)  # 子 inputs key -> 值语法
-    timeout: int = 600
-
-    @field_validator("workflow_id")
-    @classmethod
-    def _reject_blank(cls, value: str) -> str:
-        """A blank id would only fail much later, at run time, so it is rejected here."""
-        stripped = value.strip()
-        if not stripped:
-            msg = "SubWorkflowNodeConfig.workflow_id must be a non-empty string"
-            raise ValueError(msg)
-        return stripped
 
 
 class SubWorkflowNode(BaseNode):

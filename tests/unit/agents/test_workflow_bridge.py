@@ -76,7 +76,14 @@ def test_host_binds_each_refreshed_selection(monkeypatch: pytest.MonkeyPatch, in
             workflow_id=key,
             entry_point="call",
             outputs=[field],
-            nodes=[Node(key="call", type="subworkflow", config={"workflow_id": child}, outputs=[field])],
+            nodes=[
+                Node(
+                    key="call",
+                    type="subworkflow",
+                    config={"workflow_id": child, "inputs_mapping": {}},
+                    outputs=[field],
+                )
+            ],
         )
 
     parent = caller("parent", "middle" if intermediate else "old_child")
@@ -187,7 +194,9 @@ def test_selected_child_propagates_through_parallel_send(monkeypatch: pytest.Mon
         outputs=[FieldDef(key="collected", type=FieldType.list)],
         nodes=[
             Node(key="batch", type="loop", config={"body": ["call"], "items": [1, 2], "parallel": True}),
-            Node(key="call", type="subworkflow", config={"workflow_id": "child"}, outputs=[field]),
+            Node(
+                key="call", type="subworkflow", config={"workflow_id": "child", "inputs_mapping": {}}, outputs=[field]
+            ),
         ],
     )
     new = child.model_copy(deep=True, update={"version": 2})
