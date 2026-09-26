@@ -1,4 +1,4 @@
-"""Workflow engine exception family and the ExecutionLog record.
+"""Workflow engine exception family and shared execution records.
 
 Single point of definition for every engine exception (CONTRACT §5) and the
 per-node execution log entry carried through RunResult. The DSL data models
@@ -10,7 +10,9 @@ Dependency red-line: this module imports ONLY pydantic and stdlib.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -102,3 +104,24 @@ class ExecutionLog(BaseModel):
     output_data: dict
     execution_time_ms: float
     error: str | None = None
+
+
+@dataclass(frozen=True)
+class RunResult:
+    """Immutable outcome of a single workflow run (v1 shape + version/root columns)."""
+
+    workflow_id: str
+    run_id: str
+    output: dict[str, Any]
+    execution_logs: list[ExecutionLog]
+    started_at: datetime
+    finished_at: datetime
+    status: Literal["success", "failed"] = "success"
+    error_message: str | None = None
+    workflow_version: int = 1
+    root_run_id: str = ""
+
+    @property
+    def duration_ms(self) -> float:
+        """Wall-clock duration of the run in milliseconds."""
+        return (self.finished_at - self.started_at).total_seconds() * 1000.0

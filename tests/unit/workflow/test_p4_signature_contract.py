@@ -2,17 +2,57 @@
 
 from __future__ import annotations
 
+import ast
 import inspect
 from dataclasses import MISSING, fields
-from typing import Any, get_args
+from pathlib import Path
+from typing import Any, get_args, get_type_hints
 
 import pytest
 from pydantic_core import PydanticUndefined
 
+from app.workflow import models as workflow_models
 from app.workflow import ports, registry, rules, store, validation
 from app.workflow.nodes.subworkflow_node import SubWorkflowNodeConfig as ExportedSubWorkflowNodeConfig
 
 pytestmark = pytest.mark.unit
+
+
+def test_recorder_result_annotation_resolves_without_registry_namespace() -> None:
+    """Runtime protocol introspection resolves the shared result type directly."""
+    hints = get_type_hints(ports.RunRecorder.finish_run)
+    assert hints["result"] is workflow_models.RunResult
+
+
+def test_registry_result_export_is_shared_model() -> None:
+    """Old registry import users and the recorder use one result class."""
+    assert registry.RunResult is workflow_models.RunResult
+
+
+def test_recorder_port_imports_only_shared_data_model() -> None:
+    """Even type-checking-only imports cannot point the port back at behavior."""
+
+    def workflow_imports(module_path: Path) -> list[str]:
+        tree = ast.parse(module_path.read_text())
+        imports: list[str] = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                if node.level > 0:
+                    imports.append("." * node.level + (node.module or ""))
+                elif node.module is not None and (
+                    node.module == "app.workflow" or node.module.startswith("app.workflow.")
+                ):
+                    imports.append(node.module)
+            elif isinstance(node, ast.Import):
+                imports.extend(
+                    alias.name
+                    for alias in node.names
+                    if alias.name == "app.workflow" or alias.name.startswith("app.workflow.")
+                )
+        return imports
+
+    assert workflow_imports(Path(ports.__file__)) == ["app.workflow.models"]
+    assert workflow_imports(Path(workflow_models.__file__)) == []
 
 
 def signature_evidence() -> dict[str, Any]:

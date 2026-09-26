@@ -5,19 +5,17 @@ The engine is self-contained: it must never import ``app.core.*`` / ``app.api.*`
 ``NodeDeps`` (composition root ``app/api`` / registry assembly), so engine
 modules annotate without acquiring any dependency on the host.
 
-Runtime dependency red-line (§4.12): this module imports ONLY stdlib/typing at
-runtime. ``RunResult`` appears under ``TYPE_CHECKING`` purely so the frozen
-``RunRecorder.finish_run`` signature keeps its exact type; nothing is imported
-at runtime, and the import direction (registry -> ports) stays one-way.
+Dependency red-line (§4.12): this module imports only stdlib/typing and the
+shared pure-data ``app.workflow.models`` module. It never imports registry or
+other engine behavior modules.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Callable, Protocol
+from typing import Any, Callable, Protocol
 
-if TYPE_CHECKING:
-    from app.workflow.registry import RunResult
+from app.workflow.models import RunResult
 
 # (provider_ref, overrides) -> chat model client.
 #

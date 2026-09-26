@@ -30,7 +30,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar, Token
 from copy import deepcopy
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -47,6 +47,7 @@ from app.workflow.graph_builder import BuildResult, GraphBuilder, _compiled_budg
 from app.workflow.models import (
     ExecutionLog,
     NestedWorkflowError,
+    RunResult,
     WorkflowNotFoundError,
 )
 from app.workflow.nodes.base import (  # noqa: SLF001 — token reset per S11
@@ -83,27 +84,6 @@ _SELECTED_VERSIONS: ContextVar[
     | None
 ] = ContextVar("workflow_selected_versions", default=None)
 _ACTIVE_DEFINITION: ContextVar[dsl.WorkflowDefinition | None] = ContextVar("workflow_active_definition", default=None)
-
-
-@dataclass(frozen=True)
-class RunResult:
-    """Immutable outcome of a single workflow run (v1 shape + version/root columns)."""
-
-    workflow_id: str
-    run_id: str
-    output: dict[str, Any]
-    execution_logs: list[ExecutionLog]
-    started_at: datetime
-    finished_at: datetime
-    status: Literal["success", "failed"] = "success"
-    error_message: str | None = None
-    workflow_version: int = 1
-    root_run_id: str = ""
-
-    @property
-    def duration_ms(self) -> float:
-        """Wall-clock duration of the run in milliseconds."""
-        return (self.finished_at - self.started_at).total_seconds() * 1000.0
 
 
 class RunLogCollector:

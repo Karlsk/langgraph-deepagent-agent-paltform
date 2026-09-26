@@ -105,7 +105,7 @@
 
 ```
 app/workflow/
-  models.py            # 仅追加新异常叶子（§5）；v1 模型保留至 P2 删除 v1 引擎
+  models.py            # 异常族、ExecutionLog、共享 RunResult（§4.11/§5；v1 模型已于 P2 删除）
   dsl.py               # 新：DSL 数据模型（§4.1，纯数据契约层）
   var_pool.py          # 新（§4.2）
   value_resolver.py    # 新（§4.3）
@@ -118,7 +118,7 @@ app/workflow/
   outputs_contract.py  # 新（§4.15）
   state.py             # 追加 create_state（§4.10）
   graph_builder.py     # 新编译分支 + loop/fan-out 编译（§4.9）
-  registry.py          # 新执行链 + RunContext（§4.11）；P1 追加「未编译集」容器
+  registry.py          # 执行链 + RunResult 兼容导出（§4.11）；P1 曾追加「未编译集」容器
   ports.py             # 扩展 Protocol + NodeDeps（§4.12）
   nodes/base.py        # BaseNode 改造（§4.7）
   nodes/{llm,http,python,react,loop,subworkflow,neo4j,assign,merge}_node.py  # 改造（§4.8）
@@ -145,7 +145,7 @@ tests/unit/workflow/ · tests/integration/workflow/     # AD-08 布局
 ## 3. 包结构与依赖方向
 
 ```
-models.py（异常族单点，v1+新引擎共用）
+models.py（异常族单点；ExecutionLog / RunResult 共享纯数据层）
    ▲
 dsl.py（纯数据，含 ConditionTree） ← conditions.py ← value_resolver.py → var_pool.py
         ▲                                    │              │                  ▲
@@ -155,7 +155,7 @@ dsl.py（纯数据，含 ConditionTree） ← conditions.py ← value_resolver.p
         │                                       │
    rules.py / outputs_contract.py              │
                                                ▼
-   nodes/*（base→var_pool→value_resolver；禁 import app.core）──► registry.py ──► ports.py
+   nodes/*（base→var_pool→value_resolver；禁 import app.core）──► registry.py ──► ports.py ──► models.py
                                                                     ▲
                                                         api.py（组合根，唯一例外）
 ```
@@ -166,7 +166,11 @@ validation、graph_builder、catalog、output 投影共用它的外层图、body
 `nodes.loop_node.LoopConfig` 原公开导入路径继续导出同一类。state / validation / compiler
 复用该模型的非 strict Boolean 解析，避免 state 导入节点行为产生循环依赖。
 
-规则：依赖只能沿上图箭头方向；`dsl.py` 不 import 本包任何行为模块（仅 pydantic / stdlib / yaml）；`ports.py` 不 import 本包任何模块。
+规则：依赖只能沿上图箭头方向；`dsl.py` 不 import 本包任何行为模块（仅 pydantic / stdlib / yaml）。
+`ports.py` 仅可 import 本包纯数据层 `app.workflow.models` 中的 `RunResult`；
+不得 import `registry.py`、节点、编译器、宿主或本包其他行为模块。
+`models.py` 不 import `ports.py` 或任何本包行为模块。`registry.RunResult` 是从
+`models.RunResult` 导入后直接重导出的同一个类，不得复制定义或改变原导入路径。
 
 ## 4. 接口冻结清单
 
@@ -778,7 +782,12 @@ v1 `StateModelFactory.create_state_model` 随 P2 切换日一并删除（v2.2.1 
 
 ### 4.11 `app/workflow/registry.py`（v2 执行链）
 
+`RunResult` 的唯一类定义在 `app/workflow/models.py`，与 `ExecutionLog` 同属共享数据层。
+`app/workflow/registry.py` 从该模块导入并直接重导出原公开路径 `registry.RunResult`；
+两条路径的类身份相同，以下字段、默认值、不可变性和 `duration_ms` 保持冻结。
+
 ```python
+# app/workflow/models.py（唯一类定义）
 @dataclass(frozen=True)
 class RunResult:                             # v1 形态 + 两列
     workflow_id: str; run_id: str; output: dict[str, Any]
@@ -791,6 +800,7 @@ class RunResult:                             # v1 形态 + 两列
     @property
     def duration_ms(self) -> float: ...
 
+# app/workflow/registry.py（直接导入并重导出 RunResult）
 class WorkflowRegistry:
     def __init__(self, *, no_match_policy: Literal["raise", "default"] = "raise",
                  deps: NodeDeps | None = None,
@@ -839,11 +849,12 @@ loop 调度及子流进入/返回边界检查；超时不再启动后续业务�
 已完成节点保留真实状态；不新增审计终态，不以线程等待超时假装任务已结束。
 这不是到点强杀或整体工作流 features.timeout 的实现，不改变 HTTP/沙箱等节点自身超时。
 
-### 4.12 `app/workflow/ports.py`（扩展；不 import 本包任何模块）
+### 4.12 `app/workflow/ports.py`（扩展；仅 import 本包共享数据模型）
 
 ```python
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
+from app.workflow.models import RunResult
 
 # ---- v1 三个 Callable 别名保留（不破坏既有注入）----
 ChatModelFactory = Callable[[str, dict[str, Any]], Any]
@@ -1482,7 +1493,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 | spec-p2 §3.1/§3.3 | `WorkflowError` 基类；`ConditionTree` 定义于 conditions.py | `WorkflowEngineError`；模型移 dsl.py（数据/行为分离） |
 | spec-p2 §3.5 | llm outputs `tokens: object` | `tokens: object{in,out,total}`（fields 显式） |
 | spec-p2 §4.x/§12 | `output` 通道（流级 outputs）投影规则缺失 | **已闭合（v2.2.1）**：冻结「同名投影」为规范形态（V-23，唯一命中 + 直投），保存期校验 `OUTPUT_KEY_UNPROJECTED`（check_contracts）；投影实现归编译器，P5 `validate_outputs` 只做类型复核 |
-| spec-p3 §3 | `RunRecorder.finish_run(run_id, result: RunResult)` | 保留；`RunResult` 定义冻结于 §4.11（v1 形态 + workflow_version/root_run_id） |
+| spec-p3 §3 | `RunRecorder.finish_run(run_id, result: RunResult)` | 保留；`RunResult` 唯一定义于 `models.py`，`registry.py` 原路径直接重导出，字段冻结于 §4.11（v1 形态 + workflow_version/root_run_id） |
 | spec-p3 §4 | 建表/回填 migration | 审计两表由 P1 建好；v2.4.0 仅允许节点 `meta` JSON 列的保留数据增量迁移；不重建表，`root_run_id` 历史回填仍作废 |
 | spec-p4 §3 | `WorkflowRuleError(WorkflowError)`；`validate_inputs_mapping -> list[str]` | 基类改 `WorkflowEngineError`；返回沿用 list[str]（规则级，不与 ValidationIssue 混用） |
 | spec-p4 TC-P4-05 | `inherit_input` 迁移期兼容 / 解析期即拦截 | P4 裁决 4：通用 Node.config 保留；子流严格配置在统一保存校验中拒绝并返回 422，直接构造配置模型仍 ValidationError；无兼容迁移 |
