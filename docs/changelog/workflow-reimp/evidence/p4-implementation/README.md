@@ -59,4 +59,8 @@
 - [完整工作流集成](task-6/task6-full-workflow-pg.log) 316 passed 属于首次 Task 6 测试快照；修复后完整重跑受影响的实库文件，最终整套复跑由 Task 7 执行。此前单连接池真实 RED 及修复证据见 Task 4 fix2。
 - [工程裁决](task-6/task-6-controller-decisions.md) 记录连接释放边界和空结果测试口径；[凭据扫描](task-6/redaction-manifest.json) 无匹配。
 
-Task 6 的整段代码审查、Task 7 正式验收及文档收口仍待完成；本页不是 P4 最终验收。
+## 完整代码审查及最终修复
+
+[完整审查](../../p4-final-review.md) 覆盖 `3f22711..744e222`，发现一项直接配置与保存校验不一致的合法 ID 问题。`cf6032d` 修复后通过 [限定复核](final-review/final-fix-review.md)；[修复报告](final-review/final-fix-report.md) 和 [扫描清单](final-review/redaction-manifest.json) 已归档。当前无未闭环审查问题。
+
+Task 7 正式验收及文档收口仍待完成；本页不是 P4 最终验收。

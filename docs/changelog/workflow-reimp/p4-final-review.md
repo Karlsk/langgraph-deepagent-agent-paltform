@@ -80,3 +80,7 @@ Fix M1 in one bounded change, then perform only its scoped follow-up review befo
 **Quality verdict:** sound within the approved P4 scope; no Critical or Important finding. Transaction ownership, selected-version isolation, and true deadline/audit completion have concrete implementation and regression coverage. Final verification remains separate.
 
 **Ready to merge? With fixes and Task 7 acceptance.** Close M1 and complete the already-planned final acceptance on the resulting source. This report does not authorize merge or claim P4 delivery complete.
+
+## M1 修复闭环（控制器记录）
+
+`cf6032d` 将既有合法 ID 校验统一到共享配置模型，保留公开字段及空白归一化；6 项真实 RED 后，140 定向单元、2847 全单元、4 保存实库和静态门禁通过。已通过 [限定复核](evidence/p4-implementation/final-review/final-fix-review.md)，无新增问题；[修复报告](evidence/p4-implementation/final-review/final-fix-report.md) 保留实际时序与日志限制。原完整审查结论保留，上述 M1 已关闭。正式验收仍以 Task 7 最终证据为准。
