@@ -1,0 +1,32 @@
+Existing public signatures unchanged: app/workflow/rules.py
+Existing public signatures unchanged: app/workflow/registry.py
+Existing public signatures unchanged: app/workflow/graph_builder.py
+Existing public signatures unchanged: app/workflow/nodes/base.py
+Existing public signatures unchanged: app/workflow/nodes/loop_node.py
+migration: exit=1, matches=0
+old_tables: exit=1, matches=0
+dependency: exit=1, matches=0
+unsafe_yaml: exit=1, matches=0
+legacy_mapping: exit=1, matches=0
+legacy_values: exit=1, matches=0
+legacy_resolver: exit=1, matches=0
+legacy_state: exit=1, matches=0
+global_messages: exit=1, matches=0
+format: exit=1, matches=0
+diff_check: exit=0
+{
+    'files': [
+        {
+            'file': 'app/workflow/registry.py',
+            'file_coverage': 99.33774834437087,
+            'new_executable': 5,
+            'new_covered': 5,
+            'new_missed': []
+        }
+    ],
+    'added_statement_coverage': 100.0,
+    'covered': 5,
+    'total': 5
+}
+Task5 logs scanned for disposable credential and URL-encoded variants; manifest 
+archived.

@@ -39,4 +39,15 @@
 - 广域覆盖率单元仍报告 373 个 SQLite ResourceWarnings；原实现的定向严格警告测试 69 passed，不意味着所有既有警告已解决。宿主快照查询保留只读连接到业务结束的资源观察移交 Task 6 最终审查、Task 7 性能验证。
 - [归档扫描](task-4/redaction-manifest.json) 无凭据匹配。
 
-Task 5 期限控制及后续联合验收仍待完成；本页不是 P4 最终验收。
+## Task 5：子流期限与真实失败审计
+
+- 实现 `8828825`，返回边界修复 `154c662`；[完整报告](task-5/task-5-report.md) 记录期限传播、节点及 loop 边界、真实同步等待和审计关联。
+- 自查通过 2 项单元及 2 项实库 RED 发现 loop 聚合已过期却先写成功审计，最小扩展到原 loop 审计模板，见 [工程裁决](task-5/task-5-controller-decisions.md)。未改变预算、游标或公开接口。
+- [独立复核](task-5/task-5-review.md) 发现返回数据复制发生在期限作用域之外；修复让完整返回数据准备受到同一期限保护，并通过 [限定复核](task-5/task-5-fix1-review.md)。复制阶段超期时父调用失败、不发布输出，已经按时完成的子运行保持真实成功审计。
+- 修复后 [全单元](task-5/task-5-fix1-unit.log) 2834 passed，[相关实库](task-5/task-5-fix1-pg.log) 30 passed，[严格警告定向测试](task-5/task-5-fix1-focused.log) 38 passed；[lint](task-5/task-5-fix1-lint.log)、[类型检查](task-5/task-5-fix1-typecheck.log)、[签名及红线](task-5/task-5-fix1-gates.log) 通过。
+- 初始实现新增可执行语句 51/51 覆盖；修复的重新缩进差异行 5/5 覆盖，不将这 5 行描述为五种新增行为。见 [修复覆盖与哈希](task-5/task-5-fix1-added-coverage.json) 及 [可复查辅助脚本](task-5/task-5-fix1-evidence.py.txt)。
+- 真实图与 PG 证明已启动的同步任务在释放前仍 running，实际返回后才 finish_run；已有执行器满足等待语义，未新增追踪器。超期无后继业务调用、无成功输出；祖先期限取最早值，兄弟及其他根隔离。
+- 完整覆盖率运行有 361 条警告，未逐条归因或全局压制；定向严格警告测试与 PG 通过，不扩张为整个项目无资源问题。初始无效矩阵组合、时钟注入修正、选错测试文件名等过程均在报告中区分。
+- [归档凭据扫描](task-5/redaction-manifest.json) 无匹配；辅助脚本作为文本归档，不加入生产代码。
+
+Task 6 跨路径联合验证与最终代码复核、Task 7 正式验收及文档收口仍待完成；本页不是 P4 最终验收。

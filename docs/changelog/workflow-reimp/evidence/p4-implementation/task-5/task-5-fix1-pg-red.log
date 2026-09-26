@@ -1,0 +1,12 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___ test_envelope_expiry_preserves_child_success_and_records_parent_failure ____
+tests/integration/workflow/test_p4_deadline_audit.py:172: in test_envelope_expiry_preserves_child_success_and_records_parent_failure
+    assert result.status == "failed" and result.output == {} and successors == []
+E   AssertionError: assert ('success' == 'failed'
+E     
+E     - failed
+E     + success)
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_p4_deadline_audit.py::test_envelope_expiry_preserves_child_success_and_records_parent_failure
+1 failed, 4 deselected in 0.71s

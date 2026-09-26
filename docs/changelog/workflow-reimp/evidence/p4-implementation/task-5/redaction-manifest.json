@@ -1,0 +1,6 @@
+{
+  "source_commit": "154c662",
+  "method": "Exact disposable test password and URL-encoded variants replaced; line boundaries retained.",
+  "affected_files": [],
+  "credentials_file_archived": false
+}

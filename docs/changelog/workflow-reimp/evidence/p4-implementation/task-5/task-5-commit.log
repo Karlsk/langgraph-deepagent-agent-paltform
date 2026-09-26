@@ -1,0 +1,7 @@
+commit 882882587a0b9a4c9391ad1822b5d7bf7e59eb35
+Author:     Karls <gao060227@outlook.com>
+AuthorDate: Sat Sep 26 14:44:25 2026 +0800
+Commit:     Karls <gao060227@outlook.com>
+CommitDate: Sat Sep 26 14:44:25 2026 +0800
+
+    feat(workflow): enforce cooperative subworkflow deadlines

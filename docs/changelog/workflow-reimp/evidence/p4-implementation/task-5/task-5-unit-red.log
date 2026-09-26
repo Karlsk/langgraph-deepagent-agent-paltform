@@ -1,0 +1,126 @@
+FFFFFFFFFFFFFsFsF.F                                                      [100%]
+=================================== FAILURES ===================================
+__________________ test_nested_deadline_cannot_extend_parent ___________________
+tests/unit/workflow/test_subworkflow_deadlines.py:36: in test_nested_deadline_cannot_extend_parent
+    with rules._deadline_scope(5):
+E   AttributeError: module 'app.workflow.rules' has no attribute '_deadline_scope'
+________________ test_shorter_scope_restores_parent_after_error ________________
+tests/unit/workflow/test_subworkflow_deadlines.py:46: in test_shorter_scope_restores_parent_after_error
+    with rules._deadline_scope(100):
+E   AttributeError: module 'app.workflow.rules' has no attribute '_deadline_scope'
+_________________ test_expiry_before_first_child_node[resolve] _________________
+tests/unit/workflow/test_subworkflow_deadlines.py:97: in test_expiry_before_first_child_node
+    assert result.status == "failed"
+E   AssertionError: assert 'success' == 'failed'
+E     
+E     - failed
+E     + success
+_________________ test_expiry_before_first_child_node[compile] _________________
+tests/unit/workflow/test_subworkflow_deadlines.py:97: in test_expiry_before_first_child_node
+    assert result.status == "failed"
+E   AssertionError: assert 'success' == 'failed'
+E     
+E     - failed
+E     + success
+__________________ test_expiry_before_first_child_node[start] __________________
+tests/unit/workflow/test_subworkflow_deadlines.py:97: in test_expiry_before_first_child_node
+    assert result.status == "failed"
+E   AssertionError: assert 'success' == 'failed'
+E     
+E     - failed
+E     + success
+___________ test_last_node_expired_output_is_not_published[execute] ____________
+tests/unit/workflow/test_subworkflow_deadlines.py:133: in test_last_node_expired_output_is_not_published
+    assert result.status == "failed" and result.output == {}
+E   AssertionError: assert ('success' == 'failed'
+E     
+E     - failed
+E     + success)
+___________ test_last_node_expired_output_is_not_published[validate] ___________
+tests/unit/workflow/test_subworkflow_deadlines.py:133: in test_last_node_expired_output_is_not_published
+    assert result.status == "failed" and result.output == {}
+E   AssertionError: assert ('success' == 'failed'
+E     
+E     - failed
+E     + success)
+___________ test_last_node_expired_output_is_not_published[publish] ____________
+tests/unit/workflow/test_subworkflow_deadlines.py:133: in test_last_node_expired_output_is_not_published
+    assert result.status == "failed" and result.output == {}
+E   AssertionError: assert ('success' == 'failed'
+E     
+E     - failed
+E     + success)
+_______________ test_registry_checks_return_after_completed_node _______________
+tests/unit/workflow/test_subworkflow_deadlines.py:163: in test_registry_checks_return_after_completed_node
+    assert result.status == "failed" and result.output == {}
+E   AssertionError: assert ('success' == 'failed'
+E     
+E     - failed
+E     + success)
+________________ test_loop_scheduling_boundaries[cursor-False] _________________
+tests/unit/workflow/test_subworkflow_deadlines.py:195: in test_loop_scheduling_boundaries
+    assert result.status == "failed" and result.output == {}
+E   AssertionError: assert ('success' == 'failed'
+E     
+E     - failed
+E     + success)
+_________________ test_loop_scheduling_boundaries[cursor-True] _________________
+tests/unit/workflow/test_subworkflow_deadlines.py:195: in test_loop_scheduling_boundaries
+    assert result.status == "failed" and result.output == {}
+E   AssertionError: assert ('success' == 'failed'
+E     
+E     - failed
+E     + success)
+________________ test_loop_scheduling_boundaries[router-False] _________________
+tests/unit/workflow/test_subworkflow_deadlines.py:195: in test_loop_scheduling_boundaries
+    assert result.status == "failed" and result.output == {}
+E   AssertionError: assert ('success' == 'failed'
+E     
+E     - failed
+E     + success)
+_________________ test_loop_scheduling_boundaries[router-True] _________________
+tests/unit/workflow/test_subworkflow_deadlines.py:195: in test_loop_scheduling_boundaries
+    assert result.status == "failed" and result.output == {}
+E   AssertionError: assert ('success' == 'failed'
+E     
+E     - failed
+E     + success)
+__________________ test_loop_scheduling_boundaries[body-True] __________________
+tests/unit/workflow/test_subworkflow_deadlines.py:195: in test_loop_scheduling_boundaries
+    assert result.status == "failed" and result.output == {}
+E   AssertionError: assert ('success' == 'failed'
+E     
+E     - failed
+E     + success)
+________________ test_loop_scheduling_boundaries[finalize-True] ________________
+tests/unit/workflow/test_subworkflow_deadlines.py:195: in test_loop_scheduling_boundaries
+    assert result.status == "failed" and result.output == {}
+E   AssertionError: assert ('success' == 'failed'
+E     
+E     - failed
+E     + success)
+_ test_parallel_failure_waits_for_actual_return_and_does_not_poison_other_root _
+tests/unit/workflow/test_subworkflow_deadlines.py:265: in test_parallel_failure_waits_for_actual_return_and_does_not_poison_other_root
+    assert result.status == "failed" and result.output == {}
+E   AssertionError: assert ('success' == 'failed'
+E     
+E     - failed
+E     + success)
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_nested_deadline_cannot_extend_parent
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_shorter_scope_restores_parent_after_error
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_expiry_before_first_child_node[resolve]
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_expiry_before_first_child_node[compile]
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_expiry_before_first_child_node[start]
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_last_node_expired_output_is_not_published[execute]
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_last_node_expired_output_is_not_published[validate]
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_last_node_expired_output_is_not_published[publish]
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_registry_checks_return_after_completed_node
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_loop_scheduling_boundaries[cursor-False]
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_loop_scheduling_boundaries[cursor-True]
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_loop_scheduling_boundaries[router-False]
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_loop_scheduling_boundaries[router-True]
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_loop_scheduling_boundaries[body-True]
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_loop_scheduling_boundaries[finalize-True]
+FAILED tests/unit/workflow/test_subworkflow_deadlines.py::test_parallel_failure_waits_for_actual_return_and_does_not_poison_other_root
+16 failed, 1 passed, 2 skipped in 1.36s

@@ -1,0 +1,35 @@
+{
+  "files": [
+    {
+      "file": "app/workflow/graph_builder.py",
+      "file_coverage": 96.57701711491443,
+      "new_executable": 18,
+      "new_covered": 18,
+      "new_missed": []
+    },
+    {
+      "file": "app/workflow/nodes/base.py",
+      "file_coverage": 97.6923076923077,
+      "new_executable": 4,
+      "new_covered": 4,
+      "new_missed": []
+    },
+    {
+      "file": "app/workflow/registry.py",
+      "file_coverage": 99.33774834437087,
+      "new_executable": 6,
+      "new_covered": 6,
+      "new_missed": []
+    },
+    {
+      "file": "app/workflow/rules.py",
+      "file_coverage": 96.45390070921985,
+      "new_executable": 20,
+      "new_covered": 20,
+      "new_missed": []
+    }
+  ],
+  "added_statement_coverage": 100.0,
+  "covered": 48,
+  "total": 48
+}

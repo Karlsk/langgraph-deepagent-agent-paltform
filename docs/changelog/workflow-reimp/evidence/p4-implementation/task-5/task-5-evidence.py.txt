@@ -1,0 +1,104 @@
+"""Reproducible Task5 signature/gate, source and added-statement coverage evidence."""
+import ast
+import hashlib
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+from urllib.parse import quote, quote_plus, unquote, urlsplit
+
+from rich.console import Console
+
+ROOT = Path.cwd()
+FOLDER = ROOT / '.superpowers/sdd/2026-09-26-workflow-p4-subworkflow-contract'
+BASE = 'e6b33d0b35e682491755be8e0985ed6d040f870b'
+FILES = ['app/workflow/rules.py', 'app/workflow/registry.py', 'app/workflow/graph_builder.py',
+         'app/workflow/nodes/base.py', 'app/workflow/nodes/loop_node.py']
+TESTS = ['tests/unit/workflow/test_subworkflow_deadlines.py', 'tests/integration/workflow/test_p4_deadline_audit.py']
+CONSOLE = Console()
+
+
+def signatures(tree):
+    found = {}
+    for item in tree.body:
+        if isinstance(item, ast.ClassDef):
+            for method in item.body:
+                if isinstance(method, ast.FunctionDef) and (not method.name.startswith('_') or method.name == '__init__'):
+                    found[f'{item.name}.{method.name}'] = (ast.dump(method.args), ast.dump(method.returns) if method.returns else None)
+        elif isinstance(item, ast.FunctionDef) and not item.name.startswith('_'):
+            found[item.name] = (ast.dump(item.args), ast.dump(item.returns) if item.returns else None)
+    return found
+
+
+for filename in FILES:
+    old = ast.parse(subprocess.check_output(['git', 'show', BASE + ':' + filename], text=True))
+    new = ast.parse(Path(filename).read_text())
+    assert signatures(old) == signatures(new), filename
+    CONSOLE.print(f'Existing public signatures unchanged: {filename}')
+checks = [
+    ('migration', ['rg', '-n', 'migrate_v1_to_v2|MigrationReport|needs_migration|MIGRATION_', 'app/']),
+    ('old_tables', ['rg', '-n', '__tablename__ = "workflow_(definition|node|edge|run|node_run)"', 'app/models/']),
+    ('dependency', ['rg', '-n', r'^\s*(from|import) app\.core', 'app/workflow/', '--glob', '!api.py', '--glob', '!auth.py', '--glob', '!security.py']),
+    ('unsafe_yaml', ['rg', '-n', r'yaml\.load\(', 'app/workflow/']),
+    ('legacy_mapping', ['rg', '-n', 'inherit_input', 'app/']),
+    ('legacy_values', ['rg', '-n', r'ConstSpec|TemplateSpec|\{ *const:', 'app/']),
+    ('legacy_resolver', ['rg', '-n', 'resolve_dot_path|_PLACEHOLDER_PATTERN', 'app/workflow/']),
+    ('legacy_state', ['rg', '-n', r'dual_write|state_keys|_result\b', 'app/workflow/']),
+    ('global_messages', ['rg', '-n', r'state\[.messages.\]|\.get\("messages"\)', 'app/workflow/nodes/']),
+    ('format', ['rg', '-n', r'str\.format\(', 'app/workflow/nodes/']),
+]
+for name, command in checks:
+    result = subprocess.run(command, text=True, capture_output=True)
+    CONSOLE.print(f'{name}: exit={result.returncode}, matches={len(result.stdout.splitlines())}')
+    assert result.returncode == 1, name
+assert subprocess.run(['git', 'diff', '--check'], capture_output=True).returncode == 0
+CONSOLE.print('diff_check: exit=0')
+
+coverage = json.loads((FOLDER / 'task-5-coverage-final.json').read_text())['files']
+added = {}
+current = None
+line = 0
+for item in subprocess.check_output(['git', 'diff', BASE, '--unified=0', '--', *FILES], text=True).splitlines():
+    if item.startswith('+++ b/'):
+        current = item[6:]
+        added[current] = set()
+    elif item.startswith('@@'):
+        line = int(re.search(r'\+(\d+)', item).group(1))
+    elif item.startswith('+'):
+        added[current].add(line)
+        line += 1
+    elif not item.startswith('-'):
+        line += 1
+results = []
+covered_total = total = 0
+for name, lines in added.items():
+    data = coverage[name]
+    covered = lines.intersection(data['executed_lines'])
+    missed = lines.intersection(data['missing_lines'])
+    count = len(covered) + len(missed)
+    total += count
+    covered_total += len(covered)
+    results.append({'file': name, 'file_coverage': data['summary']['percent_covered'],
+                    'new_executable': count, 'new_covered': len(covered), 'new_missed': sorted(missed)})
+result = {'files': results, 'added_statement_coverage': 100 * covered_total / total,
+          'covered': covered_total, 'total': total}
+(FOLDER / 'task-5-added-coverage-final.json').write_text(json.dumps(result, indent=2) + '\n')
+CONSOLE.print(result)
+assert result['added_statement_coverage'] >= 80
+source = {name: hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in FILES + TESTS}
+(FOLDER / 'task-5-source-sha256.json').write_text(json.dumps(source, indent=2) + '\n')
+
+secret = unquote(urlsplit(os.environ['WORKFLOW_TEST_DATABASE_URL']).password or '')
+assert secret
+manifest = []
+for path in sorted(FOLDER.glob('task-5-*.log')):
+    content = path.read_text()
+    count = 0
+    for variant in {secret, quote(secret, safe=''), quote_plus(secret)}:
+        count += content.count(variant)
+        content = content.replace(variant, '[REDACTED]')
+    path.write_text(content)
+    manifest.append(f'{path.name}: credential_matches_redacted={count}')
+(FOLDER / 'task-5-redaction-manifest.txt').write_text('\n'.join(manifest) + '\n')
+CONSOLE.print('Task5 logs scanned for disposable credential and URL-encoded variants; manifest archived.')
