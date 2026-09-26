@@ -180,8 +180,8 @@ class TestConfig:
 
     def test_extra_field_forbidden(self) -> None:
         """Unknown config keys are rejected (§4.8 extra='forbid')."""
-        with pytest.raises(ValidationError):
-            SubWorkflowNodeConfig.model_validate({"workflow_id": INNER_WORKFLOW, "bogus": 1})
+        with pytest.raises(ValidationError, match="bogus"):
+            SubWorkflowNodeConfig.model_validate({"workflow_id": INNER_WORKFLOW, "inputs_mapping": {}, "bogus": 1})
 
     def test_inherit_input_is_gone(self) -> None:
         """CONTRACT §11.3: the DSL has no inherit_input, so the config must reject it."""
