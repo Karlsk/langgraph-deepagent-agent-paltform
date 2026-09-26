@@ -1,0 +1,20 @@
+{
+  "base": "68026b6649a3004a0c4a7f5537c3051f4a24aeb7",
+  "file": "app/services/agents/workflow_bridge.py",
+  "source_sha256": "4fe3a9ca4e1bf466495382d60a0bece36d11c92aafa0d45230550ba4da9c20dc",
+  "module": {
+    "covered_lines": 80,
+    "num_statements": 81,
+    "percent_covered": 98.76543209876543,
+    "percent_covered_display": "99",
+    "missing_lines": 1,
+    "excluded_lines": 0,
+    "percent_statements_covered": 98.76543209876543,
+    "percent_statements_covered_display": "99"
+  },
+  "changed_covered": 5,
+  "changed_executable": 5,
+  "changed_missing": [],
+  "task6_untracked_test": "tests/integration/workflow/test_p4_contract_acceptance.py",
+  "task6_test_sha256": "4c3fb6f1abf409c6be1e8123a7a9d68af27e65fc3ce717b6a48ba98438382448"
+}

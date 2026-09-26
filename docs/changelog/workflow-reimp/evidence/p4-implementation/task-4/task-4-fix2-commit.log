@@ -1,0 +1,8 @@
+commit 0ad32cf58fb1180ad503f7f277643258bb91c239
+0ad32cf fix(workflow): release snapshot reads before audited execution
+ app/services/agents/workflow_bridge.py             | 12 ++--
+ tests/integration/workflow/test_version_pinning.py | 72 ++++++++++++++++++++++
+ tests/unit/agents/test_workflow_bridge.py          | 46 +++++++++++++-
+ 3 files changed, 125 insertions(+), 5 deletions(-)
+
+?? tests/integration/workflow/test_p4_contract_acceptance.py

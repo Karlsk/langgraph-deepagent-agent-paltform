@@ -1,0 +1,15 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____ test_snapshot_loading_finishes_under_lock_before_business_invocation _____
+tests/unit/agents/test_workflow_bridge.py:337: in test_snapshot_loading_finishes_under_lock_before_business_invocation
+    result = workflow_bridge._execute_current_workflow(None, registry, "parent", {})
+app/services/agents/workflow_bridge.py:138: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:102: in _execute_current_workflow_details
+    definition = _refresh_current_definition(session, registry, workflow_id)
+tests/unit/agents/test_workflow_bridge.py:319: in refresh
+    assert active
+E   assert False
+=========================== short test summary info ============================
+FAILED tests/unit/agents/test_workflow_bridge.py::test_snapshot_loading_finishes_under_lock_before_business_invocation
+1 failed, 13 deselected in 2.70s
