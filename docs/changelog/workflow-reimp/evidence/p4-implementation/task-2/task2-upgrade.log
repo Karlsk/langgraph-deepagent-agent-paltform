@@ -1,0 +1,4 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade u7c3a9e4b2d1 -> p4b8e2a1c6d0, Add the current direct subworkflow reference projection without changing history.
+Loading environment: Environment.TEST

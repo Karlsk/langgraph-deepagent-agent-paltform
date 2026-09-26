@@ -1,0 +1,1190 @@
+.................................EEEEEEEEEEE.E.EEE...EF................. [ 26%]
+....................E................................................... [ 52%]
+........................................................................ [ 79%]
+......................................................E.E                [100%]
+==================================== ERRORS ====================================
+___________ ERROR at setup of test_dry_run_changes_no_rows_or_files ____________
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+______ ERROR at setup of test_apply_preserves_business_and_other_modules _______
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+__ ERROR at setup of test_preflight_blocks_without_deleting[malformed_output] __
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+___ ERROR at setup of test_preflight_blocks_without_deleting[falsey_config] ____
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+_ ERROR at setup of test_preflight_blocks_without_deleting[missing_edge_target] _
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+______ ERROR at setup of test_preflight_blocks_without_deleting[old_pin] _______
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+______ ERROR at setup of test_preflight_blocks_without_deleting[pin_one] _______
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+___ ERROR at setup of test_preflight_blocks_without_deleting[missing_child] ____
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+__ ERROR at setup of test_failure_after_deletes_rolls_back_entire_transaction __
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+__________ ERROR at setup of test_reset_refreshes_stale_identity_map ___________
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+_______ ERROR at setup of test_mirror_error_is_postcommit_and_retryable ________
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+_______ ERROR at setup of test_cli_subprocess_uses_temporary_mirror_root _______
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+____ ERROR at setup of test_commit_failure_rolls_back_history_and_baselines ____
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+____________ ERROR at setup of test_verification_failure_rolls_back ____________
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+_________ ERROR at setup of test_postcommit_sync_outage_keeps_baseline _________
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+_________ ERROR at setup of test_apply_reports_impact_before_mutations _________
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+___ ERROR at setup of test_node_meta_migration_preserves_existing_audit_rows ___
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Validate configured and live identity before changing schema or rows."""
+        raw = os.environ.get("WORKFLOW_TEST_DATABASE_URL")
+        assert raw, "WORKFLOW_TEST_DATABASE_URL must be explicitly set"
+        url = make_url(raw)
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql", "127.0.0.1", 15449, "workflow_fix01_test", "workflow_test"
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in (PREVIOUS, REVISION)
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('s6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_p3_meta_migration.py:60: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Validate configured and live identity before changing schema or rows."""
+        raw = os.environ.get("WORKFLOW_TEST_DATABASE_URL")
+        assert raw, "WORKFLOW_TEST_DATABASE_URL must be explicitly set"
+        url = make_url(raw)
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql", "127.0.0.1", 15449, "workflow_fix01_test", "workflow_test"
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in (PREVIOUS, REVISION)
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in (PREVIOUS, REVISION)
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('s6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_p3_meta_migration.py:67: AssertionError
+_ ERROR at setup of test_incremental_migration_preserves_rows_and_utc_instants _
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+___________ ERROR at setup of test_incremental_ddl_is_transactional ____________
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+=================================== FAILURES ===================================
+______ test_reset_fixture_replaces_conflicting_ambient_before_connection _______
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>           assert incoming in REVISION_ORDER
+E           AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:53: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+reset = <module 'scripts.reset_workflow_history' from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/scripts/reset_workflow_history.py'>
+request = <FixtureRequest for <Function test_reset_fixture_replaces_conflicting_ambient_before_connection>>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1162d9940>
+
+    def test_reset_fixture_replaces_conflicting_ambient_before_connection(
+        reset: ModuleType, request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A valid disposable URL must override conflicting ambient settings before main can connect."""
+        expected = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        for name in ("POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD"):
+            monkeypatch.setenv(name, "1" if name == "POSTGRES_PORT" else "conflicting-ambient")
+        observed = []
+        original = reset.create_engine
+    
+        def guarded_factory(url: Any) -> Engine:
+            assert url == expected, "refusing an unguarded reset target before any connection"
+            observed.append(url)
+            return original(url)
+    
+        monkeypatch.setattr(reset, "create_engine", guarded_factory)
+>       engine = request.getfixturevalue("seeded")
+
+tests/integration/workflow/test_history_reset.py:464: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:532: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:617: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1047: in execute
+    fixturedef = request._get_active_fixturedef(argname)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:617: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1091: in execute
+    result = ihook.pytest_fixture_setup(fixturedef=self, request=request)
+.venv/lib/python3.13/site-packages/pluggy/_hooks.py:513: in __call__
+    return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:120: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+.venv/lib/python3.13/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1140: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:891: in call_fixture_func
+    fixture_result = next(generator)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @pytest.fixture()
+    def isolated_engine() -> Iterator[Engine]:
+        """Assert both configured endpoint and live database before any mutation."""
+        url = make_url(os.environ["WORKFLOW_TEST_DATABASE_URL"])
+        assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
+            "postgresql",
+            "127.0.0.1",
+            15449,
+            "workflow_fix01_test",
+            "workflow_test",
+        )
+        engine = create_engine(url)
+        incoming: str | None = None
+        try:
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
+                assert connection.scalar(text("SELECT current_user")) == "workflow_test"
+                incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+            assert incoming in REVISION_ORDER
+            yield engine
+        finally:
+            try:
+                if incoming is not None:
+                    with engine.connect() as connection:
+                        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+>                   assert current in REVISION_ORDER
+E                   AssertionError: assert 'v8d4b0f5c3e2' in ('r5a8c2e9d4f1', 's6b9d3f0a5c2', 'u7c3a9e4b2d1')
+
+tests/integration/workflow/test_workflow_timestamp_migration.py:60: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_history_reset.py::test_reset_fixture_replaces_conflicting_ambient_before_connection
+ERROR tests/integration/workflow/test_history_reset.py::test_dry_run_changes_no_rows_or_files
+ERROR tests/integration/workflow/test_history_reset.py::test_apply_preserves_business_and_other_modules
+ERROR tests/integration/workflow/test_history_reset.py::test_preflight_blocks_without_deleting[malformed_output]
+ERROR tests/integration/workflow/test_history_reset.py::test_preflight_blocks_without_deleting[falsey_config]
+ERROR tests/integration/workflow/test_history_reset.py::test_preflight_blocks_without_deleting[missing_edge_target]
+ERROR tests/integration/workflow/test_history_reset.py::test_preflight_blocks_without_deleting[old_pin]
+ERROR tests/integration/workflow/test_history_reset.py::test_preflight_blocks_without_deleting[pin_one]
+ERROR tests/integration/workflow/test_history_reset.py::test_preflight_blocks_without_deleting[missing_child]
+ERROR tests/integration/workflow/test_history_reset.py::test_failure_after_deletes_rolls_back_entire_transaction
+ERROR tests/integration/workflow/test_history_reset.py::test_reset_refreshes_stale_identity_map
+ERROR tests/integration/workflow/test_history_reset.py::test_mirror_error_is_postcommit_and_retryable
+ERROR tests/integration/workflow/test_history_reset.py::test_cli_subprocess_uses_temporary_mirror_root
+ERROR tests/integration/workflow/test_history_reset.py::test_commit_failure_rolls_back_history_and_baselines
+ERROR tests/integration/workflow/test_history_reset.py::test_verification_failure_rolls_back
+ERROR tests/integration/workflow/test_history_reset.py::test_postcommit_sync_outage_keeps_baseline
+ERROR tests/integration/workflow/test_history_reset.py::test_apply_reports_impact_before_mutations
+ERROR tests/integration/workflow/test_p3_meta_migration.py::test_node_meta_migration_preserves_existing_audit_rows
+ERROR tests/integration/workflow/test_workflow_timestamp_migration.py::test_incremental_migration_preserves_rows_and_utc_instants
+ERROR tests/integration/workflow/test_workflow_timestamp_migration.py::test_incremental_ddl_is_transactional
+1 failed, 253 passed, 19 errors in 48.70s

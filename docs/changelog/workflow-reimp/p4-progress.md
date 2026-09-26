@@ -112,4 +112,6 @@ CLI 和直接 registry 执行时，子流必须写明 version，目标版本必�
 
 Task 1 已完成并经独立复核：纯规则、严格配置、共享模型导出及必要旧 fixture 适配，提交 `60467b9`、`0072555`、`3050de8`。2746 项单元、269 项工作流集成通过，规则模块覆盖率 93%，lint/typecheck 通过；复核发现的未知字段测试假阳性已修正并复核通过。证据见 [P4 实施证据](evidence/p4-implementation/README.md)。这不是整个 P4 的完成或最终验收结论。
 
-当前：Task 2 引用模型、快照读取和删除影响面服务，逐任务 TDD、门禁与独立复核。临时执行账本位于 `.superpowers/sdd/2026-09-26-workflow-p4-subworkflow-contract/progress.md`；最终证据归档到本目录后再清理。
+Task 2 已完成并经独立复核，提交 `496f70f`：引用模型及增量迁移、指定快照读取、当前依赖链的删除影响面。2746 项单元及 273 项工作流集成通过，lint/typecheck 通过。非阻断的三个异常事实分支补测移交 Task 3。
+
+当前：Task 3 统一保存校验、自动钉选、引用事务及跨工作流协调，逐任务 TDD、门禁与独立复核。临时执行账本位于 `.superpowers/sdd/2026-09-26-workflow-p4-subworkflow-contract/progress.md`；最终证据归档到本目录后再清理。

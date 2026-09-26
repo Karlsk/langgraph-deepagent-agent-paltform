@@ -1,0 +1,4 @@
+Would reformat: app/models/workflow_definition.py
+Would reformat: app/workflow/store.py
+Would reformat: tests/integration/workflow/test_p4_reference_migration.py
+3 files would be reformatted, 2 files already formatted
