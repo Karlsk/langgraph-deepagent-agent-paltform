@@ -46,6 +46,7 @@ from app.workflow.var_pool import VarPool
 from tests.unit.workflow.test_cli import _ECHO_YAML, _FAIL_YAML, _FailNode
 from tests.unit.workflow.test_graph_builder import ProbeNode  # noqa: F401 — registers the probe node type
 
+from tests.unit.workflow.p4_fixtures import leaf, mapping_child
 from tests.unit.workflow.test_final_fix01 import alias_definition
 from tests.unit.workflow.test_validation_refs import _BAD_REFS, _VALUE_SITES, _value_site_definition
 
@@ -924,8 +925,8 @@ def test_save_workflow_empty_nodes_returns_422(save_client: TestClient) -> None:
 
     assert response.status_code == 422
     assert "node" in response.json()["message"]
-    assert save_client.app.state.workflow_registry.list_uncompiled() == []
     mock_save.assert_not_called()
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
 
 
 def test_save_workflow_id_mismatch_returns_422(save_client: TestClient) -> None:
@@ -937,8 +938,8 @@ def test_save_workflow_id_mismatch_returns_422(save_client: TestClient) -> None:
     message = response.json()["message"]
     assert "other_id" in message
     assert "save_test" in message
-    assert save_client.app.state.workflow_registry.list_uncompiled() == []
     mock_save.assert_not_called()
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
 
 
 def test_save_workflow_fills_defaults_when_new_fields_absent(save_client: TestClient) -> None:
@@ -966,11 +967,10 @@ def test_save_workflow_fills_defaults_when_new_fields_absent(save_client: TestCl
     assert data["nodes"][0]["is_answer"] is False
 
 
-def test_save_workflow_reports_validation_issues(save_client: TestClient) -> None:
+def test_save_workflow_reports_validation_issues(save_client: TestClient, db_engine: Engine) -> None:
     """AD-V2-16: an error-severity issue from validate_definition is a hard 422 with the issue list."""
     payload = _dsl_payload(workflow_id="no_outputs", outputs=[])
-    with patch("app.workflow.api._save_definition_committed") as mock_save:
-        response = _put(save_client, "no_outputs", payload)
+    response = _put(save_client, "no_outputs", payload)
 
     assert response.status_code == 422
     envelope = response.json()
@@ -978,8 +978,10 @@ def test_save_workflow_reports_validation_issues(save_client: TestClient) -> Non
     assert [issue["code"] for issue in issues] == ["KIND_OUTPUTS_REQUIRED"]
     assert issues[0]["field"] == "outputs"
     assert "outputs" in envelope["message"]
-    mock_save.assert_not_called()
     assert save_client.app.state.workflow_registry.list_uncompiled() == []
+    with DBSession(db_engine) as session:
+        assert session.get(WorkflowDefinitionAsset, "no_outputs") is None
+        assert session.exec(select(WorkflowVersionAsset)).all() == []
 
 
 def test_save_workflow_rejects_bad_node_key(save_client: TestClient) -> None:
@@ -1120,8 +1122,8 @@ def test_save_workflow_python_entry_node_rejected(save_client: TestClient) -> No
 
     assert response.status_code == 422
     assert "entry" in response.json()["message"]
-    assert save_client.app.state.workflow_registry.list_uncompiled() == []
     mock_save.assert_not_called()
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
 
 
 @pytest.mark.parametrize("config", [{}, {"code": ""}, {"code": "   \n"}])
@@ -1136,8 +1138,8 @@ def test_save_workflow_python_unusable_code_rejected(save_client: TestClient, co
 
     assert response.status_code == 422
     assert "code" in response.json()["message"]
-    assert save_client.app.state.workflow_registry.list_uncompiled() == []
     mock_save.assert_not_called()
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
 
 
 def test_save_workflow_python_illegal_code_rejected(save_client: TestClient) -> None:
@@ -1154,8 +1156,8 @@ def test_save_workflow_python_illegal_code_rejected(save_client: TestClient) -> 
     assert "no-import" in message
     assert "hunter2" not in message
     assert "secret_marker" not in message
-    assert save_client.app.state.workflow_registry.list_uncompiled() == []
     mock_save.assert_not_called()
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
 
 
 def test_save_workflow_python_sandboxed_flag_is_forced(save_client: TestClient) -> None:
@@ -1305,27 +1307,27 @@ def _subworkflow_payload(config: dict[str, Any], workflow_id: str = "wf_outer") 
 
 
 def test_save_workflow_subworkflow_node_accepted(save_client: TestClient) -> None:
-    """The subworkflow config passes through untouched (nesting rules land in spec-p4)."""
-    payload = _subworkflow_payload({"workflow_id": "wf_inner", "input_mapping": {"query": "${query}"}})
+    """P4 saves a known child first, then pins and synchronizes its selected contract."""
+    child = leaf("wf_inner")
+    assert _put(save_client, "wf_inner", child.model_dump(mode="json")).status_code == 200
+    payload = _subworkflow_payload({"workflow_id": "wf_inner", "inputs_mapping": {}})
+    payload["outputs"] = child.model_dump(mode="json")["outputs"]
     response = _put(save_client, "wf_outer", payload)
-
-    assert response.status_code == 200
+    assert response.status_code == 200, response.text
     config = response.json()["data"]["nodes"][0]["config"]
-    assert config == {"workflow_id": "wf_inner", "input_mapping": {"query": "${query}"}}
-    assert save_client.app.state.workflow_registry.list_uncompiled() == ["wf_outer"]
+    assert config == {"workflow_id": "wf_inner", "version": 1, "inputs_mapping": {}, "timeout": 600}
+    assert save_client.app.state.workflow_registry.list_uncompiled() == ["wf_inner", "wf_outer"]
 
 
-def test_save_workflow_subworkflow_dangling_reference_accepted(save_client: TestClient) -> None:
-    """Referential existence stays a runtime/publish concern, so saving the outer first works.
-
-    An existence check at save time would force topological save order and turn
-    ordering into an implicit contract; spec-p4 owns SUBWORKFLOW_NOT_FOUND.
-    """
-    payload = _subworkflow_payload({"workflow_id": "wf_not_registered_yet"}, workflow_id="wf_dangling")
+def test_save_workflow_subworkflow_dangling_reference_rejected(save_client: TestClient) -> None:
+    """P4 rejects a missing child at save time without publishing the parent."""
+    payload = _subworkflow_payload(
+        {"workflow_id": "wf_not_registered_yet", "inputs_mapping": {}}, workflow_id="wf_dangling"
+    )
     response = _put(save_client, "wf_dangling", payload)
-
-    assert response.status_code == 200
-    assert save_client.app.state.workflow_registry.list_uncompiled() == ["wf_dangling"]
+    assert response.status_code == 422
+    assert response.json()["data"]["metadata"]["issues"][0]["code"] == "SUBWORKFLOW_NOT_FOUND"
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
 
 
 def test_save_workflow_dangling_edge_is_rejected_before_persistence(save_client: TestClient) -> None:
@@ -1379,17 +1381,13 @@ def test_delete_workflow_unknown_id_returns_404(client: TestClient) -> None:
 
     from app.core.config import settings
 
-    with (
-        patch("app.workflow.api._delete_current_definition") as mock_delete,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
-    ):
+    with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
         response = client.delete("/workflows/nonexistent")
     assert response.status_code == 404
     envelope = response.json()
     assert envelope["code"] == 404
     assert "nonexistent" in envelope["message"]
     assert envelope["data"] is None
-    mock_delete.assert_not_called()
     registry = client.app.state.workflow_registry
     assert registry.has_workflow("echo_demo")
 
@@ -2011,6 +2009,8 @@ def test_fix01_invalid_ref_positions_real_put(
 ) -> None:
     """Expose exact invalid value locations in real PUT responses without secret values."""
     definition = _value_site_definition(site, bad)
+    if site == "mapping":
+        assert _put(save_client, "child", mapping_child().model_dump(mode="json")).status_code == 200
     response = _put(save_client, definition.workflow_id, definition.model_dump(mode="json", by_alias=True))
     assert response.status_code == 422, response.text
     issues = response.json()["data"]["metadata"]["issues"]
@@ -2049,6 +2049,8 @@ def test_fix01_valid_ref_positions_real_put(
 ) -> None:
     """Accept valid references and literal business objects at every value site."""
     definition = _value_site_definition(site, value)
+    if site == "mapping":
+        assert _put(save_client, "child", mapping_child().model_dump(mode="json")).status_code == 200
     response = _put(save_client, definition.workflow_id, definition.model_dump(mode="json", by_alias=True))
     assert response.status_code == 200, response.text
     assert response.json()["data"]["workflow_id"] == definition.workflow_id

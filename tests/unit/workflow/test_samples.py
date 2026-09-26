@@ -29,6 +29,7 @@ from app.workflow.ports import NodeDeps
 from app.workflow.sandbox import validate_code_ast
 from app.workflow.validation import (
     Phase,
+    WorkflowMeta,
     ValidationContext,
     check_structure,
     validate_definition,
@@ -253,8 +254,14 @@ def test_tracked_task_child_loop_composes_independent_graphs(parent_parallel: bo
     child = _load(fixtures / "task_child_loop.yaml")
     parent.nodes[0].config["parallel"] = parent_parallel
     child.nodes[0].config["parallel"] = child_parallel
+    ctx = ValidationContext(
+        known_workflows={
+            child.workflow_id: WorkflowMeta(workflow_id=child.workflow_id, kind=child.kind, versions=[child.version])
+        },
+        workflow_versions={child.workflow_id: {child.version: child}},
+    )
     for definition in (parent, child):
-        report = validate_definition(definition, ValidationContext())
+        report = validate_definition(definition, ctx)
         assert report.ok, report.issues
     child_builder = GraphBuilder()
     child_graph = child_builder.build_graph(child).compiled_graph

@@ -12,6 +12,7 @@ from typing import Any
 import structlog
 from sqlmodel import Session, select
 
+from app.core.config import settings
 from app.core.workflow_tracing import _workflow_trace
 from app.models.workflow_definition import WorkflowDefinitionAsset
 from app.services.database import database_service
@@ -19,7 +20,7 @@ from app.workflow.dsl import WorkflowDefinition
 from app.workflow.models import WorkflowNotFoundError
 from app.workflow.ports import RunContext
 from app.workflow.registry import RunResult, WorkflowRegistry
-from app.workflow.store import _workflow_lock, load_definition
+from app.workflow.store import _rebuild_existing_references, _workflow_lock, load_definition
 
 logger = structlog.get_logger(__name__)
 
@@ -150,5 +151,6 @@ def execute_host_workflow(
 def initialize_host_workflows(registry: WorkflowRegistry) -> None:
     """Worker entry for definition-only startup; DB failure aborts availability."""
     with Session(database_service.engine) as session:
+        _rebuild_existing_references(session, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH)
         definitions = _load_current_definitions(session, registry)
     logger.info("workflow_definitions_loaded", count=len(definitions))

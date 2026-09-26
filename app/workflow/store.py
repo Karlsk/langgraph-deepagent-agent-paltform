@@ -37,7 +37,16 @@ from app.models.workflow_definition import (
     WorkflowVersionAsset,
 )
 from app.workflow import dsl
-from app.workflow.rules import SubWorkflowNodeConfig
+from app.workflow.rules import MAX_DEPTH, SubWorkflowNodeConfig
+from app.workflow.validation import (
+    Severity,
+    ValidationContext,
+    ValidationReport,
+    WorkflowMeta,
+    _prepare_subworkflows,
+    _subworkflow_config,
+    validate_definition,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -89,6 +98,23 @@ class _SaveResult:
     path: Path
     definition: dsl.WorkflowDefinition
     mirror_warning: str | None = None
+    pin_warnings: tuple[dict[str, Any], ...] = ()
+
+
+class _SaveValidationRejected(ValueError):
+    """Host transaction outcome containing only structured safe diagnostics."""
+
+    def __init__(self, report: ValidationReport) -> None:
+        super().__init__("workflow save validation rejected")
+        self.report = report
+
+
+class _ReferencedWorkflowError(ValueError):
+    """Host deletion outcome; not a new engine exception."""
+
+    def __init__(self, referenced_by: list[WorkflowReferenceImpact]) -> None:
+        super().__init__("workflow is referenced")
+        self.referenced_by = referenced_by
 
 
 @dataclass(frozen=True)
@@ -169,6 +195,17 @@ def _workflow_lock(session: Session, workflow_id: str) -> Iterator[None]:
                 connection.close()
 
 
+def _lock_dependency_writes(session: Session) -> None:
+    """Serialize dependency facts after the caller's ID lock, until commit/rollback.
+
+    This two-integer PG namespace is separate from the bigint per-ID locks.
+    Never acquire another ID lock while holding this transaction lock. SQLite
+    supports only deterministic unit fixtures, not cross-process coordination.
+    """
+    if session.get_bind().dialect.name == "postgresql":
+        session.execute(text("SELECT pg_advisory_xact_lock(1347243059, 4)"))
+
+
 def _delete_definition_committed(workflow_id: str, *, session: Session) -> _DeleteResult:
     """Commit current-row deletion before best-effort mirror removal; keep history."""
     with _workflow_lock(session, workflow_id):
@@ -178,10 +215,14 @@ def _delete_definition_committed(workflow_id: str, *, session: Session) -> _Dele
 
 def _delete_current_definition(session: Session, workflow_id: str) -> bool:
     """Delete only DB truth; host holds _workflow_lock through cache/mirror removal."""
-    asset = session.get(WorkflowDefinitionAsset, workflow_id)
-    existed = asset is not None
     try:
+        _lock_dependency_writes(session)
+        asset = session.get(WorkflowDefinitionAsset, workflow_id)
+        existed = asset is not None
         if asset is not None:
+            impacts = assert_deletable(session, workflow_id)
+            if impacts:
+                raise _ReferencedWorkflowError(impacts)
             session.delete(asset)
         session.commit()
     except Exception:
@@ -266,17 +307,26 @@ def _next_version(session: Session, workflow_id: str) -> int:
     return (current or 0) + 1
 
 
-def _save_definition_committed(definition: dsl.WorkflowDefinition, *, session: Session) -> _SaveResult:
+def _save_definition_committed(
+    definition: dsl.WorkflowDefinition, *, session: Session, max_nesting_depth: int = MAX_DEPTH
+) -> _SaveResult:
     """Host adapter: one save, with committed version and safe mirror metadata."""
     with _workflow_lock(session, definition.workflow_id):
         try:
-            stored = definition.model_copy(
-                deep=True, update={"version": _next_version(session, definition.workflow_id)}
-            )
+            _lock_dependency_writes(session)
+            ctx = _load_validation_context(session, definition, max_nesting_depth=max_nesting_depth)
+            report = validate_definition(definition, ctx)
+            if not report.ok:
+                raise _SaveValidationRejected(report)
+            prepared, _ = _prepare_subworkflows(definition, ctx)
+            stored = prepared.model_copy(deep=True, update={"version": _next_version(session, definition.workflow_id)})
             # Match JSON column normalization before declaring this the committed result.
             stored = dsl.WorkflowDefinition.model_validate(stored.model_dump(mode="json"))
             body = _render_dsl_body(stored)
-            _upsert_dsl_definition(session, stored, body)
+            asset = _upsert_dsl_definition(session, stored, body)
+            session.flush()
+            session.expire(asset, ["nodes", "edges"])
+            rebuild_references(session, stored.workflow_id)
             session.commit()
         except Exception:
             session.rollback()
@@ -289,7 +339,19 @@ def _save_definition_committed(definition: dsl.WorkflowDefinition, *, session: S
             logger.exception("workflow_mirror_sync_failed", workflow_id=definition.workflow_id, version=stored.version)
             warning = "WORKFLOW_MIRROR_SYNC_FAILED"
         logger.info("workflow_dsl_saved", workflow_id=definition.workflow_id, version=stored.version)
-        return _SaveResult(target, stored, warning)
+        pin_warnings = tuple(
+            {
+                "code": issue.code,
+                "workflow_id": stored.workflow_id,
+                "node_key": stored.nodes[int(issue.path[1])].key,
+                "referenced_id": stored.nodes[int(issue.path[1])].config["workflow_id"],
+                "version": stored.nodes[int(issue.path[1])].config["version"],
+                "field": "/".join(issue.path),
+            }
+            for issue in report.by_severity(Severity.warning)
+            if issue.code == "SUBWORKFLOW_VERSION_PINNED" and issue.path is not None
+        )
+        return _SaveResult(target, stored, warning, pin_warnings)
 
 
 def _upsert_dsl_definition(session: Session, definition: dsl.WorkflowDefinition, body: str) -> WorkflowDefinitionAsset:
@@ -472,6 +534,83 @@ def _load_version_definition(session: Session, workflow_id: str, version: int) -
     return definition
 
 
+def _load_validation_context(
+    session: Session, definition: dsl.WorkflowDefinition, *, max_nesting_depth: int
+) -> ValidationContext:
+    """Load selected immutable facts inside the dependency write transaction.
+
+    Broken snapshots are omitted so the pure validator reports a located 422;
+    connectivity errors propagate. Historical edges never get automatic pins.
+    """
+    ctx = ValidationContext(max_nesting_depth=max_nesting_depth)
+    pending = [(node, True) for node in definition.nodes if node.type == "subworkflow"]
+    visited: set[tuple[str, int]] = set()
+    while pending:
+        node, direct = pending.pop()
+        config = _subworkflow_config(node)
+        if config is None:
+            continue
+        workflow_id = config.workflow_id
+        if workflow_id not in ctx.known_workflows:
+            asset = session.get(WorkflowDefinitionAsset, workflow_id)
+            if asset is None:
+                continue
+            latest = _next_version(session, workflow_id) - 1
+            ctx.known_workflows[workflow_id] = WorkflowMeta(
+                workflow_id=workflow_id,
+                kind=asset.kind,
+                status=asset.status,
+                versions=[latest] if latest else [],
+            )
+        version = config.version
+        if version is None and direct:
+            version = max(ctx.known_workflows[workflow_id].versions, default=None)
+        if version is None or (workflow_id, version) in visited:
+            continue
+        visited.add((workflow_id, version))
+        try:
+            child = _load_version_definition(session, workflow_id, version)
+        except ValueError:
+            continue
+        ctx.workflow_versions.setdefault(workflow_id, {})[version] = child
+        pending.extend((node, False) for node in child.nodes if node.type == "subworkflow")
+    return ctx
+
+
+def _rebuild_existing_references(session: Session, *, max_nesting_depth: int = MAX_DEPTH) -> None:
+    """Startup repair of valid current projections, without rewriting any history.
+
+    Each parent is coordinated and committed independently; malformed parents
+    stay isolated and deletion continues to verify authoritative facts.
+    """
+    workflow_ids = session.exec(select(WorkflowDefinitionAsset.workflow_id)).all()
+    for workflow_id in sorted(workflow_ids):
+        with _workflow_lock(session, workflow_id):
+            try:
+                _lock_dependency_writes(session)
+                if session.get(WorkflowDefinitionAsset, workflow_id) is None:
+                    session.rollback()
+                    continue
+                definition = _load_definition(session, workflow_id)
+                # No normalization here: an existing unpinned node must be fixed
+                # by a normal PUT, never silently re-bound during startup.
+                for node in definition.nodes:
+                    if node.type == "subworkflow":
+                        _pinned_reference(node)
+                ctx = _load_validation_context(session, definition, max_nesting_depth=max_nesting_depth)
+                if not validate_definition(definition, ctx).ok:
+                    raise ValueError("invalid current workflow dependency facts")
+                rebuild_references(session, workflow_id)
+                session.commit()
+            except ValueError:
+                session.rollback()
+                # Pydantic/DSL exceptions may embed stored values; do not log them.
+                logger.warning("workflow_reference_rebuild_rejected", workflow_id=workflow_id)
+            except Exception:
+                session.rollback()
+                raise
+
+
 def rebuild_references(session: Session, workflow_id: str) -> None:
     """Replace one current parent's direct reference projection without committing."""
     definition = _load_definition(session, workflow_id)
@@ -553,12 +692,18 @@ def save_version_snapshot(
     """
     with _workflow_lock(session, workflow_id):
         try:
+            _lock_dependency_writes(session)
             asset = session.get(WorkflowDefinitionAsset, workflow_id)
             if asset is None:
                 raise ValueError(f"workflow definition not found: {workflow_id!r}")
             parsed = dsl.WorkflowDefinition.model_validate(yaml.safe_load(body))
             if parsed.workflow_id != workflow_id:
                 raise ValueError("snapshot workflow_id does not match")
+            ctx = _load_validation_context(session, parsed, max_nesting_depth=MAX_DEPTH)
+            report = validate_definition(parsed, ctx)
+            if not report.ok:
+                raise _SaveValidationRejected(report)
+            parsed, _ = _prepare_subworkflows(parsed, ctx)
             version = _next_version(session, workflow_id)
             rendered = _render_dsl_body(parsed.model_copy(deep=True, update={"version": version}))
             snapshot = WorkflowVersionAsset(

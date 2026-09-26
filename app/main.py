@@ -194,6 +194,7 @@ def _build_tool_resolver():
 # can resolve provider_ref credentials and tool names without importing any host module
 # (CONTRACT §3 red line 4, S20).
 app.state.workflow_registry = WorkflowRegistry(
+    max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH,
     deps=NodeDeps(
         chat_model_factory=resolve_chat_model,
         tool_resolver=_build_tool_resolver(),

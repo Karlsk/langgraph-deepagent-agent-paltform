@@ -403,7 +403,15 @@ def test_host_execution_refreshes_referenced_child_from_other_worker(pg_engine: 
     with Session(pg_engine) as reader:
         assert bridge._execute_current_workflow(reader, registry, "parent", {}).output == {"value": "worker two"}
     with Session(pg_engine) as writer:
-        store.delete_definition_yaml("child", session=writer)
+        with pytest.raises(store._ReferencedWorkflowError):
+            store.delete_definition_yaml("child", session=writer)
+        # Explicit corruption fixture: P4 correctly prevents this via ordinary
+        # deletion. Simulate an out-of-band missing row to retain the stale-cache
+        # failure regression, without weakening production deletion protection.
+        child_row = writer.get(WorkflowDefinitionAsset, "child")
+        assert child_row is not None
+        writer.delete(child_row)
+        writer.commit()
     with Session(pg_engine) as reader:
         assert bridge._execute_current_workflow(reader, registry, "parent", {}).status == "failed"
     assert not registry.has_workflow("child")

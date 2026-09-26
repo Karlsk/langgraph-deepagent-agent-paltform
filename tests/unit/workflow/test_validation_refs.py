@@ -43,6 +43,9 @@ from app.workflow.validation import (
     validate_definition,
 )
 
+from tests.unit.workflow.p4_fixtures import mapping_child
+from tests.unit.workflow.test_subworkflow_validation import facts
+
 pytestmark = pytest.mark.unit
 
 _CTX = ValidationContext()
@@ -1223,7 +1226,7 @@ def _value_site_definition(site: str, value: Any) -> WorkflowDefinition:
         edges = [_edge("a", "end", _cond(value, "x") if site == "left" else _cond("x", value))]
     elif site == "mapping":
         node.type = "subworkflow"
-        node.config = {"workflow_id": "child", "inputs_mapping": {"payload": [value]}}
+        node.config = {"workflow_id": "child", "version": 1, "inputs_mapping": {"payload": [value]}}
     else:
         node.type = "loop"
         node.config = {"body": ["body"], "max_iterations": 2}
@@ -1241,7 +1244,9 @@ def _value_site_definition(site: str, value: Any) -> WorkflowDefinition:
 @pytest.mark.parametrize("bad", _BAD_REFS)
 def test_fix01_invalid_ref_reports_exact_value_site(site: str, path: tuple[str, ...], bad: Any) -> None:
     """Aggregate malformed references at their actual leaves without leaking input values."""
-    from_report = validate_definition(_value_site_definition(site, bad), _CTX)
+    from_report = validate_definition(
+        _value_site_definition(site, bad), facts(mapping_child()) if site == "mapping" else _CTX
+    )
     issues = [item for item in from_report.issues if item.code == "REF_INVALID"]
     assert len(issues) == 1
     assert issues[0].path == path
@@ -1254,7 +1259,7 @@ def test_fix01_invalid_ref_reports_exact_value_site(site: str, path: tuple[str, 
 @pytest.mark.parametrize("value", [{"ref": "literal", "other": 1}, "$${input..query}", {"ref": ["input", "query"]}])
 def test_fix01_valid_value_site_counterparts(site: str, path: tuple[str, ...], value: Any) -> None:
     """Preserve reference and escaped/business literal semantics at the same locations."""
-    assert check_refs(_value_site_definition(site, value), _CTX) == []
+    assert check_refs(_value_site_definition(site, value), facts(mapping_child()) if site == "mapping" else _CTX) == []
 
 
 def test_fix01_invalid_siblings_aggregate_without_losing_valid_missing_ref() -> None:
@@ -1305,7 +1310,9 @@ def _phase_loop() -> WorkflowDefinition:
 @pytest.mark.parametrize("precheck", [False, True])
 @pytest.mark.parametrize("condition_key", ["exit_when", "while"])
 def test_fix01_loop_boundary_only_reads_guaranteed_current_products(
-    target: str, precheck: bool, condition_key: str,
+    target: str,
+    precheck: bool,
+    condition_key: str,
 ) -> None:
     """Distinguish external precheck scope from guaranteed completed-body products."""
     defn = _phase_loop()

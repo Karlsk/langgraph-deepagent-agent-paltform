@@ -65,6 +65,8 @@ from app.workflow.security import validate_http_url
 from app.workflow.store import (
     _DeleteResult,
     _SaveResult,
+    _SaveValidationRejected,
+    _ReferencedWorkflowError,
     _delete_current_definition,
     _remove_definition_mirror,
     _save_definition_committed,
@@ -73,7 +75,7 @@ from app.workflow.store import (
     load_definition,
     sync_workflow_mirrors,
 )
-from app.workflow.validation import Phase, ValidationContext, validate_definition
+from app.workflow.rules import MAX_DEPTH
 
 logger = structlog.get_logger(__name__)
 
@@ -269,9 +271,11 @@ def _validate_provider_refs(definition: dsl.WorkflowDefinition) -> None:
             raise ValueError(msg) from exc
 
 
-def _save_and_reload(db: DBSession, definition: dsl.WorkflowDefinition) -> _SaveResult:
+def _save_and_reload(
+    db: DBSession, definition: dsl.WorkflowDefinition, *, max_nesting_depth: int = MAX_DEPTH
+) -> _SaveResult:
     """Persist once and return the store's committed definition and mirror warning."""
-    return _save_definition_committed(definition, session=db)
+    return _save_definition_committed(definition, session=db, max_nesting_depth=max_nesting_depth)
 
 
 def _publish_current_definition(db: DBSession, registry: WorkflowRegistry, workflow_id: str) -> None:
@@ -861,9 +865,10 @@ async def save_workflow(
 ) -> JSONResponse:
     """Full-replace save a workflow DSL definition (spec-16, S13 atomic replacement).
 
-    Processing order: parse DSL → structural validation → per-type guards (http
-    SSRF, python sandbox policy) → provider_ref → persist (three tables + version
-    snapshot) → register as uncompiled. Registering uncompiled defers compilation
+    Processing order: parse DSL → per-type guards (http SSRF, python sandbox
+    policy) → provider_ref → transaction-scoped validation and pinning → persist
+    (three tables + snapshot + references) → register as uncompiled.
+    Registering uncompiled defers compilation
     to the first execution (spec-p2 lazy compile), keeping the save path fast.
     No registry rollback is needed: registration happens only after persistence
     succeeded.
@@ -882,19 +887,6 @@ async def save_workflow(
     except ValueError as exc:
         logger.warning("api_save_workflow_payload_rejected", workflow_id=workflow_id)
         return _project_to_host_envelope(ApiResponse(success=False, error=_redacted_summary(str(exc))), 422)
-
-    report = validate_definition(definition, ValidationContext(phase=Phase.save))
-    if not report.ok:
-        issues = report.to_http_422()
-        logger.warning("api_save_workflow_issues", workflow_id=workflow_id, issue_count=len(issues))
-        return _project_to_host_envelope(
-            ApiResponse(
-                success=False,
-                error=_redacted_summary(issues[0]["message"]),
-                metadata={"issues": issues},
-            ),
-            422,
-        )
 
     try:
         await run_in_threadpool(_guard_dsl_nodes, definition)
@@ -916,7 +908,15 @@ async def save_workflow(
         )
 
     try:
-        stored = await run_in_threadpool(_save_and_reload, db, definition)
+        stored = await run_in_threadpool(
+            _save_and_reload, db, definition, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH
+        )
+    except _SaveValidationRejected as exc:
+        issues = exc.report.to_http_422()
+        logger.warning("api_save_workflow_issues", workflow_id=workflow_id, issue_count=len(issues))
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error=_redacted_summary(issues[0]["message"]), metadata={"issues": issues}), 422
+        )
     except Exception as exc:  # noqa: BLE001 — any persist failure surfaces as 500
         logger.exception("api_save_workflow_persist_failed", workflow_id=workflow_id)
         summary = f"persistence failed for '{workflow_id}': {type(exc).__name__}: {exc}"
@@ -927,10 +927,13 @@ async def save_workflow(
     except Exception:  # DB is already committed; cache publication cannot turn it into a failed save.
         logger.exception("workflow_registry_publish_failed", workflow_id=workflow_id)
     metadata: dict[str, Any] = {}
+    warnings = list(stored.pin_warnings)
     if stored.mirror_warning:
-        metadata["warnings"] = [
+        warnings.append(
             {"code": stored.mirror_warning, "workflow_id": workflow_id, "version": stored.definition.version}
-        ]
+        )
+    if warnings:
+        metadata["warnings"] = warnings
     logger.info("api_workflow_saved", workflow_id=workflow_id, version=stored.definition.version)
     return _project_to_host_envelope(
         ApiResponse(success=True, data=stored.definition.model_dump(mode="json"), metadata=metadata), 200
@@ -940,11 +943,10 @@ async def save_workflow(
 def _remove_workflow(registry: WorkflowRegistry, workflow_id: str, *, session: DBSession) -> _DeleteResult:
     """DB existence governs deletion, including when the process cache is empty."""
     with _workflow_lock(session, workflow_id):
-        if session.get(WorkflowDefinitionAsset, workflow_id) is None:
-            registry.delete_workflow(workflow_id)
-            return _DeleteResult(False, False)
         existed = _delete_current_definition(session, workflow_id)
         registry.delete_workflow(workflow_id)
+        if not existed:
+            return _DeleteResult(False, False)
         return _remove_definition_mirror(workflow_id, existed=existed)
 
 
@@ -970,6 +972,15 @@ async def delete_workflow_endpoint(
     logger.info("api_workflow_delete_requested", workflow_id=workflow_id)
     try:
         removed = await run_in_threadpool(_remove_workflow, registry, workflow_id, session=db)
+    except _ReferencedWorkflowError as exc:
+        return _project_to_host_envelope(
+            ApiResponse(
+                success=False,
+                error="workflow is referenced",
+                metadata={"referenced_by": [item.model_dump() for item in exc.referenced_by]},
+            ),
+            409,
+        )
     except Exception as exc:
         logger.exception("api_delete_workflow_persist_failed", workflow_id=workflow_id)
         return _project_to_host_envelope(ApiResponse(success=False, error=_redacted_summary(str(exc))), 500)

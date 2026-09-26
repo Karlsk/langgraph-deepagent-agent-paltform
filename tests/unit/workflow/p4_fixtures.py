@@ -49,3 +49,10 @@ def caller(
         ],
         edges=[Edge(source="call_child", target="END")],
     )
+
+
+def mapping_child() -> WorkflowDefinition:
+    """Child contract used by shared recursive-reference fixture cases."""
+    child = leaf()
+    child.inputs = [FieldDef(key="payload", type=FieldType.list)]
+    return child

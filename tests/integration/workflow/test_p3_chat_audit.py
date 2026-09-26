@@ -19,6 +19,8 @@ from tests.unit.agents.test_workflow_runtime import _make_app
 from tests.unit.workflow.test_graph_builder import make_definition, make_node
 from tests.unit.workflow.test_registry_nesting import _outer_def
 
+from tests.integration.workflow.legacy_fixtures import seed_legacy_chat_definition
+
 pytestmark = pytest.mark.integration
 
 
@@ -35,7 +37,8 @@ def test_chat_turns_and_stream_persist_owned_nested_run_trees(
     parent.kind = "chat"
     parent.inputs = [dsl.FieldDef(key="messages", type=dsl.FieldType.list)]
     store.save_definition(child, session=pg_session)
-    store.save_definition(parent, session=pg_session)
+    parent.nodes[0].config["version"] = 1
+    seed_legacy_chat_definition(pg_session, parent)
 
     registry = WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(pg_engine)))
     monkeypatch.setattr(workflow_bridge.database_service, "engine", pg_engine)

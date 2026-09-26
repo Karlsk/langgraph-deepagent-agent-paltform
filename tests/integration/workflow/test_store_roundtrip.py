@@ -20,6 +20,7 @@ from app.models.workflow_definition import (
     WorkflowDefinitionAsset,
     WorkflowEdgeAsset,
     WorkflowNodeAsset,
+    WorkflowReferenceAsset,
     WorkflowVersionAsset,
 )
 from app.workflow.dsl import (
@@ -50,6 +51,7 @@ _WORKFLOW_TABLES = [
     WorkflowNodeAsset.__table__,
     WorkflowEdgeAsset.__table__,
     WorkflowVersionAsset.__table__,
+    WorkflowReferenceAsset.__table__,
 ]
 
 
@@ -105,6 +107,9 @@ def _sample_definition() -> WorkflowDefinition:
                 key="fetch",
                 type="http",
                 config={"timeout": 5},
+                outputs=[
+                    FieldDef(key="result", type=FieldType.object, fields=[FieldDef(key="label", type=FieldType.str)])
+                ],
                 is_answer=True,
             ),
         ],
@@ -309,7 +314,7 @@ nodes:
   - key: ask
     type: llm
     inputs:
-      user_prompt: "${input}"
+      user_prompt: "${sys.history_text}"
 edges:
   - source: ask
     target: END
@@ -346,7 +351,7 @@ def test_backfill_dispatches_dsl_file_to_three_tables(session: Session, isolated
     assert asset.name == "Disk DSL"
 
     nodes = list(session.exec(select(WorkflowNodeAsset)).all())
-    assert [(n.name, n.type, n.inputs) for n in nodes] == [("ask", "llm", {"user_prompt": "${input}"})]
+    assert [(n.name, n.type, n.inputs) for n in nodes] == [("ask", "llm", {"user_prompt": "${sys.history_text}"})]
 
     snapshots = list(session.exec(select(WorkflowVersionAsset)).all())
     assert [s.version for s in snapshots] == [1]

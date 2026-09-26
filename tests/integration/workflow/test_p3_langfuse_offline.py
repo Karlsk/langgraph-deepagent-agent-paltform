@@ -45,6 +45,8 @@ from app.workflow.store import load_definition, save_definition
 from tests.unit.agents.test_workflow_runtime import _make_app
 from tests.unit.workflow.test_graph_builder import make_definition
 
+from tests.integration.workflow.legacy_fixtures import seed_legacy_chat_definition
+
 pytestmark = pytest.mark.integration
 
 
@@ -428,7 +430,7 @@ def test_actual_async_chatgraph_retains_sdk_ancestor_through_threadpool(
         parent = load_definition(session, "parent")
         parent.kind = "chat"
         parent.inputs = [FieldDef(key="messages", type=FieldType.list)]
-        save_definition(parent, session=session)
+        seed_legacy_chat_definition(session, parent)
     monkeypatch.setattr(workflow_bridge.database_service, "engine", pg_engine)
     workflow_bridge.set_workflow_registry(_registry(pg_engine, handler))
     saver = MemorySaver()

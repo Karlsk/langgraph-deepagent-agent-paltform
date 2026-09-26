@@ -419,6 +419,7 @@ def test_valid_empty_json_shapes_remain_loadable(
 ) -> None:
     """Empty lists/dictionaries retain their meaning at every authoritative entry point."""
     definition = _make_definition()
+    definition.kind = "chat"  # Empty flow outputs are valid on chat; task requires a contract.
     definition.inputs = []
     definition.outputs = []
     definition.config = {}

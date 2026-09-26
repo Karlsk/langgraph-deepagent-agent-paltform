@@ -7,14 +7,14 @@ Any error-severity issue must surface as a hard 422 at the API layer via
 
 Rules landed so far: `check_structure` (spec-p1) and `check_contracts` (spec-p2
 python code contract + inputs registry + V-23 output projection) plus
-`check_refs` (spec-p2 §4 eight reference rules). The remaining sub-checkers are
-pass-through stubs landing with their owner specs (check_nesting -> spec-p4,
-check_publish_gate -> spec-p5).
+`check_refs` (spec-p2 §4 eight reference rules) and selected-version subworkflow
+contracts (spec-p4). The publish gate remains a spec-p5 placeholder.
 """
 
 from __future__ import annotations
 
 import ast
+import re
 from collections.abc import Callable, Iterator, Mapping
 from enum import StrEnum
 from typing import Any, NamedTuple
@@ -28,7 +28,8 @@ from app.workflow.dsl import (
     Node,
     WorkflowDefinition,
 )
-from app.workflow.models import InvalidRefError
+from app.workflow.models import InvalidRefError, WorkflowRuleError
+from app.workflow.rules import SubWorkflowNodeConfig, check_nesting_kind, validate_inputs_mapping
 from app.workflow.loop_config import LoopConfig, _parsed_loop_configs
 from app.workflow.topology import analyze_topology
 from app.workflow.value_resolver import extract_ref_paths
@@ -112,6 +113,8 @@ ISSUE_CODES: frozenset[str] = frozenset(
         "SUBWORKFLOW_NOT_FOUND",
         "MAPPING_MISSING_FIELD",
         "MAPPING_EXTRA_KEY",
+        "SUBWORKFLOW_CONFIG_INVALID",
+        "SUBWORKFLOW_VERSION_PINNED",
         # Publish gate codes defined by spec-p5.
         "PUBLISH_OUTPUTS_INCOMPLETE",
         "PUBLISH_DEP_NOT_PUBLISHED",
@@ -179,6 +182,8 @@ class ValidationContext(BaseModel):
     phase: Phase = Phase.save
     known_workflows: dict[str, WorkflowMeta] = Field(default_factory=dict)
     chat_workflow_ids: set[str] = Field(default_factory=set)
+    workflow_versions: dict[str, dict[int, WorkflowDefinition]] = Field(default_factory=dict)
+    max_nesting_depth: int = Field(default=3, ge=1)
 
 
 def validate_definition(
@@ -193,11 +198,12 @@ def validate_definition(
     5. check_publish_gate (phase=publish only).
     Any error-severity issue -> hard 422 at the API layer.
     """
-    issues: list[ValidationIssue] = []
+    prepared, preparation_issues = _prepare_subworkflows(defn, ctx)
+    issues = list(preparation_issues)
     for checker in (check_structure, check_contracts, check_refs, check_nesting):
-        issues.extend(checker(defn, ctx))
+        issues.extend(checker(prepared, ctx))
     if ctx.phase is Phase.publish:
-        issues.extend(check_publish_gate(defn, ctx))
+        issues.extend(check_publish_gate(prepared, ctx))
     return ValidationReport(issues=issues)
 
 
@@ -225,7 +231,7 @@ def check_structure(
 
 def check_contracts(
     defn: WorkflowDefinition,
-    ctx: ValidationContext,  # noqa: ARG001 (frozen signature)
+    ctx: ValidationContext,
 ) -> list[ValidationIssue]:
     """Node inputs/AST/outputs contract checks (spec-p2 §3.5/§4.8) + V-23 projection.
 
@@ -241,13 +247,20 @@ def check_contracts(
         if node.type == "python":
             issues.extend(_check_python_contract(node, i))
         issues.extend(_check_inputs_registry(node, i))
-    issues.extend(_check_output_projection(defn))
+    invalid_children = {
+        node.key
+        for node in defn.nodes
+        if node.type == "subworkflow"
+        and ((config := _subworkflow_config(node)) is None or _selected_child(config, ctx) is None)
+    }
+    if not any(node.key in invalid_children for node in _terminal_nodes(defn)):
+        issues.extend(_check_output_projection(defn))
     return issues
 
 
 def check_refs(
     defn: WorkflowDefinition,
-    ctx: ValidationContext,  # noqa: ARG001 (frozen signature)
+    ctx: ValidationContext,
 ) -> list[ValidationIssue]:
     """Reference visibility rules (spec-p2 §4, eight rules).
 
@@ -263,20 +276,159 @@ def check_refs(
     """
     scope = _RefScope.build(defn)
     issues = _check_loop_configs(defn)
-    for site in _iter_ref_sites(defn):
+    unavailable = {
+        node.key
+        for node in defn.nodes
+        if node.type == "subworkflow"
+        and ((config := _subworkflow_config(node)) is None or _selected_child(config, ctx) is None)
+    }
+    for site in _iter_ref_sites(defn, ctx):
         if isinstance(site, ValidationIssue):
             issues.append(site)
-        else:
+        elif not (len(site.ref) >= 2 and site.ref[0] == "nodes" and site.ref[1] in unavailable):
             issues.extend(_check_ref_site(defn, scope, site))
     return issues
 
 
-def check_nesting(
-    defn: WorkflowDefinition,
-    ctx: ValidationContext,  # noqa: ARG001 (frozen signature)
+def _subworkflow_config(node: Node) -> SubWorkflowNodeConfig | None:
+    """Parse shared data config without importing or constructing executable nodes."""
+    try:
+        config = SubWorkflowNodeConfig.model_validate(node.config)
+    except ValidationError:
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", config.workflow_id):
+        return None
+    return config
+
+
+def _selected_child(config: SubWorkflowNodeConfig, ctx: ValidationContext) -> WorkflowDefinition | None:
+    if config.workflow_id not in ctx.known_workflows or config.version is None:
+        return None
+    child = ctx.workflow_versions.get(config.workflow_id, {}).get(config.version)
+    if child is None or (child.workflow_id, child.version) != (config.workflow_id, config.version):
+        return None
+    return child
+
+
+def _subworkflow_issue(code: str, node: Node, path: tuple[str, ...], detail: str) -> ValidationIssue:
+    return ValidationIssue(
+        code=code, message=f"节点 {node.key!r}（{'/'.join(path)}，P4 子流契约）：{detail}", path=path
+    )
+
+
+def _prepare_subworkflows(
+    defn: WorkflowDefinition, ctx: ValidationContext
+) -> tuple[WorkflowDefinition, list[ValidationIssue]]:
+    """Select direct pins and replace outputs on a deep copy using only supplied facts."""
+    prepared = defn.model_copy(deep=True)
+    issues: list[ValidationIssue] = []
+    for index, node in enumerate(prepared.nodes):
+        if node.type != "subworkflow":
+            continue
+        path = ("nodes", str(index), "config")
+        config = _subworkflow_config(node)
+        if config is None:
+            issues.append(_subworkflow_issue("SUBWORKFLOW_CONFIG_INVALID", node, path, "子流配置字段或类型非法"))
+            continue
+        automatic = config.version is None
+        if automatic:
+            meta = ctx.known_workflows.get(config.workflow_id)
+            config.version = max(meta.versions, default=None) if meta is not None else None
+        child = _selected_child(config, ctx)
+        if child is None:
+            issues.append(
+                _subworkflow_issue("SUBWORKFLOW_NOT_FOUND", node, path, "当前子流或所选版本快照缺失或不一致")
+            )
+            continue
+        node.config = config.model_dump()
+        node.outputs = [field.model_copy(deep=True) for field in child.outputs]
+        if automatic:
+            issue = _subworkflow_issue("SUBWORKFLOW_VERSION_PINNED", node, (*path, "version"), "已选择最新子流版本")
+            issue.severity = Severity.warning
+            issues.append(issue)
+    return prepared, issues
+
+
+def _mapping_issues(
+    config: SubWorkflowNodeConfig, child: WorkflowDefinition, node: Node, path: tuple[str, ...]
 ) -> list[ValidationIssue]:
-    """Subworkflow nesting rules (spec-p4). Landed with spec-p4."""
-    return []
+    """Adapt pure key/type rules without parsing human-readable error messages."""
+    declared = {field.key: field for field in child.inputs}
+    errors: list[tuple[str, str]] = []
+    for key, field in declared.items():
+        if key not in config.inputs_mapping and validate_inputs_mapping({}, [field]):
+            errors.append((key, "MAPPING_MISSING_FIELD"))
+    for key, value in config.inputs_mapping.items():
+        if key not in declared:
+            errors.append((key, "MAPPING_EXTRA_KEY"))
+        elif validate_inputs_mapping({key: value}, [declared[key]]):
+            errors.append((key, "REF_TYPE_INCOMPATIBLE"))
+    return [
+        _subworkflow_issue(code, node, (*path, "inputs_mapping", key), "映射键或静态值类型不符合所选子流输入契约")
+        for key, code in errors
+    ]
+
+
+def check_nesting(defn: WorkflowDefinition, ctx: ValidationContext) -> list[ValidationIssue]:
+    """Validate each actual pinned path; historical edges must already be pinned."""
+    issues: list[ValidationIssue] = []
+
+    def visit(parent: WorkflowDefinition, path_ids: tuple[str, ...], locator: tuple[str, ...], origin: Node) -> None:
+        if len(path_ids) > 1:
+            for checker in (check_structure, check_contracts, check_refs):
+                for issue in checker(parent, ctx):
+                    issues.append(_subworkflow_issue(issue.code, origin, locator, "钉选历史依赖的内容不符合契约"))
+        for node in parent.nodes:
+            if node.type != "subworkflow":
+                continue
+            config = _subworkflow_config(node)
+            if config is None or config.version is None:
+                issues.append(
+                    _subworkflow_issue("SUBWORKFLOW_CONFIG_INVALID", origin, locator, "历史依赖配置非法或缺少明确版本")
+                )
+                continue
+            child = _selected_child(config, ctx)
+            if child is None:
+                issues.append(
+                    _subworkflow_issue(
+                        "SUBWORKFLOW_NOT_FOUND", origin, locator, "依赖链中当前定义或所选快照缺失或不一致"
+                    )
+                )
+                continue
+            mapping_issues = _mapping_issues(config, child, origin, locator)
+            if len(path_ids) > 1:
+                mapping_issues = [
+                    _subworkflow_issue(issue.code, origin, locator, "钉选历史依赖的映射不符合契约")
+                    for issue in mapping_issues
+                ]
+            issues.extend(mapping_issues)
+            try:
+                check_nesting_kind(parent.kind, child.kind)
+            except WorkflowRuleError:
+                issues.append(_subworkflow_issue("NEST_CHAT_FORBIDDEN", origin, locator, "子工作流必须为 task"))
+            if child.workflow_id in path_ids:
+                issues.append(_subworkflow_issue("NEST_CYCLE", origin, locator, "钉选路径不可重复 workflow_id"))
+                continue
+            if len(path_ids) >= ctx.max_nesting_depth:
+                issues.append(
+                    _subworkflow_issue("NEST_DEPTH", origin, locator, "钉选路径超过程序级嵌套深度上限（根计一层）")
+                )
+                continue
+            visit(child, (*path_ids, child.workflow_id), locator, origin)
+
+    for index, node in enumerate(defn.nodes):
+        if node.type != "subworkflow":
+            continue
+        config = _subworkflow_config(node)
+        # Preparation owns direct config/fact errors. Never duplicate them here.
+        if config is None:
+            continue
+        child = _selected_child(config, ctx)
+        if child is None:
+            continue
+        single = defn.model_copy(update={"nodes": [node]})
+        visit(single, (defn.workflow_id,), ("nodes", str(index), "config"), node)
+    return issues
 
 
 def check_publish_gate(
@@ -295,10 +447,7 @@ def _check_node_keys(defn: WorkflowDefinition) -> list[ValidationIssue]:
             issues.append(
                 ValidationIssue(
                     code="NODE_KEY_INVALID",
-                    message=(
-                        f"节点 key {node.key!r} 非法（nodes/{i}）："
-                        f"必须匹配 {NODE_KEY_RE.pattern}"
-                    ),
+                    message=(f"节点 key {node.key!r} 非法（nodes/{i}）：必须匹配 {NODE_KEY_RE.pattern}"),
                     path=("nodes", str(i), "key"),
                 ),
             )
@@ -320,10 +469,7 @@ def _check_kind_contracts(defn: WorkflowDefinition) -> list[ValidationIssue]:
         issues.append(
             ValidationIssue(
                 code="KIND_INPUTS_FORBIDDEN",
-                message=(
-                    f"kind=chat 不允许声明 inputs（{len(defn.inputs)} 个，inputs/0），"
-                    "chat 仅经会话 query 入参"
-                ),
+                message=(f"kind=chat 不允许声明 inputs（{len(defn.inputs)} 个，inputs/0），chat 仅经会话 query 入参"),
                 path=("inputs", "0"),
             ),
         )
@@ -377,9 +523,7 @@ def _check_memory(defn: WorkflowDefinition) -> list[ValidationIssue]:
                 path=("features", "memory"),
             ),
         )
-    if memory.enabled and memory.strategy == "window" and (
-        memory.window is None or memory.window < 1
-    ):
+    if memory.enabled and memory.strategy == "window" and (memory.window is None or memory.window < 1):
         issues.append(
             ValidationIssue(
                 code="MEMORY_WINDOW_INVALID",
@@ -430,10 +574,7 @@ def _check_field_defs(defn: WorkflowDefinition) -> list[ValidationIssue]:
             issues.append(
                 ValidationIssue(
                     code="FIELDS_DEPTH_INVALID",
-                    message=(
-                        f"字段 {field.key!r} 嵌套深度 {depth} 超过上限 "
-                        f"{MAX_FIELDS_DEPTH}（{'/'.join(path)}）"
-                    ),
+                    message=(f"字段 {field.key!r} 嵌套深度 {depth} 超过上限 {MAX_FIELDS_DEPTH}（{'/'.join(path)}）"),
                     path=path,
                 ),
             )
@@ -706,18 +847,10 @@ def _check_output_projection(defn: WorkflowDefinition) -> list[ValidationIssue]:
     terminals = _terminal_nodes(defn)
     issues: list[ValidationIssue] = []
     for i, declared in enumerate(defn.outputs):
-        hits = [
-            node.key
-            for node in terminals
-            if any(item.key == declared.key for item in effective_outputs(node))
-        ]
+        hits = [node.key for node in terminals if any(item.key == declared.key for item in effective_outputs(node))]
         if len(hits) == 1:
             continue
-        reason = (
-            "未在任一终端节点的 outputs 契约中出现"
-            if not hits
-            else f"在多个终端节点中重复出现：{hits}"
-        )
+        reason = "未在任一终端节点的 outputs 契约中出现" if not hits else f"在多个终端节点中重复出现：{hits}"
         issues.append(
             ValidationIssue(
                 code="OUTPUT_KEY_UNPROJECTED",
@@ -757,20 +890,28 @@ class _RefSite(NamedTuple):
     param: str | None
     direct: bool
     phase: _RefPhase
+    field: FieldDef | None = None
 
     @property
     def late(self) -> bool:
         return self.phase is _RefPhase.loop_boundary
 
 
-def _iter_ref_sites(defn: WorkflowDefinition) -> Iterator[_RefSite | ValidationIssue]:
+def _iter_ref_sites(defn: WorkflowDefinition, ctx: ValidationContext) -> Iterator[_RefSite | ValidationIssue]:
     """Visit only runtime value sites, never static code/configuration strings."""
     for i, node in enumerate(defn.nodes):
         for key, value in node.inputs.items():
             yield from _sites_in(value, ("nodes", str(i), "inputs", key), node.key, key)
         config_keys = _LOOP_REF_CONFIG_KEYS if node.type == "loop" else ()
         if node.type == "subworkflow":
-            config_keys = ("inputs_mapping",)
+            config = _subworkflow_config(node)
+            child = _selected_child(config, ctx) if config is not None else None
+            if child is not None and config is not None:
+                fields = {field.key: field for field in child.inputs}
+                for key, value in config.inputs_mapping.items():
+                    yield from _sites_in(
+                        value, ("nodes", str(i), "config", "inputs_mapping", key), node.key, key, field=fields.get(key)
+                    )
         for key in config_keys:
             if key in node.config:
                 phase = (
@@ -795,12 +936,18 @@ def _sites_in(
     param: str | None,
     *,
     phase: _RefPhase = _RefPhase.before_node,
+    field: FieldDef | None = None,
 ) -> Iterator[_RefSite | ValidationIssue]:
     direct = isinstance(value, dict) and set(value) == {"ref"}
     if not direct and isinstance(value, dict | list):
         entries = value.items() if isinstance(value, dict) else enumerate(value)
         for key, item in entries:
-            yield from _sites_in(item, (*path, str(key)), owner, None, phase=phase)
+            child_field = (
+                next((item for item in (field.fields or []) if item.key == key), None)
+                if field is not None and isinstance(value, dict)
+                else None
+            )
+            yield from _sites_in(item, (*path, str(key)), owner, None, phase=phase, field=child_field)
         return
     try:
         refs = extract_ref_paths(value)
@@ -813,7 +960,7 @@ def _sites_in(
         )
         return
     for ref in refs:
-        yield _RefSite(path, ref, owner, param, direct, phase)
+        yield _RefSite(path, ref, owner, param, direct, phase, field)
 
 
 class _RefScope(NamedTuple):
@@ -1004,9 +1151,7 @@ def _check_state_ref(
     site: _RefSite,
 ) -> list[ValidationIssue]:
     if len(site.ref) != 2:
-        return [
-            _issue("REF_DEPTH_EXCEEDED", site, "只支持 state.<var> 一层（受限全局变量无子字段契约）", "规则1")
-        ]
+        return [_issue("REF_DEPTH_EXCEEDED", site, "只支持 state.<var> 一层（受限全局变量无子字段契约）", "规则1")]
     var = defn.state.get(site.ref[1])
     if var is None:
         return [_issue("REF_NOT_FOUND", site, "不是已声明的 state 变量", "规则1")]
@@ -1091,12 +1236,16 @@ def _check_param_type(
     leaf_type: FieldType | None,
 ) -> list[ValidationIssue]:
     """Rule 2: only a bare ``{ref}`` leaf feeding a registered param is type-checked."""
-    if leaf_type is None or not site.direct or site.param is None:
+    if leaf_type is None or not site.direct or (site.param is None and site.field is None):
         return []
     owner_index = scope.positions.get(site.owner)
     if owner_index is None:
         return []
-    accepted = INPUT_PARAM_TYPES.get(defn.nodes[owner_index].type, {}).get(site.param)
+    accepted = (
+        frozenset({site.field.type})
+        if site.field is not None
+        else INPUT_PARAM_TYPES.get(defn.nodes[owner_index].type, {}).get(site.param or "")
+    )
     if accepted is None or _ref_type_compatible(accepted, leaf_type):
         return []
     return [
