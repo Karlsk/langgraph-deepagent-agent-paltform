@@ -1,0 +1,78 @@
+
+==================================== ERRORS ====================================
+______ ERROR collecting tests/integration/workflow/test_p3_chat_audit.py _______
+tests/integration/workflow/test_p3_chat_audit.py:14: in <module>
+    from app.services.agents.runtime import WorkflowAppRuntime
+app/services/agents/runtime.py:74: in <module>
+    from app.services.agents import assembly, context_store
+app/services/agents/assembly.py:57: in <module>
+    from deepagents import SubAgent, create_deep_agent
+.venv/lib/python3.13/site-packages/deepagents/__init__.py:4: in <module>
+    from deepagents.graph import (
+.venv/lib/python3.13/site-packages/deepagents/graph.py:45: in <module>
+    from deepagents.middleware._fs_interrupt import _build_interrupt_on_from_permissions
+.venv/lib/python3.13/site-packages/deepagents/middleware/__init__.py:51: in <module>
+    from deepagents.middleware.filesystem import FilesystemMiddleware, FilesystemPermission
+.venv/lib/python3.13/site-packages/deepagents/middleware/filesystem.py:105: in <module>
+    from langchain_google_genai import ChatGoogleGenerativeAI as _ChatGoogleGenerativeAI
+.venv/lib/python3.13/site-packages/langchain_google_genai/__init__.py:39: in <module>
+    from langchain_google_genai._enums import (
+.venv/lib/python3.13/site-packages/langchain_google_genai/_enums.py:1: in <module>
+    from google.genai.types import (
+.venv/lib/python3.13/site-packages/google/genai/__init__.py:19: in <module>
+    from . import types
+.venv/lib/python3.13/site-packages/google/genai/types.py:77: in <module>
+    from mcp import types as mcp_types
+.venv/lib/python3.13/site-packages/mcp/__init__.py:1: in <module>
+    from .client.session import ClientSession
+.venv/lib/python3.13/site-packages/mcp/client/session.py:10: in <module>
+    import mcp.types as types
+.venv/lib/python3.13/site-packages/mcp/types.py:223: in <module>
+    class JSONRPCMessage(RootModel[JSONRPCRequest | JSONRPCNotification | JSONRPCResponse | JSONRPCError]):
+.venv/lib/python3.13/site-packages/pydantic/main.py:899: in __class_getitem__
+    submodel = _generics.create_generic_submodel(model_name, origin, args, params)
+.venv/lib/python3.13/site-packages/pydantic/_internal/_generics.py:145: in create_generic_submodel
+    reference_module_globals = sys.modules[created_model.__module__].__dict__
+E   KeyError: 'pydantic.root_model'
+------------------------------- Captured stdout --------------------------------
+Authentication error: Langfuse client initialized without public_key. Client will be disabled. Provide a public_key parameter or set LANGFUSE_PUBLIC_KEY environment variable. 
+Authentication error: Langfuse client initialized without public_key. Client will be disabled. Provide a public_key parameter or set LANGFUSE_PUBLIC_KEY environment variable. 
+___ ERROR collecting tests/integration/workflow/test_p3_langfuse_offline.py ____
+tests/integration/workflow/test_p3_langfuse_offline.py:37: in <module>
+    from app.services.agents.runtime import WorkflowAppRuntime
+app/services/agents/runtime.py:74: in <module>
+    from app.services.agents import assembly, context_store
+app/services/agents/assembly.py:57: in <module>
+    from deepagents import SubAgent, create_deep_agent
+.venv/lib/python3.13/site-packages/deepagents/__init__.py:4: in <module>
+    from deepagents.graph import (
+.venv/lib/python3.13/site-packages/deepagents/graph.py:45: in <module>
+    from deepagents.middleware._fs_interrupt import _build_interrupt_on_from_permissions
+.venv/lib/python3.13/site-packages/deepagents/middleware/__init__.py:51: in <module>
+    from deepagents.middleware.filesystem import FilesystemMiddleware, FilesystemPermission
+.venv/lib/python3.13/site-packages/deepagents/middleware/filesystem.py:105: in <module>
+    from langchain_google_genai import ChatGoogleGenerativeAI as _ChatGoogleGenerativeAI
+.venv/lib/python3.13/site-packages/langchain_google_genai/__init__.py:39: in <module>
+    from langchain_google_genai._enums import (
+.venv/lib/python3.13/site-packages/langchain_google_genai/_enums.py:1: in <module>
+    from google.genai.types import (
+.venv/lib/python3.13/site-packages/google/genai/__init__.py:19: in <module>
+    from . import types
+.venv/lib/python3.13/site-packages/google/genai/types.py:77: in <module>
+    from mcp import types as mcp_types
+.venv/lib/python3.13/site-packages/mcp/__init__.py:1: in <module>
+    from .client.session import ClientSession
+.venv/lib/python3.13/site-packages/mcp/client/session.py:10: in <module>
+    import mcp.types as types
+.venv/lib/python3.13/site-packages/mcp/types.py:223: in <module>
+    class JSONRPCMessage(RootModel[JSONRPCRequest | JSONRPCNotification | JSONRPCResponse | JSONRPCError]):
+.venv/lib/python3.13/site-packages/pydantic/main.py:899: in __class_getitem__
+    submodel = _generics.create_generic_submodel(model_name, origin, args, params)
+.venv/lib/python3.13/site-packages/pydantic/_internal/_generics.py:145: in create_generic_submodel
+    reference_module_globals = sys.modules[created_model.__module__].__dict__
+E   KeyError: 'pydantic.root_model'
+=========================== short test summary info ============================
+ERROR tests/integration/workflow/test_p3_chat_audit.py - KeyError: 'pydantic....
+ERROR tests/integration/workflow/test_p3_langfuse_offline.py - KeyError: 'pyd...
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+2 errors in 2.34s

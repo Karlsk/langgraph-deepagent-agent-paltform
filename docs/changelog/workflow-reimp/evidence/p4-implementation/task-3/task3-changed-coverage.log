@@ -1,0 +1,7 @@
+app/core/config.py: 6/6 changed executable lines; missing=[]
+app/main.py: 0/0 changed executable lines; missing=[]
+app/services/agents/workflow_bridge.py: 3/3 changed executable lines; missing=[]
+app/workflow/api.py: 16/16 changed executable lines; missing=[]
+app/workflow/store.py: 86/93 changed executable lines; missing=[592, 593, 602, 609, 610, 611, 705]
+app/workflow/validation.py: 131/132 changed executable lines; missing=[206]
+TOTAL 242/250 = 96.80%

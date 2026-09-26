@@ -1,0 +1,8 @@
+{
+  "source_commit": "4e71349",
+  "method": "Exact disposable test password and URL-encoded variants replaced; line boundaries retained.",
+  "affected_files": [
+    "task3-red-save.log"
+  ],
+  "credentials_file_archived": false
+}

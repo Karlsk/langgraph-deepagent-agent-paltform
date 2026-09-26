@@ -1,0 +1,10 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______ test_stale_historical_outputs_reject_new_parent_without_any_writes ______
+tests/integration/workflow/test_p4_save_contract.py:431: in test_stale_historical_outputs_reject_new_parent_without_any_writes
+    assert response.status_code == 422
+E   assert 200 == 422
+E    +  where 200 = <Response [200 OK]>.status_code
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_p4_save_contract.py::test_stale_historical_outputs_reject_new_parent_without_any_writes
+1 failed, 15 deselected in 1.20s

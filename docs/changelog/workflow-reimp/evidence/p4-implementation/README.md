@@ -17,3 +17,15 @@
 - [单元测试](task-2/task2-unit.log)：2746 passed；[完整工作流集成](task-2/task2-final-workflow-integration.log)：273 passed；[迁移/引用定向测试](task-2/task2-final-focused-integration.log)：4 passed；[lint](task-2/task2-final-lint.log)、[类型检查](task-2/task2-final-typecheck.log) 通过。
 - 迁移 `v8d4b0f5c3e2` 仅新增引用表，升级/降级保留原定义、版本和审计。父代理已按同一计划创建专用数据库，实施者接手该资源，不另建容器；这履行了计划的资源准备步骤。
 - 引用服务目前尚未接入保存/删除事务；既有定义的投影重建策略、跨工作流协调及接口诊断由 Task 3 完成。
+
+## Task 3：保存校验、自动钉选与引用事务
+
+- 代码提交：`da66132`；[实施及修复报告](task-3/task-3-report.md)。[独立复核](task-3/task-3-review.md) 发现历史子流输出声明可能掩盖实际钉选版本的类型错误，已在 `4e71349` 修复，并通过 [限定复核](task-3/task-3-fix1-review.md)。
+- 初始实现快照：全单元 2786、完整工作流集成 292 通过，新增可执行行覆盖率 242/250（96.80%）。证据：[单元](task-3/task3-verified-unit.log)、[集成](task-3/task3-verified-integration.log)、[覆盖率](task-3/task3-changed-coverage.log)。
+- 修复快照：全单元 2788、保存实库 16、引用/迁移实库 8 通过，修复新增可执行行 8/8 覆盖；lint/typecheck/格式检查通过。证据：[单元](task-3/task3-fix1-full-unit.log)、[保存](task-3/task3-fix1-green-pg.log)、[引用/迁移](task-3/task3-fix1-reference-pg.log)、[修复覆盖率](task-3/task3-fix1-changed-coverage.log)。前述 292 和 96.80% 属于修复前快照，不冒充修复后的全量结果。
+- 新回归包含真正失败的历史类型链、合法链、事实不变以及 API 拒绝后的五表/镜像零写入。最初测试数据的投影错误与真正产品 RED 已在报告中分开记录。
+- [两项工程裁决](task-3/task-3-controller-decisions.md)：启动时逐父定义重建引用投影；P3 旧 chat 审计测试使用明确的历史数据构造。分别保留启动数据库开销和绕过新保存门禁的适用限制。
+- 全应用覆盖率运行记录了 372 个 ResourceWarnings；已有两个未修改 SQLite fixture 的基线复现及临时副本释放连接实验，不声称每条警告均已归因。修复后的非覆盖率单元运行无警告摘要，不替代该限制。
+- 归档经过凭据扫描；早期连接失败日志的测试密码已机械替换，保留行边界和失败事实，见 [脱敏清单](task-3/redaction-manifest.json)。不归档环境凭据。
+
+Task 4 的固定快照执行及 Task 5 的期限控制仍待实施；本页不是 P4 最终验收。

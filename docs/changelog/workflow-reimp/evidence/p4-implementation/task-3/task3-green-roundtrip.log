@@ -1,0 +1,362 @@
+........FF.                                                              [100%]
+=================================== FAILURES ===================================
+______________ test_backfill_dispatches_dsl_file_to_three_tables _______________
+
+session = <sqlmodel.orm.session.Session object at 0x10ba6c050>
+isolated_user_workflow_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-726/test_backfill_dispatches_dsl_f0/user_workflows')
+
+    def test_backfill_dispatches_dsl_file_to_three_tables(session: Session, isolated_user_workflow_dir: Path) -> None:
+        """A schema-2 file on disk is imported through the DSL writer (columns + snapshot)."""
+        (isolated_user_workflow_dir / "disk_dsl.yaml").write_text(_DSL_YAML, encoding="utf-8")
+    
+>       assert backfill_workflows_from_disk(session) == 1
+E       assert 0 == 1
+E        +  where 0 = backfill_workflows_from_disk(<sqlmodel.orm.session.Session object at 0x10ba6c050>)
+
+tests/integration/workflow/test_store_roundtrip.py:343: AssertionError
+----------------------------- Captured stdout call -----------------------------
+2026-09-26 12:00:33 [warning  ] workflow_backfill_skipped      workflow_id=disk_dsl
+╭─────────────────────────────── [1mTraceback [0m[1;2m(most recent call last)[0m ────────────────────────────────╮
+│ [2m/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/[0m[1mstore.py[0m:942 in       │
+│ backfill_workflows_from_disk                                                                     │
+│                                                                                                  │
+│   [2m939 [0m[2m│   │   │   [0mif data.get("schema_version") != "2":                                          │
+│   [2m940 [0m[2m│   │   │   │   [0mlogger.warning("workflow_backfill_skipped_not_dsl", workflow_id=wf_id)     │
+│   [2m941 [0m[2m│   │   │   │   [0mcontinue                                                                   │
+│ ❱ 942 [2m│   │   │   [0msave_definition(dsl.WorkflowDefinition.model_validate(data), session=session   │
+│   [2m943 [0m[2m│   │   │   [0mimported += 1                                                                  │
+│   [2m944 [0m[2m│   │   [0mexcept Exception:  [2m# noqa: BLE001[0m                                                  │
+│   [2m945 [0m[2m│   │   │   [0m[1;4mlogger.warning([0m[1;4m"[0m[1;4mworkflow_backfill_skipped[0m[1;4m"[0m[1;4m, workflow_id=wf_id, exc_info=[0m[1;4mTrue[0m   │
+│                                                                                                  │
+│ ╭─────────────────────────────────────────── locals ───────────────────────────────────────────╮ │
+│ │     [3mdata[0m = [1m{[0m                                                                                 │ │
+│ │            [2m│   [0m'schema_version': '2',                                                        │ │
+│ │            [2m│   [0m'workflow_id': 'disk_dsl',                                                    │ │
+│ │            [2m│   [0m'kind': 'chat',                                                               │ │
+│ │            [2m│   [0m'name': 'Disk DSL',                                                           │ │
+│ │            [2m│   [0m'entry_point': 'ask',                                                         │ │
+│ │            [2m│   [0m'nodes': [1m[[0m                                                                    │ │
+│ │            [2m│   │   [0m[1m{[0m'key': 'ask', 'type': 'llm', 'inputs': [1m{[0m'user_prompt': '${input}'[1m}[0m[1m}[0m      │ │
+│ │            [2m│   [0m[1m][0m,                                                                            │ │
+│ │            [2m│   [0m'edges': [1m[[0m[1m{[0m'source': 'ask', 'target': 'END'[1m}[0m[1m][0m                                 │ │
+│ │            [1m}[0m                                                                                 │ │
+│ │   [3mdb_ids[0m = [1mset[0m[1m([0m[1m)[0m                                                                             │ │
+│ │ [3mdisk_ids[0m = [1m{[0m'disk_dsl'[1m}[0m                                                                      │ │
+│ │        [3mf[0m = [1m<[0m[1m_io.TextIOWrapper[0m                                                                │ │
+│ │            name='/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenj… │ │
+│ │            mode='r' encoding='utf-8'[1m>[0m                                                        │ │
+│ │ [3mimported[0m = [1m0[0m                                                                                 │ │
+│ │  [3morphans[0m = [1m{[0m'disk_dsl'[1m}[0m                                                                      │ │
+│ │     [3mpath[0m = [1mPosixPath[0m[1m([0m'/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-ga… │ │
+│ │  [3msession[0m = [1m<[0m[1msqlmodel.orm.session.Session[0m object at [1m0x10ba6c050[0m[1m>[0m                              │ │
+│ │    [3mwf_id[0m = 'disk_dsl'                                                                        │ │
+│ ╰──────────────────────────────────────────────────────────────────────────────────────────────╯ │
+│                                                                                                  │
+│ [2m/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/[0m[1mstore.py[0m:297 in       │
+│ save_definition                                                                                  │
+│                                                                                                  │
+│   [2m294 [0m[2m│   [0m"""Commit versioned DB truth, then best-effort mirror; offline writes fail loudly.""   │
+│   [2m295 [0m[2m│   [0m_validate_workflow_id(definition.workflow_id)                                          │
+│   [2m296 [0m[2m│   [0mif session is not None:                                                                │
+│ ❱ 297 [2m│   │   [0mreturn [1;4m_save_definition_committed(definition, session=session)[0m.path                │
+│   [2m298 [0m[2m│   [0mtarget = user_workflow_dir() / f"{definition.workflow_id}.yaml"                        │
+│   [2m299 [0m[2m│   [0m_atomic_write(target, _render_dsl_body(definition))                                    │
+│   [2m300 [0m[2m│   [0mreturn target                                                                          │
+│                                                                                                  │
+│ ╭──────────────────────────────────────── locals ────────────────────────────────────────╮       │
+│ │ [3mdefinition[0m = [1mWorkflowDefinition[0m[1m([0m                                                       │       │
+│ │              [2m│   [0mschema_version='2',                                                   │       │
+│ │              [2m│   [0mworkflow_id='disk_dsl',                                               │       │
+│ │              [2m│   [0mkind='chat',                                                          │       │
+│ │              [2m│   [0mname='Disk DSL',                                                      │       │
+│ │              [2m│   [0mdescription='',                                                       │       │
+│ │              [2m│   [0mstatus='draft',                                                       │       │
+│ │              [2m│   [0mentry_point='ask',                                                    │       │
+│ │              [2m│   [0mversion=[1m1[0m,                                                            │       │
+│ │              [2m│   [0minputs=[1m[[0m[1m][0m,                                                            │       │
+│ │              [2m│   [0moutputs=[1m[[0m[1m][0m,                                                           │       │
+│ │              [2m│   [0mfeatures=[1mFeaturesConfig[0m[1m([0m                                              │       │
+│ │              [2m│   │   [0mmemory=[3mNone[0m,                                                      │       │
+│ │              [2m│   │   [0mstreaming=[3mFalse[0m,                                                  │       │
+│ │              [2m│   │   [0mtimeout=[1m600[0m,                                                      │       │
+│ │              [2m│   │   [0mallow_private_networks=[3mTrue[0m                                       │       │
+│ │              [2m│   [0m[1m)[0m,                                                                    │       │
+│ │              [2m│   [0mconfig=[1m{[0m[1m}[0m,                                                            │       │
+│ │              [2m│   [0msecrets=[1m{[0m[1m}[0m,                                                           │       │
+│ │              [2m│   [0mstate=[1m{[0m[1m}[0m,                                                             │       │
+│ │              [2m│   [0mmax_cycles=[1m25[0m,                                                        │       │
+│ │              [2m│   [0mnodes=[1m[[0m                                                               │       │
+│ │              [2m│   │   [0m[1mNode[0m[1m([0m                                                             │       │
+│ │              [2m│   │   │   [0mkey='ask',                                                    │       │
+│ │              [2m│   │   │   [0mtype='llm',                                                   │       │
+│ │              [2m│   │   │   [0mname='',                                                      │       │
+│ │              [2m│   │   │   [0minputs=[1m{[0m'user_prompt': '${input}'[1m}[0m,                           │       │
+│ │              [2m│   │   │   [0mconfig=[1m{[0m[1m}[0m,                                                    │       │
+│ │              [2m│   │   │   [0moutputs=[1m[[0m[1m][0m,                                                   │       │
+│ │              [2m│   │   │   [0mis_answer=[3mFalse[0m                                               │       │
+│ │              [2m│   │   [0m[1m)[0m                                                                 │       │
+│ │              [2m│   [0m[1m][0m,                                                                    │       │
+│ │              [2m│   [0medges=[1m[[0m                                                               │       │
+│ │              [2m│   │   [0m[1mEdge[0m[1m([0msource='ask', target='END', condition=[3mNone[0m, label=[3mNone[0m[1m)[0m      │       │
+│ │              [2m│   [0m[1m][0m,                                                                    │       │
+│ │              [2m│   [0mui_layout=[1m{[0m[1m}[0m                                                          │       │
+│ │              [1m)[0m                                                                         │       │
+│ │    [3msession[0m = [1m<[0m[1msqlmodel.orm.session.Session[0m object at [1m0x10ba6c050[0m[1m>[0m                      │       │
+│ ╰────────────────────────────────────────────────────────────────────────────────────────╯       │
+│                                                                                                  │
+│ [2m/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/[0m[1mstore.py[0m:320 in       │
+│ _save_definition_committed                                                                       │
+│                                                                                                  │
+│   [2m317 [0m[2m│   │   │   [0mctx = _load_validation_context(session, definition, max_nesting_depth=max_ne   │
+│   [2m318 [0m[2m│   │   │   [0mreport = validate_definition(definition, ctx)                                  │
+│   [2m319 [0m[2m│   │   │   [0mif not report.ok:                                                              │
+│ ❱ 320 [2m│   │   │   │   [0mraise _SaveValidationRejected(report)                                      │
+│   [2m321 [0m[2m│   │   │   [0mprepared, _ = _prepare_subworkflows(definition, ctx)                           │
+│   [2m322 [0m[2m│   │   │   [0mstored = prepared.model_copy(deep=True, update={"version": _next_version(ses   │
+│   [2m323 [0m[2m│   │   │   [0m[2m# Match JSON column normalization before declaring this the committed result[0m   │
+│                                                                                                  │
+│ ╭─────────────────────────────────────────── locals ───────────────────────────────────────────╮ │
+│ │               [3mctx[0m = [1mValidationContext[0m[1m([0m                                                       │ │
+│ │                     [2m│   [0mphase=[1m<[0m[1mPhase.save:[0m 'save'[1m>[0m,                                          │ │
+│ │                     [2m│   [0mknown_workflows=[1m{[0m[1m}[0m,                                                  │ │
+│ │                     [2m│   [0mchat_workflow_ids=[1mset[0m[1m([0m[1m)[0m,                                             │ │
+│ │                     [2m│   [0mworkflow_versions=[1m{[0m[1m}[0m,                                                │ │
+│ │                     [2m│   [0mmax_nesting_depth=[1m3[0m                                                  │ │
+│ │                     [1m)[0m                                                                        │ │
+│ │        [3mdefinition[0m = [1mWorkflowDefinition[0m[1m([0m                                                      │ │
+│ │                     [2m│   [0mschema_version='2',                                                  │ │
+│ │                     [2m│   [0mworkflow_id='disk_dsl',                                              │ │
+│ │                     [2m│   [0mkind='chat',                                                         │ │
+│ │                     [2m│   [0mname='Disk DSL',                                                     │ │
+│ │                     [2m│   [0mdescription='',                                                      │ │
+│ │                     [2m│   [0mstatus='draft',                                                      │ │
+│ │                     [2m│   [0mentry_point='ask',                                                   │ │
+│ │                     [2m│   [0mversion=[1m1[0m,                                                           │ │
+│ │                     [2m│   [0minputs=[1m[[0m[1m][0m,                                                           │ │
+│ │                     [2m│   [0moutputs=[1m[[0m[1m][0m,                                                          │ │
+│ │                     [2m│   [0mfeatures=[1mFeaturesConfig[0m[1m([0m                                             │ │
+│ │                     [2m│   │   [0mmemory=[3mNone[0m,                                                     │ │
+│ │                     [2m│   │   [0mstreaming=[3mFalse[0m,                                                 │ │
+│ │                     [2m│   │   [0mtimeout=[1m600[0m,                                                     │ │
+│ │                     [2m│   │   [0mallow_private_networks=[3mTrue[0m                                      │ │
+│ │                     [2m│   [0m[1m)[0m,                                                                   │ │
+│ │                     [2m│   [0mconfig=[1m{[0m[1m}[0m,                                                           │ │
+│ │                     [2m│   [0msecrets=[1m{[0m[1m}[0m,                                                          │ │
+│ │                     [2m│   [0mstate=[1m{[0m[1m}[0m,                                                            │ │
+│ │                     [2m│   [0mmax_cycles=[1m25[0m,                                                       │ │
+│ │                     [2m│   [0mnodes=[1m[[0m                                                              │ │
+│ │                     [2m│   │   [0m[1mNode[0m[1m([0m                                                            │ │
+│ │                     [2m│   │   │   [0mkey='ask',                                                   │ │
+│ │                     [2m│   │   │   [0mtype='llm',                                                  │ │
+│ │                     [2m│   │   │   [0mname='',                                                     │ │
+│ │                     [2m│   │   │   [0minputs=[1m{[0m'user_prompt': '${input}'[1m}[0m,                          │ │
+│ │                     [2m│   │   │   [0mconfig=[1m{[0m[1m}[0m,                                                   │ │
+│ │                     [2m│   │   │   [0moutputs=[1m[[0m[1m][0m,                                                  │ │
+│ │                     [2m│   │   │   [0mis_answer=[3mFalse[0m                                              │ │
+│ │                     [2m│   │   [0m[1m)[0m                                                                │ │
+│ │                     [2m│   [0m[1m][0m,                                                                   │ │
+│ │                     [2m│   [0medges=[1m[[0m                                                              │ │
+│ │                     [2m│   │   [0m[1mEdge[0m[1m([0msource='ask', target='END', condition=[3mNone[0m, label=[3mNone[0m[1m)[0m     │ │
+│ │                     [2m│   [0m[1m][0m,                                                                   │ │
+│ │                     [2m│   [0mui_layout=[1m{[0m[1m}[0m                                                         │ │
+│ │                     [1m)[0m                                                                        │ │
+│ │ [3mmax_nesting_depth[0m = [1m3[0m                                                                        │ │
+│ │            [3mreport[0m = [1mValidationReport[0m[1m([0m                                                        │ │
+│ │                     [2m│   [0missues=[1m[[0m                                                             │ │
+│ │                     [2m│   │   [0m[1mValidationIssue[0m[1m([0m                                                 │ │
+│ │                     [2m│   │   │   [0mcode='REF_NOT_FOUND',                                        │ │
+│ │                     [2m│   │   │   [0mmessage="节点 'ask' 的引用 input 路径不完整（需              │ │
+│ │                     <root>.<key>）（nodes/0/inputs/user_prompt，规则1）",                    │ │
+│ │                     [2m│   │   │   [0mpath=[1m([0m'nodes', '0', 'inputs', 'user_prompt'[1m)[0m,                │ │
+│ │                     [2m│   │   │   [0mseverity=<Severity.error: 'error'>,                          │ │
+│ │                     [2m│   │   │   [0mphase=<Phase.save: 'save'[1m>[0m                                   │ │
+│ │                     [2m│   │   [0m[1m)[0m                                                                │ │
+│ │                     [2m│   [0m[1m][0m                                                                    │ │
+│ │                     [1m)[0m                                                                        │ │
+│ │           [3msession[0m = [1m<[0m[1msqlmodel.orm.session.Session[0m object at [1m0x10ba6c050[0m[1m>[0m                     │ │
+│ ╰──────────────────────────────────────────────────────────────────────────────────────────────╯ │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+[1m_SaveValidationRejected: [0mworkflow save validation rejected
+
+_________________ test_backfill_is_idempotent_across_restarts __________________
+
+session = <sqlmodel.orm.session.Session object at 0x10ba6f350>
+isolated_user_workflow_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-726/test_backfill_is_idempotent_ac0/user_workflows')
+
+    def test_backfill_is_idempotent_across_restarts(session: Session, isolated_user_workflow_dir: Path) -> None:
+        """A second startup imports nothing: orphans only, no version bump on unchanged content."""
+        (isolated_user_workflow_dir / "disk_dsl.yaml").write_text(_DSL_YAML, encoding="utf-8")
+    
+>       assert backfill_workflows_from_disk(session) == 1
+E       assert 0 == 1
+E        +  where 0 = backfill_workflows_from_disk(<sqlmodel.orm.session.Session object at 0x10ba6f350>)
+
+tests/integration/workflow/test_store_roundtrip.py:364: AssertionError
+----------------------------- Captured stdout call -----------------------------
+2026-09-26 12:00:33 [warning  ] workflow_backfill_skipped      workflow_id=disk_dsl
+╭─────────────────────────────── [1mTraceback [0m[1;2m(most recent call last)[0m ────────────────────────────────╮
+│ [2m/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/[0m[1mstore.py[0m:942 in       │
+│ backfill_workflows_from_disk                                                                     │
+│                                                                                                  │
+│   [2m939 [0m[2m│   │   │   [0mif data.get("schema_version") != "2":                                          │
+│   [2m940 [0m[2m│   │   │   │   [0mlogger.warning("workflow_backfill_skipped_not_dsl", workflow_id=wf_id)     │
+│   [2m941 [0m[2m│   │   │   │   [0mcontinue                                                                   │
+│ ❱ 942 [2m│   │   │   [0msave_definition(dsl.WorkflowDefinition.model_validate(data), session=session   │
+│   [2m943 [0m[2m│   │   │   [0mimported += 1                                                                  │
+│   [2m944 [0m[2m│   │   [0mexcept Exception:  [2m# noqa: BLE001[0m                                                  │
+│   [2m945 [0m[2m│   │   │   [0m[1;4mlogger.warning([0m[1;4m"[0m[1;4mworkflow_backfill_skipped[0m[1;4m"[0m[1;4m, workflow_id=wf_id, exc_info=[0m[1;4mTrue[0m   │
+│                                                                                                  │
+│ ╭─────────────────────────────────────────── locals ───────────────────────────────────────────╮ │
+│ │     [3mdata[0m = [1m{[0m                                                                                 │ │
+│ │            [2m│   [0m'schema_version': '2',                                                        │ │
+│ │            [2m│   [0m'workflow_id': 'disk_dsl',                                                    │ │
+│ │            [2m│   [0m'kind': 'chat',                                                               │ │
+│ │            [2m│   [0m'name': 'Disk DSL',                                                           │ │
+│ │            [2m│   [0m'entry_point': 'ask',                                                         │ │
+│ │            [2m│   [0m'nodes': [1m[[0m                                                                    │ │
+│ │            [2m│   │   [0m[1m{[0m'key': 'ask', 'type': 'llm', 'inputs': [1m{[0m'user_prompt': '${input}'[1m}[0m[1m}[0m      │ │
+│ │            [2m│   [0m[1m][0m,                                                                            │ │
+│ │            [2m│   [0m'edges': [1m[[0m[1m{[0m'source': 'ask', 'target': 'END'[1m}[0m[1m][0m                                 │ │
+│ │            [1m}[0m                                                                                 │ │
+│ │   [3mdb_ids[0m = [1mset[0m[1m([0m[1m)[0m                                                                             │ │
+│ │ [3mdisk_ids[0m = [1m{[0m'disk_dsl'[1m}[0m                                                                      │ │
+│ │        [3mf[0m = [1m<[0m[1m_io.TextIOWrapper[0m                                                                │ │
+│ │            name='/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenj… │ │
+│ │            mode='r' encoding='utf-8'[1m>[0m                                                        │ │
+│ │ [3mimported[0m = [1m0[0m                                                                                 │ │
+│ │  [3morphans[0m = [1m{[0m'disk_dsl'[1m}[0m                                                                      │ │
+│ │     [3mpath[0m = [1mPosixPath[0m[1m([0m'/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-ga… │ │
+│ │  [3msession[0m = [1m<[0m[1msqlmodel.orm.session.Session[0m object at [1m0x10ba6f350[0m[1m>[0m                              │ │
+│ │    [3mwf_id[0m = 'disk_dsl'                                                                        │ │
+│ ╰──────────────────────────────────────────────────────────────────────────────────────────────╯ │
+│                                                                                                  │
+│ [2m/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/[0m[1mstore.py[0m:297 in       │
+│ save_definition                                                                                  │
+│                                                                                                  │
+│   [2m294 [0m[2m│   [0m"""Commit versioned DB truth, then best-effort mirror; offline writes fail loudly.""   │
+│   [2m295 [0m[2m│   [0m_validate_workflow_id(definition.workflow_id)                                          │
+│   [2m296 [0m[2m│   [0mif session is not None:                                                                │
+│ ❱ 297 [2m│   │   [0mreturn [1;4m_save_definition_committed(definition, session=session)[0m.path                │
+│   [2m298 [0m[2m│   [0mtarget = user_workflow_dir() / f"{definition.workflow_id}.yaml"                        │
+│   [2m299 [0m[2m│   [0m_atomic_write(target, _render_dsl_body(definition))                                    │
+│   [2m300 [0m[2m│   [0mreturn target                                                                          │
+│                                                                                                  │
+│ ╭──────────────────────────────────────── locals ────────────────────────────────────────╮       │
+│ │ [3mdefinition[0m = [1mWorkflowDefinition[0m[1m([0m                                                       │       │
+│ │              [2m│   [0mschema_version='2',                                                   │       │
+│ │              [2m│   [0mworkflow_id='disk_dsl',                                               │       │
+│ │              [2m│   [0mkind='chat',                                                          │       │
+│ │              [2m│   [0mname='Disk DSL',                                                      │       │
+│ │              [2m│   [0mdescription='',                                                       │       │
+│ │              [2m│   [0mstatus='draft',                                                       │       │
+│ │              [2m│   [0mentry_point='ask',                                                    │       │
+│ │              [2m│   [0mversion=[1m1[0m,                                                            │       │
+│ │              [2m│   [0minputs=[1m[[0m[1m][0m,                                                            │       │
+│ │              [2m│   [0moutputs=[1m[[0m[1m][0m,                                                           │       │
+│ │              [2m│   [0mfeatures=[1mFeaturesConfig[0m[1m([0m                                              │       │
+│ │              [2m│   │   [0mmemory=[3mNone[0m,                                                      │       │
+│ │              [2m│   │   [0mstreaming=[3mFalse[0m,                                                  │       │
+│ │              [2m│   │   [0mtimeout=[1m600[0m,                                                      │       │
+│ │              [2m│   │   [0mallow_private_networks=[3mTrue[0m                                       │       │
+│ │              [2m│   [0m[1m)[0m,                                                                    │       │
+│ │              [2m│   [0mconfig=[1m{[0m[1m}[0m,                                                            │       │
+│ │              [2m│   [0msecrets=[1m{[0m[1m}[0m,                                                           │       │
+│ │              [2m│   [0mstate=[1m{[0m[1m}[0m,                                                             │       │
+│ │              [2m│   [0mmax_cycles=[1m25[0m,                                                        │       │
+│ │              [2m│   [0mnodes=[1m[[0m                                                               │       │
+│ │              [2m│   │   [0m[1mNode[0m[1m([0m                                                             │       │
+│ │              [2m│   │   │   [0mkey='ask',                                                    │       │
+│ │              [2m│   │   │   [0mtype='llm',                                                   │       │
+│ │              [2m│   │   │   [0mname='',                                                      │       │
+│ │              [2m│   │   │   [0minputs=[1m{[0m'user_prompt': '${input}'[1m}[0m,                           │       │
+│ │              [2m│   │   │   [0mconfig=[1m{[0m[1m}[0m,                                                    │       │
+│ │              [2m│   │   │   [0moutputs=[1m[[0m[1m][0m,                                                   │       │
+│ │              [2m│   │   │   [0mis_answer=[3mFalse[0m                                               │       │
+│ │              [2m│   │   [0m[1m)[0m                                                                 │       │
+│ │              [2m│   [0m[1m][0m,                                                                    │       │
+│ │              [2m│   [0medges=[1m[[0m                                                               │       │
+│ │              [2m│   │   [0m[1mEdge[0m[1m([0msource='ask', target='END', condition=[3mNone[0m, label=[3mNone[0m[1m)[0m      │       │
+│ │              [2m│   [0m[1m][0m,                                                                    │       │
+│ │              [2m│   [0mui_layout=[1m{[0m[1m}[0m                                                          │       │
+│ │              [1m)[0m                                                                         │       │
+│ │    [3msession[0m = [1m<[0m[1msqlmodel.orm.session.Session[0m object at [1m0x10ba6f350[0m[1m>[0m                      │       │
+│ ╰────────────────────────────────────────────────────────────────────────────────────────╯       │
+│                                                                                                  │
+│ [2m/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/[0m[1mstore.py[0m:320 in       │
+│ _save_definition_committed                                                                       │
+│                                                                                                  │
+│   [2m317 [0m[2m│   │   │   [0mctx = _load_validation_context(session, definition, max_nesting_depth=max_ne   │
+│   [2m318 [0m[2m│   │   │   [0mreport = validate_definition(definition, ctx)                                  │
+│   [2m319 [0m[2m│   │   │   [0mif not report.ok:                                                              │
+│ ❱ 320 [2m│   │   │   │   [0mraise _SaveValidationRejected(report)                                      │
+│   [2m321 [0m[2m│   │   │   [0mprepared, _ = _prepare_subworkflows(definition, ctx)                           │
+│   [2m322 [0m[2m│   │   │   [0mstored = prepared.model_copy(deep=True, update={"version": _next_version(ses   │
+│   [2m323 [0m[2m│   │   │   [0m[2m# Match JSON column normalization before declaring this the committed result[0m   │
+│                                                                                                  │
+│ ╭─────────────────────────────────────────── locals ───────────────────────────────────────────╮ │
+│ │               [3mctx[0m = [1mValidationContext[0m[1m([0m                                                       │ │
+│ │                     [2m│   [0mphase=[1m<[0m[1mPhase.save:[0m 'save'[1m>[0m,                                          │ │
+│ │                     [2m│   [0mknown_workflows=[1m{[0m[1m}[0m,                                                  │ │
+│ │                     [2m│   [0mchat_workflow_ids=[1mset[0m[1m([0m[1m)[0m,                                             │ │
+│ │                     [2m│   [0mworkflow_versions=[1m{[0m[1m}[0m,                                                │ │
+│ │                     [2m│   [0mmax_nesting_depth=[1m3[0m                                                  │ │
+│ │                     [1m)[0m                                                                        │ │
+│ │        [3mdefinition[0m = [1mWorkflowDefinition[0m[1m([0m                                                      │ │
+│ │                     [2m│   [0mschema_version='2',                                                  │ │
+│ │                     [2m│   [0mworkflow_id='disk_dsl',                                              │ │
+│ │                     [2m│   [0mkind='chat',                                                         │ │
+│ │                     [2m│   [0mname='Disk DSL',                                                     │ │
+│ │                     [2m│   [0mdescription='',                                                      │ │
+│ │                     [2m│   [0mstatus='draft',                                                      │ │
+│ │                     [2m│   [0mentry_point='ask',                                                   │ │
+│ │                     [2m│   [0mversion=[1m1[0m,                                                           │ │
+│ │                     [2m│   [0minputs=[1m[[0m[1m][0m,                                                           │ │
+│ │                     [2m│   [0moutputs=[1m[[0m[1m][0m,                                                          │ │
+│ │                     [2m│   [0mfeatures=[1mFeaturesConfig[0m[1m([0m                                             │ │
+│ │                     [2m│   │   [0mmemory=[3mNone[0m,                                                     │ │
+│ │                     [2m│   │   [0mstreaming=[3mFalse[0m,                                                 │ │
+│ │                     [2m│   │   [0mtimeout=[1m600[0m,                                                     │ │
+│ │                     [2m│   │   [0mallow_private_networks=[3mTrue[0m                                      │ │
+│ │                     [2m│   [0m[1m)[0m,                                                                   │ │
+│ │                     [2m│   [0mconfig=[1m{[0m[1m}[0m,                                                           │ │
+│ │                     [2m│   [0msecrets=[1m{[0m[1m}[0m,                                                          │ │
+│ │                     [2m│   [0mstate=[1m{[0m[1m}[0m,                                                            │ │
+│ │                     [2m│   [0mmax_cycles=[1m25[0m,                                                       │ │
+│ │                     [2m│   [0mnodes=[1m[[0m                                                              │ │
+│ │                     [2m│   │   [0m[1mNode[0m[1m([0m                                                            │ │
+│ │                     [2m│   │   │   [0mkey='ask',                                                   │ │
+│ │                     [2m│   │   │   [0mtype='llm',                                                  │ │
+│ │                     [2m│   │   │   [0mname='',                                                     │ │
+│ │                     [2m│   │   │   [0minputs=[1m{[0m'user_prompt': '${input}'[1m}[0m,                          │ │
+│ │                     [2m│   │   │   [0mconfig=[1m{[0m[1m}[0m,                                                   │ │
+│ │                     [2m│   │   │   [0moutputs=[1m[[0m[1m][0m,                                                  │ │
+│ │                     [2m│   │   │   [0mis_answer=[3mFalse[0m                                              │ │
+│ │                     [2m│   │   [0m[1m)[0m                                                                │ │
+│ │                     [2m│   [0m[1m][0m,                                                                   │ │
+│ │                     [2m│   [0medges=[1m[[0m                                                              │ │
+│ │                     [2m│   │   [0m[1mEdge[0m[1m([0msource='ask', target='END', condition=[3mNone[0m, label=[3mNone[0m[1m)[0m     │ │
+│ │                     [2m│   [0m[1m][0m,                                                                   │ │
+│ │                     [2m│   [0mui_layout=[1m{[0m[1m}[0m                                                         │ │
+│ │                     [1m)[0m                                                                        │ │
+│ │ [3mmax_nesting_depth[0m = [1m3[0m                                                                        │ │
+│ │            [3mreport[0m = [1mValidationReport[0m[1m([0m                                                        │ │
+│ │                     [2m│   [0missues=[1m[[0m                                                             │ │
+│ │                     [2m│   │   [0m[1mValidationIssue[0m[1m([0m                                                 │ │
+│ │                     [2m│   │   │   [0mcode='REF_NOT_FOUND',                                        │ │
+│ │                     [2m│   │   │   [0mmessage="节点 'ask' 的引用 input 路径不完整（需              │ │
+│ │                     <root>.<key>）（nodes/0/inputs/user_prompt，规则1）",                    │ │
+│ │                     [2m│   │   │   [0mpath=[1m([0m'nodes', '0', 'inputs', 'user_prompt'[1m)[0m,                │ │
+│ │                     [2m│   │   │   [0mseverity=<Severity.error: 'error'>,                          │ │
+│ │                     [2m│   │   │   [0mphase=<Phase.save: 'save'[1m>[0m                                   │ │
+│ │                     [2m│   │   [0m[1m)[0m                                                                │ │
+│ │                     [2m│   [0m[1m][0m                                                                    │ │
+│ │                     [1m)[0m                                                                        │ │
+│ │           [3msession[0m = [1m<[0m[1msqlmodel.orm.session.Session[0m object at [1m0x10ba6f350[0m[1m>[0m                     │ │
+│ ╰──────────────────────────────────────────────────────────────────────────────────────────────╯ │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+[1m_SaveValidationRejected: [0mworkflow save validation rejected
+
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_store_roundtrip.py::test_backfill_dispatches_dsl_file_to_three_tables
+FAILED tests/integration/workflow/test_store_roundtrip.py::test_backfill_is_idempotent_across_restarts
+2 failed, 9 passed in 1.43s

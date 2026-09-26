@@ -1,0 +1,169 @@
+uv run ruff check .
+app/workflow/validation.py:374:9: S101 Use of `assert` detected
+    |
+372 |             continue
+373 |         child = _selected_child(config, ctx)
+374 |         assert child is not None
+    |         ^^^^^^ S101
+375 |         declared = {field.key: field for field in child.inputs}
+376 |         for error in validate_inputs_mapping(config.inputs_mapping, child.inputs):
+    |
+
+tests/integration/workflow/test_p4_save_contract.py:32:5: D103 Missing docstring in public function
+   |
+31 | @pytest.fixture()
+32 | def client(pg_engine: Engine, mirror_dir: Path) -> Iterator[TestClient]:
+   |     ^^^^^^ D103
+33 |     app = FastAPI()
+34 |     app.state.workflow_registry = WorkflowRegistry()
+   |
+
+tests/integration/workflow/test_p4_save_contract.py:53:5: D103 Missing docstring in public function
+   |
+53 | def test_api_pins_all_representations_and_protects_delete(client: TestClient, pg_session: Session, mirror_dir: Path) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+54 |     child = leaf()
+55 |     assert client.put('/workflows/child', json=child.model_dump(mode='json')).status_code == 200
+   |
+
+tests/integration/workflow/test_p4_save_contract.py:82:5: D103 Missing docstring in public function
+   |
+82 | def test_warnings_coexist_and_bad_config_has_zero_persistence(client: TestClient, pg_session: Session, monkeypatch: pytest.MonkeyPatch…
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+83 |     assert client.put('/workflows/child', json=leaf().model_dump(mode='json')).status_code == 200
+   |
+
+tests/integration/workflow/test_p4_save_contract.py:106:5: D103 Missing docstring in public function
+    |
+106 | def test_reference_failure_rolls_back_all_writes_and_mirror(pg_session: Session, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch) -…
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+107 |     store.save_definition(leaf(), session=pg_session)
+108 |     store.save_definition(caller(), session=pg_session)
+    |
+
+tests/integration/workflow/test_p4_save_contract.py:125:5: D103 Missing docstring in public function
+    |
+125 | def test_host_depth_configuration_applies_to_save(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+126 |     assert client.put('/workflows/child', json=leaf().model_dump(mode='json')).status_code == 200
+127 |     monkeypatch.setattr(settings, 'WORKFLOW_SUBWORKFLOW_MAX_DEPTH', 1)
+    |
+
+tests/integration/workflow/test_p4_save_contract.py:134:5: D103 Missing docstring in public function
+    |
+133 | @pytest.mark.parametrize('save_first', [True, False])
+134 | def test_parent_save_and_child_delete_serialize(pg_engine: Engine, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch, save_first: boo…
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+135 |     with Session(pg_engine) as session:
+136 |         store.save_definition(leaf(), session=session)
+    |
+
+tests/integration/workflow/test_p4_save_contract.py:197:5: D103 Missing docstring in public function
+    |
+196 | @pytest.mark.parametrize('automatic', [True, False])
+197 | def test_cross_saves_follow_actual_pin_chains(pg_engine: Engine, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch, automatic: bool) …
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+198 |     with Session(pg_engine) as session:
+199 |         store.save_definition(leaf('A'), session=session)
+    |
+
+tests/integration/workflow/test_p4_save_contract.py:236:5: D103 Missing docstring in public function
+    |
+236 | def test_startup_rebuilds_existing_parents_idempotently_and_isolates_bad_parent(pg_engine: Engine, mirror_dir: Path, monkeypatch: pyt…
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+237 |     with Session(pg_engine) as session:
+238 |         store.save_definition(leaf(), session=session)
+    |
+
+tests/unit/workflow/test_subworkflow_validation.py:27:5: D103 Missing docstring in public function
+   |
+27 | def codes(definition: WorkflowDefinition, ctx: ValidationContext) -> list[str]:
+   |     ^^^^^ D103
+28 |     return [issue.code for issue in validate_definition(definition, ctx).by_severity(Severity.error)]
+   |
+
+tests/unit/workflow/test_subworkflow_validation.py:31:5: D103 Missing docstring in public function
+   |
+31 | def test_pin_syncs_output_before_parent_validation_and_preserves_nested_objects() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+32 |     child = leaf(version=3)
+33 |     child.outputs[0].default = {"nested": ["original"]}
+   |
+
+tests/unit/workflow/test_subworkflow_validation.py:51:5: D103 Missing docstring in public function
+   |
+50 | @pytest.mark.parametrize("value, expected", [({}, "MAPPING_MISSING_FIELD"), ({"items": [], "extra": 1}, "MAPPING_EXTRA_KEY"), ({"items…
+51 | def test_mapping_selected_child_contract(value: dict[str, Any], expected: str | None) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+52 |     child = leaf()
+53 |     child.inputs = [FieldDef(key="items", type=FieldType.list)]
+   |
+
+tests/unit/workflow/test_subworkflow_validation.py:62:5: D103 Missing docstring in public function
+   |
+61 | @pytest.mark.parametrize("bad", [{"inherit_input": True}, {"input_map": {}}, {"surprise": "secret-value"}, {"version": True}, {"versio…
+62 | def test_invalid_configuration_is_precise_and_redacted(bad: dict[str, Any]) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+63 |     parent = caller()
+64 |     parent.nodes[0].config.update(bad)
+   |
+
+tests/unit/workflow/test_subworkflow_validation.py:71:5: D103 Missing docstring in public function
+   |
+71 | def test_missing_mapping_is_rejected() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+72 |     parent = caller()
+73 |     del parent.nodes[0].config["inputs_mapping"]
+   |
+
+tests/unit/workflow/test_subworkflow_validation.py:78:5: D103 Missing docstring in public function
+   |
+77 | @pytest.mark.parametrize("kind", ["missing_current", "missing_snapshot", "wrong_id", "wrong_version"])
+78 | def test_missing_and_inconsistent_facts_are_rejected(kind: str) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+79 |     ctx = facts(leaf())
+80 |     if kind == "missing_current":
+   |
+
+tests/unit/workflow/test_subworkflow_validation.py:91:5: D103 Missing docstring in public function
+   |
+91 | def test_no_children_need_no_facts_but_children_do() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+92 |     assert validate_definition(leaf(), ValidationContext()).ok
+93 |     assert codes(caller(), ValidationContext()) == ["SUBWORKFLOW_NOT_FOUND"]
+   |
+
+tests/unit/workflow/test_subworkflow_validation.py:96:5: D103 Missing docstring in public function
+   |
+96 | def test_selected_kind_and_pin_chain_ignore_latest_id_graph() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+97 |     a1, b1 = leaf("A"), leaf("B")
+98 |     b2 = caller("B", child_id="A", version=2)
+   |
+
+tests/unit/workflow/test_subworkflow_validation.py:109:5: D103 Missing docstring in public function
+    |
+109 | def test_depth_and_unpinned_historical_chain() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+110 |     child = caller("child", child_id="grandchild")
+111 |     ctx = facts(child, leaf("grandchild"))
+    |
+
+tests/unit/workflow/test_subworkflow_validation.py:120:5: D103 Missing docstring in public function
+    |
+120 | def test_nested_mapping_refs_keep_precise_paths_and_source_types() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+121 |     child = leaf()
+122 |     child.inputs = [FieldDef(key="payload", type=FieldType.object, fields=[FieldDef(key="items", type=FieldType.list)])]
+    |
+
+tests/unit/workflow/test_subworkflow_validation.py:131:5: D103 Missing docstring in public function
+    |
+131 | def test_mapping_refs_retain_visibility_and_json_blackbox_checks() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+132 |     child = leaf()
+133 |     child.inputs = [FieldDef(key="payload", type=FieldType.json)]
+    |
+
+Found 20 errors.
+make: *** [lint] Error 1

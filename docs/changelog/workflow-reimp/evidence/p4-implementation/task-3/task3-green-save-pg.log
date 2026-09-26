@@ -1,0 +1,75 @@
+FF.F............                                                         [100%]
+=================================== FAILURES ===================================
+____________ test_api_pins_all_representations_and_protects_delete _____________
+
+client = <starlette.testclient.TestClient object at 0x10e98b0e0>
+pg_session = <sqlmodel.orm.session.Session object at 0x10e0227b0>
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-723/test_api_pins_all_representati0')
+
+    def test_api_pins_all_representations_and_protects_delete(client: TestClient, pg_session: Session, mirror_dir: Path) -> None:
+        child = leaf()
+        assert client.put('/workflows/child', json=child.model_dump(mode='json')).status_code == 200
+        assert client.put('/workflows/child', json=child.model_dump(mode='json')).status_code == 200
+        parent = caller(pin=None)
+        parent.nodes[0].outputs = []
+        response = client.put('/workflows/parent', json=parent.model_dump(mode='json'))
+        assert response.status_code == 200, response.text
+        data = response.json()
+        assert data['data']['nodes'][0]['config']['version'] == 2
+        assert data['data']['nodes'][0]['outputs'] == child.model_dump(mode='json')['outputs']
+>       assert data['metadata']['warnings'] == [{
+            'code': 'SUBWORKFLOW_VERSION_PINNED', 'workflow_id': 'parent', 'node_key': 'call_child',
+            'referenced_id': 'child', 'version': 2, 'field': 'nodes/0/config/version',
+        }]
+E       KeyError: 'metadata'
+
+tests/integration/workflow/test_p4_save_contract.py:64: KeyError
+__________ test_warnings_coexist_and_bad_config_has_zero_persistence ___________
+
+client = <starlette.testclient.TestClient object at 0x10e99de50>
+pg_session = <sqlmodel.orm.session.Session object at 0x10e9c4d60>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e01f820>
+
+    def test_warnings_coexist_and_bad_config_has_zero_persistence(client: TestClient, pg_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+        assert client.put('/workflows/child', json=leaf().model_dump(mode='json')).status_code == 200
+    
+        def fail_write(*args: Any) -> None:
+            raise OSError('secret sentinel')
+    
+        monkeypatch.setattr(store, '_atomic_write', fail_write)
+        response = client.put('/workflows/parent', json=caller(pin=None).model_dump(mode='json'))
+        assert response.status_code == 200
+>       assert [warning['code'] for warning in response.json()['metadata']['warnings']] == ['SUBWORKFLOW_VERSION_PINNED', 'WORKFLOW_MIRROR_SYNC_FAILED']
+E       KeyError: 'metadata'
+
+tests/integration/workflow/test_p4_save_contract.py:91: KeyError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.store:store.py:333 {"workflow_id": "parent", "version": 1, "event": "workflow_mirror_sync_failed", "logger": "app.workflow.store", "level": "error", "timestamp": "2026-09-26T03:24:42.805790Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/store.py\", line 331, in _save_definition_committed\n    _atomic_write(target, body)\n    ~~~~~~~~~~~~~^^^^^^^^^^^^^^\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/integration/workflow/test_p4_save_contract.py\", line 86, in fail_write\n    raise OSError('secret sentinel')\nOSError: secret sentinel", "filename": "store.py", "module": "store", "lineno": 333, "func_name": "_save_definition_committed", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/store.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/store.py", line 331, in _save_definition_committed
+    _atomic_write(target, body)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/integration/workflow/test_p4_save_contract.py", line 86, in fail_write
+    raise OSError('secret sentinel')
+OSError: secret sentinel
+________________ test_host_depth_configuration_applies_to_save _________________
+
+client = <starlette.testclient.TestClient object at 0x10eb58550>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10de86140>
+
+    def test_host_depth_configuration_applies_to_save(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+        assert client.put('/workflows/child', json=leaf().model_dump(mode='json')).status_code == 200
+        monkeypatch.setattr(settings, 'WORKFLOW_SUBWORKFLOW_MAX_DEPTH', 1)
+        response = client.put('/workflows/parent', json=caller().model_dump(mode='json'))
+        assert response.status_code == 422
+>       assert response.json()['metadata']['issues'][0]['code'] == 'NEST_DEPTH'
+E       KeyError: 'metadata'
+
+tests/integration/workflow/test_p4_save_contract.py:130: KeyError
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:913 {"workflow_id": "parent", "issue_count": 1, "event": "api_save_workflow_issues", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T03:24:42.943688Z", "filename": "api.py", "module": "api", "lineno": 913, "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_p4_save_contract.py::test_api_pins_all_representations_and_protects_delete
+FAILED tests/integration/workflow/test_p4_save_contract.py::test_warnings_coexist_and_bad_config_has_zero_persistence
+FAILED tests/integration/workflow/test_p4_save_contract.py::test_host_depth_configuration_applies_to_save
+3 failed, 13 passed in 2.65s

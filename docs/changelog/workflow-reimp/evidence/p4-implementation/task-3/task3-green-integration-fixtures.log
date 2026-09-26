@@ -1,0 +1,66 @@
+........................................................................ [ 61%]
+...........................................F..                           [100%]
+=================================== FAILURES ===================================
+_______ test_host_execution_refreshes_referenced_child_from_other_worker _______
+
+pg_engine = Engine(postgresql+psycopg2://workflow_test:***@127.0.0.1:15449/workflow_fix01_test)
+mirror_dir = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-727/test_host_execution_refreshes_0')
+
+    def test_host_execution_refreshes_referenced_child_from_other_worker(pg_engine: Engine, mirror_dir: Path) -> None:
+        """A warmed parent cannot run a stale or deleted child from its process cache."""
+        child = make_definition(workflow_id="child", outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+        parent = make_definition(
+            workflow_id="parent",
+            nodes=[
+                dsl.Node(
+                    key="a",
+                    type="subworkflow",
+                    config={"workflow_id": "child", "inputs_mapping": {}},
+                    outputs=child.outputs,
+                )
+            ],
+            outputs=child.outputs,
+        )
+        registry = WorkflowRegistry()
+        with Session(pg_engine) as writer:
+            store.save_definition(child, session=writer)
+            store.save_definition(parent, session=writer)
+        with Session(pg_engine) as reader:
+            assert bridge._execute_current_workflow(reader, registry, "parent", {}).output == {"value": "from_a"}
+        with Session(pg_engine) as writer:
+            child.nodes[0].inputs["value"] = "worker two"
+            store.save_definition(child, session=writer)
+        with Session(pg_engine) as reader:
+            assert bridge._execute_current_workflow(reader, registry, "parent", {}).output == {"value": "worker two"}
+        with Session(pg_engine) as writer:
+            with pytest.raises(store._ReferencedWorkflowError):
+                store.delete_definition_yaml("child", session=writer)
+            # P4 protects the current caller. Remove its dependency before deleting
+            # the child; the stale child cache must then be removed by a fresh read.
+>           store.save_definition(make_definition(workflow_id="parent"), session=writer)
+
+tests/integration/workflow/test_fix01_persistence.py:410: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/workflow/store.py:297: in save_definition
+    return _save_definition_committed(definition, session=session).path
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='parent', kind='task', name='', description='', status='draft', ent...'', fields=None)], is_answer=False)], edges=[Edge(source='a', target='END', condition=None, label=None)], ui_layout={})
+
+    def _save_definition_committed(
+        definition: dsl.WorkflowDefinition, *, session: Session, max_nesting_depth: int = MAX_DEPTH
+    ) -> _SaveResult:
+        """Host adapter: one save, with committed version and safe mirror metadata."""
+        with _workflow_lock(session, definition.workflow_id):
+            try:
+                _lock_dependency_writes(session)
+                ctx = _load_validation_context(session, definition, max_nesting_depth=max_nesting_depth)
+                report = validate_definition(definition, ctx)
+                if not report.ok:
+>                   raise _SaveValidationRejected(report)
+E                   app.workflow.store._SaveValidationRejected: workflow save validation rejected
+
+app/workflow/store.py:320: _SaveValidationRejected
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_fix01_persistence.py::test_host_execution_refreshes_referenced_child_from_other_worker
+1 failed, 117 passed in 35.97s

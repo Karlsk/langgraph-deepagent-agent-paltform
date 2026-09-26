@@ -1,0 +1,208 @@
+.....................                                                    [100%]
+=============================== warnings summary ===============================
+tests/unit/agents/test_mcp_stdio_registry.py::test_sync_skips_new_server_when_probe_fails
+  /private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7263: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x15f89e2f0>
+    def visit_VARCHAR(self, type_: sqltypes.String, **kw: Any) -> str:
+  
+  Object allocated at:
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 390
+      return _ConnectionRecord(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 675
+      self.__connect()
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 897
+      self.dbapi_connection = connection = pool._invoke_creator(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 646
+      return dialect.connect(*cargs, **cparams)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 625
+      return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+tests/unit/agents/test_mcp_stdio_registry.py::test_sync_updates_only_when_content_changes
+  /private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/sql/selectable.py:4753: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x15f89f970>
+    @classmethod
+  
+  Object allocated at:
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 390
+      return _ConnectionRecord(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 675
+      self.__connect()
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 897
+      self.dbapi_connection = connection = pool._invoke_creator(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 646
+      return dialect.connect(*cargs, **cparams)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 625
+      return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+tests/unit/agents/test_publish_workflow_app.py::test_publish_workflow_app_skips_workspace
+  /private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/sql/crud.py:473: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x15f89fa60>
+    def _key_getters_for_crud_column(
+  
+  Object allocated at:
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 390
+      return _ConnectionRecord(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 675
+      self.__connect()
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 897
+      self.dbapi_connection = connection = pool._invoke_creator(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 646
+      return dialect.connect(*cargs, **cparams)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 625
+      return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+tests/unit/agents/test_publish_workflow_app.py::test_publish_workflow_app_skips_workspace
+  /private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/sql/crud.py:473: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x15fd24a90>
+    def _key_getters_for_crud_column(
+  
+  Object allocated at:
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 390
+      return _ConnectionRecord(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 675
+      self.__connect()
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 897
+      self.dbapi_connection = connection = pool._invoke_creator(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 646
+      return dialect.connect(*cargs, **cparams)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 625
+      return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+tests/unit/agents/test_publish_workflow_app.py::test_publish_workflow_app_missing_binding_raises
+  /private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:443: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1600e4c70>
+    _set = set()
+  
+  Object allocated at:
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/impl.py", line 464
+      return _ConnectionRecord(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 675
+      self.__connect()
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 897
+      self.dbapi_connection = connection = pool._invoke_creator(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 646
+      return dialect.connect(*cargs, **cparams)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 625
+      return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+tests/unit/agents/test_publish_workflow_app.py::test_associate_workflow_app_skips_materialize
+  /private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/sql/sqltypes.py:2789: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x15f89ed40>
+    def result_processor(self, dialect, coltype):
+  
+  Object allocated at:
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 390
+      return _ConnectionRecord(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 675
+      self.__connect()
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 897
+      self.dbapi_connection = connection = pool._invoke_creator(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 646
+      return dialect.connect(*cargs, **cparams)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 625
+      return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+tests/unit/agents/test_publish_workflow_app.py::test_associate_workflow_app_skips_materialize
+  /private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/sql/sqltypes.py:2789: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x15fd24040>
+    def result_processor(self, dialect, coltype):
+  
+  Object allocated at:
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 390
+      return _ConnectionRecord(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 675
+      self.__connect()
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 897
+      self.dbapi_connection = connection = pool._invoke_creator(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 646
+      return dialect.connect(*cargs, **cparams)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 625
+      return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+tests/unit/agents/test_publish_workflow_app.py::test_associate_workflow_app_skips_materialize
+  /private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/sql/sqltypes.py:2789: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x15fd256c0>
+    def result_processor(self, dialect, coltype):
+  
+  Object allocated at:
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/impl.py", line 464
+      return _ConnectionRecord(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 675
+      self.__connect()
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 897
+      self.dbapi_connection = connection = pool._invoke_creator(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 646
+      return dialect.connect(*cargs, **cparams)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 625
+      return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+tests/unit/agents/test_publish_workflow_app.py::test_associate_workflow_app_skips_materialize
+  /private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/sql/sqltypes.py:2789: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x15fd271f0>
+    def result_processor(self, dialect, coltype):
+  
+  Object allocated at:
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/impl.py", line 464
+      return _ConnectionRecord(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 675
+      self.__connect()
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 897
+      self.dbapi_connection = connection = pool._invoke_creator(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 646
+      return dialect.connect(*cargs, **cparams)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 625
+      return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+tests/unit/agents/test_publish_workflow_app.py::test_associate_workflow_app_skips_materialize
+  /private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/sql/sqltypes.py:2789: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1600e62f0>
+    def result_processor(self, dialect, coltype):
+  
+  Object allocated at:
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/impl.py", line 464
+      return _ConnectionRecord(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 675
+      self.__connect()
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 897
+      self.dbapi_connection = connection = pool._invoke_creator(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 646
+      return dialect.connect(*cargs, **cparams)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 625
+      return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+tests/unit/agents/test_publish_workflow_app.py::test_publish_deepagents_app_unchanged
+  /private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/sql/visitors.py:137: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x15f54de40>
+    meth = getter(visitor)
+  
+  Object allocated at:
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 390
+      return _ConnectionRecord(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 675
+      self.__connect()
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 897
+      self.dbapi_connection = connection = pool._invoke_creator(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 646
+      return dialect.connect(*cargs, **cparams)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 625
+      return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+tests/unit/agents/test_publish_workflow_app.py::test_publish_deepagents_app_unchanged
+  /private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/sql/visitors.py:137: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1600e4220>
+    meth = getter(visitor)
+  
+  Object allocated at:
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/impl.py", line 464
+      return _ConnectionRecord(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 675
+      self.__connect()
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 897
+      self.dbapi_connection = connection = pool._invoke_creator(self)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 646
+      return dialect.connect(*cargs, **cparams)
+    File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 625
+      return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+21 passed, 12 warnings in 33.75s
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x15fd273d0>
+Object allocated at (most recent call last):
+  File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/impl.py", lineno 464
+    return _ConnectionRecord(self)
+  File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 675
+    self.__connect()
+  File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 897
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+  File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", lineno 646
+    return dialect.connect(*cargs, **cparams)
+  File "/private/tmp/p4-task3-warning-baseline/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", lineno 625
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
