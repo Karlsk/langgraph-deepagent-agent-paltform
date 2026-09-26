@@ -8,6 +8,7 @@ import pytest
 from langchain_core.runnables import RunnableLambda
 
 from app.workflow import rules
+from app.workflow import registry as registry_module
 from app.workflow.dsl import Edge, WorkflowDefinition
 from app.workflow.models import NestedWorkflowError
 from app.workflow.nodes import base
@@ -395,3 +396,46 @@ def test_parallel_sibling_calls_have_independent_deadlines(
     assert by_id["short_child"].status == "failed"
     assert by_id["long_child"].status == "success" and by_id["long_child"].output == {"value": "v1"}
     assert rules._DEADLINE.get() is None
+
+
+def test_expired_envelope_copy_fails_parent_but_preserves_completed_child(
+    monkeypatch: pytest.MonkeyPatch, clock: list[float]
+) -> None:
+    """The child call's deadline includes preparing its returned output envelope."""
+    recorder = Recorder()
+    registry = _registry(leaf(), recorder)
+    parent = caller(timeout=5)
+    parent.nodes.append(leaf().nodes[0].model_copy(update={"key": "after"}))
+    parent.edges = [Edge(source="call_child", target="after"), Edge(source="after", target="END")]
+    registry.register_uncompiled(parent)
+    original_copy, execute = registry_module.deepcopy, PythonNode.execute
+    deadlines: list[float | None] = []
+    successors: list[str] = []
+
+    def slow_envelope(value: Any) -> Any:
+        copied = original_copy(value)
+        if value == "v1":
+            deadlines.append(rules._DEADLINE.get())
+            clock[0] = 15
+        return copied
+
+    def business(node: PythonNode, pool: VarPool) -> dict:
+        if node.key == "after":
+            successors.append(node.key)
+        return execute(node, pool)
+
+    monkeypatch.setattr(registry_module, "deepcopy", slow_envelope)
+    monkeypatch.setattr(PythonNode, "execute", business)
+    result = registry.execute_workflow("parent", {})
+    assert result.status == "failed" and result.output == {}
+    assert "deadline exceeded" in str(result.error_message)
+    assert deadlines == [15] and successors == []
+    assert rules._DEADLINE.get() is None
+    assert [(item.workflow_id, item.status) for item in recorder.finished] == [
+        ("child", "success"),
+        ("parent", "failed"),
+    ]
+    child_end = next(item for item in recorder.ends if item[1] == "emit")
+    caller_end = next(item for item in recorder.ends if item[1] == "call_child")
+    assert child_end[2] == {"value": "v1"} and child_end[3] is None
+    assert caller_end[2] is None and "deadline exceeded" in str(caller_end[3])

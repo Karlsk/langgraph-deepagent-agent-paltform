@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
+from typing import Any
 
 import pytest
 from sqlalchemy.engine import Engine
@@ -10,6 +11,7 @@ from sqlmodel import Session, select
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 from app.services.workflow.db_run_recorder import DbRunRecorder
 from app.workflow import rules
+from app.workflow import registry as registry_module
 from app.workflow.dsl import Edge
 from app.workflow.nodes.python_node import PythonNode
 from app.workflow.ports import NodeMeta
@@ -136,3 +138,49 @@ def test_expired_loop_aggregation_persists_failed_audit(
         assert len(nodes) == 2 and all(row.status == "failed" for row in nodes)
         loop = next(row for row in nodes if row.node_key == "bounded_loop")
         assert "deadline exceeded" in str(loop.error)
+
+
+def test_envelope_expiry_preserves_child_success_and_records_parent_failure(
+    pg_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Return preparation can fail the caller without rewriting completed child audit."""
+    now = [10.0]
+    monkeypatch.setattr(rules, "_monotonic", lambda: now[0])
+    parent = caller(timeout=5)
+    parent.nodes.append(leaf().nodes[0].model_copy(update={"key": "after"}))
+    parent.edges = [Edge(source="call_child", target="after"), Edge(source="after", target="END")]
+    registry = WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(pg_engine)))
+    for definition in (leaf(), parent):
+        registry.register_uncompiled(definition)
+    original_copy, execute = registry_module.deepcopy, PythonNode.execute
+    successors: list[str] = []
+
+    def slow_envelope(value: Any) -> Any:
+        copied = original_copy(value)
+        if value == "v1":
+            now[0] = 15
+        return copied
+
+    def business(node: PythonNode, pool: VarPool) -> dict:
+        if node.key == "after":
+            successors.append(node.key)
+        return execute(node, pool)
+
+    monkeypatch.setattr(registry_module, "deepcopy", slow_envelope)
+    monkeypatch.setattr(PythonNode, "execute", business)
+    result = registry.execute_workflow("parent", {})
+    assert result.status == "failed" and result.output == {} and successors == []
+    assert rules._DEADLINE.get() is None
+    with Session(pg_engine) as session:
+        runs = session.exec(select(WorkflowRun)).all()
+        nodes = session.exec(select(WorkflowNodeRunAsset)).all()
+        by_workflow = {row.workflow_id: row for row in runs}
+        assert len(runs) == 2
+        assert by_workflow["parent"].status == "failed" and by_workflow["parent"].output_data == {}
+        assert by_workflow["child"].status == "success" and by_workflow["child"].output_data == {"value": "v1"}
+        by_key = {row.node_key: row for row in nodes}
+        assert len(nodes) == 2 and "after" not in by_key
+        assert by_key["emit"].status == "success" and by_key["emit"].error is None
+        assert by_key["call_child"].status == "failed" and "deadline exceeded" in str(by_key["call_child"].error)
+        assert by_key["call_child"].sub_run_id == by_workflow["child"].run_id
+        assert by_workflow["child"].parent_run_id == by_workflow["parent"].run_id

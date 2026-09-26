@@ -447,26 +447,28 @@ class WorkflowRegistry:
             child_definition = self._definition_for(workflow_id, cfg.version)
             check_nesting_kind(parent_definition.kind, child_definition.kind)
             result = self.execute_workflow(workflow_id, payload, version=version, run_ctx=ctx)
-        if result.status == "failed":
-            msg = f"nested workflow '{workflow_id}' failed: {result.error_message}"
-            raise NestedWorkflowError(msg)
-        logger.debug(
-            "nested_workflow_completed",
-            workflow_id=workflow_id,
-            caller=caller_label,
-            inner_run_id=result.run_id,
-            inner_log_count=len(result.execution_logs),
-            depth=len(stack) + 1,
-        )
-        return {
-            "output": {
-                field.key: deepcopy(result.output[field.key])
-                for field in child_definition.outputs
-                if field.key in result.output
-            },
-            "run_id": result.run_id,
-            "inner_log_count": len(result.execution_logs),
-        }
+            if result.status == "failed":
+                msg = f"nested workflow '{workflow_id}' failed: {result.error_message}"
+                raise NestedWorkflowError(msg)
+            logger.debug(
+                "nested_workflow_completed",
+                workflow_id=workflow_id,
+                caller=caller_label,
+                inner_run_id=result.run_id,
+                inner_log_count=len(result.execution_logs),
+                depth=len(stack) + 1,
+            )
+            # Scope exit checks the deadline after the complete return value is
+            # prepared; copying selected fields is part of this child call.
+            return {
+                "output": {
+                    field.key: deepcopy(result.output[field.key])
+                    for field in child_definition.outputs
+                    if field.key in result.output
+                },
+                "run_id": result.run_id,
+                "inner_log_count": len(result.execution_logs),
+            }
 
     # -- queries --------------------------------------------------------------
 
