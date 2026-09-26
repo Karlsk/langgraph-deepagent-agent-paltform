@@ -1,0 +1,1637 @@
+........................................................................ [  3%]
+........................................................................ [  7%]
+........................................................................ [ 11%]
+.........................................................FFF............ [ 15%]
+.........F.FFFF.FFF.FFFF.FF.FFFFF.......FFF...........F....F............ [ 19%]
+........................................................................ [ 23%]
+........................................................................ [ 27%]
+........................................F............................... [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 38%]
+........................................................................ [ 42%]
+........................................................................ [ 46%]
+........................................................................ [ 50%]
+........................................................................ [ 54%]
+...........................................FF.FF.FF.F...FF............FF [ 58%]
+F....................................................................... [ 62%]
+........................................................................ [ 65%]
+........................................................................ [ 69%]
+........................................................................ [ 73%]
+........................................................................ [ 77%]
+........................................................................ [ 81%]
+........................................................................ [ 85%]
+........................................................................ [ 89%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+...............................................FFFFFFFFF                 [100%]
+=================================== FAILURES ===================================
+__________________________ test_list_workflows_empty ___________________________
+tests/unit/workflow/test_api.py:373: in test_list_workflows_empty
+    assert envelope["data"] == []
+E   AssertionError: assert [{'entry_poin...unt': 1, ...}] == []
+E     
+E     Left contains 3 more items, first extra item: {'entry_point': 'check', 'kind': 'task', 'name': '条件分支示例', 'node_count': 5, ...}
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_list_workflows_empty0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:19.061215Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+_________________ test_list_workflows_returns_summaries_sorted _________________
+tests/unit/workflow/test_api.py:391: in test_list_workflows_returns_summaries_sorted
+    assert len(data) == 2
+E   AssertionError: assert 5 == 2
+E    +  where 5 = len([{'entry_point': 'step_one', 'kind': 'task', 'name': 'alpha workflow', 'node_count': 2, ...}, {'entry_point': 'check',...e': '最小示例', 'node_count': 1, ...}, {'entry_point': 'greet', 'kind': 'task', 'name': 'echo demo', 'node_count': 1, ...}])
+________________ test_list_workflows_reflects_registry_changes _________________
+tests/unit/workflow/test_api.py:412: in test_list_workflows_reflects_registry_changes
+    assert len(first) == 1
+E   AssertionError: assert 4 == 1
+E    +  where 4 = len([{'entry_point': 'check', 'kind': 'task', 'name': '条件分支示例', 'node_count': 5, ...}, {'entry_point': 'ask', 'kind': 'tas...e': '最小示例', 'node_count': 1, ...}, {'entry_point': 'greet', 'kind': 'task', 'name': 'echo demo', 'node_count': 1, ...}])
+______________________ test_save_workflow_atomic_replace _______________________
+tests/unit/workflow/test_api.py:845: in test_save_workflow_atomic_replace
+    assert registry.get_registry_stats()["workflow_count"] == 1
+E   assert 4 == 1
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_atomic_repl0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:21.206833Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+_______________ test_save_workflow_rejects_non_dsl_payload[None] _______________
+tests/unit/workflow/test_api.py:890: in test_save_workflow_rejects_non_dsl_payload
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_rejects_non0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:21.325556Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:888 {"workflow_id": "save_test", "event": "api_save_workflow_payload_rejected", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:21.355501Z", "lineno": 888, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+_______________ test_save_workflow_rejects_non_dsl_payload[1_0] ________________
+tests/unit/workflow/test_api.py:890: in test_save_workflow_rejects_non_dsl_payload
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_rejects_non1", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:21.377698Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:888 {"workflow_id": "save_test", "event": "api_save_workflow_payload_rejected", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:21.406608Z", "lineno": 888, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+_______________ test_save_workflow_rejects_non_dsl_payload[1_1] ________________
+tests/unit/workflow/test_api.py:890: in test_save_workflow_rejects_non_dsl_payload
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_rejects_non2", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:21.428580Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:888 {"workflow_id": "save_test", "event": "api_save_workflow_payload_rejected", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:21.457481Z", "lineno": 888, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+_______________ test_save_workflow_rejects_non_dsl_payload[2.0] ________________
+tests/unit/workflow/test_api.py:890: in test_save_workflow_rejects_non_dsl_payload
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_rejects_non3", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:21.479374Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:888 {"workflow_id": "save_test", "event": "api_save_workflow_payload_rejected", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:21.510445Z", "lineno": 888, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+______________ test_save_workflow_missing_entry_point_returns_422 ______________
+tests/unit/workflow/test_api.py:917: in test_save_workflow_missing_entry_point_returns_422
+    assert registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_missing_ent0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:21.568035Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:879 {"workflow_id": "bad_ep", "event": "api_save_workflow_validation_failed", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:21.598005Z", "lineno": 879, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+__________________ test_save_workflow_empty_nodes_returns_422 __________________
+tests/unit/workflow/test_api.py:929: in test_save_workflow_empty_nodes_returns_422
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_empty_nodes0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:21.620574Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:879 {"workflow_id": "no_nodes", "event": "api_save_workflow_validation_failed", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:21.649915Z", "lineno": 879, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+__________________ test_save_workflow_id_mismatch_returns_422 __________________
+tests/unit/workflow/test_api.py:942: in test_save_workflow_id_mismatch_returns_422
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_id_mismatch0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:21.671641Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:888 {"workflow_id": "save_test", "event": "api_save_workflow_payload_rejected", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:21.701109Z", "lineno": 888, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+_________________ test_save_workflow_reports_validation_issues _________________
+tests/unit/workflow/test_api.py:981: in test_save_workflow_reports_validation_issues
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_reports_val0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:21.775520Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:916 {"workflow_id": "no_outputs", "issue_count": 1, "event": "api_save_workflow_issues", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:21.806339Z", "lineno": 916, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+___________________ test_save_workflow_rejects_bad_node_key ____________________
+tests/unit/workflow/test_api.py:1000: in test_save_workflow_rejects_bad_node_key
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_rejects_bad0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:21.829630Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:916 {"workflow_id": "bad_key", "issue_count": 1, "event": "api_save_workflow_issues", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:21.859904Z", "lineno": 916, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+________________ test_save_workflow_rejects_unknown_entry_point ________________
+tests/unit/workflow/test_api.py:1010: in test_save_workflow_rejects_unknown_entry_point
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_rejects_unk0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:21.881157Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:916 {"workflow_id": "bad_entry", "issue_count": 1, "event": "api_save_workflow_issues", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:21.910501Z", "lineno": 916, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+_________________ test_save_workflow_plaintext_secret_rejected _________________
+tests/unit/workflow/test_api.py:1023: in test_save_workflow_plaintext_secret_rejected
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_plaintext_s0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:21.934887Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:879 {"workflow_id": "secret_wf", "event": "api_save_workflow_validation_failed", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:21.964660Z", "lineno": 879, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+________________ test_save_workflow_persist_failure_returns_500 ________________
+tests/unit/workflow/test_api.py:1046: in test_save_workflow_persist_failure_returns_500
+    assert registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_persist_fai0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:22.029520Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.api:api.py:921 {"workflow_id": "save_test", "event": "api_save_workflow_persist_failed", "logger": "app.workflow.api", "level": "error", "timestamp": "2026-09-26T05:18:22.058949Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py\", line 911, in save_workflow\n    stored = await run_in_threadpool(\n             ^^^^^^^^^^^^^^^^^^^^^^^^\n        _save_and_reload, db, definition, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-lang...(truncated)", "lineno": 921, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", line 911, in save_workflow
+    stored = await run_in_threadpool(
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+        _save_and_reload, db, definition, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/starlette/concurrency.py", line 37, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/to_thread.py", line 56, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py", line 2470, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py", line 967, in run
+    result = context.run(func, *args)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", line 278, in _save_and_reload
+    return _save_definition_committed(definition, session=db, max_nesting_depth=max_nesting_depth)
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/unittest/mock.py", line 1169, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/unittest/mock.py", line 1173, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/unittest/mock.py", line 1228, in _execute_mock_call
+    raise effect
+OSError: disk full
+_________________ test_save_workflow_accepts_unknown_node_type _________________
+tests/unit/workflow/test_api.py:1068: in test_save_workflow_accepts_unknown_node_type
+    assert save_client.app.state.workflow_registry.list_uncompiled() == ["plugin_wf"]
+E   AssertionError: assert ['condition_b..., 'plugin_wf'] == ['plugin_wf']
+E     
+E     At index 0 diff: 'condition_branch_demo' != 'plugin_wf'
+E     Left contains 3 more items, first extra item: 'demo-trace'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_accepts_unk0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:22.084180Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+________________ test_save_workflow_python_entry_node_rejected _________________
+tests/unit/workflow/test_api.py:1126: in test_save_workflow_python_entry_node_rejected
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_python_entr0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:22.189517Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:899 {"workflow_id": "entry_test", "event": "api_save_workflow_node_policy_failed", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:22.219186Z", "lineno": 899, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+__________ test_save_workflow_python_unusable_code_rejected[config0] ___________
+tests/unit/workflow/test_api.py:1142: in test_save_workflow_python_unusable_code_rejected
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_python_unus0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:22.240632Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:899 {"workflow_id": "blank_code", "event": "api_save_workflow_node_policy_failed", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:22.270138Z", "lineno": 899, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+__________ test_save_workflow_python_unusable_code_rejected[config1] ___________
+tests/unit/workflow/test_api.py:1142: in test_save_workflow_python_unusable_code_rejected
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_python_unus1", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:22.291336Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:899 {"workflow_id": "blank_code", "event": "api_save_workflow_node_policy_failed", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:22.322843Z", "lineno": 899, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+__________ test_save_workflow_python_unusable_code_rejected[config2] ___________
+tests/unit/workflow/test_api.py:1142: in test_save_workflow_python_unusable_code_rejected
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_python_unus2", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:22.344991Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:899 {"workflow_id": "blank_code", "event": "api_save_workflow_node_policy_failed", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:22.374607Z", "lineno": 899, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+_______________ test_save_workflow_python_illegal_code_rejected ________________
+tests/unit/workflow/test_api.py:1160: in test_save_workflow_python_illegal_code_rejected
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_python_ille0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:22.396882Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:894 {"workflow_id": "ast_test", "event": "api_save_workflow_definition_rejected", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:22.426859Z", "lineno": 894, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+_________________ test_save_workflow_subworkflow_node_accepted _________________
+tests/unit/workflow/test_api.py:1319: in test_save_workflow_subworkflow_node_accepted
+    assert save_client.app.state.workflow_registry.list_uncompiled() == ["wf_inner", "wf_outer"]
+E   AssertionError: assert ['condition_b...', 'wf_outer'] == ['wf_inner', 'wf_outer']
+E     
+E     At index 0 diff: 'condition_branch_demo' != 'wf_inner'
+E     Left contains 3 more items, first extra item: 'demo_minimal'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_subworkflow0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:22.766061Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+__________ test_save_workflow_subworkflow_dangling_reference_rejected __________
+tests/unit/workflow/test_api.py:1330: in test_save_workflow_subworkflow_dangling_reference_rejected
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_subworkflow1", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:22.845966Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:916 {"workflow_id": "wf_dangling", "issue_count": 1, "event": "api_save_workflow_issues", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:22.876668Z", "lineno": 916, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+_______ test_save_workflow_dangling_edge_is_rejected_before_persistence ________
+tests/unit/workflow/test_api.py:1349: in test_save_workflow_dangling_edge_is_rejected_before_persistence
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_save_workflow_dangling_ed0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:22.898377Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:916 {"workflow_id": "dangling", "issue_count": 1, "event": "api_save_workflow_issues", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-26T05:18:22.931189Z", "lineno": 916, "filename": "api.py", "module": "api", "func_name": "save_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+____________________ test_list_workflows_unified_container _____________________
+tests/unit/workflow/test_api.py:1558: in test_list_workflows_unified_container
+    assert [item["workflow_id"] for item in data] == ["detail_test", "echo_demo", "save_test"]
+E   AssertionError: assert ['condition_b..., 'save_test'] == ['detail_test..., 'save_test']
+E     
+E     At index 0 diff: 'condition_branch_demo' != 'detail_test'
+E     Left contains 3 more items, first extra item: 'detail_test'
+E     Use -v to get more diff
+________________ test_delete_workflow_removes_uncompiled_entry _________________
+tests/unit/workflow/test_api.py:1639: in test_delete_workflow_removes_uncompiled_entry
+    assert save_client.app.state.workflow_registry.list_uncompiled() == []
+E   AssertionError: assert ['condition_b...demo_minimal'] == []
+E     
+E     Left contains 3 more items, first extra item: 'condition_branch_demo'
+E     Use -v to get more diff
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:586 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-750/test_delete_workflow_removes_u0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-26T05:18:23.943742Z", "lineno": 586, "filename": "registry.py", "module": "registry", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+________________________ test_build_registry_loads_dir _________________________
+tests/unit/workflow/test_cli.py:189: in test_build_registry_loads_dir
+    assert sorted(registry.list_workflows()) == ["echo_demo", "echo_second"]
+E   AssertionError: assert ['condition_b...'echo_second'] == ['echo_demo', 'echo_second']
+E     
+E     At index 0 diff: 'condition_branch_demo' != 'echo_demo'
+E     Left contains 3 more items, first extra item: 'demo_minimal'
+E     Use -v to get more diff
+_ TestNestedExecution.test_inner_output_reaches_the_subworkflow_node_and_outer_run _
+tests/unit/workflow/test_registry_nesting.py:89: in test_inner_output_reaches_the_subworkflow_node_and_outer_run
+    assert result.status == "success"
+E   AssertionError: assert 'failed' == 'success'
+E     
+E     - success
+E     + failed
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_1", "error": "subworkflow requires the configured pinned version", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.259997Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 386, in _run_nested\n    raise NestedWorkflowError(\"subworkflow requires the configured pinned version\")\napp.workflow.models.NestedWorkflowError: subworkf...(truncated)", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "wf_outer", "run_id": "b9ebb18357e64a979c167c5ec8996f47", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.260609Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+During task with name 'sub_1' and id 'fc0d4a77-a1f6-9e52-8d06-dab515e164e1'
+_ TestNestedExecution.test_inner_run_has_its_own_run_id_and_root_transparency __
+tests/unit/workflow/test_registry_nesting.py:99: in test_inner_run_has_its_own_run_id_and_root_transparency
+    assert set(contexts) == {"wf_outer", "wf_inner"}
+E   AssertionError: assert {'wf_outer'} == {'wf_inner', 'wf_outer'}
+E     
+E     Extra items in the right set:
+E     'wf_inner'
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_1", "error": "subworkflow requires the configured pinned version", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.273929Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 386, in _run_nested\n    raise NestedWorkflowError(\"subworkflow requires the configured pinned version\")\napp.workflow.models.NestedWorkflowError: subworkf...(truncated)", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "wf_outer", "run_id": "7a392c476b7648c89fed1f72a52c8a0d", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.274347Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+During task with name 'sub_1' and id '8d85f8a2-2a9a-538f-bbc7-323d28a5340b'
+_ TestNestedExecution.test_outer_trace_keeps_only_the_subworkflow_summary_entry _
+tests/unit/workflow/test_registry_nesting.py:128: in test_outer_trace_keeps_only_the_subworkflow_summary_entry
+    assert own.output_data["inner_log_count"] == 1
+E   assert 0 == 1
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_1", "error": "subworkflow requires the configured pinned version", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.299606Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 386, in _run_nested\n    raise NestedWorkflowError(\"subworkflow requires the configured pinned version\")\napp.workflow.models.NestedWorkflowError: subworkf...(truncated)", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "wf_outer", "run_id": "4f999cf8a59e411dbba1cd5c2cfde850", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.300027Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+During task with name 'sub_1' and id 'd4b89601-acc4-a1ba-fe63-b0088c32d007'
+____ TestCycleDetection.test_indirect_cycle_is_rejected_with_the_full_stack ____
+tests/unit/workflow/test_registry_nesting.py:141: in test_indirect_cycle_is_rejected_with_the_full_stack
+    assert "wf_a -> wf_b -> wf_a" in (result.error_message or "")
+E   AssertionError: assert 'wf_a -> wf_b -> wf_a' in (('NestedWorkflowError: subworkflow requires the configured pinned version'))
+E    +  where 'NestedWorkflowError: subworkflow requires the configured pinned version' = RunResult(workflow_id='wf_a', run_id='137a727c8d5245a8965a1d38bfde89e1', output={}, execution_logs=[ExecutionLog(node_...ubworkflow requires the configured pinned version', workflow_version=1, root_run_id='137a727c8d5245a8965a1d38bfde89e1').error_message
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_b", "error": "subworkflow requires the configured pinned version", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.312215Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 386, in _run_nested\n    raise NestedWorkflowError(\"subworkflow requires the configured pinned version\")\napp.workflow.models.NestedWorkflowError: subworkf...(truncated)", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "wf_a", "run_id": "137a727c8d5245a8965a1d38bfde89e1", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.312620Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+During task with name 'sub_b' and id '9fee3aff-b027-2bd8-b9c1-f43205f120b7'
+_______ TestDepthLimit.test_three_layer_chain_runs_at_the_default_depth ________
+tests/unit/workflow/test_registry_nesting.py:159: in test_three_layer_chain_runs_at_the_default_depth
+    assert result.status == "success"
+E   AssertionError: assert 'failed' == 'success'
+E     
+E     - success
+E     + failed
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_b", "error": "subworkflow requires the configured pinned version", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.334232Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 386, in _run_nested\n    raise NestedWorkflowError(\"subworkflow requires the configured pinned version\")\napp.workflow.models.NestedWorkflowError: subworkf...(truncated)", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "wf_a", "run_id": "da134eb0373e4b63bbc9c4a796b0d1d0", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.334639Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+During task with name 'sub_b' and id '811095a5-acfc-8bf7-27b9-826e75034a94'
+______ TestDepthLimit.test_fourth_layer_is_rejected_at_the_default_depth _______
+tests/unit/workflow/test_registry_nesting.py:172: in test_fourth_layer_is_rejected_at_the_default_depth
+    assert "wf_a -> wf_b -> wf_c -> wf_d" in (result.error_message or "")
+E   AssertionError: assert 'wf_a -> wf_b -> wf_c -> wf_d' in (('NestedWorkflowError: subworkflow requires the configured pinned version'))
+E    +  where 'NestedWorkflowError: subworkflow requires the configured pinned version' = RunResult(workflow_id='wf_a', run_id='2eb9960629584acbbe2c1d7d3d2ccf07', output={}, execution_logs=[ExecutionLog(node_...ubworkflow requires the configured pinned version', workflow_version=1, root_run_id='2eb9960629584acbbe2c1d7d3d2ccf07').error_message
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_b", "error": "subworkflow requires the configured pinned version", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.351462Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 386, in _run_nested\n    raise NestedWorkflowError(\"subworkflow requires the configured pinned version\")\napp.workflow.models.NestedWorkflowError: subworkf...(truncated)", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "wf_a", "run_id": "2eb9960629584acbbe2c1d7d3d2ccf07", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.351884Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+During task with name 'sub_b' and id '1d2f5725-c980-b700-97f5-57cfad40fd1e'
+__________ TestInnerFailure.test_failed_inner_run_fails_the_outer_run __________
+tests/unit/workflow/test_registry_nesting.py:194: in test_failed_inner_run_fails_the_outer_run
+    assert "nested workflow 'wf_boom' failed" in (result.error_message or "")
+E   assert "nested workflow 'wf_boom' failed" in (('NestedWorkflowError: subworkflow requires the configured pinned version'))
+E    +  where 'NestedWorkflowError: subworkflow requires the configured pinned version' = RunResult(workflow_id='wf_outer', run_id='d9ca8e57126040f9be644d2db34b53d2', output={}, execution_logs=[ExecutionLog(n...ubworkflow requires the configured pinned version', workflow_version=1, root_run_id='d9ca8e57126040f9be644d2db34b53d2').error_message
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_1", "error": "subworkflow requires the configured pinned version", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.373249Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 386, in _run_nested\n    raise NestedWorkflowError(\"subworkflow requires the configured pinned version\")\napp.workflow.models.NestedWorkflowError: subworkf...(truncated)", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "wf_outer", "run_id": "d9ca8e57126040f9be644d2db34b53d2", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.373642Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+During task with name 'sub_1' and id '0ae72707-c582-02f5-65cc-fefc1f8e8298'
+_______ TestRunStackHygiene.test_a_clean_run_succeeds_after_a_failed_one _______
+tests/unit/workflow/test_registry_nesting.py:218: in test_a_clean_run_succeeds_after_a_failed_one
+    assert registry.execute_workflow("wf_outer", {}).status == "success"
+E   AssertionError: assert 'failed' == 'success'
+E     
+E     - success
+E     + failed
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_1", "error": "nested workflow cycle detected: wf_self -> wf_self", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.407375Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 373, in _run_nested\n    raise NestedWorkflowError(msg)\napp.workflow.models.NestedWorkflowError: nested workflow cycle detected: wf_self -> wf_self", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 373, in _run_nested
+    raise NestedWorkflowError(msg)
+app.workflow.models.NestedWorkflowError: nested workflow cycle detected: wf_self -> wf_self
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "wf_self", "run_id": "ff6c2db3e26d457b8c252d9bc8af2eae", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.407737Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 373, in _run_nested
+    raise NestedWorkflowError(msg)
+app.workflow.models.NestedWorkflowError: nested workflow cycle detected: wf_self -> wf_self
+During task with name 'sub_1' and id '313265b6-06e0-25ed-141b-6ba82bb452d8'
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_1", "error": "subworkflow requires the configured pinned version", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.412092Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 386, in _run_nested\n    raise NestedWorkflowError(\"subworkflow requires the configured pinned version\")\napp.workflow.models.NestedWorkflowError: subworkf...(truncated)", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "wf_outer", "run_id": "8660e7b5fea0490983549ec9e07328ad", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.412508Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+During task with name 'sub_1' and id 'aaecac30-6961-32f0-4e7f-0ad35c2deadd'
+_____ TestDanglingReference.test_unregistered_inner_returns_failed_result ______
+tests/unit/workflow/test_registry_nesting.py:227: in test_unregistered_inner_returns_failed_result
+    assert "wf_missing" in (result.error_message or "")
+E   AssertionError: assert 'wf_missing' in (('NestedWorkflowError: subworkflow requires the configured pinned version'))
+E    +  where 'NestedWorkflowError: subworkflow requires the configured pinned version' = RunResult(workflow_id='wf_outer', run_id='70b43abd350e4f09a0e5bf16f9a963d0', output={}, execution_logs=[ExecutionLog(n...ubworkflow requires the configured pinned version', workflow_version=1, root_run_id='70b43abd350e4f09a0e5bf16f9a963d0').error_message
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_1", "error": "subworkflow requires the configured pinned version", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.422400Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 386, in _run_nested\n    raise NestedWorkflowError(\"subworkflow requires the configured pinned version\")\napp.workflow.models.NestedWorkflowError: subworkf...(truncated)", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "wf_outer", "run_id": "70b43abd350e4f09a0e5bf16f9a963d0", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.422789Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+During task with name 'sub_1' and id 'e6763a63-9929-066f-5b60-7235594adfc0'
+_________ test_nested_lineage_and_parent_link_survive_child_failure[] __________
+tests/unit/workflow/test_registry_recorder.py:174: in test_nested_lineage_and_parent_link_survive_child_failure
+    assert parent_end[4].sub_run_id and parent_end[4].sub_run_id != root.run_id
+E   assert (None)
+E    +  where None = NodeMeta(attempt=1, iteration_index=None, sub_run_id=None, span_id=None, tokens=None, meta={}).sub_run_id
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_1", "error": "subworkflow requires the configured pinned version", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.585323Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 386, in _run_nested\n    raise NestedWorkflowError(\"subworkflow requires the configured pinned version\")\napp.workflow.models.NestedWorkflowError: subworkf...(truncated)", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "parent", "run_id": "aab2c9b102eb4618b60bf621cc579bb4", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.585750Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+During task with name 'sub_1' and id '1d2c2cac-050a-61a8-1a0a-5fc1025c6402'
+_____ test_nested_lineage_and_parent_link_survive_child_failure[contract] ______
+tests/unit/workflow/test_registry_recorder.py:174: in test_nested_lineage_and_parent_link_survive_child_failure
+    assert parent_end[4].sub_run_id and parent_end[4].sub_run_id != root.run_id
+E   assert (None)
+E    +  where None = NodeMeta(attempt=1, iteration_index=None, sub_run_id=None, span_id=None, tokens=None, meta={}).sub_run_id
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_1", "error": "subworkflow requires the configured pinned version", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.600658Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 386, in _run_nested\n    raise NestedWorkflowError(\"subworkflow requires the configured pinned version\")\napp.workflow.models.NestedWorkflowError: subworkf...(truncated)", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "parent", "run_id": "6da272a181aa4367a6cb863043bb0561", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.601132Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+During task with name 'sub_1' and id '5b625194-adb6-0d20-885b-1e6491233c62'
+______ test_nested_lineage_and_parent_link_survive_child_failure[missing] ______
+tests/unit/workflow/test_registry_recorder.py:174: in test_nested_lineage_and_parent_link_survive_child_failure
+    assert parent_end[4].sub_run_id and parent_end[4].sub_run_id != root.run_id
+E   assert (None)
+E    +  where None = NodeMeta(attempt=1, iteration_index=None, sub_run_id=None, span_id=None, tokens=None, meta={}).sub_run_id
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.subworkflow_node:subworkflow_node.py:83 {"node": "sub_1", "error": "subworkflow requires the configured pinned version", "event": "subworkflow_node_execution_failed", "logger": "app.workflow.nodes.subworkflow_node", "level": "error", "timestamp": "2026-09-26T05:18:37.611345Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py\", line 77, in execute\n    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 386, in _run_nested\n    raise NestedWorkflowError(\"subworkflow requires the configured pinned version\")\napp.workflow.models.NestedWorkflowError: subworkf...(truncated)", "lineno": 83, "filename": "subworkflow_node.py", "module": "subworkflow_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+ERROR    app.workflow.registry:registry.py:301 {"workflow_id": "parent", "run_id": "897a3ac1086b4663b7f43bd7a276be42", "event": "workflow_execution_failed", "logger": "app.workflow.registry", "level": "error", "timestamp": "2026-09-26T05:18:37.611786Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py\", line 298, in execute_workflow\n    final = build.compiled_graph.invoke(initial, config=config)  # 4\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py\", line 3913, in invoke\n    for chunk in self.stream(\n                 ~~~~~~~~~~~^\n        input,\n        ^^^^^^\n    ...<11 lines>...\n     ...(truncated)", "lineno": 301, "filename": "registry.py", "module": "registry", "func_name": "execute_workflow", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 298, in execute_workflow
+    final = build.compiled_graph.invoke(initial, config=config)  # 4
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 3913, in invoke
+    for chunk in self.stream(
+                 ~~~~~~~~~~~^
+        input,
+        ^^^^^^
+    ...<11 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/main.py", line 2967, in stream
+    for _ in runner.tick(
+             ~~~~~~~~~~~^
+        [t for t in loop.tasks.values() if not t.writes],
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        schedule_task=loop.accept_push,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ):
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_runner.py", line 207, in tick
+    run_with_retry(
+    ~~~~~~~~~~~~~~^
+        t,
+        ^^
+    ...<10 lines>...
+        },
+        ^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/pregel/_retry.py", line 617, in run_with_retry
+    return task.proc.invoke(task.input, config)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/_internal/_runnable.py", line 707, in invoke
+    input = context.run(step.invoke, input, config, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5311, in invoke
+    return self._call_with_config(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        self._invoke,
+        ^^^^^^^^^^^^^
+    ...<2 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 2289, in _call_with_config
+    context.run(
+    ~~~~~~~~~~~^
+        call_func_with_variable_args,  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    ),
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/base.py", line 5168, in _invoke
+    output = call_func_with_variable_args(
+        self.func, input_, config, run_manager, **kwargs
+    )
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langchain_core/runnables/config.py", line 526, in call_func_with_variable_args
+    return func(input, **kwargs)  # type: ignore[call-arg]
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/base.py", line 115, in _fn
+    out = self.execute(pool)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/subworkflow_node.py", line 77, in execute
+    envelope = self._runner()(self._sub_config.workflow_id, payload, self.key)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", line 386, in _run_nested
+    raise NestedWorkflowError("subworkflow requires the configured pinned version")
+app.workflow.models.NestedWorkflowError: subworkflow requires the configured pinned version
+During task with name 'sub_1' and id 'ed3ac570-9890-13f4-b80c-e70c942c32f8'
+____________ test_host_binds_each_refreshed_selection[stale-False] _____________
+tests/unit/agents/test_workflow_bridge.py:119: in test_host_binds_each_refreshed_selection
+    result = workflow_bridge._execute_current_workflow(None, registry, "parent", {})
+app/services/agents/workflow_bridge.py:140: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:105: in _execute_current_workflow_details
+    selected = _load_pinned_versions(session, definition)
+app/services/agents/workflow_bridge.py:122: in _load_pinned_versions
+    key = _pinned_reference(node)
+app/workflow/store.py:513: in _pinned_reference
+    raise ValueError("stored subworkflow version must be pinned")
+E   ValueError: stored subworkflow version must be pinned
+_____________ test_host_binds_each_refreshed_selection[stale-True] _____________
+tests/unit/agents/test_workflow_bridge.py:119: in test_host_binds_each_refreshed_selection
+    result = workflow_bridge._execute_current_workflow(None, registry, "parent", {})
+app/services/agents/workflow_bridge.py:140: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:105: in _execute_current_workflow_details
+    selected = _load_pinned_versions(session, definition)
+app/services/agents/workflow_bridge.py:122: in _load_pinned_versions
+    key = _pinned_reference(node)
+app/workflow/store.py:513: in _pinned_reference
+    raise ValueError("stored subworkflow version must be pinned")
+E   ValueError: stored subworkflow version must be pinned
+____________ test_host_binds_each_refreshed_selection[absent-False] ____________
+tests/unit/agents/test_workflow_bridge.py:119: in test_host_binds_each_refreshed_selection
+    result = workflow_bridge._execute_current_workflow(None, registry, "parent", {})
+app/services/agents/workflow_bridge.py:140: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:105: in _execute_current_workflow_details
+    selected = _load_pinned_versions(session, definition)
+app/services/agents/workflow_bridge.py:122: in _load_pinned_versions
+    key = _pinned_reference(node)
+app/workflow/store.py:513: in _pinned_reference
+    raise ValueError("stored subworkflow version must be pinned")
+E   ValueError: stored subworkflow version must be pinned
+____________ test_host_binds_each_refreshed_selection[absent-True] _____________
+tests/unit/agents/test_workflow_bridge.py:119: in test_host_binds_each_refreshed_selection
+    result = workflow_bridge._execute_current_workflow(None, registry, "parent", {})
+app/services/agents/workflow_bridge.py:140: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:105: in _execute_current_workflow_details
+    selected = _load_pinned_versions(session, definition)
+app/services/agents/workflow_bridge.py:122: in _load_pinned_versions
+    key = _pinned_reference(node)
+app/workflow/store.py:513: in _pinned_reference
+    raise ValueError("stored subworkflow version must be pinned")
+E   ValueError: stored subworkflow version must be pinned
+___________ test_host_binds_each_refreshed_selection[deleted-False] ____________
+tests/unit/agents/test_workflow_bridge.py:119: in test_host_binds_each_refreshed_selection
+    result = workflow_bridge._execute_current_workflow(None, registry, "parent", {})
+app/services/agents/workflow_bridge.py:140: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:105: in _execute_current_workflow_details
+    selected = _load_pinned_versions(session, definition)
+app/services/agents/workflow_bridge.py:122: in _load_pinned_versions
+    key = _pinned_reference(node)
+app/workflow/store.py:513: in _pinned_reference
+    raise ValueError("stored subworkflow version must be pinned")
+E   ValueError: stored subworkflow version must be pinned
+____________ test_host_binds_each_refreshed_selection[deleted-True] ____________
+tests/unit/agents/test_workflow_bridge.py:119: in test_host_binds_each_refreshed_selection
+    result = workflow_bridge._execute_current_workflow(None, registry, "parent", {})
+app/services/agents/workflow_bridge.py:140: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:105: in _execute_current_workflow_details
+    selected = _load_pinned_versions(session, definition)
+app/services/agents/workflow_bridge.py:122: in _load_pinned_versions
+    key = _pinned_reference(node)
+app/workflow/store.py:513: in _pinned_reference
+    raise ValueError("stored subworkflow version must be pinned")
+E   ValueError: stored subworkflow version must be pinned
+_______ test_selected_definitions_are_registry_specific_nested_and_reset _______
+tests/unit/agents/test_workflow_bridge.py:160: in test_selected_definitions_are_registry_specific_nested_and_reset
+    with first._selected_definitions({"leaf": old}):
+E   AttributeError: 'WorkflowRegistry' object has no attribute '_selected_definitions'. Did you mean: '_selected_versions'?
+_____________ test_selected_child_propagates_through_parallel_send _____________
+tests/unit/agents/test_workflow_bridge.py:214: in test_selected_child_propagates_through_parallel_send
+    result = workflow_bridge._execute_current_workflow(None, registry, "parent", {})
+app/services/agents/workflow_bridge.py:140: in _execute_current_workflow
+    return _execute_current_workflow_details(session, registry, workflow_id, payload, run_ctx=run_ctx)[0]
+app/services/agents/workflow_bridge.py:105: in _execute_current_workflow_details
+    selected = _load_pinned_versions(session, definition)
+app/services/agents/workflow_bridge.py:122: in _load_pinned_versions
+    key = _pinned_reference(node)
+app/workflow/store.py:513: in _pinned_reference
+    raise ValueError("stored subworkflow version must be pinned")
+E   ValueError: stored subworkflow version must be pinned
+_______ test_concurrent_invocations_keep_independent_current_selections ________
+tests/unit/agents/test_workflow_bridge.py:261: in test_concurrent_invocations_keep_independent_current_selections
+    assert [future.result(timeout=10) for future in futures] == [{"value": 1}, {"value": 2}]
+../../../../miniconda3/lib/python3.13/concurrent/futures/_base.py:449: in result
+    return self.__get_result()
+../../../../miniconda3/lib/python3.13/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+../../../../miniconda3/lib/python3.13/concurrent/futures/thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+tests/unit/agents/test_workflow_bridge.py:253: in run
+    with registry._selected_definitions({"leaf": definition}):
+E   AttributeError: 'WorkflowRegistry' object has no attribute '_selected_definitions'. Did you mean: '_selected_versions'?
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_api.py::test_list_workflows_empty - Assertion...
+FAILED tests/unit/workflow/test_api.py::test_list_workflows_returns_summaries_sorted
+FAILED tests/unit/workflow/test_api.py::test_list_workflows_reflects_registry_changes
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_atomic_replace - a...
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_rejects_non_dsl_payload[None]
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_rejects_non_dsl_payload[1_0]
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_rejects_non_dsl_payload[1_1]
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_rejects_non_dsl_payload[2.0]
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_missing_entry_point_returns_422
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_empty_nodes_returns_422
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_id_mismatch_returns_422
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_reports_validation_issues
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_rejects_bad_node_key
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_rejects_unknown_entry_point
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_plaintext_secret_rejected
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_persist_failure_returns_500
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_accepts_unknown_node_type
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_python_entry_node_rejected
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_python_unusable_code_rejected[config0]
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_python_unusable_code_rejected[config1]
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_python_unusable_code_rejected[config2]
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_python_illegal_code_rejected
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_subworkflow_node_accepted
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_subworkflow_dangling_reference_rejected
+FAILED tests/unit/workflow/test_api.py::test_save_workflow_dangling_edge_is_rejected_before_persistence
+FAILED tests/unit/workflow/test_api.py::test_list_workflows_unified_container
+FAILED tests/unit/workflow/test_api.py::test_delete_workflow_removes_uncompiled_entry
+FAILED tests/unit/workflow/test_cli.py::test_build_registry_loads_dir - Asser...
+FAILED tests/unit/workflow/test_registry_nesting.py::TestNestedExecution::test_inner_output_reaches_the_subworkflow_node_and_outer_run
+FAILED tests/unit/workflow/test_registry_nesting.py::TestNestedExecution::test_inner_run_has_its_own_run_id_and_root_transparency
+FAILED tests/unit/workflow/test_registry_nesting.py::TestNestedExecution::test_outer_trace_keeps_only_the_subworkflow_summary_entry
+FAILED tests/unit/workflow/test_registry_nesting.py::TestCycleDetection::test_indirect_cycle_is_rejected_with_the_full_stack
+FAILED tests/unit/workflow/test_registry_nesting.py::TestDepthLimit::test_three_layer_chain_runs_at_the_default_depth
+FAILED tests/unit/workflow/test_registry_nesting.py::TestDepthLimit::test_fourth_layer_is_rejected_at_the_default_depth
+FAILED tests/unit/workflow/test_registry_nesting.py::TestInnerFailure::test_failed_inner_run_fails_the_outer_run
+FAILED tests/unit/workflow/test_registry_nesting.py::TestRunStackHygiene::test_a_clean_run_succeeds_after_a_failed_one
+FAILED tests/unit/workflow/test_registry_nesting.py::TestDanglingReference::test_unregistered_inner_returns_failed_result
+FAILED tests/unit/workflow/test_registry_recorder.py::test_nested_lineage_and_parent_link_survive_child_failure[]
+FAILED tests/unit/workflow/test_registry_recorder.py::test_nested_lineage_and_parent_link_survive_child_failure[contract]
+FAILED tests/unit/workflow/test_registry_recorder.py::test_nested_lineage_and_parent_link_survive_child_failure[missing]
+FAILED tests/unit/agents/test_workflow_bridge.py::test_host_binds_each_refreshed_selection[stale-False]
+FAILED tests/unit/agents/test_workflow_bridge.py::test_host_binds_each_refreshed_selection[stale-True]
+FAILED tests/unit/agents/test_workflow_bridge.py::test_host_binds_each_refreshed_selection[absent-False]
+FAILED tests/unit/agents/test_workflow_bridge.py::test_host_binds_each_refreshed_selection[absent-True]
+FAILED tests/unit/agents/test_workflow_bridge.py::test_host_binds_each_refreshed_selection[deleted-False]
+FAILED tests/unit/agents/test_workflow_bridge.py::test_host_binds_each_refreshed_selection[deleted-True]
+FAILED tests/unit/agents/test_workflow_bridge.py::test_selected_definitions_are_registry_specific_nested_and_reset
+FAILED tests/unit/agents/test_workflow_bridge.py::test_selected_child_propagates_through_parallel_send
+FAILED tests/unit/agents/test_workflow_bridge.py::test_concurrent_invocations_keep_independent_current_selections
+49 failed, 1807 passed in 24.35s

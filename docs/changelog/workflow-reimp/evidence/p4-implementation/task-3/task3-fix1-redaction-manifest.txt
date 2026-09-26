@@ -1,0 +1,14 @@
+task3-fix1-changed-coverage.log: 0 credential matches redacted
+task3-fix1-commit.log: 0 credential matches redacted
+task3-fix1-coverage.log: 0 credential matches redacted
+task3-fix1-format.log: 0 credential matches redacted
+task3-fix1-full-unit.log: 0 credential matches redacted
+task3-fix1-green-pg.log: 0 credential matches redacted
+task3-fix1-green-unit.log: 0 credential matches redacted
+task3-fix1-lint.log: 0 credential matches redacted
+task3-fix1-red-pg-valid-fixture.log: 0 credential matches redacted
+task3-fix1-red-pg.log: 0 credential matches redacted
+task3-fix1-red-unit-valid-fixture.log: 0 credential matches redacted
+task3-fix1-red-unit.log: 0 credential matches redacted
+task3-fix1-reference-pg.log: 0 credential matches redacted
+task3-fix1-typecheck.log: 0 credential matches redacted

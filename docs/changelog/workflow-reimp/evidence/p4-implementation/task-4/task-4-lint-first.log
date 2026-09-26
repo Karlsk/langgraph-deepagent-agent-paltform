@@ -1,0 +1,92 @@
+uv run ruff check .
+tests/integration/workflow/test_version_pinning.py:19:5: D103 Missing docstring in public function
+   |
+19 | def test_cold_host_runs_old_pin_after_child_publication(pg_session: Session, mirror_dir: Path) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+20 |     store.save_definition(leaf(value="old"), session=pg_session)
+21 |     store.save_definition(caller(), session=pg_session)
+   |
+
+tests/integration/workflow/test_version_pinning.py:28:5: D103 Missing docstring in public function
+   |
+28 | def test_corrupt_snapshot_never_falls_back_to_warm_registry(pg_session: Session, mirror_dir: Path) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+29 |     store.save_definition(leaf(value="old"), session=pg_session)
+30 |     store.save_definition(caller(), session=pg_session)
+   |
+
+tests/integration/workflow/test_version_pinning.py:41:5: D103 Missing docstring in public function
+   |
+41 | def test_historical_root_runs_deleted_child_snapshot(pg_session: Session, mirror_dir: Path) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+42 |     store.save_definition(leaf(value="old"), session=pg_session)
+43 |     store.save_definition(caller(), session=pg_session)
+   |
+
+tests/unit/workflow/test_version_pinning.py:21:5: D103 Missing docstring in public function
+   |
+21 | def test_explicit_old_version_survives_new_registration() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+22 |     registry = WorkflowRegistry()
+23 |     registry.register_uncompiled(leaf(version=1, value="old"))
+   |
+
+tests/unit/workflow/test_version_pinning.py:32:5: D103 Missing docstring in public function
+   |
+31 | @pytest.mark.parametrize("parallel", [False, True])
+32 | def test_one_parent_uses_two_versions_in_distinct_channels(parallel: bool) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+33 |     parent = caller()
+34 |     first = parent.nodes[0]
+   |
+
+tests/unit/workflow/test_version_pinning.py:77:5: D103 Missing docstring in public function
+   |
+77 | def test_unpinned_call_fails_before_child_starts() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+78 |     recorder = _RecordingRecorder()
+79 |     registry = WorkflowRegistry(recorder=recorder)
+   |
+
+tests/unit/workflow/test_version_pinning.py:88:5: D103 Missing docstring in public function
+   |
+88 | def test_stale_historical_node_contract_uses_selected_child_contract() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+89 |     parent = caller()
+90 |     parent.nodes[0].outputs = [FieldDef(key="value", type=FieldType.int)]
+   |
+
+tests/unit/workflow/test_version_pinning.py:100:5: D103 Missing docstring in public function
+    |
+100 | def test_active_run_keeps_parent_and_child_facts(monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+101 |     entered, release = Event(), Event()
+102 |     registry = WorkflowRegistry()
+    |
+
+tests/unit/workflow/test_version_pinning.py:135:5: D103 Missing docstring in public function
+    |
+135 | def test_cli_loads_parent_before_two_child_versions(tmp_path: Path) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+136 |     for name, definition in (
+137 |         ("a_parent", caller()),
+    |
+
+tests/unit/workflow/test_version_pinning.py:146:5: D103 Missing docstring in public function
+    |
+146 | def test_cli_rejects_conflicting_duplicate_version(tmp_path: Path) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+147 |     for name, definition in (("a", leaf(value="old")), ("b", leaf(value="conflict"))):
+148 |         (tmp_path / f"{name}.yaml").write_text(yaml.safe_dump(definition.model_dump(mode="json")))
+    |
+
+tests/unit/workflow/test_version_pinning.py:153:5: D103 Missing docstring in public function
+    |
+153 | def test_historical_outputs_full_contract_and_cache_view_are_isolated() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+154 |     old = leaf()
+155 |     contract = FieldDef(
+    |
+
+Found 11 errors.
+make: *** [lint] Error 1

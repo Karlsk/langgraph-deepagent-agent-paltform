@@ -1,0 +1,122 @@
+{
+  "files": {
+    "task-4-brief.md": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-cache-red.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-changed-coverage.json": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-commit.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-context-green.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-context-red.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-contract-red.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-coverage-final.json": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-coverage.json": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-handoff.md": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-host-red-approved.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-host-red-baseline.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-host-red.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-integration.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-lint-final.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-lint-first.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-lint.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-pg-final-targeted.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-pg-focused.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-red.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-regression-first.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-report.md": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-review-focus.md": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-typecheck-final.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-typecheck-first.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-typecheck.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-unit-final.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-unit.log": {
+      "matches": 0,
+      "redacted": false
+    },
+    "task-4-warning-focused.log": {
+      "matches": 0,
+      "redacted": false
+    }
+  },
+  "total_matches": 0,
+  "line_preserving": true
+}
