@@ -99,10 +99,14 @@ def _execute_current_workflow_details(
     run_ctx: RunContext | None = None,
 ) -> tuple[RunResult, WorkflowDefinition]:
     """Select the current root plus its immutable closure before entering node workers."""
-    definition = _refresh_current_definition(session, registry, workflow_id)
-    if definition is None:
-        raise WorkflowNotFoundError(f"workflow not found: {workflow_id}")
-    selected = _load_pinned_versions(session, definition)
+    # Own the complete read scope, including snapshot queries, so its implicit
+    # transaction and pooled connection end before recorder/node workers start.
+    # The shared guard rejects caller-owned writes/transactions without ending them.
+    with _workflow_lock(session, workflow_id):
+        definition = _refresh_current_definition(session, registry, workflow_id)
+        if definition is None:
+            raise WorkflowNotFoundError(f"workflow not found: {workflow_id}")
+        selected = _load_pinned_versions(session, definition)
     with registry._selected_versions(selected, root=(workflow_id, definition.version)):
         with _workflow_trace(workflow_id, run_ctx) as traced_ctx:
             return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition

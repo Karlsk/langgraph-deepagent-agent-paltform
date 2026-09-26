@@ -6,7 +6,9 @@ which is built inside ``get_runtime`` with no request/app context. The
 engine layer must never hold this global; the host layer owns it.
 """
 
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, nullcontext
 from threading import Barrier
 from typing import Any
 
@@ -23,9 +25,11 @@ pytestmark = pytest.mark.unit
 
 
 @pytest.fixture(autouse=True)
-def _reset_bridge() -> object:
+def _reset_bridge(monkeypatch: pytest.MonkeyPatch) -> object:
     """Isolate each test: clear the bridge before and after."""
     workflow_bridge.reset_workflow_registry()
+    # Host selection tests replace DB reads; keep their lock seam equally offline.
+    monkeypatch.setattr(workflow_bridge, "_workflow_lock", lambda *_: nullcontext())
     yield
     workflow_bridge.reset_workflow_registry()
 
@@ -294,3 +298,43 @@ def test_host_caches_successful_snapshot_compilations(monkeypatch: pytest.Monkey
         assert workflow_bridge._execute_current_workflow(None, registry, "parent", {}).output == {"value": "v1"}
     assert compiled == ["parent", "child"]
     assert not registry.has_workflow("child")
+
+
+def test_snapshot_loading_finishes_under_lock_before_business_invocation(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Snapshot reads share the root read scope; business code starts after release."""
+    parent, child = caller(), leaf()
+    registry = WorkflowRegistry()
+    active = False
+
+    @contextmanager
+    def lock(*args: Any) -> Iterator[None]:
+        nonlocal active
+        active = True
+        try:
+            yield
+        finally:
+            active = False
+
+    def refresh(*args: Any) -> WorkflowDefinition:
+        assert active
+        registry.register_uncompiled(parent)
+        return parent
+
+    def snapshot(*args: Any) -> WorkflowDefinition:
+        assert active
+        return child
+
+    execute = PythonNode.execute
+
+    def business(node: PythonNode, pool: Any) -> dict[str, Any]:
+        assert not active
+        return execute(node, pool)
+
+    monkeypatch.setattr(workflow_bridge, "_workflow_lock", lock)
+    monkeypatch.setattr(workflow_bridge, "_refresh_current_definition", refresh)
+    monkeypatch.setattr(workflow_bridge, "_load_version_definition", snapshot)
+    monkeypatch.setattr(PythonNode, "execute", business)
+    result = workflow_bridge._execute_current_workflow(None, registry, "parent", {})
+    assert result.status == "success", result.error_message
+    assert result.output == {"value": "v1"}
+    assert not active
