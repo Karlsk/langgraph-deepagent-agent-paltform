@@ -1,0 +1,94 @@
+Loading environment: Environment.TEST
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=d238fb7d00d84889ac5ade78a907bca4 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=84845939da29453e9d74b55f825e90ef workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=a2867a4df2dd4d01a9b1c148e3e5d75e workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=5421468a624b482d8fe001a85ad1212a workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=6c000e433098446e8689c6e12c8d956b workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=96819ef20c9e43ffb16d3965f8e5b73c workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=df4ab5506ed74672ae12410e30696e7a workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=979ab5088af341eda9a534d87186e55b workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=92a4639e161940e999a9643c155e262d workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=2c1a90c9daa64864aa227f2787ffa0f4 workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=b6c5ddd95f994b429d10b7d4665f6d1a workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=c0154214e4c641d68492f9186b97c7ca workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=359ba722f76945d1beb3ab29361696d9 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=fff8c6034bbd4eb986a4284c54286289 workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=57f55f109caf4ce397c40b7fe5700591 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=72343eb31be44e408e1ccf8e78bf790a workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=0bbd34ba58e1488ab067e246b9422574 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=45a2d99efa9042edb61e07ceb51dbc15 workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=92c8d8b93404485099d791fcd0891cc0 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=4fba184fa3b24bfcb93abf42ebbeba5a workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=f7ca426b21244acaa0fd6a8485fbe2b4 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=f2cd9b6292f2417db10275918c0fd2af workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=a79b1dbed9134453a6d0da691775e328 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=ead6b360e0544fb08f37581ded79f1e7 workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=65ad03478e9a428faa9c757c53431f18 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=d1bf7d3aa67d4ee9bca9b1dc912ce591 workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=c5e0e327b7dd43319d7acdc8ff71bd23 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=14a83623113745bda502dd279b40f613 workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=a1d44f80947045f6ba5e64bc7b5204e9 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=1d6b18208bfc4dde98e03ec7cf4ea5b1 workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=4e686ec3e13d4ec9b9a40dfe9f559bf9 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=13ba0f4b4b3543d4bfbc00105d33bd54 workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=ec9ea5f28c404d9c989b5afd89f12388 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=e5c35b57eb5b482ea06d0581832326ad workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=b7702da8671c4c8c82919903a71f8445 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=745c84ceff394f089b763a3522426293 workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=e2558147995f4f71a9353fcf806e8bef workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=44b8d14d0fc94efe82be51d8758e0473 workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=a85e8e5bbd754b1dbb0ccf5c8622c54f workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=48492036186549d9b912c5642f8d307a workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=3 inner_log_count=1 inner_run_id=8451f10092934934bd1354e0076d5286 workflow_id=grandchild
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=4170d98c27b249caaae5e791a4f5144e workflow_id=child
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=e405848a595b4efa8620b163c20c74d6 workflow_id=child_b
+2026-09-26 17:20:14 [debug    ] nested_workflow_completed      caller=call_child depth=2 inner_log_count=1 inner_run_id=af06ceb411c743f9ab6c94ac1e760470 workflow_id=child_a
+{
+  "source": "cf6032d8b78d7b73be7615453b232f4d6e61625b",
+  "method": "offline real registry and compiler; fixed parent->child->grandchild pinned chain (root depth=3); Python business node uses no external I/O",
+  "cold_pinned_depth3": {
+    "samples": 10,
+    "min_ms": 14.62,
+    "median_ms": 20.585,
+    "max_ms": 61.5,
+    "values_ms": [
+      18.531,
+      14.753,
+      14.705,
+      14.62,
+      61.5,
+      22.743,
+      20.918,
+      23.41,
+      20.252,
+      21.492
+    ]
+  },
+  "hot_pinned_depth3": {
+    "samples": 10,
+    "min_ms": 7.451,
+    "median_ms": 8.837,
+    "max_ms": 12.059,
+    "values_ms": [
+      7.776,
+      8.123,
+      8.648,
+      9.026,
+      7.632,
+      9.621,
+      7.451,
+      10.023,
+      11.189,
+      12.059
+    ]
+  },
+  "multiroot_overlap": {
+    "roots": 2,
+    "entry_barrier_timeout_s": 3,
+    "future_timeout_s": 5,
+    "both_business_entries_reached_barrier": true,
+    "entry_gap_ms": 7.168,
+    "total_ms": 34.591
+  },
+  "sla": null
+}

@@ -1,0 +1,18 @@
+{
+  "no_legacy_migration": "PASS",
+  "no_legacy_table_names": "PASS",
+  "no_inherit_input": "PASS",
+  "no_const_template_spec": "PASS",
+  "no_dot_resolver": "PASS",
+  "no_placeholder_pattern": "PASS",
+  "no_magic_result": "PASS",
+  "no_dual_write": "PASS",
+  "no_str_format_in_nodes": "PASS",
+  "no_unsafe_yaml_load": "PASS",
+  "no_core_import_engine": "PASS",
+  "no_global_message_read": "PASS",
+  "no_plain_yaml_credentials": "PASS",
+  "changed_production_top_level_imports": "PASS",
+  "app/workflow/dsl.py_internal_dependency": "PASS",
+  "app/workflow/ports.py_internal_dependency": "FAIL"
+}

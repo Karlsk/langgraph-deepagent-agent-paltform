@@ -1,0 +1,20 @@
+import ast
+import subprocess
+from pathlib import Path
+
+path = Path('app/workflow/ports.py')
+tree = ast.parse(path.read_text(), filename=str(path))
+violations = []
+for node in ast.walk(tree):
+    if isinstance(node, ast.ImportFrom) and (node.module or '').startswith('app.workflow'):
+        violations.append((node.lineno, node.module))
+    elif isinstance(node, ast.Import):
+        violations.extend((node.lineno, alias.name) for alias in node.names if alias.name.startswith('app.workflow'))
+base = subprocess.check_output(['git', 'show', '3f22711:app/workflow/ports.py'], text=True)
+base_lines = [i for i, line in enumerate(base.splitlines(), 1) if 'from app.workflow.registry import RunResult' in line]
+print('literal_contract_sections: CONTRACT-v2.md:169 and :842')
+print('current_import_violations:', violations)
+print('approved_P4_base_same_import_lines:', base_lines)
+print('runtime_import_executed: no (inside TYPE_CHECKING)')
+print('explicit_P3_contract_exception_found: no (bounded markdown authority review)')
+raise SystemExit(1 if violations else 0)

@@ -1,0 +1,348 @@
+{
+  "functions": {
+    "rules.check_nesting_kind": "(parent_kind: 'str', child_kind: 'str') -> 'None'",
+    "rules.check_cycle": "(references: 'dict[str, set[str]]') -> 'list[str]'",
+    "rules.check_depth": "(references: 'dict[str, set[str]]', max_depth: 'int') -> 'list[str]'",
+    "rules.validate_inputs_mapping": "(mapping: 'dict[str, Any]', child_inputs: 'list[FieldDef]') -> 'list[str]'",
+    "store.rebuild_references": "(session: 'Session', workflow_id: 'str') -> 'None'",
+    "store.assert_deletable": "(session: 'Session', workflow_id: 'str') -> 'list[WorkflowReferenceImpact]'",
+    "store.save_definition": "(definition: 'dsl.WorkflowDefinition', *, session: 'Session | None' = None) -> 'Path'",
+    "store.load_definition": "(session: 'Session', workflow_id: 'str') -> 'dsl.WorkflowDefinition'",
+    "store.save_version_snapshot": "(session: 'Session', workflow_id: 'str', body: 'str', *, created_by: 'str | None' = None, comment: 'str | None' = None) -> 'WorkflowVersionAsset'",
+    "store.sync_workflow_mirrors": "(session: 'Session', workflow_ids: 'list[str] | None' = None, *, dry_run: 'bool' = False) -> 'WorkflowSyncReport'",
+    "registry.WorkflowRegistry.__init__": "(self, *, no_match_policy: \"Literal['raise', 'default']\" = 'raise', deps: 'NodeDeps | None' = None, max_nesting_depth: 'int' = 3, recorder: 'RunRecorder | None' = None) -> 'None'",
+    "registry.WorkflowRegistry.register_workflow": "(self, defn: 'WorkflowDefinition', *, default_edges: 'dict[str, str] | None' = None) -> 'str'",
+    "registry.WorkflowRegistry.delete_workflow": "(self, workflow_id: 'str') -> 'bool'",
+    "registry.WorkflowRegistry.get_workflow": "(self, workflow_id: 'str', *, version: 'int | None' = None) -> 'Any'",
+    "registry.WorkflowRegistry.has_workflow": "(self, workflow_id: 'str') -> 'bool'",
+    "registry.WorkflowRegistry.list_workflows": "(self) -> 'list[str]'",
+    "registry.WorkflowRegistry.execute_workflow": "(self, workflow_id: 'str', payload: 'dict[str, Any]', *, version: 'int | None' = None, run_ctx: 'RunContext | None' = None) -> 'RunResult'",
+    "ports.NodeDeps.__init__": "(self, *, chat_model_factory: 'ChatModelFactory | None' = None, workflow_runner: 'WorkflowRunner | None' = None, tool_resolver: 'ToolResolver | None' = None, recorder: 'RunRecorder | None' = None, event_sink: 'EventSink | None' = None, callbacks: 'list[Any] | None' = None, neo4j: 'Neo4jQueryPort | None' = None) -> 'None'",
+    "ports.RunRecorder.start_run": "(self, ctx: 'RunContext') -> 'None'",
+    "ports.RunRecorder.finish_run": "(self, run_id: 'str', result: 'RunResult') -> 'None'",
+    "ports.RunRecorder.start_node": "(self, run_id: 'str', node_key: 'str', node_type: 'str', inputs: 'dict') -> 'None'",
+    "ports.RunRecorder.finish_node": "(self, run_id: 'str', node_key: 'str', outputs: 'dict | None', error: 'str | None', meta: 'NodeMeta') -> 'None'"
+  },
+  "models": {
+    "rules.SubWorkflowNodeConfig": {
+      "workflow_id": {
+        "type": "<class 'str'>",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "version": {
+        "type": "int | None",
+        "required": false,
+        "default": "None",
+        "factory": null
+      },
+      "inputs_mapping": {
+        "type": "dict[str, typing.Any]",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "timeout": {
+        "type": "<class 'int'>",
+        "required": false,
+        "default": "600",
+        "factory": null
+      }
+    },
+    "validation.ValidationContext": {
+      "phase": {
+        "type": "<enum 'Phase'>",
+        "required": false,
+        "default": "<Phase.save: 'save'>",
+        "factory": null
+      },
+      "known_workflows": {
+        "type": "dict[str, app.workflow.validation.WorkflowMeta]",
+        "required": false,
+        "default": null,
+        "factory": "dict"
+      },
+      "chat_workflow_ids": {
+        "type": "set[str]",
+        "required": false,
+        "default": null,
+        "factory": "set"
+      },
+      "workflow_versions": {
+        "type": "dict[str, dict[int, app.workflow.dsl.WorkflowDefinition]]",
+        "required": false,
+        "default": null,
+        "factory": "dict"
+      },
+      "max_nesting_depth": {
+        "type": "<class 'int'>",
+        "required": false,
+        "default": "3",
+        "factory": null
+      }
+    },
+    "validation.WorkflowMeta": {
+      "workflow_id": {
+        "type": "<class 'str'>",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "kind": {
+        "type": "<class 'str'>",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "inputs": {
+        "type": "list[app.workflow.dsl.FieldDef]",
+        "required": false,
+        "default": null,
+        "factory": "list"
+      },
+      "versions": {
+        "type": "list[int]",
+        "required": false,
+        "default": null,
+        "factory": "list"
+      },
+      "status": {
+        "type": "<class 'str'>",
+        "required": false,
+        "default": "'draft'",
+        "factory": null
+      }
+    },
+    "store.WorkflowReferenceImpact": {
+      "workflow_id": {
+        "type": "<class 'str'>",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "node_key": {
+        "type": "<class 'str'>",
+        "required": true,
+        "default": null,
+        "factory": null
+      }
+    },
+    "store.WorkflowSyncItem": {
+      "workflow_id": {
+        "type": "<class 'str'>",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "version": {
+        "type": "int | None",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "status": {
+        "type": "typing.Literal['unchanged', 'created', 'updated', 'would_create', 'would_update', 'orphan', 'failed']",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "db_hash": {
+        "type": "str | None",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "disk_hash": {
+        "type": "str | None",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "error": {
+        "type": "str | None",
+        "required": true,
+        "default": null,
+        "factory": null
+      }
+    },
+    "store.WorkflowSyncReport": {
+      "dry_run": {
+        "type": "<class 'bool'>",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "ok": {
+        "type": "<class 'bool'>",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "summary": {
+        "type": "dict[str, int]",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "items": {
+        "type": "list[app.workflow.store.WorkflowSyncItem]",
+        "required": true,
+        "default": null,
+        "factory": null
+      }
+    }
+  },
+  "dataclasses": {
+    "registry.RunResult": {
+      "workflow_id": {
+        "type": "str",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "run_id": {
+        "type": "str",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "output": {
+        "type": "dict[str, Any]",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "execution_logs": {
+        "type": "list[ExecutionLog]",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "started_at": {
+        "type": "datetime",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "finished_at": {
+        "type": "datetime",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "status": {
+        "type": "Literal['success', 'failed']",
+        "required": false,
+        "default": "'success'",
+        "factory": null
+      },
+      "error_message": {
+        "type": "str | None",
+        "required": false,
+        "default": "None",
+        "factory": null
+      },
+      "workflow_version": {
+        "type": "int",
+        "required": false,
+        "default": "1",
+        "factory": null
+      },
+      "root_run_id": {
+        "type": "str",
+        "required": false,
+        "default": "''",
+        "factory": null
+      }
+    },
+    "ports.RunContext": {
+      "run_id": {
+        "type": "str",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "workflow_id": {
+        "type": "str",
+        "required": true,
+        "default": null,
+        "factory": null
+      },
+      "workflow_version": {
+        "type": "int",
+        "required": false,
+        "default": "1",
+        "factory": null
+      },
+      "kind": {
+        "type": "str",
+        "required": false,
+        "default": "'task'",
+        "factory": null
+      },
+      "mode": {
+        "type": "str",
+        "required": false,
+        "default": "'release'",
+        "factory": null
+      },
+      "trigger": {
+        "type": "str",
+        "required": false,
+        "default": "'api'",
+        "factory": null
+      },
+      "root_run_id": {
+        "type": "str",
+        "required": false,
+        "default": "''",
+        "factory": null
+      },
+      "parent_run_id": {
+        "type": "str | None",
+        "required": false,
+        "default": "None",
+        "factory": null
+      },
+      "parent_node_key": {
+        "type": "str | None",
+        "required": false,
+        "default": "None",
+        "factory": null
+      },
+      "session_id": {
+        "type": "str | None",
+        "required": false,
+        "default": "None",
+        "factory": null
+      },
+      "trace_id": {
+        "type": "str",
+        "required": false,
+        "default": "''",
+        "factory": null
+      },
+      "definition_snapshot": {
+        "type": "str",
+        "required": false,
+        "default": "''",
+        "factory": null
+      },
+      "created_by": {
+        "type": "str | None",
+        "required": false,
+        "default": "None",
+        "factory": null
+      },
+      "input_data": {
+        "type": "dict[str, Any]",
+        "required": false,
+        "default": null,
+        "factory": "dict"
+      }
+    }
+  },
+  "workflow_runner": "typing.Callable[[str, dict[str, typing.Any], str], dict[str, typing.Any]]",
+  "subworkflow_export_is_shared": true
+}

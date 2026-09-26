@@ -1,0 +1,43 @@
+{
+  "added_executable_lines": 669,
+  "covered_added_lines": 650,
+  "percent": 97.16,
+  "files_below_80_percent": [],
+  "remeasured": [
+    {
+      "path": "app/workflow/models.py",
+      "sha256": "5b2e92533ca93aeb01ecc2c24e97e510eb034997a2d3bd61431e31275cca6d11",
+      "evidence": "final-source full unit coverage",
+      "added_executable_lines": 17,
+      "covered_added_lines": 17,
+      "percent": 100.0,
+      "missing_added_line_numbers": [],
+      "file_total_statements": 43,
+      "file_total_percent": 100.0
+    },
+    {
+      "path": "app/workflow/ports.py",
+      "sha256": "cc7f773e61895a1524b695f1ac3dcdf0444c9a473c493ed979b283a16cebcf7f",
+      "evidence": "final-source full unit coverage",
+      "added_executable_lines": 2,
+      "covered_added_lines": 2,
+      "percent": 100.0,
+      "missing_added_line_numbers": [],
+      "file_total_statements": 53,
+      "file_total_percent": 100.0
+    },
+    {
+      "path": "app/workflow/registry.py",
+      "sha256": "7f8a2ef101c5d5cd0b1d1b8455651cd5497602d0786eaa42100ea0133bd2b801",
+      "evidence": "final-source full unit coverage",
+      "added_executable_lines": 109,
+      "covered_added_lines": 108,
+      "percent": 99.08,
+      "missing_added_line_numbers": [
+        395
+      ],
+      "file_total_statements": 287,
+      "file_total_percent": 98.57549857549857
+    }
+  ]
+}

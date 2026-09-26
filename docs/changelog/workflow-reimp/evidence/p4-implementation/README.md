@@ -63,4 +63,4 @@
 
 [完整审查](../../p4-final-review.md) 覆盖 `3f22711..744e222`，发现一项直接配置与保存校验不一致的合法 ID 问题。`cf6032d` 修复后通过 [限定复核](final-review/final-fix-review.md)；[修复报告](final-review/final-fix-report.md) 和 [扫描清单](final-review/redaction-manifest.json) 已归档。当前无未闭环审查问题。
 
-Task 7 正式验收及文档收口仍待完成；本页不是 P4 最终验收。
+Task 7 初次验收发现既有类型导入与最高契约冲突，失败快照保留在 [原报告](../p4-acceptance/verification-report.md)。用户批准方案 B 后，修复及独立限定复核完成；[最终验收](../../p4-acceptance.md) 与 [最终报告](../p4-acceptance/verification-final.md) 记录 DoD 1–8 通过。本页保留逐任务过程证据。

@@ -1,12 +1,12 @@
 # P4 实施进度与裁决
 
-更新：2026-09-26。当前阶段：八项裁决及完整书面稿已批准，实施计划已批准，开始逐任务实施。
+更新：2026-09-26。当前阶段：Tasks 1–6 及独立复核完成；Task 7 的测试与覆盖率证据已取得，依赖方向契约冲突的方案 B 已获批准、修复并经独立限定复核，TC-P4-01..06 与 DoD 1–8 已通过，P4 获批范围完成。
 本文件记录过程与裁决，不替代上位契约或已批准的实施计划。
 
 ## 基准与流程
 
 - 目标：[spec-p4-subworkflow-contract.md](spec-p4-subworkflow-contract.md)。
-- 上位契约：[CONTRACT-v2.md](CONTRACT-v2.md)，当前生效 v2.5.0；用户在提交 `518c22b` 后回复“确认”，批准完整书面稿。
+- 上位契约：[CONTRACT-v2.md](CONTRACT-v2.md)，P4 开工时 v2.5.0；用户在提交 `518c22b` 后回复“确认”，批准完整书面稿。现行 v2.5.1 为后来另获批准的方案 B 修订。
 - 基准提交：`0bd9cf43ccd3bde5efe651ce8fb28084fdf6cfc5`；预检开始时工作区干净。
 - 沿用用户选择：当前 `workflow-reimp` 分支；子代理逐项实施并独立复核。
 - 执行顺序：澄清 → 回写并审阅书面契约/spec → 编写并审阅实施计划 → TDD 实施与复核 → rdp-verification → 文档收口。
@@ -95,7 +95,7 @@ CLI 和直接 registry 执行时，子流必须写明 version，目标版本必�
 - 已确认的工程方向：三参数 `WorkflowRunner` 可保留，由私有适配从本次不可变父定义及节点键取得 pin；不必为版本传递擅自扩大公开端口。
 - 引用重建与定义/快照保存须设计为一致事务，并覆盖并发保存/删除；具体方案待书面计划，不先按“提交后重建”制造一致性窗口。
 
-## TC 预检映射
+## TC 预检映射（开工前历史记录）
 
 以下仅为代码阅读结果，不是测试验收结论。
 
@@ -123,3 +123,17 @@ Task 5 已完成并复核，提交 `8828825`、`154c662`：期限覆盖解析、
 Task 6 联合测试及逐项复核已完成，提交 `1cc0c97`、`9343eb4`；2838 单元、9 项联合实库及签名检查通过。初次整套工作流实库 316 通过，测试修复后最终整套复跑由正式验收执行。
 
 当前：P4 完整变更独立审查，随后 Task 7 正式验收与文档收口。临时执行账本位于 `.superpowers/sdd/2026-09-26-workflow-p4-subworkflow-contract/progress.md`；最终证据归档到本目录后再清理。
+
+## 原正式验证与方案 B 修复（2026-09-26）
+
+最终源码 `cf6032d`：2847 单元、320 工作流 PostgreSQL 集成通过；新增可执行行覆盖率 630/649（97.07%），新迁移通过子进程测量达到 14/14。真实宿主双根并发及审计探针通过。完整结果、六项工程裁决与限制见 [验收与交接](p4-acceptance.md) 和 [正式报告](evidence/p4-acceptance/verification-report.md)。
+
+主代理发现验收报告将 `ports.py` 的 TYPE_CHECKING 内部导入视为已冻结例外，但最高契约 §3/§4.12 没有该例外。此导入继承自 P3，不能因历史存在而豁免；已要求更正门禁和总评。已提交 A（批准最小标注例外并补门禁）/B（重整结果类型分层）供用户裁决。生产代码与冻结契约未改，DoD 7–8 保持未完成，资源暂保留。
+
+2026-09-26 用户确认方案 B，并解释目标是共享 `model.py`/`schema.py` 数据层供 `ports` 与 `registry` 同时引用，避免类型层反向依赖。现有 `models.py` 已有 `ExecutionLog`；本轮获授权下沉 `RunResult`、保留原 registry 导入路径，精确修订上位契约允许 `ports` 引用纯数据模型而禁止行为模块，完成 TDD、独立复核和正式门禁后再更新 DoD。
+
+方案 B 修复提交 `2dc51bc`：唯一 `models.RunResult` 与 `ExecutionLog` 同层，`ports` 与 `registry` 共享，`registry.RunResult` 继续导出同一类；[限定实施证据](evidence/p4-acceptance/model-fix/README.md) 记录 RED 2 → GREEN 6、2850 单元和 320 工作流 PostgreSQL 全套通过、lint/typecheck 通过；[独立限定复核](evidence/p4-acceptance/model-fix/task-7-model-fix-review.md) PASS，Critical/Important 0，M1 版本登记已以 CONTRACT v2.5.1 及 §13 新条目收口。此前 v2.5.0 八项裁决保持历史来源，不追溯授权本次新增修订。最终形式验收与文档/资源清理继续。
+
+最终技术验证基于 `2dc51bc`：独立带覆盖率全单元 2850 passed，实施者完整工作流实库 320 passed 且日志哈希被核对，新增可执行行 650/669（97.16%），依赖 AST/冷导入/类型解析门禁通过。DoD 1–7 PASS，DoD 8 待文档链接、归档和资源清理；见 [最终技术验证](evidence/p4-acceptance/verification-final.md)。
+
+DoD 8 收口完成：原 spec 八项均勾选，CONTRACT v2.5.1 变更记录、README、计划、验收摘要及报告一致；归档 10 份大覆盖率原件的无损 gzip 和完整复核 diff 分片，重建 SHA-256 校验通过；链接、凭据扫描与 diff 检查通过。本任务专用容器核对完整身份后移除，五个临时目录归档后清理，见 [清理记录](evidence/p4-acceptance/cleanup.json)。当前分支保留，未 push/merge/deploy。

@@ -1,0 +1,8 @@
+{
+  "added_executable_lines": 649,
+  "covered_added_lines": 624,
+  "percent": 96.15,
+  "files_below_80_percent": [
+    "alembic/versions/v8d4b0f5c3e2_add_workflow_reference.py"
+  ]
+}

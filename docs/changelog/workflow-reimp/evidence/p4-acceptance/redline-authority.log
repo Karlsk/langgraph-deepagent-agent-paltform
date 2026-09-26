@@ -1,0 +1,5 @@
+literal_contract_sections: CONTRACT-v2.md:169 and :842
+current_import_violations: [(20, 'app.workflow.registry')]
+approved_P4_base_same_import_lines: [20]
+runtime_import_executed: no (inside TYPE_CHECKING)
+explicit_P3_contract_exception_found: no (bounded markdown authority review)

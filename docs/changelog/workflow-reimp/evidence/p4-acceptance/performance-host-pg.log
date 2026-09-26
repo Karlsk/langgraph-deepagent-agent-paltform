@@ -1,0 +1,26 @@
+Loading environment: Environment.TEST
+{"environment": "test", "log_level": "DEBUG", "log_format": "json", "debug": true, "event": "logging_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-26T09:35:38.934377Z", "module": "logging", "func_name": "<module>", "filename": "logging.py", "lineno": 258, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/logging.py"}
+{"environment": "test", "pool_size": 20, "max_overflow": 10, "event": "database_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-26T09:35:38.982933Z", "module": "database", "func_name": "__init__", "filename": "database.py", "lineno": 52, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/database.py"}
+{"models": ["gpt-5-mini"], "event": "llm_registry_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-26T09:35:39.928824Z", "module": "registry", "func_name": "<module>", "filename": "registry.py", "lineno": 108, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/registry.py", "environment": "test"}
+{"model_name": "gpt-5-mini", "event": "using_default_llm_instance", "logger": "app.core.logging", "level": "debug", "timestamp": "2026-09-26T09:35:39.929874Z", "module": "registry", "func_name": "get", "filename": "registry.py", "lineno": 81, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/registry.py", "environment": "test"}
+{"default_model": "gpt-5-mini", "model_index": 0, "total_models": 1, "environment": "test", "event": "llm_service_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-26T09:35:39.930022Z", "module": "service", "func_name": "__init__", "filename": "service.py", "lineno": 86, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/service.py"}
+{"workflow_id": "p4_overlap_child_a", "version": 1, "event": "workflow_dsl_saved", "logger": "app.workflow.store", "level": "info", "timestamp": "2026-09-26T09:35:40.809670Z", "module": "store", "func_name": "_save_definition_committed", "filename": "store.py", "lineno": 341, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/store.py", "environment": "test"}
+{"workflow_id": "p4_overlap_child_b", "version": 1, "event": "workflow_dsl_saved", "logger": "app.workflow.store", "level": "info", "timestamp": "2026-09-26T09:35:40.828360Z", "module": "store", "func_name": "_save_definition_committed", "filename": "store.py", "lineno": 341, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/store.py", "environment": "test"}
+{"workflow_id": "p4_overlap_parent_a", "version": 1, "event": "workflow_dsl_saved", "logger": "app.workflow.store", "level": "info", "timestamp": "2026-09-26T09:35:40.851002Z", "module": "store", "func_name": "_save_definition_committed", "filename": "store.py", "lineno": 341, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/store.py", "environment": "test"}
+{"workflow_id": "p4_overlap_parent_b", "version": 1, "event": "workflow_dsl_saved", "logger": "app.workflow.store", "level": "info", "timestamp": "2026-09-26T09:35:40.872103Z", "module": "store", "func_name": "_save_definition_committed", "filename": "store.py", "lineno": 341, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/store.py", "environment": "test"}
+{"workflow_id": "p4_overlap_child_b", "caller": "call_child", "inner_run_id": "5b56a0686f34430a87f3f2b16b05f69a", "inner_log_count": 1, "depth": 2, "event": "nested_workflow_completed", "logger": "app.workflow.registry", "level": "debug", "timestamp": "2026-09-26T09:35:40.946478Z", "module": "registry", "func_name": "_run_nested", "filename": "registry.py", "lineno": 453, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+{"workflow_id": "p4_overlap_child_a", "caller": "call_child", "inner_run_id": "67f3556ad16741d7b7e9f0665d812110", "inner_log_count": 1, "depth": 2, "event": "nested_workflow_completed", "logger": "app.workflow.registry", "level": "debug", "timestamp": "2026-09-26T09:35:40.946631Z", "module": "registry", "func_name": "_run_nested", "filename": "registry.py", "lineno": 453, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "environment": "test"}
+{
+  "source": "cf6032d8b78d7b73be7615453b232f4d6e61625b",
+  "database_identity": "127.0.0.1:15449/workflow_fix01_test as workflow_test",
+  "method": "two distinct current roots through workflow_bridge._execute_current_workflow, separate caller Sessions, shared real registry and DbRunRecorder; Python business-node barrier",
+  "barrier_timeout_s": 3,
+  "future_timeout_s": 8,
+  "both_business_entries_reached_barrier": true,
+  "entry_gap_ms": 5.212,
+  "total_ms": 79.187,
+  "root_audit_success_rows": 2,
+  "child_audit_success_rows": 2,
+  "linked_root_node_rows": 2,
+  "sla": null
+}

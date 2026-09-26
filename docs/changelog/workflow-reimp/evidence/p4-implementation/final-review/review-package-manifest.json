@@ -1,0 +1,45 @@
+{
+  "packages": [
+    {
+      "file": "review-3f22711..744e222.diff.gz",
+      "uncompressed_sha256": "6cd2e66a448be018c2922a3d11b0b4817ba4828493421498efbdf971a081370f",
+      "compressed_sha256": "498efab1437434ab3b987cebb01dd60b7c9a353aa2ddebf5eefa6421d17a2656",
+      "original_bytes": 10160298,
+      "compressed_bytes": 864388,
+      "parts": [
+        {
+          "file": "review-3f22711..744e222.diff.gz.part-001",
+          "bytes": 400000,
+          "sha256": "e7ae9292767380cddeb57b270ec53fbe4f24eb429278d28d3ec658ef83d2532b"
+        },
+        {
+          "file": "review-3f22711..744e222.diff.gz.part-002",
+          "bytes": 400000,
+          "sha256": "30cf17b845b85d6f3def2e3559cf6a825e91f88ffd6d5b3b737c41cec39eca45"
+        },
+        {
+          "file": "review-3f22711..744e222.diff.gz.part-003",
+          "bytes": 64388,
+          "sha256": "6f91f3e0136b6c785dd1be543f54ad92bc237d4a91ae8605934dafbc4c131506"
+        }
+      ],
+      "archive_note": "Concatenate parts in order to reconstruct file; compressed/uncompressed SHA-256 unchanged."
+    },
+    {
+      "file": "p4-final-code-review.diff.gz",
+      "uncompressed_sha256": "53efa8d4c035a0be37aab12a7703f29bae5be5943fbaf7dda258a110a7ea32b1",
+      "compressed_sha256": "b838701904199e6c1c2468d7969c5757b306b00e2a6d8cef8ac32bbcc7ec1bdc",
+      "original_bytes": 491783,
+      "compressed_bytes": 121790
+    },
+    {
+      "file": "review-9c645d2..cf6032d.diff.gz",
+      "uncompressed_sha256": "2d187890854f77ff2658a1fe6082353e0ec312cdc8ec7e608ad91d16b32312b7",
+      "compressed_sha256": "50d39842a70fbfe93c5cdbe37782f87524cddac2610b2b759ea802e68017514c",
+      "original_bytes": 12773,
+      "compressed_bytes": 3975
+    }
+  ],
+  "credential_scan": "No exact disposable-password or URL-encoded matches in uncompressed inputs.",
+  "exclusions": "Only p4-final-code-review.diff excludes evidence archive paths; full package remains complete."
+}

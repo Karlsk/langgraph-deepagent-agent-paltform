@@ -6,7 +6,7 @@ Reviewed base `3f22711` through `744e22293d18733765df887a7d5acb9e51e790ee`. The 
 
 ## Scope and method
 
-Read the handoff, reviewer template, complete frozen contract and P4 spec, relevant approved-plan instructions, and all 10,428 lines of `p4-final-code-review.diff` in manageable sections. That companion includes all 51 changed source, test, migration, configuration, fixture, and ordinary documentation paths across the complete range; only evidence archives are excluded. Inspected relevant current-source call chains and selected archived reports/decisions. The unfiltered `review-3f22711..744e222.diff` remains the complete archive; bulk historical logs were not independently rerun or exhaustively reread.
+Read the handoff, reviewer template, complete frozen contract and P4 spec, relevant approved-plan instructions, and all 10,428 lines of `p4-final-code-review.diff` in manageable sections. That companion includes all 51 changed source, test, migration, configuration, fixture, and ordinary documentation paths across the complete range; only evidence archives are excluded. Inspected relevant current-source call chains and selected archived reports/decisions. The unfiltered compressed full diff remains archived in three ordered parts listed in the [byte-integrity manifest](evidence/p4-implementation/final-review/review-package-manifest.json), which records reconstruction and decompressed SHA-256 values; [source companion](evidence/p4-implementation/final-review/p4-final-code-review.diff.gz) and [scoped fix diff](evidence/p4-implementation/final-review/review-9c645d2..cf6032d.diff.gz) remain direct files; bulk historical logs were not independently rerun or exhaustively reread.
 
 The review was read-only except for this report. No broad suites were rerun. One focused, in-memory Python probe resolved two named configuration-boundary doubts using the public model, real registry, real compiled graph, and existing pure fixture builders; no database, network, or production mirror writes were used. Its relevant results are recorded below. HEAD was verified as the reviewed SHA with a clean working tree before creating this report.
 
@@ -84,3 +84,7 @@ Fix M1 in one bounded change, then perform only its scoped follow-up review befo
 ## M1 修复闭环（控制器记录）
 
 `cf6032d` 将既有合法 ID 校验统一到共享配置模型，保留公开字段及空白归一化；6 项真实 RED 后，140 定向单元、2847 全单元、4 保存实库和静态门禁通过。已通过 [限定复核](evidence/p4-implementation/final-review/final-fix-review.md)，无新增问题；[修复报告](evidence/p4-implementation/final-review/final-fix-report.md) 保留实际时序与日志限制。原完整审查结论保留，上述 M1 已关闭。正式验收仍以 Task 7 最终证据为准。
+
+## Controller acceptance-stage finding (2026-09-26)
+
+After this source review, formal acceptance exposed an unchanged P3-era `ports.py` TYPE_CHECKING import that contradicts CONTRACT §3/§4.12 literally. This report remains the historical code-review result; it does not authorize that exception or certify overall acceptance. See [current acceptance status](p4-acceptance.md).

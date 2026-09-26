@@ -1,0 +1,84 @@
+{
+  "task-7-model-fix-red.log": {
+    "sha256": "46d7863c4c7de8659656accaa2364d7abb03529400781b78e90c4b2028855ace",
+    "credential_hits": 0,
+    "tail": [
+      "FAILED tests/unit/workflow/test_p4_signature_contract.py::test_recorder_result_annotation_resolves_without_registry_namespace",
+      "FAILED tests/unit/workflow/test_p4_signature_contract.py::test_registry_result_export_is_shared_model",
+      "2 failed, 3 deselected in 1.98s"
+    ],
+    "original_sha256": "163ec6702aa9e3af80e4729f93e2c9a2086747d6d05c1186ce3bc3e52c2f34ff",
+    "raw_gzip": "task-7-model-fix-red.log.raw.gz"
+  },
+  "task-7-model-fix-focused-green.log": {
+    "sha256": "e99d49252890e3a5c41d0e86a2028e1be031efa92ed72517d1ab1bc345413511",
+    "credential_hits": 0,
+    "tail": [
+      "......                                                                   [100%]",
+      "6 passed in 1.13s"
+    ]
+  },
+  "task-7-model-fix-unit.log": {
+    "sha256": "b118c9c280ead6c72ec0a8410ed06535dc777f9c62331a2a71a872c19d556324",
+    "credential_hits": 0,
+    "tail": [
+      "........................................................................ [ 98%]",
+      "..........................................                               [100%]",
+      "2850 passed, 379 deselected in 66.79s (0:01:06)"
+    ]
+  },
+  "task-7-model-fix-lint.log": {
+    "sha256": "d4407b9ac6db35ff6419b5907cf940b68df96b00a09243b4eb7736ac177442cc",
+    "credential_hits": 0,
+    "tail": [
+      "uv run ruff check .",
+      "All checks passed!"
+    ]
+  },
+  "task-7-model-fix-typecheck.log": {
+    "sha256": "68199189f2d18e859b61b95710dde85ea799dfdf611fd4932de9c8338064b512",
+    "credential_hits": 0,
+    "tail": [
+      "uv run pyright",
+      "0 errors, 0 warnings, 0 informations"
+    ]
+  },
+  "task-7-model-fix-db-identity.log": {
+    "sha256": "3e2c0c885236f5e932b4ef1e9258ba768d8eba0050cb666e73ee0edb8faaa6c2",
+    "credential_hits": 0,
+    "tail": [
+      "P4 disposable PostgreSQL identity verified"
+    ]
+  },
+  "task-7-model-fix-pg.log": {
+    "sha256": "ae9585900f2088661469c89e2175c7dc71e7bea04639912f6e97d20a92d34d65",
+    "credential_hits": 0,
+    "tail": [
+      "...........................                                              [100%]",
+      "27 passed in 2.25s"
+    ]
+  },
+  "task-7-model-fix-pg-full.log": {
+    "sha256": "24ef5ad5ff73c54309451254e4c4a73ce7246fe8f973f8249d7b4b538091c776",
+    "credential_hits": 0,
+    "tail": [
+      "........................................................................ [ 90%]",
+      "................................                                         [100%]",
+      "320 passed in 69.69s (0:01:09)"
+    ]
+  },
+  "task-7-model-fix-clean-import.log": {
+    "sha256": "327e53676bccdfae13343d47bef9ed3ae3629a3e8534080f249a9378ccdb8e0f",
+    "credential_hits": 0,
+    "tail": [
+      "standalone port type introspection passed; registry not imported"
+    ]
+  },
+  "task-7-model-fix-ast-mutation.log": {
+    "sha256": "eddb27e879c249e8c0593d159365e9e2f04046c2271a9ff1250a1c15cacc7254",
+    "credential_hits": 0,
+    "tail": [
+      "historical TYPE_CHECKING import detected: app.workflow.registry"
+    ]
+  }
+}

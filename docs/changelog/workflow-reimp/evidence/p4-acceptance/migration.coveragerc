@@ -1,0 +1,6 @@
+[run]
+source = app,alembic
+branch = true
+relative_files = true
+patch = subprocess
+parallel = true

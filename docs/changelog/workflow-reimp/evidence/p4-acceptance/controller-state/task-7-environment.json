@@ -1,0 +1,36 @@
+{
+  "python": "3.13.11",
+  "platform": "macOS-26.3-arm64-arm-64bit-Mach-O",
+  "uv": "uv 0.12.9 (9f9286029 2026-09-01 aarch64-apple-darwin)",
+  "packages": {
+    "langgraph": "1.2.11",
+    "langchain-core": "1.5.4",
+    "langfuse": "3.9.1",
+    "pydantic": "2.11.1",
+    "sqlmodel": "0.0.38",
+    "sqlalchemy": "2.0.40",
+    "pytest": "8.3.5",
+    "coverage": "7.15.2",
+    "ruff": "0.11.4",
+    "pyright": "1.1.409"
+  },
+  "lock_sha256": "79a3639d7f89f533dfa30fffbca847257652d11b07d1fc633e66c9f37e3ca109",
+  "database_resource": {
+    "container_id": "8811f45d32a9703db921491d1913402028a17d26f9b98ae470b72fd341d659af",
+    "name": "codex-workflow-p4-db",
+    "label": "workflow-p4-2026-09-26",
+    "host": "127.0.0.1",
+    "port": 15449,
+    "database": "workflow_fix01_test",
+    "user": "workflow_test",
+    "image": "pgvector/pgvector:pg17"
+  },
+  "environment": {
+    "APP_ENV": "test",
+    "LANGFUSE_TRACING_ENABLED": "false",
+    "UV_NO_SYNC": "1",
+    "UV_OFFLINE": "1"
+  },
+  "source_at_preparation": "744e22293d18733765df887a7d5acb9e51e790ee",
+  "note": "Environment inventory only; final source and verification commands recorded separately. No credentials or secret environment files included."
+}

@@ -1,0 +1,85 @@
+{
+  "reason": "repository 500 KiB per-file limit; lossless gzip with deterministic mtime",
+  "files": [
+    {
+      "original": ".coverage.combined.data",
+      "original_sha256": "df76db67f21df733381c3b684ecd05c976a75bd802067d61f9c3ef7049c587fa",
+      "original_bytes": 815104,
+      "archive": ".coverage.combined.data.gz",
+      "archive_sha256": "41e108f96fa6f1eb0d04d8769c876c42551f1b3ed19335842db168a68d966590",
+      "archive_bytes": 346556
+    },
+    {
+      "original": ".coverage.normalized.data",
+      "original_sha256": "c0335255ef4e1f3138dc25484bda439c9bf901785bf7e374ccdb972c1f1d30bb",
+      "original_bytes": 819200,
+      "archive": ".coverage.normalized.data.gz",
+      "archive_sha256": "7745042c5d3ff210951aff0dcb1fbad61e4127f78dd025bbe335607e4e3c4c93",
+      "archive_bytes": 339910
+    },
+    {
+      "original": ".coverage.unit.data",
+      "original_sha256": "b8abbfd4813e32e4c79a1ead802ab841e9556df482530c0896fbc64466e32c17",
+      "original_bytes": 802816,
+      "archive": ".coverage.unit.data.gz",
+      "archive_sha256": "6e5b4251a26c8536529529ff54d32ca9369b32dfefa89b82fc0707e2b006bf1a",
+      "archive_bytes": 328774
+    },
+    {
+      "original": "coverage-pre-migration.json",
+      "original_sha256": "29b10e6219dc7e921f3559f071ef56af50c29d371e38fa891645855a0fba7e06",
+      "original_bytes": 1265878,
+      "archive": "coverage-pre-migration.json.gz",
+      "archive_sha256": "49db2f490737fbffee6d245a6b0f5010ca3e0c14a5773d6f885b11d5065f2f45",
+      "archive_bytes": 94145
+    },
+    {
+      "original": "coverage.json",
+      "original_sha256": "6e661f90b0b4c84c7f9299fb9d65ce8d795e3d2628a30f4cf2993012fc11bbe0",
+      "original_bytes": 1268220,
+      "archive": "coverage.json.gz",
+      "archive_sha256": "84624af468ab87ae289e30f67baa02de36622b1cda0fa2630770c1f4024c889f",
+      "archive_bytes": 94280
+    },
+    {
+      "original": "migration-coverage-configured.json",
+      "original_sha256": "94c6e22b510b4d906847f86eaadd5a474c07691f34f55352a686783830319eb8",
+      "original_bytes": 934823,
+      "archive": "migration-coverage-configured.json.gz",
+      "archive_sha256": "85b488a110a5eae95d743a03fc51a6c95df29189a990afd20f089c69f714fb4c",
+      "archive_bytes": 63174
+    },
+    {
+      "original": "migration-coverage.json",
+      "original_sha256": "b89516d9957592e1bdb63de2d9dbd0625cb5177a48369f8004c0b35527ebd54e",
+      "original_bytes": 932835,
+      "archive": "migration-coverage.json.gz",
+      "archive_sha256": "58a07677e6616075a00a16fbd2d51c29be258594d078400fdd1c16e11b7da8ca",
+      "archive_bytes": 61971
+    },
+    {
+      "original": "migration-instrumented-coverage.json",
+      "original_sha256": "9b9f5efe6aa75de8a3cfc974c068f32aad1428377010226df94cfa0bc0274b52",
+      "original_bytes": 1022804,
+      "archive": "migration-instrumented-coverage.json.gz",
+      "archive_sha256": "0134b8d353a4bc1b29162e7d329b4d89005d3b929c2c94ffcd6062d54b720c39",
+      "archive_bytes": 66861
+    },
+    {
+      "original": "pg-coverage.json",
+      "original_sha256": "7e4bbe96b08675ff58cb973a5e17a1abe0fdccd432188361c7a1c21f8e83ef90",
+      "original_bytes": 1071163,
+      "archive": "pg-coverage.json.gz",
+      "archive_sha256": "590a406c48de9033012098067aa01ecf92b1731e6e6e053b25e486fadccbe412",
+      "archive_bytes": 80789
+    },
+    {
+      "original": "unit-coverage.json",
+      "original_sha256": "2615a307a8fe65ef556d09b3fd894aee83a2ee6d6b75350a1fb50e0d32ab80c0",
+      "original_bytes": 1265665,
+      "archive": "unit-coverage.json.gz",
+      "archive_sha256": "7e3295e51fcaf7a9f949ea3f4bb7806e1691cefbbe3666ee752a5d8f832e15e5",
+      "archive_bytes": 94499
+    }
+  ]
+}

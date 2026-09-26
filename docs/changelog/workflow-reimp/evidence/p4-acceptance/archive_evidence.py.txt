@@ -1,0 +1,68 @@
+import hashlib
+import json
+import os
+from pathlib import Path
+from urllib.parse import quote, quote_plus
+
+from sqlalchemy.engine import make_url
+
+src = Path('/private/tmp/p4-formal-verification-20260926')
+dst = Path('docs/changelog/workflow-reimp/evidence/p4-acceptance')
+dst.mkdir(parents=True, exist_ok=True)
+url = os.environ['WORKFLOW_TEST_DATABASE_URL']
+password = make_url(url).password
+assert password and len(password) >= 12
+variants = {password, quote(password, safe=''), quote_plus(password), url}
+variants = {x.encode() for x in variants if x}
+texts = [
+    'compileall.log','lint.log','typecheck.log','unit.log','workflow-pg.log',
+    'database-identity.log','database-identity-escalated.log','import-smoke.log','importtime.log',
+    'redline.log','redline-final.log','redline-authority.log','redline-results.json','redline-results-runtime-only.json','redline-authority-finding.md','signatures.json','environment-final.json',
+    'unit-coverage.json','pg-coverage.json','coverage-pre-migration.json','coverage.json',
+    'coverage-report.log','coverage-normalized-report.log',
+    'changed-line-coverage-pre-migration.json','changed-line-coverage.json',
+    'changed-coverage.log','changed-coverage-final.log','changed-coverage-normalized.log',
+    'coverage-combine.log','coverage-combine-final.log','coverage-final-combine.log',
+    'coverage-normalized-json.log','normalize-coverage.log',
+    'migration-subprocess-coverage.log','migration-combine.log','migration-coverage.json',
+    'migration-coverage-configured.json','migration-instrumented.log',
+    'migration-instrumented-combine.log','migration-instrumented-coverage.json',
+    'performance.log','performance-final.log','performance.json',
+    'performance-startup-pg.log','performance-startup-pg.json','performance-host-pg.log','performance-host-pg.json',
+    'coverage-subdiag.log','coverage-subdiag3.log',
+]
+scripts = ['changed_coverage.py','redline_gate.py','redline_authority_check.py','performance_offline.py','performance_startup_pg.py','performance_host_pg.py','normalize_coverage.py','archive_evidence.py']
+configs = ['migration.coveragerc','coverage-startup/sitecustomize.py']
+binaries = ['.coverage.unit','.coverage.pg','.coverage.combined','.coverage.migration_instrumented','.coverage.normalized']
+manifest = {'source_commit':'cf6032d8b78d7b73be7615453b232f4d6e61625b','files':{},'redactions':{},'skipped_binaries':[]}
+for name in texts + scripts + configs:
+    path = src / name
+    if not path.exists():
+        raise FileNotFoundError(path)
+    data = path.read_bytes()
+    count = 0
+    for secret in variants:
+        count += data.count(secret)
+        data = data.replace(secret, b'[REDACTED_P4_CREDENTIAL]')
+    target_name = name.replace('/', '-') + ('.txt' if name.endswith('.py') else '')
+    target = dst / target_name
+    target.write_bytes(data)
+    manifest['files'][target_name] = {'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)}
+    if count:
+        manifest['redactions'][target_name] = count
+for name in binaries:
+    path = src / name
+    data = path.read_bytes()
+    if any(secret in data for secret in variants):
+        manifest['skipped_binaries'].append(name)
+        continue
+    target_name = name + '.data'
+    (dst / target_name).write_bytes(data)
+    manifest['files'][target_name] = {'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)}
+for path in dst.iterdir():
+    if path.name == 'redaction-manifest.json':
+        continue
+    if path.is_file() and any(secret in path.read_bytes() for secret in variants):
+        raise RuntimeError(f'credential scan failed for {path.name}')
+(dst / 'redaction-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+print(json.dumps({'files':len(manifest['files']),'redacted_files':list(manifest['redactions']),'skipped_binaries':manifest['skipped_binaries']},indent=2))

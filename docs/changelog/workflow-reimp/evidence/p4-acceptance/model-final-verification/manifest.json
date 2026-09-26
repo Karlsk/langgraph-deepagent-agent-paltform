@@ -1,0 +1,75 @@
+{
+  "source_commit": "2dc51bc3345c469b0ec860dd919fccd927badfa0",
+  "source_test_diff_paths": [],
+  "files": {
+    "app-main-import.log": {
+      "sha256": "0ca5f5ad880c957022cea15a0deb39604ef5e745311b06965ef0c2aea19cc098",
+      "bytes": 3389,
+      "credential_hits": 0,
+      "normalization": "original bytes in app-main-import.log.raw.gz"
+    },
+    "changed-unit-coverage-corrected.json.gz": {
+      "sha256": "9c3f8be5c146e43f6fd6055c01c98444e2aee0e9d0d5ded636054705497b751e",
+      "bytes": 91362,
+      "credential_hits": 0,
+      "uncompressed_sha256": "7b5f91c58b9554cd4065bc053bbd57c4e98b915d0c3dcb524d6c8527aa9e5b87",
+      "uncompressed_bytes": 1195047
+    },
+    "changed-unit-coverage-corrected.log": {
+      "sha256": "2baa9a0d163d03bd99b3750a26560cc62511487685d90665f849be7e3e2c7588",
+      "bytes": 183997,
+      "credential_hits": 0
+    },
+    "changed-unit-coverage.log": {
+      "sha256": "053cd75053442698b8244425798d091879e5e0a79b922d73e536ae87ae82f7c6",
+      "bytes": 182781,
+      "credential_hits": 0
+    },
+    "compileall.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "credential_hits": 0
+    },
+    "coverage-unit-final.data.gz": {
+      "sha256": "1103f58ae61421addc177fb647744d2c65db26b040b2aba2ef01808a469bc144",
+      "bytes": 312715,
+      "credential_hits": 0,
+      "uncompressed_sha256": "fc02269868a8b12dabbc2a968baeb236062c692eae2712bbfd54c28eaafd65df",
+      "uncompressed_bytes": 761856
+    },
+    "final-changed-line-coverage.json": {
+      "sha256": "8da92fa2c980b12ad4e6de23e938e5eda4a431a9e3b1fd2cde98d80c8f7d2101",
+      "bytes": 8215,
+      "credential_hits": 0
+    },
+    "independent-check-corrected.log": {
+      "sha256": "3cd274444215b0a08afa4d44b1e2212e9cdcf2e588690eed71358945ed5cf8f7",
+      "bytes": 125,
+      "credential_hits": 0
+    },
+    "independent-check.log": {
+      "sha256": "ea5281f3d75723d1840f0063644897fb623ead1843c7064c3d588c5dfcd4140d",
+      "bytes": 210,
+      "credential_hits": 0
+    },
+    "independent_check.py.txt": {
+      "sha256": "26d0b08b86b71861754dab26ac69faf801d5e2a3508703b7536d6b17bc9abae3",
+      "bytes": 1973,
+      "credential_hits": 0
+    },
+    "merge-coverage.log": {
+      "sha256": "15857116b30acc35076686cd246c6ab4aef67fadec962b61d409e91d31fe7a40",
+      "bytes": 1349,
+      "credential_hits": 0
+    },
+    "merge_coverage.py.txt": {
+      "sha256": "0d73021c11ef662534d936015534ad0881a7553e4f698bb9cc922204044020c0",
+      "bytes": 3809,
+      "credential_hits": 0
+    }
+  },
+  "credential_needle_forms": 3,
+  "total_credential_hits": 0,
+  "gzip_integrity": "gzip.decompress succeeded and SHA-256 of each uncompressed stream recorded",
+  "report_note": "verification-final.md was credential-scanned at handoff but is excluded from this manifest because the controller will append DoD 8 closure and must scan/hash the final report separately."
+}

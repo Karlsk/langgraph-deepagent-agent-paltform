@@ -8,14 +8,14 @@
 
 **Tech Stack:** Python 3.13、Pydantic v2、LangGraph/LangChain 1.x、SQLModel/SQLAlchemy、PostgreSQL、Alembic、FastAPI/slowapi、pytest/pytest-cov、ruff、pyright。
 
-**Spec:** [P4 spec](../../changelog/workflow-reimp/spec-p4-subworkflow-contract.md)；最高权威 [CONTRACT v2.5.0](../../changelog/workflow-reimp/CONTRACT-v2.md)。用户已批准提交 `518c22b` 的完整书面稿。裁决与唯一阶段进度源：[p4-progress.md](../../changelog/workflow-reimp/p4-progress.md)。本计划步骤勾选记录任务执行，不另建竞争的阶段状态表。
+**Spec:** [P4 spec](../../changelog/workflow-reimp/spec-p4-subworkflow-contract.md)；最高权威 [CONTRACT v2.5.1](../../changelog/workflow-reimp/CONTRACT-v2.md)。用户已批准提交 `518c22b` 的完整书面稿。裁决与唯一阶段进度源：[p4-progress.md](../../changelog/workflow-reimp/p4-progress.md)。本计划步骤勾选记录任务执行，不另建竞争的阶段状态表。
 
 ## Global Constraints
 
 - 范围 TC-P4-01..06；不实现 P5 发布/新端点、P6 流式/取消、整个工作流 features.timeout 或到期强杀，不执行历史 reset。
 - 冻结签名逐字核对：WorkflowRunner 三参数、registry/NodeDeps/RunRecorder 公开接口不变；ValidationContext 只按 §4.5 增两字段；两个新增 store 服务与 DTO 按 §4.17。
 - 根计第 1 层，默认最多 3 层；同一路径重复 workflow_id 即拒绝，包括不同版本；沿实际 pin，不合并版本边。
-- 引擎不查 DB，不 import app.core；dsl 只依赖数据工具，ports 不 import 本包。宿主适配仍在 store/api/host bridge，不能让节点反向依赖 registry。
+- 引擎不查 DB，不 import app.core；dsl 只依赖数据工具；P4 验收时另获批准的 v2.5.1 允许 ports 仅引用本包纯数据 models.RunResult，仍禁止依赖 registry 等行为模块。宿主适配仍在 store/api/host bridge，不能让节点反向依赖 registry。
 - mapping 必填（空也写 {}）；version 是正整数或保存期 None；timeout 正整数、默认 600 秒；整数均拒绝 bool/字符串。
 - 保存不实例化节点、不编译；统一 validate_definition，引用只走 extract_ref_paths/resolve_value；未知插件草稿通用规则不收紧。
 - 不修改输入定义/事实；输出契约取所选子快照；父子池/游标/步数预算隔离；期限为调用链控制信息，不写业务 payload/outputs。
@@ -420,3 +420,15 @@ make typecheck
 五项Review Focus均有归属测试；所有跨任务私有接口在生产者任务或消费任务明示，不以计划文字扩大冻结公开签名。
 
 **本计划已获用户批准（提交 3f22711 后回复“确认”）。** 当前分支和子代理执行选择继续有效，从Task 1开始。
+
+## 2026-09-26 执行状态说明
+
+Tasks 1–6 实现、修复及独立复核已完成，最终源码 `cf6032d`。上方步骤保留获批计划原文，实际 RED/GREEN 时序和偏差以 [逐任务证据](../../changelog/workflow-reimp/evidence/p4-implementation/README.md) 为准，不通过批量勾选制造严格 TDD 时序。Task 7 初次形式验收发现既有依赖红线冲突；用户后续批准方案 B，修复提交 `2dc51bc` 已经独立限定复核，修复后全单元与完整工作流实库测试通过。最终形式验收与资源清理已完成，见 [P4 验收与交接](../../changelog/workflow-reimp/p4-acceptance.md)。详见 [验收与待办](../../changelog/workflow-reimp/p4-acceptance.md)。
+
+### 最终任务与验收对应
+
+| 任务 | 交付结论 | 证据 |
+|---|---|---|
+| Task 1–5 | 实现、TDD 修复及逐任务独立复核完成；计划上方原始步骤保留批准时原文，真实时序与偏差见报告 | [过程证据](../../changelog/workflow-reimp/evidence/p4-implementation/README.md) |
+| Task 6 | 跨路径联测及完整独立代码复核完成，M1 修复经限定复核 | [完整复核](../../changelog/workflow-reimp/p4-final-review.md) |
+| Task 7 | 方案 B v2.5.1 修复、独立限定复核、正式验证及文档/资源收口完成 | [验收与交接](../../changelog/workflow-reimp/p4-acceptance.md) |

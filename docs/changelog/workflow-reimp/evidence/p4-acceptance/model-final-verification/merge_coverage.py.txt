@@ -1,0 +1,105 @@
+"""Combine final-source unit coverage with hash-verified prior P4 coverage.
+
+Only the three scheme-B source files changed after the original formal run.  Old
+line numbers are never applied to those files.  Coverage for every other P4
+source is reused only after matching its archived source SHA-256.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+
+ROOT = Path.cwd()
+BASE = "3f22711"
+FINAL = "2dc51bc3345c469b0ec860dd919fccd927badfa0"
+PRIOR = ROOT / "docs/changelog/workflow-reimp/evidence/p4-acceptance"
+FRESH = Path(__file__).parent
+REMEASURED = {
+    "app/workflow/models.py",
+    "app/workflow/ports.py",
+    "app/workflow/registry.py",
+}
+
+old = json.loads((PRIOR / "coverage.json").read_text())["files"]
+old_hashes = {
+    item["path"]: item["sha256"]
+    for item in json.loads((PRIOR / "changed-line-coverage.json").read_text())["files"]
+}
+new = json.loads((FRESH / "changed-unit-coverage-corrected.json").read_text())["files"]
+paths = subprocess.check_output(
+    ["git", "diff", "--name-only", BASE, FINAL, "--", "app", "alembic"], text=True
+).splitlines()
+results = []
+all_added = all_covered = 0
+
+for path in paths:
+    if not path.endswith(".py"):
+        continue
+    source_hash = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+    if path in REMEASURED:
+        info = new[path]
+        evidence = "final-source full unit coverage"
+    else:
+        assert old_hashes[path] == source_hash, f"source drift: {path}"
+        info = old[path]
+        evidence = "hash-verified original unit+PG+migration coverage"
+
+    diff = subprocess.check_output(
+        ["git", "diff", "--unified=0", "--no-ext-diff", BASE, FINAL, "--", path], text=True
+    )
+    added: set[int] = set()
+    for match in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", diff, re.MULTILINE):
+        start = int(match.group(1))
+        count = int(match.group(2) or 1)
+        added.update(range(start, start + count))
+    executable = set(info["executed_lines"]) | set(info["missing_lines"])
+    added_executable = added & executable
+    covered = added_executable & set(info["executed_lines"])
+    missing = sorted(added_executable - covered)
+    all_added += len(added_executable)
+    all_covered += len(covered)
+    results.append(
+        {
+            "path": path,
+            "sha256": source_hash,
+            "evidence": evidence,
+            "added_executable_lines": len(added_executable),
+            "covered_added_lines": len(covered),
+            "percent": round(100 * len(covered) / len(added_executable), 2)
+            if added_executable
+            else None,
+            "missing_added_line_numbers": missing,
+            "file_total_statements": info["summary"]["num_statements"],
+            "file_total_percent": info["summary"]["percent_covered"],
+        }
+    )
+
+result = {
+    "base": BASE,
+    "final": FINAL,
+    "method": "current-side git added lines intersected with executable coverage lines; final unit data for changed three files, source-hash-verified prior complete unit+PG+migration data for unchanged files",
+    "added_executable_lines": all_added,
+    "covered_added_lines": all_covered,
+    "percent": round(100 * all_covered / all_added, 2),
+    "files": results,
+}
+(FRESH / "final-changed-line-coverage.json").write_text(json.dumps(result, indent=2) + "\n")
+print(
+    json.dumps(
+        {
+            "added_executable_lines": all_added,
+            "covered_added_lines": all_covered,
+            "percent": result["percent"],
+            "files_below_80_percent": [
+                x["path"] for x in results if x["percent"] is not None and x["percent"] < 80
+            ],
+            "remeasured": [x for x in results if x["path"] in REMEASURED],
+        },
+        indent=2,
+    )
+)

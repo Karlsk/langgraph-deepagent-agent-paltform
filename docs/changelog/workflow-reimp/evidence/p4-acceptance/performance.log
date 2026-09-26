@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/private/tmp/p4-formal-verification-20260926/performance_offline.py", line 8, in <module>
+    from app.workflow.nodes.python_node import PythonNode
+ModuleNotFoundError: No module named 'app'

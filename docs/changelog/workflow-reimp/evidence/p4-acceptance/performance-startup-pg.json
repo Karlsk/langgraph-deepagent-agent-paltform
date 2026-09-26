@@ -1,0 +1,18 @@
+{
+  "source": "cf6032d8b78d7b73be7615453b232f4d6e61625b",
+  "test_resource": "127.0.0.1:15449/workflow_fix01_test",
+  "method": "5 complete startup projection rebuild calls on owned PostgreSQL after seeding one pinned child-parent pair; temporary mirror root",
+  "definitions_at_measurement": 3,
+  "samples": 5,
+  "min_ms": 26.003,
+  "median_ms": 27.747,
+  "max_ms": 28.251,
+  "values_ms": [
+    28.157,
+    27.504,
+    26.003,
+    28.251,
+    27.747
+  ],
+  "sla": null
+}
