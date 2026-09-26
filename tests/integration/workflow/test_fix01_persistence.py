@@ -381,7 +381,14 @@ def test_host_execution_refreshes_referenced_child_from_other_worker(pg_engine: 
     child = make_definition(workflow_id="child", outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
     parent = make_definition(
         workflow_id="parent",
-        nodes=[dsl.Node(key="a", type="subworkflow", config={"workflow_id": "child"}, outputs=child.outputs)],
+        nodes=[
+            dsl.Node(
+                key="a",
+                type="subworkflow",
+                config={"workflow_id": "child", "inputs_mapping": {}},
+                outputs=child.outputs,
+            )
+        ],
         outputs=child.outputs,
     )
     registry = WorkflowRegistry()

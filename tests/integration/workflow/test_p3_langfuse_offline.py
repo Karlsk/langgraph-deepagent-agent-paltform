@@ -166,7 +166,7 @@ def _save_tree(engine: Engine, *, parallel: bool = False) -> None:
             Node(
                 key="sub",
                 type="subworkflow",
-                config={"workflow_id": "child"},
+                config={"workflow_id": "child", "inputs_mapping": {}},
                 outputs=[FieldDef(key="response", type=FieldType.str)],
             )
         ],
