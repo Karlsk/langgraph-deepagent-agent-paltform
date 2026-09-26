@@ -56,3 +56,15 @@ def mapping_child() -> WorkflowDefinition:
     child = leaf()
     child.inputs = [FieldDef(key="payload", type=FieldType.list)]
     return child
+
+
+def historical_output_consumer() -> WorkflowDefinition:
+    """Old pinned child claiming its selected descendant produces list messages."""
+    child = caller("child", child_id="grandchild")
+    child.nodes[0].outputs[0].type = FieldType.list
+    child.nodes.append(
+        Node(key="consume", type="llm", inputs={"messages": {"ref": ["nodes", "call_child", "outputs", "value"]}})
+    )
+    child.edges = [Edge(source="call_child", target="consume"), Edge(source="consume", target="END")]
+    child.outputs = [FieldDef(key="response", type=FieldType.str)]
+    return child

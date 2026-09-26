@@ -20,6 +20,7 @@ from app.core.config import settings
 from app.core.limiter import limiter
 from app.models.workflow_definition import (
     WorkflowDefinitionAsset,
+    WorkflowEdgeAsset,
     WorkflowNodeAsset,
     WorkflowReferenceAsset,
     WorkflowVersionAsset,
@@ -29,7 +30,7 @@ from app.workflow import api, store
 from app.workflow.auth import require_workflow_admin
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.validation import Severity
-from tests.unit.workflow.p4_fixtures import caller, leaf
+from tests.unit.workflow.p4_fixtures import caller, historical_output_consumer, leaf
 
 pytestmark = pytest.mark.integration
 
@@ -407,3 +408,38 @@ def test_bad_dependency_facts_return_422_without_any_parent_writes(
     assert pg_session.get(WorkflowDefinitionAsset, "parent") is None
     assert pg_session.exec(select(WorkflowReferenceAsset)).all() == []
     assert not (mirror_dir / "parent.yaml").exists()
+
+
+def test_stale_historical_outputs_reject_new_parent_without_any_writes(
+    client: TestClient, pg_session: Session, mirror_dir: Path
+) -> None:
+    """Adopting a legacy snapshot must validate the actual selected output types."""
+    store.save_definition(leaf("grandchild"), session=pg_session)
+    child = historical_output_consumer()
+    # Seed pre-P4 data once, consistently in current rows and a fresh snapshot.
+    # This bypass is test-only: normal save already rejects this stale contract.
+    with store._workflow_lock(pg_session, "child"):
+        store._lock_dependency_writes(pg_session)
+        store._upsert_dsl_definition(pg_session, child, store._render_dsl_body(child))
+        pg_session.commit()
+    tables = (
+        WorkflowDefinitionAsset,
+        WorkflowNodeAsset,
+        WorkflowEdgeAsset,
+        WorkflowVersionAsset,
+        WorkflowReferenceAsset,
+    )
+    before = [[row.model_dump() for row in pg_session.exec(select(table)).all()] for table in tables]
+    mirrors = {path.name: path.read_bytes() for path in mirror_dir.iterdir()}
+    parent = caller(pin=None)
+    parent.outputs = [field.model_copy(deep=True) for field in child.outputs]
+    response = client.put("/workflows/parent", json=parent.model_dump(mode="json"))
+    assert response.status_code == 422
+    metadata = response.json()["data"]["metadata"]
+    assert [issue["code"] for issue in metadata["issues"]] == ["REF_TYPE_INCOMPATIBLE"]
+    assert metadata["issues"][0]["field"] == "nodes/0/config"
+    assert "warnings" not in metadata
+    pg_session.expire_all()
+    after = [[row.model_dump() for row in pg_session.exec(select(table)).all()] for table in tables]
+    assert after == before
+    assert {path.name: path.read_bytes() for path in mirror_dir.iterdir()} == mirrors

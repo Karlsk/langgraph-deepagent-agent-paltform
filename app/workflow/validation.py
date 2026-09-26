@@ -375,6 +375,17 @@ def check_nesting(defn: WorkflowDefinition, ctx: ValidationContext) -> list[Vali
 
     def visit(parent: WorkflowDefinition, path_ids: tuple[str, ...], locator: tuple[str, ...], origin: Node) -> None:
         if len(path_ids) > 1:
+            # Historical facts stay immutable and every edge must already have
+            # a pin. Resolve only outputs in an isolated validation view before
+            # refs/contracts can trust a stale stored subworkflow declaration.
+            parent = parent.model_copy(deep=True)
+            for node in parent.nodes:
+                if node.type != "subworkflow":
+                    continue
+                config = _subworkflow_config(node)
+                child = _selected_child(config, ctx) if config is not None else None
+                if child is not None:
+                    node.outputs = [field.model_copy(deep=True) for field in child.outputs]
             for checker in (check_structure, check_contracts, check_refs):
                 for issue in checker(parent, ctx):
                     issues.append(_subworkflow_issue(issue.code, origin, locator, "钉选历史依赖的内容不符合契约"))

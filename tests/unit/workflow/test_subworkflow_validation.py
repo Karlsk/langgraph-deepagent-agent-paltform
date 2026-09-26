@@ -8,7 +8,7 @@ from app.core.config import Settings
 from app.workflow import validation
 from app.workflow.dsl import Edge, FieldDef, FieldType, Node, WorkflowDefinition
 from app.workflow.validation import Severity, ValidationContext, WorkflowMeta, validate_definition
-from tests.unit.workflow.p4_fixtures import caller, leaf
+from tests.unit.workflow.p4_fixtures import caller, historical_output_consumer, leaf
 
 pytestmark = pytest.mark.unit
 
@@ -220,6 +220,28 @@ def test_nested_historical_mapping_contract_is_validated() -> None:
     report = validate_definition(caller(), facts(child, grandchild))
     assert [issue.code for issue in report.issues] == ["REF_TYPE_INCOMPATIBLE"]
     assert report.issues[0].path == ("nodes", "0", "config")
+
+
+@pytest.mark.parametrize("selected_type", [FieldType.str, FieldType.list])
+def test_historical_refs_use_selected_descendant_outputs_without_mutating_facts(selected_type: FieldType) -> None:
+    """Historical declarations cannot disguise an incompatible selected output."""
+    grandchild = leaf("grandchild")
+    grandchild.outputs[0].type = selected_type
+    grandchild.nodes[0].outputs[0].type = selected_type
+    child = historical_output_consumer()
+    parent = caller()
+    parent.outputs = [field.model_copy(deep=True) for field in child.outputs]
+    ctx = facts(child, grandchild)
+    before, facts_before = parent.model_dump(), ctx.model_dump()
+    report = validate_definition(parent, ctx)
+    if selected_type is FieldType.str:
+        assert [issue.code for issue in report.issues] == ["REF_TYPE_INCOMPATIBLE"]
+        assert report.issues[0].path == ("nodes", "0", "config")
+    else:
+        assert report.ok, report
+        assert report.issues == []
+    assert parent.model_dump() == before
+    assert ctx.model_dump() == facts_before
 
 
 @pytest.mark.parametrize("value", ["0", "-1", "true", "1.5", ""])
