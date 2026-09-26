@@ -376,8 +376,8 @@ def test_snapshot_port_shares_allocator_and_normalizes_assigned_version(pg_sessi
     assert [yaml.safe_load(row.body)["version"] for row in snapshots] == [1, 2, 3]
 
 
-def test_host_execution_refreshes_referenced_child_from_other_worker(pg_engine: Engine, mirror_dir: Path) -> None:
-    """A warmed parent cannot run a stale or deleted child from its process cache."""
+def test_host_execution_retains_pinned_child_from_other_worker(pg_engine: Engine, mirror_dir: Path) -> None:
+    """Both warm and cold parents use the immutable child snapshot after updates."""
     child = make_definition(workflow_id="child", outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
     parent = make_definition(
         workflow_id="parent",
@@ -385,7 +385,7 @@ def test_host_execution_refreshes_referenced_child_from_other_worker(pg_engine: 
             dsl.Node(
                 key="a",
                 type="subworkflow",
-                config={"workflow_id": "child", "inputs_mapping": {}},
+                config={"workflow_id": "child", "version": 1, "inputs_mapping": {}},
                 outputs=child.outputs,
             )
         ],
@@ -401,7 +401,8 @@ def test_host_execution_refreshes_referenced_child_from_other_worker(pg_engine: 
         child.nodes[0].inputs["value"] = "worker two"
         store.save_definition(child, session=writer)
     with Session(pg_engine) as reader:
-        assert bridge._execute_current_workflow(reader, registry, "parent", {}).output == {"value": "worker two"}
+        assert bridge._execute_current_workflow(reader, registry, "parent", {}).output == {"value": "from_a"}
+        assert bridge._execute_current_workflow(reader, WorkflowRegistry(), "parent", {}).output == {"value": "from_a"}
     with Session(pg_engine) as writer:
         with pytest.raises(store._ReferencedWorkflowError):
             store.delete_definition_yaml("child", session=writer)
@@ -413,7 +414,9 @@ def test_host_execution_refreshes_referenced_child_from_other_worker(pg_engine: 
         writer.delete(child_row)
         writer.commit()
     with Session(pg_engine) as reader:
-        assert bridge._execute_current_workflow(reader, registry, "parent", {}).status == "failed"
+        assert bridge._execute_current_workflow(reader, registry, "parent", {}).output == {"value": "from_a"}
+        with pytest.raises(WorkflowNotFoundError):
+            bridge._execute_current_workflow(reader, registry, "child", {})
     assert not registry.has_workflow("child")
 
 

@@ -20,7 +20,13 @@ from app.workflow.dsl import WorkflowDefinition
 from app.workflow.models import WorkflowNotFoundError
 from app.workflow.ports import RunContext
 from app.workflow.registry import RunResult, WorkflowRegistry
-from app.workflow.store import _rebuild_existing_references, _workflow_lock, load_definition
+from app.workflow.store import (
+    _load_version_definition,
+    _pinned_reference,
+    _rebuild_existing_references,
+    _workflow_lock,
+    load_definition,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -92,36 +98,32 @@ def _execute_current_workflow_details(
     *,
     run_ctx: RunContext | None = None,
 ) -> tuple[RunResult, WorkflowDefinition]:
-    """Refresh the reachable current definitions, then run outside all DB locks.
-
-    Each ID has its own consistency boundary; this is not a global snapshot.
-    Retain the actual selected tree for the entire invocation so concurrent
-    publication cannot redirect its root or an intermediate into unvisited cache.
-    The existing registry owns nested version/rule semantics. The host only
-    ensures stale process entries cannot hide committed updates or deletions.
-    """
-    pending = [workflow_id]
-    selected: dict[str, WorkflowDefinition | None] = {}
-    while pending:
-        current_id = pending.pop()
-        if current_id in selected:
-            continue
-        definition = _refresh_current_definition(session, registry, current_id)
-        selected[current_id] = definition
-        if definition is None:
-            if current_id == workflow_id:
-                raise WorkflowNotFoundError(f"workflow not found: {workflow_id}")
-            continue
-        for node in definition.nodes:
-            child_id = node.config.get("workflow_id")
-            if node.type == "subworkflow" and isinstance(child_id, str) and child_id.strip():
-                pending.append(child_id.strip())
-    with registry._selected_definitions(selected):
-        definition = selected[workflow_id]
-        if definition is None:
-            raise WorkflowNotFoundError(f"workflow not found: {workflow_id}")
+    """Select the current root plus its immutable closure before entering node workers."""
+    definition = _refresh_current_definition(session, registry, workflow_id)
+    if definition is None:
+        raise WorkflowNotFoundError(f"workflow not found: {workflow_id}")
+    selected = _load_pinned_versions(session, definition)
+    with registry._selected_versions(selected, root=(workflow_id, definition.version)):
         with _workflow_trace(workflow_id, run_ctx) as traced_ctx:
             return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+
+
+def _load_pinned_versions(session: Session, root: WorkflowDefinition) -> dict[tuple[str, int], WorkflowDefinition]:
+    """Materialize detached snapshot facts; historical descendants need no current row."""
+    selected = {(root.workflow_id, root.version): root.model_copy(deep=True)}
+    pending = [root]
+    while pending:
+        definition = pending.pop()
+        for node in definition.nodes:
+            if node.type != "subworkflow":
+                continue
+            key = _pinned_reference(node)
+            if key in selected:
+                continue
+            child = _load_version_definition(session, *key)
+            selected[key] = child
+            pending.append(child)
+    return selected
 
 
 def _execute_current_workflow(

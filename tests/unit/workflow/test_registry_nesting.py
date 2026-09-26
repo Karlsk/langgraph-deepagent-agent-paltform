@@ -66,7 +66,7 @@ def _outer_def(workflow_id: str, inner_id: str, *, sub_node: str = "sub_1") -> d
             dsl.Node(
                 key=sub_node,
                 type="subworkflow",
-                config={"workflow_id": inner_id, "inputs_mapping": {}},
+                config={"workflow_id": inner_id, "version": 1, "inputs_mapping": {}},
                 outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
             )
         ],
@@ -297,6 +297,7 @@ def test_loop_task_boundary_has_independent_cursor_outputs_and_budget(
                 type="subworkflow",
                 config={
                     "workflow_id": "child_loop",
+                    "version": 1,
                     "inputs_mapping": {"parent_item": {"ref": ["sys", "iteration_item"]}},
                 },
                 outputs=[dsl.FieldDef(key="collected", type=dsl.FieldType.list)],

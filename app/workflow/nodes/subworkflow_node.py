@@ -12,8 +12,8 @@ input inheritance plus its dot-path ``input_map`` are gone. The node returns the
 inner run's whole ``output`` dict; the frozen §4.7 template writes it into this
 node's private outputs channel, which is what makes v1's per-node result magic
 key and its clobber guard structurally unnecessary (§11.1). The outputs contract
-is the child's contract, synced at save time in P4 — nothing is materialized
-here.
+is the selected child contract: synced at save time and applied to an isolated
+compile view for historical snapshots. The central BaseNode gate validates it.
 
 S24/H6/S15: logs carry the mapping keys and the inner summary, never payloads.
 ``timeout`` is part of the frozen config but is enforced by the runner side

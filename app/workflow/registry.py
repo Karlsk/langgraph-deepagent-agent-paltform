@@ -55,6 +55,7 @@ from app.workflow.nodes.base import (  # noqa: SLF001 — token reset per S11
     set_run_collector,
 )
 from app.workflow.ports import NodeDeps, RunContext, RunRecorder
+from app.workflow.rules import SubWorkflowNodeConfig, check_cycle, check_depth, check_nesting_kind
 
 logger = structlog.get_logger(__name__)
 
@@ -65,9 +66,10 @@ _RUN_STACK: ContextVar[tuple[str, ...]] = ContextVar("workflow_run_stack", defau
 
 # Private host selection is invocation-local and registry-specific. LangGraph
 # propagates this context into nested nodes and parallel Send workers.
-_SELECTED_DEFINITIONS: ContextVar[tuple[WorkflowRegistry, Mapping[str, dsl.WorkflowDefinition | None]] | None] = (
-    ContextVar("workflow_selected_definitions", default=None)
-)
+_SELECTED_VERSIONS: ContextVar[
+    tuple[WorkflowRegistry, Mapping[tuple[str, int], dsl.WorkflowDefinition], tuple[str, int]] | None
+] = ContextVar("workflow_selected_versions", default=None)
+_ACTIVE_DEFINITION: ContextVar[dsl.WorkflowDefinition | None] = ContextVar("workflow_active_definition", default=None)
 
 
 @dataclass(frozen=True)
@@ -119,13 +121,13 @@ class RunLogCollector:
 class WorkflowRegistry:
     """Process-level registry of DSL workflows (CONTRACT §4.11).
 
-    Storage model: one latest ``dsl.WorkflowDefinition`` per id plus a compile
-    cache keyed ``(id, version)``. ``register_workflow`` compiles eagerly
+    Storage model: a current definition per ID, explicit version facts, and a
+    successful compile cache keyed ``(id, version)``. ``register_workflow`` compiles eagerly
     (fail-fast graph validation, node instances available for queries);
     ``register_uncompiled`` stores only and lets the first execute compile.
     An unchanged refresh preserves its successful compile. Changed same-version
     content drops the stale cache entry so the next
-    run recompiles; older pinned versions keep their cached graphs until
+    run recompiles; older loaded versions remain available even when cold until
     ``delete_workflow`` removes every ``(id, *)`` entry.
     """
 
@@ -159,6 +161,7 @@ class WorkflowRegistry:
         )
         self._builder = GraphBuilder(no_match_policy=no_match_policy, deps=self._deps)
         self._definitions: dict[str, dsl.WorkflowDefinition] = {}
+        self._registered_versions: dict[tuple[str, int], dsl.WorkflowDefinition] = {}
         self._compiled: dict[tuple[str, int], tuple[dsl.WorkflowDefinition, BuildResult]] = {}
         self._default_edges: dict[str, dict[str, str]] = {}
         self._meta_lock = threading.RLock()
@@ -184,6 +187,7 @@ class WorkflowRegistry:
             edges = dict(default_edges) if default_edges is not None else self._default_edges.get(workflow_id)
             result = self._builder.build_graph(defn, default_edges=edges)
             self._definitions[workflow_id] = defn
+            self._registered_versions[(workflow_id, defn.version)] = defn
             if edges is not None:
                 self._default_edges[workflow_id] = edges
             self._compiled[(workflow_id, defn.version)] = (defn, result)
@@ -201,19 +205,21 @@ class WorkflowRegistry:
             if self._definitions.get(workflow_id) == definition:
                 return workflow_id
             self._definitions[workflow_id] = definition
+            self._registered_versions[(workflow_id, definition.version)] = definition
             self._compiled.pop((workflow_id, definition.version), None)
         return workflow_id
 
     def delete_workflow(self, workflow_id: str) -> bool:
         """Sole deletion entry (C6/H7): drop all internal map entries atomically."""
         with self._meta_lock:
-            if workflow_id not in self._definitions:
-                return False
+            existed = workflow_id in self._definitions
             self._definitions.pop(workflow_id, None)
             self._default_edges.pop(workflow_id, None)
+            for key in [key for key in self._registered_versions if key[0] == workflow_id]:
+                del self._registered_versions[key]
             for key in [key for key in self._compiled if key[0] == workflow_id]:
                 del self._compiled[key]
-        return True
+        return existed
 
     # -- core access ----------------------------------------------------------
 
@@ -254,6 +260,13 @@ class WorkflowRegistry:
         ``_RUN_STACK`` for the duration of the run (S23), which is what lets a
         nested call see its callers and reject cycles or excess depth.
         """
+        selection = _SELECTED_VERSIONS.get()
+        if selection is None or selection[0] is not self:
+            with self._meta_lock:
+                definition = self._definition_for(workflow_id, version)
+                facts = dict(self._registered_versions)
+            with self._selected_versions(facts, root=(workflow_id, definition.version)):
+                return self.execute_workflow(workflow_id, payload, version=definition.version, run_ctx=run_ctx)
         definition, build = self._resolve(workflow_id, version)  # 1
         run_id = run_ctx.run_id if run_ctx is not None else uuid.uuid4().hex
         ctx = self._build_run_context(definition, run_id, run_ctx)
@@ -268,6 +281,7 @@ class WorkflowRegistry:
         status: Literal["success", "failed"] = "success"
         error_message: str | None = None
         start_reached = False
+        definition_token = _ACTIVE_DEFINITION.set(definition)
         try:
             initial = build_initial_state(definition, payload, secrets_env=dict(os.environ))  # 2
             ctx = replace(ctx, input_data=deepcopy(initial["input"]))
@@ -294,6 +308,7 @@ class WorkflowRegistry:
             if context_token is not None:
                 _RUN_CONTEXT.reset(context_token)
             _RUN_STACK.reset(stack_token)
+            _ACTIVE_DEFINITION.reset(definition_token)
         finished_at = datetime.now()
         result = RunResult(
             workflow_id=workflow_id,
@@ -350,14 +365,26 @@ class WorkflowRegistry:
                 registered — existence is deliberately a runtime check (S18).
         """
         stack = _RUN_STACK.get()
-        path = " -> ".join((*stack, workflow_id))
-        if workflow_id in stack:
+        call_path = (*stack, workflow_id)
+        path = " -> ".join(call_path)
+        references = {key: {child} for key, child in zip(call_path[:-1], call_path[1:], strict=True)}
+        if check_cycle(references):
             msg = f"nested workflow cycle detected: {path}"
             raise NestedWorkflowError(msg)
-        if len(stack) >= self._max_nesting_depth:
+        if check_depth(references, self._max_nesting_depth):
             msg = f"nested workflow depth limit {self._max_nesting_depth} exceeded: {path}"
             raise NestedWorkflowError(msg)
 
+        parent_definition = _ACTIVE_DEFINITION.get()
+        if parent_definition is None:
+            raise NestedWorkflowError("missing active parent definition")
+        caller_node = next((node for node in parent_definition.nodes if node.key == caller_label), None)
+        if caller_node is None or caller_node.type != "subworkflow":
+            raise NestedWorkflowError("missing configured subworkflow caller")
+        cfg = SubWorkflowNodeConfig.model_validate(caller_node.config)
+        if cfg.workflow_id != workflow_id or cfg.version is None or (version is not None and version != cfg.version):
+            raise NestedWorkflowError("subworkflow requires the configured pinned version")
+        version = cfg.version
         parent_ctx = parent if parent is not None else _RUN_CONTEXT.get()
         run_id = uuid.uuid4().hex
         if parent_ctx is not None:
@@ -384,6 +411,8 @@ class WorkflowRegistry:
         meta = _NODE_META.get()
         if meta is not None:
             meta.sub_run_id = run_id
+        child_definition = self._definition_for(workflow_id, cfg.version)
+        check_nesting_kind(parent_definition.kind, child_definition.kind)
         result = self.execute_workflow(workflow_id, payload, version=version, run_ctx=ctx)
         if result.status == "failed":
             msg = f"nested workflow '{workflow_id}' failed: {result.error_message}"
@@ -397,7 +426,11 @@ class WorkflowRegistry:
             depth=len(stack) + 1,
         )
         return {
-            "output": result.output,
+            "output": {
+                field.key: deepcopy(result.output[field.key])
+                for field in child_definition.outputs
+                if field.key in result.output
+            },
             "run_id": result.run_id,
             "inner_log_count": len(result.execution_logs),
         }
@@ -444,55 +477,83 @@ class WorkflowRegistry:
     # -- internals ------------------------------------------------------------
 
     @contextmanager
-    def _selected_definitions(self, definitions: Mapping[str, dsl.WorkflowDefinition | None]) -> Iterator[None]:
-        """Bind a host-refreshed current tree for one invocation, never republish it."""
-        selected = {
-            key: value.model_copy(deep=True) if value is not None else None for key, value in definitions.items()
-        }
-        token = _SELECTED_DEFINITIONS.set((self, selected))
+    def _selected_versions(
+        self,
+        definitions: Mapping[tuple[str, int], dsl.WorkflowDefinition],
+        *,
+        root: tuple[str, int],
+    ) -> Iterator[None]:
+        """Bind detached version facts to this registry invocation; never publish them."""
+        selected = {}
+        for key, definition in definitions.items():
+            if key != (definition.workflow_id, definition.version):
+                raise ValueError("selected workflow version identity mismatch")
+            selected[key] = definition.model_copy(deep=True)
+        token = _SELECTED_VERSIONS.set((self, selected, root))
         try:
             yield
         finally:
-            _SELECTED_DEFINITIONS.reset(token)
+            _SELECTED_VERSIONS.reset(token)
+
+    def _definition_for(self, workflow_id: str, version: int | None) -> dsl.WorkflowDefinition:
+        """Read a loaded fact; scoped lookups must never escape into registry/cache."""
+        with self._meta_lock:
+            selection = _SELECTED_VERSIONS.get()
+            if selection is not None and selection[0] is self:
+                if version is None and workflow_id == selection[2][0]:
+                    version = selection[2][1]
+                definition = selection[1].get((workflow_id, version)) if version is not None else None
+            elif version is None:
+                definition = self._definitions.get(workflow_id)
+            else:
+                definition = self._registered_versions.get((workflow_id, version))
+            if definition is None:
+                raise WorkflowNotFoundError(f"workflow '{workflow_id}' version {version} not found")
+            return definition
+
+    def _execution_view(self, definition: dsl.WorkflowDefinition) -> dsl.WorkflowDefinition:
+        """Compile historical declarations against selected child contracts without editing facts."""
+        view = definition.model_copy(deep=True)
+        for node in view.nodes:
+            if node.type != "subworkflow":
+                continue
+            cfg = SubWorkflowNodeConfig.model_validate(node.config)
+            if cfg.version is None:
+                continue  # The runner rejects missing pins before starting a child.
+            try:
+                child = self._definition_for(cfg.workflow_id, cfg.version)
+            except WorkflowNotFoundError:
+                continue  # Preserve runtime dangling-reference failure semantics.
+            node.outputs = deepcopy(child.outputs)
+        return view
 
     def _resolve(
         self,
         workflow_id: str,
         version: int | None,
     ) -> tuple[dsl.WorkflowDefinition, BuildResult]:
-        """Version-pinned resolution through the compile cache.
-
-        ``version=None`` resolves the latest definition and compiles it when
-        the cache holds no entry for the *same* definition object (a
-        re-registered same version recompiles). An explicit old version must
-        already be cached; anything else is a WorkflowNotFoundError, never a
-        silent fallback.
-        """
+        """Compile loaded version facts, retaining successful caches only for matching contracts."""
         with self._meta_lock:
-            selection = _SELECTED_DEFINITIONS.get()
-            scoped = selection is not None and selection[0] is self
-            definition = (
-                selection[1].get(workflow_id)
-                if scoped and selection is not None
-                else self._definitions.get(workflow_id)
+            definition = self._definition_for(workflow_id, version)
+            view = self._execution_view(definition)
+            key = (workflow_id, definition.version)
+            cached = self._compiled.get(key)
+            contracts_match = (
+                cached is not None
+                and cached[0] == definition
+                and all(
+                    cached[1].nodes_map[node.key].outputs == node.outputs
+                    for node in view.nodes
+                    if node.type == "subworkflow"
+                )
             )
-            if definition is None:
-                msg = f"workflow not found: {workflow_id}"
-                raise WorkflowNotFoundError(msg)
-            if version is not None and version != definition.version:
-                cached = self._compiled.get((workflow_id, version))
-                if cached is None:
-                    msg = f"workflow '{workflow_id}' version {version} not found"
-                    raise WorkflowNotFoundError(msg)
-                return cached
-            cached = self._compiled.get((workflow_id, definition.version))
-            if cached is not None and (cached[0] is definition or (scoped and cached[0] == definition)):
-                return cached
-            result = self._builder.build_graph(definition, default_edges=self._default_edges.get(workflow_id))
-            current = self._definitions.get(workflow_id)
-            if current is not None and (current is definition or (scoped and current == definition)):
-                self._compiled[(workflow_id, definition.version)] = (current, result)
-            return (definition, result)
+            if cached is not None and cached[0] == definition and contracts_match:
+                return definition, cached[1]
+            result = self._builder.build_graph(view, default_edges=self._default_edges.get(workflow_id))
+            registered = self._registered_versions.get(key)
+            if registered is None or registered == definition:
+                self._compiled[key] = (definition, result)
+            return definition, result
 
     @staticmethod
     def _build_run_context(

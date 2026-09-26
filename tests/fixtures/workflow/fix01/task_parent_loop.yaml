@@ -20,6 +20,7 @@ nodes:
   type: subworkflow
   config:
     workflow_id: fix01_child_loop
+    version: 1
     inputs_mapping:
       parent_item:
         ref:

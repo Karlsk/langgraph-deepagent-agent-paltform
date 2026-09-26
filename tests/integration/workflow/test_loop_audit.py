@@ -166,6 +166,7 @@ def test_task_subworkflow_owns_its_loop_and_resets_parent_iteration(
         type="subworkflow",
         config={
             "workflow_id": "child",
+            "version": 1,
             "inputs_mapping": {"parent_index": {"ref": ["sys", "iteration_index"]}},
         },
         outputs=[dsl.FieldDef(key="collected", type=dsl.FieldType.list)],

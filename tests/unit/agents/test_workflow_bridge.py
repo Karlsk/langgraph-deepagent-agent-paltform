@@ -17,6 +17,7 @@ from app.workflow.dsl import FieldDef, FieldType, Node, WorkflowDefinition
 from app.workflow.models import WorkflowNotFoundError
 from app.workflow.nodes.python_node import PythonNode
 from app.workflow.registry import WorkflowRegistry
+from tests.unit.workflow.p4_fixtures import caller, leaf
 
 pytestmark = pytest.mark.unit
 
@@ -80,7 +81,7 @@ def test_host_binds_each_refreshed_selection(monkeypatch: pytest.MonkeyPatch, in
                 Node(
                     key="call",
                     type="subworkflow",
-                    config={"workflow_id": child, "inputs_mapping": {}},
+                    config={"workflow_id": child, "version": 1, "inputs_mapping": {}},
                     outputs=[field],
                 )
             ],
@@ -92,6 +93,7 @@ def test_host_binds_each_refreshed_selection(monkeypatch: pytest.MonkeyPatch, in
     current = leaf("new_child", 2).model_copy(update={"version": 2})
     changed = (middle if intermediate else parent).model_copy(deep=True, update={"version": 2})
     changed.nodes[0].config["workflow_id"] = "new_child"
+    changed.nodes[0].config["version"] = 2
     registry = WorkflowRegistry()
     if cache != "absent":
         registry.register_uncompiled(leaf("new_child", 1))
@@ -104,36 +106,36 @@ def test_host_binds_each_refreshed_selection(monkeypatch: pytest.MonkeyPatch, in
     reads: list[str] = []
 
     def refresh(session: Any, target: WorkflowRegistry, key: str) -> WorkflowDefinition | None:
+        assert key == "parent"  # Descendants never use mutable current rows.
         reads.append(key)
         definition = definitions[key]
-        if definition is None:
-            target.delete_workflow(key)
-        else:
-            target.register_uncompiled(definition)
-        if key == "old_child":
-            target.register_uncompiled(changed)
-            definitions[changed.workflow_id] = changed
+        assert definition is not None
+        target.register_uncompiled(definition)
         return definition
 
+    def snapshot(session: Any, key: str, version: int) -> WorkflowDefinition:
+        reads.append(f"{key}@{version}")
+        if key == "old_child":
+            registry.register_uncompiled(changed)
+            definitions[changed.workflow_id] = changed
+        return {("middle", 1): middle, ("old_child", 1): old, ("new_child", 2): current}[(key, version)]
+
     monkeypatch.setattr(workflow_bridge, "_refresh_current_definition", refresh)
+    monkeypatch.setattr(workflow_bridge, "_load_version_definition", snapshot)
     result = workflow_bridge._execute_current_workflow(None, registry, "parent", {})
     assert result.status == "success", result.error_message
     assert result.output == {"value": 7}
     assert result.workflow_version == 1
-    assert reads == (["parent", "middle", "old_child"] if intermediate else ["parent", "old_child"])
+    assert reads == (["parent", "middle@1", "old_child@1"] if intermediate else ["parent", "old_child@1"])
     assert registry.get_workflow_definition(changed.workflow_id).version == 2
     reads.clear()
     next_run = workflow_bridge._execute_current_workflow(None, registry, "parent", {})
-    assert reads == (["parent", "middle", "new_child"] if intermediate else ["parent", "new_child"])
-    if cache == "deleted":
-        assert next_run.status == "failed"
-        assert not registry.has_workflow("new_child")
-    else:
-        assert next_run.status == "success", next_run.error_message
-        assert next_run.output == {"value": 2}
+    assert next_run.status == "success", next_run.error_message
+    assert next_run.output == {"value": 7 if intermediate else 2}
+    assert reads == (["parent", "middle@1", "old_child@1"] if intermediate else ["parent", "new_child@2"])
 
 
-def test_selected_definitions_are_registry_specific_nested_and_reset() -> None:
+def test_selected_versions_are_registry_specific_nested_and_reset() -> None:
     """Scope nesting and exceptional exit cannot leak an old selection into later calls."""
     first, second = WorkflowRegistry(), WorkflowRegistry()
     field = FieldDef(key="value", type=FieldType.int)
@@ -157,14 +159,14 @@ def test_selected_definitions_are_registry_specific_nested_and_reset() -> None:
     first.register_uncompiled(new)
     second.register_uncompiled(new)
     with pytest.raises(RuntimeError, match="scope_exit"):
-        with first._selected_definitions({"leaf": old}):
+        with first._selected_versions({("leaf", 1): old}, root=("leaf", 1)):
             assert first.execute_workflow("leaf", {}).output == {"value": 1}
             assert second.execute_workflow("leaf", {}).output == {"value": 2}
-            with first._selected_definitions({"leaf": new}):
+            with first._selected_versions({("leaf", 1): old, ("leaf", 2): new}, root=("leaf", 2)):
                 assert first.execute_workflow("leaf", {}).output == {"value": 2}
                 assert first.execute_workflow("leaf", {}, version=1).output == {"value": 1}
             assert first.execute_workflow("leaf", {}).output == {"value": 1}
-            with first._selected_definitions({}):
+            with first._selected_versions({}, root=("leaf", 1)):
                 with pytest.raises(WorkflowNotFoundError):
                     first.execute_workflow("leaf", {})
             raise RuntimeError("scope_exit")
@@ -195,7 +197,10 @@ def test_selected_child_propagates_through_parallel_send(monkeypatch: pytest.Mon
         nodes=[
             Node(key="batch", type="loop", config={"body": ["call"], "items": [1, 2], "parallel": True}),
             Node(
-                key="call", type="subworkflow", config={"workflow_id": "child", "inputs_mapping": {}}, outputs=[field]
+                key="call",
+                type="subworkflow",
+                config={"workflow_id": "child", "version": 1, "inputs_mapping": {}},
+                outputs=[field],
             ),
         ],
     )
@@ -210,7 +215,13 @@ def test_selected_child_propagates_through_parallel_send(monkeypatch: pytest.Mon
             target.register_uncompiled(new)
         return definition
 
+    def snapshot(session: Any, key: str, version: int) -> WorkflowDefinition:
+        assert (key, version) == ("child", 1)
+        registry.register_uncompiled(new)
+        return child
+
     monkeypatch.setattr(workflow_bridge, "_refresh_current_definition", refresh)
+    monkeypatch.setattr(workflow_bridge, "_load_version_definition", snapshot)
     result = workflow_bridge._execute_current_workflow(None, registry, "parent", {})
     assert result.status == "success", result.error_message
     assert result.output == {
@@ -250,7 +261,9 @@ def test_concurrent_invocations_keep_independent_current_selections(monkeypatch:
         return execute(node, pool)
 
     def run(definition: WorkflowDefinition) -> dict[str, Any]:
-        with registry._selected_definitions({"leaf": definition}):
+        with registry._selected_versions(
+            {("leaf", definition.version): definition}, root=("leaf", definition.version)
+        ):
             result = registry.execute_workflow("leaf", {})
             assert result.status == "success", result.error_message
             return result.output
@@ -260,3 +273,24 @@ def test_concurrent_invocations_keep_independent_current_selections(monkeypatch:
         futures = [executor.submit(run, definition) for definition in (old, new)]
         assert [future.result(timeout=10) for future in futures] == [{"value": 1}, {"value": 2}]
     assert registry.get_workflow_definition("leaf").version == 2
+
+
+def test_host_caches_successful_snapshot_compilations(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Repeated host runs reuse successful child compiles without publishing historical facts."""
+    parent, child = caller(), leaf()
+    registry = WorkflowRegistry()
+    registry.register_uncompiled(parent)
+    monkeypatch.setattr(workflow_bridge, "_refresh_current_definition", lambda *_: parent)
+    monkeypatch.setattr(workflow_bridge, "_load_version_definition", lambda *_: child)
+    build = registry._builder.build_graph
+    compiled: list[str] = []
+
+    def observed(definition: WorkflowDefinition, **kwargs: Any) -> Any:
+        compiled.append(definition.workflow_id)
+        return build(definition, **kwargs)
+
+    monkeypatch.setattr(registry._builder, "build_graph", observed)
+    for _ in range(2):
+        assert workflow_bridge._execute_current_workflow(None, registry, "parent", {}).output == {"value": "v1"}
+    assert compiled == ["parent", "child"]
+    assert not registry.has_workflow("child")

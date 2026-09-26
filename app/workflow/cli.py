@@ -20,6 +20,7 @@ from typing import Any
 import structlog
 from dotenv import load_dotenv
 
+from app.workflow import store
 from app.workflow.logging_conf import redact, redact_processor, setup_logging
 from app.workflow.models import WorkflowEngineError
 from app.workflow.ports import ChatModelFactory, NodeDeps, ToolResolver
@@ -64,21 +65,24 @@ def build_registry(
     ``tool_resolver`` is forwarded for react node tool resolution; the CLI leaves
     it ``None``, so react nodes cannot resolve tools without host wiring.
     """
-    from app.workflow.store import user_workflow_dir as _default_user_dir
-
     deps = NodeDeps(chat_model_factory=chat_model_factory, tool_resolver=tool_resolver)
     registry = WorkflowRegistry(deps=deps)
-    _load_into(registry, directory)
-    resolved_user_dir = Path(user_dir) if user_dir is not None else _default_user_dir()
+    definitions = load_definitions_from_dir(directory)
+    resolved_user_dir = Path(user_dir) if user_dir is not None else store.user_workflow_dir()
     if resolved_user_dir.is_dir():
-        _load_into(registry, resolved_user_dir)
+        definitions.extend(load_definitions_from_dir(resolved_user_dir))
+    unique = {}
+    for definition in definitions:
+        key = (definition.workflow_id, definition.version)
+        if key in unique and unique[key] != definition:
+            raise ValueError(f"conflicting workflow version: {key}")
+        unique[key] = definition
+    # Load every explicit fact before eager compilation, independent of file order.
+    for key in sorted(unique):
+        registry.register_uncompiled(unique[key])
+    for key in sorted(unique):
+        registry.register_workflow(unique[key])
     return registry
-
-
-def _load_into(registry: WorkflowRegistry, directory: str | Path) -> None:
-    """Register one directory's schema-2 definitions (compiled eagerly, fail fast)."""
-    for definition in load_definitions_from_dir(directory):
-        registry.register_workflow(definition)
 
 
 def build_parser() -> argparse.ArgumentParser:
