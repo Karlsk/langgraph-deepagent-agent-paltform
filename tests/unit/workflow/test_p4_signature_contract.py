@@ -69,6 +69,7 @@ def signature_evidence() -> dict[str, Any]:
                     "type": str(field.type),
                     "required": field.default is MISSING and field.default_factory is MISSING,
                     "default": None if field.default is MISSING else repr(field.default),
+                    "factory": None if field.default_factory is MISSING else field.default_factory.__name__,
                 }
                 for field in fields(model)
             }
@@ -229,6 +230,7 @@ def test_run_result_and_context_fields_remain_frozen() -> None:
         "workflow_version": "1",
         "root_run_id": "''",
     }
+    assert all(value["factory"] is None for value in dataclasses["registry.RunResult"].values())
     assert list(dataclasses["ports.RunContext"]) == [
         "run_id",
         "workflow_id",
@@ -276,4 +278,8 @@ def test_run_result_and_context_fields_remain_frozen() -> None:
         "definition_snapshot": "''",
         "created_by": "None",
         "input_data": None,
+    }
+    assert {key: value["factory"] for key, value in dataclasses["ports.RunContext"].items()} == {
+        **{key: None for key in dataclasses["ports.RunContext"] if key != "input_data"},
+        "input_data": "dict",
     }

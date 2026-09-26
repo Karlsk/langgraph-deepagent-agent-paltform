@@ -135,6 +135,66 @@ def test_child_output_contract_failure_propagates_to_parent_audit(pg_engine: Eng
         assert child_run.output_data == root.output_data == {}
 
 
+def test_pinned_optional_empty_output_replaces_stale_value(pg_engine: Engine, mirror_dir: Path) -> None:
+    """A successful {} child result clears earlier values throughout the run tree."""
+    optional = dsl.FieldDef(key="value", type=dsl.FieldType.str, required=False)
+    child = leaf(value="stale-child")
+    child.outputs = [optional]
+    child.nodes.append(
+        dsl.Node(
+            key="empty",
+            type="python",
+            outputs=[optional],
+            config={"code": "def main():\n    return {}", "sandboxed": False},
+        )
+    )
+    child.edges = [dsl.Edge(source="emit", target="empty"), dsl.Edge(source="empty", target="END")]
+    parent = caller()
+    parent.outputs = [optional]
+    parent.entry_point = "emit_parent"
+    parent.nodes.insert(
+        0,
+        dsl.Node(
+            key="emit_parent",
+            type="python",
+            outputs=[optional],
+            config={"code": "def main():\n    return {'value': 'stale-parent'}", "sandboxed": False},
+        ),
+    )
+    parent.edges = [dsl.Edge(source="emit_parent", target="call_child"), dsl.Edge(source="call_child", target="END")]
+    with Session(pg_engine) as session:
+        store.save_definition(child, session=session)
+        store.save_definition(parent, session=session)
+    registry = WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(pg_engine)))
+    with Session(pg_engine) as session:
+        result = workflow_bridge._execute_current_workflow(session, registry, "parent", {})
+    assert result.status == "success", result.error_message
+    assert result.output == {}
+    with Session(pg_engine) as session:
+        root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
+        child_run = session.exec(select(WorkflowRun).where(WorkflowRun.parent_run_id == result.run_id)).one()
+        caller_node = session.exec(
+            select(WorkflowNodeRunAsset).where(
+                WorkflowNodeRunAsset.run_id == result.run_id, WorkflowNodeRunAsset.node_key == "call_child"
+            )
+        ).one()
+        prior_parent = session.exec(
+            select(WorkflowNodeRunAsset).where(
+                WorkflowNodeRunAsset.run_id == result.run_id, WorkflowNodeRunAsset.node_key == "emit_parent"
+            )
+        ).one()
+        prior_child = session.exec(
+            select(WorkflowNodeRunAsset).where(
+                WorkflowNodeRunAsset.run_id == child_run.run_id, WorkflowNodeRunAsset.node_key == "emit"
+            )
+        ).one()
+        assert root.status == child_run.status == caller_node.status == "success"
+        assert prior_parent.outputs == {"value": "stale-parent"}
+        assert prior_child.outputs == {"value": "stale-child"}
+        assert root.output_data == child_run.output_data == caller_node.outputs == {}
+        assert caller_node.sub_run_id == child_run.run_id
+
+
 def test_child_audit_write_failure_preserves_business_result(
     pg_engine: Engine, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -144,9 +204,12 @@ def test_child_audit_write_failure_preserves_business_result(
         store.save_definition(caller(), session=session)
     recorder = DbRunRecorder(lambda: Session(pg_engine))
     start_node = recorder.start_node
+    faults = 0
 
     def fail_child_node(run_id: str, node_key: str, node_type: str, inputs: dict) -> None:
+        nonlocal faults
         if node_key == "emit":
+            faults += 1
             raise RuntimeError("injected audit outage")
         start_node(run_id, node_key, node_type, inputs)
 
@@ -154,12 +217,21 @@ def test_child_audit_write_failure_preserves_business_result(
     registry = WorkflowRegistry(recorder=recorder)
     with Session(pg_engine) as session:
         result = workflow_bridge._execute_current_workflow(session, registry, "parent", {})
+    assert faults == 1
     assert result.status == "success"
     assert result.output == {"value": "old"}
     with Session(pg_engine) as session:
         root = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == result.run_id)).one()
         child = session.exec(select(WorkflowRun).where(WorkflowRun.parent_run_id == result.run_id)).one()
         assert root.status == child.status == "success"
+        assert (
+            session.exec(
+                select(WorkflowNodeRunAsset).where(
+                    WorkflowNodeRunAsset.run_id == child.run_id, WorkflowNodeRunAsset.node_key == "emit"
+                )
+            ).all()
+            == []
+        )
         caller_node = session.exec(
             select(WorkflowNodeRunAsset).where(
                 WorkflowNodeRunAsset.run_id == result.run_id, WorkflowNodeRunAsset.node_key == "call_child"
