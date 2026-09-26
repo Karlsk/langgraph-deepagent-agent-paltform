@@ -51,4 +51,12 @@
 - 完整覆盖率运行有 361 条警告，未逐条归因或全局压制；定向严格警告测试与 PG 通过，不扩张为整个项目无资源问题。初始无效矩阵组合、时钟注入修正、选错测试文件名等过程均在报告中区分。
 - [归档凭据扫描](task-5/redaction-manifest.json) 无匹配；辅助脚本作为文本归档，不加入生产代码。
 
-Task 6 跨路径联合验证与最终代码复核、Task 7 正式验收及文档收口仍待完成；本页不是 P4 最终验收。
+## Task 6：跨路径联合测试
+
+- 测试提交 `1cc0c97`、`9343eb4`；[报告](task-6/task-6-report.md) 覆盖冷缓存旧 pin、真实审计快照/关联、四种父子 loop 串并组合、失败传播、审计故障与同父多版本。
+- [独立复核](task-6/task-6-review.md) 发现空输出场景缺失、故障注入缺少触发断言、默认工厂核对不完整；修复后通过 [限定复核](task-6/task-6-fix1-review.md)。合法可选输出先有值再返回 `{}`，父子审计均完整覆盖旧值；不放宽 task 的输出声明规则。
+- 修复后 [单元](task-6/task6-fix1-full-unit.log) 2838、[联合实库](task-6/task6-fix1-focused-pg.log) 9、[签名](task-6/task6-fix1-signature.log) 3 通过，lint/typecheck 通过；[签名清单](task-6/task6-signatures.json) 可核查。
+- [完整工作流集成](task-6/task6-full-workflow-pg.log) 316 passed 属于首次 Task 6 测试快照；修复后完整重跑受影响的实库文件，最终整套复跑由 Task 7 执行。此前单连接池真实 RED 及修复证据见 Task 4 fix2。
+- [工程裁决](task-6/task-6-controller-decisions.md) 记录连接释放边界和空结果测试口径；[凭据扫描](task-6/redaction-manifest.json) 无匹配。
+
+Task 6 的整段代码审查、Task 7 正式验收及文档收口仍待完成；本页不是 P4 最终验收。
