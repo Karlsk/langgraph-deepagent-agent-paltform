@@ -1,6 +1,8 @@
 """Immutable selected versions must survive publication and cold compilation."""
 
+from collections.abc import Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from threading import Event
 from typing import Any
@@ -10,10 +12,11 @@ import yaml
 from pydantic_core import PydanticSerializationError
 
 from app.workflow.cli import build_registry
-from app.workflow.dsl import Edge, FieldDef, FieldType, Node
+from app.workflow.dsl import ConditionOp, ConditionTree, Edge, FieldDef, FieldType, Node, WorkflowDefinition
 from app.workflow.models import NestedWorkflowError
 from app.workflow.nodes.python_node import PythonNode
-from app.workflow.registry import _ACTIVE_DEFINITION, WorkflowRegistry
+from app.workflow.ports import RunContext
+from app.workflow.registry import _ACTIVE_DEFINITION, RunResult, WorkflowRegistry
 from tests.unit.workflow.p4_fixtures import caller, leaf
 from tests.unit.workflow.test_registry_nesting import _RecordingRecorder
 
@@ -278,3 +281,131 @@ def test_selected_fact_identity_mismatch_is_rejected() -> None:
     with pytest.raises(ValueError, match="identity mismatch"):
         with registry._selected_versions({("child", 2): leaf(version=1)}, root=("child", 2)):
             pytest.fail("invalid selection entered")
+
+
+def _default_routed_child(*, version: int = 1) -> WorkflowDefinition:
+    """Use a shared terminal so route assertions measure actual executed nodes."""
+    child = leaf(version=version)
+    child.nodes = [leaf(value=key).nodes[0].model_copy(update={"key": key}) for key in ("a", "b", "c", "finish")]
+    child.entry_point = "a"
+    child.edges = [
+        Edge(source="a", target="b", condition=ConditionTree(op=ConditionOp.eq, left=1, right=2)),
+        Edge(source="b", target="finish"),
+        Edge(source="c", target="finish"),
+        Edge(source="finish", target="END"),
+    ]
+    return child
+
+
+def test_old_version_cold_compile_keeps_its_default_route() -> None:
+    """A later version's default branch cannot redirect a cold old version."""
+    registry = WorkflowRegistry(no_match_policy="default")
+    old = _default_routed_child()
+    registry.register_workflow(old, default_edges={"a": "b"})
+    with registry._selected_versions({("child", 1): old}, root=("child", 1)):
+        registry.register_workflow(_default_routed_child(version=2), default_edges={"a": "c"})
+        registry._compiled.clear()  # Simulate a cold compile cache, retaining loaded facts.
+        result = registry.execute_workflow("child", {})
+    assert result.status == "success", result.error_message
+    assert result.workflow_version == 1
+    assert [log.node_name for log in result.execution_logs] == ["a", "b", "finish"]
+    # Version ownership remains correct even without an already-entered scope.
+    registry._compiled.clear()
+    result = registry.execute_workflow("child", {}, version=1)
+    assert [log.node_name for log in result.execution_logs] == ["a", "b", "finish"]
+    assert [log.node_name for log in registry.execute_workflow("child", {}).execution_logs] == ["a", "c", "finish"]
+
+
+def test_active_parent_keeps_default_route_across_same_version_refresh(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An eager same-body replacement cannot swap the child's selected compiled route."""
+    recorder = _RecordingRecorder()
+    registry = WorkflowRegistry(no_match_policy="default", recorder=recorder)
+    child = _default_routed_child()
+    registry.register_workflow(child, default_edges={"a": "b"})
+    registry.register_workflow(caller())
+    start = recorder.start_run
+    results: list[RunResult] = []
+
+    def publish(ctx: RunContext) -> None:
+        start(ctx)
+        if ctx.workflow_id == "parent":
+            registry.register_workflow(child, default_edges={"a": "c"})
+
+    monkeypatch.setattr(recorder, "start_run", publish)
+    monkeypatch.setattr(recorder, "finish_run", lambda run_id, result: results.append(result))
+    assert registry.execute_workflow("parent", {}).status == "success"
+    first = next(result for result in results if result.workflow_id == "child")
+    assert first.workflow_version == 1
+    assert [log.node_name for log in first.execution_logs] == ["a", "b", "finish"]
+    results.clear()
+    assert registry.execute_workflow("parent", {}).status == "success"
+    second = next(result for result in results if result.workflow_id == "child")
+    assert [log.node_name for log in second.execution_logs] == ["a", "c", "finish"]
+
+
+def test_definition_and_compile_options_are_selected_atomically(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A competing same-version publication cannot split definition/option selection."""
+    registry = WorkflowRegistry(no_match_policy="default")
+    old = _default_routed_child()
+    updated = old.model_copy(deep=True)
+    updated.nodes[-1].config["code"] = "def main():\n    return {'value': 'refreshed'}"
+    registry.register_workflow(old, default_edges={"a": "b"})
+    selection_reached, publication_attempted = Event(), Event()
+    selection = registry._selected_versions
+
+    @contextmanager
+    def observed_selection(
+        definitions: Mapping[tuple[str, int], WorkflowDefinition], *, root: tuple[str, int]
+    ) -> Iterator[None]:
+        selection_reached.set()
+        assert publication_attempted.wait(5)
+        with selection(definitions, root=root):
+            yield
+
+    def publish() -> None:
+        assert selection_reached.wait(5)
+        # If the selection lock has already been released, publish before it
+        # captures options. Otherwise release the observer to finish capture.
+        available = registry._meta_lock.acquire(blocking=False)
+        if available:
+            try:
+                registry.register_workflow(updated, default_edges={"a": "c"})
+            finally:
+                registry._meta_lock.release()
+                publication_attempted.set()
+        else:
+            publication_attempted.set()
+            registry.register_workflow(updated, default_edges={"a": "c"})
+
+    monkeypatch.setattr(registry, "_selected_versions", observed_selection)
+    with ThreadPoolExecutor() as executor:
+        update = executor.submit(publish)
+        first = registry.execute_workflow("child", {})
+        update.result(5)
+    assert first.status == "success", first.error_message
+    assert first.output == {"value": "finish"}
+    assert [log.node_name for log in first.execution_logs] == ["a", "b", "finish"]
+    second = registry.execute_workflow("child", {})
+    assert second.output == {"value": "refreshed"}
+    assert [log.node_name for log in second.execution_logs] == ["a", "c", "finish"]
+
+
+def test_default_route_scope_restores_outer_options_after_exception() -> None:
+    """Nested selection exit restores old options, then later runs use the refresh."""
+    registry = WorkflowRegistry(no_match_policy="default")
+    child = _default_routed_child()
+    edges = {"a": "b"}
+    registry.register_workflow(child, default_edges=edges)
+    edges["a"] = "c"  # Registered options must be detached from caller data.
+    facts = {("child", 1): child}
+    with registry._selected_versions(facts, root=("child", 1)):
+        registry.register_workflow(child, default_edges={"a": "c"})
+        with pytest.raises(RuntimeError, match="scope exit"):
+            with registry._selected_versions(facts, root=("child", 1)):
+                inner = registry.execute_workflow("child", {})
+                assert [log.node_name for log in inner.execution_logs] == ["a", "c", "finish"]
+                raise RuntimeError("scope exit")
+        outer = registry.execute_workflow("child", {})
+        assert [log.node_name for log in outer.execution_logs] == ["a", "b", "finish"]
+    next_run = registry.execute_workflow("child", {})
+    assert [log.node_name for log in next_run.execution_logs] == ["a", "c", "finish"]

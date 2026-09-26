@@ -27,7 +27,7 @@ import os
 import threading
 import uuid
 from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar, Token
 from copy import deepcopy
 from dataclasses import dataclass, replace
@@ -67,7 +67,13 @@ _RUN_STACK: ContextVar[tuple[str, ...]] = ContextVar("workflow_run_stack", defau
 # Private host selection is invocation-local and registry-specific. LangGraph
 # propagates this context into nested nodes and parallel Send workers.
 _SELECTED_VERSIONS: ContextVar[
-    tuple[WorkflowRegistry, Mapping[tuple[str, int], dsl.WorkflowDefinition], tuple[str, int]] | None
+    tuple[
+        WorkflowRegistry,
+        Mapping[tuple[str, int], dsl.WorkflowDefinition],
+        tuple[str, int],
+        Mapping[tuple[str, int], dict[str, str] | None],
+    ]
+    | None
 ] = ContextVar("workflow_selected_versions", default=None)
 _ACTIVE_DEFINITION: ContextVar[dsl.WorkflowDefinition | None] = ContextVar("workflow_active_definition", default=None)
 
@@ -122,7 +128,8 @@ class WorkflowRegistry:
     """Process-level registry of DSL workflows (CONTRACT §4.11).
 
     Storage model: a current definition per ID, explicit version facts, and a
-    successful compile cache keyed ``(id, version)``. ``register_workflow`` compiles eagerly
+    successful compile cache keyed ``(id, version)``. Effective default routes
+    are versioned facts and part of each compile identity. ``register_workflow`` compiles eagerly
     (fail-fast graph validation, node instances available for queries);
     ``register_uncompiled`` stores only and lets the first execute compile.
     An unchanged refresh preserves its successful compile. Changed same-version
@@ -162,7 +169,9 @@ class WorkflowRegistry:
         self._builder = GraphBuilder(no_match_policy=no_match_policy, deps=self._deps)
         self._definitions: dict[str, dsl.WorkflowDefinition] = {}
         self._registered_versions: dict[tuple[str, int], dsl.WorkflowDefinition] = {}
-        self._compiled: dict[tuple[str, int], tuple[dsl.WorkflowDefinition, BuildResult]] = {}
+        self._compiled: dict[tuple[str, int], tuple[dsl.WorkflowDefinition, BuildResult, dict[str, str] | None]] = {}
+        self._registered_default_edges: dict[tuple[str, int], dict[str, str] | None] = {}
+        # Inheritance default for new registrations only, never an execution source.
         self._default_edges: dict[str, dict[str, str]] = {}
         self._meta_lock = threading.RLock()
 
@@ -184,13 +193,19 @@ class WorkflowRegistry:
         defn = defn.model_copy(deep=True)
         workflow_id = defn.workflow_id
         with self._meta_lock:
-            edges = dict(default_edges) if default_edges is not None else self._default_edges.get(workflow_id)
+            key = (workflow_id, defn.version)
+            edges = deepcopy(
+                default_edges
+                if default_edges is not None
+                else self._registered_default_edges.get(key, self._default_edges.get(workflow_id))
+            )
             result = self._builder.build_graph(defn, default_edges=edges)
             self._definitions[workflow_id] = defn
-            self._registered_versions[(workflow_id, defn.version)] = defn
+            self._registered_versions[key] = defn
+            self._registered_default_edges[key] = edges
             if edges is not None:
                 self._default_edges[workflow_id] = edges
-            self._compiled[(workflow_id, defn.version)] = (defn, result)
+            self._compiled[key] = (defn, result, deepcopy(edges))
         return workflow_id
 
     def register_uncompiled(self, definition: dsl.WorkflowDefinition) -> str:
@@ -205,8 +220,12 @@ class WorkflowRegistry:
             if self._definitions.get(workflow_id) == definition:
                 return workflow_id
             self._definitions[workflow_id] = definition
-            self._registered_versions[(workflow_id, definition.version)] = definition
-            self._compiled.pop((workflow_id, definition.version), None)
+            key = (workflow_id, definition.version)
+            self._registered_versions[key] = definition
+            self._registered_default_edges[key] = deepcopy(
+                self._registered_default_edges.get(key, self._default_edges.get(workflow_id))
+            )
+            self._compiled.pop(key, None)
         return workflow_id
 
     def delete_workflow(self, workflow_id: str) -> bool:
@@ -217,6 +236,7 @@ class WorkflowRegistry:
             self._default_edges.pop(workflow_id, None)
             for key in [key for key in self._registered_versions if key[0] == workflow_id]:
                 del self._registered_versions[key]
+                self._registered_default_edges.pop(key, None)
             for key in [key for key in self._compiled if key[0] == workflow_id]:
                 del self._compiled[key]
         return existed
@@ -262,10 +282,14 @@ class WorkflowRegistry:
         """
         selection = _SELECTED_VERSIONS.get()
         if selection is None or selection[0] is not self:
-            with self._meta_lock:
-                definition = self._definition_for(workflow_id, version)
-                facts = dict(self._registered_versions)
-            with self._selected_versions(facts, root=(workflow_id, definition.version)):
+            with ExitStack() as invocation:
+                with self._meta_lock:
+                    definition = self._definition_for(workflow_id, version)
+                    # Enter the scope under the same lock that chooses definitions:
+                    # publication cannot pair old facts with new compile options.
+                    invocation.enter_context(
+                        self._selected_versions(self._registered_versions, root=(workflow_id, definition.version))
+                    )
                 return self.execute_workflow(workflow_id, payload, version=definition.version, run_ctx=run_ctx)
         definition, build = self._resolve(workflow_id, version)  # 1
         run_id = run_ctx.run_id if run_ctx is not None else uuid.uuid4().hex
@@ -483,13 +507,22 @@ class WorkflowRegistry:
         *,
         root: tuple[str, int],
     ) -> Iterator[None]:
-        """Bind detached version facts to this registry invocation; never publish them."""
+        """Atomically bind detached definitions and versioned options; never publish them."""
         selected = {}
-        for key, definition in definitions.items():
-            if key != (definition.workflow_id, definition.version):
-                raise ValueError("selected workflow version identity mismatch")
-            selected[key] = definition.model_copy(deep=True)
-        token = _SELECTED_VERSIONS.set((self, selected, root))
+        options = {}
+        with self._meta_lock:
+            for key, definition in definitions.items():
+                if key != (definition.workflow_id, definition.version):
+                    raise ValueError("selected workflow version identity mismatch")
+                selected[key] = definition.model_copy(deep=True)
+                # Detached host facts need no locally registered compile options.
+                # Never borrow options belonging to a different same-version body.
+                options[key] = (
+                    deepcopy(self._registered_default_edges.get(key))
+                    if self._registered_versions.get(key) == definition
+                    else None
+                )
+            token = _SELECTED_VERSIONS.set((self, selected, root, options))
         try:
             yield
         finally:
@@ -537,10 +570,16 @@ class WorkflowRegistry:
             definition = self._definition_for(workflow_id, version)
             view = self._execution_view(definition)
             key = (workflow_id, definition.version)
+            selection = _SELECTED_VERSIONS.get()
+            options = (
+                selection[3] if selection is not None and selection[0] is self else self._registered_default_edges
+            )
+            edges = deepcopy(options.get(key))
             cached = self._compiled.get(key)
             contracts_match = (
                 cached is not None
                 and cached[0] == definition
+                and cached[2] == edges
                 and all(
                     cached[1].nodes_map[node.key].outputs == node.outputs
                     for node in view.nodes
@@ -549,10 +588,10 @@ class WorkflowRegistry:
             )
             if cached is not None and cached[0] == definition and contracts_match:
                 return definition, cached[1]
-            result = self._builder.build_graph(view, default_edges=self._default_edges.get(workflow_id))
+            result = self._builder.build_graph(view, default_edges=edges)
             registered = self._registered_versions.get(key)
-            if registered is None or registered == definition:
-                self._compiled[key] = (definition, result)
+            if registered is None or (registered == definition and self._registered_default_edges.get(key) == edges):
+                self._compiled[key] = (definition, result, deepcopy(edges))
             return definition, result
 
     @staticmethod
