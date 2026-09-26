@@ -9,7 +9,7 @@
 M1/M2 为非阻塞维护项。实测与交付边界见 [Fix-01 验收与交接](fix-01-acceptance.md)，两份完整原文见 [最终评审归档](fix-01-final-review.md)。
 未 push/merge/deploy，未对开发/生产目标执行 reset；P4–P8 完整交付边界保留；P3 以本次获批范围与验收记录为准。
 
-P4 八项裁决及 **v2.5.0 完整书面稿已批准，实施计划待审阅，尚未实施**：
+P4 八项裁决及 **v2.5.0 完整书面稿已批准，实施计划已批准，实施中**：
 [P4 spec](spec-p4-subworkflow-contract.md) · [裁决与进度](p4-progress.md) · [实施计划](../../superpowers/plans/2026-09-26-workflow-p4-subworkflow-contract.md)。
 
 围绕工作流引擎"变量管理 / 引用契约 / chat-task 分型 / 嵌套规则 / 参数隔离 / 审计串联 /
@@ -29,7 +29,7 @@ P4 八项裁决及 **v2.5.0 完整书面稿已批准，实施计划待审阅，�
 | [spec-p2 · VarPool + Ref + 编排](spec-p2-varpool-ref-validation.md) | **同一里程碑及获批 Fix-01 范围已验收**；VarPool、统一值语法、结构化 Ref、条件树、保存期校验、变量目录、loop 与 fan-out/for-each 编排的当前证据见 §8–9 及 [最终评审归档](fix-01-final-review.md)。旧 P2 自检数字和 `15432` 环境记录仅属历史；P3 已按 [独立验收记录](p3-acceptance.md) 交付；P4/P5–P8 完整交付另计。 |
 | [spec-fix-01 · P1/P2 根依赖修复](spec-fix-01.md) | **实施与最终独立审查已闭环（2026-09-25）**：15 项裁决、DB 真源/hash sync、懒编译、隔离、汇合/loop、版本及历史清理工具；十二任务已评审。最终源码修正 `14a857d`，复核至 `843aa78`：Ready to merge，M1/M2 非阻塞 |
 | [spec-p3 · 审计 run 树](spec-p3-audit-run-tree.md) | **获批范围已实现并验收**（`963faa4`）：RunRecorder 三路径 + 离线 Langfuse 关联；复用 P1 审计两表，仅新增节点 meta JSON 的保留数据增量迁移。会话数据按用户隔离；dispatch 精确轮次及上限留 P8，真实平台可见性单列联调 |
-| [spec-p4 · subworkflow 契约化](spec-p4-subworkflow-contract.md) | **2026-09-26 书面稿已批准、实施计划待审阅，尚未实施**：八项裁决、按钉选版本单向嵌套、映射/输出契约、同事务引用投影、完整依赖链删除保护、节点边界超时及离线显式 pin |
+| [spec-p4 · subworkflow 契约化](spec-p4-subworkflow-contract.md) | **2026-09-26 书面稿已批准、实施计划已批准，实施中**：八项裁决、按钉选版本单向嵌套、映射/输出契约、同事务引用投影、完整依赖链删除保护、节点边界超时及离线显式 pin |
 | [spec-p5 · 记忆/端点/发布](spec-p5-chat-memory-endpoints-publish.md) | RDP：features.memory 开关、/tasks 端点分流、Answer 出口、draft/published 状态机 |
 | [spec-p6 · 可选增强](spec-p6-streaming-debug-snippet.md) | RDP 候选清单：SSE 流式、单节点调试、snippet 复用（loop/并发已前移 P2） |
 | [spec-p7 · neo4j 节点](spec-p7-neo4j-node.md) | RDP（已冻结，随 v2.1.0 + §6 回填 v2.1.1）：图数据库 DAG 获取节点（function: plan_supervision/plan_simple）、Neo4jQueryPort（含 current_node 游标形参）、app/utils helper 类、PLAN_JSON 形状与 Cypher 规范（§6 定稿）；关闭缺口 #1 |

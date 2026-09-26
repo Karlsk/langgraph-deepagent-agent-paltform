@@ -1,6 +1,6 @@
 # P4 Subworkflow Contract Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` to implement this plan task-by-task. Steps use checkbox syntax. 用户已选择当前 `workflow-reimp` 分支、逐任务实施子代理与独立复核；不重问工作区或执行方式。**本计划待用户审阅，尚未实施。**
+> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:subagent-driven-development` to implement this plan task-by-task. Steps use checkbox syntax. 用户已选择当前 `workflow-reimp` 分支、逐任务实施子代理与独立复核；不重问工作区或执行方式。**本计划于 2026-09-26 获用户确认，开始实施；进度以任务账本及 p4-progress.md 为准。**
 
 **Goal:** 完整实现 TC-P4-01..06：明确版本、输入输出契约、单向依赖、删除保护和可核实的子流超时。
 
@@ -419,4 +419,4 @@ make typecheck
 本计划自检：TC01→1/3/4/6，TC02→1/3/6，TC03→4/5/6，TC04→2/3/4/6，TC05→1/3，TC06→2/3/6；正式DoD→7。
 五项Review Focus均有归属测试；所有跨任务私有接口在生产者任务或消费任务明示，不以计划文字扩大冻结公开签名。
 
-**等待用户审阅本计划。** 已有当前分支和子代理执行选择继续有效；批准后从Task 1开始，不重做八项访谈。
+**本计划已获用户批准（提交 3f22711 后回复“确认”）。** 当前分支和子代理执行选择继续有效，从Task 1开始。
