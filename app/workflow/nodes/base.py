@@ -24,6 +24,7 @@ from app.workflow._audit import _NODE_META, _RUN_CONTEXT, _record_best_effort
 from app.workflow.dsl import FieldDef, FieldType
 from app.workflow.models import ContractMismatchError, ExecutionLog
 from app.workflow.ports import NodeDeps, NodeMeta
+from app.workflow.rules import _check_deadline
 from app.workflow.value_resolver import resolve_value
 from app.workflow.var_pool import VarPool, channel_name_for
 
@@ -112,7 +113,9 @@ class BaseNode(ABC):
                         inputs = {}
                     started = True
                     _record_best_effort(recorder.start_node, ctx.run_id, self.key, self.node_type, inputs)
+                _check_deadline()
                 out = self.execute(pool)
+                _check_deadline()
                 _validate_outputs_contract(self, out)
                 for k, v in out.items():
                     pool.set(k, v)
@@ -120,6 +123,7 @@ class BaseNode(ABC):
                 updates = pool.drain()
                 output_channel, _ = channel_name_for(("nodes", self.key, "outputs"))
                 updates[output_channel] = deepcopy(out)
+                _check_deadline()
                 return updates
             except Exception as exc:
                 error = f"{type(exc).__name__}: {exc}"

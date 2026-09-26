@@ -61,6 +61,7 @@ from app.workflow.models import (
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
 from app.workflow.ports import NodeDeps, NodeMeta
+from app.workflow.rules import _check_deadline
 from app.workflow.value_resolver import resolve_value
 from app.workflow.var_pool import VarPool
 
@@ -297,7 +298,9 @@ class LoopNode(BaseNode):
                 audit.start(self.key, activation, recorder, ctx.run_id, {})
             meta = NodeMeta()
             try:
+                _check_deadline()
                 updates = step(data)
+                _check_deadline()
                 next_cursor = dict(updates.get(self.cursor_channel) or cursor)
                 next_cursor["activation_id"] = activation
                 updates[self.cursor_channel] = next_cursor

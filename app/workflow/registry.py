@@ -55,7 +55,14 @@ from app.workflow.nodes.base import (  # noqa: SLF001 — token reset per S11
     set_run_collector,
 )
 from app.workflow.ports import NodeDeps, RunContext, RunRecorder
-from app.workflow.rules import SubWorkflowNodeConfig, check_cycle, check_depth, check_nesting_kind
+from app.workflow.rules import (
+    SubWorkflowNodeConfig,
+    _check_deadline,
+    _deadline_scope,
+    check_cycle,
+    check_depth,
+    check_nesting_kind,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -319,6 +326,7 @@ class WorkflowRegistry:
                 config = _invocation_config(self._deps.callbacks)
                 config["recursion_limit"] = self._builder.recursion_limit(definition)
             final = build.compiled_graph.invoke(initial, config=config)  # 4
+            _check_deadline()
             output = dict(final.get("output") or {})  # 5 projected channel (V-23)
         except Exception as exc:
             logger.exception("workflow_execution_failed", workflow_id=workflow_id, run_id=run_id)
@@ -435,9 +443,10 @@ class WorkflowRegistry:
         meta = _NODE_META.get()
         if meta is not None:
             meta.sub_run_id = run_id
-        child_definition = self._definition_for(workflow_id, cfg.version)
-        check_nesting_kind(parent_definition.kind, child_definition.kind)
-        result = self.execute_workflow(workflow_id, payload, version=version, run_ctx=ctx)
+        with _deadline_scope(cfg.timeout):
+            child_definition = self._definition_for(workflow_id, cfg.version)
+            check_nesting_kind(parent_definition.kind, child_definition.kind)
+            result = self.execute_workflow(workflow_id, payload, version=version, run_ctx=ctx)
         if result.status == "failed":
             msg = f"nested workflow '{workflow_id}' failed: {result.error_message}"
             raise NestedWorkflowError(msg)

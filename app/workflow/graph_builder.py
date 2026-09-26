@@ -50,6 +50,7 @@ from app.workflow.nodes.factory import create_node
 from app.workflow.loop_config import LoopConfig, _parsed_loop_configs
 from app.workflow.nodes.loop_node import ROUTE_CONTINUE, ROUTE_EXIT, LoopNode, cursor_channel_for
 from app.workflow.ports import NodeDeps
+from app.workflow.rules import _check_deadline
 from app.workflow.state import create_state, parallel_body_members
 from app.workflow.topology import TopologyAnalysis, analyze_topology
 from app.workflow.validation import effective_outputs
@@ -311,6 +312,8 @@ class GraphBuilder:
             try:
                 graph_name = node.cursor_name if isinstance(node, LoopNode) else key
                 runnable: Any = node.build_runnable()
+                if isinstance(node, LoopNode):
+                    runnable = _deadline_runnable(runnable)
                 if key in topology.body_owner:
                     scope = loops[topology.body_owner[key]]
                     runnable = RunnableLambda(scope._iteration_view) | runnable
@@ -505,6 +508,29 @@ def _loop_nodes(nodes_map: Mapping[str, BaseNode]) -> dict[str, LoopNode]:
     return {key: node for key, node in nodes_map.items() if isinstance(node, LoopNode)}
 
 
+def _deadline_boundary(value: Any) -> Any:
+    """Check synthetic scheduling/publication without touching graph state."""
+    _check_deadline()
+    return value
+
+
+def _deadline_runnable(runnable: Any) -> Any:
+    """Keep native invocation/config propagation and wait for actual completion."""
+    return RunnableLambda(_deadline_boundary) | runnable | RunnableLambda(_deadline_boundary)
+
+
+def _deadline_router(router: Callable[[Any], Any]) -> Callable[[Any], Any]:
+    """Guard both route evaluation and publication of parallel Send instances."""
+
+    def checked(state: Any) -> Any:
+        _check_deadline()
+        route = router(state)
+        _check_deadline()
+        return route
+
+    return checked
+
+
 def _graph_name(key: str, loops: Mapping[str, LoopNode]) -> Any:
     """Graph node name of a DSL key: a loop is represented by its cursor (V-16)."""
     if key == "END":
@@ -567,8 +593,8 @@ def _add_parallel_bodies(
         child.set_entry_point(body.entry)
         child.add_edge(body.terminal, END)
         node._bind_body_graph(child.compile(), dict(ledger.parallel)[key])
-        graph.add_node(node.body_name, node.build_body_runnable())
-        finalize: Any = node.build_finalize_runnable()
+        graph.add_node(node.body_name, _deadline_runnable(node.build_body_runnable()))
+        finalize: Any = _deadline_runnable(node.build_finalize_runnable())
         owner_keys = [output for output in owners if owners[output] == [key]]
         if owner_keys:
             finalize = _projected_runnable(finalize, key, owner_keys)
@@ -588,7 +614,7 @@ def _wire_loops(
         if node.parallel:
             graph.add_conditional_edges(
                 node.cursor_name,
-                node.build_router(),
+                _deadline_router(node.build_router()),
                 {node.body_name: node.body_name, node.finalize_name: node.finalize_name},
             )
             graph.add_edge(node.body_name, node.finalize_name)
@@ -598,7 +624,7 @@ def _wire_loops(
                 ROUTE_CONTINUE: _graph_name(body.entry, loops),
                 ROUTE_EXIT: _graph_name(exits[key], loops),
             }
-            graph.add_conditional_edges(node.cursor_name, node.build_router(), path_map)
+            graph.add_conditional_edges(node.cursor_name, _deadline_router(node.build_router()), path_map)
             graph.add_edge(body.terminal, node.cursor_name)
         logger.debug(
             "loop_compiled",

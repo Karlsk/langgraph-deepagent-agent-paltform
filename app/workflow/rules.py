@@ -2,14 +2,40 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from time import monotonic as _monotonic
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.workflow.dsl import FieldDef, FieldType, WorkflowDefinition
-from app.workflow.models import WorkflowRuleError
+from app.workflow.models import NestedWorkflowError, WorkflowRuleError
 
 MAX_DEPTH = 3
+_DEADLINE: ContextVar[float | None] = ContextVar("workflow_subworkflow_deadline", default=None)
+
+
+@contextmanager
+def _deadline_scope(timeout: int) -> Iterator[None]:
+    """Bound one child call without renewing an earlier ancestor deadline."""
+    candidate = _monotonic() + timeout
+    outer = _DEADLINE.get()
+    token = _DEADLINE.set(candidate if outer is None else min(candidate, outer))
+    try:
+        _check_deadline()
+        yield
+        _check_deadline()
+    finally:
+        _DEADLINE.reset(token)
+
+
+def _check_deadline() -> None:
+    """Reject further work/publication; synchronous work is never interrupted."""
+    deadline = _DEADLINE.get()
+    if deadline is not None and _monotonic() >= deadline:
+        raise NestedWorkflowError("subworkflow execution deadline exceeded")
 
 
 class SubWorkflowNodeConfig(BaseModel):
