@@ -3,14 +3,13 @@
 Zero real network / zero real LLM / zero real workflow engine: the registry
 is a fake recording every ``execute_workflow`` payload, the wrapper graph uses
 ``MemorySaver`` for real message accumulation + replay, and ``memory_service``
-is stubbed. These tests pin the D1-D5 decisions: a thin single-node graph
-holding the ``messages`` channel feeds the full history to the workflow as a
-black box and projects the reply back as one AIMessage.
+is stubbed. These tests retain the runtime and checkpoint contracts while the wrapper
+projects explicit query/history and uses only normalized output.answer.
 """
 
 import asyncio
-import json
 from collections.abc import Generator
+from contextlib import nullcontext
 from datetime import datetime
 from typing import Any
 
@@ -21,12 +20,13 @@ from langgraph.checkpoint.memory import MemorySaver
 from app.models.agent_assets import AgentApp
 from app.schemas import Message
 from app.services.agents import agent_apps_service, chatflow_graph, runtime
-from app.services.agents.chatflow_graph import build_chatflow_graph, extract_reply
+from app.services.agents.chatflow_graph import build_chatflow_graph
 from app.services.agents.workflow_bridge import (
     get_workflow_registry,
     reset_workflow_registry,
     set_workflow_registry,
 )
+from app.workflow.dsl import FeaturesConfig, MemoryConfig, Node, WorkflowDefinition
 from app.workflow.registry import RunResult
 from app.workflow.ports import RunContext
 
@@ -69,7 +69,7 @@ class FakeRegistry:
         if self._output is not None:
             output = dict(self._output)
         elif self._output_messages is not None:
-            output = {"messages": list(self._output_messages)}
+            output = {"answer": self._output_messages[-1].content}
         else:
             output = {}
         now = datetime.now()
@@ -93,9 +93,26 @@ def reset_bridge(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None, None]
     reset_workflow_registry()
     monkeypatch.setattr(
         chatflow_graph,
-        "execute_host_workflow",
-        lambda workflow_id, payload, *, run_ctx=None: get_workflow_registry().execute_workflow(
+        "execute_pinned_host_workflow",
+        lambda workflow_id, version, payload, *, run_ctx=None: get_workflow_registry().execute_workflow(
             workflow_id, payload, run_ctx=run_ctx
+        ),
+    )
+    monkeypatch.setattr(chatflow_graph, "Session", lambda *args: nullcontext(None))
+    monkeypatch.setattr(
+        chatflow_graph,
+        "_load_published_chat_snapshot",
+        lambda session, workflow_id, version: (
+            WorkflowDefinition(
+                workflow_id=workflow_id,
+                version=version,
+                kind="chat",
+                status="published",
+                entry_point="reply",
+                nodes=[Node(key="reply", type="python", config={})],
+                features=FeaturesConfig(memory=MemoryConfig(enabled=True)),
+            ),
+            "hash",
         ),
     )
     yield
@@ -129,6 +146,7 @@ def _make_app(**overrides: Any) -> AgentApp:
         "interrupt_on": {},
         "engine": "workflow",
         "workflow_id": "wf-1",
+        "workflow_version": 1,
         "status": "published",
         "version": 1,
     }
@@ -141,7 +159,7 @@ def _make_runtime(registry: FakeRegistry, *, app: AgentApp | None = None) -> tup
     set_workflow_registry(registry)  # type: ignore[arg-type]
     saver = MemorySaver()
     cfg = app or _make_app()
-    graph = build_chatflow_graph(cfg.workflow_id or "wf-1", saver)
+    graph = build_chatflow_graph(cfg.workflow_id or "wf-1", saver, workflow_version=cfg.workflow_version)
     rt = runtime.WorkflowAppRuntime(app_cfg=cfg, graph=graph, checkpointer=saver)
     return rt, registry
 
@@ -153,28 +171,33 @@ async def _drain_pending() -> None:
 
 
 # ---------------------------------------------------------------------------
-# extract_reply — D5 reply projection
+# Explicit Answer projection
 # ---------------------------------------------------------------------------
 
 
-def test_extract_reply_from_last_ai_message() -> None:
-    """The last AIMessage text of output['messages'] is the reply."""
-    output = {"messages": [HumanMessage(content="q"), AIMessage(content="hi")]}
-    assert extract_reply(output) == "hi"
+def test_reply_uses_explicit_answer_even_with_trailing_ai() -> None:
+    """Reply uses explicit answer even with trailing ai."""
+    registry = FakeRegistry(output={"answer": "explicit", "messages": [AIMessage(content="wrong")]})
+    rt, _ = _make_runtime(registry)
+    result = asyncio.run(rt.ainvoke([Message(role="user", content="q")], session_id="explicit", user_id="1"))
+    assert result[-1].content == "explicit"
 
 
-def test_extract_reply_falls_back_to_json_without_ai_message() -> None:
-    """No messages / no AIMessage -> deterministic JSON of the whole output."""
-    assert json.loads(extract_reply({"foo": "bar"})) == {"foo": "bar"}
-    # messages present but the last one is not an AI message -> JSON fallback.
-    text = extract_reply({"messages": [HumanMessage(content="only human")]})
-    assert "messages" in text
+@pytest.mark.parametrize("output", [{"foo": "bar"}, {"messages": [HumanMessage(content="only human")]}])
+def test_reply_rejects_json_fallback(output: dict[str, Any]) -> None:
+    """Reply rejects json fallback."""
+    rt, _ = _make_runtime(FakeRegistry(output=output))
+    with pytest.raises(ValueError, match="answer"):
+        asyncio.run(rt.ainvoke([Message(role="user", content="q")], session_id="bad", user_id="1"))
 
 
-def test_extract_reply_handles_structured_ai_content() -> None:
-    """Block-list AI content is flattened to its text parts."""
-    output = {"messages": [AIMessage(content=[{"type": "text", "text": "part one"}])]}
-    assert extract_reply(output) == "part one"
+def test_reply_rejects_structured_ai_fallback() -> None:
+    """Reply rejects structured ai fallback."""
+    rt, _ = _make_runtime(
+        FakeRegistry(output={"messages": [AIMessage(content=[{"type": "text", "text": "part one"}])]})
+    )
+    with pytest.raises(ValueError, match="answer"):
+        asyncio.run(rt.ainvoke([Message(role="user", content="q")], session_id="bad", user_id="1"))
 
 
 # ---------------------------------------------------------------------------
@@ -191,8 +214,8 @@ def test_ainvoke_returns_assistant_reply() -> None:
 
     assert result[-1].role == "assistant"
     assert result[-1].content == "hi"
-    # The wrapper fed the conversation through the messages channel.
-    assert registry.calls and "messages" in registry.calls[0]
+    # The workflow boundary receives only the private chat payload.
+    assert registry.calls == [{"query": "hi", "history": []}]
 
 
 def test_second_turn_replays_prior_ai_message() -> None:
@@ -204,15 +227,17 @@ def test_second_turn_replays_prior_ai_message() -> None:
     asyncio.run(rt.ainvoke([Message(role="user", content="second")], session_id="s2", user_id="1"))
 
     assert len(registry.calls) == 2
-    second_messages = registry.calls[1]["messages"]
-    assert any(isinstance(m, AIMessage) and "hi" in str(m.content) for m in second_messages)
+    assert registry.calls[1] == {
+        "query": "second",
+        "history": [{"role": "user", "content": "first"}, {"role": "assistant", "content": "hi"}],
+    }
 
 
 def test_each_chat_turn_passes_fresh_session_context_and_turn_history() -> None:
     """A shared checkpoint session yields distinct audited roots with exact replayed inputs."""
     registry = FakeRegistry(output_messages=[AIMessage(content="hi")])
     set_workflow_registry(registry)  # type: ignore[arg-type]
-    graph = build_chatflow_graph("wf-1", MemorySaver())
+    graph = build_chatflow_graph("wf-1", MemorySaver(), workflow_version=1)
     config = {"configurable": {"thread_id": "session-a"}, "metadata": {"user_id": 17, "username": "ada"}}
 
     async def invoke_twice() -> None:
@@ -230,16 +255,19 @@ def test_each_chat_turn_passes_fresh_session_context_and_turn_history() -> None:
         ctx.workflow_id == "wf-1" and ctx.trigger == "chat" and ctx.mode == "release" for ctx in (first, second)
     )
     assert [ctx.created_by for ctx in (first, second)] == ["ada", "ada"]
-    assert [str(message.content) for message in registry.calls[0]["messages"]] == ["hello"]
-    assert [str(message.content) for message in registry.calls[1]["messages"]] == ["hello", "hi", "next"]
-    assert all(set(call) == {"messages"} for call in registry.calls)
+    assert registry.calls[0] == {"query": "hello", "history": []}
+    assert registry.calls[1] == {
+        "query": "next",
+        "history": [{"role": "user", "content": "hello"}, {"role": "assistant", "content": "hi"}],
+    }
+    assert all(set(call) == {"query", "history"} for call in registry.calls)
 
 
 def test_stream_and_failed_turn_get_independent_contexts() -> None:
     """Streaming reaches the same seam, and a failed turn cannot leak its context."""
     registry = FakeRegistry(output_messages=[AIMessage(content="hi")])
     set_workflow_registry(registry)  # type: ignore[arg-type]
-    graph = build_chatflow_graph("wf-1", MemorySaver())
+    graph = build_chatflow_graph("wf-1", MemorySaver(), workflow_version=1)
     rt = runtime.WorkflowAppRuntime(app_cfg=_make_app(), graph=graph, checkpointer=None)
     config = rt._build_config("session-b", "17", "ada")
 
@@ -258,12 +286,8 @@ def test_stream_and_failed_turn_get_independent_contexts() -> None:
     assert all(
         ctx is not None and ctx.session_id == "session-b" and ctx.created_by == "ada" for ctx in registry.contexts
     )
-    assert [str(message.content) for message in registry.calls[-1]["messages"]] == [
-        "first",
-        "hi",
-        "failed",
-        "streamed",
-    ]
+    assert registry.calls[-1]["query"] == "streamed"
+    assert [row["content"] for row in registry.calls[-1]["history"]] == ["first", "hi", "failed"]
 
 
 def test_ainvoke_failed_run_raises() -> None:

@@ -131,32 +131,33 @@ async def _assert_main_lifespan_bootstraps_db_in_worker_without_import_time_comp
 async def _assert_real_chatflow_execution_refreshes_database_in_worker(
     database: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """AgentApp's wrapper reaches the authoritative host adapter, not a stale registry."""
-    definition = make_definition(
-        inputs=[dsl.FieldDef(key="messages", type=dsl.FieldType.list)],
-        outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
-    )
+    """AgentApp reads the immutable published snapshot in a worker, despite newer drafts."""
+    answer = dsl.FieldDef(key="answer", type=dsl.FieldType.str)
+    definition = make_definition(inputs=[], outputs=[answer]).model_copy(update={"kind": "chat"})
+    definition.nodes[0].inputs = {"answer": "pinned chatflow"}
+    definition.nodes[0].outputs = [answer]
     store.save_definition(definition, session=database)
-    database.commit()
+    published = store._publish_definition_committed(database, definition.workflow_id, None)
     registry = WorkflowRegistry()
     registry.register_uncompiled(definition)
     monkeypatch.setattr(bridge, "_REGISTRY", registry)
     monkeypatch.setattr(bridge.database_service, "engine", database.get_bind())
-    graph = build_chatflow_graph("wf_test", None)
-    definition.nodes[0].inputs["value"] = "fresh chatflow"
+    graph = build_chatflow_graph("wf_test", None, workflow_version=published.version)
+    definition.nodes[0].inputs["answer"] = "new draft"
     store.save_definition(definition, session=database)
-    database.commit()
     event_loop_thread = threading.get_ident()
-    original = bridge._refresh_current_definition
+    original = bridge._load_version_definition
+    reads: list[int] = []
 
-    def refresh(session: Session, registry: WorkflowRegistry, workflow_id: str) -> dsl.WorkflowDefinition | None:
+    def load_snapshot(session: Session, workflow_id: str, version: int) -> dsl.WorkflowDefinition:
         assert threading.get_ident() != event_loop_thread
-        return original(session, registry, workflow_id)
+        reads.append(version)
+        return original(session, workflow_id, version)
 
-    monkeypatch.setattr(bridge, "_refresh_current_definition", refresh)
+    monkeypatch.setattr(bridge, "_load_version_definition", load_snapshot)
     result = await graph.ainvoke({"messages": [HumanMessage(content="hello")]})
-    assert result["messages"][-1].content == '{"value": "fresh chatflow"}'
-    assert registry.get_workflow_definition("wf_test").version == 2
+    assert result["messages"][-1].content == "pinned chatflow"
+    assert reads and set(reads) == {published.version}
 
 
 def test_main_lifespan_bootstraps_db_in_worker(database: Session, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -165,5 +166,5 @@ def test_main_lifespan_bootstraps_db_in_worker(database: Session, monkeypatch: p
 
 
 def test_real_chatflow_refreshes_db_in_worker(database: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Exercise the actual chatflow wrapper against fresh committed DB content."""
+    """Exercise the actual chatflow wrapper against pinned DB content in its worker."""
     asyncio.run(_assert_real_chatflow_execution_refreshes_database_in_worker(database, monkeypatch))

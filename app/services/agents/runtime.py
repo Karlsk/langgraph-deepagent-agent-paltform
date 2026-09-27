@@ -1334,7 +1334,7 @@ async def get_runtime(session: Session, app_id: int, *, user_id: int) -> AgentAp
     elif app_cfg.engine == "workflow":
         if not app_cfg.workflow_id:
             raise ValueError(f"agent app {app_cfg.name!r} has engine='workflow' but no workflow_id")
-        graph = build_chatflow_graph(app_cfg.workflow_id, checkpointer)
+        graph = build_chatflow_graph(app_cfg.workflow_id, checkpointer, workflow_version=app_cfg.workflow_version)
         runtime_obj = WorkflowAppRuntime(
             app_cfg=app_cfg,
             graph=graph,

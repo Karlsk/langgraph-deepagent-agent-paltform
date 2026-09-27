@@ -1,30 +1,23 @@
-"""Chatflow wrapper graph: a thin single-node LangGraph around a workflow (D1).
+"""Pinned chat session wrapper with explicit memory and normalized Answer."""
 
-The declarative workflow engine stays untouched (``app/workflow/`` is a black
-box reached only through ``registry.execute_workflow``). This module supplies
-the missing conversational layer: a ``messages``-channel state graph with one
-node that hands the whole accumulated history to the bound workflow and
-projects the workflow reply back as a single ``AIMessage``. Compiled with the
-runtime's checkpointer it gives ``WorkflowAppRuntime`` the same stateless
-replay (D2) and cross-cutting semantics every other engine enjoys, without the
-chat API/service layer knowing which engine runs underneath.
-"""
-
-import json
 import uuid
 from typing import Annotated, Any, TypedDict
 
 from fastapi.concurrency import run_in_threadpool
-from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.runnables.config import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph, add_messages
 from langgraph.graph.state import CompiledStateGraph
 
+from sqlmodel import Session
+
 from app.core.logging import logger
-from app.services.agents.workflow_bridge import execute_host_workflow
-from app.utils import extract_text_content
+
+from app.services.agents.workflow_bridge import _load_published_chat_snapshot, execute_pinned_host_workflow
+from app.services.database import database_service
 from app.workflow.ports import RunContext
+from app.workflow.registry import RunResult
 
 
 class ChatflowState(TypedDict):
@@ -33,50 +26,51 @@ class ChatflowState(TypedDict):
     messages: Annotated[list[BaseMessage], add_messages]
 
 
-def extract_reply(output: dict[str, Any]) -> str:
-    """Project a workflow ``RunResult.output`` to the assistant reply text (D5).
+def _execute_chat_turn(workflow_id: str, version: int, messages: list[BaseMessage], run_ctx: RunContext) -> RunResult:
+    """Project session history under the exact published root used by execution.
 
-    The trailing ``AIMessage`` of ``output["messages"]`` carries the reply when
-    the workflow exposes a messages channel; anything else (no messages, a
-    non-AI tail, an empty extraction) falls back to a deterministic JSON dump
-    of the whole output so a structured-only workflow still answers with
-    something readable. ``default=str`` keeps non-serialisable values (e.g.
-    ``BaseMessage`` objects) from raising.
-
-    Args:
-        output: The workflow run's final state dict.
-
-    Returns:
-        The reply text, never empty for a non-empty output.
+    Both snapshot reads and synchronous execution stay in the worker. Only the
+    immutable version captured by the wrapper is read, never the mutable App.
     """
-    messages = output.get("messages")
-    if isinstance(messages, list) and messages:
-        last = messages[-1]
-        if isinstance(last, AIMessage):
-            text = extract_text_content(last.content)
-            if text:
-                return text
-    return json.dumps(output, ensure_ascii=False, default=str)
+    current_index = next((i for i in range(len(messages) - 1, -1, -1) if isinstance(messages[i], HumanMessage)), None)
+    if current_index is None:
+        raise ValueError("chat query requires a HumanMessage")
+    query = messages[current_index].content
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("chat query must be non-empty plain text")
+
+    with Session(database_service.engine) as session:
+        definition, _ = _load_published_chat_snapshot(session, workflow_id, version)
+    memory = definition.features.memory
+    history: list[dict[str, str]] = []
+    if memory is not None and memory.enabled:
+        for message in messages[:current_index]:
+            if not isinstance(message, (HumanMessage, AIMessage)):
+                continue
+            if not isinstance(message.content, str):
+                raise ValueError("chat history must contain plain text")
+            history.append(
+                {"role": "user" if isinstance(message, HumanMessage) else "assistant", "content": message.content}
+            )
+        if memory.strategy == "window":
+            if memory.window is None or memory.window <= 0:
+                raise ValueError("chat memory window must be positive")
+            history = history[-memory.window :]
+    return execute_pinned_host_workflow(workflow_id, version, {"query": query, "history": history}, run_ctx=run_ctx)
 
 
-def build_chatflow_graph(workflow_id: str, checkpointer: BaseCheckpointSaver | None) -> CompiledStateGraph:
-    """Compile the single-node wrapper graph binding ``workflow_id`` (D1/D4).
+def build_chatflow_graph(
+    workflow_id: str, checkpointer: BaseCheckpointSaver | None, *, workflow_version: int | None = None
+) -> CompiledStateGraph:
+    """Compile a conversation wrapper bound to an immutable published chat pin.
 
-    The node runs the synchronous ``execute_workflow`` in a threadpool so the
-    event loop is never blocked (AD-10), re-feeds the full ``messages`` history
-    each turn (stateless replay, D2 — ``synthesize_run_input`` passes a truthy
-    ``messages`` straight through), and yields exactly one ``AIMessage`` per
-    turn (MVP single chunk, D4: the inner workflow runs in its own callback
-    context, so its tokens cannot stream through this wrapper). A failed
-    ``RunResult`` raises so the runtime base class records the turn as failed.
-
-    Args:
-        workflow_id: Registered workflow the wrapper invokes as a black box.
-        checkpointer: Thread checkpointer shared with the runtime (may be None).
-
-    Returns:
-        The compiled wrapper graph.
+    Checkpoints retain the full transcript; the workflow receives only the
+    current query and explicitly configured prior history. Its normalized
+    output.answer is the sole source of the single outgoing AIMessage.
     """
+    if workflow_version is None:
+        raise ValueError("workflow AgentApp has no version pin; republish the AgentApp")
+    version = workflow_version
 
     async def chatflow(state: ChatflowState, config: RunnableConfig) -> dict[str, Any]:
         configurable = config.get("configurable") or {}
@@ -93,10 +87,11 @@ def build_chatflow_graph(workflow_id: str, checkpointer: BaseCheckpointSaver | N
             created_by=str(username or user_id) if username or user_id is not None else None,
         )
         result = await run_in_threadpool(
-            execute_host_workflow,
+            _execute_chat_turn,
             workflow_id,
-            {"messages": list(state["messages"])},
-            run_ctx=run_ctx,
+            version,
+            list(state["messages"]),
+            run_ctx,
         )
         if result.status == "failed":
             logger.warning(
@@ -106,7 +101,9 @@ def build_chatflow_graph(workflow_id: str, checkpointer: BaseCheckpointSaver | N
                 error_message=result.error_message,
             )
             raise RuntimeError(f"workflow '{workflow_id}' execution failed: {result.error_message}")
-        reply = extract_reply(result.output)
+        reply = result.output.get("answer")
+        if not isinstance(reply, str) or not reply.strip():
+            raise ValueError("chat workflow answer must be non-empty plain text")
         logger.debug("chatflow_turn_completed", workflow_id=workflow_id, run_id=result.run_id)
         return {"messages": [AIMessage(content=reply)]}
 

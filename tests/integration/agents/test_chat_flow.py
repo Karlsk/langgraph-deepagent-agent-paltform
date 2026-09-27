@@ -12,12 +12,21 @@ envelope. What remains verifiable end-to-end here:
 - 404 retirement assertions for every retired route.
 """
 
+import asyncio
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from langchain_core.messages import HumanMessage
+from langgraph.checkpoint.memory import MemorySaver
+from sqlmodel import Session
 
 from app.core.config import settings
+from app.models.agent_assets import AgentApp
+from app.services.agents import agent_apps_service, runtime, workflow_bridge
+from app.workflow.dsl import FeaturesConfig, FieldDef, FieldType, MemoryConfig, Node, WorkflowDefinition
+from app.workflow.registry import WorkflowRegistry
+from app.workflow.store import _publish_definition_committed, save_definition
 from tests.conftest import unwrap
 
 from .conftest import assert_error_envelope
@@ -123,3 +132,67 @@ def test_retired_chatbot_and_session_routes_return_404(
 
     retired_delete = client.delete(f"{API}/chatbot/messages", headers=user_headers)
     assert_error_envelope(retired_delete, code=404)
+
+
+def test_pinned_chat_survives_draft_and_publish_until_app_republish(
+    db_engine: Any, memory_checkpointer: MemorySaver
+) -> None:
+    """Real snapshots, App publication, bridge and graph keep behavior and memory pinned."""
+    answer = FieldDef(key="answer", type=FieldType.str)
+    definition = WorkflowDefinition(
+        workflow_id="pinned_chat",
+        kind="chat",
+        entry_point="reply",
+        outputs=[answer],
+        features=FeaturesConfig(memory=MemoryConfig(enabled=True, strategy="full")),
+        nodes=[
+            Node(
+                key="reply",
+                type="python",
+                outputs=[answer],
+                inputs={"query": {"ref": ["input", "query"]}, "history": {"ref": ["sys", "history"]}},
+                config={
+                    "sandboxed": False,
+                    "code": "def main(query, history):\n    return {'answer': 'old:' + query + ':' + str(len(history))}",
+                },
+            )
+        ],
+    )
+    workflow_bridge.set_workflow_registry(WorkflowRegistry())
+    config = {"configurable": {"thread_id": "pinned-session"}}
+
+    async def turn(rt: Any, text: str) -> str:
+        result = await rt._run({"messages": [HumanMessage(content=text)]}, config)
+        return result["messages"][-1].content
+
+    try:
+        with Session(db_engine) as session:
+            save_definition(definition, session=session)
+            _publish_definition_committed(session, definition.workflow_id, None)
+            app = AgentApp(name="pinned-chat", system_prompt="", engine="workflow", workflow_id=definition.workflow_id)
+            session.add(app)
+            session.commit()
+            asyncio.run(agent_apps_service.publish_agent_app(session, app_cfg=app, current_user_id=1))
+            old = asyncio.run(runtime.get_runtime(session, app.id, user_id=1))
+            assert asyncio.run(turn(old, "first")) == "old:first:0"
+            draft = definition.model_copy(deep=True)
+            draft.features.memory = MemoryConfig(enabled=False)
+            draft.nodes[0].config["code"] = (
+                "def main(query, history):\n    return {'answer': 'new:' + query + ':' + str(len(history))}"
+            )
+            save_definition(draft, session=session)
+            assert asyncio.run(turn(old, "draft")) == "old:draft:2"
+            _publish_definition_committed(session, definition.workflow_id, None)
+            assert asyncio.run(turn(old, "published")) == "old:published:4"
+            assert asyncio.run(runtime.get_runtime(session, app.id, user_id=1)) is old
+            asyncio.run(agent_apps_service.publish_agent_app(session, app_cfg=app, current_user_id=1))
+            new = asyncio.run(runtime.get_runtime(session, app.id, user_id=1))
+            assert new is not old
+            # Even the original App ORM object was mutated: the old closure must retain its pin.
+            assert asyncio.run(turn(old, "retained")) == "old:retained:6"
+            assert asyncio.run(turn(new, "upgraded")) == "new:upgraded:0"
+            saved = asyncio.run(memory_checkpointer.aget_tuple(config))
+            assert saved is not None
+            assert len(saved.checkpoint["channel_values"]["messages"]) == 10
+    finally:
+        workflow_bridge.reset_workflow_registry()
