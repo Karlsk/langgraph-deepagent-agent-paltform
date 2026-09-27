@@ -1,6 +1,6 @@
 # Spec-P5 · chat 记忆、task 端点与发布版本
 
-> 阶段：P5 · **v2.6.0 书面稿已获用户批准（2026-09-27）；尚未实施**。
+> 阶段：P5 · **v2.6.0 书面稿已获用户批准并实施；TC-P5-01..07 与 §6 DoD 已验收**（2026-09-27）。[验收与交接](p5-acceptance.md) · [最终独立验证](evidence/p5-acceptance/verification-final.md)。
 > 上位依据：[CONTRACT-v2](CONTRACT-v2.md)（v2.6.0 P5 修订已生效）、[书面设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)、[裁决与进度](p5-progress.md)。
 > 前置：P1/P2、P3、P4 已验收。TC-P5-01..07 是本阶段完整交付边界；冲突时上位契约优先。
 
@@ -170,16 +170,16 @@ publish 不复用会单独提交的公开 `save_version_snapshot` 组成两段�
 
 ## 6. DoD 与验收
 
-- [ ] TC-P5-01..07 均有 RED/GREEN/复核证据；每卡全量 `uv run pytest -m unit`、
+- [x] TC-P5-01..07 均有 RED/GREEN/复核证据；每卡全量 `uv run pytest -m unit`、
   `make lint`、`make typecheck` 通过并按 conventional commits 提交；新增代码
   覆盖率 ≥ 80%。
-- [ ] task/chat API 分流、字段失败审计、chat 三种 memory 与确定 Answer 通过。
-- [ ] 全路径 publish 门禁与子流所钉版本状态检查通过；无法证明的路径被拒。
-- [ ] 工作流发布版本/App pin 稳定；旧 run 按旧快照查看或重放；版本列表正确。
-- [ ] `make lint`、`make typecheck`、全量单元及隔离 PostgreSQL 工作流集成通过；
+- [x] task/chat API 分流、字段失败审计、chat 三种 memory 与确定 Answer 通过。
+- [x] 全路径 publish 门禁与子流所钉版本状态检查通过；无法证明的路径被拒。
+- [x] 工作流发布版本/App pin 稳定；旧 run 按旧快照查看或重放；版本列表正确。
+- [x] `make lint`、`make typecheck`、全量单元及隔离 PostgreSQL 工作流集成通过；
   真实网络/LLM 零调用，未做的环境联调单列。
-- [ ] 独立任务复核、最终代码复核和正式 `rdp-verification` 验收完成，原 spec、
-  README 与报告状态一致；未完成前不得标记 P5 已交付。
+- [x] 独立任务复核、最终代码复核和正式 `rdp-verification` 验收完成，原 spec、
+  README 与报告状态一致；证据见[验收与交接](p5-acceptance.md)。
 
 建议最终命令（使用项目隔离环境的 DB 与离线缓存）：
 

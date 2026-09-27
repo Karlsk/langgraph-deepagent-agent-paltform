@@ -1,0 +1,12 @@
+Initial sandbox integration attempt: exit code 1
+........EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE.E.EEE...EFEEEEEEEEEEEEEEEEE [ 19%]
+EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE [ 38%]
+EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEFEEEEEEEEEEEEEEEE.............. [ 58%]
+.......EEEEE...........EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE [ 77%]
+EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE.E........................ [ 97%]
+...........                                                              [100%]
+==================================== ERRORS ====================================
+E       psycopg2.OperationalError: connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
+E       sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
+E       psycopg2.OperationalError: connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
+2 failed, 81 passed, 288 errors in 49.19s

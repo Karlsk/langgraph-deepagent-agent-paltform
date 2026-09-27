@@ -1,0 +1,2475 @@
+
+==================================== ERRORS ====================================
+_____________ ERROR collecting app/services/agents/test_runner.py ______________
+../../../../miniconda3/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1310: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1310: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1331: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:935: in _load_unlocked
+    ???
+<frozen importlib._bootstrap_external>:1023: in exec_module
+    ???
+<frozen importlib._bootstrap>:488: in _call_with_frames_removed
+    ???
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+------------------------------- Captured stdout --------------------------------
+Loading environment: Environment.TEST
+{"environment": "test", "log_level": "DEBUG", "log_format": "json", "debug": true, "event": "logging_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-27T10:19:00.491742Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/logging.py", "filename": "logging.py", "module": "logging", "lineno": 258, "func_name": "<module>"}
+{"environment": "test", "pool_size": 20, "max_overflow": 10, "event": "database_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-27T10:19:00.604290Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/database.py", "filename": "database.py", "module": "database", "lineno": 52, "func_name": "__init__"}
+{"models": ["gpt-5-mini"], "event": "llm_registry_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-27T10:19:01.250576Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/registry.py", "filename": "registry.py", "module": "registry", "lineno": 108, "func_name": "<module>", "environment": "test"}
+{"model_name": "gpt-5-mini", "event": "using_default_llm_instance", "logger": "app.core.logging", "level": "debug", "timestamp": "2026-09-27T10:19:01.253608Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/registry.py", "filename": "registry.py", "module": "registry", "lineno": 81, "func_name": "get", "environment": "test"}
+{"default_model": "gpt-5-mini", "model_index": 0, "total_models": 1, "environment": "test", "event": "llm_service_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-27T10:19:01.253863Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/service.py", "filename": "service.py", "module": "service", "lineno": 86, "func_name": "__init__"}
+Loading environment: Environment.TEST
+{"environment": "test", "log_level": "DEBUG", "log_format": "json", "debug": true, "event": "logging_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-27T10:19:01.528394Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/logging.py", "filename": "logging.py", "module": "logging", "lineno": 258, "func_name": "<module>"}
+{"environment": "test", "pool_size": 20, "max_overflow": 10, "event": "database_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-27T10:19:01.546712Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/database.py", "filename": "database.py", "module": "database", "lineno": 52, "func_name": "__init__"}
+{"models": ["gpt-5-mini"], "event": "llm_registry_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-27T10:19:01.926776Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/registry.py", "filename": "registry.py", "module": "registry", "lineno": 108, "func_name": "<module>", "environment": "test"}
+{"model_name": "gpt-5-mini", "event": "using_default_llm_instance", "logger": "app.core.logging", "level": "debug", "timestamp": "2026-09-27T10:19:01.927421Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/registry.py", "filename": "registry.py", "module": "registry", "lineno": 81, "func_name": "get", "environment": "test"}
+{"default_model": "gpt-5-mini", "model_index": 0, "total_models": 1, "environment": "test", "event": "llm_service_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-27T10:19:01.927674Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/service.py", "filename": "service.py", "module": "service", "lineno": 86, "func_name": "__init__"}
+Loading environment: Environment.TEST
+{"environment": "test", "log_level": "DEBUG", "log_format": "json", "debug": true, "event": "logging_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-27T10:19:01.933183Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/logging.py", "filename": "logging.py", "module": "logging", "lineno": 258, "func_name": "<module>"}
+__________________ ERROR collecting tests/integration/agents ___________________
+../../../../miniconda3/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1331: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:935: in _load_unlocked
+    ???
+.venv/lib/python3.13/site-packages/_pytest/assertion/rewrite.py:185: in exec_module
+    exec(co, module.__dict__)
+tests/integration/agents/conftest.py:42: in <module>
+    from app.api.v1 import auth as auth_module
+app/api/v1/auth.py:36: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+____________________ ERROR collecting tests/integration/api ____________________
+../../../../miniconda3/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1331: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:935: in _load_unlocked
+    ???
+.venv/lib/python3.13/site-packages/_pytest/assertion/rewrite.py:185: in exec_module
+    exec(co, module.__dict__)
+tests/integration/api/conftest.py:33: in <module>
+    from app.api.v1 import auth as auth_module
+app/api/v1/auth.py:36: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+____ ERROR collecting tests/integration/workflow/test_fix01_persistence.py _____
+tests/integration/workflow/test_fix01_persistence.py:16: in <module>
+    from app.services.agents import workflow_bridge as bridge
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+______ ERROR collecting tests/integration/workflow/test_history_reset.py _______
+tests/integration/workflow/test_history_reset.py:23: in <module>
+    from app.models.session import Session as ChatSession
+app/models/session.py:23: in <module>
+    class Session(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'session' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+________ ERROR collecting tests/integration/workflow/test_loop_audit.py ________
+tests/integration/workflow/test_loop_audit.py:12: in <module>
+    from app.services.workflow.db_run_recorder import DbRunRecorder
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+______ ERROR collecting tests/integration/workflow/test_p3_chat_audit.py _______
+tests/integration/workflow/test_p3_chat_audit.py:12: in <module>
+    from app.services.agents import workflow_bridge
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+___ ERROR collecting tests/integration/workflow/test_p3_langfuse_offline.py ____
+tests/integration/workflow/test_p3_langfuse_offline.py:32: in <module>
+    from app.core import observability
+app/core/observability.py:8: in <module>
+    from app.core.workflow_tracing import WorkflowCallbackHandler, _mask_workflow_observation
+app/core/workflow_tracing.py:15: in <module>
+    from app.services.workflow.db_run_recorder import _sanitize
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+____ ERROR collecting tests/integration/workflow/test_p3_registry_audit.py _____
+tests/integration/workflow/test_p3_registry_audit.py:8: in <module>
+    from app.services.workflow.db_run_recorder import DbRunRecorder
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_______ ERROR collecting tests/integration/workflow/test_p3_retention.py _______
+tests/integration/workflow/test_p3_retention.py:17: in <module>
+    from app.services.workflow.run_retention import delete_expired_debug_runs
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_______ ERROR collecting tests/integration/workflow/test_p3_runs_api.py ________
+tests/integration/workflow/test_p3_runs_api.py:9: in <module>
+    from app.models.session import Session as SessionRow
+app/models/session.py:23: in <module>
+    class Session(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'session' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+__ ERROR collecting tests/integration/workflow/test_p4_contract_acceptance.py __
+tests/integration/workflow/test_p4_contract_acceptance.py:12: in <module>
+    from app.services.agents import workflow_bridge
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+____ ERROR collecting tests/integration/workflow/test_p4_deadline_audit.py _____
+tests/integration/workflow/test_p4_deadline_audit.py:12: in <module>
+    from app.services.workflow.db_run_recorder import DbRunRecorder
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_____ ERROR collecting tests/integration/workflow/test_p4_save_contract.py _____
+tests/integration/workflow/test_p4_save_contract.py:18: in <module>
+    from app.api.v1.agent_assets_common import get_db_session
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_____ ERROR collecting tests/integration/workflow/test_p5_agent_app_pin.py _____
+tests/integration/workflow/test_p5_agent_app_pin.py:17: in <module>
+    from app.services.agents import agent_apps_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_ ERROR collecting tests/integration/workflow/test_python_sandbox_pipeline.py __
+tests/integration/workflow/test_python_sandbox_pipeline.py:30: in <module>
+    from app.api.v1.agent_assets_common import get_db_session
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_______ ERROR collecting tests/integration/workflow/test_run_recorder.py _______
+tests/integration/workflow/test_run_recorder.py:15: in <module>
+    from app.services.workflow.db_run_recorder import DbRunRecorder
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+______ ERROR collecting tests/integration/workflow/test_save_workflow.py _______
+tests/integration/workflow/test_save_workflow.py:26: in <module>
+    from app.api.v1.agent_assets_common import get_db_session
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_________ ERROR collecting tests/integration/workflow/test_sync_api.py _________
+tests/integration/workflow/test_sync_api.py:28: in <module>
+    from app.api.v1.agent_assets_common import get_db_session
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+______ ERROR collecting tests/integration/workflow/test_task_no_memory.py ______
+tests/integration/workflow/test_task_no_memory.py:11: in <module>
+    from app.services.agents.workflow_bridge import _execute_current_workflow
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_____ ERROR collecting tests/integration/workflow/test_version_pinning.py ______
+tests/integration/workflow/test_version_pinning.py:17: in <module>
+    from app.services.agents import workflow_bridge as bridge
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_ ERROR collecting tests/integration/workflow/test_workflow_timestamp_migration.py _
+tests/integration/workflow/test_workflow_timestamp_migration.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+------------------------------- Captured stdout --------------------------------
+setup plugin alembic.autogenerate.schemas
+setup plugin alembic.autogenerate.tables
+setup plugin alembic.autogenerate.types
+setup plugin alembic.autogenerate.constraints
+setup plugin alembic.autogenerate.defaults
+setup plugin alembic.autogenerate.comments
+_____________ ERROR collecting tests/unit/agents/test_assembly.py ______________
+tests/unit/agents/test_assembly.py:30: in <module>
+    from app.services.agents import assembly, skills_store
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+__________ ERROR collecting tests/unit/agents/test_chatflow_answer.py __________
+tests/unit/agents/test_chatflow_answer.py:9: in <module>
+    from app.services.agents import chatflow_graph
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+__________ ERROR collecting tests/unit/agents/test_chatflow_memory.py __________
+tests/unit/agents/test_chatflow_memory.py:12: in <module>
+    from app.services.agents import chatflow_graph
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+____________ ERROR collecting tests/unit/agents/test_mcp_manager.py ____________
+tests/unit/agents/test_mcp_manager.py:19: in <module>
+    from app.core import mcp_client
+app/core/mcp_client.py:48: in <module>
+    from langchain_mcp_adapters.sessions import (
+.venv/lib/python3.13/site-packages/langchain_mcp_adapters/sessions.py:17: in <module>
+    from mcp import ClientSession, StdioServerParameters
+.venv/lib/python3.13/site-packages/mcp/__init__.py:1: in <module>
+    from .client.session import ClientSession
+.venv/lib/python3.13/site-packages/mcp/client/session.py:10: in <module>
+    import mcp.types as types
+.venv/lib/python3.13/site-packages/mcp/types.py:223: in <module>
+    class JSONRPCMessage(RootModel[JSONRPCRequest | JSONRPCNotification | JSONRPCResponse | JSONRPCError]):
+.venv/lib/python3.13/site-packages/pydantic/main.py:899: in __class_getitem__
+    submodel = _generics.create_generic_submodel(model_name, origin, args, params)
+.venv/lib/python3.13/site-packages/pydantic/_internal/_generics.py:145: in create_generic_submodel
+    reference_module_globals = sys.modules[created_model.__module__].__dict__
+E   KeyError: 'pydantic.root_model'
+________ ERROR collecting tests/unit/agents/test_mcp_stdio_registry.py _________
+tests/unit/agents/test_mcp_stdio_registry.py:19: in <module>
+    from app.services.agents import mcp_stdio_registry
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+________ ERROR collecting tests/unit/agents/test_models_agent_assets.py ________
+tests/unit/agents/test_models_agent_assets.py:13: in <module>
+    from app.models.session import Session
+app/models/session.py:23: in <module>
+    class Session(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'session' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_______ ERROR collecting tests/unit/agents/test_publish_workflow_app.py ________
+tests/unit/agents/test_publish_workflow_app.py:27: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+____________ ERROR collecting tests/unit/agents/test_run_tracer.py _____________
+tests/unit/agents/test_run_tracer.py:14: in <module>
+    from app.services.agents.run_tracer import MAX_FIELD_CHARS, RunTracer
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+______________ ERROR collecting tests/unit/agents/test_runner.py _______________
+tests/unit/agents/test_runner.py:26: in <module>
+    from app.services.agents import test_runner
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+______________ ERROR collecting tests/unit/agents/test_runtime.py ______________
+tests/unit/agents/test_runtime.py:33: in <module>
+    from app.services.agents import agent_apps_service, assembly, bootstrap, runtime, skills_store
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+____________ ERROR collecting tests/unit/agents/test_runtime_g4.py _____________
+tests/unit/agents/test_runtime_g4.py:32: in <module>
+    from app.services.agents import assembly, runtime
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+________ ERROR collecting tests/unit/agents/test_skills_frontmatter.py _________
+tests/unit/agents/test_skills_frontmatter.py:20: in <module>
+    from app.services.agents import skills_store
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+___________ ERROR collecting tests/unit/agents/test_skills_store.py ____________
+tests/unit/agents/test_skills_store.py:16: in <module>
+    from app.services.agents import skills_store
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_______ ERROR collecting tests/unit/agents/test_skills_workspace_sync.py _______
+tests/unit/agents/test_skills_workspace_sync.py:19: in <module>
+    from app.services.agents import skills_store
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+__________ ERROR collecting tests/unit/agents/test_workflow_bridge.py __________
+tests/unit/agents/test_workflow_bridge.py:17: in <module>
+    from app.services.agents import workflow_bridge
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_________ ERROR collecting tests/unit/agents/test_workflow_runtime.py __________
+tests/unit/agents/test_workflow_runtime.py:22: in <module>
+    from app.services.agents import agent_apps_service, chatflow_graph, runtime
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+____________ ERROR collecting tests/unit/api/test_agent_apps_api.py ____________
+tests/unit/api/test_agent_apps_api.py:31: in <module>
+    from app.api.v1 import agent_assets_common as common_module
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_________________ ERROR collecting tests/unit/api/test_auth.py _________________
+tests/unit/api/test_auth.py:34: in <module>
+    from app.api.v1 import auth as auth_module
+app/api/v1/auth.py:36: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_________________ ERROR collecting tests/unit/api/test_chat.py _________________
+tests/unit/api/test_chat.py:25: in <module>
+    from app.api.v1 import agent_assets_common as common_module
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+____________ ERROR collecting tests/unit/api/test_providers_api.py _____________
+tests/unit/api/test_providers_api.py:28: in <module>
+    from app.api.v1 import agent_assets_common as common_module
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_______________ ERROR collecting tests/unit/api/test_sessions.py _______________
+tests/unit/api/test_sessions.py:30: in <module>
+    from app.api.v1 import agent_assets_common as common_module
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_____________ ERROR collecting tests/unit/core/test_mcp_client.py ______________
+tests/unit/core/test_mcp_client.py:25: in <module>
+    from app.core import mcp_client
+app/core/mcp_client.py:48: in <module>
+    from langchain_mcp_adapters.sessions import (
+.venv/lib/python3.13/site-packages/langchain_mcp_adapters/sessions.py:17: in <module>
+    from mcp import ClientSession, StdioServerParameters
+.venv/lib/python3.13/site-packages/mcp/__init__.py:1: in <module>
+    from .client.session import ClientSession
+.venv/lib/python3.13/site-packages/mcp/client/session.py:10: in <module>
+    import mcp.types as types
+.venv/lib/python3.13/site-packages/mcp/types.py:223: in <module>
+    class JSONRPCMessage(RootModel[JSONRPCRequest | JSONRPCNotification | JSONRPCResponse | JSONRPCError]):
+.venv/lib/python3.13/site-packages/pydantic/main.py:899: in __class_getitem__
+    submodel = _generics.create_generic_submodel(model_name, origin, args, params)
+.venv/lib/python3.13/site-packages/pydantic/_internal/_generics.py:145: in create_generic_submodel
+    reference_module_globals = sys.modules[created_model.__module__].__dict__
+E   KeyError: 'pydantic.root_model'
+______________ ERROR collecting tests/unit/llm/test_discovery.py _______________
+tests/unit/llm/test_discovery.py:15: in <module>
+    from app.services.llm.discovery import UNSUPPORTED_TYPES, discover_remote_models
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+______________ ERROR collecting tests/unit/llm/test_llm_store.py _______________
+tests/unit/llm/test_llm_store.py:17: in <module>
+    from app.services.llm import llm_store
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+___________ ERROR collecting tests/unit/llm/test_provider_service.py ___________
+tests/unit/llm/test_provider_service.py:16: in <module>
+    from app.services.llm import provider_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_______________ ERROR collecting tests/unit/llm/test_registry.py _______________
+tests/unit/llm/test_registry.py:10: in <module>
+    from app.services.llm import registry
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_______________ ERROR collecting tests/unit/llm/test_service.py ________________
+tests/unit/llm/test_service.py:27: in <module>
+    from app.services.llm.registry import LLMRegistry
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_____________ ERROR collecting tests/unit/models/test_g3_models.py _____________
+tests/unit/models/test_g3_models.py:14: in <module>
+    from app.models.session import Session
+app/models/session.py:23: in <module>
+    class Session(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'session' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+___________ ERROR collecting tests/unit/models/test_refresh_token.py ___________
+tests/unit/models/test_refresh_token.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+________ ERROR collecting tests/unit/scripts/test_migrate_workspace.py _________
+tests/unit/scripts/test_migrate_workspace.py:20: in <module>
+    from app.models.user import User  # noqa: F401 — registers the user table for FK resolution
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_______ ERROR collecting tests/unit/services/test_agent_apps_service.py ________
+tests/unit/services/test_agent_apps_service.py:25: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_________ ERROR collecting tests/unit/services/test_agents_service.py __________
+tests/unit/services/test_agents_service.py:20: in <module>
+    from app.services.agents import agents_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+__________ ERROR collecting tests/unit/services/test_chat_service.py ___________
+tests/unit/services/test_chat_service.py:25: in <module>
+    from app.models.session import Session as SessionRow
+app/models/session.py:23: in <module>
+    class Session(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'session' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_______ ERROR collecting tests/unit/services/test_context_compression.py _______
+tests/unit/services/test_context_compression.py:20: in <module>
+    from app.services.agents import assembly, runtime
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+__________ ERROR collecting tests/unit/services/test_context_store.py __________
+tests/unit/services/test_context_store.py:14: in <module>
+    from app.services.agents import context_store, skills_store
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+___________ ERROR collecting tests/unit/services/test_db_service.py ____________
+tests/unit/services/test_db_service.py:20: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+__________ ERROR collecting tests/unit/services/test_memory_config.py __________
+tests/unit/services/test_memory_config.py:19: in <module>
+    from app.services import memory as memory_module
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_______ ERROR collecting tests/unit/services/test_refresh_token_store.py _______
+tests/unit/services/test_refresh_token_store.py:21: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_____ ERROR collecting tests/unit/services/test_runtime_context_record.py ______
+tests/unit/services/test_runtime_context_record.py:19: in <module>
+    from app.services.agents import context_store, runtime
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_________ ERROR collecting tests/unit/services/test_session_naming.py __________
+tests/unit/services/test_session_naming.py:20: in <module>
+    from app.models.session import Session as SessionRow
+app/models/session.py:23: in <module>
+    class Session(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'session' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+________ ERROR collecting tests/unit/services/test_sessions_service.py _________
+tests/unit/services/test_sessions_service.py:27: in <module>
+    from app.models.session import Session as SessionRow
+app/models/session.py:23: in <module>
+    class Session(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'session' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+__________________ ERROR collecting tests/unit/test_bundle.py __________________
+tests/unit/test_bundle.py:26: in <module>
+    from app.api.v1 import agent_assets_common as common_module
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_______________ ERROR collecting tests/unit/workflow/test_api.py _______________
+tests/unit/workflow/test_api.py:28: in <module>
+    from app.api.v1.agent_assets_common import get_db_session
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+____________ ERROR collecting tests/unit/workflow/test_api_auth.py _____________
+tests/unit/workflow/test_api_auth.py:24: in <module>
+    from app.api.v1.agent_assets_common import get_db_session
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+________ ERROR collecting tests/unit/workflow/test_api_execute_split.py ________
+tests/unit/workflow/test_api_execute_split.py:10: in <module>
+    from app.api.v1.auth import get_current_user
+app/api/v1/auth.py:36: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+___________ ERROR collecting tests/unit/workflow/test_api_publish.py ___________
+tests/unit/workflow/test_api_publish.py:15: in <module>
+    from app.workflow import api, store
+app/workflow/api.py:36: in <module>
+    from app.api.v1.agent_assets_common import get_db_session
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+___________ ERROR collecting tests/unit/workflow/test_api_runs_p3.py ___________
+tests/unit/workflow/test_api_runs_p3.py:17: in <module>
+    from app.api.v1.agent_assets_common import get_db_session
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+____________ ERROR collecting tests/unit/workflow/test_api_tasks.py ____________
+tests/unit/workflow/test_api_tasks.py:12: in <module>
+    from app.workflow import api, dsl
+app/workflow/api.py:36: in <module>
+    from app.api.v1.agent_assets_common import get_db_session
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+__________ ERROR collecting tests/unit/workflow/test_api_versions.py ___________
+tests/unit/workflow/test_api_versions.py:12: in <module>
+    from app.workflow import api, store
+app/workflow/api.py:36: in <module>
+    from app.api.v1.agent_assets_common import get_db_session
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+_________ ERROR collecting tests/unit/workflow/test_db_run_recorder.py _________
+tests/unit/workflow/test_db_run_recorder.py:11: in <module>
+    from app.services.workflow.db_run_recorder import DbRunRecorder
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+____________ ERROR collecting tests/unit/workflow/test_http_ssrf.py ____________
+tests/unit/workflow/test_http_ssrf.py:25: in <module>
+    from app.api.v1.agent_assets_common import get_db_session
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+__________ ERROR collecting tests/unit/workflow/test_run_retention.py __________
+tests/unit/workflow/test_run_retention.py:9: in <module>
+    from app.services.workflow.run_retention import delete_expired_debug_runs
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+________ ERROR collecting tests/unit/workflow/test_server_bootstrap.py _________
+tests/unit/workflow/test_server_bootstrap.py:17: in <module>
+    from app.core import observability
+app/core/observability.py:8: in <module>
+    from app.core.workflow_tracing import WorkflowCallbackHandler, _mask_workflow_observation
+app/core/workflow_tracing.py:15: in <module>
+    from app.services.workflow.db_run_recorder import _sanitize
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+______________ ERROR collecting tests/unit/workflow/test_sync.py _______________
+tests/unit/workflow/test_sync.py:16: in <module>
+    from app.workflow import api, store
+app/workflow/api.py:36: in <module>
+    from app.api.v1.agent_assets_common import get_db_session
+app/api/v1/agent_assets_common.py:27: in <module>
+    from app.services.database import database_service
+app/services/__init__.py:3: in <module>
+    from app.services.database import database_service
+app/services/database.py:18: in <module>
+    from app.models.user import User
+app/models/user.py:21: in <module>
+    class User(BaseModel, table=True):
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: in __init__
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_api.py:198: in __init__
+    _as_declarative(reg, cls, dict_)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:244: in _as_declarative
+    return _MapperConfig.setup_mapping(registry, cls, dict_, None, {})
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:325: in setup_mapping
+    return _ClassScanMapperConfig(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:576: in __init__
+    self._setup_table(table)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/decl_base.py:1757: in _setup_table
+    table_cls(
+<string>:2: in __new__
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/util/deprecations.py:281: in warned
+    return fn(*args, **kwargs)  # type: ignore[no-any-return]
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:430: in __new__
+    return cls._new(*args, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:462: in _new
+    raise exc.InvalidRequestError(
+E   sqlalchemy.exc.InvalidRequestError: Table 'user' is already defined for this MetaData instance.  Specify 'extend_existing=True' to redefine options and columns on an existing Table object.
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: 68 warnings
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: SAWarning: This declarative base already contains a class with the same class name and module name as app.models.user.User, and will be replaced in the string-lookup table.
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682
+.venv/lib/python3.13/site-packages/sqlmodel/main.py:682
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlmodel/main.py:682: SAWarning: This declarative base already contains a class with the same class name and module name as app.models.session.Session, and will be replaced in the string-lookup table.
+    DeclarativeMeta.__init__(cls, classname, bases, dict_, **kw)
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519: SAWarning: The GenericFunction '_regconfig_fn' is already registered and is going to be overridden.
+    from .ext import _regconfig_fn
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519: SAWarning: The GenericFunction 'to_tsvector' is already registered and is going to be overridden.
+    from .ext import _regconfig_fn
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519: SAWarning: The GenericFunction 'to_tsquery' is already registered and is going to be overridden.
+    from .ext import _regconfig_fn
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519: SAWarning: The GenericFunction 'plainto_tsquery' is already registered and is going to be overridden.
+    from .ext import _regconfig_fn
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519: SAWarning: The GenericFunction 'phraseto_tsquery' is already registered and is going to be overridden.
+    from .ext import _regconfig_fn
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519: SAWarning: The GenericFunction 'websearch_to_tsquery' is already registered and is going to be overridden.
+    from .ext import _regconfig_fn
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1519: SAWarning: The GenericFunction 'ts_headline' is already registered and is going to be overridden.
+    from .ext import _regconfig_fn
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521: SAWarning: The GenericFunction 'hstore' is already registered and is going to be overridden.
+    from .hstore import HSTORE
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521: SAWarning: The GenericFunction 'defined' is already registered and is going to be overridden.
+    from .hstore import HSTORE
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521: SAWarning: The GenericFunction 'delete' is already registered and is going to be overridden.
+    from .hstore import HSTORE
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521: SAWarning: The GenericFunction 'slice' is already registered and is going to be overridden.
+    from .hstore import HSTORE
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521: SAWarning: The GenericFunction 'akeys' is already registered and is going to be overridden.
+    from .hstore import HSTORE
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521: SAWarning: The GenericFunction 'avals' is already registered and is going to be overridden.
+    from .hstore import HSTORE
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521: SAWarning: The GenericFunction 'hstore_to_array' is already registered and is going to be overridden.
+    from .hstore import HSTORE
+
+.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/base.py:1521: SAWarning: The GenericFunction 'hstore_to_matrix' is already registered and is going to be overridden.
+    from .hstore import HSTORE
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR app/services/agents/test_runner.py - sqlalchemy.exc.InvalidRequestError...
+ERROR tests/integration/agents - sqlalchemy.exc.InvalidRequestError: Table 'u...
+ERROR tests/integration/api - sqlalchemy.exc.InvalidRequestError: Table 'user...
+ERROR tests/integration/workflow/test_fix01_persistence.py - sqlalchemy.exc.I...
+ERROR tests/integration/workflow/test_history_reset.py - sqlalchemy.exc.Inval...
+ERROR tests/integration/workflow/test_loop_audit.py - sqlalchemy.exc.InvalidR...
+ERROR tests/integration/workflow/test_p3_chat_audit.py - sqlalchemy.exc.Inval...
+ERROR tests/integration/workflow/test_p3_langfuse_offline.py - sqlalchemy.exc...
+ERROR tests/integration/workflow/test_p3_registry_audit.py - sqlalchemy.exc.I...
+ERROR tests/integration/workflow/test_p3_retention.py - sqlalchemy.exc.Invali...
+ERROR tests/integration/workflow/test_p3_runs_api.py - sqlalchemy.exc.Invalid...
+ERROR tests/integration/workflow/test_p4_contract_acceptance.py - sqlalchemy....
+ERROR tests/integration/workflow/test_p4_deadline_audit.py - sqlalchemy.exc.I...
+ERROR tests/integration/workflow/test_p4_save_contract.py - sqlalchemy.exc.In...
+ERROR tests/integration/workflow/test_p5_agent_app_pin.py - sqlalchemy.exc.In...
+ERROR tests/integration/workflow/test_python_sandbox_pipeline.py - sqlalchemy...
+ERROR tests/integration/workflow/test_run_recorder.py - sqlalchemy.exc.Invali...
+ERROR tests/integration/workflow/test_save_workflow.py - sqlalchemy.exc.Inval...
+ERROR tests/integration/workflow/test_sync_api.py - sqlalchemy.exc.InvalidReq...
+ERROR tests/integration/workflow/test_task_no_memory.py - sqlalchemy.exc.Inva...
+ERROR tests/integration/workflow/test_version_pinning.py - sqlalchemy.exc.Inv...
+ERROR tests/integration/workflow/test_workflow_timestamp_migration.py - sqlal...
+ERROR tests/unit/agents/test_assembly.py - sqlalchemy.exc.InvalidRequestError...
+ERROR tests/unit/agents/test_chatflow_answer.py - sqlalchemy.exc.InvalidReque...
+ERROR tests/unit/agents/test_chatflow_memory.py - sqlalchemy.exc.InvalidReque...
+ERROR tests/unit/agents/test_mcp_manager.py - KeyError: 'pydantic.root_model'
+ERROR tests/unit/agents/test_mcp_stdio_registry.py - sqlalchemy.exc.InvalidRe...
+ERROR tests/unit/agents/test_models_agent_assets.py - sqlalchemy.exc.InvalidR...
+ERROR tests/unit/agents/test_publish_workflow_app.py - sqlalchemy.exc.Invalid...
+ERROR tests/unit/agents/test_run_tracer.py - sqlalchemy.exc.InvalidRequestErr...
+ERROR tests/unit/agents/test_runner.py - sqlalchemy.exc.InvalidRequestError: ...
+ERROR tests/unit/agents/test_runtime.py - sqlalchemy.exc.InvalidRequestError:...
+ERROR tests/unit/agents/test_runtime_g4.py - sqlalchemy.exc.InvalidRequestErr...
+ERROR tests/unit/agents/test_skills_frontmatter.py - sqlalchemy.exc.InvalidRe...
+ERROR tests/unit/agents/test_skills_store.py - sqlalchemy.exc.InvalidRequestE...
+ERROR tests/unit/agents/test_skills_workspace_sync.py - sqlalchemy.exc.Invali...
+ERROR tests/unit/agents/test_workflow_bridge.py - sqlalchemy.exc.InvalidReque...
+ERROR tests/unit/agents/test_workflow_runtime.py - sqlalchemy.exc.InvalidRequ...
+ERROR tests/unit/api/test_agent_apps_api.py - sqlalchemy.exc.InvalidRequestEr...
+ERROR tests/unit/api/test_auth.py - sqlalchemy.exc.InvalidRequestError: Table...
+ERROR tests/unit/api/test_chat.py - sqlalchemy.exc.InvalidRequestError: Table...
+ERROR tests/unit/api/test_providers_api.py - sqlalchemy.exc.InvalidRequestErr...
+ERROR tests/unit/api/test_sessions.py - sqlalchemy.exc.InvalidRequestError: T...
+ERROR tests/unit/core/test_mcp_client.py - KeyError: 'pydantic.root_model'
+ERROR tests/unit/llm/test_discovery.py - sqlalchemy.exc.InvalidRequestError: ...
+ERROR tests/unit/llm/test_llm_store.py - sqlalchemy.exc.InvalidRequestError: ...
+ERROR tests/unit/llm/test_provider_service.py - sqlalchemy.exc.InvalidRequest...
+ERROR tests/unit/llm/test_registry.py - sqlalchemy.exc.InvalidRequestError: T...
+ERROR tests/unit/llm/test_service.py - sqlalchemy.exc.InvalidRequestError: Ta...
+ERROR tests/unit/models/test_g3_models.py - sqlalchemy.exc.InvalidRequestErro...
+ERROR tests/unit/models/test_refresh_token.py - sqlalchemy.exc.InvalidRequest...
+ERROR tests/unit/scripts/test_migrate_workspace.py - sqlalchemy.exc.InvalidRe...
+ERROR tests/unit/services/test_agent_apps_service.py - sqlalchemy.exc.Invalid...
+ERROR tests/unit/services/test_agents_service.py - sqlalchemy.exc.InvalidRequ...
+ERROR tests/unit/services/test_chat_service.py - sqlalchemy.exc.InvalidReques...
+ERROR tests/unit/services/test_context_compression.py - sqlalchemy.exc.Invali...
+ERROR tests/unit/services/test_context_store.py - sqlalchemy.exc.InvalidReque...
+ERROR tests/unit/services/test_db_service.py - sqlalchemy.exc.InvalidRequestE...
+ERROR tests/unit/services/test_memory_config.py - sqlalchemy.exc.InvalidReque...
+ERROR tests/unit/services/test_refresh_token_store.py - sqlalchemy.exc.Invali...
+ERROR tests/unit/services/test_runtime_context_record.py - sqlalchemy.exc.Inv...
+ERROR tests/unit/services/test_session_naming.py - sqlalchemy.exc.InvalidRequ...
+ERROR tests/unit/services/test_sessions_service.py - sqlalchemy.exc.InvalidRe...
+ERROR tests/unit/test_bundle.py - sqlalchemy.exc.InvalidRequestError: Table '...
+ERROR tests/unit/workflow/test_api.py - sqlalchemy.exc.InvalidRequestError: T...
+ERROR tests/unit/workflow/test_api_auth.py - sqlalchemy.exc.InvalidRequestErr...
+ERROR tests/unit/workflow/test_api_execute_split.py - sqlalchemy.exc.InvalidR...
+ERROR tests/unit/workflow/test_api_publish.py - sqlalchemy.exc.InvalidRequest...
+ERROR tests/unit/workflow/test_api_runs_p3.py - sqlalchemy.exc.InvalidRequest...
+ERROR tests/unit/workflow/test_api_tasks.py - sqlalchemy.exc.InvalidRequestEr...
+ERROR tests/unit/workflow/test_api_versions.py - sqlalchemy.exc.InvalidReques...
+ERROR tests/unit/workflow/test_db_run_recorder.py - sqlalchemy.exc.InvalidReq...
+ERROR tests/unit/workflow/test_http_ssrf.py - sqlalchemy.exc.InvalidRequestEr...
+ERROR tests/unit/workflow/test_run_retention.py - sqlalchemy.exc.InvalidReque...
+ERROR tests/unit/workflow/test_server_bootstrap.py - sqlalchemy.exc.InvalidRe...
+ERROR tests/unit/workflow/test_sync.py - sqlalchemy.exc.InvalidRequestError: ...
+!!!!!!!!!!!!!!!!!!! Interrupted: 76 errors during collection !!!!!!!!!!!!!!!!!!!
+49 deselected, 90 warnings, 76 errors in 15.65s

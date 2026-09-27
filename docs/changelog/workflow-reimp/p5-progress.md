@@ -8,7 +8,7 @@
 - 书面设计与候选契约提交：`e3bf3a0`；用户随后确认完整书面稿，v2.6.0 状态回写与实施计划在本次文档提交。
 - 前置：P1/P2、P3、P4 已完成；P4 验收见 [p4-acceptance.md](p4-acceptance.md)。
 - 沿用会话已确认方式：直接在当前分支；计划获批后由子代理逐任务实施、独立复核。
-- 当前阶段：[实施计划](../../superpowers/plans/2026-09-27-workflow-p5-chat-memory-publish.md)已实施；Tasks 1–9 均完成并通过独立契约与质量复核。整体验码审查发现的两项 Important 及第一轮限定复核发现的两项 Important，已在 `6aba94a`、`94e28f4` 修复；第二轮独立限定复核无阻断问题。[原始实施与复核证据](evidence/p5-implementation/README.md)已归档。正式 `rdp-verification` 尚未完成，不代表 P5 已交付。
+- 当前阶段：[实施计划](../../superpowers/plans/2026-09-27-workflow-p5-chat-memory-publish.md)已实施；Tasks 1–9 均完成并通过独立契约与质量复核。整体验码审查发现的两项 Important 及第一轮限定复核发现的两项 Important，已在 `6aba94a`、`94e28f4` 修复；第二轮独立限定复核无阻断问题。[原始实施与复核证据](evidence/p5-implementation/README.md)已归档。代码/测试[独立技术验收](evidence/p5-acceptance/verification-report.md)通过；文档状态收口及[最终一致性复核](evidence/p5-acceptance/verification-final.md)完成，见[验收与交接](p5-acceptance.md)。
 
 ## 全局约束
 
@@ -40,17 +40,17 @@
 
 | 原任务 | 目标位置 | 验收项 | 状态 | 证据 |
 | --- | --- | --- | --- | --- |
-| TC-P5-01 | `outputs_contract.py`、registry、`api.py`、task 测试 | 入参/出参、422、409、失败审计 | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
-| TC-P5-02 | `api.py`、execute 分流测试 | 弃用头、task 转发、chat 409 | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
-| TC-P5-03 | `chatflow_graph.py`、state/VarPool、memory 测试 | 关闭/窗口/full、显式引用、快照配置 | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
-| TC-P5-04 | `outputs_contract.py`、chatflow、校验链、answer 测试 | 两种出口与保存期门禁 | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
-| TC-P5-05 | store、validation、`api.py`、publish 测试 | 状态机、幂等、门禁、旧 run、App pin | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
-| TC-P5-06 | task 集成测试 | 连续执行无跨 run 状态 | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
-| TC-P5-07 | `api.py`、versions 测试 | 倒序、分页、字段 | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
+| TC-P5-01 | `outputs_contract.py`、registry、`api.py`、task 测试 | 入参/出参、422、409、失败审计 | PASS | [独立技术验收](evidence/p5-acceptance/verification-report.md) |
+| TC-P5-02 | `api.py`、execute 分流测试 | 弃用头、task 转发、chat 409 | PASS | [独立技术验收](evidence/p5-acceptance/verification-report.md) |
+| TC-P5-03 | `chatflow_graph.py`、state/VarPool、memory 测试 | 关闭/窗口/full、显式引用、快照配置 | PASS | [独立技术验收](evidence/p5-acceptance/verification-report.md) |
+| TC-P5-04 | `outputs_contract.py`、chatflow、校验链、answer 测试 | 两种出口与保存期门禁 | PASS | [独立技术验收](evidence/p5-acceptance/verification-report.md) |
+| TC-P5-05 | store、validation、`api.py`、publish 测试 | 状态机、幂等、门禁、旧 run、App pin | PASS | [独立技术验收](evidence/p5-acceptance/verification-report.md) |
+| TC-P5-06 | task 集成测试 | 连续执行无跨 run 状态 | PASS | [独立技术验收](evidence/p5-acceptance/verification-report.md) |
+| TC-P5-07 | `api.py`、versions 测试 | 倒序、分页、字段 | PASS | [独立技术验收](evidence/p5-acceptance/verification-report.md) |
 
 ## 下一步
 
-在 `94e28f4` 实施代码快照上执行 `rdp-verification` 正式验收；通过后才回写 Spec-P5 DoD、README 与验收报告。当前不标记正式验收完成。
+获批 P5 范围已验收。技术验收原件在文档收口前把最后一条 DoD 判为 FAIL；[最终独立验证](evidence/p5-acceptance/verification-final.md)在文档收口后复核该项。P6、P7、P8 及真实平台联调继续按各自范围执行。
 
 
 ## Task 9 跨路径回归与实施证据（2026-09-27）
@@ -70,7 +70,7 @@
 - 迁移首次定向为 **117 passed / 3 failed**：两条 backfill YAML 仍缺合法 Answer；另一条测试应用未安装生产已有的弃用中间件。补齐这些测试装配后对受影响四文件复验 **30 passed**；history_reset 与 sync 的原定向检查已通过。
 - 覆盖运行：`uv run pytest -m unit --cov=app/workflow --cov=app/services/agents --cov-report=json:... --cov-report=term`，**3008 passed**。以 `7cc9d63` 为基准，将新增的服务/引擎源码行与 coverage 可执行行求交，**528/535 = 98.69%**；Task 9 无新增生产行。该覆盖运行有 SQLite ResourceWarnings（分配所有者未确定），一次额外模型 source 参数未命中；该模型不纳入本次 535 行分母，模型/迁移验证保留 Task 7 独立证据。普通全量运行未复现这些警告。
 
-验证环境为 `APP_ENV=test LANGFUSE_TRACING_ENABLED=false UV_NO_SYNC=1 UV_OFFLINE=1`、可写 uv 缓存与预存 tiktoken 缓存；Python 假节点/假模型、离线 SDK exporter，不调用真实外部网络或真实 LLM。真实 Langfuse 平台可见性不在本次离线证明范围。正式 `rdp-verification` 尚待执行。
+验证环境为 `APP_ENV=test LANGFUSE_TRACING_ENABLED=false UV_NO_SYNC=1 UV_OFFLINE=1`、可写 uv 缓存与预存 tiktoken 缓存；Python 假节点/假模型、离线 SDK exporter，不调用真实外部网络或真实 LLM。真实 Langfuse 平台可见性不在本次离线证明范围。此段仍为 Task 9 的历史实施证据；正式结果见[验收与交接](p5-acceptance.md)。
 
 
 最终实施门禁（Task 9 测试与夹具迁移后）：
@@ -84,4 +84,4 @@
 | `git diff --check` | 无错误 |
 | 集成后只读 DB 身份/revision 核验 | 专用数据库与用户匹配，**v8d4b0f5c3e2 已恢复** |
 
-以上是 Task 9 实施阶段证据；随后整体验码复核和两轮修复的独立报告已归档于[实施证据目录](evidence/p5-implementation/README.md)。修复后全量为 **3014 单元 / 371 隔离集成通过**，静态检查通过，见[第二轮修复报告](evidence/p5-implementation/whole-fix2-report.md)。正式验收尚待执行，Spec-P5 DoD 和 README 未标记完成。
+以上是 Task 9 实施阶段证据；随后整体验码复核和两轮修复的独立报告已归档于[实施证据目录](evidence/p5-implementation/README.md)。修复后全量为 **3014 单元 / 371 隔离集成通过**，静态检查通过，见[第二轮修复报告](evidence/p5-implementation/whole-fix2-report.md)。正式验收重跑与文档状态复核见[验收与交接](p5-acceptance.md)。

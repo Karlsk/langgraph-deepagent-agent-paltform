@@ -1,0 +1,83 @@
+{
+  "checked_head": "61c4fbf69f4054d93c27a614e9d717e0e5399c24",
+  "workdir": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "python": "Python 3.13.11",
+  "uv_lock_sha256": "79a3639d7f89f533dfa30fffbca847257652d11b07d1fc633e66c9f37e3ca109",
+  "test_env": {
+    "APP_ENV": "test",
+    "LANGFUSE_TRACING_ENABLED": "false",
+    "UV_NO_SYNC": "1",
+    "UV_OFFLINE": "1",
+    "UV_CACHE_DIR": "/private/tmp/p5-uv-cache",
+    "TIKTOKEN_CACHE_DIR": "existing offline cache",
+    "WORKFLOW_TEST_DATABASE_URL": "dedicated guarded local PostgreSQL URL (credential omitted)"
+  },
+  "commands": [
+    {
+      "name": "compileall",
+      "evidence": "compileall.log",
+      "exit_code": 0,
+      "evidence_mtime_utc": "2026-09-27T10:18:46.470171+00:00"
+    },
+    {
+      "name": "lint",
+      "evidence": "lint.log",
+      "exit_code": 0,
+      "evidence_mtime_utc": "2026-09-27T10:18:46.671018+00:00"
+    },
+    {
+      "name": "typecheck",
+      "evidence": "typecheck.log",
+      "exit_code": 0,
+      "evidence_mtime_utc": "2026-09-27T10:18:52.022412+00:00"
+    },
+    {
+      "name": "unit_coverage_initial",
+      "evidence": "unit-coverage.log",
+      "exit_code": 2,
+      "evidence_mtime_utc": "2026-09-27T10:19:17.107265+00:00"
+    },
+    {
+      "name": "unit_coverage_final",
+      "evidence": "unit-coverage-final.log",
+      "exit_code": 0,
+      "evidence_mtime_utc": "2026-09-27T10:21:29.312116+00:00"
+    },
+    {
+      "name": "unit_required",
+      "evidence": "unit-required.log",
+      "exit_code": 0,
+      "evidence_mtime_utc": "2026-09-27T10:33:08.516012+00:00"
+    },
+    {
+      "name": "integration_sandbox_initial",
+      "evidence": "integration-sandbox-failure.log",
+      "exit_code": 1,
+      "evidence_mtime_utc": "2026-09-27T10:28:36.395780+00:00"
+    },
+    {
+      "name": "integration_required",
+      "evidence": "integration.log",
+      "exit_code": 0,
+      "evidence_mtime_utc": "2026-09-27T10:28:36.396101+00:00"
+    },
+    {
+      "name": "migration_coverage",
+      "evidence": "migration-coverage.log",
+      "exit_code": 0,
+      "evidence_mtime_utc": "2026-09-27T10:33:32.874677+00:00"
+    },
+    {
+      "name": "signatures",
+      "evidence": "signatures.log",
+      "exit_code": 0,
+      "evidence_mtime_utc": "2026-09-27T10:26:59.396158+00:00"
+    },
+    {
+      "name": "importtime",
+      "evidence": "importtime.log",
+      "exit_code": 0,
+      "evidence_mtime_utc": "2026-09-27T10:27:49.902997+00:00"
+    }
+  ]
+}
