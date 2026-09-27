@@ -11,7 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
-from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
+from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowReferenceAsset, WorkflowVersionAsset
 from app.services.agents import workflow_bridge as bridge
 from app.workflow import store
 from app.workflow.dsl import FieldDef, FieldType, WorkflowDefinition
@@ -238,3 +238,46 @@ def test_repeated_postgres_publish_returns_exact_timestamp_without_commit(
         second = store._publish_definition_committed(pg_session, "child", "ignored")
     assert second.no_change and second.version == first.version
     assert second.published_at == first.published_at
+
+
+def test_failed_parent_publish_restores_existing_pinned_reference_rows(
+    pg_session: Session, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A late failure restores the original reference rows, current definition and all snapshots."""
+    store.save_definition(leaf(), session=pg_session)
+    published_child = store._publish_definition_committed(pg_session, "child", "child release")
+    store.save_definition(caller(pin=published_child.version), session=pg_session)
+    before_current = store.load_definition(pg_session, "parent")
+    before_references = [row.model_dump() for row in pg_session.exec(select(WorkflowReferenceAsset)).all()]
+    before_snapshots = [
+        row.model_dump()
+        for row in pg_session.exec(select(WorkflowVersionAsset).order_by(WorkflowVersionAsset.id)).all()
+    ]
+    before_mirror = (mirror_dir / "parent.yaml").read_bytes()
+    assert len(before_references) == 1
+    assert before_references[0]["referenced_id"] == "child"
+    assert before_references[0]["referenced_version"] == published_child.version
+    assert before_current.status == "draft" and before_current.version == 1
+    reached_commit = []
+
+    def fail_after_reference_rebuild() -> None:
+        pending_current = store._load_definition(pg_session, "parent")
+        pending_reference = pg_session.exec(select(WorkflowReferenceAsset)).one()
+        assert pending_current.status == "published" and pending_current.version == 2
+        assert pending_reference.id != before_references[0]["id"]
+        assert store._load_version_definition(pg_session, "parent", 2) == pending_current
+        reached_commit.append(True)
+        raise RuntimeError("late parent publication failure")
+
+    with monkeypatch.context() as patcher:
+        patcher.setattr(pg_session, "commit", fail_after_reference_rebuild)
+        with pytest.raises(RuntimeError, match="late parent publication failure"):
+            store._publish_definition_committed(pg_session, "parent", "must roll back")
+    assert reached_commit == [True]
+    assert store.load_definition(pg_session, "parent") == before_current
+    assert [row.model_dump() for row in pg_session.exec(select(WorkflowReferenceAsset)).all()] == before_references
+    assert [
+        row.model_dump()
+        for row in pg_session.exec(select(WorkflowVersionAsset).order_by(WorkflowVersionAsset.id)).all()
+    ] == before_snapshots
+    assert (mirror_dir / "parent.yaml").read_bytes() == before_mirror
