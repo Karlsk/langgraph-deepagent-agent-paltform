@@ -29,6 +29,7 @@ from app.workflow.store import (
     _workflow_lock,
     load_definition,
 )
+from app.workflow.validation import Phase, ValidationContext, ValidationReport, WorkflowMeta, validate_definition
 
 logger = structlog.get_logger(__name__)
 
@@ -183,6 +184,23 @@ def _load_published_chat_snapshot(
         if definition.status == "published" and definition.kind == "chat":
             return definition, snapshot.body_hash
     raise ValueError("published chat workflow snapshot not found; republish the workflow and AgentApp")
+
+
+def _validate_published_chat_snapshot(session: Session, definition: WorkflowDefinition) -> ValidationReport:
+    """Apply the publish gate to this historical root and only its exact pinned closure."""
+    selected = _load_pinned_versions(session, definition)
+    descendants = [child for key, child in selected.items() if key != (definition.workflow_id, definition.version)]
+    ctx = ValidationContext(phase=Phase.publish, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH)
+    for child in descendants:
+        ctx.workflow_versions.setdefault(child.workflow_id, {})[child.version] = child
+        meta = ctx.known_workflows.get(child.workflow_id)
+        if meta is None:
+            meta = WorkflowMeta(workflow_id=child.workflow_id, kind=child.kind, status=child.status)
+            ctx.known_workflows[child.workflow_id] = meta
+        meta.versions.append(child.version)
+        if child.kind == "chat":
+            ctx.chat_workflow_ids.add(child.workflow_id)
+    return validate_definition(definition, ctx)
 
 
 def _workflow_pin_fingerprint(workflow_id: str, version: int, body_hash: str) -> str:

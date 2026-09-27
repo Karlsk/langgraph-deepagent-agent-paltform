@@ -16,6 +16,9 @@ resolution/visibility), ``db_service`` (association CRUD) and the existing
 import asyncio
 import shutil
 
+from sqlalchemy import text
+from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.orm import SessionTransactionOrigin
 from sqlmodel import Session, select
 
 from app.api.v1.providers import build_model_catalog
@@ -32,7 +35,11 @@ from app.schemas.agent_apps import AgentAppUpdate
 from app.services import db_service
 from app.services.agents import agents_service, assembly, runtime, skills_store
 from app.services.agents.mcp_manager import build_tool_catalog
-from app.services.agents.workflow_bridge import _load_published_chat_snapshot, _workflow_pin_fingerprint
+from app.services.agents.workflow_bridge import (
+    _load_published_chat_snapshot,
+    _validate_published_chat_snapshot,
+    _workflow_pin_fingerprint,
+)
 from app.workflow.store import _workflow_lock
 
 # System default AgentApp name (bootstrap-seeded; delete-protected like the
@@ -120,13 +127,41 @@ async def _validate_publish_prerequisites(
 
 
 async def _publish_workflow_app(session: Session, *, app_cfg: AgentApp) -> AgentApp:
-    """Choose and commit an immutable chat pin under the workflow write lock."""
+    """Keep the sync lock/read/commit scope on a worker-owned DB session."""
     workflow_id = (app_cfg.workflow_id or "").strip()
     app_id = app_cfg.id
     if not workflow_id:
         raise AgentAppNotPublishedError(f"agent app '{app_cfg.name}' has engine='workflow' but no workflow_id binding")
-    # The P4 lock requires a clean Session and expires loaded objects. Never
-    # stage App changes before entry or rely on its previously read binding.
+    if session.new or session.dirty or session.deleted:
+        raise RuntimeError("workflow operation requires a session without pending writes")
+    bind = session.get_bind()
+    if isinstance(bind, Connection) and bind.in_transaction():
+        raise RuntimeError("workflow operation cannot own an external transaction")
+    transaction = session.get_transaction()
+    if transaction is not None:
+        if transaction.origin != SessionTransactionOrigin.AUTOBEGIN:
+            raise RuntimeError("workflow operation cannot own an explicit transaction")
+        if bind.dialect.name == "postgresql":
+            assigned = session.connection().execute(text("SELECT pg_current_xact_id_if_assigned()")).scalar_one()
+            if assigned is not None:
+                raise RuntimeError("workflow operation cannot discard an active write transaction")
+        session.rollback()
+    published = await asyncio.to_thread(
+        _publish_workflow_app_locked, bind.engine if isinstance(bind, Connection) else bind, app_id, workflow_id
+    )
+    # The request Session may hold the old row; expire it without another DB read.
+    session.expire(app_cfg)
+    return published
+
+
+def _publish_workflow_app_locked(bind: Engine, app_id: int, workflow_id: str) -> AgentApp:
+    """Own selection, validation, lock wait, and pin commit in one worker."""
+    with Session(bind) as session:
+        return _publish_workflow_app_committed(session, app_id, workflow_id)
+
+
+def _publish_workflow_app_committed(session: Session, app_id: int, workflow_id: str) -> AgentApp:
+    """Choose and commit the immutable chat pin under the workflow write lock."""
     with _workflow_lock(session, workflow_id):
         locked_app = session.get(AgentApp, app_id)
         if locked_app is None:
@@ -135,6 +170,12 @@ async def _publish_workflow_app(session: Session, *, app_cfg: AgentApp) -> Agent
             raise AgentAppNotPublishedError("workflow binding changed; retry AgentApp publication")
         try:
             definition, body_hash = _load_published_chat_snapshot(session, workflow_id)
+            report = _validate_published_chat_snapshot(session, definition)
+            if not report.ok:
+                issues = report.to_http_422()
+                raise ValueError(
+                    "; ".join(f"{issue['code']} {issue['field']}: {issue['message']}" for issue in issues)
+                )
         except ValueError as exc:
             raise AgentAppNotPublishedError(str(exc)) from exc
         locked_app.workflow_version = definition.version

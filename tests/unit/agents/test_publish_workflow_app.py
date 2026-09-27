@@ -7,7 +7,10 @@ serialization and migration preservation live in the P5 integration suite.
 import asyncio
 import hashlib
 from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
+from threading import Event, Timer
+from time import perf_counter
 from types import SimpleNamespace
 from typing import Any
 
@@ -24,12 +27,14 @@ from app.models.provider import ModelConfig, Provider
 from app.models.user import User
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.services.agents import agent_apps_service, skills_store, workflow_bridge
-from app.workflow.dsl import FieldDef, FieldType, Node, WorkflowDefinition
+from app.services.database import database_service
+from app.workflow.dsl import ConditionTree, Edge, FieldDef, FieldType, Node, WorkflowDefinition
 from app.workflow.registry import WorkflowRegistry
 from app.services.agents.workflow_bridge import (
     reset_workflow_registry,
     set_workflow_registry,
 )
+from tests.unit.workflow.p4_fixtures import leaf
 
 pytestmark = pytest.mark.unit
 
@@ -310,17 +315,55 @@ def test_publish_reloads_app_inside_clean_workflow_lock(
     _seed_workflow_asset(db, "wf-1", "reply")
     app_row = _seed_workflow_app(db, workflow_id="wf-1")
     set_workflow_registry(FakeRegistry({"wf-1"}))  # type: ignore[arg-type]
-    commits = []
-    original = db.commit
+    commits: list[tuple[str | None, bool]] = []
+    original = DBSession.commit
 
-    def commit() -> None:
-        commits.append(db.info.get("workflow_lock_id"))
-        assert app_row.workflow_version == 1
-        original()
+    def commit(session: DBSession) -> None:
+        commits.append((session.info.get("workflow_lock_id"), session is not db))
+        assert session.get(AgentApp, app_row.id).workflow_version == 1
+        original(session)
 
-    monkeypatch.setattr(db, "commit", commit)
+    monkeypatch.setattr(DBSession, "commit", commit)
     asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=app_row, current_user_id=owner.id))
-    assert commits == ["wf-1"]
+    assert commits == [("wf-1", True)]
+
+
+def test_workflow_publish_lock_wait_keeps_event_loop_responsive(
+    db: DBSession, owner: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An unrelated async task can run while the workflow pin waits for its lock."""
+    _seed_workflow_asset(db, "wf-1", "reply")
+    app_row = _seed_workflow_app(db, workflow_id="wf-1")
+    monkeypatch.setattr(database_service, "engine", db.get_bind())
+    original_lock = agent_apps_service._workflow_lock
+    released = Event()
+
+    @contextmanager
+    def delayed_lock(session: DBSession, workflow_id: str) -> Generator[None, None, None]:
+        with original_lock(session, workflow_id):
+            assert released.wait(timeout=2)
+            yield
+
+    monkeypatch.setattr(agent_apps_service, "_workflow_lock", delayed_lock)
+
+    async def measure() -> float:
+        started = perf_counter()
+        publication = asyncio.create_task(
+            agent_apps_service.publish_agent_app(db, app_cfg=app_row, current_user_id=owner.id)
+        )
+        await asyncio.sleep(0.03)
+        elapsed = perf_counter() - started
+        await publication
+        return elapsed
+
+    timer = Timer(0.3, released.set)
+    timer.start()
+    try:
+        elapsed = asyncio.run(measure())
+    finally:
+        released.set()
+        timer.join()
+    assert elapsed < 0.15
 
 
 @pytest.mark.parametrize("case", ["no_published", "corrupt", "deleted"])
@@ -342,6 +385,95 @@ def test_publish_fails_closed_on_unavailable_snapshot(db: DBSession, owner: User
     with pytest.raises((ValueError, agent_apps_service.AgentAppNotPublishedError)):
         asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=app_row, current_user_id=owner.id))
     assert app_row.status == "draft"
+
+
+def test_publish_rejects_hash_valid_legacy_chat_without_answer(db: DBSession, owner: User) -> None:
+    """A newer intact pre-P5 snapshot cannot bypass the Answer publish gate."""
+    _seed_workflow_asset(db, "wf-1", "valid old answer")
+    _snapshot(db, "wf-1", 2, text="legacy reply")
+    snapshot = db.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.version == 2)).one()
+    body = yaml.safe_load(snapshot.body)
+    body["outputs"] = []
+    body["nodes"][0]["outputs"] = []
+    snapshot.body = yaml.safe_dump(body)
+    snapshot.body_hash = hashlib.sha256(snapshot.body.encode()).hexdigest()
+    db.add(snapshot)
+    db.commit()
+    app_row = _seed_workflow_app(db, workflow_id="wf-1")
+
+    with pytest.raises(agent_apps_service.AgentAppNotPublishedError, match="ANSWER_OUTLET_MISSING"):
+        asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=app_row, current_user_id=owner.id))
+
+    db.refresh(app_row)
+    assert app_row.status == "draft" and app_row.workflow_version is None
+
+
+def test_publish_rejects_hash_valid_legacy_chat_with_incomplete_exit(db: DBSession, owner: User) -> None:
+    """An intact legacy snapshot cannot publish when a successful path omits Answer."""
+    _seed_workflow_asset(db, "wf-1", "valid old answer")
+    _snapshot(db, "wf-1", 2)
+    snapshot = db.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.version == 2)).one()
+    body = yaml.safe_load(snapshot.body)
+    body["entry_point"] = "choose"
+    body["nodes"].insert(0, Node(key="choose", type="python", config={"code": "def main():\n    return {}"}).model_dump(mode="json"))
+    body["nodes"].append(Node(key="skip", type="python", config={"code": "def main():\n    return {}"}).model_dump(mode="json"))
+    body["edges"] = [
+        Edge(source="choose", target=target, condition=ConditionTree(
+            op="eq", left={"ref": ["input", "query"]}, right=target
+        )).model_dump(mode="json")
+        for target in ("start", "skip")
+    ]
+    snapshot.body = yaml.safe_dump(body)
+    snapshot.body_hash = hashlib.sha256(snapshot.body.encode()).hexdigest()
+    db.add(snapshot)
+    db.commit()
+    app_row = _seed_workflow_app(db, workflow_id="wf-1")
+
+    with pytest.raises(agent_apps_service.AgentAppNotPublishedError, match="PUBLISH_OUTPUTS_INCOMPLETE outputs/0"):
+        asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=app_row, current_user_id=owner.id))
+    db.refresh(app_row)
+    assert app_row.status == "draft" and app_row.workflow_version is None
+
+
+def test_publish_rejects_hash_valid_chat_pinning_draft_child(db: DBSession, owner: User) -> None:
+    """A historical root with an intact draft pin cannot be advertised by an App."""
+    _seed_workflow_asset(db, "wf-1", "valid old answer")
+    child = leaf("child")
+    child.status = "draft"
+    child_body = yaml.safe_dump(child.model_dump(mode="json"))
+    db.add(
+        WorkflowDefinitionAsset(
+            workflow_id="child",
+            entry_point="emit",
+            body=child_body,
+            content_hash=hashlib.sha256(child_body.encode()).hexdigest(),
+        )
+    )
+    db.add(
+        WorkflowVersionAsset(
+            workflow_id="child", version=1, body=child_body, body_hash=hashlib.sha256(child_body.encode()).hexdigest()
+        )
+    )
+    db.commit()
+    _snapshot(db, "wf-1", 2)
+    snapshot = db.exec(
+        select(WorkflowVersionAsset).where(
+            WorkflowVersionAsset.workflow_id == "wf-1", WorkflowVersionAsset.version == 2
+        )
+    ).one()
+    body = yaml.safe_load(snapshot.body)
+    body["nodes"][0]["type"] = "subworkflow"
+    body["nodes"][0]["config"] = {"workflow_id": "child", "version": 1, "inputs_mapping": {}, "timeout": 600}
+    snapshot.body = yaml.safe_dump(body)
+    snapshot.body_hash = hashlib.sha256(snapshot.body.encode()).hexdigest()
+    db.add(snapshot)
+    db.commit()
+    app_row = _seed_workflow_app(db, workflow_id="wf-1")
+
+    with pytest.raises(agent_apps_service.AgentAppNotPublishedError, match="PUBLISH_DEP_NOT_PUBLISHED.*nodes/0"):
+        asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=app_row, current_user_id=owner.id))
+    db.refresh(app_row)
+    assert app_row.status == "draft" and app_row.workflow_version is None
 
 
 def test_pinned_host_executes_old_snapshot_and_rejects_deleted_root(

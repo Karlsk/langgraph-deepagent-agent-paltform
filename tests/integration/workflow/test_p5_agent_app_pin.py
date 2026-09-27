@@ -3,7 +3,9 @@
 import asyncio
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
+from threading import Event
 
 import pytest
 from sqlalchemy import text
@@ -49,7 +51,7 @@ def _chat() -> WorkflowDefinition:
 @pytest.mark.parametrize("first", ["app", "workflow"])
 @pytest.mark.parametrize("operation", ["put", "publish"])
 def test_concurrent_app_pin_matches_lock_serial_order(
-    pg_engine: Engine, mirror_dir: Path, first: str, operation: str
+    pg_engine: Engine, mirror_dir: Path, first: str, operation: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Observe an actual advisory wait in both directions, then assert exact selected pin."""
     app_ids: list[int] = []
@@ -88,13 +90,44 @@ def test_concurrent_app_pin_matches_lock_serial_order(
             with Session(pg_engine) as session:
                 return run("workflow" if first == "app" else "app", session)
 
-        with ThreadPoolExecutor(max_workers=1) as executor, Session(pg_engine) as holder:
-            with store._workflow_lock(holder, "p5_app_pin"):
-                future = executor.submit(competing)
-                pid = holder.connection().execute(text("SELECT pg_backend_pid()")).scalar_one()
-                _wait_for_advisory_wait(pg_engine, pid)
-                run(first, holder)
-            future.result(timeout=15)
+        if first == "workflow":
+            with ThreadPoolExecutor(max_workers=1) as executor, Session(pg_engine) as holder:
+                with store._workflow_lock(holder, "p5_app_pin"):
+                    future = executor.submit(competing)
+                    pid = holder.connection().execute(text("SELECT pg_backend_pid()")).scalar_one()
+                    _wait_for_advisory_wait(pg_engine, pid)
+                    run(first, holder)
+                future.result(timeout=15)
+        else:
+            entered = Event()
+            release = Event()
+            holder_pid: list[int] = []
+            original_lock = agent_apps_service._workflow_lock
+
+            @contextmanager
+            def pause_app_lock(session: Session, workflow_id: str) -> Iterator[None]:
+                with original_lock(session, workflow_id):
+                    holder_pid.append(session.connection().execute(text("SELECT pg_backend_pid()")).scalar_one())
+                    entered.set()
+                    assert release.wait(timeout=15)
+                    yield
+
+            monkeypatch.setattr(agent_apps_service, "_workflow_lock", pause_app_lock)
+            with ThreadPoolExecutor(max_workers=2) as executor:
+
+                def first_app() -> int:
+                    with Session(pg_engine) as session:
+                        return run("app", session)
+
+                app_future = executor.submit(first_app)
+                try:
+                    assert entered.wait(timeout=15)
+                    future = executor.submit(competing)
+                    _wait_for_advisory_wait(pg_engine, holder_pid[0])
+                finally:
+                    release.set()
+                app_future.result(timeout=15)
+                future.result(timeout=15)
         with Session(pg_engine) as session:
             previous, current = (session.get(AgentApp, app_id) for app_id in app_ids)
             assert previous is not None and current is not None
