@@ -17,6 +17,7 @@ import pytest
 from langchain_core.runnables import Runnable
 from langgraph.errors import GraphRecursionError
 
+import app.workflow.graph_builder as graph_builder
 from app.workflow.conditions import evaluate_condition
 from app.workflow.dsl import (
     ConditionTree,
@@ -576,6 +577,22 @@ class TestBuildInitialState:
             build_initial_state(defn, {"profile": {"age": 1}}, secrets_env={})
         with pytest.raises(WorkflowValidationError, match="profile.age"):
             build_initial_state(defn, {"required": "yes", "profile": {"age": True}}, secrets_env={})
+
+    def test_chat_bootstrap_does_not_call_task_normalizer(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Before chat normalization lands, an empty chat payload uses the legacy path."""
+        defn = self.make_defn().model_copy(update={"kind": "chat"})
+
+        def task_only(*args: Any, **kwargs: Any) -> dict[str, Any]:
+            raise AssertionError("task normalizer called for chat")
+
+        monkeypatch.setattr(graph_builder, "_normalize_task_inputs", task_only)
+        assert build_initial_state(defn, {}, secrets_env={})["input"] == {}
+
+    def test_chat_nonempty_payload_uses_legacy_guard(self) -> None:
+        """The P5 chat payload shape belongs to its later task."""
+        defn = self.make_defn().model_copy(update={"kind": "chat"})
+        with pytest.raises(WorkflowValidationError, match="unexpected chat input keys"):
+            build_initial_state(defn, {"query": "hello"}, secrets_env={})
 
     def test_config_channel_is_the_workflow_config(self) -> None:
         defn = make_definition(nodes=[make_node("a")])

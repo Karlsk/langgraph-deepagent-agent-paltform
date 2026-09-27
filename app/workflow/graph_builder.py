@@ -687,6 +687,14 @@ def _state_var_default(var: StateVar) -> Any:
     return default
 
 
+def _legacy_chat_inputs(defn: WorkflowDefinition, payload: dict[str, Any]) -> dict[str, Any]:
+    """Keep the pre-P5 empty chat bootstrap until the chat payload task lands."""
+    if payload:
+        msg = f"workflow '{defn.workflow_id}': unexpected chat input keys: {sorted(payload)}"
+        raise WorkflowValidationError(msg)
+    return {}
+
+
 def build_initial_state(
     defn: WorkflowDefinition,
     payload: dict[str, Any],
@@ -702,13 +710,18 @@ def build_initial_state(
     and loop cursor channels start empty. Only private parallel completed-instance
     channels start as lists; node outputs/meta always start as dictionaries.
     """
+    input_data = (
+        _normalize_task_inputs(defn, payload)
+        if defn.kind == "task"
+        else _legacy_chat_inputs(defn, payload)
+    )
     state: dict[str, Any] = {
         "sys": {
             "trace_id": uuid4().hex,
             "run_id": uuid4().hex,
             "started_at": datetime.now(timezone.utc).isoformat(),
         },
-        "input": _normalize_task_inputs(defn, payload),
+        "input": input_data,
         "config": deepcopy(defn.config),
         "secrets": _resolved_secrets(defn, secrets_env),
         "output": {},
