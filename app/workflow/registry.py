@@ -45,6 +45,7 @@ from app.workflow._callbacks import _invocation_config
 from app.workflow.dsl import WorkflowDefinition
 from app.workflow.graph_builder import BuildResult, GraphBuilder, _compiled_budget, build_initial_state
 from app.workflow.models import (
+    ContractMismatchError,
     ExecutionLog,
     NestedWorkflowError,
     RunResult,
@@ -55,6 +56,7 @@ from app.workflow.nodes.base import (  # noqa: SLF001 — token reset per S11
     BaseNode,
     set_run_collector,
 )
+from app.workflow.outputs_contract import validate_outputs
 from app.workflow.ports import NodeDeps, RunContext, RunRecorder
 from app.workflow.rules import (
     SubWorkflowNodeConfig,
@@ -308,6 +310,10 @@ class WorkflowRegistry:
             final = build.compiled_graph.invoke(initial, config=config)  # 4
             _check_deadline()
             output = dict(final.get("output") or {})  # 5 projected channel (V-23)
+            output_errors = validate_outputs(definition, output)
+            if output_errors:
+                details = "; ".join(f"{error.field}: {error.message}" for error in output_errors)
+                raise ContractMismatchError(f"workflow output contract invalid: {details}")
         except Exception as exc:
             logger.exception("workflow_execution_failed", workflow_id=workflow_id, run_id=run_id)
             status = "failed"
@@ -428,7 +434,7 @@ class WorkflowRegistry:
             check_nesting_kind(parent_definition.kind, child_definition.kind)
             result = self.execute_workflow(workflow_id, payload, version=version, run_ctx=ctx)
             if result.status == "failed":
-                msg = f"nested workflow '{workflow_id}' failed: {result.error_message}"
+                msg = f"nested workflow '{workflow_id}' failed at '{caller_label}': {result.error_message}"
                 raise NestedWorkflowError(msg)
             logger.debug(
                 "nested_workflow_completed",

@@ -7,6 +7,7 @@ it back. This seam lives in the host layer (``app/services/agents``) on purpose:
 the workflow engine (``app/workflow``) must never hold process-global state.
 """
 
+from collections.abc import Callable
 from typing import Any
 
 import structlog
@@ -97,6 +98,7 @@ def _execute_current_workflow_details(
     payload: dict[str, Any],
     *,
     run_ctx: RunContext | None = None,
+    preflight: Callable[[WorkflowDefinition], dict[str, Any]] | None = None,
 ) -> tuple[RunResult, WorkflowDefinition]:
     """Select the current root plus its immutable closure before entering node workers."""
     # Own the complete read scope, including snapshot queries, so its implicit
@@ -106,10 +108,11 @@ def _execute_current_workflow_details(
         definition = _refresh_current_definition(session, registry, workflow_id)
         if definition is None:
             raise WorkflowNotFoundError(f"workflow not found: {workflow_id}")
+        selected_payload = preflight(definition) if preflight is not None else payload
         selected = _load_pinned_versions(session, definition)
     with registry._selected_versions(selected, root=(workflow_id, definition.version)):
         with _workflow_trace(workflow_id, run_ctx) as traced_ctx:
-            return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx), definition
+            return registry.execute_workflow(workflow_id, selected_payload, run_ctx=traced_ctx), definition
 
 
 def _load_pinned_versions(session: Session, root: WorkflowDefinition) -> dict[tuple[str, int], WorkflowDefinition]:

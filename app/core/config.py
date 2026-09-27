@@ -208,6 +208,7 @@ class Settings:
             raise ValueError("WORKFLOW_SUBWORKFLOW_MAX_DEPTH must be a positive integer") from exc
         # Old flat run lists remain available for one version cycle; no rolling sunset.
         self.WORKFLOW_RUNS_SUNSET_AT = parse_http_date_from_env("WORKFLOW_RUNS_SUNSET_AT")
+        self.WORKFLOW_EXECUTE_SUNSET_AT = parse_http_date_from_env("WORKFLOW_EXECUTE_SUNSET_AT")
         # Explicit host maintenance only; this setting never starts a scheduler.
         try:
             self.WORKFLOW_DEBUG_RUN_TTL = int(os.getenv("WORKFLOW_DEBUG_RUN_TTL", "7"))
@@ -313,6 +314,7 @@ class Settings:
             "root": ["10 per minute"],
             "health": ["20 per minute"],
             "workflows_execute": ["20 per minute"],
+            "workflows_tasks": ["20 per minute"],
             "workflows_list": ["20 per minute"],
             "workflows_detail": ["20 per minute"],
             "workflows_save": ["20 per minute"],

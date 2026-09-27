@@ -151,6 +151,20 @@ def test_invalid_initial_input_never_reaches_run_start() -> None:
     assert recorder.started == recorder.finished == recorder.nodes == recorder.ends == []
 
 
+def test_task_output_violation_finishes_failed_run() -> None:
+    """Final output contract failures must close an already started audit run."""
+    recorder = Recorder()
+    registry = WorkflowRegistry(recorder=recorder)
+    registry.register_workflow(
+        make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.int)])
+    )
+    result = registry.execute_workflow("wf_test", {})
+    assert result.status == "failed"
+    assert len(recorder.started) == 1
+    assert recorder.finished == [result]
+    assert "value" in (result.error_message or "")
+
+
 @pytest.mark.parametrize("failure", ["", "contract", "missing"])
 def test_nested_lineage_and_parent_link_survive_child_failure(failure: str) -> None:
     """Capture the child identity before invocation so failures keep the link."""

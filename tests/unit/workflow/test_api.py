@@ -289,12 +289,10 @@ def test_api_execute_success(client: TestClient) -> None:
     envelope = response.json()
     assert envelope["code"] == 200
     assert envelope["message"] == "success"
-    assert envelope["data"]["response"] == "hello"
-    metadata = envelope["data"]["metadata"]
-    assert metadata["workflow_id"] == "echo_demo"
-    assert len(metadata["run_id"]) == 32
-    assert metadata["duration_ms"] >= 0.0
-    assert metadata["node_count"] == 1
+    assert envelope["data"]["outputs"] == {"response": "hello"}
+    assert len(envelope["data"]["run_id"]) == 32
+    assert envelope["data"]["duration_ms"] >= 0.0
+    assert envelope["data"]["workflow_version"] == 1
 
 
 def test_api_unknown_workflow_returns_404(client: TestClient) -> None:
@@ -510,11 +508,12 @@ def test_host_processor_chain_contains_redact() -> None:
 
 
 def test_execute_embeds_execution_logs(client: TestClient) -> None:
-    """spec-04: successful execute embeds execution_logs in metadata with all 7 fields."""
+    """Successful task execution leaves full logs in the run detail."""
     response = client.post("/workflows/echo_demo/execute", json={})
     assert response.status_code == 200
-    metadata = response.json()["data"]["metadata"]
-    logs = metadata.get("execution_logs")
+    run_id = response.json()["data"]["run_id"]
+    detail = client.get(f"/workflows/echo_demo/runs/{run_id}")
+    logs = detail.json()["data"].get("execution_logs")
     assert logs is not None, "execution_logs must be present in success metadata"
     assert len(logs) == 1
     log_entry = logs[0]
@@ -536,8 +535,9 @@ def test_execute_logs_redact_secrets(tmp_path: Path, db_engine: Engine) -> None:
     _configure_database(app, db_engine)
     with TestClient(app) as test_client:
         response = test_client.post("/workflows/secret_demo/execute", json={})
-    assert response.status_code == 200
-    logs = response.json()["data"]["metadata"]["execution_logs"]
+        assert response.status_code == 200
+        run_id = response.json()["data"]["run_id"]
+        logs = test_client.get(f"/workflows/secret_demo/runs/{run_id}").json()["data"]["execution_logs"]
     assert len(logs) == 1
     output_data = logs[0]["output_data"]
     assert output_data["api_key"] == "***REDACTED***"
@@ -557,8 +557,9 @@ def test_execute_logs_truncate_long_values(tmp_path: Path, db_engine: Engine) ->
     _configure_database(app, db_engine)
     with TestClient(app) as test_client:
         response = test_client.post("/workflows/long_demo/execute", json={})
-    assert response.status_code == 200
-    logs = response.json()["data"]["metadata"]["execution_logs"]
+        assert response.status_code == 200
+        run_id = response.json()["data"]["run_id"]
+        logs = test_client.get(f"/workflows/long_demo/runs/{run_id}").json()["data"]["execution_logs"]
     blob = logs[0]["output_data"]["blob"]
     assert len(blob) < len(_LONG_VALUE)
     assert blob.endswith("...(truncated)")
@@ -584,7 +585,7 @@ def test_execute_persists_run_listable_via_history(client: TestClient) -> None:
     """Successful execution persists a WorkflowRun row retrievable via the list endpoint."""
     response = client.post("/workflows/echo_demo/execute", json={})
     assert response.status_code == 200
-    run_id = response.json()["data"]["metadata"]["run_id"]
+    run_id = response.json()["data"]["run_id"]
 
     list_response = client.get("/workflows/echo_demo/runs")
     assert list_response.status_code == 200
@@ -618,7 +619,7 @@ def test_execute_failure_persists_run(client: TestClient, db_engine: Engine) -> 
 def test_get_workflow_run_detail(client: TestClient) -> None:
     """GET /workflows/{id}/runs/{run_id} returns full detail with execution_logs."""
     response = client.post("/workflows/echo_demo/execute", json={})
-    run_id = response.json()["data"]["metadata"]["run_id"]
+    run_id = response.json()["data"]["run_id"]
 
     detail_response = client.get(f"/workflows/echo_demo/runs/{run_id}")
     assert detail_response.status_code == 200
@@ -1619,7 +1620,7 @@ def test_execute_saved_dsl_compiles_lazily(save_client: TestClient) -> None:
     assert response.status_code == 200
     envelope = response.json()
     assert envelope["code"] == 200
-    assert envelope["data"]["value"] == "lazy hello"
+    assert envelope["data"]["outputs"]["value"] == "lazy hello"
     assert registry.get_node_by_name("lazy_test", "start") is not None  # compiled by the run
 
 
@@ -1806,7 +1807,7 @@ def test_host_reads_and_executes_database_without_registry_entry(client: TestCli
     assert client.get("/workflows/echo_demo/catalog").status_code == 200
     execution = client.post("/workflows/echo_demo/execute", json={})
     assert execution.status_code == 200
-    assert execution.json()["data"]["response"] == "new DB output"
+    assert execution.json()["data"]["outputs"]["response"] == "new DB output"
 
 
 def test_host_does_not_serve_deleted_database_definition(client: TestClient, db_engine: Engine) -> None:
@@ -1867,7 +1868,7 @@ def test_host_repeated_execute_keeps_successful_version_cache(client: TestClient
         for _ in range(2):
             response = client.post("/workflows/echo_demo/execute", json={})
             assert response.status_code == 200
-            assert response.json()["data"]["response"] == "hello"
+            assert response.json()["data"]["outputs"]["response"] == "hello"
     assert builds == [1]
 
 
@@ -1886,7 +1887,7 @@ def test_unknown_plugin_draft_is_editable_and_failed_compile_can_retry(save_clie
     register_node_type("late_plugin", ProbeNode)
     response = save_client.post("/workflows/echo_demo/execute", json={})
     assert response.status_code == 200
-    assert response.json()["data"]["response"] == "hello"
+    assert response.json()["data"]["outputs"]["response"] == "hello"
     assert save_client.get("/workflows/echo_demo").json()["data"]["version"] == 2
 
 
@@ -2076,12 +2077,10 @@ def test_execute_uses_only_recorder_writer(client: TestClient, db_engine: Engine
     with DBSession(db_engine) as session:
         workflow_store.save_definition(definition, session=session)
     with patch.object(workflow_api, "_persist_workflow_run", create=True, side_effect=AssertionError("old writer")):
-        response = client.post("/workflows/echo_demo/execute", json={"input": {"question": "actual input"}})
+        response = client.post("/workflows/echo_demo/execute", json={"question": "actual input"})
     assert response.status_code == 200
-    metadata = response.json()["data"]["metadata"]
-    assert metadata["workflow_id"] == "echo_demo" and metadata["node_count"] == 1
-    assert metadata["execution_logs"][0]["node_name"] == "greet"
-    run_id = metadata["run_id"]
+    run_id = response.json()["data"]["run_id"]
+    assert response.json()["data"]["outputs"] == {"response": "hello"}
     with DBSession(db_engine) as session:
         rows = session.exec(select(WorkflowRun).where(WorkflowRun.run_id == run_id)).all()
         assert len(rows) == 1
@@ -2089,15 +2088,17 @@ def test_execute_uses_only_recorder_writer(client: TestClient, db_engine: Engine
         assert rows[0].definition_snapshot and rows[0].trace_id
         assert rows[0].input_data == {"question": "actual input"}
         assert rows[0].parent_run_id is None and rows[0].root_run_id == run_id
-        assert rows[0].execution_logs == metadata["execution_logs"]
+        assert rows[0].execution_logs[0]["node_name"] == "greet"
 
 
 def test_execute_response_uses_selected_node_count(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A later registry publication cannot change metadata of the selected run."""
+    """A later registry publication cannot change the selected run's audit count."""
     registry = client.app.state.workflow_registry
     later = registry.get_workflow_definition("detail_test")
     assert len(later.nodes) == 2
     monkeypatch.setattr(registry, "get_workflow_definition", lambda workflow_id: later)
     response = client.post("/workflows/echo_demo/execute", json={})
     assert response.status_code == 200
-    assert response.json()["data"]["metadata"]["node_count"] == 1
+    run_id = response.json()["data"]["run_id"]
+    detail = client.get(f"/workflows/echo_demo/runs/{run_id}").json()["data"]
+    assert detail["node_count"] == 1

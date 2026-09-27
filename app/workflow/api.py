@@ -58,6 +58,7 @@ from app.workflow.models import (
     WorkflowNotFoundError,
     WorkflowValidationError,
 )
+from app.workflow.outputs_contract import FieldError, _normalize_task_inputs, validate_inputs
 from app.workflow.ports import RunContext
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.sandbox import validate_code_ast
@@ -530,6 +531,22 @@ async def get_workflow_catalog(
 
 
 @router.post(
+    "/workflows/{workflow_id}/tasks",
+    response_model=HostApiResponse[dict[str, Any]],
+)
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_tasks"][0])
+async def run_task(
+    request: Request,
+    workflow_id: str,
+    payload: Any = Body(default=None),
+    db: DBSession = Depends(get_db_session),
+    user: User = Depends(get_current_user),
+) -> JSONResponse:
+    """Execute a task against the current committed definition."""
+    return await _run_task(request, workflow_id, payload, db, user)
+
+
+@router.post(
     "/workflows/{workflow_id}/execute",
     # Documentation-only contract (spec-08 §6): the route returns JSONResponse
     # instances, so FastAPI skips serialization and the wire shape is produced
@@ -551,44 +568,82 @@ async def get_workflow_catalog(
 async def execute_workflow(
     request: Request,
     workflow_id: str,
-    payload: dict[str, Any] | None = None,
+    payload: Any = Body(default=None),
     db: DBSession = Depends(get_db_session),
     user: User = Depends(get_current_user),
 ) -> JSONResponse:
-    """Execute one registered workflow and return the unified envelope (AD-10).
+    """Deprecated task entry using the same execution service as ``/tasks``."""
+    response = await _run_task(request, workflow_id, payload, db, user)
+    response.headers["Deprecation"] = 'version="workflow.execute"'
+    if settings.WORKFLOW_EXECUTE_SUNSET_AT is not None:
+        response.headers["Sunset"] = format_datetime(settings.WORKFLOW_EXECUTE_SUNSET_AT, usegmt=True)
+    return response
 
-    Args:
-        request: FastAPI request object required by the slowapi limiter and registry lookup.
-        workflow_id: Registered workflow to execute.
-        payload: Optional JSON object passed as workflow input.
-        db: Request-scoped DB session for resolving selected definitions.
-        user: Current authenticated user (auth gate + audit trail).
 
-    Returns:
-        JSONResponse carrying the host unified envelope ``{code, message, data}`` (200/404/500).
-    """
+class _TaskInputRejected(Exception):
+    """Carry sanitized field issues from the selected definition's preflight."""
+
+    def __init__(self, issues: list[FieldError]) -> None:
+        self.issues = issues
+        super().__init__("invalid task inputs")
+
+
+class _TaskKindRejected(Exception):
+    """Signal that the selected definition requires the chat session entry."""
+
+
+def _task_preflight(definition: dsl.WorkflowDefinition, raw: Any) -> dict[str, Any]:
+    """Check the exact selected definition and return detached normalized input."""
+    if definition.kind != "task":
+        raise _TaskKindRejected
+    if not isinstance(raw, dict):
+        raise _TaskInputRejected([FieldError(field="", message="expects object")])
+    issues = validate_inputs(definition, raw)
+    if issues:
+        raise _TaskInputRejected(issues)
+    return _normalize_task_inputs(definition, raw)
+
+
+async def _run_task(
+    request: Request,
+    workflow_id: str,
+    payload: Any,
+    db: DBSession,
+    user: User,
+) -> JSONResponse:
+    """Validate the direct input object before starting a run, then execute it."""
     logger.info("api_workflow_execution_requested", workflow_id=workflow_id)
-    # Frontend sends {"input": {...state fields...}}; extract the inner dict.
-    # Fall back to the whole payload for direct/legacy callers that send flat state.
-    raw = payload or {}
-    inner = raw.get("input")
-    input_data: dict[str, Any] = inner if isinstance(inner, dict) else raw
+    raw = payload if payload is not None else {}
+    candidate = raw if isinstance(raw, dict) else {}
     try:
-        # Resolved inside the try block so a missing injection lands in the envelope (R6).
         registry = get_registry(request)
         run_ctx = RunContext(
             run_id=uuid.uuid4().hex,
             workflow_id=workflow_id,
             created_by=user.username or str(user.id),
-            input_data=deepcopy(input_data),
+            input_data=deepcopy(candidate),
         )
         result, definition = await run_in_threadpool(
             _execute_current_workflow_details,
             db,
             registry,
             workflow_id,
-            input_data,
+            candidate,
             run_ctx=run_ctx,
+            preflight=lambda definition: _task_preflight(definition, raw),
+        )
+    except _TaskKindRejected:
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error="chat workflows require the AgentApp session endpoint"), 409
+        )
+    except _TaskInputRejected as exc:
+        return _project_to_host_envelope(
+            ApiResponse(
+                success=False,
+                error="invalid task inputs",
+                metadata={"issues": [issue.model_dump() for issue in exc.issues]},
+            ),
+            422,
         )
     except SQLAlchemyError:
         logger.exception("api_workflow_database_unavailable", workflow_id=workflow_id)
@@ -603,38 +658,35 @@ async def execute_workflow(
         summary = f"workflow execution failed for '{workflow_id}': {type(exc).__name__}: {exc}"
         return _project_to_host_envelope(ApiResponse(success=False, error=_redacted_summary(summary)), 500)
 
-    node_count = len(definition.nodes)
-    serialized_logs = _serialize_execution_logs(result.execution_logs)
-
     if result.status == "failed":
-        logger.warning("api_workflow_execution_failed", workflow_id=workflow_id, error=result.error_message)
+        logger.warning("api_workflow_execution_failed", workflow_id=workflow_id, run_id=result.run_id)
         return _project_to_host_envelope(
             ApiResponse(
                 success=False,
-                error=_redacted_summary(result.error_message or "workflow execution failed"),
+                error="workflow execution failed",
                 metadata={
                     "workflow_id": workflow_id,
                     "run_id": result.run_id,
                     "duration_ms": result.duration_ms,
-                    "node_count": node_count,
-                    "execution_logs": serialized_logs,
+                    "node_count": len(definition.nodes),
+                    "execution_logs": _serialize_execution_logs(result.execution_logs),
                 },
             ),
             500,
         )
-
-    response = ApiResponse(
-        success=True,
-        data=result.output,
-        metadata={
-            "workflow_id": workflow_id,
-            "run_id": result.run_id,
-            "duration_ms": result.duration_ms,
-            "node_count": node_count,
-            "execution_logs": serialized_logs,
+    return JSONResponse(
+        status_code=200,
+        content={
+            "code": 200,
+            "message": "success",
+            "data": {
+                "outputs": result.output,
+                "run_id": result.run_id,
+                "workflow_version": result.workflow_version,
+                "duration_ms": result.duration_ms,
+            },
         },
     )
-    return _project_to_host_envelope(response, 200)
 
 
 def _run_to_summary(row: WorkflowRun) -> dict[str, Any]:
