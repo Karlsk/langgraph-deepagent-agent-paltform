@@ -523,3 +523,44 @@ def analyze_topology(defn: WorkflowDefinition) -> TopologyAnalysis:
         MappingProxyType(cycle_exits),
         MappingProxyType(round_descendants),
     )
+
+
+def guaranteed_completion_groups(
+    defn: WorkflowDefinition,
+    facts: TopologyAnalysis,
+    groups: Mapping[str, frozenset[str]],
+) -> frozenset[str]:
+    """Prove producer-group completion using the shared, validated outer graph.
+
+    Each group means at least one of its producers must finish. Conditional
+    successors intersect those obligations; unconditional fan-out unions them
+    because successful graph completion waits for every activated arm (including
+    arms ending directly at END). Shared joins are safe to revisit in this pure
+    proof: their completion obligations do not depend on arrival order.
+
+    The least fixed point starts with no assumptions about recursive successors.
+    Thus cycles never obtain guarantees merely by referring back to themselves;
+    some finite-exit graphs are deliberately rejected when proving their output
+    would require a termination argument. Loop bodies are excluded: zero rounds
+    are always possible for this conservative proof.
+    """
+    active = (facts.descendants.get(defn.entry_point, frozenset()) | {defn.entry_point}) & facts.outer_nodes
+    if facts.issues or not active & facts.terminals:
+        return frozenset()
+    outgoing = {key: tuple(edge for edge in facts.outer_edges if edge.source == key) for key in active}
+    own = {key: frozenset(name for name, providers in groups.items() if key in providers) for key in active}
+    completed = dict.fromkeys(active | {"END"}, frozenset[str]())
+    changed = True
+    while changed:
+        changed = False
+        for key in sorted(active):
+            edges = outgoing[key]
+            successors = [completed[edge.target] for edge in edges]
+            after = frozenset[str]()
+            if successors:
+                after = frozenset.intersection(*successors) if edges[0].conditional else frozenset.union(*successors)
+            proven = own[key] | after
+            if proven != completed[key]:
+                completed[key] = proven
+                changed = True
+    return completed.get(defn.entry_point, frozenset())

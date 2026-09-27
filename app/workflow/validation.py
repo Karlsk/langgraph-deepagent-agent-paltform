@@ -8,7 +8,7 @@ Any error-severity issue must surface as a hard 422 at the API layer via
 Rules landed so far: `check_structure` (spec-p1) and `check_contracts` (spec-p2
 python code contract + inputs registry + V-23 output projection) plus
 `check_refs` (spec-p2 §4 eight reference rules) and selected-version subworkflow
-contracts (spec-p4). The publish gate remains a spec-p5 placeholder.
+contracts (spec-p4), and conservative completion/pinned-status publish proof (spec-p5).
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from app.workflow.dsl import (
 from app.workflow.models import InvalidRefError, WorkflowRuleError
 from app.workflow.rules import SubWorkflowNodeConfig, check_nesting_kind, validate_inputs_mapping
 from app.workflow.loop_config import LoopConfig, _parsed_loop_configs
-from app.workflow.topology import analyze_topology
+from app.workflow.topology import analyze_topology, guaranteed_completion_groups
 from app.workflow.value_resolver import extract_ref_paths
 from app.workflow.var_pool import RESERVED_ROOTS, RefPath
 
@@ -443,10 +443,95 @@ def check_nesting(defn: WorkflowDefinition, ctx: ValidationContext) -> list[Vali
 
 def check_publish_gate(
     defn: WorkflowDefinition,
-    ctx: ValidationContext,  # noqa: ARG001 (frozen signature)
+    ctx: ValidationContext,
 ) -> list[ValidationIssue]:
-    """Publish gate checks (spec-p5). Landed with spec-p5."""
-    return []
+    """Prove all required outputs, the chat outlet, and selected dependency status."""
+    prepared, _ = _prepare_subworkflows(defn, ctx)
+    facts = analyze_topology(prepared)
+    terminals = [node for node in prepared.nodes if node.key in facts.terminals]
+    groups: dict[str, frozenset[str]] = {}
+    for index, field in enumerate(prepared.outputs):
+        providers = [
+            (node, output) for node in terminals for output in effective_outputs(node) if output.key == field.key
+        ]
+        # V-23 needs a unique provider; an optional node output is not proof of
+        # an always-present required workflow output, even when its node runs.
+        groups[str(index)] = (
+            frozenset({providers[0][0].key}) if len(providers) == 1 and providers[0][1].required else frozenset()
+        )
+    answer_index = next((i for i, field in enumerate(prepared.outputs) if field.key == "answer"), None)
+    marked = [(i, node) for i, node in enumerate(prepared.nodes) if node.is_answer and node.type in {"llm", "react"}]
+    groups["answer"] = (
+        groups[str(answer_index)] if answer_index is not None else frozenset(node.key for _, node in marked)
+    )
+    proven = guaranteed_completion_groups(prepared, facts, groups)
+    issues: list[ValidationIssue] = []
+    for index, field in enumerate(prepared.outputs):
+        if not field.required or str(index) in proven:
+            continue
+        path = ("outputs", str(index))
+        provider_keys = sorted(groups[str(index)])
+        issues.append(
+            ValidationIssue(
+                code="PUBLISH_OUTPUTS_INCOMPLETE",
+                path=path,
+                phase=Phase.publish,
+                message=(
+                    f"输出 {field.key!r}（{'/'.join(path)}），终端提供节点 {provider_keys}："
+                    "无法证明每条成功到 END 的执行都产生该必填字段（V-23/P5）"
+                ),
+            )
+        )
+    if prepared.kind == "chat" and "answer" not in proven:
+        path = (
+            ("outputs", str(answer_index))
+            if answer_index is not None
+            else ("nodes", str(marked[0][0]), "is_answer")
+            if marked
+            else ("nodes",)
+        )
+        issues.append(
+            ValidationIssue(
+                code="ANSWER_OUTLET_MISSING",
+                path=path,
+                phase=Phase.publish,
+                message=(
+                    f"Answer 出口（{'/'.join(path)}），候选节点 {sorted(groups['answer'])}："
+                    "无法证明每条成功到 END 的执行都有回复；loop 零轮和未证明回边不能计入（P5）"
+                ),
+            )
+        )
+    issues.extend(_publish_dependency_issues(prepared, ctx))
+    return issues
+
+
+def _publish_dependency_issues(defn: WorkflowDefinition, ctx: ValidationContext) -> list[ValidationIssue]:
+    """Check immutable pins recursively, locating nested failures at the root call."""
+    issues: list[ValidationIssue] = []
+
+    def visit(node: Node, path: tuple[str, ...], ancestors: frozenset[str]) -> None:
+        config = _subworkflow_config(node)
+        child = _selected_child(config, ctx) if config is not None else None
+        if child is None or child.status != "published":
+            selected = f"{config.workflow_id}@{config.version}" if config is not None else "无有效 pin"
+            issues.append(
+                ValidationIssue(
+                    code="PUBLISH_DEP_NOT_PUBLISHED",
+                    path=path,
+                    phase=Phase.publish,
+                    message=f"节点 {node.key!r}（{'/'.join(path)}）：所钉依赖 {selected} 不是可用的 published 快照（P5）",
+                )
+            )
+        if child is None or child.workflow_id in ancestors:
+            return
+        for nested in child.nodes:
+            if nested.type == "subworkflow":
+                visit(nested, path, ancestors | {child.workflow_id})
+
+    for index, node in enumerate(defn.nodes):
+        if node.type == "subworkflow":
+            visit(node, ("nodes", str(index), "config", "version"), frozenset({defn.workflow_id}))
+    return issues
 
 
 def _check_node_keys(defn: WorkflowDefinition) -> list[ValidationIssue]:
