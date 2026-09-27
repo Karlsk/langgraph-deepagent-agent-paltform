@@ -36,9 +36,10 @@ def test_task_query_is_not_implicitly_catalogued_or_referenceable() -> None:
 
 def test_chat_query_does_not_expose_subfields_or_other_input_keys() -> None:
     """The reserved query is a scalar and history stays outside the input pool."""
-    for ref in (["input", "query", "extra"], ["input", "history"]):
+    expected = (
+        (["input", "query", "extra"], "REF_DEPTH_EXCEEDED"),
+        (["input", "history"], "REF_NOT_FOUND"),
+    )
+    for ref, code in expected:
         definition = _definition("chat", ref)
-        assert [issue.code for issue in check_refs(definition, ValidationContext())] in (
-            ["REF_DEPTH_EXCEEDED"],
-            ["REF_NOT_FOUND"],
-        )
+        assert [issue.code for issue in check_refs(definition, ValidationContext())] == [code]

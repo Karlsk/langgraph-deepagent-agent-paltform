@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from app.workflow.dsl import FieldDef, FieldType
 from app.workflow.graph_builder import _normalize_chat_payload, build_initial_state
 from app.workflow.models import WorkflowValidationError
 from app.workflow.registry import WorkflowRegistry
@@ -48,11 +49,12 @@ def test_chat_payload_exposes_query_and_escaped_prior_history() -> None:
 
 
 def test_direct_registry_chat_execution_uses_private_payload() -> None:
-    """The ordinary registry entry accepts the private chat payload shape."""
+    """The registry resolves the preserved query through its probe node."""
     registry = WorkflowRegistry()
-    registry.register_workflow(_chat())
-    result = registry.execute_workflow("wf_test", {"query": "hello", "history": []})
+    registry.register_workflow(_chat().model_copy(update={"outputs": [FieldDef(key="value", type=FieldType.str)]}))
+    result = registry.execute_workflow("wf_test", {"query": "  hello  ", "history": []})
     assert result.status == "success"
+    assert result.output == {"value": "  hello  "}
 
 
 @pytest.mark.parametrize(
