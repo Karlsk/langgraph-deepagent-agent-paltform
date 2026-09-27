@@ -35,7 +35,7 @@ from types import MappingProxyType
 from typing import Any, Literal, NamedTuple
 from uuid import uuid4
 
-from langchain_core.runnables import RunnableLambda
+from langchain_core.runnables import RunnableConfig, RunnableLambda
 from langgraph.graph import END, StateGraph
 import structlog
 
@@ -48,7 +48,7 @@ from app.workflow.models import (
 )
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import create_node
-from app.workflow.outputs_contract import _normalize_task_inputs
+from app.workflow.outputs_contract import _ANSWER_COLLECTOR, _normalize_task_inputs
 from app.workflow.loop_config import LoopConfig, _parsed_loop_configs
 from app.workflow.nodes.loop_node import ROUTE_CONTINUE, ROUTE_EXIT, LoopNode, cursor_channel_for
 from app.workflow.ports import NodeDeps
@@ -313,7 +313,7 @@ class GraphBuilder:
                 continue
             try:
                 graph_name = node.cursor_name if isinstance(node, LoopNode) else key
-                runnable: Any = node.build_runnable()
+                runnable: Any = _answer_runnable(node.build_runnable(), defn, key)
                 if isinstance(node, LoopNode):
                     runnable = _deadline_runnable(runnable)
                 if key in topology.body_owner:
@@ -491,6 +491,24 @@ def _output_projection(defn: WorkflowDefinition, topology: TopologyAnalysis | No
     return owners
 
 
+def _answer_runnable(runnable: Any, defn: WorkflowDefinition, node_key: str) -> Any:
+    """Record success immediately after the frozen runnable returns its updates."""
+    node = next(node for node in defn.nodes if node.key == node_key)
+    if defn.kind != "chat" or not node.is_answer or node.type not in {"llm", "react"}:
+        return runnable
+    field = "response" if node.type == "llm" else "result"
+    channel = f"nodes__{node_key}__outputs"
+
+    def _invoke(state: dict, config: RunnableConfig) -> dict:
+        updates = runnable.invoke(state, config=config)
+        collector = _ANSWER_COLLECTOR.get()
+        if collector is not None:
+            collector.record(node_key, updates.get(channel, {}).get(field))
+        return updates
+
+    return RunnableLambda(_invoke)
+
+
 def _projected_runnable(runnable: Any, node_key: str, projected_keys: list[str]) -> Any:
     """Wrap a terminal node's runnable so its run also merges the workflow ``output``."""
     channel = f"nodes__{node_key}__outputs"
@@ -576,7 +594,9 @@ def _add_parallel_bodies(
         body = topology.bodies[key]
         child = StateGraph(create_state(defn))
         for member in sorted(body.members):
-            runnable = RunnableLambda(node._iteration_view) | nodes_map[member].build_runnable()
+            runnable = RunnableLambda(node._iteration_view) | _answer_runnable(
+                nodes_map[member].build_runnable(), defn, member
+            )
             child.add_node(member, runnable)
         grouped: dict[str, list[Edge]] = {}
         for edge in defn.edges:

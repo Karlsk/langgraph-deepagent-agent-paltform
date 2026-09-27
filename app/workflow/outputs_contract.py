@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextvars import ContextVar
 from copy import deepcopy
+from threading import Lock
 from typing import Any, cast
 
 from pydantic import BaseModel
@@ -60,11 +62,7 @@ def _check_fields(
     """Use identical presence/type/default rules for validation and normalization."""
     declared = {field.key: field for field in fields}
     resolved: dict[str, Any] = {}
-    errors = [
-        FieldError(field=f"{prefix}{key}", message="unexpected field")
-        for key in values
-        if key not in declared
-    ]
+    errors = [FieldError(field=f"{prefix}{key}", message="unexpected field") for key in values if key not in declared]
     for key, field in declared.items():
         path = f"{prefix}{key}"
         if key in values:
@@ -104,3 +102,37 @@ def _normalize_task_inputs(defn: WorkflowDefinition, payload: dict) -> dict[str,
             detail = f"missing required input keys: {missing}; {detail}"
         raise WorkflowValidationError(f"workflow '{defn.workflow_id}': invalid task inputs: {detail}")
     return deepcopy(normalized)
+
+
+class _AnswerCollector:
+    """Run-local completion sequence shared only by that run's graph workers."""
+
+    def __init__(self) -> None:
+        self._lock = Lock()
+        self._sequence = 0
+        self._last: tuple[int, str, Any] | None = None
+
+    def record(self, node_key: str, value: Any) -> None:
+        with self._lock:
+            self._sequence += 1
+            self._last = (self._sequence, node_key, deepcopy(value))
+
+    def snapshot(self, output: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            return {"output": deepcopy(output), "answer_completions": [deepcopy(self._last)] if self._last else []}
+
+
+_ANSWER_COLLECTOR: ContextVar[_AnswerCollector | None] = ContextVar("workflow_answer_collector", default=None)
+
+
+def extract_answer(defn: WorkflowDefinition, pool_snapshot: dict) -> str:
+    """Extract the explicit field or last actual marked completion, without fallback."""
+    if any(field.key == "answer" for field in defn.outputs):
+        value = pool_snapshot.get("output", {}).get("answer")
+    else:
+        marked = {node.key for node in defn.nodes if node.is_answer and node.type in {"llm", "react"}}
+        completions = [record for record in pool_snapshot.get("answer_completions", []) if record[1] in marked]
+        value = max(completions, key=lambda record: record[0])[2] if completions else None
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("chat Answer must be nonempty text")
+    return value

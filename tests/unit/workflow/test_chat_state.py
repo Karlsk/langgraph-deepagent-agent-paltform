@@ -51,10 +51,14 @@ def test_chat_payload_exposes_query_and_escaped_prior_history() -> None:
 def test_direct_registry_chat_execution_uses_private_payload() -> None:
     """The registry resolves the preserved query through its probe node."""
     registry = WorkflowRegistry()
-    registry.register_workflow(_chat().model_copy(update={"outputs": [FieldDef(key="value", type=FieldType.str)]}))
+    definition = _chat()
+    definition.nodes[0].inputs = {"answer": {"ref": ["input", "query"]}}
+    definition.nodes[0].outputs = [FieldDef(key="answer", type=FieldType.str)]
+    definition.outputs = [FieldDef(key="answer", type=FieldType.str)]
+    registry.register_workflow(definition)
     result = registry.execute_workflow("wf_test", {"query": "  hello  ", "history": []})
     assert result.status == "success"
-    assert result.output == {"value": "  hello  "}
+    assert result.output == {"answer": "  hello  "}
 
 
 @pytest.mark.parametrize(

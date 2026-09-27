@@ -56,7 +56,7 @@ from app.workflow.nodes.base import (  # noqa: SLF001 — token reset per S11
     BaseNode,
     set_run_collector,
 )
-from app.workflow.outputs_contract import validate_outputs
+from app.workflow.outputs_contract import _ANSWER_COLLECTOR, _AnswerCollector, extract_answer, validate_outputs
 from app.workflow.ports import NodeDeps, RunContext, RunRecorder
 from app.workflow.rules import (
     SubWorkflowNodeConfig,
@@ -289,6 +289,8 @@ class WorkflowRegistry:
         loop_token = _LOOP_AUDIT.set(loop_audit)
         collector = RunLogCollector(run_id)
         collector_token = set_run_collector(collector)
+        answer_collector = _AnswerCollector()
+        answer_token = _ANSWER_COLLECTOR.set(answer_collector)
         started_at = datetime.now()
         output: dict[str, Any] = {}
         status: Literal["success", "failed"] = "success"
@@ -310,10 +312,14 @@ class WorkflowRegistry:
             final = build.compiled_graph.invoke(initial, config=config)  # 4
             _check_deadline()
             output = dict(final.get("output") or {})  # 5 projected channel (V-23)
-            output_errors = validate_outputs(definition, output)
+            output_errors = (
+                validate_outputs(definition, output) if definition.kind == "task" or definition.outputs else []
+            )
             if output_errors:
                 details = "; ".join(f"{error.field}: {error.message}" for error in output_errors)
                 raise ContractMismatchError(f"workflow output contract invalid: {details}")
+            if definition.kind == "chat":
+                output["answer"] = extract_answer(definition, answer_collector.snapshot(output))
         except Exception as exc:
             logger.exception("workflow_execution_failed", workflow_id=workflow_id, run_id=run_id)
             status = "failed"
@@ -322,6 +328,7 @@ class WorkflowRegistry:
             if self._recorder is not None and start_reached:
                 loop_audit.drain(self._recorder, run_id, error_message or "workflow ended before loop completion")
             _LOOP_AUDIT.reset(loop_token)
+            _ANSWER_COLLECTOR.reset(answer_token)
             _RUN_COLLECTOR.reset(collector_token)  # noqa: SLF001 — paired set/reset (S11)
             if context_token is not None:
                 _RUN_CONTEXT.reset(context_token)

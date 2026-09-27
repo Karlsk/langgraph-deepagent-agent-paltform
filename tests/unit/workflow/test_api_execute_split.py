@@ -60,6 +60,9 @@ def test_execute_chat_uses_same_kind_split(client: TestClient, db_engine: Engine
     """The compatibility route rejects chat and still advertises deprecation."""
     definition = client.app.state.workflow_registry.get_workflow_definition("echo_demo")
     definition.kind = "chat"
+    definition.outputs[0].key = "answer"
+    definition.nodes[0].outputs[0].key = "answer"
+    definition.nodes[0].inputs = {"answer": "hello"}
     with DBSession(db_engine) as session:
         save_definition(definition, session=session)
     response = client.post("/workflows/echo_demo/execute", json={})

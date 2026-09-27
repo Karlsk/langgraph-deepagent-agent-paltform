@@ -1340,7 +1340,7 @@ def test_save_workflow_dangling_edge_is_rejected_before_persistence(save_client:
         inputs=[],
         outputs=[],
         entry_point="step_a",
-        nodes=[{"key": "step_a", "type": "llm", "inputs": {"user_prompt": "hi"}}],
+        nodes=[{"key": "step_a", "type": "llm", "is_answer": True, "inputs": {"user_prompt": "hi"}}],
         edges=[{"source": "step_a", "target": "nonexistent"}],
     )
     response = _put(save_client, "dangling", payload)

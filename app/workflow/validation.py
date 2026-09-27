@@ -118,6 +118,7 @@ ISSUE_CODES: frozenset[str] = frozenset(
         "PUBLISH_OUTPUTS_INCOMPLETE",
         "PUBLISH_DEP_NOT_PUBLISHED",
         "ANSWER_OUTLET_MISSING",
+        "ANSWER_OUTLET_INVALID",
         # Neo4j node codes defined by spec-p7.
         "NEO4J_FUNCTION_UNKNOWN",
         "NEO4J_GRAPH_DB_INVALID",
@@ -210,6 +211,7 @@ def _structure_rules() -> list[Callable[[WorkflowDefinition], list[ValidationIss
     return [
         _check_node_keys,
         _check_kind_contracts,
+        _check_answer_outlets,
         _check_secrets,
         _check_memory,
         _check_field_defs,
@@ -468,6 +470,38 @@ def _check_node_keys(defn: WorkflowDefinition) -> list[ValidationIssue]:
                 ),
             )
         seen.add(node.key)
+    return issues
+
+
+def _check_answer_outlets(defn: WorkflowDefinition) -> list[ValidationIssue]:
+    """Save-time chat outlet presence and declaration checks (P5)."""
+    if defn.kind != "chat":
+        return []
+    issues: list[ValidationIssue] = []
+    declared = [(index, field) for index, field in enumerate(defn.outputs) if field.key == "answer"]
+    marked = [(index, node) for index, node in enumerate(defn.nodes) if node.is_answer]
+    if not declared and not marked:
+        issues.append(
+            ValidationIssue(code="ANSWER_OUTLET_MISSING", path=("outputs",), message="chat requires an Answer outlet")
+        )
+    for index, field in declared:
+        if field.type != FieldType.str or not field.required:
+            issues.append(
+                ValidationIssue(
+                    code="ANSWER_OUTLET_INVALID",
+                    path=("outputs", str(index)),
+                    message="answer must be a required str field",
+                )
+            )
+    for index, node in marked:
+        if node.type not in {"llm", "react"}:
+            issues.append(
+                ValidationIssue(
+                    code="ANSWER_OUTLET_INVALID",
+                    path=("nodes", str(index), "is_answer"),
+                    message="is_answer requires an llm or react node",
+                )
+            )
     return issues
 
 

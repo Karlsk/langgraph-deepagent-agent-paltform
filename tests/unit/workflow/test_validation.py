@@ -233,7 +233,7 @@ class TestCheckStructure:
             workflow_id="demo",
             kind="chat",
             entry_point="greet",
-            nodes=[Node(key="greet", type="llm")],
+            nodes=[Node(key="greet", type="llm", is_answer=True)],
             features=FeaturesConfig(
                 memory=MemoryConfig(enabled=True, strategy="window", window=6),
             ),
