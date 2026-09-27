@@ -1,6 +1,6 @@
 # Spec-P6-01A · 完整 DSL v2 可视化编辑器
 
-> 阶段：P6-01A，TC-P6-01 的前端基础交付；书面 spec 待用户确认，未开始实施。
+> 阶段：P6-01A，TC-P6-01 的前端基础交付；书面 spec 已获用户确认（2026-09-28），未开始实施。
 > 依据：[CONTRACT-v2](CONTRACT-v2.md) > 本 spec > [P6 候选清单](spec-p6-streaming-debug-snippet.md)。
 > 设计：[2026-09-28 P6-01A 设计](../../superpowers/specs/2026-09-28-workflow-p6-01a-v2-editor-design.md)；裁决：[P6 进度](p6-progress.md)。
 

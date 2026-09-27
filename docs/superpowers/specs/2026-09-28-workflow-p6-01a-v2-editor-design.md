@@ -1,6 +1,6 @@
 # Workflow P6-01A · DSL v2 可视化编辑器设计
 
-> 状态：书面设计待用户确认；产品代码尚未实施。
+> 状态：书面设计已获用户确认（2026-09-28）；实施计划待审，产品代码尚未实施。
 > 上位依据：[CONTRACT-v2](../../changelog/workflow-reimp/CONTRACT-v2.md)、[Spec-P6 候选清单](../../changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md)。
 > 执行任务：[Spec-P6-01A](../../changelog/workflow-reimp/spec-p6-01a-v2-editor.md)；裁决：[P6 进度](../../changelog/workflow-reimp/p6-progress.md)。
 
