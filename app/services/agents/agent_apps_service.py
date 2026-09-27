@@ -14,7 +14,6 @@ resolution/visibility), ``db_service`` (association CRUD) and the existing
 """
 
 import asyncio
-import hashlib
 import shutil
 
 from sqlmodel import Session, select
@@ -29,12 +28,12 @@ from app.models.agent_assets import (
 )
 from app.models.session import Session as ChatSession
 from app.models.user import User
-from app.models.workflow_definition import WorkflowDefinitionAsset
 from app.schemas.agent_apps import AgentAppUpdate
 from app.services import db_service
 from app.services.agents import agents_service, assembly, runtime, skills_store
 from app.services.agents.mcp_manager import build_tool_catalog
-from app.services.agents.workflow_bridge import get_workflow_registry
+from app.services.agents.workflow_bridge import _load_published_chat_snapshot, _workflow_pin_fingerprint
+from app.workflow.store import _workflow_lock
 
 # System default AgentApp name (bootstrap-seeded; delete-protected like the
 # default provider/model pair). Mirrors the API-layer constant; the API layer
@@ -120,59 +119,47 @@ async def _validate_publish_prerequisites(
     return subagent_cfgs, skill_hashes
 
 
-def _workflow_published_hash(workflow_id: str, content_hash: str) -> str:
-    """Fingerprint a workflow app publish from the bound workflow's content.
-
-    The deepagents fingerprint folds skill/sub-agent/model/MCP state; a
-    workflow app has none of those, so its publish identity is the bound
-    workflow id plus the workflow definition's content hash — editing and
-    re-saving the workflow therefore invalidates the published fingerprint.
-    """
-    return hashlib.sha256(f"{workflow_id}:{content_hash}".encode("utf-8")).hexdigest()
-
-
 async def _publish_workflow_app(session: Session, *, app_cfg: AgentApp) -> AgentApp:
-    """Publish an engine='workflow' app (D7): registry check, no skills workspace.
-
-    A workflow app carries no skills/sub-agents, so the deepagents Global ->
-    Agent materialization, ``agent_dir`` stamping and ``workspace_hash`` are
-    all skipped. The bound workflow must be registered (existence is a runtime
-    check, S18); the published fingerprint tracks the workflow content hash.
-
-    Raises:
-        AgentAppNotPublishedError: No workflow_id binding, or the bound
-            workflow is not registered in the process-level registry.
-    """
+    """Choose and commit an immutable chat pin under the workflow write lock."""
     workflow_id = (app_cfg.workflow_id or "").strip()
+    app_id = app_cfg.id
     if not workflow_id:
-        raise AgentAppNotPublishedError(
-            f"agent app '{app_cfg.name}' has engine='workflow' but no workflow_id binding"
-        )
-    if not get_workflow_registry().has_workflow(workflow_id):
-        raise AgentAppNotPublishedError(f"bound workflow '{workflow_id}' is not registered")
-
-    asset = session.get(WorkflowDefinitionAsset, workflow_id)
-    content_hash = asset.content_hash if asset is not None else ""
-
-    app_cfg.status = "published"
-    app_cfg.published_hash = _workflow_published_hash(workflow_id, content_hash)
-    app_cfg.agent_dir = None
-    app_cfg.workspace_hash = None
-    app_cfg.version += 1
-
-    await db_service._invalidate_user_layer_cache(session, app_cfg=app_cfg)
-
-    session.add(app_cfg)
-    session.commit()
-    session.refresh(app_cfg)
+        raise AgentAppNotPublishedError(f"agent app '{app_cfg.name}' has engine='workflow' but no workflow_id binding")
+    # The P4 lock requires a clean Session and expires loaded objects. Never
+    # stage App changes before entry or rely on its previously read binding.
+    with _workflow_lock(session, workflow_id):
+        locked_app = session.get(AgentApp, app_id)
+        if locked_app is None:
+            raise AgentAppNotFoundError(f"agent app {app_id} not found")
+        if locked_app.engine != "workflow" or locked_app.workflow_id != workflow_id:
+            raise AgentAppNotPublishedError("workflow binding changed; retry AgentApp publication")
+        try:
+            definition, body_hash = _load_published_chat_snapshot(session, workflow_id)
+        except ValueError as exc:
+            raise AgentAppNotPublishedError(str(exc)) from exc
+        locked_app.workflow_version = definition.version
+        locked_app.status = "published"
+        locked_app.published_hash = _workflow_pin_fingerprint(workflow_id, definition.version, body_hash)
+        locked_app.agent_dir = None
+        locked_app.workspace_hash = None
+        locked_app.version += 1
+        for association in session.exec(
+            select(UserAgentAppAssociation).where(UserAgentAppAssociation.agent_app_id == app_id)
+        ).all():
+            association.last_synced_workspace_hash = None
+            session.add(association)
+        session.add(locked_app)
+        session.commit()
+        session.refresh(locked_app)
     logger.info(
         "agent_app_published",
-        app_id=app_cfg.id,
+        app_id=app_id,
         engine="workflow",
         workflow_id=workflow_id,
-        version=app_cfg.version,
+        version=locked_app.version,
+        workflow_version=locked_app.workflow_version,
     )
-    return app_cfg
+    return locked_app
 
 
 async def publish_agent_app(
@@ -186,8 +173,7 @@ async def publish_agent_app(
     status / version transition, and user-layer cache invalidation.
 
     An engine='workflow' app takes a separate branch (D7): it has no skills
-    workspace, so it is published against the bound workflow's registration
-    and content hash instead.
+    workspace, so it pins the latest immutable published chat snapshot.
 
     Args:
         session: SQLModel database session.

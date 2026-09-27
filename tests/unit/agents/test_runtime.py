@@ -543,7 +543,14 @@ def test_get_runtime_fingerprint_change_builds_new_instance(monkeypatch: pytest.
 def test_get_runtime_workflow_engine_builds_wrapper_runtime(monkeypatch: pytest.MonkeyPatch) -> None:
     """Workflow apps resolve to a real WorkflowAppRuntime over a wrapper graph."""
     _patch_get_runtime_seams(
-        monkeypatch, ScriptedChatModel(responses=[]), _make_app(engine="workflow", workflow_id="wf-1")
+        monkeypatch,
+        ScriptedChatModel(responses=[]),
+        _make_app(engine="workflow", workflow_id="wf-1", workflow_version=1),
+    )
+    monkeypatch.setattr(
+        runtime,
+        "_load_published_chat_snapshot",
+        lambda *_: (_make_app(workflow_version=1, version=1), "verified-published-body-hash"),
     )
     rt = asyncio.run(runtime.get_runtime(object(), 1, user_id=7))
     assert isinstance(rt, runtime.WorkflowAppRuntime)

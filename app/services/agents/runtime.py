@@ -74,6 +74,7 @@ from app.schemas import Message
 from app.services.agents import assembly, context_store
 from app.services.agents.chatflow_graph import build_chatflow_graph
 from app.services.agents.mcp_manager import load_mcp_servers
+from app.services.agents.workflow_bridge import _load_published_chat_snapshot, _workflow_pin_fingerprint
 from app.services.llm.llm_store import compute_model_config_hash, parse_model_ref
 from app.services.memory import memory_service
 from app.utils import dump_messages, extract_text_content
@@ -1276,13 +1277,24 @@ async def get_runtime(session: Session, app_id: int, *, user_id: int) -> AgentAp
     # before any compile reads it; silently no-ops for unassociated users.
     await agent_apps_service.ensure_user_workspace_up_to_date(session, user_id=user_id, app_id=app_id)
 
-    subagent_cfgs = _load_subagents(session, app_cfg.subagent_names)
-    skill_hashes = await _load_skill_hashes(session, app_cfg.skill_names, subagent_cfgs)
-    mcp_fingerprint = await _load_mcp_fingerprint(session)
-    model_fingerprint, resolved_model_name = await _load_model_fingerprint(session, app_cfg, subagent_cfgs)
-    fingerprint = assembly.compute_fingerprint(
-        app_cfg, subagent_cfgs, skill_hashes, mcp_fingerprint, model_fingerprint
-    )
+    if app_cfg.engine == "workflow":
+        if not app_cfg.workflow_id:
+            raise ValueError(f"agent app {app_cfg.name!r} has engine='workflow' but no workflow_id")
+        if app_cfg.workflow_version is None:
+            raise ValueError("workflow AgentApp has no version pin; republish the AgentApp")
+        definition, body_hash = _load_published_chat_snapshot(session, app_cfg.workflow_id, app_cfg.workflow_version)
+        fingerprint = _workflow_pin_fingerprint(app_cfg.workflow_id, definition.version, body_hash)
+        subagent_cfgs = []
+        skill_hashes = {}
+        mcp_fingerprint = model_fingerprint = resolved_model_name = ""
+    else:
+        subagent_cfgs = _load_subagents(session, app_cfg.subagent_names)
+        skill_hashes = await _load_skill_hashes(session, app_cfg.skill_names, subagent_cfgs)
+        mcp_fingerprint = await _load_mcp_fingerprint(session)
+        model_fingerprint, resolved_model_name = await _load_model_fingerprint(session, app_cfg, subagent_cfgs)
+        fingerprint = assembly.compute_fingerprint(
+            app_cfg, subagent_cfgs, skill_hashes, mcp_fingerprint, model_fingerprint
+        )
 
     cache_key = (app_id, user_id, fingerprint)
     cached = _runtime_cache.get(cache_key)

@@ -338,3 +338,46 @@ def test_snapshot_loading_finishes_under_lock_before_business_invocation(monkeyp
     assert result.status == "success", result.error_message
     assert result.output == {"value": "v1"}
     assert not active
+
+
+def test_pinned_host_selects_immutable_root_and_child_before_execution(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A changed current root and child cannot redirect an explicit historical App pin."""
+    parent, child = caller(), leaf()
+    parent.kind = "chat"
+    parent.status = "published"
+    registry = WorkflowRegistry()
+    workflow_bridge.set_workflow_registry(registry)
+    reads = []
+    selected = []
+
+    class FakeSession:
+        def __enter__(self) -> Any:
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            return None
+
+    def load_root(session: Any, key: str, version: int) -> tuple[WorkflowDefinition, str]:
+        reads.append((key, version))
+        return parent, "hash"
+
+    def load_child(session: Any, key: str, version: int) -> WorkflowDefinition:
+        reads.append((key, version))
+        return child
+
+    @contextmanager
+    def select_versions(definitions: Any, *, root: Any) -> Iterator[None]:
+        selected.append((definitions, root))
+        yield
+
+    sentinel = object()
+    monkeypatch.setattr(workflow_bridge, "Session", lambda *_: FakeSession())
+    monkeypatch.setattr(workflow_bridge, "_load_published_chat_snapshot", load_root, raising=False)
+    monkeypatch.setattr(workflow_bridge, "_load_version_definition", load_child)
+    monkeypatch.setattr(registry, "_selected_versions", select_versions)
+    monkeypatch.setattr(registry, "execute_workflow", lambda *args, **kwargs: sentinel)
+    result = workflow_bridge.execute_pinned_host_workflow("parent", 1, {"query": "hello", "history": []})
+    assert result is sentinel
+    assert reads == [("parent", 1), ("child", 1)]
+    assert selected[0][1] == ("parent", 1)
+    assert set(selected[0][0]) == {("parent", 1), ("child", 1)}

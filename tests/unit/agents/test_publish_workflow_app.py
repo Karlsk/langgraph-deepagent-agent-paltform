@@ -1,19 +1,18 @@
-"""Unit tests for the engine-aware publish path of workflow AgentApps (Phase 4, D7).
+"""AgentApp publication pins immutable chat snapshots without workspace materialization.
 
-Zero network / zero LLM / zero real workflow engine: the registry is a fake
-exposing only ``has_workflow``, installed through the host-level bridge, and
-the workflow content hash comes from a seeded ``WorkflowDefinitionAsset`` row.
-A workflow app publishes without any skills workspace materialization, while
-the deepagents path keeps its existing behaviour (regression guard).
+SQLite unit fixtures cover selection, failure and cache identity. Real PostgreSQL
+serialization and migration preservation live in the P5 integration suite.
 """
 
 import asyncio
 import hashlib
 from collections.abc import Generator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
+import yaml
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 from sqlmodel import Session as DBSession
@@ -23,8 +22,10 @@ from app.core.config import settings
 from app.models.agent_assets import AgentApp, UserAgentAppAssociation
 from app.models.provider import ModelConfig, Provider
 from app.models.user import User
-from app.models.workflow_definition import WorkflowDefinitionAsset
-from app.services.agents import agent_apps_service, skills_store
+from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
+from app.services.agents import agent_apps_service, skills_store, workflow_bridge
+from app.workflow.dsl import FieldDef, FieldType, Node, WorkflowDefinition
+from app.workflow.registry import WorkflowRegistry
 from app.services.agents.workflow_bridge import (
     reset_workflow_registry,
     set_workflow_registry,
@@ -120,7 +121,38 @@ def _seed_workflow_asset(db: DBSession, workflow_id: str, body: str) -> Workflow
     db.add(row)
     db.commit()
     db.refresh(row)
+    _snapshot(db, workflow_id, 1, text=body)
     return row
+
+
+def _snapshot(
+    db: DBSession, workflow_id: str, version: int, *, text: str = "reply", status: str = "published"
+) -> None:
+    """Seed an immutable, typed chat snapshot independently of the current draft."""
+    answer = FieldDef(key="answer", type=FieldType.str)
+    definition = WorkflowDefinition(
+        workflow_id=workflow_id,
+        version=version,
+        status=status,
+        kind="chat",
+        entry_point="start",
+        outputs=[answer],
+        nodes=[
+            Node(
+                key="start",
+                type="python",
+                outputs=[answer],
+                config={"code": f"def main():\n    return {{'answer': {text!r}}}", "sandboxed": False},
+            )
+        ],
+    )
+    body = yaml.safe_dump(definition.model_dump(mode="json"))
+    db.add(
+        WorkflowVersionAsset(
+            workflow_id=workflow_id, version=version, body=body, body_hash=hashlib.sha256(body.encode()).hexdigest()
+        )
+    )
+    db.commit()
 
 
 def _seed_workflow_app(
@@ -157,6 +189,7 @@ def test_publish_workflow_app_skips_workspace(db: DBSession, data_root: Path, ow
 
     assert result.status == "published"
     assert result.version == 2
+    assert result.workflow_version == 1
     assert result.agent_dir is None
     assert result.workspace_hash is None
     assert result.published_hash
@@ -169,11 +202,15 @@ def test_publish_workflow_app_hash_tracks_content(db: DBSession, data_root: Path
     _seed_workflow_asset(db, "wf-a", "body-a")
     app_a = _seed_workflow_app(db, workflow_id="wf-a", name="chatflow-a")
     set_workflow_registry(FakeRegistry({"wf-a", "wf-b"}))  # type: ignore[arg-type]
-    hash_a = asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=app_a, current_user_id=owner.id)).published_hash
+    hash_a = asyncio.run(
+        agent_apps_service.publish_agent_app(db, app_cfg=app_a, current_user_id=owner.id)
+    ).published_hash
 
     _seed_workflow_asset(db, "wf-b", "body-b")
     app_b = _seed_workflow_app(db, workflow_id="wf-b", name="chatflow-b")
-    hash_b = asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=app_b, current_user_id=owner.id)).published_hash
+    hash_b = asyncio.run(
+        agent_apps_service.publish_agent_app(db, app_cfg=app_b, current_user_id=owner.id)
+    ).published_hash
 
     assert hash_a != hash_b
 
@@ -183,7 +220,7 @@ def test_publish_workflow_app_unregistered_raises(db: DBSession, data_root: Path
     app_row = _seed_workflow_app(db, workflow_id="ghost")
     set_workflow_registry(FakeRegistry(set()))  # type: ignore[arg-type]
 
-    with pytest.raises(agent_apps_service.AgentAppNotPublishedError, match="not registered"):
+    with pytest.raises(agent_apps_service.AgentAppNotPublishedError, match="not found"):
         asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=app_row, current_user_id=owner.id))
 
     assert app_row.status == "draft"
@@ -203,9 +240,7 @@ def test_publish_workflow_app_missing_binding_raises(db: DBSession, data_root: P
 # ---------------------------------------------------------------------------
 
 
-def test_associate_workflow_app_skips_materialize(
-    db: DBSession, data_root: Path, owner: User, member: User
-) -> None:
+def test_associate_workflow_app_skips_materialize(db: DBSession, data_root: Path, owner: User, member: User) -> None:
     """Associating a user with a workflow app creates no User skills layer."""
     app_row = _seed_workflow_app(db, workflow_id="wf-1", status="published")
 
@@ -235,9 +270,7 @@ def test_associate_workflow_app_skips_materialize(
 # ---------------------------------------------------------------------------
 
 
-def test_publish_deepagents_app_unchanged(
-    db: DBSession, data_root: Path, default_pair: None, owner: User
-) -> None:
+def test_publish_deepagents_app_unchanged(db: DBSession, data_root: Path, default_pair: None, owner: User) -> None:
     """The deepagents publish path still stamps agent_dir + workspace_hash."""
     app_row = AgentApp(name="deep-app", system_prompt="x", engine="deepagents", skill_names=[], status="draft")
     db.add(app_row)
@@ -250,3 +283,105 @@ def test_publish_deepagents_app_unchanged(
     assert result.agent_workspace_status == "active"
     assert result.agent_dir == str(skills_store._agent_dir(app_row.id))
     assert result.workspace_hash == hashlib.sha256(b"").hexdigest()
+
+
+def test_publish_pins_latest_published_and_republish_changes_identity(db: DBSession, owner: User) -> None:
+    """A newer draft cannot redirect an old App, and identical content gets a new pin identity."""
+    _seed_workflow_asset(db, "wf-1", "reply")
+    first = _seed_workflow_app(db, workflow_id="wf-1", name="first")
+    second = _seed_workflow_app(db, workflow_id="wf-1", name="second")
+    set_workflow_registry(FakeRegistry({"wf-1"}))  # type: ignore[arg-type]
+    asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=first, current_user_id=owner.id))
+    old_hash = first.published_hash
+    _snapshot(db, "wf-1", 2, status="draft")
+    asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=second, current_user_id=owner.id))
+    assert second.workflow_version == first.workflow_version == 1
+    _snapshot(db, "wf-1", 3)
+    asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=second, current_user_id=owner.id))
+    assert first.workflow_version == 1
+    assert second.workflow_version == 3
+    assert second.published_hash != old_hash
+
+
+def test_publish_reloads_app_inside_clean_workflow_lock(
+    db: DBSession, owner: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The pin write is committed inside the shared lock, after expiration and reload."""
+    _seed_workflow_asset(db, "wf-1", "reply")
+    app_row = _seed_workflow_app(db, workflow_id="wf-1")
+    set_workflow_registry(FakeRegistry({"wf-1"}))  # type: ignore[arg-type]
+    commits = []
+    original = db.commit
+
+    def commit() -> None:
+        commits.append(db.info.get("workflow_lock_id"))
+        assert app_row.workflow_version == 1
+        original()
+
+    monkeypatch.setattr(db, "commit", commit)
+    asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=app_row, current_user_id=owner.id))
+    assert commits == ["wf-1"]
+
+
+@pytest.mark.parametrize("case", ["no_published", "corrupt", "deleted"])
+def test_publish_fails_closed_on_unavailable_snapshot(db: DBSession, owner: User, case: str) -> None:
+    """No registry or older snapshot fallback can hide missing/corrupt persisted facts."""
+    asset = _seed_workflow_asset(db, "wf-1", "reply")
+    app_row = _seed_workflow_app(db, workflow_id="wf-1")
+    set_workflow_registry(FakeRegistry({"wf-1"}))  # type: ignore[arg-type]
+    if case == "deleted":
+        db.delete(asset)
+    else:
+        snapshot = db.exec(select(WorkflowVersionAsset)).one()
+        if case == "no_published":
+            db.delete(snapshot)
+        else:
+            snapshot.body_hash = "bad"
+            db.add(snapshot)
+    db.commit()
+    with pytest.raises((ValueError, agent_apps_service.AgentAppNotPublishedError)):
+        asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=app_row, current_user_id=owner.id))
+    assert app_row.status == "draft"
+
+
+def test_pinned_host_executes_old_snapshot_and_rejects_deleted_root(
+    db: DBSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A real registry runs the requested published body and never rescues a deleted root."""
+    asset = _seed_workflow_asset(db, "wf-1", "original")
+    _snapshot(db, "wf-1", 2, text="new reply")
+    monkeypatch.setattr(workflow_bridge, "database_service", SimpleNamespace(engine=db.get_bind()))
+    set_workflow_registry(WorkflowRegistry())
+    result = workflow_bridge.execute_pinned_host_workflow("wf-1", 1, {"query": "hello", "history": []})
+    assert result.status == "success", result.error_message
+    assert result.output == {"answer": "original"}
+    assert result.workflow_version == 1
+    db.delete(asset)
+    db.commit()
+    with pytest.raises(ValueError, match="not found"):
+        workflow_bridge.execute_pinned_host_workflow("wf-1", 1, {"query": "hello", "history": []})
+
+
+def test_publish_rejects_pending_app_edits_without_discarding_them(db: DBSession, owner: User) -> None:
+    """Publication cannot rollback caller edits merely to obtain a clean lock scope."""
+    _seed_workflow_asset(db, "wf-1", "reply")
+    row = _seed_workflow_app(db, workflow_id="wf-1")
+    owner_id = owner.id
+    row.name = "unsaved-edit"
+    with pytest.raises(RuntimeError, match="pending writes"):
+        asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=row, current_user_id=owner_id))
+    assert row.name == "unsaved-edit"
+    assert row in db.dirty and row.status == "draft" and row.workflow_version is None
+
+
+def test_snapshot_lookup_rechecks_current_identity_after_external_deletion(db: DBSession) -> None:
+    """A Session identity-map hit cannot hide deletion when a cached runtime is looked up."""
+    asset = _seed_workflow_asset(db, "wf-1", "reply")
+    assert asset.workflow_id == "wf-1"
+    with DBSession(db.get_bind()) as writer:
+        current = writer.get(WorkflowDefinitionAsset, "wf-1")
+        assert current is not None
+        writer.delete(current)
+        writer.commit()
+    with pytest.raises(ValueError, match="not found"):
+        workflow_bridge._load_published_chat_snapshot(db, "wf-1", 1)

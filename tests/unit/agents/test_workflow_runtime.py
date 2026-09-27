@@ -20,7 +20,7 @@ from langgraph.checkpoint.memory import MemorySaver
 
 from app.models.agent_assets import AgentApp
 from app.schemas import Message
-from app.services.agents import chatflow_graph, runtime
+from app.services.agents import agent_apps_service, chatflow_graph, runtime
 from app.services.agents.chatflow_graph import build_chatflow_graph, extract_reply
 from app.services.agents.workflow_bridge import (
     get_workflow_registry,
@@ -226,7 +226,9 @@ def test_each_chat_turn_passes_fresh_session_context_and_turn_history() -> None:
     assert first is not None and second is not None
     assert first.run_id != second.run_id
     assert [ctx.session_id for ctx in (first, second)] == ["session-a", "session-a"]
-    assert all(ctx.workflow_id == "wf-1" and ctx.trigger == "chat" and ctx.mode == "release" for ctx in (first, second))
+    assert all(
+        ctx.workflow_id == "wf-1" and ctx.trigger == "chat" and ctx.mode == "release" for ctx in (first, second)
+    )
     assert [ctx.created_by for ctx in (first, second)] == ["ada", "ada"]
     assert [str(message.content) for message in registry.calls[0]["messages"]] == ["hello"]
     assert [str(message.content) for message in registry.calls[1]["messages"]] == ["hello", "hi", "next"]
@@ -253,8 +255,15 @@ def test_stream_and_failed_turn_get_independent_contexts() -> None:
     assert [chunk.content for chunk in chunks] == ["hi"]
     assert len(registry.contexts) == 3
     assert len({ctx.run_id for ctx in registry.contexts if ctx is not None}) == 3
-    assert all(ctx is not None and ctx.session_id == "session-b" and ctx.created_by == "ada" for ctx in registry.contexts)
-    assert [str(message.content) for message in registry.calls[-1]["messages"]] == ["first", "hi", "failed", "streamed"]
+    assert all(
+        ctx is not None and ctx.session_id == "session-b" and ctx.created_by == "ada" for ctx in registry.contexts
+    )
+    assert [str(message.content) for message in registry.calls[-1]["messages"]] == [
+        "first",
+        "hi",
+        "failed",
+        "streamed",
+    ]
 
 
 def test_ainvoke_failed_run_raises() -> None:
@@ -323,3 +332,65 @@ def test_bridge_registry_is_the_fake() -> None:
     registry = FakeRegistry(output_messages=[AIMessage(content="hi")])
     set_workflow_registry(registry)  # type: ignore[arg-type]
     assert get_workflow_registry() is registry
+
+
+@pytest.mark.parametrize("version", [None, 1])
+def test_get_runtime_rejects_legacy_pin_or_deleted_workflow(
+    monkeypatch: pytest.MonkeyPatch, version: int | None
+) -> None:
+    """Unavailable pins are rejected before cache reuse or unrelated model loading."""
+    app = _make_app(workflow_version=version)
+
+    async def load_app(*args: Any) -> AgentApp:
+        return app
+
+    async def lazy(*args: Any, **kwargs: Any) -> bool:
+        return False
+
+    class DeletedSession:
+        def get(self, *args: Any, **kwargs: Any) -> None:
+            return None
+
+    monkeypatch.setattr(runtime, "_load_agent_app", load_app)
+    monkeypatch.setattr(agent_apps_service, "ensure_user_workspace_up_to_date", lazy)
+    with pytest.raises(ValueError, match="republish|not found"):
+        asyncio.run(runtime.get_runtime(DeletedSession(), 1, user_id=1))
+
+
+def test_workflow_runtime_cache_includes_version_even_for_same_hash(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Re-publishing identical content rebuilds the runtime; unchanged pins reuse it."""
+    app = _make_app(id=777, workflow_version=1)
+    available = True
+
+    async def load_app(*args: Any) -> AgentApp:
+        return app
+
+    async def lazy(*args: Any, **kwargs: Any) -> bool:
+        return False
+
+    async def checkpointer() -> None:
+        return None
+
+    def snapshot(*args: Any) -> tuple[Any, str]:
+        if not available:
+            raise ValueError("workflow not found")
+        return app.model_copy(update={"version": app.workflow_version}), "same-body-hash"
+
+    monkeypatch.setattr(runtime, "_load_agent_app", load_app)
+    monkeypatch.setattr(agent_apps_service, "ensure_user_workspace_up_to_date", lazy)
+    monkeypatch.setattr(runtime, "_load_published_chat_snapshot", snapshot)
+    monkeypatch.setattr(runtime, "_build_checkpointer", checkpointer)
+    runtime._runtime_cache.clear()
+    try:
+        first = asyncio.run(runtime.get_runtime(None, 777, user_id=1))
+        assert asyncio.run(runtime.get_runtime(None, 777, user_id=1)) is first
+        old_key = next(iter(runtime._runtime_cache))
+        app.workflow_version = 2
+        second = asyncio.run(runtime.get_runtime(None, 777, user_id=1))
+        assert second is not first
+        assert next(iter(runtime._runtime_cache)) != old_key
+        available = False
+        with pytest.raises(ValueError, match="not found"):
+            asyncio.run(runtime.get_runtime(None, 777, user_id=1))
+    finally:
+        runtime._runtime_cache.clear()

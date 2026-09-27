@@ -7,15 +7,16 @@ it back. This seam lives in the host layer (``app/services/agents``) on purpose:
 the workflow engine (``app/workflow``) must never hold process-global state.
 """
 
+import hashlib
 from collections.abc import Callable
 from typing import Any
 
 import structlog
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.core.config import settings
 from app.core.workflow_tracing import _workflow_trace
-from app.models.workflow_definition import WorkflowDefinitionAsset
+from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.services.database import database_service
 from app.workflow.dsl import WorkflowDefinition
 from app.workflow.models import WorkflowNotFoundError
@@ -163,3 +164,45 @@ def initialize_host_workflows(registry: WorkflowRegistry) -> None:
         _rebuild_existing_references(session, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH)
         definitions = _load_current_definitions(session, registry)
     logger.info("workflow_definitions_loaded", count=len(definitions))
+
+
+def _load_published_chat_snapshot(
+    session: Session, workflow_id: str, version: int | None = None
+) -> tuple[WorkflowDefinition, str]:
+    """Verify the requested pin, or select the latest immutable published chat snapshot."""
+    if session.get(WorkflowDefinitionAsset, workflow_id, populate_existing=True) is None:
+        raise ValueError(f"workflow not found: {workflow_id}")
+    statement = select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == workflow_id)
+    if version is not None:
+        statement = statement.where(WorkflowVersionAsset.version == version)
+    snapshots = session.exec(statement.order_by(col(WorkflowVersionAsset.version).desc())).all()
+    for snapshot in snapshots:
+        # Check every encountered body, including drafts; corruption must never
+        # silently choose an older apparently usable snapshot.
+        definition = _load_version_definition(session, workflow_id, snapshot.version)
+        if definition.status == "published" and definition.kind == "chat":
+            return definition, snapshot.body_hash
+    raise ValueError("published chat workflow snapshot not found; republish the workflow and AgentApp")
+
+
+def _workflow_pin_fingerprint(workflow_id: str, version: int, body_hash: str) -> str:
+    """Identify the immutable pin even when two versions contain identical content."""
+    return hashlib.sha256(f"{workflow_id}:{version}:{body_hash}".encode("utf-8")).hexdigest()
+
+
+def execute_pinned_host_workflow(
+    workflow_id: str,
+    version: int,
+    payload: dict[str, Any],
+    *,
+    run_ctx: RunContext | None = None,
+) -> RunResult:
+    """Execute an App's published root and immutable closure from a fresh read scope."""
+    registry = get_workflow_registry()
+    with Session(database_service.engine) as session:
+        with _workflow_lock(session, workflow_id):
+            definition, _ = _load_published_chat_snapshot(session, workflow_id, version)
+            selected = _load_pinned_versions(session, definition)
+    with registry._selected_versions(selected, root=(workflow_id, version)):
+        with _workflow_trace(workflow_id, run_ctx) as traced_ctx:
+            return registry.execute_workflow(workflow_id, payload, run_ctx=traced_ctx)

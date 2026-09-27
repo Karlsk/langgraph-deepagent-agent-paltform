@@ -102,6 +102,7 @@ class AgentApp(BaseModel, table=True):
             compaction (G3 §11.4.2); NULL falls back to
             ``settings.DEFAULT_AGENT_CONTEXT_SIZE`` at compile time
         engine: Execution engine backend
+        workflow_version: Immutable published chat version pin; legacy NULL requires republishing
         status: Lifecycle status (draft|published)
         published_hash: Hash snapshot of the last published revision
         version: Monotonic configuration version counter
@@ -130,6 +131,7 @@ class AgentApp(BaseModel, table=True):
     context_size: Optional[int] = Field(default=None)
     engine: str = Field(default="deepagents")
     workflow_id: Optional[str] = Field(default=None, max_length=64)
+    workflow_version: Optional[int] = Field(default=None)
     status: str = Field(default="draft")
     published_hash: Optional[str] = Field(default=None)
     version: int = Field(default=1)
