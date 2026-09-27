@@ -1,6 +1,6 @@
 # 工作流引擎 · 编码契约 v2（CONTRACT v2）
 
-> 状态：**v2.5.1 方案 B 共享模型修订冻结生效（2026-09-26，用户已明确批准）**；原 v2.5.0 P4 书面稿批准记录保留。
+> 状态：**v2.5.1 方案 B 共享模型修订冻结生效（2026-09-26）**；下文 P5 修订为 **v2.6.0 书面候选稿，待用户审阅批准后生效**，不表示 P5 已实现。原 v2.5.0 P4 书面稿批准记录保留。
 > 八项裁决及提交 `518c22b` 的完整书面稿已批准；后续方案 B 已另获批准，修复提交 `2dc51bc` 经独立限定复核通过，P4 获批范围已完成正式验收。详见 [验收记录](p4-acceptance.md)。
 > 裁决见 [P4 进度记录](p4-progress.md)，完整设计见 [P4 spec](spec-p4-subworkflow-contract.md)。
 > 获批 P3 范围已实现并验收（最终源码 `963faa4`），见 [P3 验收记录](p3-acceptance.md)；本次交付不改变已验收的 Fix-01 结论。
@@ -66,6 +66,15 @@
 > 该缺口须由 P2（引用校验）或 P5（发布门禁）闭合。
 
 ## 1. 契约效力与优先级
+
+**P5 设计裁决（2026-09-27，书面候选稿待批准）**：
+
+1. 每次 PUT 仍创建不可变 draft 快照；publish 门禁通过后另建 published 快照，当前定义 status/version 指向该快照。仅当前版已发布且期间没有 PUT 的重复 publish 返回 `no_change=true`，不写库。
+2. AgentApp 发布时钉选最新已发布 chat 快照；之后每轮沿用该版本，只有重新发布 AgentApp 才升级。task API 执行当前定义以供草稿调试。
+3. chat 可选声明必填 `outputs.answer: str`，优先于 LLM/react 的 `is_answer` 节点；未声明时取本轮最后完成的标记节点文本结果。
+4. publish 门禁证明每条可能成功路径的 task 必填输出或 chat Answer 可得；无法静态证明则拒绝，运行期仍复核。
+
+完整数据流、失败语义与验收矩阵见 [P5 书面设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)；P5 正式实施状态仍以 [进度记录](p5-progress.md) 和 [Spec-P5](spec-p5-chat-memory-endpoints-publish.md) 为准。
 
 **P4 开工裁决（2026-09-26，v2.5.0，完整书面稿已批准）**：
 
@@ -270,7 +279,7 @@ class WorkflowDefinition(BaseModel):
     entry_point: str
     version: int = 1                      # 服务端按历史快照 max+1 分配；客户端回传值忽略（§4.17）
     inputs: list[FieldDef] = Field(default_factory=list)    # 仅 task 允许非空
-    outputs: list[FieldDef] = Field(default_factory=list)   # 仅 task 允许非空
+    outputs: list[FieldDef] = Field(default_factory=list)   # task 必须非空；chat 可选，字段出口须含必填 answer:str（P5）
     features: FeaturesConfig = Field(default_factory=FeaturesConfig)
     config: dict[str, Any] = Field(default_factory=dict)    # v1 state_schema 常量迁入
     secrets: dict[str, SecretRef] = Field(default_factory=dict)
@@ -449,6 +458,7 @@ ISSUE_CODES: frozenset[str] = frozenset({
     "SUBWORKFLOW_CONFIG_INVALID", "SUBWORKFLOW_VERSION_PINNED",  # P4 v2.5.0
     # 发布（spec-p5）
     "PUBLISH_OUTPUTS_INCOMPLETE", "PUBLISH_DEP_NOT_PUBLISHED", "ANSWER_OUTLET_MISSING",
+    "ANSWER_OUTLET_INVALID",  # P5：answer 字段类型/必填性或 is_answer 节点类型非法
     # 迁移码（MIGRATION_*）已随迁移器删除而取消（v2.2.0 ①）
     # neo4j 节点（spec-p7，v2.1.0）
     "NEO4J_FUNCTION_UNKNOWN", "NEO4J_GRAPH_DB_INVALID", "NEO4J_INPUTS_MISSING",
@@ -513,6 +523,18 @@ def check_publish_gate(defn, ctx) -> list[ValidationIssue]: ...
 自动 pin 仅记 warning `SUBWORKFLOW_VERSION_PINNED`，带 config.version 路径。
 `validate_inputs_mapping` 检查键及可静态判断的字面量/模板类型，直接 ref 的源类型仍由
 `check_refs` 结合子契约判断；复用既有 `REF_TYPE_INCOMPATIBLE`，不另建引用解析器。
+
+**P5 保存/发布校验（v2.6.0 候选）**：chat 保存期必须有至少一种 Answer 出口：
+`outputs.answer`（必填 `str`）或 LLM/react 节点的 `is_answer=true`；字段格式及标记节点
+类型不合法用 `ANSWER_OUTLET_INVALID`，完全缺失用 `ANSWER_OUTLET_MISSING`。
+chat `input.query` 是保留的运行时键，纳入 chat 专用 catalog 和引用校验，不进入 DSL
+`inputs` 声明；task 不获得该键。保存草稿允许尚不能证明每条成功路径的产出，但发布时
+`check_publish_gate` 必须对全部可能成功到 END 的路径证明 task 必填 `outputs`、
+chat 所有已声明的必填 `outputs` 和 chat Answer 必定产生；条件互斥、并行汇合、
+loop 零轮/退出及回边均纳入，无充分静态证据时保守拒绝。字段缺失用
+`PUBLISH_OUTPUTS_INCOMPLETE`，chat Answer 缺失用 `ANSWER_OUTLET_MISSING`。
+P4 子流发布门禁核对**所钉快照**为 published，不取该子流当前定义的状态；未发布用
+`PUBLISH_DEP_NOT_PUBLISHED`。错误定位到字段、节点或边，发布 422 返回全部 issue。
 
 Fix-01 错误码使用：非法 ref 对象/模板路径 → REF_INVALID；不存在目标才用 REF_NOT_FOUND。
 边端点/不支持结构 → GRAPH_TOPOLOGY_INVALID；汇合边界不能唯一推导 → GRAPH_JOIN_AMBIGUOUS；
@@ -982,17 +1004,30 @@ class FieldError(BaseModel):
     code: str = "FIELD_INVALID"
 
 def validate_inputs(defn: WorkflowDefinition, payload: dict) -> list[FieldError]: ...
-    """task 执行前入参契约校验（key/type/required/default 填充）。"""
+    """task 执行前入参契约纯检查（key/type/required/default 规则）；不修改 payload。"""
 
 def validate_outputs(defn: WorkflowDefinition, output: dict) -> list[FieldError]: ...
-    """task 结束出参契约校验；缺失/多余/类型不符均报错。"""
+    """task/chat 声明出参契约的纯检查；缺失/多余/类型不符均报错。"""
 
 def extract_answer(defn: WorkflowDefinition, pool_snapshot: dict) -> str: ...
     """chat 回复出口（优先级）：
-    1 outputs 契约含 answer 字段 -> output.answer
-    2 is_answer: true 的 LLM/react 节点（多个取最后执行者）-> 该节点 response
-    3 都无 -> ValueError（保存期 ANSWER_OUTLET_MISSING 已拦截，运行期兜底）"""
+    1 outputs 契约含必填 answer:str -> output.answer，不满足时失败且不回退
+    2 is_answer: true 的 LLM/react 节点 -> 最后实际完成者的文本结果
+      （LLM=response，react=result；无效结果不回退更早候选）
+    3 无有效出口 -> ValueError（保存期/发布期已拦截静态缺口，运行期兜底）"""
 ```
+
+**P5 字段与 Answer 运行语义（v2.6.0 候选）**：`FieldError` 按字段稳定排序，
+`validate_inputs/outputs` 不修改调用者数据；私有标准化入口与 `build_initial_state`
+共用校验及可选字段 default 的隔离副本规则。`required=true` 即使声明 default 也必须
+显式传值；仅缺失的可选字段可取 default。拒绝多余键；递归检查 `object.fields`，
+`json` 保持黑盒；bool 不充当 int/float，int 可满足 float。chat Answer 还须是
+`strip()` 后非空的字符串，返回原字符串；HumanMessage 当前内容只接受非空纯文本，
+非字符串/多模态内容不隐式拼接。task 输出校验在图完成后、
+`finish_run` 前执行，违约使 run 和审计均为 failed。chat 声明的输出也复核；其最终
+回复写入既有 `RunResult.output.answer`，不扩展公开结果模型。`is_answer` 候选由每个
+run 独立的线程安全收集器按实际完成顺序记录，不能靠节点声明顺序、执行日志或最终
+私有 channel 猜测；并行/loop 重复执行同样适用。收集器在 finally 清理，不跨 run 共享。
 
 ### 4.16 `app/workflow/api.py`（端点变更）
 
@@ -1008,12 +1043,12 @@ def extract_answer(defn: WorkflowDefinition, pool_snapshot: dict) -> str: ...
 | --- | --- |
 | `GET /workflows` | 当前 DB 定义摘要，按 workflow_id 排序；registry 仅为缓存，不覆盖 DB 真源 |
 | `GET /workflows/{id}` | 从三表一致性重建完整 DSL（format=json\|yaml）；未知 ID → 404，无磁盘 fallback |
-| `PUT /workflows/{id}` | DSL 解析 → validate_definition/既有安全守卫 → DB 事务分配版本并保存三表/快照 → commit → 权威回读并发布未编译定义、尽力更新镜像（两者失败互不阻断）。200 data 仍为完整 DSL；DB 失败 rollback/500，镜像失败仅 metadata 告警 |
-| `POST /workflows/{id}/tasks` | 新（P5）：body = inputs 对象 → `{outputs, run_id, workflow_version, duration_ms}`；422 字段级；kind=chat → 409 |
-| `POST /workflows/{id}/publish` | 新（P5）：`{version, published_at, no_change?}`；422 门禁清单 |
-| `GET /workflows/{id}/versions` | 新（P5）：快照列表（version/kind/created_at/comment，倒序分页）。快照行由 P1 的 `save_version_snapshot` 写入 |
+| `PUT /workflows/{id}` | DSL 解析 → validate_definition/既有安全守卫 → DB 事务分配版本并保存三表/不可变 draft 快照 → commit → 权威回读并发布未编译定义、尽力更新镜像（两者失败互不阻断）。即使正文与上次相同也创建新 draft；200 data 仍为完整 DSL；DB 失败 rollback/500，镜像失败仅 metadata 告警 |
+| `POST /workflows/{id}/tasks` | 新（P5）：body = inputs 对象（不解包 `input`）→ `{outputs, run_id, workflow_version, duration_ms}`；422 字段级；kind=chat → 409；当前定义可为 draft |
+| `POST /workflows/{id}/publish` | 新（P5）：管理员发布当前定义；门禁通过后同事务新建 published 快照并更新当前定义 → `{version, published_at}`；仅当前版已发布且期间无 PUT 时原版 + `no_change=true`；422 门禁清单 |
+| `GET /workflows/{id}/versions` | 新（P5）：从不可变快照读 version/kind/created_at/comment/status，version 倒序、稳定分页；不从 YAML 推断 |
 | `GET /workflows/{id}/catalog` | 新（P2）：`VariableCatalog` |
-| `POST /workflows/{id}/execute` | DB 当前版本懒编译并执行，未知 ID → 404；不再采用 P1 未编译 409。P5 起 task 内部转发 /tasks + Deprecation header，chat → 409，一个周期后移除（原定边界不变） |
+| `POST /workflows/{id}/execute` | DB 当前版本懒编译并执行，未知 ID → 404；不再采用 P1 未编译 409。P5 起 task 与 /tasks 共用内部执行服务并加 `Deprecation: version="workflow.execute"`，chat → 409，一个周期后移除（原定边界不变） |
 | `GET /workflows/{id}/runs?root_run_id=` | 新（P3）：run 树；详情含 `nodes[].sub_run_id` |
 | `GET /runs?session_id=` | 新（P3）：**全局端点**，跨 workflow 查会话数据流（按 session 聚合 run 树） |
 | `DELETE /workflows/{id}` | 先提交定义三表删除，再清当前 registry/cache、尽力删镜像；保留快照与 run 历史，同 ID 重建续号。被引用 → 409 + 影响面仍由 P4 交付 |
@@ -1044,6 +1079,15 @@ data 仍为已提交完整 DSL。失败日志事件
 
 422 报文红线：`message` 走 `_redacted_summary`，**不得回显密钥输入值**（R5）；字段级明细只出现在 `metadata.issues`，
 其 `message` 由校验器生成（含节点 key + 完整路径 + 违例规则），同样不得包含用户提交的密钥明文。
+
+**P5 API 细则（v2.6.0 候选）**：三个新增端点和旧 `/execute` 均须鉴权、独立限流，沿用
+`{code,message,data}` 统一信封；422 的字段或发布门禁清单位于 `data.metadata.issues`，
+每项 `{field,message,code}`。`/tasks` 输入 422 发生在 run 创建前；输出违约返回
+脱敏错误并保留 failed run。`/publish` 允许省略 body 或仅传 `{comment}`。
+`/versions` 沿用 `page`/`pageSize`（默认 1/20，最大 100）与既有 PageResult。
+旧 `/execute` 的弃用头始终提供，不配置固定下线日期时不发送虚构的 Sunset。
+AgentApp chat 必须执行其发布时所钉的最新已发布 chat 快照；旧已发布 App 的 pin
+若为空，运行时拒绝并要求重新发布；工作流已删除也不得仅凭历史快照启动日常会话。
 
 ### 4.17 `app/workflow/store.py` / DB 模型（Alembic）—— 五表布局，定义三表 = 唯一真源
 
@@ -1114,6 +1158,25 @@ workflow_version（不可变快照，P1 交付，预埋 P4/P5）：
   body        TEXT NOT NULL
   created_at  TIMESTAMPTZ NOT NULL / created_by VARCHAR NULL / comment VARCHAR(512) NULL
   UNIQUE (workflow_id, version)           -- 无 UPDATE 路径
+
+P5 版本状态（v2.6.0 候选）：每次 DB PUT 同事务创建正文 `status=draft` 的快照，
+当前定义 `status/version` 指向该快照；publish 与 PUT 共用同 ID 跨进程协调，先在
+同一事务事实下完成门禁，再以 `max(version)+1` 创建正文 `status=published` 的新快照，
+同时更新三表，提交后权威回读并尽力刷新 registry/镜像。不得调用会自行提交的公开
+`save_version_snapshot` 将 publish 拆成两个事务。无 intervening PUT 的重复 publish
+不写 DB、引用投影、registry 或镜像；即使传入新 comment，也不改旧快照。
+`published_at` 取新 published 快照的 `created_at`。读历史版本时校验 body/hash、
+workflow_id/version/status；坏快照 fail-fast，不跳过后另选版本。P4 发布依赖按
+所钉快照的 status 判断，父子流当前 draft 不使旧 published pin 失效。
+
+AgentApp 以保留数据的增量迁移新增 nullable `workflow_version`，仅 `engine=workflow`
+使用；发布 workflow App 时持有与工作流 PUT/publish 相同的 workflow ID 锁，
+在锁内校验并选取最新 published chat 快照且提交 App pin；锁内选取为“最新”的
+线性化边界。发布指纹与运行时缓存指纹均包含 `workflow_id`、所钉
+`workflow_version`、所选快照 `body_hash`；相同正文的新版本重发 App 仍更换缓存
+身份。deepagents 原有指纹算法不变。以后只有 App 再发布才换 pin。按 pin 加载根
+定义及已钉子流闭包；旧 App 空 pin 不回退当前定义。`/tasks` 与旧 task
+`/execute` 仍执行当前定义。
 
 workflow_reference（P4，本轮未建）：
   id PK autoincrement
@@ -1334,12 +1397,12 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 - **V-09 do-while**：`exit_when` / `while` 仅在**首轮 body 完成后**求值；`check_before_first: true` 首轮前额外检查，只可读 body 外已有值，不可读迭代游标/body 输出；正常检查可读本轮游标和保证已执行的输出；一次边界只求值一次，允许零轮。
 - **V-10 while 安全阀**：while 模式 `max_iterations` 保存期必填；命中记 `loop_max_iterations_hit` warning 后正常退出，`raise_on_max` 才抛错。并行 foreach 分发前解析一次 items，超 N 且 raise 时零 Send/零 body；否则只前 N 项并 warning，恰 N 不误报。
 - **V-11 collected 结构**：`[{iteration_index: int, outputs: {<body_key>: {...}}}, ...]`，每轮恰一项且只含实际执行节点，不为未执行节点填旧值/占位；每轮清 body 输出/meta 视图。并行按 index 排序，失败不伪造成功项；空 items/前置退出产生 collected=[]。
-- **V-12 memory 显式引用**：chat 历史以只读 `sys.history`（list）/ `sys.history_text`（str）暴露；prompt 未显式 `${sys.history_text}` 则不注入（无任何隐式合并）。
+- **V-12 memory 显式引用**：chat DSL `inputs=[]`，当前非空文本以运行时保留键 `input.query` 暴露。registry 的 chat 私有 payload 恰为 `{query: str, history: list[{role,content}]}`；按 kind 分流校验，`validate_inputs` 只用于 task，不把 payload 的 `history` 放进 input 池。会话历史不含当前 query，仅保存先前 user/assistant 消息；关闭时 `sys.history=[]`、`sys.history_text=""`，window=N 取最近 N **条消息**，full 取全部。历史以只读 `sys.history`（按原序的 `{role,content}` 列表）/ `sys.history_text`（确定性角色行及安全转义）暴露；prompt 未显式引用则不注入（无任何隐式合并），节点默认消息构造不读取全局历史。配置与运行输入均取 AgentApp 钉选的同一根快照。
 - **V-13 llm 消息构造**：`[SystemMessage(system_prompt), HumanMessage(user_prompt)]`；`inputs.messages` 声明即覆盖；不读全局 messages。
 - **V-14 节点无状态**：task 连续两次执行，第二次 VarPool 不含第一次任何输出（纯函数语义，TC-P5-06 防回归）。
 - **V-15 线程安全**：fan-out 依赖 LangGraph 线程执行器；节点禁跨 run 可变实例属性。
 - **V-16 loop 编译**（AD-V2-15，Fix-01 修订）：cursor + 显式条件 body 唯一入口/共同末节点回边；不取 body[0] 猜入口、不按列表补链。loop/run/Send 实例各自持有游标 overlay，body 节点及条件读取所属 sys.iteration_*，不得共享全局 sys；while 无 item 不残留旧值，body 外不可读游标。并行每实例执行条件图并保留输出闸门，per-loop max_concurrency、finalize 等所有实际实例、空项也走完成后继；具体原生配方与有限预算见 Task 2 实测冻结的 §4.9，禁止串行降级。子 task 独立 VarPool/预算，不隐式继承父 overlay。
-- **V-17 版本不可变**：run 执行钉 `(workflow_id, version)` 快照，后续编辑不影响旧 run 重放。
+- **V-17 版本不可变**：run 执行钉 `(workflow_id, version)` 快照，后续编辑不影响旧 run 重放；AgentApp 发布时钉选最新 published chat 快照，后续 PUT 或工作流 publish 不自动升级 App。每次 PUT 创建新 draft，publish 创建新 published；仅无 intervening PUT 的重复 publish `no_change`。
 - **V-18 审计容错**：recorder 写库失败不中断业务 run（结构化日志告警 + best-effort）。
 - **V-19 state 写入**（v2.1.0，spec-p8）：state 仅经 assign 节点的 `config.values` 写入
   （`VarPool.set_state` → pending → drain 交出 `state__{var}` channel 更新）；
@@ -1499,6 +1562,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 | spec-p4 TC-P4-05 | `inherit_input` 迁移期兼容 / 解析期即拦截 | P4 裁决 4：通用 Node.config 保留；子流严格配置在统一保存校验中拒绝并返回 422，直接构造配置模型仍 ValidationError；无兼容迁移 |
 | spec-p5 §3 | `FieldError` 未定义；`validate_inputs/outputs` 返回 `list[FieldError]` | `FieldError` 冻结于 outputs_contract.py（§4.15） |
 | spec-p5 §3 | `extract_answer` 兜底 `ValueError` | 保留（保存期 ANSWER_OUTLET_MISSING 已拦截） |
+| spec-p5 §1/§3/§4 | “PUT 只改 draft”、chat 只可空 outputs、React 回复读 response、422 detail、publish 幂等范围未限定 | **v2.6.0 待批**：PUT 每次新 draft 快照，publish 新 published 快照；chat 可选必填 answer:str；react 读 result；错误用统一 `data.metadata.issues`；仅无 intervening PUT 的重复 publish 为 no_change。详见 [P5 书面设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md) |
 | spec-p8 §2.4 | 边条件写作 `{op, path, value}` | 冻结形态为 `{op, left, right}`（`left` 通常是 `{ref: [...]}`；一元 op 无 `right`，§4.1/§4.4） |
 
 ## 12. 已决问题与遗留门控项（v2.3.0 Fix-01）
@@ -1516,6 +1580,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 ## 13. 变更管理与 Phase 自检
 
 - **2026-09-26 v2.5.1 方案 B 修订，用户另行批准**：原 v2.5.0 冻结后发现 `ports.py` 在 `TYPE_CHECKING` 下从 `registry.py` 引入 `RunResult`，违反 §3/§4.12 的绝对禁止。用户确认共享数据模型方案：`RunResult` 与 `ExecutionLog` 同属 `models.py`，`ports.py` 只允许从该纯数据层导入 `RunResult`，`registry.py` 继续导出同一个类以保留旧公开路径；禁止接口层反向依赖行为模块。§2/§3/§4.11/§4.12/§11.3 相应修订，冻结字段、方法签名与业务语义不变。代码见 `2dc51bc`；方案 B 的独立限定复核通过，P4 整体验收另见 [验收记录](p4-acceptance.md)。
+- **2026-09-27 v2.6.0 P5 书面候选，待用户审阅**：五项产品语义和三部分口头设计已逐项确认，新增 PUT/publish 双阶段不可变快照、AgentApp published chat pin、显式 query/history/Answer、全路径发布证明、严格 no_change 与端点字段错误规则。§1/§4.1/§4.5/§4.15–17/§6/§11.3 同步；此条不表示书面稿已获批准或 P5 代码已交付。见 [设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)。
 - **2026-09-26 v2.5.0 P4 修订，完整书面稿已批准**：八项逐项裁决见
   [P4 进度记录](p4-progress.md)；新增版本事实与深度上限、两诊断码、引用 Session/影响面
   接口，明确按 pin 单向嵌套、完整依赖链删除保护、保存期配置拒绝、节点边界超时及离线
