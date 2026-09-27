@@ -49,6 +49,7 @@ from app.services.llm.provider_service import resolve_chat_model
 from app.services.memory import memory_service
 from app.services.workflow.db_run_recorder import DbRunRecorder
 from app.workflow.ports import NodeDeps
+from app.workflow.api import WorkflowExecuteDeprecationMiddleware
 from app.workflow.registry import WorkflowRegistry
 
 # Load environment variables
@@ -119,6 +120,7 @@ app = FastAPI(
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     lifespan=lifespan,
 )
+app.add_middleware(WorkflowExecuteDeprecationMiddleware)
 
 # Set up Prometheus metrics
 setup_metrics(app)

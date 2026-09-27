@@ -92,3 +92,17 @@ def test_non_object_input_has_field_issue_after_definition_selection(client: Tes
         {"field": "", "message": "expects object", "code": "FIELD_INVALID"}
     ]
     assert client.post("/workflows/missing/tasks", json=["not an object"]).status_code == 404
+
+
+@pytest.mark.parametrize("route", ["tasks", "execute"])
+def test_explicit_null_does_not_start_empty_input_run(client: TestClient, db_engine: Engine, route: str) -> None:
+    """Explicit JSON null differs from an omitted body and creates no audit row."""
+    response = client.post(
+        f"/workflows/echo_demo/{route}", content="null", headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 422
+    assert response.json()["data"]["metadata"]["issues"] == [
+        {"field": "", "message": "expects object", "code": "FIELD_INVALID"}
+    ]
+    with DBSession(db_engine) as session:
+        assert session.exec(select(WorkflowRun)).all() == []

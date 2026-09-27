@@ -259,6 +259,7 @@ def client(tmp_path: Path, db_engine: Engine) -> Generator[TestClient, None, Non
     (tmp_path / "echo_demo.yaml").write_text(_ECHO_YAML, encoding="utf-8")
     (tmp_path / "detail_test.yaml").write_text(_DETAIL_YAML, encoding="utf-8")
     app = FastAPI()
+    app.add_middleware(workflow_api.WorkflowExecuteDeprecationMiddleware)
     app.state.limiter = workflow_api.limiter
     app.state.workflow_registry = build_registry(tmp_path)
     app.state.workflow_directory = tmp_path

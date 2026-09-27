@@ -30,6 +30,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session as DBSession
 from sqlmodel import col, select
 from sqlmodel.sql.expression import SelectOfScalar
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from yaml import safe_dump as yaml_safe_dump
 
 from app.api.v1.agent_assets_common import get_db_session
@@ -81,6 +82,39 @@ from app.workflow.rules import MAX_DEPTH
 logger = structlog.get_logger(__name__)
 
 router = APIRouter()
+
+
+class WorkflowExecuteDeprecationMiddleware:
+    """Stamp compatibility headers on every response from the old execute route."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        """Wrap the host application without changing route dispatch."""
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Attach headers to the matching route's response start message."""
+        if scope["type"] != "http" or scope.get("method") != "POST" or not _is_execute_path(scope.get("path", "")):
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_deprecation(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = [(key, value) for key, value in message.get("headers", []) if key.lower() not in {b"deprecation", b"sunset"}]
+                headers.append((b"deprecation", b'version="workflow.execute"'))
+                if settings.WORKFLOW_EXECUTE_SUNSET_AT is not None:
+                    headers.append(
+                        (b"sunset", format_datetime(settings.WORKFLOW_EXECUTE_SUNSET_AT, usegmt=True).encode("ascii"))
+                    )
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_deprecation)
+
+
+def _is_execute_path(path: str) -> bool:
+    """Match only the legacy task route, with or without the host API prefix."""
+    bases = ("/workflows/", f"{settings.API_V1_STR.rstrip('/')}/workflows/")
+    return any(path.startswith(base) and re.fullmatch(r"[^/]+/execute", path[len(base) :]) for base in bases)
 
 
 def get_registry(request: Request) -> WorkflowRegistry:
@@ -573,11 +607,7 @@ async def execute_workflow(
     user: User = Depends(get_current_user),
 ) -> JSONResponse:
     """Deprecated task entry using the same execution service as ``/tasks``."""
-    response = await _run_task(request, workflow_id, payload, db, user)
-    response.headers["Deprecation"] = 'version="workflow.execute"'
-    if settings.WORKFLOW_EXECUTE_SUNSET_AT is not None:
-        response.headers["Sunset"] = format_datetime(settings.WORKFLOW_EXECUTE_SUNSET_AT, usegmt=True)
-    return response
+    return await _run_task(request, workflow_id, payload, db, user)
 
 
 class _TaskInputRejected(Exception):
@@ -613,7 +643,7 @@ async def _run_task(
 ) -> JSONResponse:
     """Validate the direct input object before starting a run, then execute it."""
     logger.info("api_workflow_execution_requested", workflow_id=workflow_id)
-    raw = payload if payload is not None else {}
+    raw = payload if payload is not None or await request.body() else {}
     candidate = raw if isinstance(raw, dict) else {}
     try:
         registry = get_registry(request)

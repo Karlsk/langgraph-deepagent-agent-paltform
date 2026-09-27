@@ -7,7 +7,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy.engine import Engine
 from sqlmodel import Session as DBSession
 
+from app.api.v1.auth import get_current_user
 from app.core.config import Settings, settings
+from app.workflow import api
 from app.workflow.store import save_definition
 from tests.unit.workflow import test_api as api_fixtures
 
@@ -63,3 +65,30 @@ def test_execute_chat_uses_same_kind_split(client: TestClient, db_engine: Engine
     response = client.post("/workflows/echo_demo/execute", json={})
     assert response.status_code == 409
     assert response.headers["Deprecation"] == 'version="workflow.execute"'
+
+
+def test_execute_auth_failure_keeps_deprecation_headers(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Dependency failures still advertise the deprecated route and fixed Sunset."""
+    value = "Wed, 30 Sep 2026 00:00:00 GMT"
+    monkeypatch.setenv("WORKFLOW_EXECUTE_SUNSET_AT", value)
+    monkeypatch.setattr(settings, "WORKFLOW_EXECUTE_SUNSET_AT", Settings().WORKFLOW_EXECUTE_SUNSET_AT)
+    client.app.dependency_overrides.pop(get_current_user)
+    response = client.post("/workflows/echo_demo/execute", json={})
+    assert response.status_code in (401, 403)
+    assert response.headers["Deprecation"] == 'version="workflow.execute"'
+    assert response.headers["Sunset"] == value
+
+
+def test_execute_malformed_json_keeps_deprecation_header(client: TestClient) -> None:
+    """Framework JSON parsing failures retain the compatibility header."""
+    response = client.post("/workflows/echo_demo/execute", content="{bad", headers={"Content-Type": "application/json"})
+    assert response.status_code == 422
+    assert response.headers["Deprecation"] == 'version="workflow.execute"'
+
+
+def test_execute_rate_limit_keeps_deprecation_header(client: TestClient) -> None:
+    """Slowapi errors retain the compatibility header."""
+    api.limiter.reset()
+    responses = [client.post("/workflows/echo_demo/execute", json={}) for _ in range(21)]
+    assert responses[-1].status_code == 429
+    assert responses[-1].headers["Deprecation"] == 'version="workflow.execute"'
