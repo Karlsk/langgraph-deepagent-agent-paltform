@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
@@ -24,10 +25,27 @@ from app.models.user import User
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowNodeAsset, WorkflowVersionAsset
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 from app.workflow import store
-from tests.integration.workflow.test_workflow_timestamp_migration import ROOT, isolated_engine  # noqa: F401
+from tests.integration.workflow.test_workflow_timestamp_migration import (
+    ROOT,
+    isolated_engine as guarded_engine,  # noqa: F401 — imported fixture
+    migrate,
+)
 from tests.unit.workflow.test_store import _make_definition
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.fixture()
+def isolated_engine(guarded_engine: Engine) -> Iterator[Engine]:  # noqa: F811 — imported fixture
+    """Current-model reset tests temporarily apply P5 after the shared identity guard."""
+    with guarded_engine.connect() as connection:
+        incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
+    assert incoming == "v8d4b0f5c3e2"
+    migrate(guarded_engine, "upgrade", "w9e5c1a7f3d4")
+    try:
+        yield guarded_engine
+    finally:
+        migrate(guarded_engine, "downgrade", incoming)
 
 
 @pytest.fixture()

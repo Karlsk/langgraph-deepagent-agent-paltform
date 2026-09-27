@@ -19,11 +19,13 @@ import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import MemorySaver
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.models.agent_assets import AgentApp
+from app.models.workflow_run import WorkflowRun
 from app.services.agents import agent_apps_service, runtime, workflow_bridge
+from app.services.workflow.db_run_recorder import DbRunRecorder
 from app.workflow.dsl import FeaturesConfig, FieldDef, FieldType, MemoryConfig, Node, WorkflowDefinition
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.store import _publish_definition_committed, save_definition
@@ -158,7 +160,7 @@ def test_pinned_chat_survives_draft_and_publish_until_app_republish(
             )
         ],
     )
-    workflow_bridge.set_workflow_registry(WorkflowRegistry())
+    workflow_bridge.set_workflow_registry(WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(db_engine))))
     config = {"configurable": {"thread_id": "pinned-session"}}
 
     async def turn(rt: Any, text: str) -> str:
@@ -174,6 +176,7 @@ def test_pinned_chat_survives_draft_and_publish_until_app_republish(
             session.commit()
             asyncio.run(agent_apps_service.publish_agent_app(session, app_cfg=app, current_user_id=1))
             old = asyncio.run(runtime.get_runtime(session, app.id, user_id=1))
+            assert app.workflow_version == 2
             assert asyncio.run(turn(old, "first")) == "old:first:0"
             draft = definition.model_copy(deep=True)
             draft.features.memory = MemoryConfig(enabled=False)
@@ -185,7 +188,23 @@ def test_pinned_chat_survives_draft_and_publish_until_app_republish(
             _publish_definition_committed(session, definition.workflow_id, None)
             assert asyncio.run(turn(old, "published")) == "old:published:4"
             assert asyncio.run(runtime.get_runtime(session, app.id, user_id=1)) is old
+            sibling = AgentApp(
+                name="new-chat", system_prompt="", engine="workflow", workflow_id=definition.workflow_id
+            )
+            session.add(sibling)
+            session.commit()
+            asyncio.run(agent_apps_service.publish_agent_app(session, app_cfg=sibling, current_user_id=1))
+            assert sibling.workflow_version == 4 and app.workflow_version == 2
+            sibling_runtime = asyncio.run(runtime.get_runtime(session, sibling.id, user_id=1))
+            sibling_result = asyncio.run(
+                sibling_runtime._run(
+                    {"messages": [HumanMessage(content="sibling")]},
+                    {"configurable": {"thread_id": "sibling-session"}},
+                )
+            )
+            assert sibling_result["messages"][-1].content == "new:sibling:0"
             asyncio.run(agent_apps_service.publish_agent_app(session, app_cfg=app, current_user_id=1))
+            assert app.workflow_version == 4
             new = asyncio.run(runtime.get_runtime(session, app.id, user_id=1))
             assert new is not old
             # Even the original App ORM object was mutated: the old closure must retain its pin.
@@ -194,5 +213,67 @@ def test_pinned_chat_survives_draft_and_publish_until_app_republish(
             saved = asyncio.run(memory_checkpointer.aget_tuple(config))
             assert saved is not None
             assert len(saved.checkpoint["channel_values"]["messages"]) == 10
+            rows = session.exec(select(WorkflowRun).order_by(WorkflowRun.id)).all()
+            assert [row.workflow_version for row in rows] == [2, 2, 2, 4, 2, 4]
+            assert all(row.status == "success" and row.kind == "chat" and row.trigger == "chat" for row in rows)
+            assert [row.output_data["answer"] for row in rows] == [
+                "old:first:0",
+                "old:draft:2",
+                "old:published:4",
+                "new:sibling:0",
+                "old:retained:6",
+                "new:upgraded:0",
+            ]
+    finally:
+        workflow_bridge.reset_workflow_registry()
+
+
+@pytest.mark.parametrize("answer_value", ["   ", 123])
+def test_pinned_chat_invalid_answer_persists_failed_audit(
+    db_engine: Any, memory_checkpointer: MemorySaver, answer_value: Any
+) -> None:
+    """App chat failure records its published pin even while a newer draft exists."""
+    answer = FieldDef(key="answer", type=FieldType.str)
+    definition = WorkflowDefinition(
+        workflow_id="invalid_answer_chat",
+        kind="chat",
+        entry_point="reply",
+        outputs=[answer],
+        nodes=[
+            Node(
+                key="reply",
+                type="python",
+                outputs=[answer],
+                config={"sandboxed": False, "code": f"def main():\n    return {{'answer': {answer_value!r}}}"},
+            )
+        ],
+    )
+    workflow_bridge.set_workflow_registry(WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(db_engine))))
+    try:
+        with Session(db_engine) as session:
+            save_definition(definition, session=session)
+            published = _publish_definition_committed(session, definition.workflow_id, None)
+            app = AgentApp(
+                name="invalid-answer", system_prompt="", engine="workflow", workflow_id=definition.workflow_id
+            )
+            session.add(app)
+            session.commit()
+            asyncio.run(agent_apps_service.publish_agent_app(session, app_cfg=app, current_user_id=1))
+            selected = asyncio.run(runtime.get_runtime(session, app.id, user_id=1))
+            repaired = definition.model_copy(deep=True)
+            repaired.nodes[0].config["code"] = "def main():\n    return {'answer': 'new draft reply'}"
+            save_definition(repaired, session=session)
+            with pytest.raises(RuntimeError, match="execution failed"):
+                asyncio.run(
+                    selected._run(
+                        {"messages": [HumanMessage(content="hello")]},
+                        {"configurable": {"thread_id": "failed-chat-session"}},
+                    )
+                )
+            row = session.exec(select(WorkflowRun)).one()
+            assert row.workflow_version == published.version == app.workflow_version
+            assert row.status == "failed" and row.kind == "chat" and row.trigger == "chat"
+            assert row.session_id == "failed-chat-session" and row.error_message
+            assert row.definition_snapshot and "status: published" in row.definition_snapshot
     finally:
         workflow_bridge.reset_workflow_registry()

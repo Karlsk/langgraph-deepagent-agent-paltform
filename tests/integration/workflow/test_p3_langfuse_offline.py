@@ -41,11 +41,9 @@ from app.workflow._audit import _LLM_INVOCATION, _NODE_META, _RUN_CONTEXT
 from app.workflow.dsl import Edge, FieldDef, FieldType, Node
 from app.workflow.ports import NodeDeps, RunContext
 from app.workflow.registry import WorkflowRegistry
-from app.workflow.store import load_definition, save_definition
+from app.workflow.store import _publish_definition_committed, load_definition, save_definition
 from tests.unit.agents.test_workflow_runtime import _make_app
 from tests.unit.workflow.test_graph_builder import make_definition
-
-from tests.integration.workflow.legacy_fixtures import seed_legacy_chat_definition
 
 pytestmark = pytest.mark.integration
 
@@ -429,13 +427,31 @@ def test_actual_async_chatgraph_retains_sdk_ancestor_through_threadpool(
     with Session(pg_engine) as session:
         parent = load_definition(session, "parent")
         parent.kind = "chat"
-        parent.inputs = [FieldDef(key="messages", type=FieldType.list)]
-        seed_legacy_chat_definition(session, parent)
+        answer = FieldDef(key="answer", type=FieldType.str)
+        parent.outputs = [answer]
+        parent.nodes.append(
+            Node(
+                key="reply",
+                type="python",
+                outputs=[answer],
+                inputs={"response": {"ref": ["nodes", "sub", "outputs", "response"]}},
+                config={"sandboxed": False, "code": "def main(response):\n    return {'answer': response}"},
+            )
+        )
+        parent.edges = [Edge(source="sub", target="reply"), Edge(source="reply", target="END")]
+        published_child = _publish_definition_committed(session, "child", None)
+        parent.nodes[0].config["version"] = published_child.version
+        save_definition(parent, session=session)
+        published_root = _publish_definition_committed(session, "parent", None)
     monkeypatch.setattr(workflow_bridge.database_service, "engine", pg_engine)
     workflow_bridge.set_workflow_registry(_registry(pg_engine, handler))
     saver = MemorySaver()
-    graph = build_chatflow_graph("parent", saver)
-    runtime = WorkflowAppRuntime(app_cfg=_make_app(workflow_id="parent"), graph=graph, checkpointer=saver)
+    graph = build_chatflow_graph("parent", saver, workflow_version=published_root.version)
+    runtime = WorkflowAppRuntime(
+        app_cfg=_make_app(workflow_id="parent", workflow_version=published_root.version),
+        graph=graph,
+        checkpointer=saver,
+    )
     config = runtime._build_config("offline-chat-session", "17", "ada")
     config["callbacks"] = [handler]
     config["run_name"] = "actual-upstream-chat"
@@ -464,6 +480,8 @@ def test_actual_async_chatgraph_retains_sdk_ancestor_through_threadpool(
     root = next(run for run in runs if run.parent_run_id is None)
     child = next(run for run in runs if run.parent_run_id is not None)
     assert root.kind == "chat" and root.trigger == "chat" and root.mode == "release"
+    assert root.input_data == {"query": "hello"}
+    assert root.workflow_version == published_root.version and child.workflow_version == published_child.version
     assert root.created_by == child.created_by == "ada"
     assert root.session_id == child.session_id == "offline-chat-session"
     assert child.parent_run_id == child.root_run_id == root.root_run_id == root.run_id

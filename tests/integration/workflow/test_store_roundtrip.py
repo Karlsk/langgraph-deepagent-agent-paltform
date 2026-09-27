@@ -100,6 +100,7 @@ def _sample_definition() -> WorkflowDefinition:
                 key="classify",
                 type="llm",
                 name="Classify Intent",
+                is_answer=True,
                 inputs={"system_prompt": "you are a classifier"},
                 outputs=[FieldDef(key="label", type=FieldType.str)],
             ),
@@ -110,7 +111,6 @@ def _sample_definition() -> WorkflowDefinition:
                 outputs=[
                     FieldDef(key="result", type=FieldType.object, fields=[FieldDef(key="label", type=FieldType.str)])
                 ],
-                is_answer=True,
             ),
         ],
         edges=[
@@ -185,11 +185,11 @@ def test_save_writes_three_tables_and_snapshot(session: Session) -> None:
     assert classify.outputs == [
         {"key": "label", "type": "str", "required": True, "default": None, "description": "", "fields": None}
     ]
-    assert classify.is_answer is False
+    assert classify.is_answer is True
     fetch = by_key["fetch"]
     assert fetch.type == "http"
     assert fetch.config == {"timeout": 5}
-    assert fetch.is_answer is True
+    assert fetch.is_answer is False
 
     edges = list(session.exec(select(WorkflowEdgeAsset)).all())
     assert len(edges) == 2
@@ -313,6 +313,7 @@ entry_point: ask
 nodes:
   - key: ask
     type: llm
+    is_answer: true
     inputs:
       user_prompt: "${sys.history_text}"
 edges:

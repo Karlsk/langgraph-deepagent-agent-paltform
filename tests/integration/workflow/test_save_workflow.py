@@ -100,6 +100,7 @@ def integ_client(tmp_path: Path, pg_engine: Engine) -> TestClient:
     exercises the persistence pipeline.
     """
     app = FastAPI()
+    app.add_middleware(workflow_api.WorkflowExecuteDeprecationMiddleware)
     app.state.limiter = workflow_api.limiter
     app.state.workflow_registry = build_registry(tmp_path)
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -154,15 +155,17 @@ def test_saved_workflow_executes_through_lazy_compilation(tmp_path: Path, integ_
     assert _put(integ_client, _python_payload(), tmp_path).status_code == 200
 
     with patch("app.workflow.store.user_workflow_dir", return_value=tmp_path):
-        execution = integ_client.post("/workflows/integ_save/execute", json={"input": {"query": "hi"}})
+        execution = integ_client.post("/workflows/integ_save/execute", json={"query": "hi"})
 
     assert execution.status_code == 200
     data = execution.json()["data"]
-    assert data["answer"] == "HI"
-    assert data["metadata"]["workflow_id"] == "integ_save"
-    assert data["metadata"]["run_id"]
+    assert data["outputs"] == {"answer": "HI"}
+    assert data["workflow_version"] == 1
+    assert data["run_id"]
+    assert data["duration_ms"] >= 0
+    assert execution.headers["Deprecation"] == 'version="workflow.execute"'
     # Declared-outputs projection (V-23): exactly the workflow output key, no node channel leakage
-    assert set(k for k in data if k != "metadata") == {"answer"}
+    assert set(data) == {"outputs", "run_id", "workflow_version", "duration_ms"}
 
 
 def test_save_pipeline_replace(tmp_path: Path, integ_client: TestClient) -> None:

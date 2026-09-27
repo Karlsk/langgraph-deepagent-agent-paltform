@@ -19,8 +19,6 @@ from tests.unit.agents.test_workflow_runtime import _make_app
 from tests.unit.workflow.test_graph_builder import make_definition, make_node
 from tests.unit.workflow.test_registry_nesting import _outer_def
 
-from tests.integration.workflow.legacy_fixtures import seed_legacy_chat_definition
-
 pytestmark = pytest.mark.integration
 
 
@@ -35,24 +33,47 @@ def test_chat_turns_and_stream_persist_owned_nested_run_trees(
     )
     parent = _outer_def("chat-root", "chat-child")
     parent.kind = "chat"
-    parent.inputs = [dsl.FieldDef(key="messages", type=dsl.FieldType.list)]
+    parent.features.memory = dsl.MemoryConfig(enabled=True, strategy="full")
+    answer = dsl.FieldDef(key="answer", type=dsl.FieldType.str)
+    parent.outputs = [answer]
+    parent.nodes.append(
+        dsl.Node(
+            key="reply",
+            type="python",
+            outputs=[answer],
+            inputs={"value": {"ref": ["nodes", "sub_1", "outputs", "value"]}, "history": {"ref": ["sys", "history"]}},
+            config={
+                "sandboxed": False,
+                "code": "def main(value, history):\n    return {'answer': value + ':' + str(len(history))}",
+            },
+        )
+    )
+    parent.edges = [dsl.Edge(source="sub_1", target="reply"), dsl.Edge(source="reply", target="END")]
     store.save_definition(child, session=pg_session)
-    parent.nodes[0].config["version"] = 1
-    seed_legacy_chat_definition(pg_session, parent)
+    published_child = store._publish_definition_committed(pg_session, "chat-child", None)
+    parent.nodes[0].config["version"] = published_child.version
+    store.save_definition(parent, session=pg_session)
+    published_root = store._publish_definition_committed(pg_session, "chat-root", None)
 
     registry = WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(pg_engine)))
     monkeypatch.setattr(workflow_bridge.database_service, "engine", pg_engine)
     workflow_bridge.set_workflow_registry(registry)
     saver = MemorySaver()
-    graph = build_chatflow_graph("chat-root", saver)
-    runtime = WorkflowAppRuntime(app_cfg=_make_app(workflow_id="chat-root"), graph=graph, checkpointer=saver)
+    graph = build_chatflow_graph("chat-root", saver, workflow_version=published_root.version)
+    runtime = WorkflowAppRuntime(
+        app_cfg=_make_app(workflow_id="chat-root", workflow_version=published_root.version),
+        graph=graph,
+        checkpointer=saver,
+    )
     config = runtime._build_config("session-a", "17", "ada")
 
     async def three_turns() -> None:
-        await runtime._run({"messages": [HumanMessage(content="hello")]}, config)
-        await runtime._run({"messages": [HumanMessage(content="next")]}, config)
+        first = await runtime._run({"messages": [HumanMessage(content="hello")]}, config)
+        second = await runtime._run({"messages": [HumanMessage(content="next")]}, config)
+        assert first["messages"][-1].content == "ok:0"
+        assert second["messages"][-1].content == "ok:2"
         chunks = [chunk async for chunk in runtime._stream({"messages": [HumanMessage(content="streamed")]}, config)]
-        assert len(chunks) == 1 and chunks[0].content
+        assert len(chunks) == 1 and chunks[0].content == "ok:4"
 
     try:
         asyncio.run(three_turns())
@@ -68,10 +89,9 @@ def test_chat_turns_and_stream_persist_owned_nested_run_trees(
     assert [run.session_id for run in roots] == ["session-a"] * 3
     assert all(run.created_by == "ada" and run.trigger == "chat" and run.mode == "release" for run in roots)
     assert all(run.kind == "chat" and run.status == "success" for run in roots)
-    assert [len(run.input_data["messages"]) for run in roots] == [1, 3, 5]
-    assert "hello" in str(roots[0].input_data["messages"][0])
-    assert "next" in str(roots[1].input_data["messages"][-1])
-    assert "streamed" in str(roots[2].input_data["messages"][-1])
+    assert [run.input_data for run in roots] == [{"query": query} for query in ("hello", "next", "streamed")]
+    assert all(run.workflow_version == published_root.version for run in roots)
+    assert all(run.workflow_version == published_child.version for run in children)
     for root, child_run in zip(roots, children, strict=True):
         assert child_run.session_id == root.session_id
         assert child_run.created_by == root.created_by

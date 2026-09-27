@@ -7,12 +7,15 @@ from typing import Any
 from unittest.mock import Mock
 
 import pytest
+import yaml
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowReferenceAsset, WorkflowVersionAsset
+from app.models.workflow_run import WorkflowRun
 from app.services.agents import workflow_bridge as bridge
+from app.services.workflow.db_run_recorder import DbRunRecorder
 from app.workflow import store
 from app.workflow.dsl import FieldDef, FieldType, WorkflowDefinition
 from app.workflow.models import WorkflowNotFoundError
@@ -281,3 +284,31 @@ def test_failed_parent_publish_restores_existing_pinned_reference_rows(
         for row in pg_session.exec(select(WorkflowVersionAsset).order_by(WorkflowVersionAsset.id)).all()
     ] == before_snapshots
     assert (mirror_dir / "parent.yaml").read_bytes() == before_mirror
+
+
+def test_old_run_snapshot_replays_after_put_and_publish(
+    pg_engine: Engine, pg_session: Session, mirror_dir: Path
+) -> None:
+    """Replay the audited root snapshot on a cold registry after current behavior changes."""
+    store.save_definition(leaf(value="original"), session=pg_session)
+    registry = WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(pg_engine)))
+    old = bridge._execute_current_workflow(pg_session, registry, "child", {})
+    old_row = pg_session.exec(select(WorkflowRun).where(WorkflowRun.run_id == old.run_id)).one()
+    snapshot = old_row.definition_snapshot
+    assert snapshot is not None
+    store.save_definition(leaf(value="replacement"), session=pg_session)
+    published = store._publish_definition_committed(pg_session, "child", None)
+    current = bridge._execute_current_workflow(pg_session, registry, "child", {})
+    historical = WorkflowDefinition.model_validate(yaml.safe_load(snapshot))
+    selected = bridge._load_pinned_versions(pg_session, historical)
+    cold = WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(pg_engine)))
+    with cold._selected_versions(selected, root=(historical.workflow_id, historical.version)):
+        replay = cold.execute_workflow(historical.workflow_id, old_row.input_data)
+    assert old.status == current.status == replay.status == "success"
+    assert old.output == replay.output == {"value": "original"}
+    assert current.output == {"value": "replacement"}
+    pg_session.expire_all()
+    rows = pg_session.exec(select(WorkflowRun).order_by(WorkflowRun.id)).all()
+    assert [row.workflow_version for row in rows] == [1, published.version, 1]
+    assert all(row.status == "success" for row in rows)
+    assert rows[0].definition_snapshot == snapshot == rows[2].definition_snapshot

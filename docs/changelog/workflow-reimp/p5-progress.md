@@ -8,7 +8,7 @@
 - 书面设计与候选契约提交：`e3bf3a0`；用户随后确认完整书面稿，v2.6.0 状态回写与实施计划在本次文档提交。
 - 前置：P1/P2、P3、P4 已完成；P4 验收见 [p4-acceptance.md](p4-acceptance.md)。
 - 沿用会话已确认方式：直接在当前分支；计划获批后由子代理逐任务实施、独立复核。
-- 当前阶段：五项语义、三部分口头设计及完整书面设计/CONTRACT v2.6.0/Spec-P5 已获用户确认；[实施计划](../../superpowers/plans/2026-09-27-workflow-p5-chat-memory-publish.md)待审。未开始 P5 编码和验收。
+- 当前阶段：[实施计划](../../superpowers/plans/2026-09-27-workflow-p5-chat-memory-publish.md)已获批准；Tasks 1–8 已实施并分别通过独立契约与质量复核。Task 9 补齐跨路径回归；整体代码复核与正式验收尚未完成，不代表 P5 已交付。
 
 ## 全局约束
 
@@ -32,7 +32,7 @@
 5. **发布输出门禁——已裁决 A**：用户确认 publish 时必须证明每条可能成功到达 END 的路径都能提供 task 必填 outputs 或 chat answer 出口；无法静态证明则以具体 issue 阻止发布。运行期仍检查实际产出。静态分析需正确处理条件分支、并行汇合及 loop 零轮路径。
 6. **publish 幂等——已裁决 A**：用户确认只有当前版本已是 published、期间没有 PUT 时，重复 publish 才返回当前版本及 `no_change=true`。任何 PUT（即使正文相同）都创建新的 draft 快照；后续 publish 创建新的 published 快照。当前定义的 status/version 始终对应同一快照。
 
-设计审阅：第 1 部分（快照与 App pin）、第 2 部分（chat query/memory/Answer）和第 3 部分（API、门禁、验收）已获用户逐部分确认；完整[书面设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)及配套 CONTRACT/Spec-P5 修订随后获书面稿确认。实施计划仍须单独审阅，不等于已获编码批准。
+设计审阅：第 1 部分（快照与 App pin）、第 2 部分（chat query/memory/Answer）和第 3 部分（API、门禁、验收）已获用户逐部分确认；完整[书面设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)及配套 CONTRACT/Spec-P5 修订随后获书面稿确认。实施计划随后另获批准，按当前分支、子代理逐任务实施及独立复核执行。
 
 书面稿已做独立只读复核；发现的 chat 额外必填输出门禁、App pin 缓存身份与并发线性化、私有 chat 载荷形状、空白文本边界以及每卡全量检查要求均已回写获批文档。
 
@@ -40,14 +40,48 @@
 
 | 原任务 | 目标位置 | 验收项 | 状态 | 证据 |
 | --- | --- | --- | --- | --- |
-| TC-P5-01 | `outputs_contract.py`、registry、`api.py`、task 测试 | 入参/出参、422、409、失败审计 | 计划待批 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
-| TC-P5-02 | `api.py`、execute 分流测试 | 弃用头、task 转发、chat 409 | 计划待批 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
-| TC-P5-03 | `chatflow_graph.py`、state/VarPool、memory 测试 | 关闭/窗口/full、显式引用、快照配置 | 计划待批 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
-| TC-P5-04 | `outputs_contract.py`、chatflow、校验链、answer 测试 | 两种出口与保存期门禁 | 计划待批 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
-| TC-P5-05 | store、validation、`api.py`、publish 测试 | 状态机、幂等、门禁、旧 run、App pin | 计划待批 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
-| TC-P5-06 | task 集成测试 | 连续执行无跨 run 状态 | 计划待批 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
-| TC-P5-07 | `api.py`、versions 测试 | 倒序、分页、字段 | 计划待批 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
+| TC-P5-01 | `outputs_contract.py`、registry、`api.py`、task 测试 | 入参/出参、422、409、失败审计 | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
+| TC-P5-02 | `api.py`、execute 分流测试 | 弃用头、task 转发、chat 409 | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
+| TC-P5-03 | `chatflow_graph.py`、state/VarPool、memory 测试 | 关闭/窗口/full、显式引用、快照配置 | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
+| TC-P5-04 | `outputs_contract.py`、chatflow、校验链、answer 测试 | 两种出口与保存期门禁 | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
+| TC-P5-05 | store、validation、`api.py`、publish 测试 | 状态机、幂等、门禁、旧 run、App pin | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
+| TC-P5-06 | task 集成测试 | 连续执行无跨 run 状态 | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
+| TC-P5-07 | `api.py`、versions 测试 | 倒序、分页、字段 | 已实施，待正式验收 | [Spec-P5 §5](spec-p5-chat-memory-endpoints-publish.md) |
 
 ## 下一步
 
-请用户审阅[实施计划](../../superpowers/plans/2026-09-27-workflow-p5-chat-memory-publish.md)；获批后按已选子代理逐任务实施与独立复核，最后正式验收和文档收口。
+完成 Task 9 独立复核和全 P5 代码复核，解决 Important 问题后，在确切代码快照上执行 `rdp-verification` 正式验收；通过后才回写 Spec-P5 DoD、README 与验收报告。当前不标记正式验收完成。
+
+
+## Task 9 跨路径回归与实施证据（2026-09-27）
+
+本任务仅新增/迁移测试与进度证据，没有生产代码变更。Tasks 1–8 的实现提交依次覆盖：
+`9876ff2` / `56e4551`（字段契约）、`127c6c2` / `b2eb048`（task/execute）、
+`8514c5a` / `9088cae`（query/history）、`a55826d` / `f3b0d41`（Answer）、
+`ed6adb7` / `f78481f`（publish 路径保证）、`220e957` / `e1a8986`（原子发布与版本列表）、
+`758559b`（App pin）、`a98a148`（固定版本 chat/memory）。这些实施事实不替代正式验收。
+
+- `tests/integration/workflow/test_task_no_memory.py`：同一 registry 连续两次 task，真实 Python 节点边界逐次检查 VarPool 无先前节点/流输出，相同输入与确定性输出一致，run ID 独立；成功与错误类型/空值失败均核对持久化审计及准确版本。
+- `test_version_pinning.py`：真实 PostgreSQL 记录旧 run，随后 PUT + publish，再从审计快照重建冷 registry 重放；旧/新/重放的输出与审计版本分别保持原版/新版/原版，旧快照不变。
+- `tests/integration/agents/test_chat_flow.py`：旧 App、独立新 App、重发 App 的版本分别核对；旧闭包仍保留原 memory，新版关闭 memory，全会话仍留档。成功与空白/错误类型 Answer 失败均核对审计的 chat kind、status、version。
+- 首次定向执行在 PostgreSQL 连接处遇沙箱限制，没有行为 RED；获准访问专用本地数据库后 **25 passed**。新增测试直接在完成的 Tasks 1–8 上通过，明确记为回归覆盖，没有伪造 RED。
+- 首次全量集成 **338 passed / 15 failed / 16 errors**。原因均为旧测试契约：reset 夹具停在 v8、无 pin/full-messages chat、旧 execute 包装体/响应、HTTP Answer 标记及缺失 Answer 出口。报告后获准只迁移六个既有测试文件；保留数据保护、lineage/trace/token、同步及历史版本断言，不删测试或放宽错误匹配。
+- reset 使用模块本地、受 endpoint/live identity 双重守卫的 v8↔w9 夹具，恢复进入时 revision；Task 7 的 pin 迁移夹具和共享历史迁移夹具保持不变。测试只连接专用 `127.0.0.1:15449/workflow_fix01_test`，凭证不进入文档。
+- 迁移首次定向为 **117 passed / 3 failed**：两条 backfill YAML 仍缺合法 Answer；另一条测试应用未安装生产已有的弃用中间件。补齐这些测试装配后对受影响四文件复验 **30 passed**；history_reset 与 sync 的原定向检查已通过。
+- 覆盖运行：`uv run pytest -m unit --cov=app/workflow --cov=app/services/agents --cov-report=json:... --cov-report=term`，**3008 passed**。以 `7cc9d63` 为基准，将新增的服务/引擎源码行与 coverage 可执行行求交，**528/535 = 98.69%**；Task 9 无新增生产行。该覆盖运行有 SQLite ResourceWarnings（分配所有者未确定），一次额外模型 source 参数未命中；该模型不纳入本次 535 行分母，模型/迁移验证保留 Task 7 独立证据。普通全量运行未复现这些警告。
+
+验证环境为 `APP_ENV=test LANGFUSE_TRACING_ENABLED=false UV_NO_SYNC=1 UV_OFFLINE=1`、可写 uv 缓存与预存 tiktoken 缓存；Python 假节点/假模型、离线 SDK exporter，不调用真实外部网络或真实 LLM。真实 Langfuse 平台可见性不在本次离线证明范围。正式 `rdp-verification` 尚待执行。
+
+
+最终实施门禁（Task 9 测试与夹具迁移后）：
+
+| 命令 | 实际结果 |
+| --- | --- |
+| `uv run pytest -m unit` | **3008 passed、396 deselected**，60.49 秒，无 warning summary |
+| `uv run pytest -m integration tests/integration/workflow tests/integration/agents` | **369 passed**，95.51 秒，无 warning summary |
+| `make lint` | **All checks passed** |
+| `make typecheck` | **0 errors / 0 warnings / 0 informations** |
+| `git diff --check` | 无错误 |
+| 集成后只读 DB 身份/revision 核验 | 专用数据库与用户匹配，**v8d4b0f5c3e2 已恢复** |
+
+以上是实施阶段证据。Task 9 独立复核、全 P5 代码复核与正式验收仍待控制代理执行，Spec-P5 DoD 和 README 未在本任务中标记完成。

@@ -430,6 +430,8 @@ def test_valid_empty_json_shapes_remain_loadable(
         node.inputs = {}
         node.outputs = []
         node.config = {}
+    definition.nodes[0].type = "llm"
+    definition.nodes[0].is_answer = True
     store.save_definition(definition, session=pg_session)
     row = pg_session.get(WorkflowDefinitionAsset, "test_wf")
     row.features = {}
