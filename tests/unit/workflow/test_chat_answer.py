@@ -1,15 +1,16 @@
 """Deterministic chat Answer contracts with local nodes and real graph scheduling."""
 
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
-import time
+from threading import Barrier, Event
 from typing import Any
 
 import pytest
 
 from app.workflow import graph_builder, outputs_contract
 from app.workflow.dsl import Edge, FieldDef, Node, WorkflowDefinition
+from app.workflow.models import NestedWorkflowError
 from app.workflow.nodes.base import BaseNode
+from app.workflow.nodes.subworkflow_node import SubWorkflowNode
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.validation import ValidationContext, validate_definition
 from app.workflow.var_pool import VarPool
@@ -26,8 +27,6 @@ class _AnswerNode(BaseNode):
         index = pool.get_or(("sys", "iteration_index"), None)
         if self.config.get("barrier"):
             _BARRIER.wait(timeout=5)
-        delay = self.config.get("delay", 0)
-        time.sleep(delay * (3 - index) if index is not None else delay)
         value = self.config.get("value", pool.get_or(("input", "query")))
         if index is not None:
             value = self.config.get("values", ["first", "second", "third"])[index]
@@ -48,6 +47,34 @@ def local_nodes(monkeypatch: pytest.MonkeyPatch) -> None:
         return real(node, **kwargs)
 
     monkeypatch.setattr(graph_builder, "create_node", factory)
+
+
+def _order_completions(monkeypatch: pytest.MonkeyPatch, order: list[tuple[str, int | None]]) -> None:
+    """Release each real node only after the preceding real collector write."""
+    gates = {identity: Event() for identity in order}
+    gates[order[0]].set()
+    execute = _AnswerNode.execute
+    record = outputs_contract._AnswerCollector.record
+    recorded = 0
+
+    def gated_execute(self: _AnswerNode, pool: VarPool) -> dict[str, Any]:
+        identity = (self.key, pool.get_or(("sys", "iteration_index"), None))
+        if identity in gates:
+            assert gates[identity].wait(timeout=5), f"completion gate timed out: {identity}"
+        return execute(self, pool)
+
+    def observed_record(self: outputs_contract._AnswerCollector, node_key: str, value: Any) -> None:
+        nonlocal recorded
+        record(self, node_key, value)
+        if node_key not in {key for key, _ in order}:
+            return
+        assert node_key == order[recorded][0]
+        recorded += 1
+        if recorded < len(order):
+            gates[order[recorded]].set()
+
+    monkeypatch.setattr(_AnswerNode, "execute", gated_execute)
+    monkeypatch.setattr(outputs_contract._AnswerCollector, "record", observed_record)
 
 
 def node(key: str = "reply", *, kind: str = "llm", marked: bool = True, **config: Any) -> Node:
@@ -137,10 +164,11 @@ def test_missing_field_answer_never_falls_back() -> None:
 
 
 @pytest.mark.parametrize("last", ["last", " ", None, 12])
-def test_parallel_completion_order_and_failed_audit(last: Any) -> None:
+def test_parallel_completion_order_and_failed_audit(last: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     """Completion timing wins over declaration order and fails audit on invalid text."""
+    _order_completions(monkeypatch, [("fast", None), ("slow", None)])
     defn = definition(
-        [node("start", marked=False), node("slow", delay=0.08, value=last), node("fast", value="first")],
+        [node("start", marked=False), node("slow", value=last), node("fast", value="first")],
         edges=[Edge(source="start", target="slow"), Edge(source="start", target="fast")],
     )
     recorder = _RecordingRecorder()
@@ -161,10 +189,14 @@ def test_parallel_completion_order_and_failed_audit(last: Any) -> None:
         (False, ["one", "two", " "], None),
     ],
 )
-def test_loop_reentry_tracks_completion(parallel: bool, values: list[str], expected: str | None) -> None:
+def test_loop_reentry_tracks_completion(
+    parallel: bool, values: list[str], expected: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Serial and parallel loop instances share completion order within one run."""
+    order = [2, 1, 0] if parallel else [0, 1, 2]
+    _order_completions(monkeypatch, [("reply", index) for index in order])
     loop = Node(key="loop", type="loop", config={"body": ["reply"], "items": [1, 2, 3], "parallel": parallel})
-    result = run(definition([loop, node(values=values, delay=0.03)]))
+    result = run(definition([loop, node(values=values)]))
     assert result.status == ("success" if expected else "failed")
     if expected:
         assert result.output == {"answer": expected}
@@ -218,3 +250,68 @@ def test_other_declared_chat_outputs_are_checked_before_answer() -> None:
     """A marked reply does not exempt additional required output fields."""
     defn = definition([node()], outputs=[FieldDef(key="required_extra", type="str")])
     assert run(defn).status == "failed"
+
+
+@pytest.mark.parametrize("child_fails", [False, True])
+def test_nested_task_restores_parent_collector(child_fails: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A real child run restores the chat collector before the next parent reply."""
+    child = WorkflowDefinition(
+        workflow_id="child_task",
+        kind="task",
+        entry_point="child",
+        nodes=[node("child", value="child text")],
+        outputs=[FieldDef(key="response", type="str")],
+    )
+    bridge = Node(
+        key="bridge",
+        type="subworkflow",
+        config={"workflow_id": child.workflow_id, "version": 1, "inputs_mapping": {}},
+        outputs=child.outputs,
+    )
+    parent = definition(
+        [node("before", value="before"), bridge, node("after", value="after")],
+        edges=[Edge(source="before", target="bridge"), Edge(source="bridge", target="after")],
+    )
+    seen: dict[str, Any] = {}
+    execute = _AnswerNode.execute
+    nested_execute = SubWorkflowNode.execute
+
+    def observe_node(self: _AnswerNode, pool: VarPool) -> dict[str, Any]:
+        seen[self.key] = outputs_contract._ANSWER_COLLECTOR.get()
+        if self.key == "child" and child_fails:
+            raise ValueError("deliberate child failure")
+        return execute(self, pool)
+
+    def observe_nested(self: SubWorkflowNode, pool: VarPool) -> dict[str, Any]:
+        collector = outputs_contract._ANSWER_COLLECTOR.get()
+        assert collector is seen["before"]
+        assert collector is not None
+        assert collector.snapshot({})["answer_completions"] == [(1, "before", "before")]
+        try:
+            return nested_execute(self, pool)
+        except NestedWorkflowError:
+            assert child_fails
+            # Test-only recovery permits a later parent completion after failed child cleanup.
+            return {"response": "recovered"}
+        finally:
+            seen["restored"] = outputs_contract._ANSWER_COLLECTOR.get()
+            assert seen["restored"] is collector
+            assert collector.snapshot({})["answer_completions"] == [(1, "before", "before")]
+
+    monkeypatch.setattr(_AnswerNode, "execute", observe_node)
+    monkeypatch.setattr(SubWorkflowNode, "execute", observe_nested)
+    recorder = _RecordingRecorder()
+    registry = WorkflowRegistry(recorder=recorder)
+    registry.register_workflow(child)
+    registry.register_workflow(parent)
+    result = registry.execute_workflow(parent.workflow_id, {"query": "question", "history": []})
+    assert result.status == "success"
+    assert result.output == {"answer": "after"}
+    assert seen["child"] is not None and seen["child"] is not seen["before"]
+    assert seen["after"] is seen["restored"] is seen["before"]
+    assert seen["after"].snapshot({})["answer_completions"] == [(2, "after", "after")]
+    assert [(result.workflow_id, result.status) for _, result in recorder.finished] == [
+        (child.workflow_id, "failed" if child_fails else "success"),
+        (parent.workflow_id, "success"),
+    ]
+    assert outputs_contract._ANSWER_COLLECTOR.get() is None
