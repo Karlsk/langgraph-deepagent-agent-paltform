@@ -8,7 +8,7 @@
 - 书面设计与候选契约提交：`e3bf3a0`；用户随后确认完整书面稿，v2.6.0 状态回写与实施计划在本次文档提交。
 - 前置：P1/P2、P3、P4 已完成；P4 验收见 [p4-acceptance.md](p4-acceptance.md)。
 - 沿用会话已确认方式：直接在当前分支；计划获批后由子代理逐任务实施、独立复核。
-- 当前阶段：[实施计划](../../superpowers/plans/2026-09-27-workflow-p5-chat-memory-publish.md)已获批准；Tasks 1–8 已实施并分别通过独立契约与质量复核。Task 9 补齐跨路径回归；整体代码复核与正式验收尚未完成，不代表 P5 已交付。
+- 当前阶段：[实施计划](../../superpowers/plans/2026-09-27-workflow-p5-chat-memory-publish.md)已实施；Tasks 1–9 均完成并通过独立契约与质量复核。整体验码审查发现的两项 Important 及第一轮限定复核发现的两项 Important，已在 `6aba94a`、`94e28f4` 修复；第二轮独立限定复核无阻断问题。[原始实施与复核证据](evidence/p5-implementation/README.md)已归档。正式 `rdp-verification` 尚未完成，不代表 P5 已交付。
 
 ## 全局约束
 
@@ -50,7 +50,7 @@
 
 ## 下一步
 
-完成 Task 9 独立复核和全 P5 代码复核，解决 Important 问题后，在确切代码快照上执行 `rdp-verification` 正式验收；通过后才回写 Spec-P5 DoD、README 与验收报告。当前不标记正式验收完成。
+在 `94e28f4` 实施代码快照上执行 `rdp-verification` 正式验收；通过后才回写 Spec-P5 DoD、README 与验收报告。当前不标记正式验收完成。
 
 
 ## Task 9 跨路径回归与实施证据（2026-09-27）
@@ -84,4 +84,4 @@
 | `git diff --check` | 无错误 |
 | 集成后只读 DB 身份/revision 核验 | 专用数据库与用户匹配，**v8d4b0f5c3e2 已恢复** |
 
-以上是实施阶段证据。Task 9 独立复核、全 P5 代码复核与正式验收仍待控制代理执行，Spec-P5 DoD 和 README 未在本任务中标记完成。
+以上是 Task 9 实施阶段证据；随后整体验码复核和两轮修复的独立报告已归档于[实施证据目录](evidence/p5-implementation/README.md)。修复后全量为 **3014 单元 / 371 隔离集成通过**，静态检查通过，见[第二轮修复报告](evidence/p5-implementation/whole-fix2-report.md)。正式验收尚待执行，Spec-P5 DoD 和 README 未标记完成。
