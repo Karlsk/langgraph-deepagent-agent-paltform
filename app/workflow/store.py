@@ -16,6 +16,7 @@ import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -37,8 +38,10 @@ from app.models.workflow_definition import (
     WorkflowVersionAsset,
 )
 from app.workflow import dsl
+from app.workflow.models import WorkflowNotFoundError
 from app.workflow.rules import MAX_DEPTH, SubWorkflowNodeConfig
 from app.workflow.validation import (
+    Phase,
     Severity,
     ValidationContext,
     ValidationReport,
@@ -99,6 +102,15 @@ class _SaveResult:
     definition: dsl.WorkflowDefinition
     mirror_warning: str | None = None
     pin_warnings: tuple[dict[str, Any], ...] = ()
+
+
+@dataclass(frozen=True)
+class _PublishResult:
+    definition: dsl.WorkflowDefinition
+    version: int
+    published_at: datetime
+    no_change: bool
+    warning: str | None = None
 
 
 class _SaveValidationRejected(ValueError):
@@ -319,7 +331,9 @@ def _save_definition_committed(
             if not report.ok:
                 raise _SaveValidationRejected(report)
             prepared, _ = _prepare_subworkflows(definition, ctx)
-            stored = prepared.model_copy(deep=True, update={"version": _next_version(session, definition.workflow_id)})
+            stored = prepared.model_copy(
+                deep=True, update={"version": _next_version(session, definition.workflow_id), "status": "draft"}
+            )
             # Match JSON column normalization before declaring this the committed result.
             stored = dsl.WorkflowDefinition.model_validate(stored.model_dump(mode="json"))
             body = _render_dsl_body(stored)
@@ -354,7 +368,65 @@ def _save_definition_committed(
         return _SaveResult(target, stored, warning, pin_warnings)
 
 
-def _upsert_dsl_definition(session: Session, definition: dsl.WorkflowDefinition, body: str) -> WorkflowDefinitionAsset:
+def _publish_definition_committed(session: Session, workflow_id: str, comment: str | None) -> _PublishResult:
+    """Validate and publish current truth with one commit under the shared ID lock."""
+    with _workflow_lock(session, workflow_id):
+        try:
+            _lock_dependency_writes(session)
+            if session.get(WorkflowDefinitionAsset, workflow_id) is None:
+                raise WorkflowNotFoundError(workflow_id)
+            current = _load_definition(session, workflow_id)
+            if current.status == "published":
+                selected = _load_version_definition(session, workflow_id, current.version)
+                if selected != current:
+                    raise ValueError("published definition does not match its immutable snapshot")
+                snapshot = session.exec(
+                    select(WorkflowVersionAsset).where(
+                        WorkflowVersionAsset.workflow_id == workflow_id,
+                        WorkflowVersionAsset.version == current.version,
+                    )
+                ).one()
+                return _PublishResult(current, current.version, snapshot.created_at, True)
+            ctx = _load_validation_context(session, current, max_nesting_depth=MAX_DEPTH)
+            ctx.phase = Phase.publish
+            report = validate_definition(current, ctx)
+            if not report.ok:
+                raise _SaveValidationRejected(report)
+            prepared, _ = _prepare_subworkflows(current, ctx)
+            stored = prepared.model_copy(
+                deep=True, update={"version": _next_version(session, workflow_id), "status": "published"}
+            )
+            stored = dsl.WorkflowDefinition.model_validate(stored.model_dump(mode="json"))
+            body = _render_dsl_body(stored)
+            asset = _upsert_dsl_definition(session, stored, body, comment=comment)
+            session.flush()
+            session.expire(asset, ["nodes", "edges"])
+            rebuild_references(session, workflow_id)
+            snapshot = session.exec(
+                select(WorkflowVersionAsset).where(
+                    WorkflowVersionAsset.workflow_id == workflow_id, WorkflowVersionAsset.version == stored.version
+                )
+            ).one()
+            # Read the database-normalized timestamp before the only write commit.
+            session.refresh(snapshot)
+            published_at = snapshot.created_at
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        warning = None
+        try:
+            _atomic_write(user_workflow_dir() / f"{workflow_id}.yaml", body)
+        except OSError:
+            logger.exception("workflow_mirror_sync_failed", workflow_id=workflow_id, version=stored.version)
+            warning = "WORKFLOW_MIRROR_SYNC_FAILED"
+        logger.info("workflow_published", workflow_id=workflow_id, version=stored.version)
+        return _PublishResult(stored, stored.version, published_at, False, warning)
+
+
+def _upsert_dsl_definition(
+    session: Session, definition: dsl.WorkflowDefinition, body: str, *, comment: str | None = None
+) -> WorkflowDefinitionAsset:
     """Upsert a DSL definition into the three tables + insert a snapshot row."""
     content_hash = _sha256(body)
 
@@ -408,6 +480,7 @@ def _upsert_dsl_definition(session: Session, definition: dsl.WorkflowDefinition,
             version=existing.version,
             body_hash=content_hash,
             body=body,
+            comment=comment,
         )
     )
 
@@ -526,7 +599,12 @@ def _load_version_definition(session: Session, workflow_id: str, version: int) -
     if _sha256(snapshot.body) != snapshot.body_hash:
         raise ValueError("workflow version snapshot hash mismatch")
     try:
-        definition = dsl.WorkflowDefinition.model_validate(yaml.safe_load(snapshot.body))
+        data = yaml.safe_load(snapshot.body)
+        if not isinstance(data, dict) or data.get("status") not in {"draft", "published"}:
+            raise ValueError("invalid workflow version snapshot status")
+        if data.get("workflow_id") != workflow_id or data.get("version") != version:
+            raise ValueError("workflow version snapshot identity mismatch")
+        definition = dsl.WorkflowDefinition.model_validate(data)
     except (ValidationError, yaml.YAMLError, TypeError, ValueError):
         raise ValueError("invalid workflow version snapshot") from None
     if definition.workflow_id != workflow_id or definition.version != version:

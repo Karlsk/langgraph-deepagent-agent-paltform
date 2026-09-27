@@ -315,6 +315,8 @@ class Settings:
             "health": ["20 per minute"],
             "workflows_execute": ["20 per minute"],
             "workflows_tasks": ["20 per minute"],
+            "workflows_publish": ["20 per minute"],
+            "workflows_versions": ["20 per minute"],
             "workflows_list": ["20 per minute"],
             "workflows_detail": ["20 per minute"],
             "workflows_save": ["20 per minute"],

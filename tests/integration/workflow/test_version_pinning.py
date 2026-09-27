@@ -1,16 +1,20 @@
 """Persistent pinned versions remain authoritative with cold process registries."""
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Event
+from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
-from app.models.workflow_definition import WorkflowVersionAsset
+from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.services.agents import workflow_bridge as bridge
 from app.workflow import store
-from app.workflow.dsl import FieldDef, FieldType
+from app.workflow.dsl import FieldDef, FieldType, WorkflowDefinition
 from app.workflow.models import WorkflowNotFoundError
 from app.workflow.registry import WorkflowRegistry
 from tests.unit.workflow.p4_fixtures import caller, leaf
@@ -149,3 +153,88 @@ def test_host_selection_closes_its_clean_read_before_business(pg_session: Sessio
     assert pg_session.bind is original_bind
     assert not pg_session.in_transaction()
     assert "workflow_lock_id" not in pg_session.info
+
+
+@pytest.mark.parametrize("first_operation", ["put", "publish"])
+def test_put_and_publish_serialize_under_shared_lock(
+    pg_engine: Engine,
+    pg_session: Session,
+    mirror_dir: Path,
+    first_operation: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The second operation cannot allocate or commit until the first releases its ID lock."""
+    store.save_definition(leaf(), session=pg_session)
+    entered, release, attempted = Event(), Event(), Event()
+    original = store._upsert_dsl_definition
+
+    def held_upsert(
+        session: Session, definition: WorkflowDefinition, body: str, **kwargs: Any
+    ) -> WorkflowDefinitionAsset:
+        if definition.version == 2:
+            entered.set()
+            assert release.wait(5), "test did not release first write"
+        return original(session, definition, body, **kwargs)
+
+    monkeypatch.setattr(store, "_upsert_dsl_definition", held_upsert)
+
+    def operate(operation: str, *, second: bool = False) -> None:
+        with Session(pg_engine) as session:
+            if second:
+                attempted.set()
+            if operation == "put":
+                store.save_definition(leaf(value="new draft"), session=session)
+            else:
+                store._publish_definition_committed(session, "child", "release")
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first = executor.submit(operate, first_operation)
+        assert entered.wait(5)
+        second = executor.submit(operate, "publish" if first_operation == "put" else "put", second=True)
+        try:
+            assert attempted.wait(5)
+            assert not second.done()
+        finally:
+            release.set()
+        first.result(timeout=10)
+        second.result(timeout=10)
+    expected_statuses = (
+        ["draft", "draft", "published"] if first_operation == "put" else ["draft", "published", "draft"]
+    )
+    assert [
+        store._load_version_definition(pg_session, "child", version).status for version in (1, 2, 3)
+    ] == expected_statuses
+    current = store.load_definition(pg_session, "child")
+    assert current.version == 3 and current.status == expected_statuses[-1]
+    assert (mirror_dir / "child.yaml").read_text() == store._render_dsl_body(current)
+
+
+def test_publish_commit_failure_preserves_draft_snapshot_and_references(
+    pg_session: Session, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Even a late commit failure rolls back three tables, history and projection together."""
+    store.save_definition(leaf(), session=pg_session)
+    before = (mirror_dir / "child.yaml").read_bytes()
+    with monkeypatch.context() as patcher:
+        patcher.setattr(pg_session, "commit", Mock(side_effect=RuntimeError("commit failure")))
+        with pytest.raises(RuntimeError, match="commit failure"):
+            store._publish_definition_committed(pg_session, "child", None)
+    assert pg_session.exec(select(WorkflowVersionAsset)).one().version == 1
+    current = pg_session.get(WorkflowDefinitionAsset, "child")
+    assert current is not None and current.status == "draft" and current.version == 1
+    assert (mirror_dir / "child.yaml").read_bytes() == before
+    assert "workflow_lock_id" not in pg_session.info
+
+
+def test_repeated_postgres_publish_returns_exact_timestamp_without_commit(
+    pg_session: Session, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """PostgreSQL timestamp and version are reused and repeat has no persistence path."""
+    store.save_definition(leaf(), session=pg_session)
+    first = store._publish_definition_committed(pg_session, "child", "first")
+    with monkeypatch.context() as patcher:
+        patcher.setattr(pg_session, "commit", Mock(side_effect=AssertionError("must not commit")))
+        patcher.setattr(store, "_atomic_write", Mock(side_effect=AssertionError("must not mirror")))
+        second = store._publish_definition_committed(pg_session, "child", "ignored")
+    assert second.no_change and second.version == first.version
+    assert second.published_at == first.published_at

@@ -24,7 +24,7 @@ import structlog
 from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy import func, or_
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session as DBSession
@@ -39,7 +39,7 @@ from app.core.config import settings
 from app.core.limiter import limiter
 from app.models.session import Session as SessionRow
 from app.models.user import User
-from app.models.workflow_definition import WorkflowDefinitionAsset
+from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 from app.schemas.base import ApiResponse as HostApiResponse
 from app.schemas.base import PageResult
@@ -70,6 +70,8 @@ from app.workflow.store import (
     _SaveValidationRejected,
     _ReferencedWorkflowError,
     _delete_current_definition,
+    _load_version_definition,
+    _publish_definition_committed,
     _remove_definition_mirror,
     _save_definition_committed,
     _validate_workflow_id,
@@ -1020,6 +1022,110 @@ async def save_workflow(
     return _project_to_host_envelope(
         ApiResponse(success=True, data=stored.definition.model_dump(mode="json"), metadata=metadata), 200
     )
+
+
+class WorkflowPublishRequest(BaseModel):
+    """Optional immutable publication comment."""
+
+    model_config = ConfigDict(extra="forbid")
+    comment: str | None = Field(default=None, max_length=512)
+
+
+@router.post("/workflows/{workflow_id}/publish", response_model=HostApiResponse[dict[str, Any]])
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_publish"][0])
+async def publish_workflow(
+    workflow_id: str,
+    request: Request,
+    payload: Any = Body(default=None),
+    registry: WorkflowRegistry = Depends(get_registry),
+    db: DBSession = Depends(get_db_session),
+    _admin: User = Depends(require_workflow_admin),
+) -> JSONResponse:
+    """Publish atomically; repeated publication leaves all projections untouched."""
+    try:
+        selection = WorkflowPublishRequest.model_validate({} if payload is None else payload)
+    except ValidationError as exc:
+        issues = [
+            {
+                "field": "/".join(str(part) for part in error["loc"]),
+                "message": _redacted_summary(error["msg"]),
+                "code": error["type"],
+            }
+            for error in exc.errors(include_url=False, include_context=False, include_input=False)
+        ]
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error="invalid publication request", metadata={"issues": issues}), 422
+        )
+    try:
+        result = await run_in_threadpool(_publish_definition_committed, db, workflow_id, selection.comment)
+    except WorkflowNotFoundError:
+        return _project_to_host_envelope(ApiResponse(success=False, error="workflow not found"), 404)
+    except _SaveValidationRejected as exc:
+        issues = exc.report.to_http_422()
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error=_redacted_summary(issues[0]["message"]), metadata={"issues": issues}), 422
+        )
+    except Exception:
+        logger.exception("api_workflow_publish_failed", workflow_id=workflow_id)
+        return _project_to_host_envelope(ApiResponse(success=False, error="workflow publication failed"), 500)
+    if not result.no_change:
+        try:
+            await run_in_threadpool(_publish_current_definition, db, registry, workflow_id)
+        except Exception:
+            logger.exception("workflow_registry_publish_failed", workflow_id=workflow_id)
+    data: dict[str, Any] = {"version": result.version, "published_at": result.published_at.isoformat()}
+    if result.no_change:
+        data["no_change"] = True
+    metadata = {}
+    if result.warning:
+        metadata["warnings"] = [{"code": result.warning, "workflow_id": workflow_id, "version": result.version}]
+    return _project_to_host_envelope(ApiResponse(success=True, data=data, metadata=metadata), 200)
+
+
+def _query_workflow_versions(db: DBSession, workflow_id: str, page: int, page_size: int) -> dict[str, Any]:
+    """Read a stable page under the shared lock and validate each immutable body."""
+    with _workflow_lock(db, workflow_id):
+        versions = select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == workflow_id)
+        total = db.exec(select(func.count()).select_from(versions.subquery())).one()
+        if total == 0 and db.get(WorkflowDefinitionAsset, workflow_id) is None:
+            raise WorkflowNotFoundError(workflow_id)
+        rows = db.exec(
+            versions.order_by(col(WorkflowVersionAsset.version).desc()).offset((page - 1) * page_size).limit(page_size)
+        ).all()
+        items = []
+        for row in rows:
+            definition = _load_version_definition(db, workflow_id, row.version)
+            items.append(
+                {
+                    "version": row.version,
+                    "kind": definition.kind,
+                    "created_at": row.created_at.isoformat(),
+                    "comment": row.comment,
+                    "status": definition.status,
+                }
+            )
+        return PageResult(items=items, total=total, page=page, page_size=page_size).model_dump(by_alias=True)
+
+
+@router.get("/workflows/{workflow_id}/versions", response_model=HostApiResponse[PageResult[dict[str, Any]]])
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_versions"][0])
+async def list_workflow_versions(
+    workflow_id: str,
+    request: Request,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, alias="pageSize", ge=1, le=100),
+    db: DBSession = Depends(get_db_session),
+    _user: User = Depends(get_current_user),
+) -> JSONResponse:
+    """List immutable draft and published versions for authenticated users."""
+    try:
+        data = await run_in_threadpool(_query_workflow_versions, db, workflow_id, page, page_size)
+    except WorkflowNotFoundError:
+        return _project_to_host_envelope(ApiResponse(success=False, error="workflow not found"), 404)
+    except Exception:
+        logger.exception("api_workflow_versions_failed", workflow_id=workflow_id)
+        return _project_to_host_envelope(ApiResponse(success=False, error="workflow versions unavailable"), 500)
+    return _project_to_host_envelope(ApiResponse(success=True, data=data), 200)
 
 
 def _remove_workflow(registry: WorkflowRegistry, workflow_id: str, *, session: DBSession) -> _DeleteResult:
