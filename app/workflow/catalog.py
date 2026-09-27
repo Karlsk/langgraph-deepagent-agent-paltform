@@ -159,7 +159,9 @@ def build_catalog(defn: WorkflowDefinition) -> VariableCatalog:
     """
     return VariableCatalog(
         sys=_sys_entries(defn),
-        input=list(_expand_fields(defn.inputs, ["input"])),
+        input=[_entry(["input", "query"], "str")]
+        if defn.kind == "chat"
+        else list(_expand_fields(defn.inputs, ["input"])),
         config=_config_entries(defn),
         state=_state_entries(defn),
         nodes=_node_catalog(defn, analyze_topology(defn).body_owner),

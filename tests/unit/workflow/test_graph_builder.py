@@ -579,20 +579,22 @@ class TestBuildInitialState:
             build_initial_state(defn, {"required": "yes", "profile": {"age": True}}, secrets_env={})
 
     def test_chat_bootstrap_does_not_call_task_normalizer(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Before chat normalization lands, an empty chat payload uses the legacy path."""
+        """Chat payload uses its dedicated normalizer, leaving task rules alone."""
         defn = self.make_defn().model_copy(update={"kind": "chat"})
 
         def task_only(*args: Any, **kwargs: Any) -> dict[str, Any]:
             raise AssertionError("task normalizer called for chat")
 
         monkeypatch.setattr(graph_builder, "_normalize_task_inputs", task_only)
-        assert build_initial_state(defn, {}, secrets_env={})["input"] == {}
+        assert build_initial_state(defn, {"query": "hello", "history": []}, secrets_env={})["input"] == {
+            "query": "hello"
+        }
 
-    def test_chat_nonempty_payload_uses_legacy_guard(self) -> None:
-        """The P5 chat payload shape belongs to its later task."""
+    def test_chat_payload_rejects_extra_keys(self) -> None:
+        """The private chat payload is closed to business input keys."""
         defn = self.make_defn().model_copy(update={"kind": "chat"})
-        with pytest.raises(WorkflowValidationError, match="unexpected chat input keys"):
-            build_initial_state(defn, {"query": "hello"}, secrets_env={})
+        with pytest.raises(WorkflowValidationError, match="exactly query and history"):
+            build_initial_state(defn, {"query": "hello", "history": [], "other": 1}, secrets_env={})
 
     def test_config_channel_is_the_workflow_config(self) -> None:
         defn = make_definition(nodes=[make_node("a")])

@@ -24,7 +24,7 @@ registry reference).
 
 from __future__ import annotations
 
-import structlog
+import json
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -37,6 +37,7 @@ from uuid import uuid4
 
 from langchain_core.runnables import RunnableLambda
 from langgraph.graph import END, StateGraph
+import structlog
 
 from app.workflow.conditions import evaluate_condition
 from app.workflow.dsl import ConditionOp, ConditionTree, Edge, StateVar, WorkflowDefinition
@@ -687,12 +688,30 @@ def _state_var_default(var: StateVar) -> Any:
     return default
 
 
-def _legacy_chat_inputs(defn: WorkflowDefinition, payload: dict[str, Any]) -> dict[str, Any]:
-    """Keep the pre-P5 empty chat bootstrap until the chat payload task lands."""
-    if payload:
-        msg = f"workflow '{defn.workflow_id}': unexpected chat input keys: {sorted(payload)}"
+def _normalize_chat_payload(defn: WorkflowDefinition, payload: dict[str, Any]) -> tuple[str, list[dict[str, str]]]:
+    """Validate the closed private chat payload and detach its prior messages."""
+    if not isinstance(payload, dict) or set(payload) != {"query", "history"}:
+        msg = f"workflow '{defn.workflow_id}': chat payload requires exactly query and history"
         raise WorkflowValidationError(msg)
-    return {}
+    query = payload["query"]
+    if not isinstance(query, str) or not query.strip():
+        raise WorkflowValidationError("chat query must be nonempty text")
+    raw_history = payload["history"]
+    if not isinstance(raw_history, list):
+        raise WorkflowValidationError("chat history must be a list")
+    history: list[dict[str, str]] = []
+    for index, message in enumerate(raw_history):
+        if not isinstance(message, dict) or set(message) != {"role", "content"}:
+            raise WorkflowValidationError(f"chat history[{index}] requires exactly role and content")
+        if message["role"] not in ("user", "assistant") or not isinstance(message["content"], str):
+            raise WorkflowValidationError(f"chat history[{index}] has invalid role or content")
+        history.append({"role": message["role"], "content": message["content"]})
+    return query, history
+
+
+def _render_history_text(history: list[dict[str, str]]) -> str:
+    """Give each validated message one role line with JSON-escaped content."""
+    return "\n".join(f"{message['role']}: {json.dumps(message['content'], ensure_ascii=True)}" for message in history)
 
 
 def build_initial_state(
@@ -710,11 +729,12 @@ def build_initial_state(
     and loop cursor channels start empty. Only private parallel completed-instance
     channels start as lists; node outputs/meta always start as dictionaries.
     """
-    input_data = (
-        _normalize_task_inputs(defn, payload)
-        if defn.kind == "task"
-        else _legacy_chat_inputs(defn, payload)
-    )
+    chat_history: list[dict[str, str]] | None = None
+    if defn.kind == "chat":
+        query, chat_history = _normalize_chat_payload(defn, payload)
+        input_data = {"query": query}
+    else:
+        input_data = _normalize_task_inputs(defn, payload)
     state: dict[str, Any] = {
         "sys": {
             "trace_id": uuid4().hex,
@@ -726,6 +746,9 @@ def build_initial_state(
         "secrets": _resolved_secrets(defn, secrets_env),
         "output": {},
     }
+    if chat_history is not None:
+        state["sys"]["history"] = chat_history
+        state["sys"]["history_text"] = _render_history_text(chat_history)
     loops = _parsed_loop_configs(defn)
     for name, var in defn.state.items():
         state[f"state__{name}"] = _state_var_default(var)

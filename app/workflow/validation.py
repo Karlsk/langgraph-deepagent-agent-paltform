@@ -1122,6 +1122,12 @@ def _check_ref_site(
     if root == "sys":
         return _check_sys_ref(defn, scope, site)
     if root in {"input", "output"}:
+        if root == "input" and defn.kind == "chat":
+            if tuple(site.ref) == ("input", "query"):
+                return _check_param_type(defn, scope, site, FieldType.str)
+            code = "REF_DEPTH_EXCEEDED" if tuple(site.ref[:2]) == ("input", "query") else "REF_NOT_FOUND"
+            detail, rule = _WALK_DETAIL[code]
+            return [_issue(code, site, detail, rule)]
         contract = defn.inputs if root == "input" else defn.outputs
         return _check_typed_root(defn, scope, site, contract)
     if root == "state":
