@@ -561,6 +561,22 @@ class TestBuildInitialState:
         with pytest.raises(WorkflowValidationError, match="n"):
             build_initial_state(defn, {"n": "not-an-int"}, secrets_env={})
 
+    def test_nested_input_contract_and_required_default_use_task_rules(self) -> None:
+        defn = self.make_defn(
+            inputs=[
+                FieldDef(key="required", default="still_required"),
+                FieldDef(
+                    key="profile",
+                    type=FieldType.object,
+                    fields=[FieldDef(key="age", type=FieldType.int)],
+                ),
+            ]
+        )
+        with pytest.raises(WorkflowValidationError, match="required"):
+            build_initial_state(defn, {"profile": {"age": 1}}, secrets_env={})
+        with pytest.raises(WorkflowValidationError, match="profile.age"):
+            build_initial_state(defn, {"required": "yes", "profile": {"age": True}}, secrets_env={})
+
     def test_config_channel_is_the_workflow_config(self) -> None:
         defn = make_definition(nodes=[make_node("a")])
         defn.config["retries"] = 2

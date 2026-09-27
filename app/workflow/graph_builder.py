@@ -39,7 +39,7 @@ from langchain_core.runnables import RunnableLambda
 from langgraph.graph import END, StateGraph
 
 from app.workflow.conditions import evaluate_condition
-from app.workflow.dsl import ConditionOp, ConditionTree, Edge, FieldType, FieldDef, StateVar, WorkflowDefinition
+from app.workflow.dsl import ConditionOp, ConditionTree, Edge, StateVar, WorkflowDefinition
 from app.workflow.models import (
     ConditionNotMatchedError,
     ConfigError,
@@ -47,6 +47,7 @@ from app.workflow.models import (
 )
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import create_node
+from app.workflow.outputs_contract import _normalize_task_inputs
 from app.workflow.loop_config import LoopConfig, _parsed_loop_configs
 from app.workflow.nodes.loop_node import ROUTE_CONTINUE, ROUTE_EXIT, LoopNode, cursor_channel_for
 from app.workflow.ports import NodeDeps
@@ -657,44 +658,6 @@ def _dispatch_cycles(defn: WorkflowDefinition) -> list[list[str]]:
     return [sorted(members) for members in analyze_topology(defn).cycle_entries]
 
 
-def _check_input_type(field: FieldDef, value: Any) -> bool:
-    """Scalar input types are strict (bool is not int, float accepts int); containers loose."""
-    if field.type == FieldType.str:
-        return isinstance(value, str)
-    if field.type == FieldType.int:
-        return isinstance(value, int) and not isinstance(value, bool)
-    if field.type == FieldType.float:
-        return isinstance(value, (int, float)) and not isinstance(value, bool)
-    if field.type == FieldType.bool:
-        return isinstance(value, bool)
-    return True
-
-
-def _validated_input(defn: WorkflowDefinition, payload: Mapping[str, Any]) -> dict[str, Any]:
-    """Validate the payload against the workflow inputs contract and fill defaults."""
-    declared = {field.key: field for field in defn.inputs}
-    missing = sorted(key for key, field in declared.items() if field.required and key not in payload)
-    if missing:
-        msg = f"workflow '{defn.workflow_id}': missing required input keys: {missing}"
-        raise WorkflowValidationError(msg)
-    extra = sorted(set(payload) - set(declared))
-    if extra:
-        msg = f"workflow '{defn.workflow_id}': unexpected input keys: {extra}"
-        raise WorkflowValidationError(msg)
-    for key, field in declared.items():
-        if key in payload and not _check_input_type(field, payload[key]):
-            msg = (
-                f"workflow '{defn.workflow_id}': input {key!r} expects "
-                f"{field.type.value}, got {type(payload[key]).__name__}"
-            )
-            raise WorkflowValidationError(msg)
-    resolved: dict[str, Any] = dict(payload)
-    for key, field in declared.items():
-        if key not in resolved and field.default is not None:
-            resolved[key] = deepcopy(field.default)
-    return resolved
-
-
 def _resolved_secrets(defn: WorkflowDefinition, secrets_env: Mapping[str, str]) -> dict[str, str]:
     """Resolve every declared secret ref through the host-injected env (V-04).
 
@@ -745,7 +708,7 @@ def build_initial_state(
             "run_id": uuid4().hex,
             "started_at": datetime.now(timezone.utc).isoformat(),
         },
-        "input": deepcopy(_validated_input(defn, payload)),
+        "input": _normalize_task_inputs(defn, payload),
         "config": deepcopy(defn.config),
         "secrets": _resolved_secrets(defn, secrets_env),
         "output": {},
