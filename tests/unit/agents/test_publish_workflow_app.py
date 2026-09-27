@@ -476,6 +476,43 @@ def test_publish_rejects_hash_valid_chat_pinning_draft_child(db: DBSession, owne
     assert app_row.status == "draft" and app_row.workflow_version is None
 
 
+@pytest.mark.parametrize(
+    ("pin", "expected"),
+    [(None, "SUBWORKFLOW_CONFIG_INVALID nodes/0/config/version"), (1, "SUBWORKFLOW_NOT_FOUND nodes/0/config")],
+)
+def test_publish_locates_unavailable_historical_child_without_fallback(
+    db: DBSession, owner: User, pin: int | None, expected: str
+) -> None:
+    """A hash-valid legacy root reports its bad pin, ignoring a newer child version."""
+    _seed_workflow_asset(db, "wf-1", "valid old answer")
+    child = leaf("child", version=2)
+    child.status = "published"
+    child_body = yaml.safe_dump(child.model_dump(mode="json"))
+    child_hash = hashlib.sha256(child_body.encode()).hexdigest()
+    db.add(WorkflowDefinitionAsset(workflow_id="child", entry_point="emit", body=child_body, content_hash=child_hash))
+    db.add(WorkflowVersionAsset(workflow_id="child", version=2, body=child_body, body_hash=child_hash))
+    db.commit()
+    _snapshot(db, "wf-1", 2)
+    snapshot = db.exec(select(WorkflowVersionAsset).where(
+        WorkflowVersionAsset.workflow_id == "wf-1", WorkflowVersionAsset.version == 2
+    )).one()
+    body = yaml.safe_load(snapshot.body)
+    body["nodes"][0]["type"] = "subworkflow"
+    body["nodes"][0]["config"] = {"workflow_id": "child", "inputs_mapping": {}, "timeout": 600}
+    if pin is not None:
+        body["nodes"][0]["config"]["version"] = pin
+    snapshot.body = yaml.safe_dump(body)
+    snapshot.body_hash = hashlib.sha256(snapshot.body.encode()).hexdigest()
+    db.add(snapshot)
+    db.commit()
+    app_row = _seed_workflow_app(db, workflow_id="wf-1")
+
+    with pytest.raises(agent_apps_service.AgentAppNotPublishedError, match=expected):
+        asyncio.run(agent_apps_service.publish_agent_app(db, app_cfg=app_row, current_user_id=owner.id))
+    db.refresh(app_row)
+    assert app_row.status == "draft" and app_row.workflow_version is None
+
+
 def test_pinned_host_executes_old_snapshot_and_rejects_deleted_root(
     db: DBSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

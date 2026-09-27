@@ -29,7 +29,14 @@ from app.workflow.store import (
     _workflow_lock,
     load_definition,
 )
-from app.workflow.validation import Phase, ValidationContext, ValidationReport, WorkflowMeta, validate_definition
+from app.workflow.validation import (
+    Phase,
+    ValidationContext,
+    ValidationIssue,
+    ValidationReport,
+    WorkflowMeta,
+    validate_definition,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -188,7 +195,37 @@ def _load_published_chat_snapshot(
 
 def _validate_published_chat_snapshot(session: Session, definition: WorkflowDefinition) -> ValidationReport:
     """Apply the publish gate to this historical root and only its exact pinned closure."""
-    selected = _load_pinned_versions(session, definition)
+    selected = {(definition.workflow_id, definition.version): definition}
+    pending: list[tuple[WorkflowDefinition, tuple[str, ...] | None]] = [(definition, None)]
+    pin_issues: list[ValidationIssue] = []
+    while pending:
+        parent, root_path = pending.pop()
+        for index, node in enumerate(parent.nodes):
+            if node.type != "subworkflow":
+                continue
+            path = root_path or ("nodes", str(index))
+            try:
+                key = _pinned_reference(node)
+            except ValueError:
+                pin_issues.append(
+                    ValidationIssue(
+                        code="SUBWORKFLOW_CONFIG_INVALID",
+                        path=(*path, "config", "version"),
+                        phase=Phase.publish,
+                        message=f"历史依赖（{'/'.join(path)}）：缺少有效的显式版本 pin",
+                    )
+                )
+                continue
+            if key in selected:
+                continue
+            try:
+                child = _load_version_definition(session, *key)
+            except ValueError:
+                # Leave this exact version unavailable. The validator locates
+                # the missing dependency at its root call site.
+                continue
+            selected[key] = child
+            pending.append((child, path))
     descendants = [child for key, child in selected.items() if key != (definition.workflow_id, definition.version)]
     ctx = ValidationContext(phase=Phase.publish, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH)
     for child in descendants:
@@ -200,7 +237,9 @@ def _validate_published_chat_snapshot(session: Session, definition: WorkflowDefi
         meta.versions.append(child.version)
         if child.kind == "chat":
             ctx.chat_workflow_ids.add(child.workflow_id)
-    return validate_definition(definition, ctx)
+    report = validate_definition(definition, ctx)
+    report.issues.extend(pin_issues)
+    return report
 
 
 def _workflow_pin_fingerprint(workflow_id: str, version: int, body_hash: str) -> str:

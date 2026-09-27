@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 from threading import Event
+from time import perf_counter, sleep
 
 import pytest
 from sqlalchemy import text
@@ -140,6 +141,51 @@ def test_concurrent_app_pin_matches_lock_serial_order(
                 if row is not None:
                     session.delete(row)
             session.commit()
+
+
+@pytest.mark.parametrize("delayed_call", ["connection", "rollback"])
+def test_postgres_request_preflight_does_not_block_event_loop(
+    pg_engine: Engine, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch, delayed_call: str
+) -> None:
+    """A slow PostgreSQL probe or cleanup leaves unrelated coroutines responsive."""
+    app_id: int | None = None
+    try:
+        with Session(pg_engine) as request_session:
+            store.save_definition(_chat(), session=request_session)
+            store._publish_definition_committed(request_session, "p5_app_pin", None)
+            app = AgentApp(name=f"p5-probe-{delayed_call}", system_prompt="", engine="workflow", workflow_id="p5_app_pin")
+            request_session.add(app)
+            request_session.commit()
+            app_id = app.id
+            app = request_session.get(AgentApp, app_id)
+            assert app is not None and request_session.get_transaction() is not None
+            original = getattr(request_session, delayed_call)
+
+            def slow_call(*args: object, **kwargs: object) -> object:
+                sleep(0.3)
+                return original(*args, **kwargs)
+
+            monkeypatch.setattr(request_session, delayed_call, slow_call)
+
+            async def measure() -> tuple[float, AgentApp]:
+                started = perf_counter()
+                publication = asyncio.create_task(
+                    agent_apps_service.publish_agent_app(request_session, app_cfg=app, current_user_id=0)
+                )
+                await asyncio.sleep(0.03)
+                elapsed = perf_counter() - started
+                return elapsed, await publication
+
+            elapsed, published = asyncio.run(measure())
+            assert elapsed < 0.15
+            assert published.workflow_version == 2 and published.status == "published"
+    finally:
+        if app_id is not None:
+            with Session(pg_engine) as cleanup:
+                row = cleanup.get(AgentApp, app_id)
+                if row is not None:
+                    cleanup.delete(row)
+                    cleanup.commit()
 
 
 def test_pin_migration_preserves_existing_workflow_and_deepagents_apps(pg_engine: Engine) -> None:

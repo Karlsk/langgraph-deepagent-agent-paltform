@@ -16,6 +16,7 @@ resolution/visibility), ``db_service`` (association CRUD) and the existing
 import asyncio
 import shutil
 
+from anyio.to_thread import run_sync
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.orm import SessionTransactionOrigin
@@ -127,7 +128,15 @@ async def _validate_publish_prerequisites(
 
 
 async def _publish_workflow_app(session: Session, *, app_cfg: AgentApp) -> AgentApp:
-    """Keep the sync lock/read/commit scope on a worker-owned DB session."""
+    """Hand off the request Session serially, then publish on a worker-owned Session."""
+    published = await run_sync(_publish_workflow_app_worker, session, app_cfg, abandon_on_cancel=False)
+    # The request Session may hold the old row; expire it without another DB read.
+    session.expire(app_cfg)
+    return published
+
+
+def _publish_workflow_app_worker(session: Session, app_cfg: AgentApp) -> AgentApp:
+    """Check and release the request transaction before taking the worker lock."""
     workflow_id = (app_cfg.workflow_id or "").strip()
     app_id = app_cfg.id
     if not workflow_id:
@@ -146,12 +155,7 @@ async def _publish_workflow_app(session: Session, *, app_cfg: AgentApp) -> Agent
             if assigned is not None:
                 raise RuntimeError("workflow operation cannot discard an active write transaction")
         session.rollback()
-    published = await asyncio.to_thread(
-        _publish_workflow_app_locked, bind.engine if isinstance(bind, Connection) else bind, app_id, workflow_id
-    )
-    # The request Session may hold the old row; expire it without another DB read.
-    session.expire(app_cfg)
-    return published
+    return _publish_workflow_app_locked(bind.engine if isinstance(bind, Connection) else bind, app_id, workflow_id)
 
 
 def _publish_workflow_app_locked(bind: Engine, app_id: int, workflow_id: str) -> AgentApp:
