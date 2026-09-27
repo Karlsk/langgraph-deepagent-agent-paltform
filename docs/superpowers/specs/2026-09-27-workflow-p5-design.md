@@ -1,7 +1,7 @@
 # Workflow P5 · chat 记忆、task 端点与发布版本设计
 
-> 状态：书面设计待用户审阅；2026-09-27 已逐项确认五项产品语义和三部分口头设计。
-> 上位依据：[CONTRACT-v2](../../changelog/workflow-reimp/CONTRACT-v2.md)；执行任务：[Spec-P5](../../changelog/workflow-reimp/spec-p5-chat-memory-endpoints-publish.md)；裁决记录：[P5 进度](../../changelog/workflow-reimp/p5-progress.md)。本设计说明待批准的 P5 契约修订，不宣称代码已实现。
+> 状态：**书面设计已获用户确认（2026-09-27）**；实施计划待审，P5 代码尚未实现。
+> 上位依据：[CONTRACT-v2](../../changelog/workflow-reimp/CONTRACT-v2.md)；执行任务：[Spec-P5](../../changelog/workflow-reimp/spec-p5-chat-memory-endpoints-publish.md)；裁决记录：[P5 进度](../../changelog/workflow-reimp/p5-progress.md)。
 
 ## 目标与边界
 

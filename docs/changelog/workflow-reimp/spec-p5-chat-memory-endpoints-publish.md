@@ -1,7 +1,7 @@
 # Spec-P5 · chat 记忆、task 端点与发布版本
 
-> 阶段：P5 · **v2.6.0 书面候选稿，待用户审阅批准；尚未实施**。
-> 上位依据：[CONTRACT-v2](CONTRACT-v2.md)（已冻结 v2.5.1；本轮 P5 修订待批）、[书面设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)、[裁决与进度](p5-progress.md)。
+> 阶段：P5 · **v2.6.0 书面稿已获用户批准（2026-09-27）；尚未实施**。
+> 上位依据：[CONTRACT-v2](CONTRACT-v2.md)（v2.6.0 P5 修订已生效）、[书面设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)、[裁决与进度](p5-progress.md)。
 > 前置：P1/P2、P3、P4 已验收。TC-P5-01..07 是本阶段完整交付边界；冲突时上位契约优先。
 
 ## 1. 目标与范围
@@ -130,7 +130,7 @@ publish 不复用会单独提交的公开 `save_version_snapshot` 组成两段�
 
 ### TC-P5-03 chat memory
 
-- `tests/unit/services/agents/test_chatflow_memory.py`：关闭/窗口 N 条/full；
+- `tests/unit/agents/test_chatflow_memory.py`：关闭/窗口 N 条/full；
   当前 query 与历史分离、系统/工具消息排除、快照配置固定、未显式引用则不进
   prompt、会话记录照常留档；`input.query` 仅 chat 可引用。直接 registry
   chat 执行接受封闭私有载荷，拒绝多余键、错类型历史/角色与空 query。
@@ -138,7 +138,7 @@ publish 不复用会单独提交的公开 `save_version_snapshot` 组成两段�
 
 ### TC-P5-04 Answer 出口
 
-- `tests/unit/services/agents/test_chatflow_answer.py`：字段出口优先且错值不回退；
+- `tests/unit/agents/test_chatflow_answer.py`：字段出口优先且错值不回退；
   LLM `response` / react `result`；条件互斥、并行完成序、loop 重复与无有效
   文本、空白回复、非字符串/多模态当前消息；出口缺失/非法标记保存 422；
   无跨 run 泄漏。
