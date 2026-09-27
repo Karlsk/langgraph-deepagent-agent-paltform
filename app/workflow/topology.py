@@ -10,7 +10,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from app.workflow.conditions import evaluate_condition_static
 from app.workflow.dsl import WorkflowDefinition
+from app.workflow.models import InvalidRefError
 
 
 @dataclass(frozen=True)
@@ -530,37 +532,82 @@ def guaranteed_completion_groups(
     facts: TopologyAnalysis,
     groups: Mapping[str, frozenset[str]],
 ) -> frozenset[str]:
-    """Prove producer-group completion using the shared, validated outer graph.
+    """Prove producer groups over finite successful executions of the outer graph.
 
-    Each group means at least one of its producers must finish. Conditional
-    successors intersect those obligations; unconditional fan-out unions them
-    because successful graph completion waits for every activated arm (including
-    arms ending directly at END). Shared joins are safe to revisit in this pure
-    proof: their completion obligations do not depend on arrival order.
+    First-match routing discards statically false edges and everything following
+    a statically true edge. Unknown predicates remain possible alternatives.
+    Successful completion is a least fixed point: conditional choices need one
+    completing successor, whereas activated fan-out needs all of them.
 
-    The least fixed point starts with no assumptions about recursive successors.
-    Thus cycles never obtain guarantees merely by referring back to themselves;
-    some finite-exit graphs are deliberately rejected when proving their output
-    would require a termination argument. Loop bodies are excluded: zero rounds
-    are always possible for this conservative proof.
+    Guarantees are a greatest fixed point *over successful completions*: every
+    finite successful exit constrains a cycle, but a nonterminating recursion
+    does not invent an additional successful path lacking its exit's provider.
+    Alternatives intersect obligations and activated arms union them. Starting
+    from all groups cannot manufacture guarantees for a closed cycle because
+    only nodes proven capable of finite completion participate. Shared joins
+    may be revisited in this pure proof; execution still uses the proven runtime
+    barriers. Loop bodies receive no credit because zero rounds are possible.
     """
     active = (facts.descendants.get(defn.entry_point, frozenset()) | {defn.entry_point}) & facts.outer_nodes
     if facts.issues or not active & facts.terminals:
         return frozenset()
-    outgoing = {key: tuple(edge for edge in facts.outer_edges if edge.source == key) for key in active}
-    own = {key: frozenset(name for name, providers in groups.items() if key in providers) for key in active}
-    completed = dict.fromkeys(active | {"END"}, frozenset[str]())
+    outgoing: dict[str, tuple[str, ...]] = {}
+    alternatives: set[str] = set()
+    for key in active:
+        declared = tuple(edge for edge in facts.outer_edges if edge.source == key)
+        possible_targets: list[str] = []
+        for edge in declared:
+            if not edge.conditional:
+                possible_targets.append(edge.target)
+                continue
+            alternatives.add(key)
+            condition = defn.edges[edge.index].condition
+            if condition is None:  # mismatched DSL/facts must never prove publication
+                return frozenset()
+            try:
+                matches = evaluate_condition_static(condition)
+            except InvalidRefError:
+                # Dynamic operands (or a condition whose validity is checked
+                # elsewhere) cannot justify pruning a possible successful arm.
+                possible_targets.append(edge.target)
+                continue
+            if matches:
+                possible_targets.append(edge.target)
+                break
+        # All-false routers fail at runtime; only an actual sink implies END.
+        outgoing[key] = tuple(possible_targets) if declared else ("END",)
+
+    can_finish = {"END"}
     changed = True
     while changed:
         changed = False
-        for key in sorted(active):
-            edges = outgoing[key]
-            successors = [completed[edge.target] for edge in edges]
-            after = frozenset[str]()
-            if successors:
-                after = frozenset.intersection(*successors) if edges[0].conditional else frozenset.union(*successors)
+        for key in sorted(active - can_finish):
+            targets = outgoing[key]
+            if targets and (
+                any(target in can_finish for target in targets)
+                if key in alternatives
+                else all(target in can_finish for target in targets)
+            ):
+                can_finish.add(key)
+                changed = True
+    if defn.entry_point not in can_finish:
+        return frozenset()
+
+    own = {key: frozenset(name for name, providers in groups.items() if key in providers) for key in active}
+    completed = dict.fromkeys(active, frozenset(groups))
+    completed["END"] = frozenset()
+    changed = True
+    while changed:
+        changed = False
+        for key in sorted(active & can_finish):
+            successor_guarantees = [completed[target] for target in outgoing[key] if target in can_finish]
+            after = (
+                frozenset.intersection(*successor_guarantees)
+                if key in alternatives
+                else frozenset.union(*successor_guarantees)
+            )
             proven = own[key] | after
             if proven != completed[key]:
                 completed[key] = proven
                 changed = True
-    return completed.get(defn.entry_point, frozenset())
+    return completed[defn.entry_point]

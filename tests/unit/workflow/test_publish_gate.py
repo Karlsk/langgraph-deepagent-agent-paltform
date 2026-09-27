@@ -24,11 +24,11 @@ def node(key: str, *outputs: str, answer: bool = False) -> Node:
 
 
 def edge(source: str, target: str, conditional: bool = False) -> Edge:
-    """Use an opaque runtime predicate; both alternatives need proof."""
+    """Use distinct input values so ordered alternatives are genuinely feasible."""
     return Edge(
         source=source,
         target=target,
-        condition=ConditionTree(op="truthy", left={"ref": ["config", "choice"]}) if conditional else None,
+        condition=ConditionTree(op="eq", left={"ref": ["input", "query"]}, right=target) if conditional else None,
     )
 
 
@@ -43,7 +43,7 @@ def flow(
         nodes=nodes,
         edges=edges,
         outputs=[FieldDef(key=key) for key in outputs],
-        config={"choice": True},
+        inputs=[FieldDef(key="query")] if kind == "task" else [],
     )
 
 
@@ -251,14 +251,14 @@ def test_recursive_draft_pin_is_reported_at_owning_root_dependency() -> None:
     assert "grandchild" in issues[0].message
 
 
-def test_cycle_exit_requiring_inductive_proof_is_conservatively_rejected() -> None:
-    """No output guarantee is assumed through a recursive dispatch successor."""
+def test_cycle_with_mandatory_successful_exit_producer_passes() -> None:
+    """Every successful cycle exit produces value; termination itself need not be proved."""
     defn = flow(
         [node("dispatch"), node("again"), node("emit", "value")],
         [edge("dispatch", "again", True), edge("dispatch", "emit", True), edge("again", "dispatch")],
         "value",
     )
-    assert [item.code for item in gate(defn)] == ["PUBLISH_OUTPUTS_INCOMPLETE"]
+    assert gate(defn) == []
 
 
 def test_explicit_end_parallel_arms_and_declaration_order_preserve_proof() -> None:
@@ -314,3 +314,107 @@ def test_declared_answer_is_complete_but_extra_citation_is_not() -> None:
         kind="chat",
     )
     assert [(item.code, item.path) for item in gate(defn)] == [("PUBLISH_OUTPUTS_INCOMPLETE", ("outputs", "1"))]
+
+
+@pytest.mark.parametrize("first_matches", [False, True])
+def test_ordered_literal_routes_prune_impossible_missing_output_exit(first_matches: bool) -> None:
+    """False edges are skipped; a first true edge makes every later alternative dead."""
+    defn = flow(
+        [node("choose"), node("emit", "value"), node("skip")],
+        [
+            Edge(
+                source="choose",
+                target="emit" if first_matches else "skip",
+                condition=ConditionTree(op="truthy", left=first_matches),
+            ),
+            Edge(source="choose", target="emit", condition=ConditionTree(op="truthy", left=True)),
+            edge("choose", "skip", True),
+        ],
+        "value",
+    )
+    assert gate(defn) == []
+
+
+def test_unknown_route_before_literal_fallback_still_requires_both_outputs() -> None:
+    """A final true fallback cannot erase an earlier feasible missing-output path."""
+    defn = flow(
+        [node("choose"), node("skip"), node("emit", "value")],
+        [
+            edge("choose", "skip", True),
+            Edge(source="choose", target="emit", condition=ConditionTree(op="truthy", left=True)),
+        ],
+        "value",
+    )
+    assert [item.code for item in gate(defn)] == ["PUBLISH_OUTPUTS_INCOMPLETE"]
+
+
+def test_cycle_with_early_end_cannot_invent_provider_from_recursive_successor() -> None:
+    """A successful initial END route defeats guarantees from later cycle rounds."""
+    defn = flow(
+        [node("dispatch"), node("emit", "value")],
+        [
+            edge("dispatch", "emit", True),
+            edge("dispatch", "END", True),
+            edge("emit", "dispatch", True),
+            edge("emit", "END", True),
+        ],
+        "value",
+    )
+    assert [item.code for item in gate(defn)] == ["PUBLISH_OUTPUTS_INCOMPLETE"]
+
+
+def test_all_false_routes_do_not_become_implicit_successful_terminal() -> None:
+    """A node with outgoing routers that never match fails instead of ending normally."""
+    defn = flow(
+        [node("choose", answer=True), node("done")],
+        [Edge(source="choose", target="done", condition=ConditionTree(op="truthy", left=False))],
+        kind="chat",
+    )
+    assert [item.code for item in gate(defn)] == ["ANSWER_OUTLET_MISSING"]
+
+
+def test_nonterminating_cycle_alternative_is_not_a_successful_output_free_path() -> None:
+    """Only the viable emit branch can complete; the closed recursive arm contributes no exit."""
+    defn = flow(
+        [node("choose"), node("dispatch"), node("emit", "value")],
+        [
+            edge("choose", "dispatch", True),
+            edge("choose", "emit", True),
+            Edge(source="dispatch", target="dispatch", condition=ConditionTree(op="truthy", left=True)),
+            Edge(source="dispatch", target="END", condition=ConditionTree(op="truthy", left=False)),
+        ],
+        "value",
+    )
+    assert gate(defn) == []
+
+
+def test_parallel_arm_that_cannot_finish_prevents_vacuous_guarantees() -> None:
+    """A successful sibling cannot turn a nonterminating activated arm into successful completion."""
+    defn = flow(
+        [node("split"), node("dispatch"), node("reply", answer=True)],
+        [
+            edge("split", "dispatch"),
+            edge("split", "reply"),
+            Edge(source="dispatch", target="dispatch", condition=ConditionTree(op="truthy", left=True)),
+            Edge(source="dispatch", target="END", condition=ConditionTree(op="truthy", left=False)),
+        ],
+        kind="chat",
+    )
+    assert [item.code for item in gate(defn)] == ["ANSWER_OUTLET_MISSING"]
+
+
+def test_cycle_exit_answer_candidates_cover_both_successful_exits() -> None:
+    """An SCC's distinct Answer exits may jointly guarantee the chat outlet."""
+    defn = flow(
+        [node("dispatch"), node("again"), node("left", answer=True), node("right", answer=True)],
+        [
+            edge("dispatch", "again", True),
+            edge("dispatch", "left", True),
+            edge("dispatch", "right", True),
+            edge("again", "dispatch"),
+        ],
+        kind="chat",
+    )
+    assert gate(defn) == []
+    defn.nodes[3].is_answer = False
+    assert [item.code for item in gate(defn)] == ["ANSWER_OUTLET_MISSING"]
