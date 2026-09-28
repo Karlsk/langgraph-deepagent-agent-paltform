@@ -319,6 +319,34 @@ def _next_version(session: Session, workflow_id: str) -> int:
     return (current or 0) + 1
 
 
+def _preview_definition(
+    session: Session, definition: dsl.WorkflowDefinition, *, max_nesting_depth: int
+) -> tuple[dsl.WorkflowDefinition, ValidationReport]:
+    """Validate and pin an isolated candidate using current DB facts, without writes."""
+    _validate_workflow_id(definition.workflow_id)
+    with session.no_autoflush:
+        ctx = _load_validation_context(session, definition, max_nesting_depth=max_nesting_depth)
+        report = validate_definition(definition, ctx)
+        prepared, _ = _prepare_subworkflows(definition, ctx)
+    return prepared, report
+
+
+def _pin_warnings(definition: dsl.WorkflowDefinition, report: ValidationReport) -> tuple[dict[str, Any], ...]:
+    """Project selected child pins for both preview and committed save responses."""
+    return tuple(
+        {
+            "code": issue.code,
+            "workflow_id": definition.workflow_id,
+            "node_key": definition.nodes[int(issue.path[1])].key,
+            "referenced_id": definition.nodes[int(issue.path[1])].config["workflow_id"],
+            "version": definition.nodes[int(issue.path[1])].config["version"],
+            "field": "/".join(issue.path),
+        }
+        for issue in report.by_severity(Severity.warning)
+        if issue.code == "SUBWORKFLOW_VERSION_PINNED" and issue.path is not None
+    )
+
+
 def _save_definition_committed(
     definition: dsl.WorkflowDefinition, *, session: Session, max_nesting_depth: int = MAX_DEPTH
 ) -> _SaveResult:
@@ -326,11 +354,9 @@ def _save_definition_committed(
     with _workflow_lock(session, definition.workflow_id):
         try:
             _lock_dependency_writes(session)
-            ctx = _load_validation_context(session, definition, max_nesting_depth=max_nesting_depth)
-            report = validate_definition(definition, ctx)
+            prepared, report = _preview_definition(session, definition, max_nesting_depth=max_nesting_depth)
             if not report.ok:
                 raise _SaveValidationRejected(report)
-            prepared, _ = _prepare_subworkflows(definition, ctx)
             stored = prepared.model_copy(
                 deep=True, update={"version": _next_version(session, definition.workflow_id), "status": "draft"}
             )
@@ -353,18 +379,7 @@ def _save_definition_committed(
             logger.exception("workflow_mirror_sync_failed", workflow_id=definition.workflow_id, version=stored.version)
             warning = "WORKFLOW_MIRROR_SYNC_FAILED"
         logger.info("workflow_dsl_saved", workflow_id=definition.workflow_id, version=stored.version)
-        pin_warnings = tuple(
-            {
-                "code": issue.code,
-                "workflow_id": stored.workflow_id,
-                "node_key": stored.nodes[int(issue.path[1])].key,
-                "referenced_id": stored.nodes[int(issue.path[1])].config["workflow_id"],
-                "version": stored.nodes[int(issue.path[1])].config["version"],
-                "field": "/".join(issue.path),
-            }
-            for issue in report.by_severity(Severity.warning)
-            if issue.code == "SUBWORKFLOW_VERSION_PINNED" and issue.path is not None
-        )
+        pin_warnings = _pin_warnings(stored, report)
         return _SaveResult(target, stored, warning, pin_warnings)
 
 

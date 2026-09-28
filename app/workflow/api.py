@@ -71,7 +71,9 @@ from app.workflow.store import (
     _ReferencedWorkflowError,
     _delete_current_definition,
     _load_version_definition,
+    _pin_warnings,
     _publish_definition_committed,
+    _preview_definition,
     _remove_definition_mirror,
     _save_definition_committed,
     _validate_workflow_id,
@@ -80,6 +82,7 @@ from app.workflow.store import (
     sync_workflow_mirrors,
 )
 from app.workflow.rules import MAX_DEPTH
+from app.workflow.validation import ValidationIssue, ValidationReport
 
 logger = structlog.get_logger(__name__)
 
@@ -101,7 +104,11 @@ class WorkflowExecuteDeprecationMiddleware:
 
         async def send_with_deprecation(message: Message) -> None:
             if message["type"] == "http.response.start":
-                headers = [(key, value) for key, value in message.get("headers", []) if key.lower() not in {b"deprecation", b"sunset"}]
+                headers = [
+                    (key, value)
+                    for key, value in message.get("headers", [])
+                    if key.lower() not in {b"deprecation", b"sunset"}
+                ]
                 headers.append((b"deprecation", b'version="workflow.execute"'))
                 if settings.WORKFLOW_EXECUTE_SUNSET_AT is not None:
                     headers.append(
@@ -227,6 +234,128 @@ def _parse_dsl_payload(payload: dict[str, Any], workflow_id: str) -> dsl.Workflo
         msg = f"body workflow_id '{definition.workflow_id}' does not match path id '{workflow_id}'"
         raise ValueError(msg)
     return definition
+
+
+def _request_issue(code: str, path: tuple[str, ...], message: str) -> ValidationReport:
+    """Build a safe field locator without putting submitted values in messages."""
+    return ValidationReport(issues=[ValidationIssue(code=code, path=path, message=message)])
+
+
+_SAFE_DSL_LOCATORS = frozenset(
+    {
+        "schema_version",
+        "workflow_id",
+        "kind",
+        "name",
+        "description",
+        "status",
+        "entry_point",
+        "version",
+        "inputs",
+        "outputs",
+        "features",
+        "config",
+        "secrets",
+        "state",
+        "max_cycles",
+        "nodes",
+        "edges",
+        "ui_layout",
+        "key",
+        "type",
+        "required",
+        "default",
+        "fields",
+        "source",
+        "target",
+        "condition",
+        "label",
+        "code",
+        "entry",
+        "provider_ref",
+        "url",
+    }
+)
+
+
+def _safe_shape_locator(loc: tuple[str | int, ...]) -> str:
+    """Expose only known DSL field names and list indices, never arbitrary keys."""
+    parts = [str(part) for part in loc if isinstance(part, int) or part in _SAFE_DSL_LOCATORS]
+    return "/".join(parts)
+
+
+def _validate_request_definition(
+    payload: Any, workflow_id: str | None = None
+) -> tuple[dsl.WorkflowDefinition | None, ValidationReport]:
+    """Shared, nonpersisting PUT/preview parsing and node admission checks."""
+    if not isinstance(payload, dict):
+        return None, _request_issue("DSL_SHAPE_INVALID", (), "DSL document must be an object")
+    if payload.get("schema_version") != "2":
+        return None, _request_issue(
+            "DSL_SHAPE_INVALID", ("schema_version",), "DSL schema_version must be 2; recreate in DSL v2"
+        )
+    try:
+        definition = dsl.WorkflowDefinition.model_validate(payload)
+    except ValidationError as exc:
+        issues = []
+        for error in exc.errors(include_url=False, include_context=False, include_input=False):
+            loc = error["loc"]
+            if not loc and payload.get("nodes") == []:
+                loc = ("nodes",)
+            # An extra key is user-controlled and may itself contain a credential.
+            if error["type"] == "extra_forbidden":
+                loc = loc[:-1]
+            safe_path = _safe_shape_locator(loc)
+            issues.append(
+                ValidationIssue(
+                    code="DSL_SHAPE_INVALID",
+                    path=tuple(safe_path.split("/")) if safe_path else (),
+                    message=f"DSL field shape invalid at {safe_path or 'document'}",
+                )
+            )
+        return None, ValidationReport(issues=issues)
+    if workflow_id is not None and definition.workflow_id != workflow_id:
+        return None, _request_issue("DSL_SHAPE_INVALID", ("workflow_id",), "workflow_id does not match path")
+    try:
+        _validate_workflow_id(definition.workflow_id)
+    except ValueError:
+        return None, _request_issue("DSL_SHAPE_INVALID", ("workflow_id",), "workflow_id format invalid")
+
+    for index, node in enumerate(definition.nodes):
+        path = ("nodes", str(index))
+        try:
+            if node.type == "http":
+                _validate_http_node_url(node, allow_private_networks=definition.features.allow_private_networks)
+            elif node.type == "python":
+                _enforce_python_node_policy(node)
+        except (ValueError, WorkflowValidationError) as exc:
+            field = (
+                (*path, "inputs", "url")
+                if node.type == "http"
+                else (*path, "config", "entry" if "entry" in node.config else "code")
+            )
+            reason = "node policy invalid"
+            if node.type == "http" and "scheme" in str(exc):
+                reason = "URL scheme invalid"
+            elif node.type == "http" and "private/loopback" in str(exc):
+                reason = "URL private/loopback address blocked"
+            return None, _request_issue("NODE_POLICY_INVALID", field, f"{reason} at {'/'.join(field)}")
+        if node.type == "llm" and node.config.get("provider_ref"):
+            try:
+                validate_reference(str(node.config["provider_ref"]))
+            except ValueError:
+                return None, _request_issue(
+                    "NODE_POLICY_INVALID", (*path, "config", "provider_ref"), "provider_ref invalid"
+                )
+    return definition, ValidationReport()
+
+
+def _request_rejection(report: ValidationReport) -> JSONResponse:
+    """Project a safe 422 issue list through the existing host envelope."""
+    issues = report.to_http_422()
+    return _project_to_host_envelope(
+        ApiResponse(success=False, error=issues[0]["message"], metadata={"issues": issues}), 422
+    )
 
 
 def _enforce_python_node_policy(node: dsl.Node) -> None:
@@ -921,6 +1050,36 @@ async def get_workflow_run(
     return _project_to_host_envelope(ApiResponse(success=True, data=data), 200)
 
 
+@router.post("/workflows/validate", response_model=HostApiResponse[dict[str, Any]])
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_validate"][0])
+async def validate_workflow(
+    request: Request,
+    payload: Any = Body(...),
+    db: DBSession = Depends(get_db_session),
+    _admin: User = Depends(require_workflow_admin),
+) -> JSONResponse:
+    """Preview a complete DSL definition using current facts without saving it."""
+    try:
+        definition, request_report = await run_in_threadpool(_validate_request_definition, payload)
+        if definition is None:
+            return _request_rejection(request_report)
+        prepared, report = await run_in_threadpool(
+            _preview_definition, db, definition, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH
+        )
+    except SQLAlchemyError:
+        logger.exception("api_workflow_preview_database_unavailable")
+        return _project_to_host_envelope(ApiResponse(success=False, error="database unavailable"), 503)
+    if not report.ok:
+        return _request_rejection(report)
+    warnings = list(_pin_warnings(prepared, report))
+    data = {
+        "definition": prepared.model_dump(mode="json"),
+        "catalog": build_catalog(prepared).model_dump(mode="json"),
+        "warnings": warnings,
+    }
+    return JSONResponse(status_code=200, content={"code": 200, "message": "success", "data": data})
+
+
 @router.put(
     "/workflows/{workflow_id}",
     response_model=HostApiResponse[dict[str, Any]],
@@ -942,7 +1101,7 @@ async def get_workflow_run(
 async def save_workflow(
     workflow_id: str,
     request: Request,
-    payload: dict[str, Any] = Body(...),
+    payload: Any = Body(...),
     registry: WorkflowRegistry = Depends(get_registry),
     db: DBSession = Depends(get_db_session),
     _admin: User = Depends(require_workflow_admin),
@@ -957,39 +1116,10 @@ async def save_workflow(
     No registry rollback is needed: registration happens only after persistence
     succeeded.
     """
-    try:
-        definition = _parse_dsl_payload(payload, workflow_id)
-    except ValidationError as exc:
+    definition, request_report = await run_in_threadpool(_validate_request_definition, payload, workflow_id)
+    if definition is None:
         logger.warning("api_save_workflow_validation_failed", workflow_id=workflow_id)
-        return _project_to_host_envelope(
-            ApiResponse(
-                success=False,
-                error=_redacted_summary(f"invalid definition: {_validation_error_summary(exc)}"),
-            ),
-            422,
-        )
-    except ValueError as exc:
-        logger.warning("api_save_workflow_payload_rejected", workflow_id=workflow_id)
-        return _project_to_host_envelope(ApiResponse(success=False, error=_redacted_summary(str(exc))), 422)
-
-    try:
-        await run_in_threadpool(_guard_dsl_nodes, definition)
-    except WorkflowValidationError as exc:
-        logger.warning("api_save_workflow_definition_rejected", workflow_id=workflow_id)
-        return _project_to_host_envelope(
-            ApiResponse(success=False, error=_redacted_summary(f"definition rejected: {exc}")), 422
-        )
-    except ValueError as exc:
-        logger.warning("api_save_workflow_node_policy_failed", workflow_id=workflow_id)
-        return _project_to_host_envelope(ApiResponse(success=False, error=_redacted_summary(str(exc))), 422)
-
-    try:
-        await run_in_threadpool(_validate_provider_refs, definition)
-    except ValueError as exc:
-        logger.warning("api_save_workflow_provider_ref_invalid", workflow_id=workflow_id)
-        return _project_to_host_envelope(
-            ApiResponse(success=False, error=_redacted_summary(f"provider_ref invalid: {exc}")), 422
-        )
+        return _request_rejection(request_report)
 
     try:
         stored = await run_in_threadpool(
@@ -998,9 +1128,7 @@ async def save_workflow(
     except _SaveValidationRejected as exc:
         issues = exc.report.to_http_422()
         logger.warning("api_save_workflow_issues", workflow_id=workflow_id, issue_count=len(issues))
-        return _project_to_host_envelope(
-            ApiResponse(success=False, error=_redacted_summary(issues[0]["message"]), metadata={"issues": issues}), 422
-        )
+        return _request_rejection(exc.report)
     except Exception as exc:  # noqa: BLE001 — any persist failure surfaces as 500
         logger.exception("api_save_workflow_persist_failed", workflow_id=workflow_id)
         summary = f"persistence failed for '{workflow_id}': {type(exc).__name__}: {exc}"

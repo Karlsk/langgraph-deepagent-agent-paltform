@@ -76,6 +76,8 @@ ISSUE_CODES: frozenset[str] = frozenset(
         "MEMORY_ON_TASK",
         "FIELDS_DEPTH_INVALID",
         "JSON_FIELDS_FORBIDDEN",
+        "DSL_SHAPE_INVALID",
+        "NODE_POLICY_INVALID",
         # Reference rules defined by spec-p2 section 4.
         "REF_INVALID",
         "GRAPH_TOPOLOGY_INVALID",

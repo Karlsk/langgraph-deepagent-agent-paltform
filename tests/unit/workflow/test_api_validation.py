@@ -1,0 +1,146 @@
+"""The editor preview and PUT share safe, located save diagnostics."""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.pool import StaticPool
+from sqlmodel import SQLModel, Session, create_engine
+
+from app.api.v1.agent_assets_common import get_db_session
+from app.core.limiter import limiter
+from app.workflow import api
+from app.workflow.auth import require_workflow_admin
+from app.workflow.registry import WorkflowRegistry
+from tests.unit.workflow.p4_fixtures import leaf
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.fixture()
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """Use a disposable in-memory DB and no external service."""
+    engine: Engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    SQLModel.metadata.create_all(engine)
+    app = FastAPI()
+    app.state.limiter = limiter
+    app.state.workflow_registry = WorkflowRegistry()
+    app.include_router(api.router)
+
+    def database() -> Iterator[Session]:
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db_session] = database
+    app.dependency_overrides[require_workflow_admin] = lambda: object()
+    monkeypatch.setattr(api, "validate_reference", lambda _ref: (_ for _ in ()).throw(ValueError("sk-provider-leak")))
+    previous = limiter.enabled
+    limiter.enabled = False
+    try:
+        with TestClient(app) as http:
+            yield http
+    finally:
+        limiter.enabled = previous
+        engine.dispose()
+
+
+def _issues(response: object) -> list[dict[str, str]]:
+    """Extract the frozen 422 issue list."""
+    assert isinstance(response, dict)
+    assert response["code"] == 422
+    issues: list[dict[str, str]] = response["data"]["metadata"]["issues"]
+    assert all(set(issue) == {"field", "message", "code"} for issue in issues)
+    return issues
+
+
+def test_preview_redacts_bad_shape_and_provider_secret(client: TestClient) -> None:
+    """Malformed values and provider details never reach diagnostics or summaries."""
+    payload = leaf("shape").model_dump(mode="json")
+    payload["nodes"][0]["config"]["credential"] = "sk-shape-leak"
+    payload["nodes"][0]["outputs"][0]["credential"] = "sk-shape-leak"
+    for request in (client.post("/workflows/validate", json=payload), client.put("/workflows/shape", json=payload)):
+        assert request.status_code == 422
+        assert {issue["code"] for issue in _issues(request.json())} == {"DSL_SHAPE_INVALID"}
+        assert _issues(request.json())[0]["field"] == "nodes/0/outputs/0"
+        assert "sk-shape-leak" not in request.text
+
+    provider = leaf("provider").model_dump(mode="json")
+    provider["nodes"][0] = {
+        "key": "emit",
+        "type": "llm",
+        "config": {"provider_ref": "sk-provider-leak"},
+        "outputs": [{"key": "value", "type": "str"}],
+    }
+    for request in (
+        client.post("/workflows/validate", json=provider),
+        client.put("/workflows/provider", json=provider),
+    ):
+        assert request.status_code == 422
+        assert _issues(request.json())[0]["field"] == "nodes/0/config/provider_ref"
+        assert _issues(request.json())[0]["code"] == "NODE_POLICY_INVALID"
+        assert "sk-provider-leak" not in request.text
+
+
+def test_preview_rejects_unsafe_workflow_id(client: TestClient) -> None:
+    """The body ID is checked before any DB or mirror path can be derived."""
+    payload = leaf("safe").model_dump(mode="json")
+    payload["workflow_id"] = "../escape"
+    response = client.post("/workflows/validate", json=payload)
+    assert response.status_code == 422
+    assert _issues(response.json())[0]["field"] == "workflow_id"
+    assert _issues(response.json())[0]["code"] == "DSL_SHAPE_INVALID"
+    assert "../escape" not in response.text
+
+
+def test_preview_node_policy_matches_put(client: TestClient) -> None:
+    """The HTTP python code guard gives the same located issue on both routes."""
+    payload = leaf("policy").model_dump(mode="json")
+    payload["nodes"][0]["config"] = {"entry": "sk-policy-leak"}
+    preview = client.post("/workflows/validate", json=payload)
+    saved = client.put("/workflows/policy", json=payload)
+    assert preview.status_code == saved.status_code == 422
+    assert _issues(preview.json()) == _issues(saved.json())
+    assert _issues(preview.json())[0]["field"] == "nodes/0/config/entry"
+    assert _issues(preview.json())[0]["code"] == "NODE_POLICY_INVALID"
+    assert "sk-policy-leak" not in preview.text + saved.text
+
+
+def test_preview_reports_database_unavailable_as_503(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A DB read failure cannot be mistaken for an empty dependency catalog."""
+
+    def unavailable(*_args: object, **_kwargs: object) -> None:
+        raise SQLAlchemyError("internal db detail")
+
+    monkeypatch.setattr(api, "_preview_definition", unavailable)
+    response = client.post("/workflows/validate", json=leaf("offline").model_dump(mode="json"))
+    assert response.status_code == 503
+    assert "internal db detail" not in response.text
+
+
+def test_preview_provider_database_unavailable_as_503(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A provider catalog outage is also a preview DB outage."""
+
+    def unavailable(_ref: str) -> None:
+        raise SQLAlchemyError("provider db detail")
+
+    monkeypatch.setattr(api, "validate_reference", unavailable)
+    payload = leaf("provider_offline").model_dump(mode="json")
+    payload["nodes"][0] = {"key": "emit", "type": "llm", "config": {"provider_ref": "acme/model"}}
+    response = client.post("/workflows/validate", json=payload)
+    assert response.status_code == 503
+    assert "provider db detail" not in response.text
+
+
+def test_preview_requires_admin(client: TestClient) -> None:
+    """The route must retain the existing admin dependency."""
+
+    def forbidden() -> None:
+        raise HTTPException(status_code=403, detail="forbidden")
+
+    client.app.dependency_overrides[require_workflow_admin] = forbidden
+    response = client.post("/workflows/validate", json=leaf("forbidden").model_dump(mode="json"))
+    assert response.status_code == 403

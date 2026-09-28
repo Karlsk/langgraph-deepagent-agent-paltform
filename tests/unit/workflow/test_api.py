@@ -938,8 +938,8 @@ def test_save_workflow_id_mismatch_returns_422(save_client: TestClient) -> None:
 
     assert response.status_code == 422
     message = response.json()["message"]
-    assert "other_id" in message
-    assert "save_test" in message
+    assert "workflow_id" in message
+    assert "other_id" not in message
     mock_save.assert_not_called()
     assert save_client.app.state.workflow_registry.list_uncompiled() == []
 
@@ -1155,7 +1155,7 @@ def test_save_workflow_python_illegal_code_rejected(save_client: TestClient) -> 
 
     assert response.status_code == 422
     message = response.json()["message"]
-    assert "no-import" in message
+    assert "nodes/0/config/code" in message
     assert "hunter2" not in message
     assert "secret_marker" not in message
     mock_save.assert_not_called()
@@ -1224,7 +1224,8 @@ def test_save_workflow_http_private_url_rejected_when_strict(save_client: TestCl
         response = _put(save_client, "http_wf", payload)
 
     assert response.status_code == 422
-    assert "169.254.169.254" in response.json()["message"]
+    assert "nodes/0/inputs/url" in response.json()["message"]
+    assert "169.254.169.254" not in response.json()["message"]
     mock_validate.assert_called_once_with("http://169.254.169.254/latest/meta-data", allow_private_networks=False)
     mock_save.assert_not_called()
 
@@ -1461,8 +1462,8 @@ def test_save_workflow_rejects_unresolvable_provider_ref(save_client: TestClient
     envelope = response.json()
     assert envelope["code"] == 422
     assert "provider_ref invalid" in envelope["message"]
-    assert "classify" in envelope["message"]
-    assert "acme/missing" in envelope["message"]
+    assert envelope["data"]["metadata"]["issues"][0]["field"] == "nodes/0/config/provider_ref"
+    assert "acme/missing" not in envelope["message"]
     mock_validate.assert_called_once_with("acme/missing")
     # Neither registration nor persistence happened
     mock_save.assert_not_called()
