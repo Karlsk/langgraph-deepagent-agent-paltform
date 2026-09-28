@@ -1,0 +1,43 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/views/workflow-designer-route-reuse.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:43638) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/views/workflow-designer-route-reuse.spec.ts (5 tests | 2 failed) 179ms
+   ✓ designer route reuse > guards dirty A, then loads B in the reused editor and saves only B 74ms
+   ✓ designer route reuse > prompts for dirty A before reuse and starts a blank new document after confirmation 21ms
+   × designer route reuse > discards invalid config panel text only after confirming A to new 45ms
+     → expected <textarea …(3)></textarea> to have property "value" with value '{}'
+   × designer route reuse > discards invalid state panel text only after confirming A to new 21ms
+     → expected <textarea …(3)></textarea> to have property "value" with value '{}'
+   ✓ designer route reuse > ignores a stale A load after navigating to B 16ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-designer-route-reuse.spec.ts > designer route reuse > discards invalid config panel text only after confirming A to new
+ FAIL  tests/views/workflow-designer-route-reuse.spec.ts > designer route reuse > discards invalid state panel text only after confirming A to new
+AssertionError: expected <textarea …(3)></textarea> to have property "value" with value '{}'
+
+Expected: "{}"
+Received: "{invalid A"
+
+ ❯ tests/views/workflow-designer-route-reuse.spec.ts:102:43
+    100|     await router.push('/workflow/new/design')
+    101|     await flushPromises()
+    102|     expect(wrapper.get(selector).element).toHaveProperty('value', '{}')
+       |                                           ^
+    103|     expect(wrapper.get('[data-testid="workflow-meta-v2"]').text()).not…
+    104|     expect(wrapper.get('[data-testid="workflow-meta-v2"]').text()).not…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 3 passed (5)
+   Start at  17:32:25
+   Duration  1.60s (transform 674ms, setup 0ms, collect 863ms, tests 179ms, environment 152ms, prepare 92ms)
+

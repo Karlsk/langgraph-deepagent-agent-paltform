@@ -262,7 +262,7 @@ onMounted(() => { void refreshCapabilities() })
           </ol>
         </nav>
         <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
-        <WorkflowMetaPanelV2 v-if="definition" v-show="!selectedNode && !selectedEdge" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="metaInvalid = $event; $event && invalidateCatalog()" />
+        <WorkflowMetaPanelV2 v-if="definition" v-show="!selectedNode && !selectedEdge" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="metaInvalid = $event; $event && invalidateCatalog()" />
         <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="fieldIssues.filter(issue => issue.nodeKey === selectedNode?.key)" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="invalidateCatalog" />
         <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>

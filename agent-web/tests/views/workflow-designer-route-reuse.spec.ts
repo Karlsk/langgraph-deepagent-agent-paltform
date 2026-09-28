@@ -85,6 +85,26 @@ describe('designer route reuse', () => {
     wrapper.unmount()
   })
 
+  it.each(['config', 'state'] as const)('discards invalid %s panel text only after confirming A to new', async (field) => {
+    const { router, wrapper } = await mountAt('/workflow/A/design')
+    const selector = `[data-testid="meta-${field}"]`
+    await wrapper.get(selector).setValue('{invalid A')
+    expect(wrapper.get(selector).element).toHaveProperty('value', '{invalid A')
+    confirm.mockRejectedValueOnce('cancel')
+    await router.push('/workflow/new/design').catch(() => undefined)
+    await flushPromises()
+    expect(router.currentRoute.value.params.workflowId).toBe('A')
+    expect(wrapper.get(selector).element).toHaveProperty('value', '{invalid A')
+
+    confirm.mockResolvedValueOnce(undefined)
+    await router.push('/workflow/new/design')
+    await flushPromises()
+    expect(wrapper.get(selector).element).toHaveProperty('value', '{}')
+    expect(wrapper.get('[data-testid="workflow-meta-v2"]').text()).not.toContain('必须是有效的 JSON 对象')
+    expect(wrapper.get('[data-testid="workflow-meta-v2"]').text()).not.toContain('每个 State 声明必须是 JSON 对象')
+    wrapper.unmount()
+  })
+
   it('ignores a stale A load after navigating to B', async () => {
     const pendingA = deferred<ReturnType<typeof workflow>>()
     api.getWorkflow.mockImplementation((id: string) => id === 'A' ? pendingA.promise : Promise.resolve(workflow(id)))
