@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
 import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
@@ -168,7 +168,8 @@ async function onSave(): Promise<void> {
   }
 }
 
-onBeforeRouteLeave(async () => {
+async function confirmDiscard(): Promise<boolean> {
+  if (saving.value) return false
   if (!edgeDialogOpen.value && !isDirty.value && !jsonInvalid.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value && nodeKeyDraft.value === null) return true
   try {
     await ElMessageBox.confirm('有未保存的修改，确定要离开吗？', '未保存提示', {
@@ -176,7 +177,29 @@ onBeforeRouteLeave(async () => {
     })
     return true
   } catch { return false }
-})
+}
+
+onBeforeRouteLeave(confirmDiscard)
+onBeforeRouteUpdate(confirmDiscard)
+
+function resetRouteDraft(): void {
+  jsonInvalid.value = false
+  nodeJsonInvalid.value = false
+  metaInvalid.value = false
+  nodeFormInvalid.value = false
+  nodeKeyDraft.value = null
+  edgeDialogOpen.value = false
+  selectedEdgeId.value = null
+  previewVisible.value = false
+  completedRunId.value = null
+  completedInstances.value = []
+}
+
+watch(() => [route.name, route.params.workflowId] as const, ([name, workflowId]) => {
+  resetRouteDraft()
+  if (name === 'workflow-new-design') startNew()
+  else if (typeof workflowId === 'string') void load(workflowId, true)
+}, { immediate: true })
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
   if (edgeDialogOpen.value || isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) event.preventDefault()
@@ -184,12 +207,7 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 
 onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
-onMounted(async () => {
-  await refreshCapabilities()
-  const workflowId = route.params.workflowId as string | undefined
-  if (workflowId) await load(workflowId)
-  else startNew()
-})
+onMounted(() => { void refreshCapabilities() })
 </script>
 
 <template>

@@ -1,14 +1,12 @@
 // @vitest-environment happy-dom
 /**
  * NodePalette 组件测试（spec-11，S18/S22 修订）：
- * - 验证 palette 项白名单为 llm/http/python（`python` 自 S22 起有真沙箱执行路径，故可编排）；
- * - 验证拖拽事件（dragstart 写入 dataTransfer）；
- * - 验证 readonly 模式（draggable=false + aria-disabled=true）；
- * - 验证点击回退路径（emit add-node）；
+ * - 验证六种 v2 节点类型与可键盘激活的原生按钮；
+ * - 验证 readonly 模式禁用按钮、点击新增节点；
  * - 验证 DEFAULT_CONFIGS.python 只暴露 code（无 entry / sandboxed，§5.1）；
  * - 验证 nextNodeName 纯函数（唯一、递增、填补空缺）。
  */
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import type { Component } from 'vue'
 
@@ -25,13 +23,19 @@ function mountPalette(extraProps: Record<string, unknown> = {}) {
 }
 
 describe('NodePalette 节点面板', () => {
-  it('渲染恰好 6 个可拖项（llm / http / python / subworkflow / react）', () => {
+  it('renders six semantic actions that can receive keyboard focus', () => {
     const wrapper = mountPalette()
     const items = wrapper.findAll('.node-palette__item')
     expect(items).toHaveLength(6)
+    items.forEach(item => {
+      expect(item.element.tagName).toBe('BUTTON')
+      expect(item.attributes('type')).toBe('button')
+      expect(item.attributes('draggable')).toBeUndefined()
+      expect(item.attributes('disabled')).toBeUndefined()
+    })
   })
 
-  it('S18 白名单：palette 项为 llm / http / python / subworkflow / react', () => {
+  it('v2 palette includes all six registered node types', () => {
     const types = PALETTE_ITEMS.map(item => item.type)
     expect(types).toEqual(['llm', 'http', 'python', 'subworkflow', 'react', 'loop'])
   })
@@ -56,49 +60,15 @@ describe('NodePalette 节点面板', () => {
     expect(DEFAULT_CONFIGS.http.verify_ssl).toBe(false)
   })
 
-  it('拖拽项 dragstart → dataTransfer.setData 写入 type', async () => {
-    const wrapper = mountPalette()
-    const llmItem = wrapper.findAll('.node-palette__item')[0]
-    
-    const mockDataTransfer = {
-      setData: vi.fn(),
-      getData: vi.fn(),
-    }
-    
-    const dragEvent = new Event('dragstart', { bubbles: true }) as DragEvent
-    Object.defineProperty(dragEvent, 'dataTransfer', {
-      value: mockDataTransfer,
-    })
-    
-    llmItem.element.dispatchEvent(dragEvent)
-    
-    expect(mockDataTransfer.setData).toHaveBeenCalledWith(
-      'application/json',
-      JSON.stringify({ type: 'llm' }),
-    )
-  })
-
-  it('readonly=true → draggable=false + aria-disabled=true', () => {
+  it('readonly=true disables every action', () => {
     const wrapper = mountPalette({ readonly: true })
     const items = wrapper.findAll('.node-palette__item')
-    
     items.forEach(item => {
-      expect(item.attributes('draggable')).toBe('false')
-      expect(item.attributes('aria-disabled')).toBe('true')
+      expect(item.attributes('disabled')).toBeDefined()
     })
   })
 
-  it('readonly=false（默认）→ draggable=true + aria-disabled=false', () => {
-    const wrapper = mountPalette()
-    const items = wrapper.findAll('.node-palette__item')
-    
-    items.forEach(item => {
-      expect(item.attributes('draggable')).toBe('true')
-      expect(item.attributes('aria-disabled')).toBe('false')
-    })
-  })
-
-  it('点击项（回退路径）→ emit add-node({ type, position })', async () => {
+  it('clicking an action emits add-node({ type, position })', async () => {
     const wrapper = mountPalette()
     const httpItem = wrapper.findAll('.node-palette__item')[1]
     
@@ -132,11 +102,12 @@ describe('NodePalette 节点面板', () => {
     ])
   })
 
-  it('readonly=true → 点击不触发 emit', async () => {
+  it('readonly=true → a disabled action cannot emit', () => {
     const wrapper = mountPalette({ readonly: true })
     const llmItem = wrapper.findAll('.node-palette__item')[0]
     
-    await llmItem.trigger('click')
+    const disabledButton = llmItem.element as HTMLButtonElement
+    disabledButton.click()
     
     expect(wrapper.emitted('add-node')).toBeUndefined()
   })

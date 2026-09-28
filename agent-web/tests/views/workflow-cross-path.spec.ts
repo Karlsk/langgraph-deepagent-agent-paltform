@@ -9,7 +9,7 @@ import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 const richWorkflow = executableFixture as WorkflowDefinitionV2DTO
 const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listWorkflows: vi.fn(), listWorkflowVersions: vi.fn(), publishWorkflow: vi.fn(), runTask: vi.fn(), getWorkflowRunTree: vi.fn(), getWorkflowRun: vi.fn() }))
 vi.mock('@/api/workflow', () => api)
-vi.mock('vue-router', () => ({ useRoute: () => ({ name: 'workflow-design', params: { workflowId: 'cross_path' } }), useRouter: () => ({ push: vi.fn() }), onBeforeRouteLeave: vi.fn() }))
+vi.mock('vue-router', () => ({ useRoute: () => ({ name: 'workflow-design', params: { workflowId: 'cross_path' } }), useRouter: () => ({ push: vi.fn() }), onBeforeRouteLeave: vi.fn(), onBeforeRouteUpdate: vi.fn() }))
 vi.mock('element-plus', () => ({ ElMessage: vi.fn(), ElMessageBox: { confirm: vi.fn() } }))
 beforeEach(() => {
   vi.clearAllMocks()

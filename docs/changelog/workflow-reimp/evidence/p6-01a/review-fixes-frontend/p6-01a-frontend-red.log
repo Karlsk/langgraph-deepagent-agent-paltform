@@ -1,0 +1,122 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/components/node-palette.spec.ts tests/views/workflow-designer-route-reuse.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ❯ tests/components/node-palette.spec.ts (15 tests | 2 failed) 37ms
+   × NodePalette 节点面板 > renders six semantic actions that can receive keyboard focus 20ms
+     → expected 'DIV' to be 'BUTTON' // Object.is equality
+   ✓ NodePalette 节点面板 > S18 白名单：palette 项为 llm / http / python / subworkflow / react 0ms
+   ✓ NodePalette 节点面板 > DEFAULT_CONFIGS.python uses v2 code/sandboxed 0ms
+   ✓ NodePalette 节点面板 > DEFAULT_CONFIGS.subworkflow uses frozen P4 fields 0ms
+   ✓ NodePalette 节点面板 > DEFAULT_CONFIGS.http only describes transport behavior 0ms
+   × NodePalette 节点面板 > readonly=true disables every action 2ms
+     → expected undefined to be defined
+   ✓ NodePalette 节点面板 > 点击项（回退路径）→ emit add-node({ type, position }) 3ms
+   ✓ NodePalette 节点面板 > 点击 python 项 → emit add-node({ type: "python" }) 2ms
+   ✓ NodePalette 节点面板 > 点击 subworkflow 项 → emit add-node({ type: "subworkflow" }) 3ms
+   ✓ NodePalette 节点面板 > readonly=true → 点击不触发 emit 4ms
+   ✓ nextNodeName 纯函数 > 空列表 → 返回 type_1 0ms
+   ✓ nextNodeName 纯函数 > 已有 type_1 → 返回 type_2 0ms
+   ✓ nextNodeName 纯函数 > 混合类型 → 仅计数同类型 0ms
+   ✓ nextNodeName 纯函数 > 填补空缺 → 返回最小可用编号 0ms
+   ✓ nextNodeName 纯函数 > 连续编号 → 返回下一个 0ms
+(node:30000) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/views/workflow-designer-route-reuse.spec.ts (3 tests | 3 failed) 68ms
+   × designer route reuse > loads B in the reused editor and saves only B after A → B 40ms
+     → expected 'A' to be 'B' // Object.is equality
+   × designer route reuse > prompts for dirty A before reuse and starts a blank new document after confirmation 18ms
+     → expected 'A' to be '' // Object.is equality
+   × designer route reuse > ignores a stale A load after navigating to B 10ms
+     → expected 'A' to be 'B' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/components/node-palette.spec.ts > NodePalette 节点面板 > renders six semantic actions that can receive keyboard focus
+AssertionError: expected 'DIV' to be 'BUTTON' // Object.is equality
+
+Expected: "BUTTON"
+Received: "DIV"
+
+ ❯ tests/components/node-palette.spec.ts:33:36
+     31|     expect(items).toHaveLength(6)
+     32|     items.forEach(item => {
+     33|       expect(item.element.tagName).toBe('BUTTON')
+       |                                    ^
+     34|       expect(item.attributes('type')).toBe('button')
+     35|       expect(item.attributes('draggable')).toBeUndefined()
+ ❯ tests/components/node-palette.spec.ts:32:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  tests/components/node-palette.spec.ts > NodePalette 节点面板 > readonly=true disables every action
+AssertionError: expected undefined to be defined
+ ❯ tests/components/node-palette.spec.ts:69:43
+     67|     const items = wrapper.findAll('.node-palette__item')
+     68|     items.forEach(item => {
+     69|       expect(item.attributes('disabled')).toBeDefined()
+       |                                           ^
+     70|     })
+     71|   })
+ ❯ tests/components/node-palette.spec.ts:68:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  tests/views/workflow-designer-route-reuse.spec.ts > designer route reuse > loads B in the reused editor and saves only B after A → B
+AssertionError: expected 'A' to be 'B' // Object.is equality
+
+Expected: "B"
+Received: "A"
+
+ ❯ tests/views/workflow-designer-route-reuse.spec.ts:56:98
+     54|     await flushPromises()
+     55|     expect(wrapper.findComponent(WorkflowDesignerView).element).toBe(f…
+     56|     expect((wrapper.get('[data-testid="workflow-id-input"]').element a…
+       |                                                                                                  ^
+     57|     await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.s…
+     58|     await wrapper.get('[data-testid="save-button"]').trigger('click')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  tests/views/workflow-designer-route-reuse.spec.ts > designer route reuse > prompts for dirty A before reuse and starts a blank new document after confirmation
+AssertionError: expected 'A' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ A
+
+ ❯ tests/views/workflow-designer-route-reuse.spec.ts:77:98
+     75|     await flushPromises()
+     76|     expect(wrapper.findComponent(WorkflowDesignerView).exists()).toBe(…
+     77|     expect((wrapper.get('[data-testid="workflow-id-input"]').element a…
+       |                                                                                                  ^
+     78|     expect((wrapper.get('[data-testid="workflow-json"]').element as HT…
+     79|     expect(api.saveWorkflow).not.toHaveBeenCalled()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  tests/views/workflow-designer-route-reuse.spec.ts > designer route reuse > ignores a stale A load after navigating to B
+AssertionError: expected 'A' to be 'B' // Object.is equality
+
+Expected: "B"
+Received: "A"
+
+ ❯ tests/views/workflow-designer-route-reuse.spec.ts:91:98
+     89|     pendingA.resolve(workflow('A'))
+     90|     await flushPromises()
+     91|     expect((wrapper.get('[data-testid="workflow-id-input"]').element a…
+       |                                                                                                  ^
+     92|     await wrapper.get('[data-testid="save-button"]').trigger('click')
+     93|     await flushPromises()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  5 failed | 13 passed (18)
+   Start at  17:17:30
+   Duration  1.43s (transform 613ms, setup 0ms, collect 902ms, tests 105ms, environment 439ms, prepare 124ms)

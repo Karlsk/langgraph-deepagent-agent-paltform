@@ -14,11 +14,6 @@ const emit = defineEmits<{
   'add-node': [payload: { type: WorkflowNodeType; position: { x: number; y: number } }]
 }>()
 
-function onDragStart(event: DragEvent, type: WorkflowNodeType) {
-  if (props.readonly) return
-  event.dataTransfer?.setData('application/json', JSON.stringify({ type }))
-}
-
 function onClick(type: WorkflowNodeType) {
   if (props.readonly) return
   emit('add-node', { type, position: { x: 0, y: 0 } })
@@ -28,19 +23,18 @@ function onClick(type: WorkflowNodeType) {
 <template>
   <div class="node-palette" :class="{ 'node-palette--readonly': props.readonly }">
     <div class="node-palette__title">节点类型</div>
-    <div
+    <button
       v-for="item in PALETTE_ITEMS"
       :key="item.type"
+      type="button"
       class="node-palette__item"
       :class="`node-palette__item--${item.type}`"
-      :draggable="!props.readonly"
-      :aria-disabled="props.readonly"
-      @dragstart="onDragStart($event, item.type)"
+      :disabled="props.readonly"
       @click="onClick(item.type)"
     >
       <span class="node-palette__icon">{{ item.icon }}</span>
       <span class="node-palette__label">{{ item.label }}</span>
-    </div>
+    </button>
   </div>
 </template>
 
@@ -72,32 +66,34 @@ function onClick(type: WorkflowNodeType) {
   border-radius: var(--radius-md);
   border: 2px solid var(--color-border-default);
   background: var(--color-bg-elevated);
-  cursor: grab;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
   margin-bottom: 8px;
   transition: border-color var(--duration-fast) var(--ease-standard);
 }
 
-.node-palette__item:hover:not([aria-disabled="true"]) {
+.node-palette__item:hover:not(:disabled) {
   border-color: var(--color-node-llm);
 }
 
-.node-palette__item--llm:hover:not([aria-disabled="true"]) {
+.node-palette__item--llm:hover:not(:disabled) {
   border-color: var(--color-node-llm);
 }
 
-.node-palette__item--http:hover:not([aria-disabled="true"]) {
+.node-palette__item--http:hover:not(:disabled) {
   border-color: var(--color-node-http);
 }
 
-.node-palette__item--python:hover:not([aria-disabled="true"]) {
+.node-palette__item--python:hover:not(:disabled) {
   border-color: var(--color-node-python);
 }
 
-.node-palette__item--subworkflow:hover:not([aria-disabled="true"]) {
+.node-palette__item--subworkflow:hover:not(:disabled) {
   border-color: var(--color-node-subworkflow);
 }
 
-.node-palette__item[aria-disabled="true"] {
+.node-palette__item:disabled {
   cursor: not-allowed;
 }
 

@@ -48,6 +48,7 @@ export function useWorkflowDesignerV2() {
   const previewWarnings = shallowRef<unknown[]>([])
   const isValidating = ref(false)
   let revision = 0
+  let loadRevision = 0
   let savedDefinition: string | null = null
   function invalidateCatalog(): void {
     revision++
@@ -80,32 +81,46 @@ export function useWorkflowDesignerV2() {
 
   function startNew(): void {
     if (isSaving.value) return
+    loadRevision++
+    isLoading.value = false
+    selectedNodeId.value = null
     savedDefinition = null
     project(createBlankWorkflow('', 'task'))
     isDirty.value = false
     fieldIssues.value = []
   }
 
-  async function load(workflowId: string): Promise<void> {
+  async function load(workflowId: string, clearBeforeLoad = false): Promise<void> {
     if (isSaving.value) return
+    const currentLoad = ++loadRevision
     invalidateCatalog()
     savedDefinition = null
     isLoading.value = true
+    if (clearBeforeLoad) {
+      definition.value = null
+      nodes.value = []
+      edges.value = []
+      baseline.value = null
+      selectedNodeId.value = null
+      isDirty.value = false
+    }
     fieldIssues.value = []
     try {
       const result = await getWorkflow(workflowId, 'json')
+      if (currentLoad !== loadRevision) return
       if (!isV2Definition(result)) throw new Error('invalid_v2_definition')
       project(result)
       savedDefinition = JSON.stringify(result)
       isDirty.value = false
     } catch {
+      if (currentLoad !== loadRevision) return
       definition.value = null
       nodes.value = []
       edges.value = []
       baseline.value = null
       fieldIssues.value = mapV2Issues([{ field: 'schema_version', message: '工作流不是可编辑的 v2 定义，或解析失败' }], null)
     } finally {
-      isLoading.value = false
+      if (currentLoad === loadRevision) isLoading.value = false
     }
   }
 

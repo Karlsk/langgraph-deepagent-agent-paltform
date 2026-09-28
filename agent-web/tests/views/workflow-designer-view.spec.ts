@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(),
 const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' } }))
 const canvas = vi.hoisted(() => ({ props: {} as Record<string, unknown> }))
 vi.mock('@/api/workflow', () => api)
-vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replace: vi.fn() }), onBeforeRouteLeave: vi.fn() }))
+vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replace: vi.fn() }), onBeforeRouteLeave: vi.fn(), onBeforeRouteUpdate: vi.fn() }))
 vi.mock('element-plus', () => ({ ElMessage: vi.fn(), ElMessageBox: { confirm: vi.fn() } }))
 vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: {
   props: ['nodes', 'edges', 'readonly'], emits: ['select-node', 'update:nodes', 'update:edges'],

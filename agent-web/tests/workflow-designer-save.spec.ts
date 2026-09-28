@@ -12,7 +12,7 @@ const nav = vi.hoisted(() => ({ replace: vi.fn(), guard: null as null | (() => P
 const box = vi.hoisted(() => ({ confirm: vi.fn() }))
 vi.mock('@/api/workflow', () => api)
 vi.mock('@/api/agentapps', () => ({ listPublishedAgentApps: api.listPublishedAgentApps }))
-vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replace: nav.replace }), onBeforeRouteLeave: (guard: () => Promise<boolean>) => { nav.guard = guard } }))
+vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replace: nav.replace }), onBeforeRouteLeave: (guard: () => Promise<boolean>) => { nav.guard = guard }, onBeforeRouteUpdate: vi.fn() }))
 vi.mock('element-plus', () => ({ ElMessage: vi.fn(), ElMessageBox: box }))
 vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: { props: ['nodes', 'edges', 'readonly'], template: '<div />' } }))
 
