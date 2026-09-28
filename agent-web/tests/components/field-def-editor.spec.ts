@@ -63,4 +63,37 @@ describe('FieldDefEditor', () => {
     await wrapper.find('[data-testid="field-payload-type"]').setValue('str')
     expect(wrapper.emitted('draft-validity')!.at(-1)![0]).toBe(false)
   })
+
+  it('keeps an invalid draft through rename and clears validity when the renamed row is removed', async () => {
+    const wrapper = mount(FieldDefEditor, { props: { modelValue: [field] } })
+    await wrapper.find('[data-testid="field-payload-default"]').setValue('{bad')
+    await wrapper.find('[data-testid="field-payload-key"]').setValue('renamed')
+    const renamed = wrapper.emitted('update:modelValue')!.at(-1)![0] as FieldDefDTO[]
+    await wrapper.setProps({ modelValue: renamed })
+    expect((wrapper.find('[data-testid="field-renamed-default"]').element as HTMLTextAreaElement).value).toBe('{bad')
+    expect(wrapper.text()).toContain('默认值必须是有效 JSON')
+    await wrapper.find('.field-def-editor__row button.app-btn--danger').trigger('click')
+    expect(wrapper.emitted('draft-validity')!.at(-1)![0]).toBe(false)
+  })
+
+  it('keeps a nested invalid draft through parent and child renames, then accepts correction', async () => {
+    const wrapper = mount(FieldDefEditor, { props: { modelValue: [field] } })
+    await wrapper.find('[data-testid="field-payload-count-default"]').setValue('{bad')
+    await wrapper.find('[data-testid="field-payload-key"]').setValue('renamed')
+    await wrapper.setProps({ modelValue: wrapper.emitted('update:modelValue')!.at(-1)![0] as FieldDefDTO[] })
+    await wrapper.find('[data-testid="field-renamed-count-key"]').setValue('total')
+    await wrapper.setProps({ modelValue: wrapper.emitted('update:modelValue')!.at(-1)![0] as FieldDefDTO[] })
+    expect((wrapper.find('[data-testid="field-renamed-total-default"]').element as HTMLTextAreaElement).value).toBe('{bad')
+    await wrapper.find('[data-testid="field-renamed-total-default"]').setValue('4')
+    expect(wrapper.emitted('draft-validity')!.at(-1)![0]).toBe(false)
+  })
+
+  it('shows an authoritative external default after a successful local parse', async () => {
+    const simple: FieldDefDTO = { key: 'a', type: 'str', required: true, default: null, description: '' }
+    const wrapper = mount(FieldDefEditor, { props: { modelValue: [simple] } })
+    await wrapper.find('[data-testid="field-a-default"]').setValue('"first"')
+    await wrapper.setProps({ modelValue: [{ ...simple, default: 'first' }] })
+    await wrapper.setProps({ modelValue: [{ ...simple, default: 'second' }] })
+    expect((wrapper.find('[data-testid="field-a-default"]').element as HTMLTextAreaElement).value).toBe('"second"')
+  })
 })

@@ -69,6 +69,18 @@ describe('active v2 designer', () => {
     expect((wrapper.find('[data-testid="field-query-text-default"]').element as HTMLTextAreaElement).value).toBe('{bad')
   })
 
+  it('keeps a renamed nested invalid default blocking save until corrected', async () => {
+    const wrapper = mount(WorkflowDesignerView as Component)
+    await flushPromises()
+    await wrapper.find('[data-testid="field-query-text-default"]').setValue('{bad')
+    await wrapper.find('[data-testid="field-query-key"]').setValue('request')
+    await wrapper.find('[data-testid="field-request-text-key"]').setValue('body')
+    expect((wrapper.find('[data-testid="field-request-body-default"]').element as HTMLTextAreaElement).value).toBe('{bad')
+    expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-testid="field-request-body-default"]').setValue('"ok"')
+    expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+  })
+
   it('shows malformed secret data and backend DSL shape issue without crashing or PUT', async () => {
     api.validateWorkflow.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [
       { field: 'secrets/token', code: 'DSL_SHAPE_INVALID', message: 'invalid secret ref' },
