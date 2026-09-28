@@ -1,13 +1,19 @@
 import { computed, ref, shallowRef } from 'vue'
-import { getWorkflow, saveWorkflow, validateWorkflow } from '@/api/workflow'
+import { getWorkflow, getWorkflowCatalog, saveWorkflow, validateWorkflow } from '@/api/workflow'
 import { notifySuccess } from '@/utils/notify'
 import { applyV2Graph, definitionToV2Graph, type V2GraphEdge, type V2GraphNode } from '@/workflow/v2Graph'
-import { cloneWorkflow, createBlankWorkflow, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import { cloneWorkflow, createBlankWorkflow, type VariableCatalogDTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { renameNodeKey } from '@/workflow/v2Refs'
 import { issuesFromV2Error, mapV2Issues, type LocatedV2Issue } from '@/workflow/v2Issues'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isNode(value: unknown): value is WorkflowDefinitionV2DTO['nodes'][number] {
+  return isRecord(value) && typeof value.key === 'string' && typeof value.type === 'string'
+    && typeof value.name === 'string' && isRecord(value.inputs) && isRecord(value.config)
+    && Array.isArray(value.outputs) && typeof value.is_answer === 'boolean'
 }
 
 function isV2Definition(value: unknown): value is WorkflowDefinitionV2DTO {
@@ -21,16 +27,25 @@ function isV2Definition(value: unknown): value is WorkflowDefinitionV2DTO {
     && Array.isArray(item.edges) && isRecord(item.features) && isRecord(item.ui_layout)
     && isRecord(item.config) && isRecord(item.secrets) && isRecord(item.state)
     && typeof item.max_cycles === 'number'
-    && item.nodes.every((node) => isRecord(node) && typeof node.key === 'string'
-      && typeof node.type === 'string' && typeof node.name === 'string'
-      && isRecord(node.inputs) && isRecord(node.config) && Array.isArray(node.outputs)
-      && typeof node.is_answer === 'boolean')
+    && item.nodes.every(isNode)
     && item.edges.every((edge) => isRecord(edge) && typeof edge.source === 'string'
       && typeof edge.target === 'string' && (edge.condition === null || isRecord(edge.condition))
       && (edge.label === null || typeof edge.label === 'string'))
 }
 
 export function useWorkflowDesignerV2() {
+  const catalog = shallowRef<VariableCatalogDTO | null>(null)
+  const previewDefinition = shallowRef<WorkflowDefinitionV2DTO | null>(null)
+  const previewWarnings = shallowRef<unknown[]>([])
+  const isValidating = ref(false)
+  let revision = 0
+  let savedDefinition: string | null = null
+  function invalidateCatalog(): void {
+    revision++
+    catalog.value = null
+    previewDefinition.value = null
+    previewWarnings.value = []
+  }
   const definition = ref<WorkflowDefinitionV2DTO | null>(null)
   const nodes = shallowRef<V2GraphNode[]>([])
   const edges = shallowRef<V2GraphEdge[]>([])
@@ -41,10 +56,11 @@ export function useWorkflowDesignerV2() {
   const isSaving = ref(false)
   const fieldIssues = ref<LocatedV2Issue[]>([])
   const graphConflict = ref(false)
-  const canSave = computed(() => definition.value !== null && !isLoading.value && !isSaving.value && !graphConflict.value)
+  const canSave = computed(() => definition.value !== null && !isLoading.value && !isSaving.value && !isValidating.value && !graphConflict.value)
   const selectedNode = computed(() => nodes.value.find((node) => node.id === selectedNodeId.value) ?? null)
 
   function project(next: WorkflowDefinitionV2DTO): void {
+    invalidateCatalog()
     const graph = definitionToV2Graph(next)
     definition.value = cloneWorkflow(next)
     nodes.value = graph.nodes
@@ -55,6 +71,7 @@ export function useWorkflowDesignerV2() {
 
   function startNew(): void {
     if (isSaving.value) return
+    savedDefinition = null
     project(createBlankWorkflow('', 'task'))
     isDirty.value = false
     fieldIssues.value = []
@@ -62,12 +79,15 @@ export function useWorkflowDesignerV2() {
 
   async function load(workflowId: string): Promise<void> {
     if (isSaving.value) return
+    invalidateCatalog()
+    savedDefinition = null
     isLoading.value = true
     fieldIssues.value = []
     try {
       const result = await getWorkflow(workflowId, 'json')
       if (!isV2Definition(result)) throw new Error('invalid_v2_definition')
       project(result)
+      savedDefinition = JSON.stringify(result)
       isDirty.value = false
     } catch {
       definition.value = null
@@ -82,6 +102,7 @@ export function useWorkflowDesignerV2() {
 
   function updateDefinition(next: WorkflowDefinitionV2DTO): void {
     if (isSaving.value) return
+    invalidateCatalog()
     definition.value = cloneWorkflow(next)
     isDirty.value = true
     if (!graphConflict.value) fieldIssues.value = []
@@ -89,6 +110,7 @@ export function useWorkflowDesignerV2() {
 
   function replaceDefinition(value: unknown): void {
     if (isSaving.value) return
+    invalidateCatalog()
     if (!isV2Definition(value)) {
       fieldIssues.value = mapV2Issues([{ field: 'schema_version', message: 'JSON 解析失败或不是完整 v2 定义' }], definition.value)
       return
@@ -102,6 +124,7 @@ export function useWorkflowDesignerV2() {
 
   function applyGraph(nextNodes: V2GraphNode[], nextEdges: V2GraphEdge[]): void {
     if (isSaving.value || !definition.value || !baseline.value) return
+    invalidateCatalog()
     try {
       const next = applyV2Graph(definition.value, nextNodes, nextEdges, baseline.value)
       project(next)
@@ -136,7 +159,7 @@ export function useWorkflowDesignerV2() {
   }
 
   function updateNodeJson(oldKey: string, edited: WorkflowDefinitionV2DTO['nodes'][number]): boolean {
-    if (isSaving.value || !definition.value || !edited || typeof edited.key !== 'string') return false
+    if (isSaving.value || !definition.value || !isNode(edited)) return false
     if (edited.key === oldKey) {
       updateNodes(nodes.value.map((node) => node.id === oldKey
         ? { ...node, data: { ...node.data, node: edited } } : node))
@@ -159,8 +182,46 @@ export function useWorkflowDesignerV2() {
     }
   }
 
+  async function preflight(): Promise<boolean> {
+    if (!definition.value || isSaving.value || isLoading.value || isValidating.value || graphConflict.value) return false
+    invalidateCatalog()
+    const startedRevision = revision
+    const submitted = cloneWorkflow(definition.value)
+    isValidating.value = true
+    fieldIssues.value = []
+    try {
+      const preview = await validateWorkflow(submitted)
+      if (revision !== startedRevision) return false
+      catalog.value = preview.catalog
+      previewDefinition.value = cloneWorkflow(preview.definition)
+      previewWarnings.value = preview.warnings
+      return true
+    } catch (error) {
+      if (revision === startedRevision) fieldIssues.value = issuesFromV2Error(error, definition.value)
+      return false
+    } finally { isValidating.value = false }
+  }
+
+  async function loadCatalog(): Promise<boolean> {
+    if (!definition.value || isDirty.value || isSaving.value || isLoading.value || isValidating.value
+      || savedDefinition !== JSON.stringify(definition.value)) return false
+    invalidateCatalog()
+    const startedRevision = revision
+    isValidating.value = true
+    try {
+      const result = await getWorkflowCatalog(definition.value.workflow_id)
+      if (revision !== startedRevision) return false
+      catalog.value = result
+      return true
+    } catch (error) {
+      if (revision === startedRevision) fieldIssues.value = issuesFromV2Error(error, definition.value)
+      return false
+    } finally { isValidating.value = false }
+  }
+
   async function save(): Promise<boolean> {
-    if (isSaving.value) return false
+    if (isSaving.value || isValidating.value) return false
+    invalidateCatalog()
     if (!definition.value || graphConflict.value) {
       if (graphConflict.value) return false
       fieldIssues.value = mapV2Issues([{ field: 'schema_version', message: '工作流不是可编辑的 v2 定义，或解析失败' }], null)
@@ -178,6 +239,7 @@ export function useWorkflowDesignerV2() {
       const saved = await saveWorkflow(submitted.workflow_id, submitted)
       if (!isV2Definition(saved)) throw new Error('invalid_saved_definition')
       project(saved)
+      savedDefinition = JSON.stringify(saved)
       isDirty.value = false
       notifySuccess('保存成功')
       return true
@@ -190,7 +252,7 @@ export function useWorkflowDesignerV2() {
     }
   }
 
-  return { definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
+  return { catalog, previewDefinition, previewWarnings, isValidating, invalidateCatalog, preflight, loadCatalog, definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
     isSaving, fieldIssues, canSave, startNew, load, save, updateDefinition, replaceDefinition,
     updateNodes, updateEdges, renameNode, updateNodeJson }
 }

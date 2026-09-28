@@ -285,7 +285,7 @@ describe('LlmNodeForm config 完整性与门禁', () => {
       llm_type: 'openai',
       model_name: 'gpt-4o-mini',
       temperature: 0.7,
-      system_prompt: 'hi',
+      base_url_env: 'CUSTOM_URL',
       max_retries: 5,
       retry_base_delay: 2.5,
     })
@@ -295,13 +295,15 @@ describe('LlmNodeForm config 完整性与门禁', () => {
     const config = wrapper.emitted('update:config')![0]![0] as Record<string, unknown>
     expect(config.max_retries).toBe(5)
     expect(config.retry_base_delay).toBe(2.5)
-    expect(config.system_prompt).toBe('hi')
+    expect(config.base_url_env).toBe('CUSTOM_URL')
+    expect(config).not.toHaveProperty('system_prompt')
   })
 
-  it('H6 守卫：不出现任何 api_key 相关字段', () => {
+  it('H6 守卫：只提供 api_key_env 引用，没有明文 api_key', () => {
     const wrapper = mountForm({ llm_type: 'openai', model_name: 'gpt-4o-mini' })
     const html = wrapper.html()
-    expect(html).not.toContain('api_key')
+    expect(wrapper.find('[data-testid="config-api_key"]').exists()).toBe(false)
+    expect(html).toContain('api_key_env')
     expect(html).not.toContain('apiKey')
     expect(html).not.toContain('API Key')
   })

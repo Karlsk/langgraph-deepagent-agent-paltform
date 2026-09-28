@@ -4,7 +4,7 @@ import { cloneWorkflow } from '@/workflow/v2Model'
 import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
 import { mapV2Issues } from '@/workflow/v2Issues'
 
-const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn() }))
+const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCatalog: vi.fn() }))
 vi.mock('@/api/workflow', () => api)
 vi.mock('@/utils/notify', () => ({ notifySuccess: vi.fn(), notifyError: vi.fn() }))
 
@@ -200,5 +200,47 @@ describe('v2 designer document', () => {
     expect(state.definition.value?.edges[0].source).toBe('fetch_v2')
     expect(state.definition.value?.nodes[1].config.items).toEqual({ ref: ['nodes', 'fetch_v2', 'outputs', 'answer'] })
     expect(state.nodes.value[0].id).toBe('fetch_v2')
+  })
+})
+
+const serverCatalog = { sys: [], input: [], config: [], state: [], nodes: {} }
+describe('v2 catalog lifecycle', () => {
+  it('preflights without writing or replacing the document and invalidates on edit', async () => {
+    api.validateWorkflow.mockResolvedValueOnce({ definition: { ...cloneWorkflow(richWorkflow), name: 'canonical' }, catalog: serverCatalog, warnings: [] })
+    const state = useWorkflowDesignerV2()
+    await state.load('rich')
+    expect(await state.preflight()).toBe(true)
+    expect(state.catalog.value).toEqual(serverCatalog)
+    expect(state.definition.value?.name).toBe(richWorkflow.name)
+    expect(state.isDirty.value).toBe(false)
+    expect(api.saveWorkflow).not.toHaveBeenCalled()
+    state.updateDefinition({ ...state.definition.value!, description: 'edit' })
+    expect(state.catalog.value).toBeNull()
+  })
+  it('discards stale preview responses after an edit, including unfinished JSON', async () => {
+    let resolve!: (value: unknown) => void
+    api.validateWorkflow.mockReturnValueOnce(new Promise(r => { resolve = r }))
+    const state = useWorkflowDesignerV2()
+    await state.load('rich')
+    const pending = state.preflight()
+    state.invalidateCatalog()
+    resolve({ definition: cloneWorkflow(richWorkflow), catalog: serverCatalog, warnings: [] })
+    expect(await pending).toBe(false)
+    expect(state.catalog.value).toBeNull()
+  })
+  it('reads saved catalog only while clean and retains document on catalog failure', async () => {
+    api.getWorkflowCatalog.mockResolvedValueOnce(serverCatalog)
+    const state = useWorkflowDesignerV2()
+    await state.load('rich')
+    expect(await state.loadCatalog()).toBe(true)
+    expect(state.catalog.value).toEqual(serverCatalog)
+    state.renameNode('fetch', 'fetch_new')
+    expect(state.catalog.value).toBeNull()
+    expect(await state.loadCatalog()).toBe(false)
+    expect(api.getWorkflowCatalog).toHaveBeenCalledTimes(1)
+    api.getWorkflowCatalog.mockRejectedValueOnce(new Error('offline'))
+    await state.load('rich')
+    expect(await state.loadCatalog()).toBe(false)
+    expect(state.definition.value).not.toBeNull()
   })
 })

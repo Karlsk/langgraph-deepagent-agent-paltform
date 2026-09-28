@@ -1,35 +1,31 @@
 <script setup lang="ts">
-/**
- * LLM 节点配置表单（spec-12，2026-09-11 接入 provider 体系）。
- *
- * 模型不再是自由文本：下拉选项来自 provider 系统，按 provider 分组。选中后写入
- * `provider_ref`，后端据此从 provider 表解析真实端点与凭据（CONTRACT S20）。
- *
- * 键映射（`LLMConfig` 是 extra="forbid" 的冻结契约，只能写这些键）：
- * - `ModelConfigRow.ref`      → `provider_ref`
- * - `ModelConfigRow.model_id` → `model_name`（发给供应商的标识，非展示名）
- * - `ProviderRow.type`        → `llm_type`（大写四值域收窄为小写两值域）
- *
- * 保留 `allow-create` 手填路径：裸模型名 → `provider_ref` 置空，运行时走
- * `OPENAI_API_KEY` / `OPENAI_BASE_URL` 环境变量。这样既有 YAML 与纯 env 部署不受影响。
- *
- * H6 红线：本表单绝不提供 api_key 字段，config 不承载任何密钥。
- */
 import { computed, onMounted, reactive, watch } from 'vue'
 
+import type { VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import NodePortsFormV2 from './NodePortsFormV2.vue'
 import { useProviderModels } from '@/composables/useProviderModels'
 
 interface Props {
   config: Record<string, unknown>
   readonly?: boolean
+  inputs?: Record<string, unknown>
+  definition?: WorkflowDefinitionV2DTO
+  catalog?: VariableCatalogDTO | null
+  nodeType?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
   readonly: false,
+  inputs: () => ({}),
+  catalog: null,
+  nodeType: 'llm',
 })
 
 const emit = defineEmits<{
   'update:config': [config: Record<string, unknown>]
+  'update:inputs': [inputs: Record<string, unknown>]
+  'draft-validity': [invalid: boolean]
+  'draft-change': []
 }>()
 
 const { groups, byRef, byModelId, loading, load } = useProviderModels()
@@ -39,7 +35,6 @@ const formModel = reactive<Record<string, unknown>>({
   model_name: props.config.model_name ?? 'gpt-4o-mini',
   provider_ref: props.config.provider_ref ?? null,
   temperature: props.config.temperature ?? 0.7,
-  system_prompt: props.config.system_prompt ?? '',
 })
 
 watch(
@@ -49,12 +44,13 @@ watch(
     formModel.model_name = newConfig.model_name ?? 'gpt-4o-mini'
     formModel.provider_ref = newConfig.provider_ref ?? null
     formModel.temperature = newConfig.temperature ?? 0.7
-    formModel.system_prompt = newConfig.system_prompt ?? ''
   },
   { deep: true },
 )
 
 function onFieldChange() {
+  if (props.readonly) return
+  emit('draft-change')
   // 先铺 props.config 再覆盖表单键：避免丢掉表单不认识的既有键
   // （如 nodeCatalog 注入的 max_retries / retry_base_delay）
   emit('update:config', { ...props.config, ...formModel })
@@ -162,16 +158,8 @@ onMounted(() => {
         />
       </el-form-item>
 
-      <el-form-item label="System Prompt" prop="system_prompt">
-        <el-input
-          v-model="formModel.system_prompt"
-          type="textarea"
-          :rows="4"
-          placeholder="You are a helpful assistant."
-          @change="onFieldChange"
-        />
-      </el-form-item>
     </el-form>
+    <NodePortsFormV2 :type="nodeType" :config="config" :inputs="inputs" :readonly="readonly" :definition="definition" :catalog="catalog" :omit-config-keys="['llm_type', 'model_name', 'provider_ref', 'temperature']" @update:config="emit('update:config', $event)" @update:inputs="emit('update:inputs', $event)" @draft-validity="emit('draft-validity', $event)" @draft-change="emit('draft-change')" />
   </div>
 </template>
 

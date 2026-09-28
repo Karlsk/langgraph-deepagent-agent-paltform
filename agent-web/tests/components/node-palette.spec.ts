@@ -36,23 +36,24 @@ describe('NodePalette 节点面板', () => {
     expect(types).toEqual(['llm', 'http', 'python', 'subworkflow', 'react'])
   })
 
-  it('DEFAULT_CONFIGS.python 含 code + inputs，不含 entry / sandboxed（§5.1 + Dify-style inputs）', () => {
-    expect(Object.keys(DEFAULT_CONFIGS.python!).sort()).toEqual(['code', 'inputs'])
+  it('DEFAULT_CONFIGS.python uses v2 code/sandboxed', () => {
+    expect(Object.keys(DEFAULT_CONFIGS.python!).sort()).toEqual(['code', 'sandboxed'])
     expect(DEFAULT_CONFIGS.python).not.toHaveProperty('entry')
-    expect(DEFAULT_CONFIGS.python).not.toHaveProperty('sandboxed')
+    expect(DEFAULT_CONFIGS.python.sandboxed).toBe(false)
   })
 
-  it('DEFAULT_CONFIGS.subworkflow 为 workflow_id / input_map / inherit_input（§5.1）', () => {
+  it('DEFAULT_CONFIGS.subworkflow uses frozen P4 fields', () => {
     expect(DEFAULT_CONFIGS.subworkflow).toEqual({
       workflow_id: '',
-      input_map: {},
-      inherit_input: false,
+      version: null,
+      inputs_mapping: {},
+      timeout: 600,
     })
   })
 
-  it('DEFAULT_CONFIGS.http 含空 headers，新拖出的节点即可编辑请求头（§5.1）', () => {
-    expect(DEFAULT_CONFIGS.http).toHaveProperty('headers')
-    expect(DEFAULT_CONFIGS.http!.headers).toEqual({})
+  it('DEFAULT_CONFIGS.http only describes transport behavior', () => {
+    expect(DEFAULT_CONFIGS.http).not.toHaveProperty('headers')
+    expect(DEFAULT_CONFIGS.http.verify_ssl).toBe(false)
   })
 
   it('拖拽项 dragstart → dataTransfer.setData 写入 type', async () => {

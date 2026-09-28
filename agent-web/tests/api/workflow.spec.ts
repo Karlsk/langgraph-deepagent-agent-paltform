@@ -157,3 +157,9 @@ describe('@/api/workflow 能力查询（spec-19）', () => {
     expect(requestMock.get).toHaveBeenCalledWith('/workflows/capabilities')
   })
 })
+
+it('GET catalog returns the typed server directory', async () => {
+  const { getWorkflowCatalog } = await import('@/api/workflow')
+  await getWorkflowCatalog('my flow')
+  expect(requestMock.get).toHaveBeenCalledWith('/workflows/my%20flow/catalog')
+})

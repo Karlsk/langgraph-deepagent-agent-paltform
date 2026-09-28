@@ -1,3 +1,4 @@
+import type { FieldDefDTO } from '@/workflow/v2Model'
 import type { WorkflowNodeType } from '@/api/workflow'
 
 export interface PaletteItem {
@@ -14,47 +15,37 @@ export const PALETTE_ITEMS: PaletteItem[] = [
   { type: 'react', label: 'React Agent 节点', icon: '🔄' },
 ]
 
+// Defaults mirror the six registered backend config models (CONTRACT §4.8).
+const llmConfig = {
+  llm_type: 'openai', model_name: 'gpt-4o-mini', base_url: null, base_url_env: null,
+  api_key_env: null, temperature: 0.7, max_tokens: null, top_p: null,
+  max_retries: 3, retry_base_delay: 1, extra_params: {}, provider_ref: null,
+}
 export const DEFAULT_CONFIGS: Record<string, Record<string, unknown>> = {
-  llm: {
-    llm_type: 'openai',
-    model_name: 'gpt-4o-mini',
-    provider_ref: null,
-    system_prompt: '',
-    temperature: 0.7,
-    max_retries: 3,
-    retry_base_delay: 1.0,
-  },
-  http: {
-    url: '',
-    method: 'POST',
-    headers: {},
-    body_template: '',
-    response_path: null,
-    mock_enabled: false,
-    mock_responses: {},
-    timeout: 30.0,
-    max_retries: 0,
-    retry_base_delay: 1.0,
-  },
-  // code + inputs：inputs 声明变量名 → state dot-path 映射，代码用 def main(...) 接收（Dify 风格）
-  python: {
-    code: '',
-    inputs: {},
-  },
-  // 被引用工作流的存在性是运行期检查（S18），故 workflow_id 允许先留空、后保存
-  subworkflow: {
-    workflow_id: '',
-    input_map: {},
-    inherit_input: false,
-  },
-  react: {
-    provider_ref: '',
-    tools: [],
-    mcp_servers: [],
-    system_prompt: '',
-    max_iterations: 10,
-    inputs: {},
-  },
+  llm: { ...llmConfig },
+  http: { timeout: 30, max_retries: 0, retry_base_delay: 1,
+    retry_on_status: [429, 500, 502, 503, 504], mock_enabled: false,
+    mock_responses: null, verify_ssl: false },
+  python: { code: 'def main():\n    return {}', sandboxed: false },
+  react: { ...llmConfig, max_iterations: 10, mcp_servers: [] },
+  subworkflow: { workflow_id: '', version: null, inputs_mapping: {}, timeout: 600 },
+  loop: { items: [], while: null, body: [], max_iterations: 100, exit_when: null,
+    check_before_first: false, parallel: false, max_concurrency: 5, raise_on_max: false },
+}
+export const DEFAULT_INPUTS: Record<string, Record<string, unknown>> = {
+  llm: { system_prompt: '', user_prompt: '' },
+  http: { url: '', method: 'POST' }, python: {},
+  react: { system_prompt: '', user_prompt: '', tools: [] }, loop: {}, subworkflow: {},
+}
+function field(key: string, type: FieldDefDTO['type'], fields: FieldDefDTO[] | null = null): FieldDefDTO {
+  return { key, type, required: true, default: null, description: '', fields }
+}
+export const DEFAULT_OUTPUTS: Record<string, FieldDefDTO[]> = {
+  llm: [field('response', 'str'), field('model', 'str'), field('tokens', 'object',
+    [field('in', 'int'), field('out', 'int'), field('total', 'int')])],
+  http: [field('status_code', 'int'), field('url', 'str'), field('response', 'json')],
+  python: [], react: [field('result', 'str'), field('messages', 'list')],
+  loop: [field('collected', 'list')], subworkflow: [],
 }
 
 export function nextNodeName(type: WorkflowNodeType, existingNames: string[]): string {

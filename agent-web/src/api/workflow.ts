@@ -152,3 +152,7 @@ export function getWorkflowRun(workflowId: string, runId: string): Promise<Workf
     `/workflows/${encodeURIComponent(workflowId)}/runs/${encodeURIComponent(runId)}`,
   )
 }
+
+export function getWorkflowCatalog(id: string): Promise<VariableCatalogDTO> {
+  return get<VariableCatalogDTO>(`/workflows/${encodeURIComponent(id)}/catalog`)
+}
