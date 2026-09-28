@@ -1,6 +1,6 @@
 # P6 立项与实施进度
 
-> 状态：三项已立项；P6-01A 书面设计/spec 已获用户确认，[实施计划](../../superpowers/plans/2026-09-28-workflow-p6-01a-v2-editor.md)待审；P6-01B SSE 对话设计已确认，专项 EXP/spec/计划待完成。尚未修改 P6 产品代码或冻结契约。
+> 状态：三项已立项；P6-01A 书面设计/spec 与[实施计划](../../superpowers/plans/2026-09-28-workflow-p6-01a-v2-editor.md)均获用户确认，实施启动；P6-01B SSE 对话设计已确认，专项 EXP/spec/计划待完成。尚未修改 P6 产品代码或冻结契约。
 > 基准：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
@@ -37,11 +37,11 @@
 
 | 原任务 | 实现/测试位置 | 验收项 | 状态 | 证据 |
 | --- | --- | --- | --- | --- |
-| TC-P6-01A | [01A 书面 spec](spec-p6-01a-v2-editor.md)；`agent-web/src/api/workflow.ts`、`useWorkflowGraph.ts`、编辑器和待新增 `/workflows/validate` | 完整 v2 无损编辑、六类节点、发布/试运行、无写入预检 | 书面设计/spec 已确认，实施计划待审，未编码 | [01A 设计](../../superpowers/specs/2026-09-28-workflow-p6-01a-v2-editor-design.md)；本页预检 |
+| TC-P6-01A | [01A 书面 spec](spec-p6-01a-v2-editor.md)；`agent-web/src/api/workflow.ts`、`useWorkflowGraph.ts`、编辑器和待新增 `/workflows/validate` | 完整 v2 无损编辑、六类节点、发布/试运行、无写入预检 | 设计/spec/计划已确认，实施启动，未编码 | [01A 设计](../../superpowers/specs/2026-09-28-workflow-p6-01a-v2-editor-design.md)；本页预检 |
 | TC-P6-01B | 待独立 spec 确定；现有 `app/services/agents/chatflow_graph.py`、`app/workflow/registry.py`、`app/workflow/ports.py` | chat token 流、task 节点进度与 loop 轮次、断线语义 | 对话设计已确认，专项 EXP 待闭环 | 本页预检；P6 §3.1、§6 |
 | TC-P6-02 | 待独立 spec 确定；现有 `app/services/workflow/run_retention.py` | 单节点执行、输入替身、审计及 TTL | 已立项，待 SSE 完成后设计 | 本页预检；P6 §3.2 |
 | TC-P6-03 | 待独立 spec 确定；现有 `app/workflow/value_resolver.py` | 跨流片段复制及全部引用改写 | 已立项，待前两项完成后设计 | 本页预检；P6 §3.3 |
 
 ## 下一步
 
-审阅 01A 实施计划，获批后先冻结新增预检接口与诊断码，再按 TDD 实施及独立验收。随后完成 01B 专项 EXP、独立 spec、事件契约和计划；P6-02/03 依次推进。每项验收证据与原 P6 候选清单状态同步。
+先冻结 01A 新增预检接口与诊断码，再按 TDD 逐任务实施及独立验收。随后完成 01B 专项 EXP、独立 spec、事件契约和计划；P6-02/03 依次推进。每项验收证据与原 P6 候选清单状态同步。

@@ -1,7 +1,7 @@
 # Workflow P6-01A DSL v2 Editor Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-> 状态：待用户审阅；产品代码尚未实施。
+> 状态：用户已确认计划（2026-09-28）；实施启动，验收尚未完成。
 
 **Goal:** 将现有 v1 工作流画布升级为可无损编辑、发布并试运行当前 P1–P5 可执行 DSL v2 的完整编辑器。
 
@@ -100,7 +100,7 @@
 
 ### Task 6: 子流、loop、结构化条件与并行画布（TC-P6-01A-02）
 
-**Files:** Create `agent-web/src/views/workflow/panel/LoopNodeForm.vue`; Modify `SubWorkflowNodeForm.vue`, `ConditionEdgeDialog.vue`, `WorkflowCanvas.vue`, `NodePalette.vue`, `nodeCatalog.ts`, `agent-web/src/workflow/v2Graph.ts`; Test `agent-web/tests/components/workflow-topology-v2.spec.ts`, `loop-node-form.spec.ts`, `subworkflow-node-form-v2.spec.ts`。
+**Files:** Create `agent-web/src/views/workflow/panel/LoopNodeForm.vue`; Modify `SubWorkflowNodeForm.vue`, `NodeConfigPanel.vue`, `ConditionEdgeDialog.vue`, `WorkflowCanvas.vue`, `NodePalette.vue`, `nodeCatalog.ts`, `agent-web/src/workflow/v2Graph.ts`, `agent-web/src/views/workflow/WorkflowDesignerView.vue`; Test `agent-web/tests/components/workflow-topology-v2.spec.ts`, `loop-node-form.spec.ts`, `subworkflow-node-form-v2.spec.ts`。
 
 **Interfaces:** `ConditionEdgeDialog` 读写 `ConditionTreeDTO | null`、`label` 与目标；子流表单配置 `workflow_id/version/inputs_mapping/timeout`；loop 表单配置 §4.8 的 items/while/body/exit_when/check_before_first/max_iterations/parallel/max_concurrency/raise_on_max。
 
