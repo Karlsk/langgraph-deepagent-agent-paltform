@@ -89,9 +89,9 @@
 
 ### Task 5: LLM/HTTP/Python/React 表单与变量目录（TC-P6-01A-02）
 
-**Files:** Create `agent-web/src/views/workflow/panel/VariablePickerV2.vue`; Modify `NodeConfigPanel.vue`, `LlmNodeForm.vue`, `HttpNodeForm.vue`, `PythonNodeForm.vue`, `ReactNodeForm.vue`, `agent-web/src/views/workflow/canvas/nodeCatalog.ts`; Test `agent-web/tests/components/workflow-node-forms-v2.spec.ts`, `variable-picker-v2.spec.ts`。
+**Files:** Create `agent-web/src/views/workflow/panel/VariablePickerV2.vue`; Modify `NodeConfigPanel.vue`, `LlmNodeForm.vue`, `HttpNodeForm.vue`, `PythonNodeForm.vue`, `ReactNodeForm.vue`, `agent-web/src/views/workflow/canvas/nodeCatalog.ts`, `agent-web/src/views/workflow/WorkflowDesignerView.vue`, `agent-web/src/composables/useWorkflowDesignerV2.ts`, `agent-web/src/api/workflow.ts`; Test `agent-web/tests/components/workflow-node-forms-v2.spec.ts`, `variable-picker-v2.spec.ts`, relevant designer/API tests。
 
-**Interfaces:** 节点面板更新 `NodeV2DTO` 的 `key/name/inputs/config/outputs/is_answer`；变量选择器接收 `VariableCatalogDTO | null` 与当前草稿，生成规范 ref/template；在预检未通过时标示暂定候选，不伪称权威 catalog。
+**Interfaces:** 节点面板更新 `NodeV2DTO` 的 `key/name/inputs/config/outputs/is_answer` 并接入当前设计器所选节点；变量选择器接收 `VariableCatalogDTO | null` 与当前草稿，生成规范 ref/template；在预检未通过时标示暂定候选，不伪称权威 catalog。设计器需提供不保存的显式预检以取得权威 catalog，编辑后使旧 catalog 失效；已保存定义可读现有 `/catalog`。保留完整节点 JSON 作为合法插件及高级字段的无损编辑入口。
 
 - [ ] **Step 1: 写 RED。** 四类节点使用 §4.8 真正的 inputs/config 分界、类型化 outputs、LLM/react Answer 标记；未知 plugin 合法 JSON 保留；新建无效草稿仍可选当前字段的暂定变量，预检成功后切换权威目录，非法 ref 原样保留待服务端报错。
 - [ ] **Step 2: 运行 RED。** `cd agent-web && npm test -- tests/components/workflow-node-forms-v2.spec.ts tests/components/variable-picker-v2.spec.ts`。
