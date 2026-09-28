@@ -14,8 +14,8 @@
 (node:45483) Warning: `--localstorage-file` was provided without a valid path
 (Use `node --trace-warnings ...` to show where the warning was created)
 stderr | tests/views/workflow-designer-v2.spec.ts > keeps malformed complete-node JSON as a local draft instead of crashing the form
-[Vue warn]: Invalid prop: type check failed for prop "config". Expected Object, got Undefined  
-  at <HttpNodeForm key="fetch" config=undefined inputs=undefined  ... > 
+[Vue warn]: Invalid prop: type check failed for prop "config". Expected Object, got Undefined
+  at <HttpNodeForm key="fetch" config=undefined inputs=undefined  ... >
   at <NodeConfigPanel key="fetch" node= { key: 'fetch', type: 'http' } definition= {
   schema_version: '2',
   workflow_id: 'rich',
@@ -94,12 +94,12 @@ stderr | tests/views/workflow-designer-v2.spec.ts > keeps malformed complete-nod
     nodes: { fetch: [Object], loop_a: [Object], body_a: [Object] },
     zoom: 0.8
   }
-}  ... > 
-  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+}  ... >
+  at <WorkflowDesignerView ref="VTU_COMPONENT" >
   at <VTUROOT>
-[Vue warn]: Invalid prop: type check failed for prop "config". Expected Object, got Undefined  
-  at <NodePortsFormV2 type="http" config=undefined inputs= {}  ... > 
-  at <HttpNodeForm key="fetch" config=undefined inputs=undefined  ... > 
+[Vue warn]: Invalid prop: type check failed for prop "config". Expected Object, got Undefined
+  at <NodePortsFormV2 type="http" config=undefined inputs= {}  ... >
+  at <HttpNodeForm key="fetch" config=undefined inputs=undefined  ... >
   at <NodeConfigPanel key="fetch" node= { key: 'fetch', type: 'http' } definition= {
   schema_version: '2',
   workflow_id: 'rich',
@@ -178,12 +178,12 @@ stderr | tests/views/workflow-designer-v2.spec.ts > keeps malformed complete-nod
     nodes: { fetch: [Object], loop_a: [Object], body_a: [Object] },
     zoom: 0.8
   }
-}  ... > 
-  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+}  ... >
+  at <WorkflowDesignerView ref="VTU_COMPONENT" >
   at <VTUROOT>
-[Vue warn]: Unhandled error during execution of render function 
-  at <NodePortsFormV2 type="http" config=undefined inputs= {}  ... > 
-  at <HttpNodeForm key="fetch" config=undefined inputs=undefined  ... > 
+[Vue warn]: Unhandled error during execution of render function
+  at <NodePortsFormV2 type="http" config=undefined inputs= {}  ... >
+  at <HttpNodeForm key="fetch" config=undefined inputs=undefined  ... >
   at <NodeConfigPanel key="fetch" node= { key: 'fetch', type: 'http' } definition= {
   schema_version: '2',
   workflow_id: 'rich',
@@ -262,11 +262,11 @@ stderr | tests/views/workflow-designer-v2.spec.ts > keeps malformed complete-nod
     nodes: { fetch: [Object], loop_a: [Object], body_a: [Object] },
     zoom: 0.8
   }
-}  ... > 
-  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+}  ... >
+  at <WorkflowDesignerView ref="VTU_COMPONENT" >
   at <VTUROOT>
-[Vue warn]: Unhandled error during execution of component update 
-  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+[Vue warn]: Unhandled error during execution of component update
+  at <WorkflowDesignerView ref="VTU_COMPONENT" >
   at <VTUROOT>
 
  ❯ tests/views/workflow-designer-v2.spec.ts (15 tests | 2 failed) 197ms
@@ -356,4 +356,3 @@ This error originated in "tests/views/workflow-designer-v2.spec.ts" test file. I
      Errors  1 error
    Start at  14:36:28
    Duration  1.30s (transform 519ms, setup 0ms, collect 973ms, tests 226ms, environment 396ms, prepare 93ms)
-

@@ -62,4 +62,3 @@ AssertionError: expected undefined to be defined
       Tests  1 failed | 32 passed (33)
    Start at  15:22:00
    Duration  1.46s (transform 440ms, setup 0ms, collect 586ms, tests 428ms, environment 155ms, prepare 49ms)
-

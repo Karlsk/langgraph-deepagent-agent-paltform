@@ -18,9 +18,9 @@
  ✓ tests/components/agent-list.spec.ts (15 tests) 468ms
 stderr | tests/views/workflow-designer-v2.spec.ts > active v2 designer > opens the specific edge JSON when a preview issue targets an edge
 [Vue warn]: Failed to resolve component: el-dialog
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
-  at <ConditionEdgeDialog key=1 modelValue=false onUpdate:modelValue=fn  ... > 
-  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <ConditionEdgeDialog key=1 modelValue=false onUpdate:modelValue=fn  ... >
+  at <WorkflowDesignerView ref="VTU_COMPONENT" >
   at <VTUROOT>
 
  ✓ tests/components/subagent-list.spec.ts (18 tests) 469ms
@@ -63,7 +63,7 @@ If this is a native custom element, make sure to exclude it from component resol
    ✓ v2 node panel > disables readonly controls and suppresses mutating events 6ms
  ✓ tests/components/subagent-trace-detail.spec.ts (8 tests) 67ms
 stderr | Fetch.onError (file:/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/node_modules/happy-dom/src/fetch/Fetch.ts:698:35)
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -106,332 +106,332 @@ AggregateError:
 (Use `node --trace-warnings ...` to show where the warning was created)
 stderr | tests/app-shell.spec.ts > App 壳层：右上角用户下拉 > 头像为 el-dropdown 触发器；下拉内展示用户名与邮箱
 [Vue warn]: Failed to resolve component: router-view
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
-  at <App ref="VTU_COMPONENT" > 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <App ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 挂载调 listAgentApps；统计卡数值 = 总数 3 / 已发布 2 / 草稿 1
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 挂载调 listAgentApps；统计卡数值 = 总数 3 / 已发布 2 / 草稿 1
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 挂载调 listAgentApps；统计卡数值 = 总数 3 / 已发布 2 / 草稿 1
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 挂载调 listAgentApps；统计卡数值 = 总数 3 / 已发布 2 / 草稿 1
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/app-shell.spec.ts > App 壳层：右上角用户下拉 > 顶栏不再有独立「注销」按钮；注销项只存在于下拉内
 [Vue warn]: Failed to resolve component: router-view
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
-  at <App ref="VTU_COMPONENT" > 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <App ref="VTU_COMPONENT" >
   at <VTUROOT>
 
  ✓ tests/components/web-agent-form-dialog.spec.ts (6 tests) 59ms
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 只读清单渲染 3 行 × 5 列：名称 / 类型标签 / 状态 tag
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 只读清单渲染 3 行 × 5 列：名称 / 类型标签 / 状态 tag
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 只读清单渲染 3 行 × 5 列：名称 / 类型标签 / 状态 tag
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 只读清单渲染 3 行 × 5 列：名称 / 类型标签 / 状态 tag
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/app-shell.spec.ts > App 壳层：右上角用户下拉 > 点击「注销」：调用 logout + 成功提示 + 跳转 login
 [Vue warn]: Failed to resolve component: router-view
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
-  at <App ref="VTU_COMPONENT" > 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <App ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：deepagents 引擎行跳转 /agent
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：deepagents 引擎行跳转 /agent
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：deepagents 引擎行跳转 /agent
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：deepagents 引擎行跳转 /agent
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：非 deepagents 引擎行禁用，点击不跳转
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：非 deepagents 引擎行禁用，点击不跳转
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/app-shell.spec.ts > App 壳层：右上角用户下拉 > 未登录（currentUser 为 null）：下拉显示「未登录」且注销项禁用
 [Vue warn]: Failed to resolve component: router-view
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
-  at <App ref="VTU_COMPONENT" > 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <App ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：非 deepagents 引擎行禁用，点击不跳转
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
  ✓ tests/app-shell.spec.ts (4 tests) 86ms
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：非 deepagents 引擎行禁用，点击不跳转
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
 [Vue warn]: Failed to resolve component: el-pagination
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
   at <WebAgentTable ref="tableRef" columns= [
   { label: '名称', prop: 'name', width: 200, slot: 'name' },
   { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
   { label: '状态', prop: 'status', width: 110, slot: 'status' },
   { label: '版本', prop: 'version', width: 90 },
   { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
-] api=fn<api>  ... > 
-  at <AgentAppOverview ref="VTU_COMPONENT" > 
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
   at <VTUROOT>
 
  ✓ tests/components/agentapp-overview.spec.ts (5 tests) 111ms
 stderr | tests/components/subworkflow-node-form.spec.ts > SubWorkflowNodeForm 被引用工作流下拉 > 回填已保存的 workflow_id
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -467,7 +467,7 @@ AggregateError:
 }
 
 stderr | tests/components/subworkflow-node-form.spec.ts > SubWorkflowNodeForm 被引用工作流下拉 > 不做前端存在性校验：未出现在目录里的已存值照样保留（S18 存在性是运行期检查）
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -503,7 +503,7 @@ AggregateError:
 }
 
 stderr | tests/components/subworkflow-node-form.spec.ts > SubWorkflowNodeForm 输入映射与继承 > inherit_input switch → emit update:config
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -539,7 +539,7 @@ AggregateError:
 }
 
 stderr | tests/components/subworkflow-node-form.spec.ts > SubWorkflowNodeForm 输入映射与继承 > input_map 合法 JSON 对象 → emit 解析后的对象
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -575,7 +575,7 @@ AggregateError:
 }
 
 stderr | tests/components/subworkflow-node-form.spec.ts > SubWorkflowNodeForm 输入映射与继承 > input_map 非法 JSON → 不 emit（不静默写坏 config）
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -611,7 +611,7 @@ AggregateError:
 }
 
 stderr | tests/components/subworkflow-node-form.spec.ts > SubWorkflowNodeForm 输入映射与继承 > input_map 是非对象的合法 JSON（数组）→ 不 emit
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -647,7 +647,7 @@ AggregateError:
 }
 
 stderr | tests/components/subworkflow-node-form.spec.ts > SubWorkflowNodeForm 输入映射与继承 > 回填既有 input_map 为格式化 JSON 文本
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -683,7 +683,7 @@ AggregateError:
 }
 
 stderr | tests/components/subworkflow-node-form.spec.ts > SubWorkflowNodeForm 提交体与门禁 > 提交体键恰为 workflow_id / input_map / inherit_input
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -719,7 +719,7 @@ AggregateError:
 }
 
 stderr | tests/components/subworkflow-node-form.spec.ts > SubWorkflowNodeForm 提交体与门禁 > readonly=true → 整个表单禁用
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -755,7 +755,7 @@ AggregateError:
 }
 
 stderr | tests/components/subworkflow-node-form.spec.ts > SubWorkflowNodeForm 提交体与门禁 > props.config 外部变化 → 表单同步（切换节点）
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -791,7 +791,7 @@ AggregateError:
 }
 
 stderr | tests/components/subworkflow-node-form.spec.ts
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -827,7 +827,7 @@ AggregateError:
 }
 
 stderr | tests/components/subworkflow-node-form.spec.ts
-AggregateError: 
+AggregateError:
     at internalConnectMultiple (node:net:1201:49)
     at internalConnectMultiple (node:net:1277:5)
     at internalConnectMultiple (node:net:1277:5)
@@ -919,7 +919,7 @@ AggregateError:
    × NodePalette 节点面板 > 拖拽项 dragstart → dataTransfer.setData 写入 type 5ms
      → expected "spy" to be called with arguments: [ Array(2) ]
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -1037,7 +1037,7 @@ AssertionError: expected [ DOMWrapper{ …(3) }, …(5) ] to have a length of 5 
      31|     expect(items).toHaveLength(5)
        |                   ^
      32|   })
-     33| 
+     33|
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/23]⎯
 
@@ -1062,14 +1062,14 @@ AssertionError: expected [ 'loop', 'llm', 'http', …(3) ] to deeply equal [ 'll
      36|     expect(types).toEqual(['llm', 'http', 'python', 'subworkflow', 're…
        |                   ^
      37|   })
-     38| 
+     38|
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/23]⎯
 
  FAIL  tests/components/node-palette.spec.ts > NodePalette 节点面板 > 拖拽项 dragstart → dataTransfer.setData 写入 type
 AssertionError: expected "spy" to be called with arguments: [ Array(2) ]
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -1084,7 +1084,7 @@ Number of calls: 1
 
  ❯ tests/components/node-palette.spec.ts:75:38
      73|     llmItem.element.dispatchEvent(dragEvent)
-     74|     
+     74|
      75|     expect(mockDataTransfer.setData).toHaveBeenCalledWith(
        |                                      ^
      76|       'application/json',
@@ -1110,7 +1110,7 @@ AssertionError: expected [ { type: 'llm', position: { …(2) } } ] to deeply equ
   ]
 
  ❯ tests/components/node-palette.spec.ts:108:45
-    106|     
+    106|
     107|     expect(wrapper.emitted('add-node')).toHaveLength(1)
     108|     expect(wrapper.emitted('add-node')![0]).toEqual([
        |                                             ^
@@ -1138,7 +1138,7 @@ AssertionError: expected [ Array(1) ] to deeply equal [ { type: 'python', …(1)
 
  ❯ tests/components/node-palette.spec.ts:119:45
     117|     await pythonItem.trigger('click')
-    118| 
+    118|
     119|     expect(wrapper.emitted('add-node')![0]).toEqual([
        |                                             ^
     120|       { type: 'python', position: { x: 0, y: 0 } },
@@ -1165,7 +1165,7 @@ AssertionError: expected [ { type: 'python', …(1) } ] to deeply equal [ { type
 
  ❯ tests/components/node-palette.spec.ts:130:45
     128|     await subItem.trigger('click')
-    129| 
+    129|
     130|     expect(wrapper.emitted('add-node')![0]).toEqual([
        |                                             ^
     131|       { type: 'subworkflow', position: { x: 0, y: 0 } },
@@ -1192,7 +1192,7 @@ AssertionError: expected [] to deeply equal [ 'wf_inner', 'wf_other', 'wf_outer'
     150|     expect(optionValues(wrapper)).toEqual(['wf_inner', 'wf_other', 'wf…
        |                                   ^
     151|   })
-    152| 
+    152|
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/23]⎯
 
@@ -1398,4 +1398,3 @@ Error: Cannot call attributes on an empty VueWrapper.
       Tests  23 failed | 793 passed (816)
    Start at  15:13:53
    Duration  8.85s (transform 4.18s, setup 0ms, collect 15.40s, tests 9.84s, environment 10.84s, prepare 4.57s)
-

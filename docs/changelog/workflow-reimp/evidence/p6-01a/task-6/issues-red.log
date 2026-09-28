@@ -9,9 +9,9 @@
 (Use `node --trace-warnings ...` to show where the warning was created)
 stderr | tests/views/workflow-designer-v2.spec.ts > active v2 designer > opens the specific edge JSON when a preview issue targets an edge
 [Vue warn]: Failed to resolve component: el-dialog
-If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
-  at <ConditionEdgeDialog key=1 modelValue=false onUpdate:modelValue=fn  ... > 
-  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <ConditionEdgeDialog key=1 modelValue=false onUpdate:modelValue=fn  ... >
+  at <WorkflowDesignerView ref="VTU_COMPONENT" >
   at <VTUROOT>
 
  ❯ tests/views/workflow-designer-v2.spec.ts (29 tests | 1 failed) 417ms
@@ -587,4 +587,3 @@ Error: Unable to get [data-testid="node-issues"] within: <div data-v-27942077=""
       Tests  2 failed | 29 passed (31)
    Start at  15:15:47
    Duration  1.74s (transform 680ms, setup 0ms, collect 1.64s, tests 458ms, environment 422ms, prepare 134ms)
-

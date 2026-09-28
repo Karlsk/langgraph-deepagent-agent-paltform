@@ -31,12 +31,12 @@
  FAIL  tests/components/workflow-topology-v2.spec.ts > projects body ownership onto nodes without changing explicit DSL membership
 AssertionError: expected { node: { key: 'body_a', …(6) }, …(3) } to have property "loopOwners" with value [ 'loop_a' ]
 
-- Expected: 
+- Expected:
 [
   "loop_a",
 ]
 
-+ Received: 
++ Received:
 undefined
 
  ❯ tests/components/workflow-topology-v2.spec.ts:55:31
@@ -54,4 +54,3 @@ undefined
       Tests  1 failed | 17 passed (18)
    Start at  15:19:10
    Duration  868ms (transform 278ms, setup 0ms, collect 325ms, tests 71ms, environment 161ms, prepare 58ms)
-

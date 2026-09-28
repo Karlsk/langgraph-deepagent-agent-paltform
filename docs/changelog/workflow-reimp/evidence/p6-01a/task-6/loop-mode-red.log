@@ -19,10 +19,10 @@
  FAIL  tests/components/loop-node-form.spec.ts > edits while, exit_when, first check and limit policies and removes items for while mode
 AssertionError: expected { items: [ 1 ], while: null, …(7) } to not have property "items"
 
-- Expected: 
+- Expected:
 undefined
 
-+ Received: 
++ Received:
 [
   1,
 ]
@@ -42,4 +42,3 @@ undefined
       Tests  1 failed | 3 passed (4)
    Start at  15:17:29
    Duration  1.65s (transform 404ms, setup 0ms, collect 1.19s, tests 45ms, environment 143ms, prepare 54ms)
-

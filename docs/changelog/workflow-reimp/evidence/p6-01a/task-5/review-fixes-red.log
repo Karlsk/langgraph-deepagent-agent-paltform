@@ -25,9 +25,9 @@ stderr | tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested
 [Vue warn]: Avoid app logic that relies on enumerating keys on a component instance. The keys will be empty in production mode to avoid performance overhead.
 
 stderr | tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested JSON shapes > retains 'node object fields object' as an editable invalid draft without rendering it
-[Vue warn]: Invalid prop: type check failed for prop "modelValue". Expected Array, got Object  
-  at <FieldDefEditor model-value= {} readonly=false path="node-output-result-"  ... > 
-  at <FieldDefEditor model-value= [ { key: 'result', type: 'object', fields: {} } ] path="node-output-" readonly=false  ... > 
+[Vue warn]: Invalid prop: type check failed for prop "modelValue". Expected Array, got Object
+  at <FieldDefEditor model-value= {} readonly=false path="node-output-result-"  ... >
+  at <FieldDefEditor model-value= [ { key: 'result', type: 'object', fields: {} } ] path="node-output-" readonly=false  ... >
   at <NodeConfigPanel key="fetch" node= {
   key: 'fetch',
   type: 'future_plugin',
@@ -127,8 +127,8 @@ stderr | tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested
     nodes: { fetch: [Object], loop_a: [Object], body_a: [Object] },
     zoom: 0.8
   }
-}  ... > 
-  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+}  ... >
+  at <WorkflowDesignerView ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested JSON shapes > retains 'node object fields object' as an editable invalid draft without rendering it
@@ -148,9 +148,9 @@ stderr | tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested
 [Vue warn]: Avoid app logic that relies on enumerating keys on a component instance. The keys will be empty in production mode to avoid performance overhead.
 
 stderr | tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested JSON shapes > retains 'workflow object fields object' as an editable invalid draft without rendering it
-[Vue warn]: Invalid prop: type check failed for prop "modelValue". Expected Array, got Object  
-  at <FieldDefEditor model-value= {} readonly=false path="request-"  ... > 
-  at <FieldDefEditor model-value= [ { key: 'request', type: 'object', fields: {} } ] readonly=false onUpdate:modelValue=fn  ... > 
+[Vue warn]: Invalid prop: type check failed for prop "modelValue". Expected Array, got Object
+  at <FieldDefEditor model-value= {} readonly=false path="request-"  ... >
+  at <FieldDefEditor model-value= [ { key: 'request', type: 'object', fields: {} } ] readonly=false onUpdate:modelValue=fn  ... >
   at <WorkflowMetaPanelV2 key=0 definition= {
   schema_version: '2',
   workflow_id: 'rich',
@@ -228,8 +228,8 @@ stderr | tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested
     nodes: { fetch: [Object], loop_a: [Object], body_a: [Object] },
     zoom: 0.8
   }
-} issues= []  ... > 
-  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+} issues= []  ... >
+  at <WorkflowDesignerView ref="VTU_COMPONENT" >
   at <VTUROOT>
 
 stderr | tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested JSON shapes > retains 'workflow object fields object' as an editable invalid draft without rendering it
@@ -741,7 +741,7 @@ stderr | tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested
    × Task 5 review: unsafe nested JSON shapes > retains 'node outputs null' as an editable invalid draft without rendering it 10ms
      → expected "spy" to not be called at all, but actually been called 2 times
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -777,7 +777,7 @@ Number of calls: 2
    × Task 5 review: unsafe nested JSON shapes > retains 'node object fields object' as an editable invalid draft without rendering it 10ms
      → expected "spy" to not be called at all, but actually been called 1 times
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -797,7 +797,7 @@ Number of calls: 1
    × Task 5 review: unsafe nested JSON shapes > retains 'workflow inputs null' as an editable invalid draft without rendering it 6ms
      → expected "spy" to not be called at all, but actually been called 2 times
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -833,7 +833,7 @@ Number of calls: 2
    × Task 5 review: unsafe nested JSON shapes > retains 'workflow outputs null' as an editable invalid draft without rendering it 6ms
      → expected "spy" to not be called at all, but actually been called 2 times
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -869,7 +869,7 @@ Number of calls: 2
    × Task 5 review: unsafe nested JSON shapes > retains 'workflow object fields object' as an editable invalid draft without rendering it 7ms
      → expected "spy" to not be called at all, but actually been called 1 times
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -889,7 +889,7 @@ Number of calls: 1
    × Task 5 review: unsafe nested JSON shapes > retains 'nested fields null entry' as an editable invalid draft without rendering it 6ms
      → expected "spy" to not be called at all, but actually been called 1 times
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -1279,7 +1279,7 @@ Error: Unable to get [data-testid="node-key-error"] within: <div data-v-27942077
  FAIL  tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested JSON shapes > retains 'node outputs null' as an editable invalid draft without rendering it
 AssertionError: expected "spy" to not be called at all, but actually been called 2 times
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -1325,7 +1325,7 @@ Number of calls: 2
  FAIL  tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested JSON shapes > retains 'node object fields object' as an editable invalid draft without rendering it
 AssertionError: expected "spy" to not be called at all, but actually been called 1 times
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -1356,7 +1356,7 @@ Number of calls: 1
  FAIL  tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested JSON shapes > retains 'workflow outputs null' as an editable invalid draft without rendering it
 AssertionError: expected "spy" to not be called at all, but actually been called 2 times
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -1402,7 +1402,7 @@ Number of calls: 2
  FAIL  tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested JSON shapes > retains 'workflow object fields object' as an editable invalid draft without rendering it
 AssertionError: expected "spy" to not be called at all, but actually been called 1 times
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -1432,7 +1432,7 @@ Number of calls: 1
  FAIL  tests/views/workflow-designer-v2.spec.ts > Task 5 review: unsafe nested JSON shapes > retains 'nested fields null entry' as an editable invalid draft without rendering it
 AssertionError: expected "spy" to not be called at all, but actually been called 1 times
 
-Received: 
+Received:
 
   1st spy call:
 
@@ -1673,4 +1673,3 @@ AssertionError: expected '{\n  "schema_version": "2",\n  "workf…' to be '{"sch
       Tests  11 failed | 23 passed (34)
    Start at  14:52:53
    Duration  1.47s (transform 508ms, setup 0ms, collect 930ms, tests 377ms, environment 382ms, prepare 126ms)
-
