@@ -1,0 +1,67 @@
+.FF...                                                                   [100%]
+=================================== FAILURES ===================================
+_______________ test_illegal_code_is_rejected_before_persisting ________________
+
+tmp_path = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-1054/test_illegal_code_is_rejected_0')
+integ_client = <starlette.testclient.TestClient object at 0x11571de50>
+db_session = <sqlmodel.orm.session.Session object at 0x11571f390>
+
+    def test_illegal_code_is_rejected_before_persisting(
+        tmp_path: Path, integ_client: TestClient, db_session: Session
+    ) -> None:
+        """S18 condition 2: AST rejection → 422 naming the rule, with no mirror, no row and no registry entry (H6)."""
+        code = 'secret_marker = "hunter2"\nimport os\n\n\ndef main(query):\n    return {"upper": query.upper()}'
+        response = _save(integ_client, _python_payload({"code": code}, workflow_id="integ_ast"), tmp_path)
+        assert response.status_code == 422
+    
+        message = response.json()["message"].lower()
+>       assert response.json()["data"]["metadata"]["issues"] == [
+            {"code": "NODE_POLICY_INVALID", "field": "nodes/0/config/code", "message": "node policy invalid"}
+        ]
+E       AssertionError: assert [{'code': 'NO...config/code'}] == [{'code': 'NO...icy invalid'}]
+E         
+E         At index 0 diff: {'field': 'nodes/0/config/code', 'message': 'node policy invalid at nodes/0/config/code', 'code': 'NODE_POLICY_INVALID'} != {'code': 'NODE_POLICY_INVALID', 'field': 'nodes/0/config/code', 'message': 'node policy invalid'}
+E         Use -v to get more diff
+
+tests/integration/workflow/test_python_sandbox_pipeline.py:154: AssertionError
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:639 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-1054/test_illegal_code_is_rejected_0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-28T08:47:58.473458Z", "filename": "registry.py", "module": "registry", "lineno": 639, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "func_name": "load_definitions_from_dir", "environment": "test"}
+WARNING  app.workflow.registry:registry.py:639 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-1054/test_illegal_code_is_rejected_0/user_workflows", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-28T08:47:58.473694Z", "filename": "registry.py", "module": "registry", "lineno": 639, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "func_name": "load_definitions_from_dir", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:1187 {"workflow_id": "integ_ast", "event": "api_save_workflow_validation_failed", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-28T08:47:58.482314Z", "filename": "api.py", "module": "api", "lineno": 1187, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "func_name": "save_workflow", "environment": "test"}
+________________ test_entry_mode_is_rejected_before_persisting _________________
+
+tmp_path = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-1054/test_entry_mode_is_rejected_be0')
+integ_client = <starlette.testclient.TestClient object at 0x11577d310>
+db_session = <sqlmodel.orm.session.Session object at 0x115706c40>
+
+    def test_entry_mode_is_rejected_before_persisting(
+        tmp_path: Path, integ_client: TestClient, db_session: Session
+    ) -> None:
+        """S18 condition 1: entry mode can importlib-load any repository module, so it stays out of HTTP."""
+        payload = _python_payload(
+            {"code": _UPPER_MAIN, "entry": "app.workflow.store:scan_user_workflow_dir"},
+            workflow_id="integ_entry",
+        )
+        response = _save(integ_client, payload, tmp_path)
+        assert response.status_code == 422
+        message = response.json()["message"].lower()
+        assert "entry" in message
+>       assert response.json()["data"]["metadata"]["issues"] == [
+            {"code": "NODE_POLICY_INVALID", "field": "nodes/0/config/entry", "message": "node policy invalid"}
+        ]
+E       AssertionError: assert [{'code': 'NO...onfig/entry'}] == [{'code': 'NO...icy invalid'}]
+E         
+E         At index 0 diff: {'field': 'nodes/0/config/entry', 'message': 'node policy invalid at nodes/0/config/entry', 'code': 'NODE_POLICY_INVALID'} != {'code': 'NODE_POLICY_INVALID', 'field': 'nodes/0/config/entry', 'message': 'node policy invalid'}
+E         Use -v to get more diff
+
+tests/integration/workflow/test_python_sandbox_pipeline.py:177: AssertionError
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:639 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-1054/test_entry_mode_is_rejected_be0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-28T08:47:58.617203Z", "filename": "registry.py", "module": "registry", "lineno": 639, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "func_name": "load_definitions_from_dir", "environment": "test"}
+WARNING  app.workflow.registry:registry.py:639 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-1054/test_entry_mode_is_rejected_be0/user_workflows", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-09-28T08:47:58.617450Z", "filename": "registry.py", "module": "registry", "lineno": 639, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "func_name": "load_definitions_from_dir", "environment": "test"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:1187 {"workflow_id": "integ_entry", "event": "api_save_workflow_validation_failed", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-09-28T08:47:58.625797Z", "filename": "api.py", "module": "api", "lineno": 1187, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "func_name": "save_workflow", "environment": "test"}
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_python_sandbox_pipeline.py::test_illegal_code_is_rejected_before_persisting
+FAILED tests/integration/workflow/test_python_sandbox_pipeline.py::test_entry_mode_is_rejected_before_persisting
+2 failed, 4 passed in 2.87s

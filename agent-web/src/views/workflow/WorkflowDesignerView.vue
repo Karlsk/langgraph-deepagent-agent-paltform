@@ -5,6 +5,8 @@ import { ElMessageBox } from 'element-plus'
 import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
 import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
+import type { CanvasExecution } from '@/workflow/v2RunOverlay'
+import WorkflowRunOverlay from './canvas/WorkflowRunOverlay.vue'
 import WorkflowActionsV2 from './WorkflowActionsV2.vue'
 import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
@@ -20,6 +22,10 @@ const designer = useWorkflowDesignerV2()
 const { definition, nodes, edges, selectedNodeId, isDirty, isSaving: saving, isLoading, fieldIssues, canSave,
   catalog, previewDefinition, previewWarnings, isValidating, preflight, loadCatalog, invalidateCatalog,
   startNew, load, save, replaceDefinition, updateDefinition, updateNodes, updateEdges, updateNodeJson } = designer
+const completedInstances = ref<CanvasExecution[]>([])
+const completedRunId = ref<string | null>(null)
+watch(completedRunId, () => { completedInstances.value = [] })
+watch([() => definition.value?.workflow_id, () => definition.value?.version, isDirty], () => { completedRunId.value = null; completedInstances.value = [] })
 const actionsBusy = ref(false)
 const isSaving = computed(() => saving.value || isLoading.value || actionsBusy.value)
 const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
@@ -213,10 +219,11 @@ onMounted(async () => {
         {{ issue.field }}: {{ issue.message }}
       </button>
     </div>
-    <WorkflowActionsV2 v-if="definition && !isNewMode" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+    <WorkflowActionsV2 v-if="definition && !isNewMode" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @executed="completedRunId = $event.run_id" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+    <WorkflowRunOverlay v-if="completedRunId && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId" @loaded="completedInstances = $event" @select-node="onSelectNode" />
     <div class="designer-body">
       <NodePalette :readonly="topologyReadonly || edgeDialogOpen" @add-node="onAddNode" />
-      <WorkflowCanvas :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
+      <WorkflowCanvas :executions="completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
       <section class="designer-json-panel">
         <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
           <strong>边 · 按声明顺序</strong>

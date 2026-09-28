@@ -6,12 +6,14 @@ import { Controls } from '@vue-flow/controls'
 import { MiniMap } from '@vue-flow/minimap'
 import type { Node, Edge, Connection, NodeMouseEvent, EdgeMouseEvent, NodeChange, EdgeChange } from '@vue-flow/core'
 import { cloneV2Value } from '@/workflow/v2Model'
+import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 import WorkflowNode from './WorkflowNode.vue'
 import EndNode from './EndNode.vue'
 
 interface Props {
   nodes: Node[]
   edges: Edge[]
+  executions?: CanvasExecution[]
   readonly?: boolean
 }
 
@@ -45,6 +47,7 @@ const loops = computed(() => props.nodes.filter(n => n.data?.node?.type === 'loo
 }))
 const branches = computed(() => props.nodes.filter(n => props.edges.filter(e => e.source === n.id && !e.data?.edge?.condition).length > 1).map(n => n.id))
 const joins = computed(() => props.nodes.filter(n => new Set(props.edges.filter(e => e.target === n.id).map(e => e.source)).size > 1).map(n => n.id))
+const displayNodes = computed(() => !props.executions?.length ? localNodes.value : localNodes.value.map(node => ({ ...node, data: { ...node.data, executionInstances: props.executions!.filter(instance => instance.canvas_key === node.id) } })))
 const nodeTypes = {
   workflow: markRaw(WorkflowNode),
   end: markRaw(EndNode),
@@ -113,7 +116,7 @@ function onEdgesChange(changes: EdgeChange[]): void {
       <p v-if="loops.length">body 成员由显式列表决定，位置不改变边界；拓扑有效性以服务端预检为准。</p>
     </aside>
     <VueFlow
-      :nodes="localNodes"
+      :nodes="displayNodes"
       :edges="localEdges"
       :node-types="nodeTypes"
       :nodes-draggable="!props.readonly"

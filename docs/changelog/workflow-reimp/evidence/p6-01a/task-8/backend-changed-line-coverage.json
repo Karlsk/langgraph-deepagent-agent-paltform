@@ -1,0 +1,55 @@
+{
+  "app/core/config.py": {
+    "new_executable_lines": 0,
+    "covered": 0,
+    "percent": null,
+    "uncovered": [],
+    "whole_file_percent": 88.30409356725146
+  },
+  "app/schemas/agent_apps.py": {
+    "new_executable_lines": 13,
+    "covered": 13,
+    "percent": 100.0,
+    "uncovered": [],
+    "whole_file_percent": 99.21259842519684
+  },
+  "app/services/llm/provider_service.py": {
+    "new_executable_lines": 3,
+    "covered": 3,
+    "percent": 100.0,
+    "uncovered": [],
+    "whole_file_percent": 92.5925925925926
+  },
+  "app/workflow/api.py": {
+    "new_executable_lines": 127,
+    "covered": 117,
+    "percent": 92.13,
+    "uncovered": [
+      302,
+      324,
+      478,
+      479,
+      480,
+      481,
+      494,
+      1140,
+      1141,
+      1146
+    ],
+    "whole_file_percent": 90.52453468697124
+  },
+  "app/workflow/store.py": {
+    "new_executable_lines": 11,
+    "covered": 11,
+    "percent": 100.0,
+    "uncovered": [],
+    "whole_file_percent": 70.80536912751678
+  },
+  "app/workflow/validation.py": {
+    "new_executable_lines": 0,
+    "covered": 0,
+    "percent": null,
+    "uncovered": [],
+    "whole_file_percent": 97.91666666666667
+  }
+}

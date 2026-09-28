@@ -1,0 +1,26 @@
+{
+  "backend_unit": {
+    "passed": 3035,
+    "deselected": 405,
+    "seconds": 84.48
+  },
+  "backend_integration": {
+    "passed": 343,
+    "seconds": 125.5
+  },
+  "frontend": {
+    "files": 86,
+    "passed": 850
+  },
+  "lint": "pass",
+  "pyright": "0 errors, 0 warnings",
+  "vue_tsc": "pass",
+  "vite_build": "pass",
+  "git_diff_check": "pass",
+  "backend_whole_project_line_percent": 87.02179545800945,
+  "frontend_new_module_line_min": 94.64,
+  "task8_new_modules_line_percent": 100,
+  "database_final_revision": "w9e5c1a7f3d4",
+  "real_browser_walk": false,
+  "real_component_dom_walk": true
+}

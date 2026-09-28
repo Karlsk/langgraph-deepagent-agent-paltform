@@ -151,7 +151,13 @@ def test_illegal_code_is_rejected_before_persisting(
     assert response.status_code == 422
 
     message = response.json()["message"].lower()
-    assert "no-import" in message
+    assert response.json()["data"]["metadata"]["issues"] == [
+        {
+            "code": "NODE_POLICY_INVALID",
+            "field": "nodes/0/config/code",
+            "message": "node policy invalid at nodes/0/config/code",
+        }
+    ]
     assert "hunter2" not in message
     assert "secret_marker" not in message
     assert not (tmp_path / "integ_ast.yaml").exists()
@@ -172,7 +178,14 @@ def test_entry_mode_is_rejected_before_persisting(
     assert response.status_code == 422
     message = response.json()["message"].lower()
     assert "entry" in message
-    assert "use 'code'" in message
+    assert response.json()["data"]["metadata"]["issues"] == [
+        {
+            "code": "NODE_POLICY_INVALID",
+            "field": "nodes/0/config/entry",
+            "message": "node policy invalid at nodes/0/config/entry",
+        }
+    ]
+    assert "scan_user_workflow_dir" not in response.text
     assert not (tmp_path / "integ_entry.yaml").exists()
     assert _registry(integ_client).list_uncompiled() == []
     with pytest.raises(ValueError, match="integ_entry"):

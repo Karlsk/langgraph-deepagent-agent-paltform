@@ -1,0 +1,13 @@
+{
+  "app_env": "test",
+  "langfuse_tracing": false,
+  "uv_offline": true,
+  "db_container": "codex-workflow-p6-db",
+  "db_host": "127.0.0.1",
+  "db_port": 15449,
+  "db_name": "workflow_fix01_test",
+  "db_user": "workflow_test",
+  "redacted_logs": [
+    "cross-path-first.log"
+  ]
+}

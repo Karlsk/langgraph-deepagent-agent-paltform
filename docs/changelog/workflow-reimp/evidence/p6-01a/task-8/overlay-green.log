@@ -1,0 +1,14 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/components/workflow-run-overlay.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ✓ tests/components/workflow-run-overlay.spec.ts (2 tests) 15ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  16:36:22
+   Duration  531ms (transform 71ms, setup 0ms, collect 101ms, tests 15ms, environment 147ms, prepare 45ms)
+

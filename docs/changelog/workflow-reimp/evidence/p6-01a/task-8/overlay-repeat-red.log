@@ -1,0 +1,44 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/views/workflow-cross-path.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:12201) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+stderr | tests/views/workflow-cross-path.spec.ts > walks real designer/canvas DOM through edit, preview, save, publish, task and audit selection
+[Vue Flow]: The Vue Flow parent container needs a width and a height to render the graph
+[Vue Flow]: It seems that you haven't loaded the necessary styles. Please import '@vue-flow/core/dist/style.css' to ensure that the graph is rendered correctly
+
+ ❯ tests/views/workflow-cross-path.spec.ts (1 test | 1 failed) 122ms
+   × walks real designer/canvas DOM through edit, preview, save, publish, task and audit selection 121ms
+     → expected [ { id: 90, …(10) } ] to have a length of +0 but got 1
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-cross-path.spec.ts > walks real designer/canvas DOM through edit, preview, save, publish, task and audit selection
+AssertionError: expected [ { id: 90, …(10) } ] to have a length of +0 but got 1
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/views/workflow-cross-path.spec.ts:62:69
+     60|   await wrapper.get('[data-testid="run-task"]').trigger('click')
+     61|   await flushPromises()
+     62|   expect(wrapper.findComponent(WorkflowCanvas).props('executions')).to…
+       |                                                                     ^
+     63|   expect(api.saveWorkflow).toHaveBeenCalledTimes(1)
+     64|   wrapper.unmount()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  16:49:27
+   Duration  2.16s (transform 670ms, setup 0ms, collect 947ms, tests 122ms, environment 201ms, prepare 290ms)
+

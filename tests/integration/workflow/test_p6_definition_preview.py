@@ -12,6 +12,9 @@ from sqlmodel import Session, select
 
 from app.api.v1.agent_assets_common import get_db_session
 from app.core.limiter import limiter
+from app.models.user import User
+from app.services.workflow.db_run_recorder import DbRunRecorder
+from app.workflow.store import load_definition
 from app.models.workflow_definition import (
     WorkflowDefinitionAsset,
     WorkflowEdgeAsset,
@@ -35,7 +38,7 @@ def client(pg_engine: Engine, mirror_dir: Path) -> Iterator[TestClient]:
     """The real route uses only the guarded test DB and a temporary mirror."""
     app = FastAPI()
     app.state.limiter = limiter
-    app.state.workflow_registry = WorkflowRegistry()
+    app.state.workflow_registry = WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(pg_engine)))
     app.include_router(api.router)
 
     def database() -> Iterator[Session]:
@@ -44,6 +47,12 @@ def client(pg_engine: Engine, mirror_dir: Path) -> Iterator[TestClient]:
 
     app.dependency_overrides[get_db_session] = database
     app.dependency_overrides[require_workflow_admin] = lambda: object()
+    app.dependency_overrides[api.get_current_user] = lambda: User(
+        id=1,
+        username="p6-test",
+        email="p6@example.test",
+        hashed_password="unused",  # noqa: S106 — in-memory auth fixture, never authenticated
+    )
     previous = limiter.enabled
     limiter.enabled = False
     try:
@@ -184,3 +193,136 @@ def test_put_rechecks_provider_after_admission_before_commit(
             if provider is not None:
                 session.delete(provider)
             session.commit()
+
+
+def _rich_executable(parallel: bool) -> dict[str, Any]:
+    """Publishable loop/subflow graph: both ordered conditions converge before output."""
+    definition = leaf("cross_path").model_dump(mode="json")
+    definition.update(
+        name="Rich task",
+        description="before editing",
+        entry_point="route",
+        inputs=[{"key": "items", "type": "list", "required": True}],
+        config={"nested": {"list": [1, {"keep": True}]}},
+        state={"history": {"type": "list", "default": [], "reducer": "add"}},
+        secrets={"token": {"env": "P6_TEST_TOKEN"}},
+        max_cycles=9,
+        ui_layout={"nodes": {"route": {"x": 1, "y": 2}}, "viewport": {"zoom": 0.8}},
+    )
+    definition["outputs"] = [{"key": "value", "type": "list", "required": True}]
+    definition["nodes"] = [
+        {
+            "key": "route",
+            "name": "same name",
+            "type": "python",
+            "inputs": {},
+            "config": {"code": "def main():\n    return {'flag': True}", "sandboxed": False},
+            "outputs": [{"key": "flag", "type": "bool"}],
+        },
+        {
+            "key": "loop",
+            "type": "loop",
+            "inputs": {},
+            "config": {
+                "items": {"ref": ["input", "items"]},
+                "body": ["call_child"],
+                "parallel": parallel,
+                "max_iterations": 3,
+                "max_concurrency": 2,
+                "raise_on_max": True,
+            },
+            "outputs": [{"key": "collected", "type": "list"}],
+        },
+        {**caller(pin=None).model_dump(mode="json")["nodes"][0], "name": "same name"},
+        {
+            "key": "finish",
+            "type": "python",
+            "inputs": {"rows": {"ref": ["nodes", "loop", "outputs", "collected"]}},
+            "config": {"code": "def main(rows):\n    return {'value': rows}", "sandboxed": False},
+            "outputs": definition["outputs"],
+        },
+    ]
+    definition["edges"] = [
+        {
+            "source": "route",
+            "target": "loop",
+            "label": "yes",
+            "condition": {"op": "eq", "left": {"ref": ["nodes", "route", "outputs", "flag"]}, "right": True},
+        },
+        {
+            "source": "route",
+            "target": "loop",
+            "label": "no",
+            "condition": {"op": "eq", "left": {"ref": ["nodes", "route", "outputs", "flag"]}, "right": False},
+        },
+        {"source": "loop", "target": "finish"},
+        {"source": "finish", "target": "END"},
+    ]
+    return definition
+
+
+@pytest.mark.parametrize("parallel", [False, True])
+def test_rich_get_edit_preview_put_publish_task_and_audit(
+    client: TestClient, pg_engine: Engine, mirror_dir: Path, monkeypatch: pytest.MonkeyPatch, parallel: bool
+) -> None:
+    """Real DB/API/compiler round trip keeps all DSL fields and per-invocation audit identities."""
+    monkeypatch.setenv("P6_TEST_TOKEN", "offline-only")
+    assert client.put("/workflows/child", json=leaf().model_dump(mode="json")).status_code == 200
+    assert client.post("/workflows/child/publish").status_code == 200
+    created = client.put("/workflows/cross_path", json=_rich_executable(parallel))
+    assert created.status_code == 200, created.text
+    loaded = client.get("/workflows/cross_path").json()["data"]
+    assert loaded["nodes"][2]["config"]["version"] == 2
+    loaded["description"] = "edited through v2"
+    loaded["ui_layout"]["nodes"]["route"]["x"] = 42
+    before = _snapshot(pg_engine, mirror_dir, client.app.state.workflow_registry)
+    preview = client.post("/workflows/validate", json=loaded)
+    assert preview.status_code == 200, preview.text
+    assert _snapshot(pg_engine, mirror_dir, client.app.state.workflow_registry) == before
+    saved = client.put("/workflows/cross_path", json=loaded)
+    assert saved.status_code == 200, saved.text
+    expected = {**loaded, "version": 2, "status": "draft"}
+    assert saved.json()["data"] == expected
+    with Session(pg_engine) as session:
+        assert load_definition(session, "cross_path").model_dump(mode="json") == {
+            key: value for key, value in expected.items() if key != "metadata"
+        }
+    published = client.post("/workflows/cross_path/publish")
+    assert published.status_code == 200, published.text
+    assert published.json()["data"]["version"] == 3
+    assert client.post("/workflows/cross_path/publish").json()["data"]["no_change"] is True
+    # Moving the child current definition cannot silently rebind the parent's published pin.
+    assert client.put("/workflows/child", json=leaf(value="changed").model_dump(mode="json")).status_code == 200
+    executed = client.post("/workflows/cross_path/tasks", json={"items": ["a", "b"]})
+    assert executed.status_code == 200, executed.text
+    result = executed.json()["data"]
+    assert result["workflow_version"] == 3
+    assert result["outputs"]["value"] == [
+        {"iteration_index": index, "outputs": {"call_child": {"value": "v1"}}} for index in range(2)
+    ]
+    root = result["run_id"]
+    detail = client.get(f"/workflows/cross_path/runs/{root}").json()["data"]
+    calls = [node for node in detail["nodes"] if node["node_key"] == "call_child"]
+    assert sorted(node["iteration_index"] for node in calls) == [0, 1]
+    assert len({(node["run_id"], node["id"]) for node in calls}) == 2
+    assert all(node["status"] == "success" and node["sub_run_id"] for node in calls)
+    tree = client.get(f"/workflows/cross_path/runs?root_run_id={root}").json()["data"]
+    children = [row for row in tree if row["parent_run_id"] == root]
+    assert len(children) == 2
+    assert {row["run_id"] for row in children} == {node["sub_run_id"] for node in calls}
+    assert all(row["workflow_version"] == 2 and row["parent_node_key"] == "call_child" for row in children)
+
+
+def test_unknown_plugin_roundtrip_preserves_without_claiming_execution(client: TestClient) -> None:
+    """Unknown plugin drafts remain editable; this test makes no runnable capability claim."""
+    payload = leaf("plugin_draft").model_dump(mode="json")
+    payload["nodes"][0].update(
+        type="future_plugin", config={"nested": [1, {"flag": True}]}, inputs={"literal": {"deep": [1, 2]}}
+    )
+    preview = client.post("/workflows/validate", json=payload)
+    assert preview.status_code == 200, preview.text
+    saved = client.put("/workflows/plugin_draft", json=payload)
+    assert saved.status_code == 200, saved.text
+    loaded = client.get("/workflows/plugin_draft").json()["data"]
+    assert loaded["nodes"] == payload["nodes"]
+    assert client.put("/workflows/plugin_draft", json=loaded).json()["data"]["nodes"] == payload["nodes"]

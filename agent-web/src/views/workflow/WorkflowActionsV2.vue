@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { publishWorkflow, listWorkflowVersions, type WorkflowPublishResult, type WorkflowVersionSummary } from '@/api/workflow'
+import { publishWorkflow, listWorkflowVersions, type WorkflowTaskResult, type WorkflowPublishResult, type WorkflowVersionSummary } from '@/api/workflow'
 import { listPublishedAgentApps, type AgentAppRow } from '@/api/agentapps'
 import { createSession } from '@/api/sessions'
 import type { WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
@@ -9,7 +9,7 @@ import { issuesFromV2Error, type LocatedV2Issue } from '@/workflow/v2Issues'
 import WorkflowExecuteDialog from './WorkflowExecuteDialog.vue'
 
 const props = defineProps<{ definition: WorkflowDefinitionV2DTO; canEdit: boolean; blocked: boolean }>()
-const emit = defineEmits<{ published: []; busy: [value: boolean]; issue: [value: LocatedV2Issue] }>()
+const emit = defineEmits<{ executed: [result: WorkflowTaskResult]; published: []; busy: [value: boolean]; issue: [value: LocatedV2Issue] }>()
 const router = useRouter()
 const comment = ref('')
 const publishing = ref(false)
@@ -116,7 +116,7 @@ async function openChat(app: AgentAppRow): Promise<void> {
       <p v-else-if="!appsLoading && !readyApps.length">没有可用的已发布且已钉选版本的 AgentApp，请先发布 App。</p>
       <button v-for="app in readyApps" :key="app.id" :data-testid="`chat-app-${app.id}`" class="app-btn app-btn--secondary" :disabled="sessionLoading" @click="openChat(app)">{{ app.name }} · pin v{{ app.workflow_version }} · 新建会话</button>
     </section>
-    <WorkflowExecuteDialog v-if="executeVisible" v-model="executeVisible" :workflow-id="definition.workflow_id" />
+    <WorkflowExecuteDialog v-if="executeVisible" v-model="executeVisible" :workflow-id="definition.workflow_id" @executed="emit('executed', $event)" />
   </section>
 </template>
 <style scoped>

@@ -150,7 +150,18 @@ export interface WorkflowRunSummary {
   created_at: string
 }
 
+export interface WorkflowNodeAudit {
+  id: number
+  run_id: string
+  node_key: string
+  node_type: string
+  status: 'running' | 'success' | 'failed'
+  iteration_index: number | null
+  sub_run_id: string | null
+}
+
 export interface WorkflowRunDetail extends WorkflowRunSummary {
+  nodes?: WorkflowNodeAudit[]
   input_data: Record<string, unknown>
   output_data: Record<string, unknown>
   execution_logs: ExecutionLogView[]

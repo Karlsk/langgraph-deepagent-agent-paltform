@@ -1,0 +1,62 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collected 64 items / 1 error
+
+==================================== ERRORS ====================================
+____________ ERROR collecting tests/unit/api/test_agent_apps_api.py ____________
+tests/unit/api/test_agent_apps_api.py:32: in <module>
+    from app.api.v1 import apps as apps_module
+app/api/v1/apps.py:32: in <module>
+    from app.services.agents import agent_apps_service
+app/services/agents/agent_apps_service.py:37: in <module>
+    from app.services.agents import agents_service, assembly, runtime, skills_store
+app/services/agents/assembly.py:57: in <module>
+    from deepagents import SubAgent, create_deep_agent
+.venv/lib/python3.13/site-packages/deepagents/__init__.py:4: in <module>
+    from deepagents.graph import (
+.venv/lib/python3.13/site-packages/deepagents/graph.py:45: in <module>
+    from deepagents.middleware._fs_interrupt import _build_interrupt_on_from_permissions
+.venv/lib/python3.13/site-packages/deepagents/middleware/__init__.py:51: in <module>
+    from deepagents.middleware.filesystem import FilesystemMiddleware, FilesystemPermission
+.venv/lib/python3.13/site-packages/deepagents/middleware/filesystem.py:105: in <module>
+    from langchain_google_genai import ChatGoogleGenerativeAI as _ChatGoogleGenerativeAI
+.venv/lib/python3.13/site-packages/langchain_google_genai/__init__.py:39: in <module>
+    from langchain_google_genai._enums import (
+.venv/lib/python3.13/site-packages/langchain_google_genai/_enums.py:1: in <module>
+    from google.genai.types import (
+.venv/lib/python3.13/site-packages/google/genai/__init__.py:19: in <module>
+    from . import types
+.venv/lib/python3.13/site-packages/google/genai/types.py:77: in <module>
+    from mcp import types as mcp_types
+.venv/lib/python3.13/site-packages/mcp/__init__.py:1: in <module>
+    from .client.session import ClientSession
+.venv/lib/python3.13/site-packages/mcp/client/session.py:10: in <module>
+    import mcp.types as types
+.venv/lib/python3.13/site-packages/mcp/types.py:223: in <module>
+    class JSONRPCMessage(RootModel[JSONRPCRequest | JSONRPCNotification | JSONRPCResponse | JSONRPCError]):
+.venv/lib/python3.13/site-packages/pydantic/main.py:899: in __class_getitem__
+    submodel = _generics.create_generic_submodel(model_name, origin, args, params)
+.venv/lib/python3.13/site-packages/pydantic/_internal/_generics.py:145: in create_generic_submodel
+    reference_module_globals = sys.modules[created_model.__module__].__dict__
+E   KeyError: 'pydantic.root_model'
+------------------------------- Captured stdout --------------------------------
+Loading environment: Environment.TEST
+{"environment": "test", "log_level": "DEBUG", "log_format": "json", "debug": true, "event": "logging_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-28T08:49:07.682620Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/logging.py", "filename": "logging.py", "func_name": "<module>", "lineno": 258, "module": "logging"}
+{"environment": "test", "pool_size": 20, "max_overflow": 10, "event": "database_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-28T08:49:07.803855Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/database.py", "filename": "database.py", "func_name": "__init__", "lineno": 52, "module": "database"}
+{"models": ["gpt-5-mini"], "event": "llm_registry_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-28T08:49:08.875124Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/registry.py", "filename": "registry.py", "func_name": "<module>", "lineno": 108, "module": "registry", "environment": "test"}
+{"model_name": "gpt-5-mini", "event": "using_default_llm_instance", "logger": "app.core.logging", "level": "debug", "timestamp": "2026-09-28T08:49:08.876566Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/registry.py", "filename": "registry.py", "func_name": "get", "lineno": 81, "module": "registry", "environment": "test"}
+{"default_model": "gpt-5-mini", "model_index": 0, "total_models": 1, "environment": "test", "event": "llm_service_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-28T08:49:08.877043Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/service.py", "filename": "service.py", "func_name": "__init__", "lineno": 86, "module": "service"}
+Loading environment: Environment.TEST
+{"environment": "test", "log_level": "DEBUG", "log_format": "json", "debug": true, "event": "logging_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-28T08:49:09.412220Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/logging.py", "filename": "logging.py", "func_name": "<module>", "lineno": 258, "module": "logging"}
+{"environment": "test", "pool_size": 20, "max_overflow": 10, "event": "database_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-28T08:49:09.485492Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/database.py", "filename": "database.py", "func_name": "__init__", "lineno": 52, "module": "database"}
+{"models": ["gpt-5-mini"], "event": "llm_registry_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-28T08:49:11.067740Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/registry.py", "filename": "registry.py", "func_name": "<module>", "lineno": 108, "module": "registry", "environment": "test"}
+{"model_name": "gpt-5-mini", "event": "using_default_llm_instance", "logger": "app.core.logging", "level": "debug", "timestamp": "2026-09-28T08:49:11.069238Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/registry.py", "filename": "registry.py", "func_name": "get", "lineno": 81, "module": "registry", "environment": "test"}
+{"default_model": "gpt-5-mini", "model_index": 0, "total_models": 1, "environment": "test", "event": "llm_service_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-28T08:49:11.069590Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/llm/service.py", "filename": "service.py", "func_name": "__init__", "lineno": 86, "module": "service"}
+{"environment": "test", "pool_size": 20, "max_overflow": 10, "event": "database_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-09-28T08:49:11.319489Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/database.py", "filename": "database.py", "func_name": "__init__", "lineno": 52, "module": "database"}
+=========================== short test summary info ============================
+ERROR tests/unit/api/test_agent_apps_api.py - KeyError: 'pydantic.root_model'
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 4.28s ===============================
