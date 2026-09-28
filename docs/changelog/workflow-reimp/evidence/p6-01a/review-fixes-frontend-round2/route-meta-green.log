@@ -13,4 +13,3 @@
       Tests  5 passed (5)
    Start at  17:33:13
    Duration  1.86s (transform 572ms, setup 0ms, collect 793ms, tests 204ms, environment 191ms, prepare 63ms)
-

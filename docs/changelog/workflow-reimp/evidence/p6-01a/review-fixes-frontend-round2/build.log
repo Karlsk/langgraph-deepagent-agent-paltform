@@ -16,10 +16,10 @@ node_modules/@vueuse/core/dist/index.js (5780:22): A comment
 in "node_modules/@vueuse/core/dist/index.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
 ✓ 1860 modules transformed.
 rendering chunks...
-[plugin vite:reporter] 
+[plugin vite:reporter]
 (!) /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/api/auth.ts is dynamically imported by /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/composables/useAuth.ts but also statically imported by /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/composables/useAuth.ts, /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/views/auth/Register.vue?vue&type=script&setup=true&lang.ts, dynamic import will not move module into another chunk.
 
-[plugin vite:reporter] 
+[plugin vite:reporter]
 (!) /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/router/index.ts is dynamically imported by /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/utils/request.ts, /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/utils/request.ts, /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/utils/request.ts, /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/utils/sse.ts but also statically imported by /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/main.ts, dynamic import will not move module into another chunk.
 
 computing gzip size...

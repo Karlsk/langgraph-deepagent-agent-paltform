@@ -1,13 +1,13 @@
 # Spec-P6 ·（可选）SSE 流式 / 单节点调试 / snippet 复用
 
-> 阶段：P6（可选增强，按需立项；每项可独立拆分为独立 spec）
-> 前置依赖：P1–P5 全部合入
+> 阶段：P6（三项已立项；各项独立 spec、独立验收）
+> 前置依赖：P1–P5 已在当前分支完成实施与验收；当前分支未 push/merge/deploy
 > 上游文档：[analysis-05 §3 P6 行](2026-09-20-analysis-05-issues-and-backend-redesign.md)
 > 修订记录：v2 —— **Loop/Batch 与并发编排（for-each 并行、fan-out）经评审前移至
 > spec-p2（TC-P2-09/10/12）**，本阶段不再包含；P6 仅剩三项体验增强
 > 状态：三项经用户选择已立项（2026-09-28）；本文件仍是原候选清单，不等于各项已实施。
 > P6-01 扩展为完整 v2 编辑器与 SSE 两个独立验收单元：
-> [01A 书面 spec（已确认，计划待审）](spec-p6-01a-v2-editor.md) → 01B SSE（待书面 spec）；
+> [01A 完整 v2 编辑器（已验收）](spec-p6-01a-v2-editor.md) → 01B SSE（待独立 spec、EXP 与实施）；
 > P6-02 单节点调试、P6-03 snippet 随后各自冻结 spec。已确认裁决见 [P6 进度](p6-progress.md)。
 
 ## 1. 阶段定位
@@ -18,8 +18,9 @@ P2 落地（loop 节点串行/并行、fan-out 分支并发）。P6 是对齐 Di
 独立 spec 并冻结契约后再开发。
 
 用户已将完整 DSL v2 可视化编辑器纳入 P6-01 交付。该范围超出本文件原来的“task 画布
-试运行”草案，先按 [01A](spec-p6-01a-v2-editor.md) 完成当前后端可执行 v2 的完整编辑
-和管理，再按独立 01B spec 交付 SSE；不能以只读画布或旧 DSL 画布替代 01A。
+试运行”草案；[01A](spec-p6-01a-v2-editor.md) 的当前可执行 v2 编辑和管理已按
+[七维报告](evidence/p6-01a/verification-report.md)验收。01B 将按独立 spec 交付 SSE；
+01A 的完成态审计叠层不代表已具备实时节点流。
 
 ## 2. 已前移项（仅记录去向，不在本阶段实现）
 

@@ -1,0 +1,37 @@
+{
+  "base": "0529cb5",
+  "covered": 153,
+  "total": 160,
+  "modules": {
+    "app/schemas/agent_apps.py": {
+      "covered": 13,
+      "total": 13,
+      "missing_lines": []
+    },
+    "app/services/llm/provider_service.py": {
+      "covered": 3,
+      "total": 3,
+      "missing_lines": []
+    },
+    "app/workflow/api.py": {
+      "covered": 126,
+      "total": 133,
+      "missing_lines": [
+        302,
+        333,
+        487,
+        488,
+        489,
+        490,
+        503
+      ]
+    },
+    "app/workflow/store.py": {
+      "covered": 11,
+      "total": 11,
+      "missing_lines": []
+    }
+  },
+  "percent": 95.62,
+  "code_head": "aa570094fbec40d838ea21c7d783c901fd17aa71"
+}

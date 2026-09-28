@@ -40,4 +40,3 @@ Received: "{invalid A"
       Tests  2 failed | 3 passed (5)
    Start at  17:32:25
    Duration  1.60s (transform 674ms, setup 0ms, collect 863ms, tests 179ms, environment 152ms, prepare 92ms)
-

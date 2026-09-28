@@ -1,6 +1,6 @@
 # 工作流引擎 · 编码契约 v2（CONTRACT v2）
 
-> 状态：**v2.6.0 P5 书面修订已获用户批准并冻结生效（2026-09-27）**；P5 实施计划待审、代码尚未实现。原 v2.5.1 方案 B 与 v2.5.0 P4 批准记录保留。
+> 状态：**v2.6.0 P5 已验收，P6-01A 增补已获批准、冻结并验收（2026-09-28）**；01B SSE、P6-02/03 尚未冻结实施契约。原 v2.5.1 方案 B 与 v2.5.0 P4 批准记录保留。
 > 八项裁决及提交 `518c22b` 的完整书面稿已批准；后续方案 B 已另获批准，修复提交 `2dc51bc` 经独立限定复核通过，P4 获批范围已完成正式验收。详见 [验收记录](p4-acceptance.md)。
 > 裁决见 [P4 进度记录](p4-progress.md)，完整设计见 [P4 spec](spec-p4-subworkflow-contract.md)。
 > 获批 P3 范围已实现并验收（最终源码 `963faa4`），见 [P3 验收记录](p3-acceptance.md)；本次交付不改变已验收的 Fix-01 结论。
@@ -1594,6 +1594,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 
 ## 13. 变更管理与 Phase 自检
 
+- **2026-09-28 P6-01A 增补与验收**：已批准的完整 DSL v2 编辑器 spec 将管理员无写入 `POST /workflows/validate`、独立限流、与 PUT 共用的校验及脱敏字段定位写入 §4.16，`DSL_SHAPE_INVALID`/`NODE_POLICY_INVALID` 加入 §4.5，`AgentAppRead.workflow_version` 只读投影写入 P5 App pin 段。实施中补齐 React 的 `provider_ref` 可用性校验，并在不泄露任意输入键的前提下定位已注册固定端口；不改变既有冻结执行端口。TC-P6-01A-01..04 经[七维验收](evidence/p6-01a/verification-report.md)关闭；01B SSE 的事件/checkpointer 契约仍须专项 EXP 后另行冻结。
 - **2026-09-26 v2.5.1 方案 B 修订，用户另行批准**：原 v2.5.0 冻结后发现 `ports.py` 在 `TYPE_CHECKING` 下从 `registry.py` 引入 `RunResult`，违反 §3/§4.12 的绝对禁止。用户确认共享数据模型方案：`RunResult` 与 `ExecutionLog` 同属 `models.py`，`ports.py` 只允许从该纯数据层导入 `RunResult`，`registry.py` 继续导出同一个类以保留旧公开路径；禁止接口层反向依赖行为模块。§2/§3/§4.11/§4.12/§11.3 相应修订，冻结字段、方法签名与业务语义不变。代码见 `2dc51bc`；方案 B 的独立限定复核通过，P4 整体验收另见 [验收记录](p4-acceptance.md)。
 - **2026-09-27 v2.6.0 P5 书面稿获用户批准**：五项产品语义和三部分口头设计已逐项确认，新增 PUT/publish 双阶段不可变快照、AgentApp published chat pin、显式 query/history/Answer、全路径发布证明、严格 no_change 与端点字段错误规则。§1/§4.1/§4.5/§4.15–17/§6/§11.3 同步；书面批准不表示 P5 代码已交付。见 [设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)。
 - **2026-09-26 v2.5.0 P4 修订，完整书面稿已批准**：八项逐项裁决见

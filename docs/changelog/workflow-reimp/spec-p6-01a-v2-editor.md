@@ -1,6 +1,6 @@
 # Spec-P6-01A · 完整 DSL v2 可视化编辑器
 
-> 阶段：P6-01A，TC-P6-01 的前端基础交付；书面 spec 已获用户确认（2026-09-28），未开始实施。
+> 阶段：P6-01A，TC-P6-01 的前端基础交付；书面 spec 已获用户确认，获批范围于 2026-09-28 完成实施、独立复核与七维验收。
 > 依据：[CONTRACT-v2](CONTRACT-v2.md) > 本 spec > [P6 候选清单](spec-p6-streaming-debug-snippet.md)。
 > 设计：[2026-09-28 P6-01A 设计](../../superpowers/specs/2026-09-28-workflow-p6-01a-v2-editor-design.md)；裁决：[P6 进度](p6-progress.md)。
 
@@ -52,3 +52,9 @@ AgentApp 现有只读响应 `AgentAppRead` 增加 `workflow_version: int | null`
 每卡按行为测试 RED→GREEN→REFACTOR。后端相关卡运行 `uv run pytest -m unit`、`make lint`、`make typecheck`；前端运行 Vitest、`npm run type-check`、`npm run build`，最终跑相关集成测试和人工画布走查。新增代码覆盖率 ≥80%；测试不访问真实网络或 LLM。独立子代理逐卡实施与复核，最后整体代码复核，并按 `rdp-verification` 对 spec 做独立验收。所有失败、裁决、命令输出和 UI 走查证据保存在持久报告。原 P6 候选清单、CONTRACT 和 README 的状态必须与实际验收同步；01A 通过时 01B、P6-02、P6-03 仍明确未完成。
 
 01B 在 01A 之后独立写 spec 和实施计划；其 SSE/checkpointer/断线专项 EXP 与事件冻结契约是编码门禁。01A 的画布运行实例接口设计不得抢先宣称通过该门禁。
+
+## 5. 实施验收收口（2026-09-28）
+
+TC-P6-01A-01..04 均按本 spec 和 CONTRACT-v2 获批范围关闭；最终产品/测试修正截至 `aa57009`。逐任务 RED/GREEN 与独立复核见[证据目录](evidence/p6-01a/task-8/README.md)，最终七维核对、四卡映射、首次失败诊断和交付边界见[验收报告](evidence/p6-01a/verification-report.md)。后端 unit **3046 passed**、隔离 PostgreSQL workflow integration **343 passed**、前端 Vitest **853 passed**；lint、pyright、vue-tsc 和生产构建通过。新增后端可执行行 **153/160 = 95.62%**，15 个新增前端模块最低行覆盖 **94.64%**，超过本 spec 80% 门槛。
+
+真实 Vue Flow 组件 DOM 走查覆盖加载、编辑、预检、保存、发布、task 试运行和审计实例选择；传输被测试替身隔离，后端真实执行由独立 PostgreSQL 测试验证。未做真实浏览器像素/拖动手感、真实登录端到端或外部 LLM 平台联调，验收报告未把这些写成已通过。01B SSE、P6-02、P6-03 仍未实现；01A 的完成态审计叠层不等于实时 SSE。

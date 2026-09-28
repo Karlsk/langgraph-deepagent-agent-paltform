@@ -1,7 +1,7 @@
 # P6 立项与实施进度
 
-> 状态：三项已立项；P6-01A 书面设计/spec 与[实施计划](../../superpowers/plans/2026-09-28-workflow-p6-01a-v2-editor.md)均获用户确认，实施启动；P6-01B SSE 对话设计已确认，专项 EXP/spec/计划待完成。尚未修改 P6 产品代码或冻结契约。
-> 基准：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。
+> 状态：三项已立项；P6-01A 书面设计/spec 与[实施计划](../../superpowers/plans/2026-09-28-workflow-p6-01a-v2-editor.md)获用户确认，现已完成获批范围实施、独立复核和[七维验收](evidence/p6-01a/verification-report.md)。P6-01B SSE 对话设计已确认，专项 EXP/spec/计划待完成；P6-02/03 未实施。
+> 开工基准（历史）：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。01A 最终产品及测试修正截至 `aa57009`。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
 ## 已确认约束与决定
@@ -21,7 +21,9 @@
 - 冻结的 `WorkflowRegistry.execute_workflow`、`EventSink.emit`、`NodeDeps`、`RunContext` 和 `RunEvent` 签名不能由实施者自行改变；引擎不依赖 `app.core`。
 - 单元测试不调用真实网络或真实 LLM；按项目门禁执行 lint、typecheck、单元与必要集成测试，新增代码覆盖率至少 80%。
 
-## 预检事实与待决策
+## 立项时预检事实（历史基线）
+
+下列条目记录 01A 开工前状态，用于解释设计动机；其中“待新增”“仍是旧 DTO”等不描述当前实现。当前验收结论以[01A 报告](evidence/p6-01a/verification-report.md)为准，01B/P6-02/P6-03 的待办仍有效。
 
 - 立项范围已确定，但各项的产品语义、独立 spec、专项门禁和书面计划尚未获批；不能把原候选清单直接当作已批准的实施契约。
 - TC-P6-01：AgentApp 已有 `/chat/stream` 和断线后 Redis 事件查询，但 workflow App 目前只向该流发送最终回复；task `/tasks` 仅返回 JSON。`EventSink`/`RunEvent` 已预留，尚无生产事件发射。P3 已验证 wrapper→worker→内层 workflow 的 tracing callback 关联，但尚未验证 token SSE 与断线/检查点语义。
@@ -37,11 +39,11 @@
 
 | 原任务 | 实现/测试位置 | 验收项 | 状态 | 证据 |
 | --- | --- | --- | --- | --- |
-| TC-P6-01A | [01A 书面 spec](spec-p6-01a-v2-editor.md)；`agent-web/src/api/workflow.ts`、`useWorkflowGraph.ts`、编辑器和待新增 `/workflows/validate` | 完整 v2 无损编辑、六类节点、发布/试运行、无写入预检 | 设计/spec/计划已确认，实施启动，未编码 | [01A 设计](../../superpowers/specs/2026-09-28-workflow-p6-01a-v2-editor-design.md)；本页预检 |
+| TC-P6-01A | [01A spec](spec-p6-01a-v2-editor.md)；`agent-web/src/workflow/v2*.ts`、`useWorkflowDesignerV2.ts`、编辑器与 `/workflows/validate` | 完整 v2 无损编辑、六类节点、发布/试运行、无写入预检 | **获批范围已验收**；完成态审计叠层已交付，实时 SSE 未交付 | [七维验收](evidence/p6-01a/verification-report.md)；[跨路径证据](evidence/p6-01a/task-8/README.md) |
 | TC-P6-01B | 待独立 spec 确定；现有 `app/services/agents/chatflow_graph.py`、`app/workflow/registry.py`、`app/workflow/ports.py` | chat token 流、task 节点进度与 loop 轮次、断线语义 | 对话设计已确认，专项 EXP 待闭环 | 本页预检；P6 §3.1、§6 |
 | TC-P6-02 | 待独立 spec 确定；现有 `app/services/workflow/run_retention.py` | 单节点执行、输入替身、审计及 TTL | 已立项，待 SSE 完成后设计 | 本页预检；P6 §3.2 |
 | TC-P6-03 | 待独立 spec 确定；现有 `app/workflow/value_resolver.py` | 跨流片段复制及全部引用改写 | 已立项，待前两项完成后设计 | 本页预检；P6 §3.3 |
 
 ## 下一步
 
-先冻结 01A 新增预检接口与诊断码，再按 TDD 逐任务实施及独立验收。随后完成 01B 专项 EXP、独立 spec、事件契约和计划；P6-02/03 依次推进。每项验收证据与原 P6 候选清单状态同步。
+01A 的预检接口、诊断码和 AgentApp 只读 pin 已纳入 CONTRACT-v2，并按 TDD 与独立复核完成验收。下一步先完成 01B 的 SSE/checkpointer/断线专项 EXP，再冻结独立 spec、事件契约和计划，随后才编码 SSE；P6-02/03 依次推进。01A 的通过不提前关闭后续三项。
