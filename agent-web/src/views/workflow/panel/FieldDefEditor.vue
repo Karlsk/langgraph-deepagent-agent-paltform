@@ -9,10 +9,47 @@ const drafts = ref<Record<number, string>>({})
 const childInvalid = ref<Record<number, boolean>>({})
 let nextRowId = 0
 const rowIds = ref<number[]>(props.modelValue.map(() => nextRowId++))
-watch(() => props.modelValue.length, (length) => {
-  while (rowIds.value.length < length) rowIds.value.push(nextRowId++)
-  while (rowIds.value.length > length) rowIds.value.pop()
+let previousFields = cloneV2Value(props.modelValue)
+let pendingUpdate: { value: string; ids: number[] } | undefined
+
+// Parent updates clone DTOs, so acknowledge our last emitted value by content.
+// Only that echo may preserve identity across a key edit; external updates use
+// unique field keys. Ambiguous duplicate keys get fresh IDs instead of drafts.
+watch(() => cloneV2Value(props.modelValue), (fields) => {
+  const echo = pendingUpdate?.value === JSON.stringify(fields)
+  const previousIds = rowIds.value
+  rowIds.value = echo ? pendingUpdate!.ids : fields.map((field) => {
+    const matches = previousFields.flatMap((previous, index) => previous.key === field.key ? [index] : [])
+    if (matches.length !== 1 || fields.filter((candidate) => candidate.key === field.key).length !== 1) return nextRowId++
+    const index = matches[0]
+    const key = previousIds[index]
+    if (previousFields[index].type !== field.type || defaultText(previousFields[index].default) !== defaultText(field.default)) {
+      delete drafts.value[key]
+      delete errors.value[key]
+    }
+    return key
+  })
+  pendingUpdate = undefined
+  const retained = new Set(rowIds.value)
+  for (const key of previousIds) {
+    if (!retained.has(key)) clearRow(key)
+  }
+  fields.forEach((field, index) => {
+    if (field.type !== 'object') delete childInvalid.value[rowId(index)]
+  })
+  previousFields = fields
+  notifyValidity()
 })
+
+function clearRow(key: number): void {
+  delete errors.value[key]
+  delete drafts.value[key]
+  delete childInvalid.value[key]
+}
+function update(value: FieldDefDTO[], ids: number[] = rowIds.value): void {
+  pendingUpdate = { value: JSON.stringify(value), ids: [...ids] }
+  emit('update:modelValue', value)
+}
 const types: FieldTypeDTO[] = ['str', 'int', 'float', 'bool', 'json', 'list', 'object']
 
 function id(field: FieldDefDTO): string { return `${props.path}${field.key}` }
@@ -27,7 +64,7 @@ function replace(index: number, patch: Partial<FieldDefDTO>): void {
   if (props.readonly) return
   const next = cloneV2Value(props.modelValue)
   next[index] = { ...next[index], ...patch }
-  emit('update:modelValue', next)
+  update(next)
 }
 function changeDefault(index: number, event: Event): void {
   const raw = (event.target as HTMLTextAreaElement).value
@@ -52,17 +89,13 @@ function changeType(index: number, event: Event): void {
 }
 function add(): void {
   if (props.readonly) return
-  rowIds.value.push(nextRowId++)
-  emit('update:modelValue', [...cloneV2Value(props.modelValue), { key: 'new_field', type: 'str', required: true, default: null, description: '' }])
+  update([...cloneV2Value(props.modelValue), { key: 'new_field', type: 'str', required: true, default: null, description: '' }], [...rowIds.value, nextRowId++])
 }
 function remove(index: number): void {
   if (props.readonly) return
   const key = rowId(index)
-  delete errors.value[key]
-  delete drafts.value[key]
-  delete childInvalid.value[key]
-  rowIds.value.splice(index, 1)
-  emit('update:modelValue', props.modelValue.filter((_, position) => position !== index))
+  clearRow(key)
+  update(props.modelValue.filter((_, position) => position !== index), rowIds.value.filter((_, position) => position !== index))
   notifyValidity()
 }
 function addChild(index: number): void {
