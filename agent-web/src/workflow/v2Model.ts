@@ -50,7 +50,7 @@ export interface WorkflowDefinitionV2DTO {
   max_cycles: number
   nodes: NodeV2DTO[]
   edges: EdgeV2DTO[]
-  ui_layout: Record<string, unknown> & { nodes?: Record<string, { x: number; y: number }> }
+  ui_layout: Record<string, unknown> & { nodes?: Record<string, { x: number; y: number; [key: string]: unknown }> }
 }
 
 export interface CatalogEntryDTO { path: string[]; type: string; description: string }

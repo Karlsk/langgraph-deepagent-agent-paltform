@@ -44,4 +44,88 @@ describe('v2 graph projection', () => {
     expect(next.name).toBe('Updated metadata')
     expect(next.ui_layout.nodes?.fetch).toEqual({ x: 99, y: 101 })
   })
+
+  it('preserves legal layout entries and node-position metadata while moving a node', () => {
+    const current = structuredClone(richWorkflow)
+    current.ui_layout.nodes!.END = { x: 400, y: 500 }
+    current.ui_layout.nodes!.fetch = Object.assign({ x: 10, y: 20 }, { color: 'violet' })
+    const graph = definitionToV2Graph(current)
+    const moved = graph.nodes.map((node) => node.id === 'fetch'
+      ? { ...node, position: { x: 100, y: 200 } }
+      : node)
+    const next = applyV2Graph(current, moved, graph.edges)
+    expect(next.ui_layout.nodes?.END).toEqual({ x: 400, y: 500 })
+    expect(next.ui_layout.nodes?.fetch).toEqual({ x: 100, y: 200, color: 'violet' })
+  })
+
+  it('merges a changed nested canvas leaf and deletion without losing later sibling edits', () => {
+    const graph = definitionToV2Graph(richWorkflow)
+    const current = structuredClone(richWorkflow)
+    current.nodes[0].config.plugin_setting = { enabled: true, count: 9, later: 'keep' }
+    const changed = graph.nodes.map((node) => node.id === 'fetch'
+      ? { ...node, data: { ...node.data, node: {
+        ...node.data!.node,
+        config: { ...node.data!.node.config, plugin_setting: { enabled: false, count: 2 } },
+      } } }
+      : node)
+    const next = applyV2Graph(current, changed, graph.edges)
+    expect(next.nodes[0].config.plugin_setting).toEqual({ enabled: false, count: 9, later: 'keep' })
+
+    const deleted = graph.nodes.map((node) => node.id === 'fetch'
+      ? { ...node, data: { ...node.data, node: {
+        ...node.data!.node,
+        config: { ...node.data!.node.config, plugin_setting: { enabled: true } },
+      } } }
+      : node)
+    const afterDelete = applyV2Graph(current, deleted, graph.edges)
+    expect(afterDelete.nodes[0].config.plugin_setting).toEqual({ enabled: true, later: 'keep' })
+  })
+
+  it('preserves document edge reorder and each parallel condition when canvas is unchanged', () => {
+    const graph = definitionToV2Graph(richWorkflow)
+    const current = structuredClone(richWorkflow)
+    current.edges = [current.edges[1], current.edges[2], current.edges[0]]
+    const next = applyV2Graph(current, graph.nodes, graph.edges)
+    expect(next.edges).toEqual(current.edges)
+    expect(next.edges[0].label).toBe('no')
+    expect(next.edges[2].condition?.op).toBe('eq')
+  })
+
+  it('applies an edge condition edit to the correct reordered edge and keeps a later label edit', () => {
+    const graph = definitionToV2Graph(richWorkflow)
+    const current = structuredClone(richWorkflow)
+    current.edges = [current.edges[1], current.edges[2], current.edges[0]]
+    current.edges[2].label = 'later label'
+    const edited = graph.edges.map((edge) => edge.id === 'v2-edge-0'
+      ? { ...edge, data: { ...edge.data!, edge: { ...edge.data!.edge, condition: { op: 'contains' as const, left: 'a', right: 'b' } } } }
+      : edge)
+    const next = applyV2Graph(current, graph.nodes, edited)
+    expect(next.edges[0]).toEqual(current.edges[0])
+    expect(next.edges[2]).toMatchObject({ label: 'later label', condition: { op: 'contains', left: 'a', right: 'b' } })
+  })
+
+  it('removes every edge when the canvas explicitly clears the edge list', () => {
+    const graph = definitionToV2Graph(richWorkflow)
+    expect(applyV2Graph(richWorkflow, graph.nodes, []).edges).toEqual([])
+  })
+
+  it('removes only the deleted node layout and keeps unrelated layout metadata', () => {
+    const current = structuredClone(richWorkflow)
+    current.ui_layout.nodes!.END = { x: 400, y: 500 }
+    const graph = definitionToV2Graph(current)
+    const next = applyV2Graph(current, graph.nodes.filter((node) => node.id !== 'body_a'), graph.edges)
+    expect(next.nodes.map((node) => node.key)).toEqual(['fetch', 'loop_a'])
+    expect(next.ui_layout.nodes).not.toHaveProperty('body_a')
+    expect(next.ui_layout.nodes?.END).toEqual({ x: 400, y: 500 })
+  })
+
+  it('preserves a node added to the source document after canvas projection', () => {
+    const graph = definitionToV2Graph(richWorkflow)
+    const current = structuredClone(richWorkflow)
+    current.nodes.push({ key: 'later', type: 'future_plugin', name: 'Later', inputs: {}, config: { feature: true }, outputs: [], is_answer: false })
+    current.ui_layout.nodes!.later = { x: 700, y: 800 }
+    const next = applyV2Graph(current, graph.nodes, graph.edges)
+    expect(next.nodes.at(-1)).toEqual(current.nodes.at(-1))
+    expect(next.ui_layout.nodes?.later).toEqual({ x: 700, y: 800 })
+  })
 })
