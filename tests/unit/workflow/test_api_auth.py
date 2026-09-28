@@ -100,6 +100,26 @@ class TestWriteEndpointAuth:
         response = client.put("/workflows/echo_demo", json=_SAVE_PAYLOAD)
         assert response.status_code == 403
 
+    def test_validate_invalid_bearer_returns_401(self, client: TestClient) -> None:
+        """A rejected bearer token fails before preview reads any workflow facts."""
+        with patch("app.api.v1.auth.verify_token", return_value=None):
+            response = client.post(
+                "/workflows/validate", headers={"Authorization": "Bearer invalid-token"}, json=_SAVE_PAYLOAD
+            )
+        assert response.status_code == 401
+
+    def test_validate_non_admin_returns_403(self, client: TestClient) -> None:
+        """An authenticated user outside the workflow admin allowlist cannot preview."""
+        regular_user = _make_user(1, "regular_user")
+
+        async def mock_get_current_user() -> MagicMock:
+            return regular_user
+
+        client.app.dependency_overrides[get_current_user] = mock_get_current_user
+        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
+            response = client.post("/workflows/validate", json=_SAVE_PAYLOAD)
+        assert response.status_code == 403
+
     def test_delete_without_auth_returns_403(self, client: TestClient) -> None:
         """DELETE without any auth token → 403 (HTTPBearer default)."""
         response = client.delete("/workflows/echo_demo")

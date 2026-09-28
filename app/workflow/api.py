@@ -83,7 +83,7 @@ from app.workflow.store import (
     sync_workflow_mirrors,
 )
 from app.workflow.rules import MAX_DEPTH
-from app.workflow.validation import ValidationIssue, ValidationReport
+from app.workflow.validation import INPUT_PARAM_TYPES, ValidationIssue, ValidationReport
 
 logger = structlog.get_logger(__name__)
 
@@ -294,7 +294,7 @@ def _safe_shape_locator(loc: tuple[str | int, ...]) -> str:
     return "/".join(parts)
 
 
-def _safe_issue_locator(field: str) -> str:
+def _safe_issue_locator(field: str, definition: dsl.WorkflowDefinition | None = None) -> str:
     """Keep DSL structure, replacing submitted map keys and descendants with `*`."""
     parts: list[str] = []
     for segment in field.split("/"):
@@ -304,8 +304,17 @@ def _safe_issue_locator(field: str) -> str:
             parts.append("*")
             break
         if len(parts) == 3 and parts[0] == "nodes" and parts[2] == "inputs":
-            parts.append("*")
-            break
+            index = int(parts[1]) if parts[1].isdecimal() else -1
+            registered = (
+                INPUT_PARAM_TYPES.get(definition.nodes[index].type, {})
+                if definition is not None and 0 <= index < len(definition.nodes)
+                else {}
+            )
+            if segment not in registered:
+                parts.append("*")
+                break
+            parts.append(segment)
+            continue
         if segment.isdecimal() and parts and parts[-1] in {"nodes", "edges", "outputs", "fields"}:
             parts.append(segment)
         elif segment in _SAFE_DSL_LOCATORS:
@@ -375,11 +384,11 @@ def _validate_request_definition(
     return definition, ValidationReport()
 
 
-def _request_rejection(report: ValidationReport) -> JSONResponse:
+def _request_rejection(report: ValidationReport, definition: dsl.WorkflowDefinition | None = None) -> JSONResponse:
     """Project a safe 422 issue list through the existing host envelope."""
     issues = report.to_http_422()
     for issue in issues:
-        issue["field"] = _safe_issue_locator(issue["field"])
+        issue["field"] = _safe_issue_locator(issue["field"], definition)
         if issue["code"] not in {"DSL_SHAPE_INVALID", "NODE_POLICY_INVALID"}:
             issue["message"] = f"workflow validation failed: {issue['code']}"
     return _project_to_host_envelope(
@@ -445,7 +454,7 @@ def _guard_dsl_nodes(definition: dsl.WorkflowDefinition) -> None:
 
 
 def _validate_provider_refs(definition: dsl.WorkflowDefinition) -> None:
-    """Reject llm nodes whose provider_ref cannot resolve (S6 build-time first, S20).
+    """Reject model nodes whose provider_ref cannot resolve (S6 build-time first, S20).
 
     Kept separate from ``_guard_dsl_nodes`` because it performs sync DB I/O
     through the provider service facade, whereas those guards stay pure.
@@ -454,7 +463,7 @@ def _validate_provider_refs(definition: dsl.WorkflowDefinition) -> None:
         ValueError: Naming the offending node and reference.
     """
     for node in definition.nodes:
-        if node.type != "llm":
+        if node.type not in {"llm", "react"}:
             continue
         ref = node.config.get("provider_ref")
         if not ref:
@@ -469,7 +478,7 @@ def _validate_provider_refs(definition: dsl.WorkflowDefinition) -> None:
 def _provider_ref_report(db: DBSession, definition: dsl.WorkflowDefinition, *, lock: bool) -> ValidationReport:
     """Validate provider facts on the request session; lock selected rows for PUT."""
     for index, node in enumerate(definition.nodes):
-        if node.type != "llm" or not node.config.get("provider_ref"):
+        if node.type not in {"llm", "react"} or not node.config.get("provider_ref"):
             continue
         reference = str(node.config["provider_ref"])
         try:
@@ -1136,7 +1145,7 @@ async def validate_workflow(
         logger.exception("api_workflow_preview_database_unavailable")
         return _project_to_host_envelope(ApiResponse(success=False, error="database unavailable"), 503)
     if not report.ok:
-        return _request_rejection(report)
+        return _request_rejection(report, definition)
     warnings = list(_pin_warnings(prepared, report))
     data = {
         "definition": prepared.model_dump(mode="json"),
@@ -1194,7 +1203,7 @@ async def save_workflow(
     except _SaveValidationRejected as exc:
         issues = exc.report.to_http_422()
         logger.warning("api_save_workflow_issues", workflow_id=workflow_id, issue_count=len(issues))
-        return _request_rejection(exc.report)
+        return _request_rejection(exc.report, definition)
     except SQLAlchemyError:
         logger.exception("api_save_workflow_database_unavailable", workflow_id=workflow_id)
         return _project_to_host_envelope(ApiResponse(success=False, error="database unavailable"), 503)

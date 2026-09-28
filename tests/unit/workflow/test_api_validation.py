@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.pool import StaticPool
@@ -14,6 +16,7 @@ from sqlmodel import SQLModel, Session, create_engine
 
 from app.api.v1.agent_assets_common import get_db_session
 from app.core.limiter import limiter
+from app.models.provider import ModelConfig, Provider
 from app.workflow import api
 from app.workflow.auth import require_workflow_admin
 from app.workflow.registry import WorkflowRegistry
@@ -31,6 +34,8 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
     app = FastAPI()
     app.state.limiter = limiter
     app.state.workflow_registry = WorkflowRegistry()
+    app.state.test_engine = engine
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.include_router(api.router)
 
     def database() -> Iterator[Session]:
@@ -168,8 +173,113 @@ def test_semantic_issues_never_echo_submitted_values(client: TestClient) -> None
         issues = _issues(body)
         assert any(issue["code"] == "REF_NOT_FOUND" for issue in issues)
         assert any(issue["field"] == "nodes/0/inputs/*" for issue in issues)
+        assert any(issue["field"] == "nodes/0/inputs/user_prompt" for issue in issues)
         for marker in ("sk_secret_node", "sk_secret_key", "sk_secret_ref"):
             assert marker not in response.text
+
+
+@pytest.mark.parametrize("node_type", ["llm", "react"])
+@pytest.mark.parametrize("provider_state", ["missing", "disabled_provider", "disabled_model"])
+def test_preview_and_put_reject_unavailable_provider_for_model_nodes(
+    client: TestClient, node_type: str, provider_state: str
+) -> None:
+    """Both model node types use the request DB snapshot before either route accepts a reference."""
+    with Session(client.app.state.test_engine) as session:
+        if provider_state != "missing":
+            provider = Provider(
+                name="acme",
+                type="OPENAI",
+                enabled=provider_state != "disabled_provider",
+                auth_config={"api_key": "sk-db-secret"},
+            )
+            session.add(provider)
+            session.flush()
+            assert provider.id is not None
+            session.add(
+                ModelConfig(
+                    provider_id=provider.id,
+                    name="model",
+                    model_id="model",
+                    enabled=provider_state != "disabled_model",
+                )
+            )
+            session.commit()
+
+    payload = leaf("provider_guard").model_dump(mode="json")
+    payload["nodes"][0] = {
+        "key": "emit",
+        "type": node_type,
+        "config": {"provider_ref": "acme/model"},
+        "inputs": {"user_prompt": "hello", **({"tools": ["tool"]} if node_type == "react" else {})},
+        "outputs": [{"key": "value", "type": "str"}],
+    }
+    preview = client.post("/workflows/validate", json=payload)
+    saved = client.put("/workflows/provider_guard", json=payload)
+    assert preview.status_code == saved.status_code == 422
+    for response in (preview, saved):
+        assert _issues(response.json()) == [
+            {"field": "nodes/0/config/provider_ref", "message": "provider_ref invalid", "code": "NODE_POLICY_INVALID"}
+        ]
+        assert "sk-db-secret" not in response.text
+    with Session(client.app.state.test_engine) as session:
+        assert session.get(api.WorkflowDefinitionAsset, "provider_guard") is None
+
+
+def test_known_ports_are_located_without_disclosing_dynamic_inputs(client: TestClient) -> None:
+    """A fixed React input port retains its field path while arbitrary submitted keys stay hidden."""
+    payload = leaf("ports").model_dump(mode="json")
+    payload["nodes"][0] = {
+        "key": "emit",
+        "type": "react",
+        "inputs": {"system_prompt": "${input.sk_secret_ref}", "sk_secret_key": "${input.sk_secret_ref}", "tools": []},
+        "outputs": [{"key": "value", "type": "str"}],
+    }
+    for response in (client.post("/workflows/validate", json=payload), client.put("/workflows/ports", json=payload)):
+        assert response.status_code == 422
+        fields = {issue["field"] for issue in _issues(response.json())}
+        assert "nodes/0/inputs/system_prompt" in fields
+        assert "nodes/0/inputs/*" in fields
+        assert "sk_secret" not in response.text
+
+
+def test_preview_and_put_accept_react_with_available_provider(client: TestClient) -> None:
+    """A resolved React provider stays usable on both paths and survives save."""
+    with Session(client.app.state.test_engine) as session:
+        provider = Provider(name="acme", type="OPENAI", auth_config={"api_key": "sk-db-secret"})
+        session.add(provider)
+        session.flush()
+        assert provider.id is not None
+        session.add(ModelConfig(provider_id=provider.id, name="model", model_id="model"))
+        session.commit()
+    payload = leaf("react_ok").model_dump(mode="json")
+    payload["nodes"][0] = {
+        "key": "emit",
+        "type": "react",
+        "config": {"provider_ref": "acme/model"},
+        "inputs": {"user_prompt": "hello", "tools": ["tool"]},
+        "outputs": [{"key": "value", "type": "str"}],
+    }
+    assert client.post("/workflows/validate", json=payload).status_code == 200
+    response = client.put("/workflows/react_ok", json=payload)
+    assert response.status_code == 200
+    assert response.json()["data"]["nodes"][0]["config"]["provider_ref"] == "acme/model"
+    assert "sk-db-secret" not in response.text
+
+
+def test_preview_limiter_is_independent_of_put(client: TestClient) -> None:
+    """Exhausting the preview bucket does not consume the save route's bucket."""
+    assert limiter._storage.__class__.__name__ == "MemoryStorage"  # noqa: SLF001 — isolated unit test storage
+    limiter._storage.reset()  # noqa: SLF001 — isolate the global in-memory limiter
+    limiter.enabled = True
+    try:
+        invalid = {"schema_version": "1"}
+        for _ in range(20):
+            assert client.post("/workflows/validate", json=invalid).status_code == 422
+        assert client.post("/workflows/validate", json=invalid).status_code == 429
+        assert client.put("/workflows/limiter_probe", json=invalid).status_code == 422
+    finally:
+        limiter.enabled = False
+        limiter._storage.reset()  # noqa: SLF001 — leave no cross-test counters
 
 
 @pytest.mark.parametrize(

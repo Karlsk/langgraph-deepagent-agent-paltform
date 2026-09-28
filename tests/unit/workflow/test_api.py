@@ -2023,9 +2023,9 @@ def test_fix01_invalid_ref_positions_real_put(
     issues = response.json()["data"]["metadata"]["issues"]
     safe_field = {
         "input": "nodes/0/inputs/*",
-        "body": "nodes/0/inputs/*",
-        "prompt": "nodes/0/inputs/*",
-        "messages": "nodes/0/inputs/*",
+        "body": "nodes/0/inputs/body/*",
+        "prompt": "nodes/0/inputs/user_prompt",
+        "messages": "nodes/0/inputs/messages/*",
         "left": "edges/0/condition/left",
         "right": "edges/0/condition/right",
         "items": "nodes/0/config/items",
