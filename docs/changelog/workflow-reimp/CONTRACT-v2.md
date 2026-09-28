@@ -436,6 +436,8 @@ ISSUE_CODES: frozenset[str] = frozenset({
     "KIND_OUTPUTS_REQUIRED", "SECRET_PLAINTEXT", "SECRET_REF_AMBIGUOUS",
     "MEMORY_WINDOW_INVALID", "MEMORY_ON_TASK", "FIELDS_DEPTH_INVALID",
     "JSON_FIELDS_FORBIDDEN",
+    # P6-01A 编辑器预检与 PUT 共享的输入定位码
+    "DSL_SHAPE_INVALID", "NODE_POLICY_INVALID",
     # MEMORY_ON_TASK 触发口径（v2.2.0）：kind=task 且 features.memory.enabled is true；
     # inert 的 memory: {enabled: false} 不报。
     # 引用（spec-p2 §4）
@@ -1044,6 +1046,7 @@ run 独立的线程安全收集器按实际完成顺序记录，不能靠节点�
 | `GET /workflows` | 当前 DB 定义摘要，按 workflow_id 排序；registry 仅为缓存，不覆盖 DB 真源 |
 | `GET /workflows/{id}` | 从三表一致性重建完整 DSL（format=json\|yaml）；未知 ID → 404，无磁盘 fallback |
 | `PUT /workflows/{id}` | DSL 解析 → validate_definition/既有安全守卫 → DB 事务分配版本并保存三表/不可变 draft 快照 → commit → 权威回读并发布未编译定义、尽力更新镜像（两者失败互不阻断）。即使正文与上次相同也创建新 draft；200 data 仍为完整 DSL；DB 失败 rollback/500，镜像失败仅 metadata 告警 |
+| `POST /workflows/validate` | P6-01A：管理员无写入预检，接收完整 `WorkflowDefinition` JSON；独立 `workflows_validate` 限流键。成功 200 data=`{definition,catalog,warnings}`；失败 422 `data.metadata.issues` 为 `{field,message,code}` 清单。认证/授权沿用 401/403，DB 不可用为 503 |
 | `POST /workflows/{id}/tasks` | 新（P5）：body = inputs 对象（不解包 `input`）→ `{outputs, run_id, workflow_version, duration_ms}`；422 字段级；kind=chat → 409；当前定义可为 draft |
 | `POST /workflows/{id}/publish` | 新（P5）：管理员发布当前定义；门禁通过后同事务新建 published 快照并更新当前定义 → `{version, published_at}`；仅当前版已发布且期间无 PUT 时原版 + `no_change=true`；422 门禁清单 |
 | `GET /workflows/{id}/versions` | 新（P5）：从不可变快照读 version/kind/created_at/comment/status，version 倒序、稳定分页；不从 YAML 推断 |
@@ -1088,6 +1091,16 @@ data 仍为已提交完整 DSL。失败日志事件
 旧 `/execute` 的弃用头始终提供，不配置固定下线日期时不发送虚构的 Sunset。
 AgentApp chat 必须执行其发布时所钉的最新已发布 chat 快照；旧已发布 App 的 pin
 若为空，运行时拒绝并要求重新发布；工作流已删除也不得仅凭历史快照启动日常会话。
+
+**P6-01A 预检（2026-09-28）**：`POST /workflows/validate` 与 PUT 共用 DSL 解析、节点安全、
+`provider_ref` 可用性、引用、子流依赖和自动 pin 校验，读取同一类数据库事实快照。
+成功 `definition` 是隔离的规范化预览副本，可显示自动钉选的子流版本；它不是已保存版本或提交承诺。
+`catalog` 是该副本的 `VariableCatalog`；`warnings` 为本次校验提示。结构错误与节点安全守卫
+分别使用 `DSL_SHAPE_INVALID`、`NODE_POLICY_INVALID`；`provider_ref` 可用性错误使用
+`NODE_POLICY_INVALID`，同样给出脱敏的字段级
+issue。所有 422 issue 的 `field` 使用 `/` 分隔 DSL 路径，`message` 不回显提交值或凭据；
+PUT 对同一错误也使用相同定位形态。预检成功或失败均不写定义、快照版本、引用、审计、镜像或
+registry，不分配版本。PUT 独立重新校验并在原持锁事务内提交，不能复用预检结论。
 
 ### 4.17 `app/workflow/store.py` / DB 模型（Alembic）—— 五表布局，定义三表 = 唯一真源
 
@@ -1177,6 +1190,8 @@ AgentApp 以保留数据的增量迁移新增 nullable `workflow_version`，仅 
 身份。deepagents 原有指纹算法不变。以后只有 App 再发布才换 pin。按 pin 加载根
 定义及已钉子流闭包；旧 App 空 pin 不回退当前定义。`/tasks` 与旧 task
 `/execute` 仍执行当前定义。
+`AgentAppRead` 增加只读 `workflow_version: int | null`，投影 ORM 中已钉版本；
+deepagents App 返回 null，创建/PATCH 请求不接受该字段。
 
 workflow_reference（P4，本轮未建）：
   id PK autoincrement
