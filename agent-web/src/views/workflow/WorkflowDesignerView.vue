@@ -1,294 +1,157 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, computed, ref } from 'vue'
-import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
-import { useWorkflowDesigner } from '@/composables/useWorkflowDesigner'
+import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
 import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
-import NodePalette from '@/views/workflow/canvas/NodePalette.vue'
-import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
-import StateSchemaPanel from '@/views/workflow/panel/StateSchemaPanel.vue'
-import ConditionEdgeDialog from '@/views/workflow/canvas/ConditionEdgeDialog.vue'
-import YamlPreviewDrawer from '@/views/workflow/YamlPreviewDrawer.vue'
+import type { WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 
 const route = useRoute()
 const router = useRouter()
-
-const {
-  nodes,
-  edges,
-  meta,
-  selectedNode,
-  isDirty,
-  conditionDialogVisible,
-  conditionEdge,
-  nodeNames,
-  stateChannels,
-  handleAddNode,
-  handleConnect,
-  handleConditionConfirm,
-  handleSelectNode,
-  handleUpdateNode,
-  handleRemoveNode,
-  handleUpdateSchema,
-  handleUpdateNodes,
-  handleUpdateEdges,
-  fieldErrors,
-  isSaving,
-  save,
-  loadWorkflow,
-} = useWorkflowDesigner()
-
+const designer = useWorkflowDesignerV2()
+const { definition, nodes, edges, selectedNodeId, isDirty, isSaving, fieldIssues, canSave,
+  startNew, load, save, replaceDefinition, updateNodes, updateEdges, renameNode } = designer
 const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
-
 const isNewMode = computed(() => route.name === 'workflow-new-design')
+const jsonText = ref('')
+const jsonInvalid = ref(false)
+const nodeJsonInvalid = ref(false)
+const selectedNode = computed(() => definition.value?.nodes.find((node) => node.key === selectedNodeId.value) ?? null)
+const selectedNodeText = ref('')
+const previewVisible = ref(false)
 
-const yamlPreviewVisible = ref(false)
+watch(definition, (value) => { if (!jsonInvalid.value) jsonText.value = value ? JSON.stringify(value, null, 2) : '' }, { immediate: true })
+watch(selectedNode, (value) => {
+  if (!nodeJsonInvalid.value) selectedNodeText.value = value ? JSON.stringify(value, null, 2) : ''
+}, { immediate: true })
 
-function onEntryPointChange(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  meta.value = { ...meta.value, entry_point: value }
+function onDocumentInput(event: Event): void {
+  jsonText.value = (event.target as HTMLTextAreaElement).value
+  try {
+    replaceDefinition(JSON.parse(jsonText.value))
+    jsonInvalid.value = fieldIssues.value.some((issue) => issue.field === 'schema_version')
+  } catch {
+    jsonInvalid.value = true
+  }
 }
 
-function onWorkflowIdInput(event: Event) {
-  const value = (event.target as HTMLInputElement).value
-  meta.value = { ...meta.value, workflow_id: value }
+function onNodeInput(event: Event): void {
+  selectedNodeText.value = (event.target as HTMLTextAreaElement).value
+  if (!definition.value || !selectedNodeId.value) return
+  try {
+    const edited = JSON.parse(selectedNodeText.value) as WorkflowDefinitionV2DTO['nodes'][number]
+    if (edited.key !== selectedNodeId.value && !renameNode(selectedNodeId.value, edited.key)) {
+      nodeJsonInvalid.value = true
+      return
+    }
+    const nextNodes = nodes.value.map((node) => node.id === edited.key
+      ? { ...node, data: { ...node.data, node: edited } } : node)
+    updateNodes(nextNodes)
+    nodeJsonInvalid.value = false
+  } catch { nodeJsonInvalid.value = true }
 }
 
-async function onSave() {
-  await save()
-  if (!isDirty.value && isNewMode.value && meta.value.workflow_id) {
-    await router.replace({
-      name: 'workflow-design',
-      params: { workflowId: meta.value.workflow_id },
-    })
+function onWorkflowIdInput(event: Event): void {
+  if (!definition.value || !isNewMode.value) return
+  replaceDefinition({ ...definition.value, workflow_id: (event.target as HTMLInputElement).value })
+}
+
+function onEntryPointChange(event: Event): void {
+  if (!definition.value) return
+  replaceDefinition({ ...definition.value, entry_point: (event.target as HTMLSelectElement).value })
+}
+
+function onSelectNode(id: string | null): void {
+  nodeJsonInvalid.value = false
+  selectedNodeId.value = id
+}
+
+async function onSave(): Promise<void> {
+  if (jsonInvalid.value || nodeJsonInvalid.value) return
+  const saved = await save()
+  if (saved && isNewMode.value && definition.value?.workflow_id) {
+    await router.replace({ name: 'workflow-design', params: { workflowId: definition.value.workflow_id } })
   }
 }
 
 onBeforeRouteLeave(async () => {
-  if (!isDirty.value) return true
+  if (!isDirty.value && !jsonInvalid.value && !nodeJsonInvalid.value) return true
   try {
     await ElMessageBox.confirm('有未保存的修改，确定要离开吗？', '未保存提示', {
-      confirmButtonText: '确定离开',
-      cancelButtonText: '取消',
-      type: 'warning',
+      confirmButtonText: '确定离开', cancelButtonText: '取消', type: 'warning',
     })
     return true
-  } catch {
-    return false
-  }
+  } catch { return false }
 })
 
-function onBeforeUnload(e: BeforeUnloadEvent) {
-  if (isDirty.value) e.preventDefault()
+function onBeforeUnload(event: BeforeUnloadEvent): void {
+  if (isDirty.value || jsonInvalid.value || nodeJsonInvalid.value) event.preventDefault()
 }
 
 onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
-
 onMounted(async () => {
   await refreshCapabilities()
   const workflowId = route.params.workflowId as string | undefined
-  if (workflowId) {
-    try {
-      await loadWorkflow(workflowId)
-    } catch {
-      router.push({ name: 'workflow' })
-    }
-  }
+  if (workflowId) await load(workflowId)
+  else startNew()
 })
 </script>
 
 <template>
   <div class="workflow-designer-view">
     <div class="designer-toolbar">
-      <div class="designer-toolbar__field">
-        <label>工作流 ID</label>
-        <input
-          data-testid="workflow-id-input"
-          type="text"
-          :value="meta.workflow_id"
-          :disabled="!isNewMode"
-          @input="onWorkflowIdInput"
-        />
-      </div>
-
-      <div class="designer-toolbar__field">
-        <label>入口节点</label>
-        <select
-          data-testid="entry-point-select"
-          :value="meta.entry_point"
-          @change="onEntryPointChange"
-        >
-          <option value="" disabled>选择入口节点</option>
-          <option v-for="name in nodeNames" :key="name" :value="name">{{ name }}</option>
+      <label>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit" @input="onWorkflowIdInput" /></label>
+      <label>入口节点
+        <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition" @change="onEntryPointChange">
+          <option value="">选择入口节点</option>
+          <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ node.key }}</option>
         </select>
-      </div>
-
+      </label>
+      <span v-if="definition" class="designer-toolbar__version">{{ definition.status }} · v{{ definition.version }}</span>
       <div class="designer-toolbar__actions">
-        <button
-          data-testid="yaml-preview-button"
-          class="designer-toolbar__btn"
-          @click="yamlPreviewVisible = true"
-        >
-          预览
-        </button>
-        <button
-          v-if="canEdit"
-          data-testid="save-button"
-          class="designer-toolbar__btn"
-          :disabled="isSaving"
-          @click="onSave"
-        >
-          {{ isSaving ? '保存中...' : '保存' }}
-        </button>
-        <span v-if="isDirty" class="designer-toolbar__dirty">未保存</span>
+        <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="previewVisible = !previewVisible">预览</button>
+        <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn" :disabled="isSaving || !canSave || jsonInvalid || nodeJsonInvalid" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
+        <span v-if="isDirty || jsonInvalid || nodeJsonInvalid" class="designer-toolbar__dirty">未保存</span>
       </div>
     </div>
-
-    <div v-if="fieldErrors.length" data-testid="field-errors" class="designer-field-errors">
-      <div v-for="(err, i) in fieldErrors" :key="i" class="designer-field-errors__item">
-        {{ err.message }}
-      </div>
+    <div v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid" data-testid="field-errors" class="designer-field-errors">
+      <div v-if="jsonInvalid">JSON 解析失败或不是完整 v2 定义</div>
+      <div v-if="nodeJsonInvalid">节点 JSON 无效或 key 与画布 ID 不一致</div>
+      <button v-for="(issue, index) in fieldIssues" :key="index" class="designer-field-errors__item" @click="selectedNodeId = issue.nodeKey ?? null">
+        {{ issue.field }}: {{ issue.message }}
+      </button>
     </div>
-
     <div class="designer-body">
-      <NodePalette :readonly="!canEdit" @add-node="handleAddNode" />
-
-      <WorkflowCanvas
-        :nodes="nodes"
-        :edges="edges"
-        :readonly="!canEdit"
-        @update:nodes="handleUpdateNodes"
-        @update:edges="handleUpdateEdges"
-        @select-node="handleSelectNode"
-        @connect="handleConnect"
-      />
-
-      <NodeConfigPanel
-        v-if="selectedNode"
-        :node="selectedNode"
-        :readonly="!canEdit"
-        :workflow-id="meta.workflow_id"
-        @update:node="handleUpdateNode"
-        @remove-node="handleRemoveNode"
-      />
-      <StateSchemaPanel
-        v-else
-        :model-value="meta.state_schema"
-        :readonly="!canEdit"
-        @update:model-value="handleUpdateSchema"
-      />
+      <WorkflowCanvas :nodes="nodes" :edges="edges" :readonly="!canEdit || !definition" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" />
+      <section class="designer-json-panel">
+        <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : '工作流定义' }}</h2>
+        <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
+        <textarea v-if="selectedNode" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit" spellcheck="false" @input="onNodeInput" />
+        <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit" spellcheck="false" @input="onDocumentInput" />
+      </section>
     </div>
-
-    <ConditionEdgeDialog
-      :model-value="conditionDialogVisible"
-      :edge="conditionEdge"
-      :node-names="nodeNames"
-      :state-channels="stateChannels"
-      :readonly="!canEdit"
-      @update:model-value="conditionDialogVisible = $event"
-      @confirm="handleConditionConfirm"
-    />
-
-    <YamlPreviewDrawer
-      v-model="yamlPreviewVisible"
-      :workflow-id="(route.params.workflowId as string) ?? ''"
-      :dirty="isDirty"
-    />
+    <div v-if="previewVisible" class="designer-preview" data-testid="workflow-preview"><pre>{{ jsonText }}</pre></div>
   </div>
 </template>
 
 <style scoped>
-.workflow-designer-view {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  background: var(--color-bg-surface);
-}
-
-.designer-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--color-border-default);
-  background: var(--color-bg-elevated);
-  flex-shrink: 0;
-}
-
-.designer-toolbar__field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.designer-toolbar__field label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-
-.designer-toolbar__field input,
-.designer-toolbar__field select {
-  padding: 4px 8px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  color: var(--color-text-primary);
-  background: var(--color-bg-surface);
-}
-
-.designer-toolbar__field input:disabled,
-.designer-toolbar__field select:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.designer-toolbar__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.designer-toolbar__btn {
-  padding: 4px 12px;
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  cursor: pointer;
-  background: var(--color-bg-surface);
-  color: var(--color-text-primary);
-}
-
-.designer-toolbar__btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.designer-toolbar__dirty {
-  font-size: 12px;
-  color: var(--color-warning-600);
-  font-weight: 500;
-}
-
-.designer-body {
-  display: flex;
-  flex: 1;
-  overflow: hidden;
-}
-
-.designer-field-errors {
-  padding: 4px 16px;
-  border-bottom: 1px solid var(--el-color-danger-light-7);
-  background: var(--el-color-danger-light-9);
-}
-
-.designer-field-errors__item {
-  font-size: 12px;
-  color: var(--color-danger-600);
-  line-height: 1.4;
-}
+.workflow-designer-view { display: flex; flex-direction: column; height: 100%; background: var(--color-bg-surface); }
+.designer-toolbar { display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--color-border-default); }
+.designer-toolbar label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }
+.designer-toolbar input, .designer-toolbar select { padding: 4px 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
+.designer-toolbar__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.designer-toolbar__btn { padding: 4px 12px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); cursor: pointer; }
+.designer-toolbar__btn:disabled { opacity: .5; cursor: not-allowed; }
+.designer-toolbar__version { font-size: 12px; color: var(--color-text-secondary); }
+.designer-toolbar__dirty { color: var(--color-warning-600); font-size: 12px; }
+.designer-field-errors { padding: 6px 16px; background: var(--el-color-danger-light-9); color: var(--color-danger-600); }
+.designer-field-errors__item { display: block; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
+.designer-body { display: flex; flex: 1; min-height: 0; }
+.designer-json-panel { width: 360px; display: flex; flex-direction: column; padding: 12px; border-left: 1px solid var(--color-border-default); }
+.designer-json-panel h2 { margin: 0; font-size: 14px; }
+.designer-json-panel p { font-size: 12px; color: var(--color-text-secondary); }
+.designer-json-panel textarea { flex: 1; min-height: 200px; resize: horizontal; font-family: monospace; font-size: 12px; }
+.designer-preview { max-height: 240px; overflow: auto; border-top: 1px solid var(--color-border-default); font-size: 12px; }
 </style>

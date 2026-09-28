@@ -11,6 +11,7 @@
  * - execute 端点可能长时间运行，timeout 透传 600s（10 分钟）。
  */
 import { del, get, post, put } from '@/utils/request'
+import type { VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 
 export interface WorkflowSummary {
   workflow_id: string
@@ -80,8 +81,8 @@ export function listWorkflows(): Promise<WorkflowSummary[]> {
 export function getWorkflow(
   id: string,
   format: 'json' | 'yaml' = 'json',
-): Promise<WorkflowDefinitionDTO | { yaml_text: string }> {
-  return get<WorkflowDefinitionDTO | { yaml_text: string }>('/workflows/' + id, {
+): Promise<WorkflowDefinitionDTO | WorkflowDefinitionV2DTO | { yaml_text: string }> {
+  return get<WorkflowDefinitionDTO | WorkflowDefinitionV2DTO | { yaml_text: string }>('/workflows/' + id, {
     params: { format },
   })
 }
@@ -92,9 +93,19 @@ export function getWorkflowCapabilities(): Promise<WorkflowCapabilities> {
 
 export function saveWorkflow(
   id: string,
-  definition: WorkflowDefinitionDTO,
-): Promise<WorkflowDefinitionDTO> {
-  return put<WorkflowDefinitionDTO>('/workflows/' + id, definition)
+  definition: WorkflowDefinitionDTO | WorkflowDefinitionV2DTO,
+): Promise<WorkflowDefinitionDTO | WorkflowDefinitionV2DTO> {
+  return put<WorkflowDefinitionDTO | WorkflowDefinitionV2DTO>('/workflows/' + id, definition)
+}
+
+export interface WorkflowValidationPreview {
+  definition: WorkflowDefinitionV2DTO
+  catalog: VariableCatalogDTO
+  warnings: unknown[]
+}
+
+export function validateWorkflow(definition: WorkflowDefinitionV2DTO): Promise<WorkflowValidationPreview> {
+  return post<WorkflowValidationPreview>('/workflows/validate', definition)
 }
 
 export function deleteWorkflow(id: string): Promise<{ result: null; metadata: Record<string, unknown> }> {

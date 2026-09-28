@@ -42,13 +42,21 @@ function onNodeClick(nodeMouseEvent: NodeMouseEvent) {
 function onPaneClick() {
   emit('select-node', null)
 }
+
+function onNodesUpdate(nodes: Node[]): void {
+  if (!props.readonly) emit('update:nodes', nodes)
+}
+
+function onEdgesUpdate(edges: Edge[]): void {
+  if (!props.readonly) emit('update:edges', edges)
+}
 </script>
 
 <template>
   <div class="workflow-canvas">
     <VueFlow
-      v-model:nodes="props.nodes"
-      v-model:edges="props.edges"
+      :nodes="props.nodes"
+      :edges="props.edges"
       :node-types="nodeTypes"
       :nodes-draggable="!props.readonly"
       :connectable="!props.readonly"
@@ -56,6 +64,8 @@ function onPaneClick() {
       @connect="onConnect"
       @node-click="onNodeClick"
       @pane-click="onPaneClick"
+      @update:nodes="onNodesUpdate"
+      @update:edges="onEdgesUpdate"
     >
       <Background />
       <Controls />

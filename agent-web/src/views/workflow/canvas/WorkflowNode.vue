@@ -1,23 +1,27 @@
 <script setup lang="ts">
 import { Handle, Position } from '@vue-flow/core'
 import type { WorkflowNodeType } from '@/api/workflow'
+import type { NodeV2DTO } from '@/workflow/v2Model'
+import { computed } from 'vue'
 
 interface Props {
-  data: { name: string; type: WorkflowNodeType; config: Record<string, unknown> }
+  data: { name: string; type: WorkflowNodeType; config: Record<string, unknown> } | { node: NodeV2DTO }
 }
 
 const props = defineProps<Props>()
+const node = computed(() => 'node' in props.data ? props.data.node : props.data)
 </script>
 
 <template>
-  <div class="workflow-node" :class="`workflow-node--${props.data.type}`">
+  <div class="workflow-node" :class="`workflow-node--${node.type}`">
     <div class="workflow-node__icon">
-      <span v-if="props.data.type === 'llm'">🤖</span>
-      <span v-else-if="props.data.type === 'http'">🌐</span>
-      <span v-else-if="props.data.type === 'python'">🐍</span>
-      <span v-else-if="props.data.type === 'subworkflow'">🧩</span>
+      <span v-if="node.type === 'llm'">🤖</span>
+      <span v-else-if="node.type === 'http'">🌐</span>
+      <span v-else-if="node.type === 'python'">🐍</span>
+      <span v-else-if="node.type === 'subworkflow'">🧩</span>
+      <span v-else>⬡</span>
     </div>
-    <div class="workflow-node__name">{{ props.data.name }}</div>
+    <div class="workflow-node__name">{{ node.name }}</div>
     <Handle type="target" :position="Position.Top" />
     <Handle type="source" :position="Position.Bottom" />
   </div>

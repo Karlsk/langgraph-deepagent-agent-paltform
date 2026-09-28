@@ -13,6 +13,7 @@ import {
   getWorkflowCapabilities,
   listWorkflows,
   saveWorkflow,
+  validateWorkflow,
   type EdgeDTO,
   type ExecutionLogView,
   type NodeDTO,
@@ -23,6 +24,7 @@ import {
   type WorkflowExecuteResult,
   type WorkflowSummary,
 } from '@/api/workflow'
+import { richWorkflow } from '../fixtures/workflow-v2'
 
 const requestMock = vi.hoisted(() => ({
   get: vi.fn(),
@@ -90,6 +92,12 @@ describe('@/api/workflow 列表与详情', () => {
 })
 
 describe('@/api/workflow 写路径（spec-16 预留）', () => {
+  it('validateWorkflow: POST /workflows/validate sends the complete v2 document', async () => {
+    const preview = { definition: richWorkflow, catalog: {}, warnings: [] }
+    requestMock.post.mockResolvedValueOnce(preview)
+    await expect(validateWorkflow(richWorkflow)).resolves.toBe(preview)
+    expect(requestMock.post).toHaveBeenCalledWith('/workflows/validate', richWorkflow)
+  })
   it('saveWorkflow: PUT /workflows/{id} 全量 body', async () => {
     const def = definitionFixture()
     requestMock.put.mockResolvedValueOnce(def)
