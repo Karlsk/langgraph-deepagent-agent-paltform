@@ -69,6 +69,18 @@ describe('WorkflowDesignerView v2 save safety', () => {
     expect(wrapper.text()).toContain('未保存')
   })
 
+  it('keeps edits and shows a safe error after a 403 response', async () => {
+    api.validateWorkflow.mockRejectedValueOnce({ response: { status: 403, data: { message: 'forbidden' } } })
+    const wrapper = mountView()
+    await flushPromises()
+    await editDescription(wrapper)
+    await wrapper.find('[data-testid="save-button"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="field-errors"]').text()).toContain('请求失败')
+    expect(wrapper.text()).toContain('未保存')
+    expect(api.saveWorkflow).not.toHaveBeenCalled()
+  })
+
   it('asks before leaving a dirty page and respects cancellation', async () => {
     const wrapper = mountView()
     await flushPromises()

@@ -41,6 +41,7 @@ export function useWorkflowDesignerV2() {
   const isSaving = ref(false)
   const fieldIssues = ref<LocatedV2Issue[]>([])
   const graphConflict = ref(false)
+  let revision = 0
   const canSave = computed(() => definition.value !== null && !isLoading.value && !graphConflict.value)
   const selectedNode = computed(() => nodes.value.find((node) => node.id === selectedNodeId.value) ?? null)
 
@@ -80,6 +81,7 @@ export function useWorkflowDesignerV2() {
 
   function updateDefinition(next: WorkflowDefinitionV2DTO): void {
     definition.value = cloneWorkflow(next)
+    revision++
     isDirty.value = true
     if (!graphConflict.value) fieldIssues.value = []
   }
@@ -93,6 +95,7 @@ export function useWorkflowDesignerV2() {
       ? { ...value, status: definition.value.status, version: definition.value.version }
       : value)
     isDirty.value = true
+    revision++
     fieldIssues.value = []
   }
 
@@ -100,9 +103,8 @@ export function useWorkflowDesignerV2() {
     if (!definition.value || !baseline.value) return
     try {
       const next = applyV2Graph(definition.value, nextNodes, nextEdges, baseline.value)
-      definition.value = next
-      nodes.value = nextNodes
-      edges.value = nextEdges
+      project(next)
+      revision++
       isDirty.value = true
       fieldIssues.value = []
     } catch {
@@ -111,6 +113,7 @@ export function useWorkflowDesignerV2() {
       edges.value = nextEdges
       isDirty.value = true
       graphConflict.value = true
+      revision++
       fieldIssues.value = mapV2Issues([{ field: 'edges', message: '画布与文档的编辑发生冲突或缺少来源，请检查后重试' }], definition.value)
     }
   }
@@ -123,7 +126,33 @@ export function useWorkflowDesignerV2() {
     try {
       const renamed = renameNodeKey(definition.value, oldKey, newKey)
       project(renamed)
+      revision++
       selectedNodeId.value = newKey
+      isDirty.value = true
+      fieldIssues.value = []
+      return true
+    } catch {
+      fieldIssues.value = mapV2Issues([{ field: 'nodes', message: '节点 key 无效或引用无法安全改写' }], definition.value)
+      return false
+    }
+  }
+
+  function updateNodeJson(oldKey: string, edited: WorkflowDefinitionV2DTO['nodes'][number]): boolean {
+    if (!definition.value || !edited || typeof edited.key !== 'string') return false
+    if (edited.key === oldKey) {
+      updateNodes(nodes.value.map((node) => node.id === oldKey
+        ? { ...node, data: { ...node.data, node: edited } } : node))
+      return !graphConflict.value
+    }
+    try {
+      const beforeRename = cloneWorkflow(definition.value)
+      const index = beforeRename.nodes.findIndex((node) => node.key === oldKey)
+      if (index < 0) return false
+      beforeRename.nodes[index] = { ...edited, key: oldKey }
+      const renamed = renameNodeKey(beforeRename, oldKey, edited.key)
+      project(renamed)
+      revision++
+      selectedNodeId.value = edited.key
       isDirty.value = true
       fieldIssues.value = []
       return true
@@ -147,12 +176,18 @@ export function useWorkflowDesignerV2() {
     isSaving.value = true
     fieldIssues.value = []
     const submitted = cloneWorkflow(definition.value)
+    const submittedRevision = revision
     try {
       await validateWorkflow(submitted)
       const saved = await saveWorkflow(submitted.workflow_id, submitted)
       if (!isV2Definition(saved)) throw new Error('invalid_saved_definition')
-      project(saved)
-      isDirty.value = false
+      if (revision === submittedRevision) {
+        project(saved)
+        isDirty.value = false
+      } else if (definition.value) {
+        definition.value = { ...definition.value, status: saved.status, version: saved.version }
+        isDirty.value = true
+      }
       notifySuccess('保存成功')
       return true
     } catch (error) {
@@ -166,5 +201,5 @@ export function useWorkflowDesignerV2() {
 
   return { definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
     isSaving, fieldIssues, canSave, startNew, load, save, updateDefinition, replaceDefinition,
-    updateNodes, updateEdges, renameNode }
+    updateNodes, updateEdges, renameNode, updateNodeJson }
 }

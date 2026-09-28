@@ -31,15 +31,15 @@ const {
       connectable: { type: Boolean, default: true },
       elementsSelectable: { type: Boolean, default: true },
     },
-    emits: ['connect', 'node-click', 'pane-click', 'update:nodes', 'update:edges'],
+    emits: ['connect', 'node-click', 'pane-click', 'nodesChange', 'edgesChange'],
     template: '<div class="vue-flow-stub"><slot /></div>',
     setup(p: Record<string, unknown>, { emit: e }: { emit: (...args: unknown[]) => void }) {
       Object.assign(props, p)
       handlers.connect = (connection: unknown) => e('connect', connection)
       handlers.nodeClick = (nodeMouseEvent: unknown) => e('node-click', nodeMouseEvent)
       handlers.paneClick = () => e('pane-click')
-      handlers.updateNodes = (nodes: unknown) => e('update:nodes', nodes)
-      handlers.updateEdges = (edges: unknown) => e('update:edges', edges)
+      handlers.nodesChange = (changes: unknown) => e('nodesChange', changes)
+      handlers.edgesChange = (changes: unknown) => e('edgesChange', changes)
     },
   }
 
@@ -161,12 +161,12 @@ describe('WorkflowCanvas 画布容器', () => {
   it('forwards canvas node and edge edits without mutating the input props', async () => {
     const wrapper = mountCanvas()
     const changedNodes = [{ ...sampleNodes[0], position: { x: 42, y: 24 } }]
-    const changedEdges = [{ ...sampleEdges[0], target: '3' }]
-    vueFlowHandlers.updateNodes(changedNodes)
-    vueFlowHandlers.updateEdges(changedEdges)
+    const changedEdges = [{ ...sampleEdges[0], id: 'e1-3', target: '3' }]
+    vueFlowHandlers.nodesChange([{ type: 'position', id: '1', position: changedNodes[0].position }])
+    vueFlowHandlers.edgesChange([{ type: 'add', item: changedEdges[0] }])
     await wrapper.vm.$nextTick()
-    expect(wrapper.emitted('update:nodes')?.[0]).toEqual([changedNodes])
-    expect(wrapper.emitted('update:edges')?.[0]).toEqual([changedEdges])
+    expect((wrapper.emitted('update:nodes')?.[0]?.[0] as Array<{ position: unknown }>)[0].position).toEqual(changedNodes[0].position)
+    expect((wrapper.emitted('update:edges')?.[0]?.[0] as Array<{ target: string }>).at(-1)?.target).toBe('3')
     expect(sampleNodes[0].position).toEqual({ x: 0, y: 0 })
   })
 

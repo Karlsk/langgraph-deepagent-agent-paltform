@@ -39,6 +39,52 @@ describe('v2 designer document', () => {
     expect(state.definition.value?.ui_layout.nodes?.fetch).toMatchObject({ x: 101, y: 102 })
   })
 
+  it('rebases provenance after each graph edit so successive unkeyed loop-body edits succeed', async () => {
+    const state = useWorkflowDesignerV2()
+    await state.load('rich')
+    const first = state.nodes.value.map((node) => node.id === 'loop_a'
+      ? { ...node, data: { ...node.data, node: { ...node.data!.node, config: { ...node.data!.node.config, body: ['body_a', 'body_b'] } } } }
+      : node)
+    state.updateNodes(first)
+    const second = state.nodes.value.map((node) => node.id === 'loop_a'
+      ? { ...node, data: { ...node.data, node: { ...node.data!.node, config: { ...node.data!.node.config, body: ['body_a', 'body_b', 'body_c'] } } } }
+      : node)
+    state.updateNodes(second)
+    expect(state.definition.value?.nodes[1].config.body).toEqual(['body_a', 'body_b', 'body_c'])
+    expect(state.canSave.value).toBe(true)
+  })
+
+  it('does not discard a later edit made while preview and PUT are pending', async () => {
+    let releasePreview!: (value: unknown) => void
+    api.validateWorkflow.mockReturnValueOnce(new Promise((resolve) => { releasePreview = resolve }))
+    const state = useWorkflowDesignerV2()
+    await state.load('rich')
+    state.updateDefinition({ ...state.definition.value!, description: 'submitted' })
+    const pending = state.save()
+    state.updateDefinition({ ...state.definition.value!, description: 'later edit' })
+    releasePreview({ definition: richWorkflow, catalog: {}, warnings: [] })
+    await pending
+    expect(state.definition.value?.description).toBe('later edit')
+    expect(state.isDirty.value).toBe(true)
+  })
+
+  it('keeps a later canvas edit when PUT resolves after it', async () => {
+    let releasePut!: (value: unknown) => void
+    api.saveWorkflow.mockReturnValueOnce(new Promise((resolve) => { releasePut = resolve }))
+    const state = useWorkflowDesignerV2()
+    await state.load('rich')
+    state.updateDefinition({ ...state.definition.value!, description: 'submitted' })
+    const pending = state.save()
+    await Promise.resolve()
+    state.updateNodes(state.nodes.value.map((node) => node.id === 'fetch'
+      ? { ...node, position: { x: 420, y: 421 } } : node))
+    releasePut({ ...cloneWorkflow(richWorkflow), description: 'submitted', version: 8 })
+    await pending
+    expect(state.definition.value?.ui_layout.nodes?.fetch).toMatchObject({ x: 420, y: 421 })
+    expect(state.definition.value?.version).toBe(8)
+    expect(state.isDirty.value).toBe(true)
+  })
+
   it('rejects old or malformed documents before any write', async () => {
     api.getWorkflow.mockResolvedValueOnce({ workflow_id: 'old', state_schema: {}, nodes: [], edges: [] })
     const state = useWorkflowDesignerV2()

@@ -50,6 +50,19 @@ describe('WorkflowDesignerView v2 projection', () => {
     expect((wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).toContain('"schema_version": "2"')
   })
 
+  it('new mode keeps the chosen entry point in the v2 document', async () => {
+    route.name = 'workflow-new-design'
+    route.params = {} as { workflowId: string }
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.find('[data-testid="workflow-id-input"]').setValue('new_flow')
+    const draft = JSON.parse((wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
+    draft.nodes = [richWorkflow.nodes[0]]
+    await wrapper.find('[data-testid="workflow-json"]').setValue(JSON.stringify(draft))
+    await wrapper.find('[data-testid="entry-point-select"]').setValue('fetch')
+    expect(JSON.parse((wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).entry_point).toBe('fetch')
+  })
+
   it('load rejection remains visible and disables unsafe save', async () => {
     api.getWorkflow.mockRejectedValueOnce(new Error('server unavailable'))
     const wrapper = mountView()
@@ -64,6 +77,11 @@ describe('WorkflowDesignerView v2 projection', () => {
     await flushPromises()
     expect(canvas.props.readonly).toBe(true)
     expect(wrapper.find('[data-testid="save-button"]').exists()).toBe(false)
+    const editor = wrapper.find('[data-testid="workflow-json"]')
+    expect(editor.attributes('readonly')).toBeDefined()
+    await editor.setValue(JSON.stringify({ ...richWorkflow, description: 'forbidden local change' }))
+    await wrapper.find('[data-testid="yaml-preview-button"]').trigger('click')
+    expect(wrapper.find('[data-testid="workflow-preview"]').text()).toContain('"description": "description"')
   })
 
   it('preview shows the current local definition', async () => {

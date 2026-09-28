@@ -11,13 +11,18 @@ const route = useRoute()
 const router = useRouter()
 const designer = useWorkflowDesignerV2()
 const { definition, nodes, edges, selectedNodeId, isDirty, isSaving, fieldIssues, canSave,
-  startNew, load, save, replaceDefinition, updateNodes, updateEdges, renameNode } = designer
+  startNew, load, save, replaceDefinition, updateNodes, updateEdges, updateNodeJson } = designer
 const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
 const isNewMode = computed(() => route.name === 'workflow-new-design')
 const jsonText = ref('')
 const jsonInvalid = ref(false)
 const nodeJsonInvalid = ref(false)
+const selectedEdgeId = ref<string | null>(null)
 const selectedNode = computed(() => definition.value?.nodes.find((node) => node.key === selectedNodeId.value) ?? null)
+const selectedEdge = computed(() => {
+  const index = selectedEdgeId.value?.match(/^v2-edge-(\d+)$/)?.[1]
+  return index === undefined ? null : definition.value?.edges[Number(index)] ?? null
+})
 const selectedNodeText = ref('')
 const previewVisible = ref(false)
 
@@ -27,6 +32,7 @@ watch(selectedNode, (value) => {
 }, { immediate: true })
 
 function onDocumentInput(event: Event): void {
+  if (!canEdit.value) return
   jsonText.value = (event.target as HTMLTextAreaElement).value
   try {
     replaceDefinition(JSON.parse(jsonText.value))
@@ -37,40 +43,46 @@ function onDocumentInput(event: Event): void {
 }
 
 function onNodeInput(event: Event): void {
+  if (!canEdit.value) return
   selectedNodeText.value = (event.target as HTMLTextAreaElement).value
   if (!definition.value || !selectedNodeId.value) return
   try {
     const edited = JSON.parse(selectedNodeText.value) as WorkflowDefinitionV2DTO['nodes'][number]
-    if (edited.key !== selectedNodeId.value && !renameNode(selectedNodeId.value, edited.key)) {
-      nodeJsonInvalid.value = true
-      return
-    }
-    const nextNodes = nodes.value.map((node) => node.id === edited.key
-      ? { ...node, data: { ...node.data, node: edited } } : node)
-    updateNodes(nextNodes)
-    nodeJsonInvalid.value = false
+    nodeJsonInvalid.value = !updateNodeJson(selectedNodeId.value, edited)
   } catch { nodeJsonInvalid.value = true }
 }
 
 function onWorkflowIdInput(event: Event): void {
-  if (!definition.value || !isNewMode.value) return
+  if (!definition.value || !isNewMode.value || !canEdit.value) return
   replaceDefinition({ ...definition.value, workflow_id: (event.target as HTMLInputElement).value })
 }
 
 function onEntryPointChange(event: Event): void {
-  if (!definition.value) return
+  if (!definition.value || !canEdit.value) return
   replaceDefinition({ ...definition.value, entry_point: (event.target as HTMLSelectElement).value })
 }
 
 function onSelectNode(id: string | null): void {
+  if (nodeJsonInvalid.value) return
   nodeJsonInvalid.value = false
+  selectedEdgeId.value = null
   selectedNodeId.value = id
+}
+
+function onIssueClick(nodeKey?: string, edgeId?: string): void {
+  if (nodeJsonInvalid.value) return
+  if (edgeId) {
+    selectedNodeId.value = null
+    selectedEdgeId.value = edgeId
+  } else {
+    onSelectNode(nodeKey ?? null)
+  }
 }
 
 async function onSave(): Promise<void> {
   if (jsonInvalid.value || nodeJsonInvalid.value) return
   const saved = await save()
-  if (saved && isNewMode.value && definition.value?.workflow_id) {
+  if (saved && !isDirty.value && isNewMode.value && definition.value?.workflow_id) {
     await router.replace({ name: 'workflow-design', params: { workflowId: definition.value.workflow_id } })
   }
 }
@@ -104,7 +116,7 @@ onMounted(async () => {
     <div class="designer-toolbar">
       <label>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit" @input="onWorkflowIdInput" /></label>
       <label>入口节点
-        <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition" @change="onEntryPointChange">
+        <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
           <option value="">选择入口节点</option>
           <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ node.key }}</option>
         </select>
@@ -119,16 +131,17 @@ onMounted(async () => {
     <div v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid" data-testid="field-errors" class="designer-field-errors">
       <div v-if="jsonInvalid">JSON 解析失败或不是完整 v2 定义</div>
       <div v-if="nodeJsonInvalid">节点 JSON 无效或 key 与画布 ID 不一致</div>
-      <button v-for="(issue, index) in fieldIssues" :key="index" class="designer-field-errors__item" @click="selectedNodeId = issue.nodeKey ?? null">
+      <button v-for="(issue, index) in fieldIssues" :key="index" class="designer-field-errors__item" @click="onIssueClick(issue.nodeKey, issue.edgeId)">
         {{ issue.field }}: {{ issue.message }}
       </button>
     </div>
     <div class="designer-body">
       <WorkflowCanvas :nodes="nodes" :edges="edges" :readonly="!canEdit || !definition" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" />
       <section class="designer-json-panel">
-        <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : '工作流定义' }}</h2>
+        <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
         <textarea v-if="selectedNode" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit" spellcheck="false" @input="onNodeInput" />
+        <pre v-else-if="selectedEdge" data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre>
         <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit" spellcheck="false" @input="onDocumentInput" />
       </section>
     </div>

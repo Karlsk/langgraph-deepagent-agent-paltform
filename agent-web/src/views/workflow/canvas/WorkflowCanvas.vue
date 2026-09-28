@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { markRaw, shallowRef, watch } from 'vue'
 import { VueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
 import { MiniMap } from '@vue-flow/minimap'
-import type { Node, Edge, Connection, NodeMouseEvent } from '@vue-flow/core'
+import type { Node, Edge, Connection, NodeMouseEvent, NodeChange, EdgeChange } from '@vue-flow/core'
+import { cloneV2Value } from '@/workflow/v2Model'
 import WorkflowNode from './WorkflowNode.vue'
 import EndNode from './EndNode.vue'
 
@@ -16,6 +18,10 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   readonly: false,
 })
+const localNodes = shallowRef<Node[]>(cloneV2Value(props.nodes))
+const localEdges = shallowRef<Edge[]>(cloneV2Value(props.edges))
+watch(() => props.nodes, (value) => { localNodes.value = cloneV2Value(value) })
+watch(() => props.edges, (value) => { localEdges.value = cloneV2Value(value) })
 
 const emit = defineEmits<{
   'update:nodes': [nodes: Node[]]
@@ -27,8 +33,8 @@ const emit = defineEmits<{
 }>()
 
 const nodeTypes = {
-  workflow: WorkflowNode,
-  end: EndNode,
+  workflow: markRaw(WorkflowNode),
+  end: markRaw(EndNode),
 } as any
 
 function onConnect(connection: Connection) {
@@ -44,19 +50,44 @@ function onPaneClick() {
 }
 
 function onNodesUpdate(nodes: Node[]): void {
-  if (!props.readonly) emit('update:nodes', nodes)
+  if (!props.readonly) emit('update:nodes', cloneV2Value(nodes))
 }
 
 function onEdgesUpdate(edges: Edge[]): void {
-  if (!props.readonly) emit('update:edges', edges)
+  if (!props.readonly) emit('update:edges', cloneV2Value(edges))
+}
+
+function onNodesChange(changes: NodeChange[]): void {
+  if (props.readonly || !changes.some((change) => ['position', 'add', 'remove', 'replace'].includes(change.type))) return
+  let next = cloneV2Value(props.nodes)
+  for (const change of changes) {
+    if (change.type === 'position' && change.position) {
+      next = next.map((node) => node.id === change.id ? { ...node, position: { ...change.position! } } : node)
+    } else if (change.type === 'add') {
+      next.push(cloneV2Value(change.item))
+    } else if (change.type === 'remove') {
+      next = next.filter((node) => node.id !== change.id)
+    }
+  }
+  onNodesUpdate(next)
+}
+
+function onEdgesChange(changes: EdgeChange[]): void {
+  if (props.readonly || !changes.some((change) => ['add', 'remove', 'replace'].includes(change.type))) return
+  let next = cloneV2Value(props.edges)
+  for (const change of changes) {
+    if (change.type === 'add') next.push(cloneV2Value(change.item))
+    else if (change.type === 'remove') next = next.filter((edge) => edge.id !== change.id)
+  }
+  onEdgesUpdate(next)
 }
 </script>
 
 <template>
   <div class="workflow-canvas">
     <VueFlow
-      :nodes="props.nodes"
-      :edges="props.edges"
+      :nodes="localNodes"
+      :edges="localEdges"
       :node-types="nodeTypes"
       :nodes-draggable="!props.readonly"
       :connectable="!props.readonly"
@@ -64,8 +95,8 @@ function onEdgesUpdate(edges: Edge[]): void {
       @connect="onConnect"
       @node-click="onNodeClick"
       @pane-click="onPaneClick"
-      @update:nodes="onNodesUpdate"
-      @update:edges="onEdgesUpdate"
+      @nodes-change="onNodesChange"
+      @edges-change="onEdgesChange"
     >
       <Background />
       <Controls />
