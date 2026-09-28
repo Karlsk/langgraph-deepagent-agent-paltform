@@ -1206,17 +1206,17 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x13e521940>
             monkeypatch.setenv(name, "1" if name == "POSTGRES_PORT" else "conflicting-ambient")
         observed = []
         original = reset.create_engine
-    
+
         def guarded_factory(url: Any) -> Engine:
             assert url == expected, "refusing an unguarded reset target before any connection"
             observed.append(url)
             return original(url)
-    
+
         monkeypatch.setattr(reset, "create_engine", guarded_factory)
 >       engine = request.getfixturevalue("seeded")
 
-tests/integration/workflow/test_history_reset.py:482: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/workflow/test_history_reset.py:482:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.13/site-packages/_pytest/fixtures.py:532: in getfixturevalue
     fixturedef = self._get_active_fixturedef(argname)
 .venv/lib/python3.13/site-packages/_pytest/fixtures.py:617: in _get_active_fixturedef
@@ -1241,7 +1241,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     result = call_fixture_func(fixturefunc, request, kwargs)
 .venv/lib/python3.13/site-packages/_pytest/fixtures.py:891: in call_fixture_func
     fixture_result = next(generator)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
     @pytest.fixture()
     def isolated_engine() -> Iterator[Engine]:
@@ -1285,7 +1285,7 @@ db_session = <sqlmodel.orm.session.Session object at 0x14f54d150>
         code = 'secret_marker = "hunter2"\nimport os\n\n\ndef main(query):\n    return {"upper": query.upper()}'
         response = _save(integ_client, _python_payload({"code": code}, workflow_id="integ_ast"), tmp_path)
         assert response.status_code == 422
-    
+
         message = response.json()["message"].lower()
 >       assert "no-import" in message
 E       AssertionError: assert 'no-import' in 'node policy invalid at nodes/0/config/code'

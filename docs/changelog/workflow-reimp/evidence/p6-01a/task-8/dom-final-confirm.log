@@ -20,4 +20,3 @@ stderr | tests/views/workflow-cross-path.spec.ts > walks real designer/canvas DO
       Tests  25 passed (25)
    Start at  16:55:00
    Duration  1.30s (transform 725ms, setup 0ms, collect 1.05s, tests 170ms, environment 604ms, prepare 228ms)
-

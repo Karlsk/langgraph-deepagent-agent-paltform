@@ -50,7 +50,7 @@ db_session = <sqlmodel.orm.session.Session object at 0x11eae1c50>
         code = 'secret_marker = "hunter2"\nimport os\n\n\ndef main(query):\n    return {"upper": query.upper()}'
         response = _save(integ_client, _python_payload({"code": code}, workflow_id="integ_ast"), tmp_path)
         assert response.status_code == 422
-    
+
         message = response.json()["message"].lower()
 >       assert "no-import" in message
 E       AssertionError: assert 'no-import' in 'node policy invalid at nodes/0/config/code'

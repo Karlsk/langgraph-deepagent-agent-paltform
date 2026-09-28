@@ -33,7 +33,7 @@ parallel = False
         with Session(pg_engine) as session:
 >           assert load_definition(session, "cross_path").model_dump(mode="json") == expected
 E           AssertionError: assert {'config': {'... 'route', ...} == {'config': {'... 'route', ...}
-E             
+E
 E             Omitting 18 identical items, use -vv to show
 E             Right contains 1 more item:
 E             {'metadata': {}}
@@ -73,7 +73,7 @@ parallel = True
         with Session(pg_engine) as session:
 >           assert load_definition(session, "cross_path").model_dump(mode="json") == expected
 E           AssertionError: assert {'config': {'... 'route', ...} == {'config': {'... 'route', ...}
-E             
+E
 E             Omitting 18 identical items, use -vv to show
 E             Right contains 1 more item:
 E             {'metadata': {}}

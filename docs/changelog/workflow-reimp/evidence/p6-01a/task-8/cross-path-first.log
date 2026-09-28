@@ -18,13 +18,13 @@ _allow_autobegin = True
         """Construct a new Connection."""
         self.engine = engine
         self.dialect = dialect = engine.dialect
-    
+
         if connection is None:
             try:
 >               self._dbapi_connection = engine.raw_connection()
 
-.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3298: in raw_connection
     return self.pool.connect()
 .venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py:449: in connect
@@ -53,7 +53,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -63,44 +63,44 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       psycopg2.OperationalError: connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
@@ -125,8 +125,8 @@ The above exception was the direct cause of the following exception:
         try:
 >           with engine.begin() as connection:
 
-tests/integration/workflow/conftest.py:32: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/workflow/conftest.py:32:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 ../../../../miniconda3/lib/python3.13/contextlib.py:141: in __enter__
     return next(self.gen)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3238: in begin
@@ -167,7 +167,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -177,49 +177,49 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
 E       	Is the server running on that host and accepting TCP/IP connections?
-E       
+E
 E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
 
 .venv/lib/python3.13/site-packages/psycopg2/__init__.py:122: OperationalError
@@ -241,13 +241,13 @@ _allow_autobegin = True
         """Construct a new Connection."""
         self.engine = engine
         self.dialect = dialect = engine.dialect
-    
+
         if connection is None:
             try:
 >               self._dbapi_connection = engine.raw_connection()
 
-.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3298: in raw_connection
     return self.pool.connect()
 .venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py:449: in connect
@@ -276,7 +276,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -286,44 +286,44 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       psycopg2.OperationalError: connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
@@ -348,8 +348,8 @@ The above exception was the direct cause of the following exception:
         try:
 >           with engine.begin() as connection:
 
-tests/integration/workflow/conftest.py:32: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/workflow/conftest.py:32:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 ../../../../miniconda3/lib/python3.13/contextlib.py:141: in __enter__
     return next(self.gen)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3238: in begin
@@ -390,7 +390,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -400,49 +400,49 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
 E       	Is the server running on that host and accepting TCP/IP connections?
-E       
+E
 E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
 
 .venv/lib/python3.13/site-packages/psycopg2/__init__.py:122: OperationalError
@@ -464,13 +464,13 @@ _allow_autobegin = True
         """Construct a new Connection."""
         self.engine = engine
         self.dialect = dialect = engine.dialect
-    
+
         if connection is None:
             try:
 >               self._dbapi_connection = engine.raw_connection()
 
-.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3298: in raw_connection
     return self.pool.connect()
 .venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py:449: in connect
@@ -499,7 +499,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -509,44 +509,44 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       psycopg2.OperationalError: connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
@@ -571,8 +571,8 @@ The above exception was the direct cause of the following exception:
         try:
 >           with engine.begin() as connection:
 
-tests/integration/workflow/conftest.py:32: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/workflow/conftest.py:32:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 ../../../../miniconda3/lib/python3.13/contextlib.py:141: in __enter__
     return next(self.gen)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3238: in begin
@@ -613,7 +613,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -623,49 +623,49 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
 E       	Is the server running on that host and accepting TCP/IP connections?
-E       
+E
 E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
 
 .venv/lib/python3.13/site-packages/psycopg2/__init__.py:122: OperationalError
@@ -687,13 +687,13 @@ _allow_autobegin = True
         """Construct a new Connection."""
         self.engine = engine
         self.dialect = dialect = engine.dialect
-    
+
         if connection is None:
             try:
 >               self._dbapi_connection = engine.raw_connection()
 
-.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3298: in raw_connection
     return self.pool.connect()
 .venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py:449: in connect
@@ -722,7 +722,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -732,44 +732,44 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       psycopg2.OperationalError: connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
@@ -794,8 +794,8 @@ The above exception was the direct cause of the following exception:
         try:
 >           with engine.begin() as connection:
 
-tests/integration/workflow/conftest.py:32: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/workflow/conftest.py:32:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 ../../../../miniconda3/lib/python3.13/contextlib.py:141: in __enter__
     return next(self.gen)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3238: in begin
@@ -836,7 +836,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -846,49 +846,49 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
 E       	Is the server running on that host and accepting TCP/IP connections?
-E       
+E
 E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
 
 .venv/lib/python3.13/site-packages/psycopg2/__init__.py:122: OperationalError
@@ -910,13 +910,13 @@ _allow_autobegin = True
         """Construct a new Connection."""
         self.engine = engine
         self.dialect = dialect = engine.dialect
-    
+
         if connection is None:
             try:
 >               self._dbapi_connection = engine.raw_connection()
 
-.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3298: in raw_connection
     return self.pool.connect()
 .venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py:449: in connect
@@ -945,7 +945,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -955,44 +955,44 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       psycopg2.OperationalError: connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
@@ -1017,8 +1017,8 @@ The above exception was the direct cause of the following exception:
         try:
 >           with engine.begin() as connection:
 
-tests/integration/workflow/conftest.py:32: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/workflow/conftest.py:32:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 ../../../../miniconda3/lib/python3.13/contextlib.py:141: in __enter__
     return next(self.gen)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3238: in begin
@@ -1059,7 +1059,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -1069,49 +1069,49 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
 E       	Is the server running on that host and accepting TCP/IP connections?
-E       
+E
 E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
 
 .venv/lib/python3.13/site-packages/psycopg2/__init__.py:122: OperationalError
@@ -1133,13 +1133,13 @@ _allow_autobegin = True
         """Construct a new Connection."""
         self.engine = engine
         self.dialect = dialect = engine.dialect
-    
+
         if connection is None:
             try:
 >               self._dbapi_connection = engine.raw_connection()
 
-.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3298: in raw_connection
     return self.pool.connect()
 .venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py:449: in connect
@@ -1168,7 +1168,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -1178,44 +1178,44 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       psycopg2.OperationalError: connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
@@ -1240,8 +1240,8 @@ The above exception was the direct cause of the following exception:
         try:
 >           with engine.begin() as connection:
 
-tests/integration/workflow/conftest.py:32: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/workflow/conftest.py:32:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 ../../../../miniconda3/lib/python3.13/contextlib.py:141: in __enter__
     return next(self.gen)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3238: in begin
@@ -1282,7 +1282,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -1292,49 +1292,49 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
 E       	Is the server running on that host and accepting TCP/IP connections?
-E       
+E
 E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
 
 .venv/lib/python3.13/site-packages/psycopg2/__init__.py:122: OperationalError
@@ -1356,13 +1356,13 @@ _allow_autobegin = True
         """Construct a new Connection."""
         self.engine = engine
         self.dialect = dialect = engine.dialect
-    
+
         if connection is None:
             try:
 >               self._dbapi_connection = engine.raw_connection()
 
-.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:146:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3298: in raw_connection
     return self.pool.connect()
 .venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py:449: in connect
@@ -1391,7 +1391,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -1401,44 +1401,44 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       psycopg2.OperationalError: connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
@@ -1463,8 +1463,8 @@ The above exception was the direct cause of the following exception:
         try:
 >           with engine.begin() as connection:
 
-tests/integration/workflow/conftest.py:32: 
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/workflow/conftest.py:32:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 ../../../../miniconda3/lib/python3.13/contextlib.py:141: in __enter__
     return next(self.gen)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:3238: in begin
@@ -1505,7 +1505,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     return dialect.connect(*cargs, **cparams)
 .venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:625: in connect
     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 dsn = 'host=127.0.0.1 dbname=workflow_fix01_test user=workflow_test password=[REDACTED_TEST_DB_PASSWORD] port=15449'
 connection_factory = None, cursor_factory = None
@@ -1515,49 +1515,49 @@ kwasync = {}
     def connect(dsn=None, connection_factory=None, cursor_factory=None, **kwargs):
         """
         Create a new database connection.
-    
+
         The connection parameters can be specified as a string:
-    
+
             conn = psycopg2.connect("dbname=test user=postgres password=secret")
-    
+
         or using a set of keyword arguments:
-    
+
             conn = psycopg2.connect(database="test", user="postgres", password="secret")
-    
+
         Or as a mix of both. The basic connection parameters are:
-    
+
         - *dbname*: the database name
         - *database*: the database name (only as keyword argument)
         - *user*: user name used to authenticate
         - *password*: password used to authenticate
         - *host*: database host address (defaults to UNIX socket if not provided)
         - *port*: connection port number (defaults to 5432 if not provided)
-    
+
         Using the *connection_factory* parameter a different class or connections
         factory can be specified. It should be a callable object taking a dsn
         argument.
-    
+
         Using the *cursor_factory* parameter, a new default cursor factory will be
         used by cursor().
-    
+
         Using *async*=True an asynchronous connection will be created. *async_* is
         a valid alias (for Python versions where ``async`` is a keyword).
-    
+
         Any other keyword parameter will be passed to the underlying client
         library: the list of supported parameters depends on the library version.
-    
+
         """
         kwasync = {}
         if 'async' in kwargs:
             kwasync['async'] = kwargs.pop('async')
         if 'async_' in kwargs:
             kwasync['async_'] = kwargs.pop('async_')
-    
+
         dsn = _ext.make_dsn(dsn, **kwargs)
 >       conn = _connect(dsn, connection_factory=connection_factory, **kwasync)
 E       sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) connection to server at "127.0.0.1", port 15449 failed: Operation not permitted
 E       	Is the server running on that host and accepting TCP/IP connections?
-E       
+E
 E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
 
 .venv/lib/python3.13/site-packages/psycopg2/__init__.py:122: OperationalError
