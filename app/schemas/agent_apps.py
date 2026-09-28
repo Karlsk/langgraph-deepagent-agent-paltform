@@ -501,6 +501,14 @@ class AgentAppCreate(BaseModel):
             raise ValueError("workflow_id is required when engine is 'workflow'")
         return self
 
+    @model_validator(mode="before")
+    @classmethod
+    def reject_workflow_version(cls, value: Any) -> Any:
+        """The workflow pin is selected exclusively by publishing the App."""
+        if isinstance(value, dict) and "workflow_version" in value:
+            raise ValueError("workflow_version is read-only")
+        return value
+
 
 class AgentAppUpdate(BaseModel):
     """Partial update model for an agent app (PATCH semantics; name is immutable).
@@ -536,6 +544,14 @@ class AgentAppUpdate(BaseModel):
         description="Updated custom permission group id (null to unbind)",
     )
     workflow_id: Optional[str] = Field(default=None, description="Rebind the workflow id (engine='workflow' apps)")
+
+    @model_validator(mode="before")
+    @classmethod
+    def reject_workflow_version(cls, value: Any) -> Any:
+        """The workflow pin is selected exclusively by publishing the App."""
+        if isinstance(value, dict) and "workflow_version" in value:
+            raise ValueError("workflow_version is read-only")
+        return value
 
 
 class AgentAppRead(BaseModel):
@@ -576,6 +592,7 @@ class AgentAppRead(BaseModel):
     permission_group_id: Optional[int] = Field(default=None, description="Custom permission group id")
     engine: str = Field(..., description="Execution engine backend")
     workflow_id: Optional[str] = Field(default=None, description="Bound workflow id (engine='workflow' apps)")
+    workflow_version: int | None = Field(default=None, description="Read-only workflow snapshot pin selected at App publish")
     status: str = Field(..., description="Lifecycle status (draft|published)")
     published_hash: Optional[str] = Field(default=None, description="Hash snapshot of the last published revision")
     agent_dir: Optional[str] = Field(default=None, description="Agent workspace directory stamped at publish time")

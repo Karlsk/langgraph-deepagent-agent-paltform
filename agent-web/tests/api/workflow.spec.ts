@@ -8,7 +8,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   deleteWorkflow,
-  executeWorkflow,
+  runTask,
+  publishWorkflow,
+  getWorkflowRunTree,
   getWorkflow,
   getWorkflowCapabilities,
   listWorkflows,
@@ -16,13 +18,12 @@ import {
   saveWorkflow,
   validateWorkflow,
   type EdgeDTO,
-  type ExecutionLogView,
   type NodeDTO,
   type StateFieldDTO,
   type UiLayoutDTO,
   type WorkflowCapabilities,
   type WorkflowDefinitionDTO,
-  type WorkflowExecuteResult,
+  type WorkflowTaskResult,
   type WorkflowSummary,
 } from '@/api/workflow'
 import { richWorkflow } from '../fixtures/workflow-v2'
@@ -116,34 +117,15 @@ describe('@/api/workflow 写路径（spec-16 预留）', () => {
 })
 
 describe('@/api/workflow 执行', () => {
-  it('executeWorkflow: POST /workflows/{id}/execute 携带 input + timeout 600s', async () => {
-    const result: WorkflowExecuteResult = {
-      output: { messages: ['hi'] },
-      metadata: {
-        workflow_id: 'demo-flow',
-        success: true,
-        node_count: 1,
-        execution_time_ms: 120,
-        execution_logs: [
-          {
-            node_name: 'start',
-            node_type: 'llm',
-            timestamp: '2026-09-07T10:00:00Z',
-            input_data: { prompt: 'hello' },
-            output_data: { text: 'hi' },
-            execution_time_ms: 100,
-            error: null,
-          } satisfies ExecutionLogView,
-        ],
-      },
-    }
+  it('runTask: POST /workflows/{id}/tasks 携带 input + timeout 600s', async () => {
+    const result: WorkflowTaskResult = { outputs: { answer: 'hi' }, run_id: 'run-1', workflow_version: 4, duration_ms: 120 }
     requestMock.post.mockResolvedValueOnce(result)
 
     const input = { messages: ['hello'] }
-    await expect(executeWorkflow('demo-flow', input)).resolves.toEqual(result)
+    await expect(runTask('demo-flow', input)).resolves.toEqual(result)
     expect(requestMock.post).toHaveBeenCalledWith(
-      '/workflows/demo-flow/execute',
-      { input },
+      '/workflows/demo-flow/tasks',
+      input,
       { timeout: 600000 },
     )
   })
@@ -170,4 +152,21 @@ it('reads immutable version summaries using encoded id and stable page parameter
   requestMock.get.mockResolvedValueOnce(result)
   expect(await listWorkflowVersions('id/test', 2)).toEqual(result)
   expect(requestMock.get).toHaveBeenCalledWith('/workflows/id%2Ftest/versions', { params: { page: 2, pageSize: 20 } })
+})
+
+
+describe('P5 editor endpoint shapes', () => {
+  it('publishes optional comment and preserves no_change response', async () => {
+    const response = { version: 9, published_at: 'now', no_change: true }
+    requestMock.post.mockResolvedValue(response)
+    await expect(publishWorkflow('flow/id')).resolves.toEqual(response)
+    expect(requestMock.post).toHaveBeenLastCalledWith('/workflows/flow%2Fid/publish', undefined)
+    await publishWorkflow('flow/id', 'comment')
+    expect(requestMock.post).toHaveBeenLastCalledWith('/workflows/flow%2Fid/publish', { comment: 'comment' })
+  })
+  it('loads audit tree through the shared authenticated request layer', async () => {
+    requestMock.get.mockResolvedValue([])
+    await getWorkflowRunTree('flow/id', 'root')
+    expect(requestMock.get).toHaveBeenCalledWith('/workflows/flow%2Fid/runs', { params: { root_run_id: 'root' } })
+  })
 })

@@ -6,7 +6,7 @@ import { richWorkflow } from './fixtures/workflow-v2'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
-const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn() }))
+const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn() }))
 const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' } }))
 const nav = vi.hoisted(() => ({ replace: vi.fn(), guard: null as null | (() => Promise<boolean>) }))
 const box = vi.hoisted(() => ({ confirm: vi.fn() }))
@@ -109,4 +109,28 @@ describe('WorkflowDesignerView v2 save safety', () => {
     await flushPromises()
     expect(nav.replace).toHaveBeenCalledWith({ name: 'workflow-design', params: { workflowId: 'new_flow' } })
   })
+})
+
+
+it('publishes, saves a new draft, and republishes using server versions without losing edits', async () => {
+  api.getWorkflow.mockResolvedValueOnce({ ...cloneWorkflow(richWorkflow), status: 'draft' })
+  api.publishWorkflow.mockResolvedValue({ version: 8, published_at: 'now' })
+  const wrapper = mountView()
+  await flushPromises()
+  api.getWorkflow.mockResolvedValueOnce({ ...cloneWorkflow(richWorkflow), version: 8, status: 'published' })
+  await wrapper.get('[data-testid="publish-workflow"]').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('.designer-toolbar__version').text()).toContain('published · v8')
+  await editDescription(wrapper)
+  expect(wrapper.get('[data-testid="publish-workflow"]').attributes('disabled')).toBeDefined()
+  api.saveWorkflow.mockResolvedValueOnce({ ...cloneWorkflow(richWorkflow), description: 'unsaved', version: 9, status: 'draft' })
+  await wrapper.get('[data-testid="save-button"]').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('.designer-toolbar__version').text()).toContain('draft · v9')
+  api.publishWorkflow.mockResolvedValueOnce({ version: 10, published_at: 'later' })
+  api.getWorkflow.mockResolvedValueOnce({ ...cloneWorkflow(richWorkflow), description: 'unsaved', version: 10, status: 'published' })
+  await wrapper.get('[data-testid="publish-workflow"]').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('.designer-toolbar__version').text()).toContain('published · v10')
+  expect((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).toContain('unsaved')
 })

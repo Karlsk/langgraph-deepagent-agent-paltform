@@ -1,0 +1,137 @@
+FFFFFFFFF                                                                [100%]
+=================================== FAILURES ===================================
+___________________ test_read_routes_project_orm_pin[/apps] ____________________
+
+client = <starlette.testclient.TestClient object at 0x12e28aa50>, path = '/apps'
+
+    @pytest.mark.parametrize("path", ["/apps", "/apps/page", "/apps/published", "/apps/1", "/apps/1/publish"])
+    def test_read_routes_project_orm_pin(client: TestClient, path: str) -> None:
+        response = client.post(path) if path.endswith("publish") else client.get(path)
+        assert response.status_code == 200
+        data = response.json()["data"]
+        row = data[0] if isinstance(data, list) else data["items"][0] if "items" in data else data
+>       assert row["workflow_version"] == 4
+E       KeyError: 'workflow_version'
+
+tests/unit/agents/test_agent_app_workflow_pin_read.py:45: KeyError
+_________________ test_read_routes_project_orm_pin[/apps/page] _________________
+
+client = <starlette.testclient.TestClient object at 0x12e4925d0>
+path = '/apps/page'
+
+    @pytest.mark.parametrize("path", ["/apps", "/apps/page", "/apps/published", "/apps/1", "/apps/1/publish"])
+    def test_read_routes_project_orm_pin(client: TestClient, path: str) -> None:
+        response = client.post(path) if path.endswith("publish") else client.get(path)
+        assert response.status_code == 200
+        data = response.json()["data"]
+        row = data[0] if isinstance(data, list) else data["items"][0] if "items" in data else data
+>       assert row["workflow_version"] == 4
+E       KeyError: 'workflow_version'
+
+tests/unit/agents/test_agent_app_workflow_pin_read.py:45: KeyError
+______________ test_read_routes_project_orm_pin[/apps/published] _______________
+
+client = <starlette.testclient.TestClient object at 0x12e5f91d0>
+path = '/apps/published'
+
+    @pytest.mark.parametrize("path", ["/apps", "/apps/page", "/apps/published", "/apps/1", "/apps/1/publish"])
+    def test_read_routes_project_orm_pin(client: TestClient, path: str) -> None:
+        response = client.post(path) if path.endswith("publish") else client.get(path)
+        assert response.status_code == 200
+        data = response.json()["data"]
+        row = data[0] if isinstance(data, list) else data["items"][0] if "items" in data else data
+>       assert row["workflow_version"] == 4
+E       KeyError: 'workflow_version'
+
+tests/unit/agents/test_agent_app_workflow_pin_read.py:45: KeyError
+__________________ test_read_routes_project_orm_pin[/apps/1] ___________________
+
+client = <starlette.testclient.TestClient object at 0x12e28df30>
+path = '/apps/1'
+
+    @pytest.mark.parametrize("path", ["/apps", "/apps/page", "/apps/published", "/apps/1", "/apps/1/publish"])
+    def test_read_routes_project_orm_pin(client: TestClient, path: str) -> None:
+        response = client.post(path) if path.endswith("publish") else client.get(path)
+        assert response.status_code == 200
+        data = response.json()["data"]
+        row = data[0] if isinstance(data, list) else data["items"][0] if "items" in data else data
+>       assert row["workflow_version"] == 4
+E       KeyError: 'workflow_version'
+
+tests/unit/agents/test_agent_app_workflow_pin_read.py:45: KeyError
+______________ test_read_routes_project_orm_pin[/apps/1/publish] _______________
+
+client = <starlette.testclient.TestClient object at 0x10b2d7360>
+path = '/apps/1/publish'
+
+    @pytest.mark.parametrize("path", ["/apps", "/apps/page", "/apps/published", "/apps/1", "/apps/1/publish"])
+    def test_read_routes_project_orm_pin(client: TestClient, path: str) -> None:
+        response = client.post(path) if path.endswith("publish") else client.get(path)
+        assert response.status_code == 200
+        data = response.json()["data"]
+        row = data[0] if isinstance(data, list) else data["items"][0] if "items" in data else data
+>       assert row["workflow_version"] == 4
+E       KeyError: 'workflow_version'
+
+tests/unit/agents/test_agent_app_workflow_pin_read.py:45: KeyError
+_____________________ test_null_pin_is_preserved[workflow] _____________________
+
+engine = 'workflow'
+
+    @pytest.mark.parametrize("engine", ["workflow", "deepagents"])
+    def test_null_pin_is_preserved(engine: str) -> None:
+        from_attributes = apps.AgentAppRead.model_validate(
+            AgentApp(id=2, name="unpinned", system_prompt="", engine=engine, workflow_id="chat" if engine == "workflow" else None),
+            from_attributes=True,
+        )
+>       assert from_attributes.model_dump()["workflow_version"] is None
+E       KeyError: 'workflow_version'
+
+tests/unit/agents/test_agent_app_workflow_pin_read.py:54: KeyError
+____________________ test_null_pin_is_preserved[deepagents] ____________________
+
+engine = 'deepagents'
+
+    @pytest.mark.parametrize("engine", ["workflow", "deepagents"])
+    def test_null_pin_is_preserved(engine: str) -> None:
+        from_attributes = apps.AgentAppRead.model_validate(
+            AgentApp(id=2, name="unpinned", system_prompt="", engine=engine, workflow_id="chat" if engine == "workflow" else None),
+            from_attributes=True,
+        )
+>       assert from_attributes.model_dump()["workflow_version"] is None
+E       KeyError: 'workflow_version'
+
+tests/unit/agents/test_agent_app_workflow_pin_read.py:54: KeyError
+_____________ test_pin_cannot_be_written[AgentAppCreate-payload0] ______________
+
+schema = <class 'app.schemas.agent_apps.AgentAppCreate'>
+payload = {'engine': 'workflow', 'name': 'chat', 'workflow_id': 'chat'}
+
+    @pytest.mark.parametrize("schema,payload", [(AgentAppCreate, {"name": "chat", "engine": "workflow", "workflow_id": "chat"}), (AgentAppUpdate, {"workflow_id": "chat"})])
+    def test_pin_cannot_be_written(schema: type[AgentAppCreate] | type[AgentAppUpdate], payload: dict[str, str]) -> None:
+>       with pytest.raises(ValidationError):
+E       Failed: DID NOT RAISE <class 'pydantic_core._pydantic_core.ValidationError'>
+
+tests/unit/agents/test_agent_app_workflow_pin_read.py:59: Failed
+_____________ test_pin_cannot_be_written[AgentAppUpdate-payload1] ______________
+
+schema = <class 'app.schemas.agent_apps.AgentAppUpdate'>
+payload = {'workflow_id': 'chat'}
+
+    @pytest.mark.parametrize("schema,payload", [(AgentAppCreate, {"name": "chat", "engine": "workflow", "workflow_id": "chat"}), (AgentAppUpdate, {"workflow_id": "chat"})])
+    def test_pin_cannot_be_written(schema: type[AgentAppCreate] | type[AgentAppUpdate], payload: dict[str, str]) -> None:
+>       with pytest.raises(ValidationError):
+E       Failed: DID NOT RAISE <class 'pydantic_core._pydantic_core.ValidationError'>
+
+tests/unit/agents/test_agent_app_workflow_pin_read.py:59: Failed
+=========================== short test summary info ============================
+FAILED tests/unit/agents/test_agent_app_workflow_pin_read.py::test_read_routes_project_orm_pin[/apps]
+FAILED tests/unit/agents/test_agent_app_workflow_pin_read.py::test_read_routes_project_orm_pin[/apps/page]
+FAILED tests/unit/agents/test_agent_app_workflow_pin_read.py::test_read_routes_project_orm_pin[/apps/published]
+FAILED tests/unit/agents/test_agent_app_workflow_pin_read.py::test_read_routes_project_orm_pin[/apps/1]
+FAILED tests/unit/agents/test_agent_app_workflow_pin_read.py::test_read_routes_project_orm_pin[/apps/1/publish]
+FAILED tests/unit/agents/test_agent_app_workflow_pin_read.py::test_null_pin_is_preserved[workflow]
+FAILED tests/unit/agents/test_agent_app_workflow_pin_read.py::test_null_pin_is_preserved[deepagents]
+FAILED tests/unit/agents/test_agent_app_workflow_pin_read.py::test_pin_cannot_be_written[AgentAppCreate-payload0]
+FAILED tests/unit/agents/test_agent_app_workflow_pin_read.py::test_pin_cannot_be_written[AgentAppUpdate-payload1]
+9 failed in 3.61s

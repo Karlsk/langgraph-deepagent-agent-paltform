@@ -1,0 +1,32 @@
+{
+  "agent-web/src/api/workflow.ts": {
+    "covered": 8,
+    "executable_added_lines": 8,
+    "uncovered": []
+  },
+  "agent-web/src/views/workflow/WorkflowActionsV2.vue": {
+    "covered": 111,
+    "executable_added_lines": 111,
+    "uncovered": []
+  },
+  "agent-web/src/views/workflow/WorkflowDesignerView.vue": {
+    "covered": 5,
+    "executable_added_lines": 5,
+    "uncovered": []
+  },
+  "agent-web/src/views/workflow/WorkflowExecuteDialog.vue": {
+    "covered": 90,
+    "executable_added_lines": 90,
+    "uncovered": []
+  },
+  "agent-web/src/views/workflow/WorkflowListView.vue": {
+    "covered": 6,
+    "executable_added_lines": 6,
+    "uncovered": []
+  },
+  "app/schemas/agent_apps.py": {
+    "covered": 13,
+    "executable_added_lines": 13,
+    "uncovered": []
+  }
+}

@@ -1,0 +1,456 @@
+
+> agent-web@0.1.0 test
+> vitest run --coverage --coverage.include=src/views/workflow/WorkflowActionsV2.vue --coverage.include=src/views/workflow/WorkflowExecuteDialog.vue --coverage.include=src/views/workflow/WorkflowDesignerView.vue --coverage.include=src/views/workflow/WorkflowListView.vue --coverage.include=src/api/workflow.ts --coverage.include=src/api/agentapps.ts --coverage.reporter=json-summary --coverage.reporter=json --coverage.reporter=text --coverage.reportsDirectory=../docs/changelog/workflow-reimp/evidence/p6-01a/task-7/coverage-frontend
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+      Coverage enabled with v8
+
+ ✓ tests/workflow-execute-v2.spec.ts (9 tests) 50ms
+(node:89534) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89538) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89533) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:89536) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/components/provider-list.spec.ts (17 tests) 316ms
+ ✓ tests/components/skill-list.spec.ts (18 tests) 401ms
+ ✓ tests/components/agent-list.spec.ts (15 tests) 361ms
+ ✓ tests/components/subagent-list.spec.ts (18 tests) 400ms
+ ✓ tests/workflow-designer-save.spec.ts (9 tests) 251ms
+(node:89619) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/components/mcp-list.spec.ts (12 tests) 318ms
+ ✓ tests/components/llm-node-form.spec.ts (16 tests) 365ms
+ ✓ tests/components/condition-edge-dialog.spec.ts (5 tests) 92ms
+ ✓ tests/views/workflow-designer-real-flow.spec.ts (2 tests) 204ms
+ ✓ tests/components/permission-group-list.spec.ts (8 tests) 178ms
+ ✓ tests/components/chat-view.spec.ts (12 tests) 274ms
+ ✓ tests/views/workflow-designer-v2.spec.ts (35 tests) 1319ms
+ ✓ tests/workflow-list-view.spec.ts (11 tests) 179ms
+ ✓ tests/components/workflow-topology-v2.spec.ts (18 tests) 121ms
+ ✓ tests/components/node-config-panel.spec.ts (11 tests) 113ms
+ ✓ tests/components/provider-model-dialog.spec.ts (6 tests) 172ms
+ ✓ tests/components/chat-session-view.spec.ts (9 tests) 119ms
+ ✓ tests/components/field-def-editor.spec.ts (23 tests) 248ms
+(node:89640) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/components/state-schema-panel.spec.ts (10 tests) 82ms
+ ✓ tests/views/workflow-designer-view.spec.ts (7 tests) 204ms
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 挂载调 listAgentApps；统计卡数值 = 总数 3 / 已发布 2 / 草稿 1
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 挂载调 listAgentApps；统计卡数值 = 总数 3 / 已发布 2 / 草稿 1
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 挂载调 listAgentApps；统计卡数值 = 总数 3 / 已发布 2 / 草稿 1
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 挂载调 listAgentApps；统计卡数值 = 总数 3 / 已发布 2 / 草稿 1
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 只读清单渲染 3 行 × 5 列：名称 / 类型标签 / 状态 tag
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 只读清单渲染 3 行 × 5 列：名称 / 类型标签 / 状态 tag
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 只读清单渲染 3 行 × 5 列：名称 / 类型标签 / 状态 tag
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 只读清单渲染 3 行 × 5 列：名称 / 类型标签 / 状态 tag
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：deepagents 引擎行跳转 /agent
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：deepagents 引擎行跳转 /agent
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：deepagents 引擎行跳转 /agent
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：deepagents 引擎行跳转 /agent
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：非 deepagents 引擎行禁用，点击不跳转
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：非 deepagents 引擎行禁用，点击不跳转
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：非 deepagents 引擎行禁用，点击不跳转
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 「管理」按钮：非 deepagents 引擎行禁用，点击不跳转
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/components/agentapp-overview.spec.ts > AgentAppOverview 总览页（只读概念页） > 刷新按钮：重新拉取全量并更新统计
+[Vue warn]: Failed to resolve component: el-pagination
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <WebAgentTable ref="tableRef" columns= [
+  { label: '名称', prop: 'name', width: 200, slot: 'name' },
+  { label: '类型', prop: 'engine', width: 140, slot: 'engine' },
+  { label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { label: '版本', prop: 'version', width: 90 },
+  { label: '操作', prop: 'actions', width: 140, slot: 'actions' }
+] api=fn<api>  ... >
+  at <AgentAppOverview ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+ ✓ tests/components/agentapp-overview.spec.ts (5 tests) 116ms
+ ✓ tests/components/provider-trash-list.spec.ts (8 tests) 142ms
+ ✓ tests/components/execute-input-fields.spec.ts (7 tests) 104ms
+ ✓ tests/components/model-discover-dialog.spec.ts (8 tests) 134ms
+ ✓ tests/components/web-agent-table.spec.ts (8 tests) 81ms
+(node:89716) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/components/mcp-server-tool-call-dialog.spec.ts (9 tests) 111ms
+ ✓ tests/components/register.spec.ts (7 tests) 94ms
+ ✓ tests/components/workflow-node-forms-v2.spec.ts (9 tests) 200ms
+ ✓ tests/components/login.spec.ts (9 tests) 156ms
+ ✓ tests/components/http-node-form.spec.ts (4 tests) 72ms
+(node:89728) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/components/workflow-canvas.spec.ts (18 tests) 59ms
+ ✓ tests/components/loop-node-form.spec.ts (4 tests) 149ms
+ ✓ tests/components/workflow-canvas-real-flow.spec.ts (1 test) 54ms
+ ✓ tests/components/workflow-meta-v2.spec.ts (6 tests) 138ms
+ ✓ tests/components/subagent-trace-history.spec.ts (6 tests) 79ms
+ ✓ tests/components/subagent-trace-detail.spec.ts (8 tests) 74ms
+stderr | tests/app-shell.spec.ts > App 壳层：右上角用户下拉 > 头像为 el-dropdown 触发器；下拉内展示用户名与邮箱
+[Vue warn]: Failed to resolve component: router-view
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <App ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/app-shell.spec.ts > App 壳层：右上角用户下拉 > 顶栏不再有独立「注销」按钮；注销项只存在于下拉内
+[Vue warn]: Failed to resolve component: router-view
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <App ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/app-shell.spec.ts > App 壳层：右上角用户下拉 > 点击「注销」：调用 logout + 成功提示 + 跳转 login
+[Vue warn]: Failed to resolve component: router-view
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <App ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+stderr | tests/app-shell.spec.ts > App 壳层：右上角用户下拉 > 未登录（currentUser 为 null）：下拉显示「未登录」且注销项禁用
+[Vue warn]: Failed to resolve component: router-view
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement.
+  at <App ref="VTU_COMPONENT" >
+  at <VTUROOT>
+
+ ✓ tests/app-shell.spec.ts (4 tests) 77ms
+(node:89812) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/components/subworkflow-node-form-v2.spec.ts (1 test) 48ms
+ ✓ tests/workflow-publish-v2.spec.ts (6 tests) 77ms
+ ✓ tests/components/variable-picker-v2.spec.ts (6 tests) 35ms
+ ✓ tests/components/subworkflow-node-form.spec.ts (4 tests) 164ms
+ ✓ tests/components/chat-trace-drawer.spec.ts (5 tests) 64ms
+ ✓ tests/components/chat-message-list.spec.ts (9 tests) 32ms
+ ✓ tests/components/web-agent-form-dialog.spec.ts (6 tests) 82ms
+ ✓ tests/components/yaml-preview-drawer.spec.ts (9 tests) 60ms
+ ✓ tests/workflow-chat-pin-v2.spec.ts (3 tests) 33ms
+ ✓ tests/components/python-node-form.spec.ts (4 tests) 35ms
+ ✓ tests/components/chat-hil-card.spec.ts (4 tests) 26ms
+ ✓ tests/workflow-execute.spec.ts (4 tests) 41ms
+ ✓ tests/components/mcp-server-tools-dialog.spec.ts (3 tests) 55ms
+ ✓ tests/components/node-palette.spec.ts (17 tests) 42ms
+ ✓ tests/composables/use-workflow-designer-save.spec.ts (7 tests) 157ms
+ ✓ tests/composables/useAuth.spec.ts (13 tests) 89ms
+ ✓ tests/components/chat-subagent-run-drawer.spec.ts (6 tests) 21ms
+ ✓ tests/composables/use-provider-models.spec.ts (11 tests) 8ms
+ ✓ tests/use-request.spec.ts (4 tests) 21ms
+ ✓ tests/composables/use-workflow-capabilities.spec.ts (5 tests) 63ms
+ ✓ tests/utils/workflow-errors.spec.ts (20 tests) 14ms
+ ✓ tests/utils/sse.spec.ts (9 tests) 61ms
+ ✓ tests/workflow/v2-refs.spec.ts (7 tests) 9ms
+ ✓ tests/workflow/v2-graph.spec.ts (38 tests) 31ms
+ ✓ tests/composables/use-workflow-designer-v2.spec.ts (17 tests) 23ms
+ ✓ tests/request.spec.ts (16 tests) 17ms
+ ✓ tests/composables/use-workflow-graph.spec.ts (35 tests) 6ms
+ ✓ tests/composables/use-execute-form.spec.ts (20 tests) 11ms
+ ✓ tests/notify.spec.ts (3 tests) 3ms
+ ✓ tests/composables/use-chat-stream.spec.ts (12 tests) 17ms
+ ✓ tests/workflow/v2-model.spec.ts (3 tests) 6ms
+ ✓ tests/utils/s7Condition.spec.ts (41 tests) 12ms
+ ✓ tests/api/mcp.spec.ts (11 tests) 4ms
+ ✓ tests/auth.spec.ts (11 tests) 9ms
+ ✓ tests/api/sessions.spec.ts (9 tests) 6ms
+ ✓ tests/design-tokens.spec.ts (7 tests) 5ms
+ ✓ tests/utils/authStorage.spec.ts (11 tests) 3ms
+ ✓ tests/api/workflow.spec.ts (12 tests) 5ms
+ ✓ tests/api/chat.spec.ts (4 tests) 3ms
+ ✓ tests/api/assets.spec.ts (4 tests) 6ms
+ ✓ tests/paginate.spec.ts (5 tests) 3ms
+ ✓ tests/use-confirm.spec.ts (4 tests) 5ms
+ ✓ tests/utils/password.spec.ts (9 tests) 2ms
+ ✓ tests/router.spec.ts (11 tests) 1722ms
+   ✓ 控制台导航路由 > 回收站路由 /llm/trash 挂载 ProviderTrashList 且受认证守卫保护  682ms
+   ✓ 控制台导航路由 > 工作流设计器路由 /workflow/:workflowId/design 受认证守卫保护  766ms
+(node:89990) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/provider-connection.spec.ts (2 tests) 2ms
+
+ Test Files  83 passed (83)
+      Tests  840 passed (840)
+   Start at  16:10:21
+   Duration  10.56s (transform 4.50s, setup 0ms, collect 16.41s, tests 10.74s, environment 13.68s, prepare 5.86s)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   93.05 |    92.61 |    68.6 |   93.05 |
+ api               |   61.11 |      100 |   45.83 |   61.11 |
+  agentapps.ts     |   32.35 |      100 |       0 |   32.35 | ...79-180,184-185
+  workflow.ts      |   78.57 |      100 |   84.61 |   78.57 | 160-167,170-173
+ views/workflow    |   98.34 |    92.36 |   77.41 |   98.34 |
+  ...ActionsV2.vue |     100 |       90 |   84.61 |     100 | ...3,67,73,81,107
+  ...ignerView.vue |     100 |    91.86 |   83.33 |     100 | ...54,158,241,249
+  ...uteDialog.vue |     100 |    94.64 |      80 |     100 | 46,53,71
+  ...wListView.vue |   91.34 |    96.77 |   57.14 |   91.34 | 69-76,142-143
+-------------------|---------|----------|---------|---------|-------------------

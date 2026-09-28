@@ -28,6 +28,9 @@ import type { PageQuery, PageResult } from '@/types'
 
 const columns: TableColumnConfig[] = [
   { label: 'Workflow ID', prop: 'workflow_id', width: 200 },
+  { label: '类型', prop: 'kind', width: 80 },
+  { label: '状态', prop: 'status', width: 100 },
+  { label: '版本', prop: 'version', width: 80 },
   { label: '节点数', prop: 'node_count', width: 100 },
   { label: '入口', prop: 'entry_point', width: 150 },
   { label: '描述', prop: 'description', slot: 'description' },
@@ -55,6 +58,7 @@ const executeDialogVisible = ref(false)
 const executeWorkflowId = ref<string | null>(null)
 
 function handleExecute(row: WorkflowSummary): void {
+  if (row.kind !== 'task') { handleDesign(row); return }
   executeWorkflowId.value = row.workflow_id
   executeDialogVisible.value = true
 }
@@ -90,7 +94,7 @@ function handleDelete(row: WorkflowSummary): void {
         <h1 class="page-view__title">工作流管理</h1>
         <p class="page-view__desc">查看和管理已注册的声明式工作流。</p>
       </div>
-      <el-button type="primary" @click="handleCreate">新建工作流</el-button>
+      <el-button v-if="canEdit" class="app-btn app-btn--primary" type="primary" @click="handleCreate">新建工作流</el-button>
     </header>
 
     <section class="content-card page-view__body">
@@ -108,7 +112,7 @@ function handleDelete(row: WorkflowSummary): void {
             设计
           </el-button>
           <el-button link type="primary" size="small" @click="handleExecute(row as WorkflowSummary)">
-            执行
+            {{ (row as WorkflowSummary).kind === 'task' ? '试运行' : 'Chat 应用' }}
           </el-button>
           <el-button link type="primary" size="small" @click="handleHistory(row as WorkflowSummary)">
             历史

@@ -49,9 +49,9 @@ vi.mock('vue-router', () => ({
 }))
 
 const ROWS: WorkflowSummary[] = [
-  { workflow_id: 'wf-alpha', node_count: 3, entry_point: 'start', description: 'Alpha workflow' },
-  { workflow_id: 'wf-beta', node_count: 5, entry_point: 'init' },
-  { workflow_id: 'wf-gamma', node_count: 1, entry_point: 'run', description: 'Gamma pipeline' },
+  { workflow_id: 'wf-alpha', kind: 'task', node_count: 3, entry_point: 'start', description: 'Alpha workflow' },
+  { workflow_id: 'wf-beta', kind: 'chat', node_count: 5, entry_point: 'init' },
+  { workflow_id: 'wf-gamma', kind: 'task', node_count: 1, entry_point: 'run', description: 'Gamma pipeline' },
 ]
 
 const ROWS_KEY = Symbol('table-rows')
@@ -241,11 +241,11 @@ describe('WorkflowListView 列表页（spec-06）', () => {
     expect(routerPushMock).toHaveBeenCalledWith('/workflow/wf-beta/design')
   })
 
-  it('点「执行」→ 打开对话框并传入 workflow_id', async () => {
+  it('点「试运行」→ 打开对话框并传入 workflow_id', async () => {
     const wrapper = mountPage()
     await flushPromises()
 
-    await findRowButton(wrapper, '执行', 0).trigger('click')
+    await findRowButton(wrapper, '试运行', 0).trigger('click')
     await flushPromises()
 
     const dialog = wrapper.findComponent({ name: 'WorkflowExecuteDialog' })
@@ -281,4 +281,12 @@ describe('WorkflowListView 能力门禁（spec-19）', () => {
     const buttons = wrapper.findAll('button').filter((b) => b.text().includes('删除'))
     expect(buttons.length).toBeGreaterThan(0)
   })
+})
+
+it('routes chat rows to published App management instead of a direct task dialog', async () => {
+  const wrapper = mountPage()
+  await flushPromises()
+  await findRowButton(wrapper, 'Chat 应用', 0).trigger('click')
+  expect(routerPushMock).toHaveBeenCalledWith('/workflow/wf-beta/design')
+  expect(wrapper.findComponent({ name: 'WorkflowExecuteDialog' }).exists()).toBe(false)
 })

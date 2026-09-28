@@ -5,6 +5,7 @@ import { ElMessageBox } from 'element-plus'
 import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
 import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
+import WorkflowActionsV2 from './WorkflowActionsV2.vue'
 import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import NodePalette from './canvas/NodePalette.vue'
@@ -16,9 +17,11 @@ import { cloneV2Value, type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2
 const route = useRoute()
 const router = useRouter()
 const designer = useWorkflowDesignerV2()
-const { definition, nodes, edges, selectedNodeId, isDirty, isSaving, fieldIssues, canSave,
+const { definition, nodes, edges, selectedNodeId, isDirty, isSaving: saving, isLoading, fieldIssues, canSave,
   catalog, previewDefinition, previewWarnings, isValidating, preflight, loadCatalog, invalidateCatalog,
   startNew, load, save, replaceDefinition, updateDefinition, updateNodes, updateEdges, updateNodeJson } = designer
+const actionsBusy = ref(false)
+const isSaving = computed(() => saving.value || isLoading.value || actionsBusy.value)
 const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
 const isNewMode = computed(() => route.name === 'workflow-new-design')
 const jsonText = ref('')
@@ -210,6 +213,7 @@ onMounted(async () => {
         {{ issue.field }}: {{ issue.message }}
       </button>
     </div>
+    <WorkflowActionsV2 v-if="definition && !isNewMode" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
     <div class="designer-body">
       <NodePalette :readonly="topologyReadonly || edgeDialogOpen" @add-node="onAddNode" />
       <WorkflowCanvas :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />

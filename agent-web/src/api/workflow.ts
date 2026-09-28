@@ -1,14 +1,14 @@
 /**
  * Workflow API 模块：对接后端 workflow 资源（GET /workflows 列表、GET /workflows/{id}
  * 详情、PUT /workflows/{id} 全量注册、DELETE /workflows/{id} 删除、
- * POST /workflows/{id}/execute 执行）。
+ * POST /workflows/{id}/tasks 执行及发布、版本历史）。
  *
  * 约定：
  * - 响应信封 {code, message, data} 已由 request.ts 拦截器解包，本模块函数
  *   返回值即 data 载荷；
  * - 行字段一律 snake_case（与后端 WorkflowDefinition / ExecutionLog Pydantic
  *   schema 对齐）；
- * - execute 端点可能长时间运行，timeout 透传 600s（10 分钟）。
+ * - task 端点可能长时间运行，timeout 透传 600s（10 分钟）。
  */
 import { del, get, post, put } from '@/utils/request'
 import type { VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
@@ -68,11 +68,6 @@ export interface ExecutionLogView {
   error: string | null
 }
 
-export interface WorkflowExecuteResult {
-  metadata: Record<string, unknown> & { execution_logs?: ExecutionLogView[] }
-  [key: string]: unknown
-}
-
 export interface WorkflowCapabilities {
   can_edit: boolean
 }
@@ -115,11 +110,32 @@ export function deleteWorkflow(id: string): Promise<{ result: null; metadata: Re
   return del<{ result: null; metadata: Record<string, unknown> }>('/workflows/' + id)
 }
 
-export function executeWorkflow(
-  id: string,
-  input: Record<string, unknown>,
-): Promise<WorkflowExecuteResult> {
-  return post<WorkflowExecuteResult>('/workflows/' + id + '/execute', { input }, { timeout: 600000 })
+export interface WorkflowTaskResult {
+  outputs: Record<string, unknown>
+  run_id: string
+  workflow_version: number
+  duration_ms: number
+}
+
+export function runTask(id: string, inputs: Record<string, unknown>): Promise<WorkflowTaskResult> {
+  return post(`/workflows/${encodeURIComponent(id)}/tasks`, inputs, { timeout: 600000 })
+}
+
+export interface WorkflowPublishResult { version: number; published_at: string; no_change?: boolean }
+export function publishWorkflow(id: string, comment?: string): Promise<WorkflowPublishResult> {
+  return post(`/workflows/${encodeURIComponent(id)}/publish`, comment === undefined ? undefined : { comment })
+}
+
+export interface WorkflowRunTreeRow {
+  run_id: string
+  workflow_id: string
+  workflow_version: number
+  parent_run_id: string | null
+  parent_node_key: string | null
+  status: 'running' | 'success' | 'failed'
+}
+export function getWorkflowRunTree(id: string, rootRunId: string): Promise<WorkflowRunTreeRow[]> {
+  return get(`/workflows/${encodeURIComponent(id)}/runs`, { params: { root_run_id: rootRunId } })
 }
 
 export interface WorkflowRunSummary {

@@ -49,6 +49,8 @@ export interface AgentAppRow {
   engine: AgentAppEngine
   /** 绑定工作流 id（仅 engine='workflow' 有意义，其余为 null） */
   workflow_id: string | null
+  /** Read-only snapshot pin; changes only when this App is published again. */
+  workflow_version: number | null
   status: AgentAppStatus
   published_hash: string | null
   /** 发布时打印的 Agent 层 Workspace 目录 */
