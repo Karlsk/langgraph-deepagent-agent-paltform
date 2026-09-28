@@ -81,6 +81,23 @@ describe('v2 graph projection', () => {
     expect(afterDelete.nodes[0].config.plugin_setting).toEqual({ enabled: true, later: 'keep' })
   })
 
+  it('merges reordered key-bearing outputs by key while preserving a later description edit', () => {
+    const baseline = structuredClone(richWorkflow)
+    baseline.nodes[0].outputs = [
+      { key: 'a', type: 'str', required: true, default: null, description: 'A' },
+      { key: 'b', type: 'str', required: true, default: null, description: 'B' },
+    ]
+    const graph = definitionToV2Graph(baseline)
+    const current = structuredClone(baseline)
+    current.nodes[0].outputs[0].description = 'A edited later'
+    const reordered = graph.nodes.map((node) => node.id === 'fetch'
+      ? { ...node, data: { ...node.data!, node: { ...node.data!.node, outputs: [node.data!.node.outputs[1], node.data!.node.outputs[0]] } } }
+      : node)
+    const next = applyV2Graph(current, reordered, graph.edges, graph.baseline)
+    expect(next.nodes[0].outputs.map((field) => field.key)).toEqual(['b', 'a'])
+    expect(next.nodes[0].outputs[1].description).toBe('A edited later')
+  })
+
   it('preserves document edge reorder and each parallel condition when canvas is unchanged', () => {
     const graph = definitionToV2Graph(richWorkflow)
     const current = structuredClone(richWorkflow)
@@ -104,9 +121,39 @@ describe('v2 graph projection', () => {
     expect(next.edges[2]).toMatchObject({ label: 'later label', condition: { op: 'contains', left: 'a', right: 'b' } })
   })
 
+  it('rejects editing a projected edge when a later identical edge makes identity ambiguous', () => {
+    const graph = definitionToV2Graph(richWorkflow)
+    const current = structuredClone(richWorkflow)
+    current.edges.push(structuredClone(current.edges[0]))
+    const edited = graph.edges.map((edge) => edge.id === 'v2-edge-0'
+      ? { ...edge, data: { ...edge.data!, edge: { ...edge.data!.edge, label: 'changed' } } }
+      : edge)
+    expect(() => applyV2Graph(current, graph.nodes, edited, graph.baseline)).toThrow('ambiguous_edge_identity')
+    expect(current.edges[3]).toEqual(richWorkflow.edges[0])
+  })
+
   it('removes every edge when the canvas explicitly clears the edge list', () => {
     const graph = definitionToV2Graph(richWorkflow)
-    expect(applyV2Graph(richWorkflow, graph.nodes, []).edges).toEqual([])
+    expect(applyV2Graph(richWorkflow, graph.nodes, [], graph.baseline).edges).toEqual([])
+    expect(() => applyV2Graph(richWorkflow, graph.nodes, [])).toThrow('missing_graph_baseline')
+  })
+
+  it('preserves a later document-only edge when all projected edges are deleted', () => {
+    const graph = definitionToV2Graph(richWorkflow)
+    const current = structuredClone(richWorkflow)
+    const later = { source: 'body_a', target: 'END', condition: null, label: 'later' }
+    current.edges.push(later)
+    expect(applyV2Graph(current, graph.nodes, [], graph.baseline).edges).toEqual([later])
+    expect(() => applyV2Graph(current, graph.nodes, [])).toThrow('missing_graph_baseline')
+  })
+
+  it('uses baseline when a new canvas edge precedes surviving projected edges', () => {
+    const graph = definitionToV2Graph(richWorkflow)
+    const added = { source: 'body_a', target: 'END', condition: null, label: 'new' }
+    const newEdge = { id: 'new-edge', source: added.source, target: added.target, data: { edge: added } }
+    const next = applyV2Graph(richWorkflow, graph.nodes, [newEdge, ...graph.edges.slice(1)], graph.baseline)
+    expect(next.edges).toEqual([...richWorkflow.edges.slice(1), added])
+    expect(applyV2Graph(richWorkflow, graph.nodes, [newEdge, ...graph.edges.slice(1)]).edges).toEqual(next.edges)
   })
 
   it('removes only the deleted node layout and keeps unrelated layout metadata', () => {
@@ -127,5 +174,18 @@ describe('v2 graph projection', () => {
     const next = applyV2Graph(current, graph.nodes, graph.edges)
     expect(next.nodes.at(-1)).toEqual(current.nodes.at(-1))
     expect(next.ui_layout.nodes?.later).toEqual({ x: 700, y: 800 })
+  })
+
+  it('preserves a later document-only node when every projected node is removed', () => {
+    const graph = definitionToV2Graph(richWorkflow)
+    const current = structuredClone(richWorkflow)
+    const later = { key: 'later', type: 'future_plugin', name: 'Later', inputs: {}, config: {}, outputs: [], is_answer: false }
+    current.nodes.push(later)
+    current.ui_layout.nodes!.later = { x: 700, y: 800 }
+    const noRealNodes = graph.nodes.filter((node) => node.id === 'END')
+    const next = applyV2Graph(current, noRealNodes, graph.edges, graph.baseline)
+    expect(next.nodes).toEqual([later])
+    expect(next.ui_layout.nodes?.later).toEqual({ x: 700, y: 800 })
+    expect(() => applyV2Graph(current, noRealNodes, graph.edges)).toThrow('missing_graph_baseline')
   })
 })

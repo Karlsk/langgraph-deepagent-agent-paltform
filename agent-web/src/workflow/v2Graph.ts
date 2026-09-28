@@ -30,6 +30,43 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
+function keyedItems(value: unknown[]): Map<string, Record<string, unknown>> | null {
+  const result = new Map<string, Record<string, unknown>>()
+  for (const item of value) {
+    if (!isRecord(item) || typeof item.key !== 'string' || !item.key || result.has(item.key)) return null
+    result.set(item.key, item)
+  }
+  return result
+}
+
+function mergeKeyedArray(original: unknown[], edited: unknown[], current: unknown[]): unknown[] | null {
+  const before = keyedItems(original)
+  const canvas = keyedItems(edited)
+  const latest = keyedItems(current)
+  if (!before || !canvas || !latest) return null
+
+  const originalShared = [...before.keys()].filter((key) => canvas.has(key))
+  const editedShared = [...canvas.keys()].filter((key) => before.has(key))
+  const orderChanged = !sameValue(originalShared, editedShared)
+  const order = orderChanged
+    ? [...canvas.keys(), ...latest.keys()].filter((key, index, keys) => keys.indexOf(key) === index)
+    : [...latest.keys(), ...canvas.keys()].filter((key, index, keys) => keys.indexOf(key) === index)
+
+  return order.flatMap((key) => {
+    const oldItem = before.get(key)
+    const editItem = canvas.get(key)
+    const currentItem = latest.get(key)
+    if (oldItem && !editItem) return [] // explicit canvas deletion
+    if (!editItem) return currentItem ? [cloneV2Value(currentItem)] : []
+    if (!oldItem) return [cloneV2Value(editItem)] // canvas addition
+    if (!currentItem) {
+      if (!sameValue(oldItem, editItem)) throw new Error('concurrent_array_edit')
+      return [] // later document deletion
+    }
+    return [mergeChangedPaths(oldItem, editItem, currentItem)]
+  })
+}
+
 /** Apply only paths changed by the canvas to the latest document value. */
 function mergeChangedPaths(original: unknown, edited: unknown, current: unknown): unknown {
   if (sameValue(original, edited)) return cloneV2Value(current)
@@ -46,32 +83,33 @@ function mergeChangedPaths(original: unknown, edited: unknown, current: unknown)
     }
     return result
   }
-  if (Array.isArray(original) && Array.isArray(edited) && original.length === edited.length) {
-    if (!Array.isArray(current) || current.length !== original.length) throw new Error('concurrent_array_edit')
-    return edited.map((item, index) => mergeChangedPaths(original[index], item, current[index]))
-  }
-  if (Array.isArray(original) && Array.isArray(edited) && !sameValue(original, current)) {
-    throw new Error('concurrent_array_edit')
+  if (Array.isArray(original) && Array.isArray(edited)) {
+    if (!Array.isArray(current)) throw new Error('concurrent_array_edit')
+    const keyed = mergeKeyedArray(original, edited, current)
+    if (keyed) return keyed
+    if (!sameValue(original, current)) throw new Error('concurrent_array_edit')
+    return cloneV2Value(edited)
   }
   return cloneV2Value(edited)
 }
 
 function findCurrentEdge(original: EdgeV2DTO, current: EdgeV2DTO[], used: Set<number>): number {
   const available = current.map((edge, index) => ({ edge, index })).filter(({ index }) => !used.has(index))
-  const exact = available.find(({ edge }) => sameValue(edge, original))
-  if (exact) return exact.index
+  const exact = available.filter(({ edge }) => sameValue(edge, original))
+  if (exact.length > 1) throw new Error('ambiguous_edge_identity')
+  if (exact.length === 1) return exact[0].index
   const ranked = available.map(({ edge, index }) => ({
     index,
     score: (['source', 'target', 'condition', 'label'] as const)
       .filter((field) => sameValue(edge[field], original[field])).length,
   })).sort((a, b) => b.score - a.score)
-  if (!ranked.length || ranked[0].score === 0 || ranked[0].score === ranked[1]?.score) {
+  if (!ranked.length || ranked[0].score < 3 || ranked[0].score === ranked[1]?.score) {
     throw new Error('ambiguous_edge_identity')
   }
   return ranked[0].index
 }
 
-export function definitionToV2Graph(def: WorkflowDefinitionV2DTO): { nodes: V2GraphNode[]; edges: V2GraphEdge[] } {
+export function definitionToV2Graph(def: WorkflowDefinitionV2DTO): { nodes: V2GraphNode[]; edges: V2GraphEdge[]; baseline: WorkflowDefinitionV2DTO } {
   const originalNodeKeys = def.nodes.map((node) => node.key)
   const nodes: V2GraphNode[] = def.nodes.map((dto, index) => {
     const stored = def.ui_layout.nodes?.[dto.key]
@@ -92,13 +130,20 @@ export function definitionToV2Graph(def: WorkflowDefinitionV2DTO): { nodes: V2Gr
     id: `v2-edge-${index}`, source: dto.source, target: dto.target,
     data: { edge: cloneV2Value(dto), originalEdge: cloneV2Value(dto), originalIndex: index, originalEdges },
   }))
-  return { nodes, edges }
+  return { nodes, edges, baseline: cloneWorkflow(def) }
 }
 
-export function applyV2Graph(def: WorkflowDefinitionV2DTO, nodes: V2GraphNode[], edges: V2GraphEdge[]): WorkflowDefinitionV2DTO {
+export function applyV2Graph(
+  def: WorkflowDefinitionV2DTO,
+  nodes: V2GraphNode[],
+  edges: V2GraphEdge[],
+  baseline?: WorkflowDefinitionV2DTO,
+): WorkflowDefinitionV2DTO {
   const next = cloneWorkflow(def)
   const realNodes = nodes.filter((node) => node.id !== 'END')
-  const originalNodeKeys = realNodes.find((node) => node.data?.originalNodeKeys)?.data?.originalNodeKeys
+  const originalNodeKeys = baseline?.nodes.map((node) => node.key)
+    ?? realNodes.find((node) => node.data?.originalNodeKeys)?.data?.originalNodeKeys
+  if (!originalNodeKeys && next.nodes.length > 0) throw new Error('missing_graph_baseline')
   const projectedNodes = realNodes.map((node) => {
     if (!node.data?.node) throw new Error('missing_graph_node_data')
     const original = node.data.originalNode
@@ -113,17 +158,16 @@ export function applyV2Graph(def: WorkflowDefinitionV2DTO, nodes: V2GraphNode[],
     : []
   next.nodes = [...projectedNodes, ...currentOnlyNodes]
 
-  const snapshot = edges[0]?.data?.originalEdges
+  const snapshot = baseline?.edges ?? edges.find((edge) => edge.data?.originalEdges)?.data?.originalEdges
+  if (!snapshot && next.edges.length > 0) throw new Error('missing_graph_baseline')
   const originalOrder = edges.flatMap((edge) => edge.data?.originalIndex === undefined ? [] : [edge.data.originalIndex])
   const canvasOrderChanged = originalOrder.some((index, position) => position > 0 && index < originalOrder[position - 1])
   const canvasChanged = edges.some((edge) => edge.data?.originalEdge && !sameValue(
     edge.data.originalEdge,
     { ...edge.data.edge, source: edge.source, target: edge.target },
   ))
-  const edgesRemoved = snapshot ? edges.filter((edge) => edge.data?.originalIndex !== undefined).length < snapshot.length : edges.length < next.edges.length
-  if (edges.length === 0) {
-    next.edges = []
-  } else if (canvasChanged || canvasOrderChanged || edgesRemoved || edges.some((edge) => edge.data?.originalIndex === undefined)) {
+  const edgesRemoved = snapshot ? edges.filter((edge) => edge.data?.originalIndex !== undefined).length < snapshot.length : false
+  if (canvasChanged || canvasOrderChanged || edgesRemoved || edges.some((edge) => edge.data?.originalIndex === undefined)) {
     const currentEdges = next.edges
     const used = new Set<number>()
     const updates = new Map<number, EdgeV2DTO>()
