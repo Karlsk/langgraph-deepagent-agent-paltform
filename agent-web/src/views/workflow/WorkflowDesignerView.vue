@@ -18,6 +18,7 @@ const isNewMode = computed(() => route.name === 'workflow-new-design')
 const jsonText = ref('')
 const jsonInvalid = ref(false)
 const nodeJsonInvalid = ref(false)
+const metaInvalid = ref(false)
 const selectedEdgeId = ref<string | null>(null)
 const selectedNode = computed(() => definition.value?.nodes.find((node) => node.key === selectedNodeId.value) ?? null)
 const selectedEdge = computed(() => {
@@ -34,6 +35,10 @@ watch(selectedNode, (value) => {
 
 function onDocumentInput(event: Event): void {
   if (!canEdit.value || isSaving.value) return
+  if (metaInvalid.value) {
+    (event.target as HTMLTextAreaElement).value = jsonText.value
+    return
+  }
   jsonText.value = (event.target as HTMLTextAreaElement).value
   try {
     replaceDefinition(JSON.parse(jsonText.value))
@@ -69,14 +74,14 @@ function onMetaPatch(patch: Partial<WorkflowDefinitionV2DTO>): void {
 }
 
 function onSelectNode(id: string | null): void {
-  if (nodeJsonInvalid.value) return
+  if (nodeJsonInvalid.value || metaInvalid.value) return
   nodeJsonInvalid.value = false
   selectedEdgeId.value = null
   selectedNodeId.value = id
 }
 
 function onIssueClick(nodeKey?: string, edgeId?: string): void {
-  if (nodeJsonInvalid.value) return
+  if (nodeJsonInvalid.value || metaInvalid.value) return
   if (edgeId) {
     selectedNodeId.value = null
     selectedEdgeId.value = edgeId
@@ -86,7 +91,7 @@ function onIssueClick(nodeKey?: string, edgeId?: string): void {
 }
 
 async function onSave(): Promise<void> {
-  if (jsonInvalid.value || nodeJsonInvalid.value) return
+  if (jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value) return
   const saved = await save()
   if (saved && !isDirty.value && isNewMode.value && definition.value?.workflow_id) {
     await router.replace({ name: 'workflow-design', params: { workflowId: definition.value.workflow_id } })
@@ -94,7 +99,7 @@ async function onSave(): Promise<void> {
 }
 
 onBeforeRouteLeave(async () => {
-  if (!isDirty.value && !jsonInvalid.value && !nodeJsonInvalid.value) return true
+  if (!isDirty.value && !jsonInvalid.value && !nodeJsonInvalid.value && !metaInvalid.value) return true
   try {
     await ElMessageBox.confirm('有未保存的修改，确定要离开吗？', '未保存提示', {
       confirmButtonText: '确定离开', cancelButtonText: '取消', type: 'warning',
@@ -104,7 +109,7 @@ onBeforeRouteLeave(async () => {
 })
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
-  if (isDirty.value || jsonInvalid.value || nodeJsonInvalid.value) event.preventDefault()
+  if (isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value) event.preventDefault()
 }
 
 onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
@@ -130,8 +135,8 @@ onMounted(async () => {
       <span v-if="definition" class="designer-toolbar__version">{{ definition.status }} · v{{ definition.version }}</span>
       <div class="designer-toolbar__actions">
         <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="previewVisible = !previewVisible">预览</button>
-        <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn" :disabled="isSaving || !canSave || jsonInvalid || nodeJsonInvalid" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
-        <span v-if="isDirty || jsonInvalid || nodeJsonInvalid" class="designer-toolbar__dirty">未保存</span>
+        <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn" :disabled="isSaving || !canSave || jsonInvalid || nodeJsonInvalid || metaInvalid" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
+        <span v-if="isDirty || jsonInvalid || nodeJsonInvalid || metaInvalid" class="designer-toolbar__dirty">未保存</span>
       </div>
     </div>
     <div v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid" data-testid="field-errors" class="designer-field-errors">
@@ -145,7 +150,7 @@ onMounted(async () => {
       <WorkflowCanvas :nodes="nodes" :edges="edges" :readonly="!canEdit || !definition || isSaving" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" />
       <section class="designer-json-panel">
         <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
-        <WorkflowMetaPanelV2 v-if="definition && !selectedNode && !selectedEdge" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" />
+        <WorkflowMetaPanelV2 v-if="definition" v-show="!selectedNode && !selectedEdge" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="metaInvalid = $event" />
         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
         <textarea v-if="selectedNode" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onNodeInput" />
         <pre v-else-if="selectedEdge" data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre>

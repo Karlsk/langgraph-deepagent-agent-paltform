@@ -39,4 +39,28 @@ describe('FieldDefEditor', () => {
     expect(value[0].type).toBe('str')
     expect(value[0].fields).toBeNull()
   })
+
+  it.each([
+    ['"hello"', 'hello'], ['true', true], ['[1,"x"]', [1, 'x']], ['null', null],
+  ])('preserves default JSON type for %s', async (raw, expected) => {
+    const wrapper = mount(FieldDefEditor, { props: { modelValue: [field] } })
+    await wrapper.find('[data-testid="field-payload-default"]').setValue(raw)
+    const value = wrapper.emitted('update:modelValue')!.at(-1)![0] as FieldDefDTO[]
+    expect(value[0].default).toEqual(expected)
+  })
+
+  it('updates required without changing other field properties', async () => {
+    const wrapper = mount(FieldDefEditor, { props: { modelValue: [field] } })
+    await wrapper.find('[data-testid="field-payload-required"]').setValue(false)
+    const value = wrapper.emitted('update:modelValue')!.at(-1)![0] as FieldDefDTO[]
+    expect(value[0]).toMatchObject({ key: 'payload', type: 'object', required: false, default: { ok: true } })
+  })
+
+  it('clears nested draft errors when the object children are removed', async () => {
+    const wrapper = mount(FieldDefEditor, { props: { modelValue: [field] } })
+    await wrapper.find('[data-testid="field-payload-count-default"]').setValue('{bad')
+    expect(wrapper.emitted('draft-validity')!.at(-1)![0]).toBe(true)
+    await wrapper.find('[data-testid="field-payload-type"]').setValue('str')
+    expect(wrapper.emitted('draft-validity')!.at(-1)![0]).toBe(false)
+  })
 })

@@ -38,6 +38,64 @@ describe('active v2 designer', () => {
     expect(api.saveWorkflow).toHaveBeenCalledOnce()
   })
 
+  it('retains invalid config draft while blocking save, selection and navigation', async () => {
+    const wrapper = mount(WorkflowDesignerView as Component)
+    await flushPromises()
+    await wrapper.find('[data-testid="meta-config"]').setValue('{bad')
+    expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-testid="select-fetch"]').trigger('click')
+    expect(wrapper.find('[data-testid="meta-config"]').isVisible()).toBe(true)
+    expect((wrapper.find('[data-testid="meta-config"]').element as HTMLTextAreaElement).value).toBe('{bad')
+    const originalJson = (wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value
+    await wrapper.find('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...richWorkflow, config: {} }))
+    expect((wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).toBe(originalJson)
+    expect((wrapper.find('[data-testid="meta-config"]').element as HTMLTextAreaElement).value).toBe('{bad')
+    await wrapper.find('[data-testid="save-button"]').trigger('click')
+    expect(api.validateWorkflow).not.toHaveBeenCalled()
+    expect(api.saveWorkflow).not.toHaveBeenCalled()
+    confirm.mockRejectedValueOnce('cancel')
+    expect(await guard.leave!()).toBe(false)
+  })
+
+  it('blocks invalid max_cycles and nested field default drafts', async () => {
+    const wrapper = mount(WorkflowDesignerView as Component)
+    await flushPromises()
+    await wrapper.find('[data-testid="meta-max-cycles"]').setValue('0')
+    expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-testid="meta-max-cycles"]').setValue('12')
+    await wrapper.find('[data-testid="field-query-text-default"]').setValue('{bad')
+    expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-testid="select-fetch"]').trigger('click')
+    expect((wrapper.find('[data-testid="field-query-text-default"]').element as HTMLTextAreaElement).value).toBe('{bad')
+  })
+
+  it('shows malformed secret data and backend DSL shape issue without crashing or PUT', async () => {
+    api.validateWorkflow.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [
+      { field: 'secrets/token', code: 'DSL_SHAPE_INVALID', message: 'invalid secret ref' },
+    ] } } } } })
+    const wrapper = mount(WorkflowDesignerView as Component)
+    await flushPromises()
+    await wrapper.find('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...richWorkflow, secrets: { token: null } }))
+    expect(wrapper.find('[data-testid="workflow-meta-v2"]').exists()).toBe(true)
+    await wrapper.find('[data-testid="save-button"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="field-errors"]').text()).toContain('invalid secret ref')
+    expect(api.saveWorkflow).not.toHaveBeenCalled()
+  })
+
+  it('rejects plaintext and extra secret keys at preview without PUT', async () => {
+    api.validateWorkflow.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [
+      { field: 'secrets/token', code: 'DSL_SHAPE_INVALID', message: 'invalid secret ref' },
+    ] } } } } })
+    const wrapper = mount(WorkflowDesignerView as Component)
+    await flushPromises()
+    await wrapper.find('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...richWorkflow, secrets: { token: { env: 'API_TOKEN', value: 'plain', extra: true } } }))
+    await wrapper.find('[data-testid="save-button"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="field-errors"]').text()).toContain('invalid secret ref')
+    expect(api.saveWorkflow).not.toHaveBeenCalled()
+  })
+
   it('shows a v2 graph and a JSON document editor, then previews before saving', async () => {
     const wrapper = mount(WorkflowDesignerView as Component)
     await flushPromises()
