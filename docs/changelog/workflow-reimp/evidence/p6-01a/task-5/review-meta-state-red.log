@@ -1,0 +1,58 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/views/workflow-designer-v2.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:52056) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/views/workflow-designer-v2.spec.ts (26 tests | 1 failed) 287ms
+   ✓ active v2 designer > saves metadata panel edits through the v2 validation path 48ms
+   ✓ active v2 designer > retains invalid config draft while blocking save, selection and navigation 13ms
+   ✓ active v2 designer > blocks invalid max_cycles and nested field default drafts 8ms
+   ✓ active v2 designer > keeps a renamed nested invalid default blocking save until corrected 10ms
+   ✓ active v2 designer > shows malformed secret data and backend DSL shape issue without crashing or PUT 9ms
+   ✓ active v2 designer > rejects plaintext and extra secret keys at preview without PUT 13ms
+   ✓ active v2 designer > shows a v2 graph and a JSON document editor, then previews before saving 10ms
+   ✓ active v2 designer > blocks an old DSL definition and never offers an unsafe save 1ms
+   ✓ active v2 designer > keeps status and version server controlled when editing the JSON document 8ms
+   ✓ active v2 designer > renames a node key and rewrites a self-template in the same node JSON edit 17ms
+   ✓ active v2 designer > keeps invalid node text on attempted selection and prompts before leaving 7ms
+   ✓ active v2 designer > opens the specific edge JSON when a preview issue targets an edge 6ms
+   ✓ wires the selected v2 node panel, explicit preview, draft invalidation and full JSON preservation 15ms
+   ✓ retains an invalid input draft through other edits and blocks key rename, JSON replacement and leaving 16ms
+   ✓ keeps malformed complete-node JSON as a local draft instead of crashing the form 6ms
+   ✓ Task 5 review: rejected key drafts > retains 'invalid syntax' for correction and blocks stale-key saves 9ms
+   ✓ Task 5 review: rejected key drafts > retains 'duplicate key' for correction and blocks stale-key saves 11ms
+   ✓ Task 5 review: rejected key drafts > retains 'atomic ref rewrite failure' for correction and blocks stale-key saves 11ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'node outputs null' as an editable invalid draft without rendering it 11ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'node object fields object' as an editable invalid draft without rendering it 15ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow inputs null' as an editable invalid draft without rendering it 6ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow outputs null' as an editable invalid draft without rendering it 7ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow object fields object' as an editable invalid draft without rendering it 6ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'nested fields null entry' as an editable invalid draft without rendering it 8ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'state null entry' as an editable invalid draft without rendering it 7ms
+   × also retains a null state declaration typed through the metadata JSON editor 8ms
+     → expected undefined to be defined
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-designer-v2.spec.ts > also retains a null state declaration typed through the metadata JSON editor
+AssertionError: expected undefined to be defined
+ ❯ tests/views/workflow-designer-v2.spec.ts:303:77
+    301|   await flushPromises()
+    302|   await wrapper.get('[data-testid="meta-state"]').setValue('{"x":null}…
+    303|   expect(wrapper.get('[data-testid="save-button"]').attributes('disabl…
+       |                                                                             ^
+    304|   await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+    305|   expect((wrapper.get('[data-testid="meta-state"]').element as HTMLTex…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 25 passed (26)
+   Start at  14:54:57
+   Duration  1.26s (transform 401ms, setup 0ms, collect 536ms, tests 287ms, environment 167ms, prepare 46ms)
+

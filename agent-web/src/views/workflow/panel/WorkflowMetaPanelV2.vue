@@ -36,10 +36,11 @@ function parseObject(key: 'config' | 'state', event: Event): void {
   try {
     const parsed: unknown = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('object_required')
+    if (key === 'state' && Object.values(parsed).some(value => !value || typeof value !== 'object' || Array.isArray(value))) throw new Error('state_object_required')
     delete errors.value[key]
     if (key === 'config') patch('config', parsed as Record<string, unknown>)
     else patch('state', parsed as Record<string, StateVarDTO>)
-  } catch { errors.value[key] = '必须是有效的 JSON 对象' }
+  } catch { errors.value[key] = key === 'state' ? '每个 State 声明必须是 JSON 对象；请修正原文。' : '必须是有效的 JSON 对象' }
   notifyValidity()
 }
 function changeFeature<K extends keyof FeaturesConfigDTO>(key: K, value: FeaturesConfigDTO[K]): void {

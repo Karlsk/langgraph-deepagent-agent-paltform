@@ -1,0 +1,19 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/views/workflow-designer-v2.spec.ts tests/components/workflow-node-forms-v2.spec.ts tests/components/workflow-meta-v2.spec.ts tests/composables/use-workflow-designer-v2.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ✓ tests/composables/use-workflow-designer-v2.spec.ts (17 tests) 18ms
+ ✓ tests/components/workflow-meta-v2.spec.ts (6 tests) 47ms
+ ✓ tests/components/workflow-node-forms-v2.spec.ts (9 tests) 87ms
+(node:52270) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/views/workflow-designer-v2.spec.ts (26 tests) 291ms
+
+ Test Files  4 passed (4)
+      Tests  58 passed (58)
+   Start at  14:55:28
+   Duration  1.29s (transform 547ms, setup 0ms, collect 1.32s, tests 444ms, environment 660ms, prepare 234ms)
+

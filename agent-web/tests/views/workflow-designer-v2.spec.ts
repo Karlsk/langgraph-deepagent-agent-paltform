@@ -234,3 +234,76 @@ it('keeps malformed complete-node JSON as a local draft instead of crashing the 
   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
   expect((wrapper.get('[data-testid="node-json"]').element as HTMLTextAreaElement).value).toBe('{"key":"fetch","type":"http"}')
 })
+
+describe('Task 5 review: rejected key drafts', () => {
+  it.each([
+    { name: 'invalid syntax', key: 'Bad-Key', badRef: false },
+    { name: 'duplicate key', key: 'loop_a', badRef: false },
+    { name: 'atomic ref rewrite failure', key: 'renamed', badRef: true },
+  ])('retains $name for correction and blocks stale-key saves', async ({ key, badRef }) => {
+    const original = cloneWorkflow(richWorkflow)
+    if (badRef) original.nodes[0].inputs.bad = { ref: ['nodes', '', 'outputs', 'x'] }
+    api.getWorkflow.mockResolvedValueOnce(original)
+    const wrapper = mount(WorkflowDesignerView as Component)
+    await flushPromises()
+    await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+    await wrapper.get('[data-testid="node-key"]').setValue(key)
+    expect(wrapper.get('[data-testid="node-key-error"]').text()).toContain('key')
+    expect((wrapper.get('[data-testid="node-key"]').element as HTMLInputElement).value).toBe(key)
+    expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="preflight-button"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-testid="select-pane"]').trigger('click')
+    expect(wrapper.find('[data-testid="node-key"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="save-button"]').trigger('click')
+    expect(api.validateWorkflow).not.toHaveBeenCalled()
+    expect(api.saveWorkflow).not.toHaveBeenCalled()
+    confirm.mockRejectedValueOnce('cancel')
+    expect(await guard.leave!()).toBe(false)
+    await wrapper.get('[data-testid="node-key"]').setValue('fetch')
+    expect(wrapper.find('[data-testid="node-key-error"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+    await wrapper.get('[data-testid="select-pane"]').trigger('click')
+    expect(JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).nodes[0].inputs).toEqual(original.nodes[0].inputs)
+  })
+})
+
+describe('Task 5 review: unsafe nested JSON shapes', () => {
+  it.each([
+    { name: 'node outputs null', target: 'node', patch: { outputs: [null] } },
+    { name: 'node object fields object', target: 'node', patch: { outputs: [{ key: 'result', type: 'object', fields: {} }] } },
+    { name: 'workflow inputs null', target: 'document', patch: { inputs: [null] } },
+    { name: 'workflow outputs null', target: 'document', patch: { outputs: [null] } },
+    { name: 'workflow object fields object', target: 'document', patch: { inputs: [{ key: 'request', type: 'object', fields: {} }] } },
+    { name: 'nested fields null entry', target: 'document', patch: { inputs: [{ key: 'request', type: 'object', fields: [{ key: 'nested', type: 'object', fields: [null] }] }] } },
+    { name: 'state null entry', target: 'document', patch: { state: { x: null } } },
+  ])('retains $name as an editable invalid draft without rendering it', async ({ target, patch }) => {
+    const renderError = vi.fn()
+    const wrapper = mount(WorkflowDesignerView as Component, { global: { config: { errorHandler: renderError } } })
+    await flushPromises()
+    if (target === 'node') await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+    const selector = target === 'node' ? '[data-testid="node-json"]' : '[data-testid="workflow-json"]'
+    const original = target === 'node' ? richWorkflow.nodes[0] : richWorkflow
+    const raw = JSON.stringify({ ...original, ...patch })
+    await wrapper.get(selector).setValue(raw)
+    expect(renderError).not.toHaveBeenCalled()
+    expect((wrapper.get(selector).element as HTMLTextAreaElement).value).toBe(raw)
+    expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="field-errors"]').text()).toMatch(/JSON|结构|解析/)
+    await wrapper.get('[data-testid="save-button"]').trigger('click')
+    expect(api.validateWorkflow).not.toHaveBeenCalled()
+    expect(api.saveWorkflow).not.toHaveBeenCalled()
+    await wrapper.get(selector).setValue(JSON.stringify(original))
+    expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+  })
+})
+it('also retains a null state declaration typed through the metadata JSON editor', async () => {
+  const wrapper = mount(WorkflowDesignerView as Component)
+  await flushPromises()
+  await wrapper.get('[data-testid="meta-state"]').setValue('{"x":null}')
+  expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+  await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+  expect((wrapper.get('[data-testid="meta-state"]').element as HTMLTextAreaElement).value).toBe('{"x":null}')
+  expect(wrapper.text()).toContain('State 声明必须是 JSON 对象')
+  await wrapper.get('[data-testid="meta-state"]').setValue('{"x":{"type":"json","default":null,"reducer":"last"}}')
+  expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+})

@@ -72,3 +72,45 @@ npm test --prefix agent-web -- --coverage --coverage.reporter=text --coverage.re
 - 暂定与权威目录都不是 per-node 引用可见性的本地判定器；可见性、输入类型、插件可执行性仍交由后端。
 - 子流/loop 的 dedicated forms 和 topology 改动留 Task 6；本任务仅维护准确默认值，不在 palette 新增 P7/P8 节点或假运行入口。
 - 无浏览器真后端联调，本任务通过 DOM 组件与 mock API 行为验收；整体 Task 8 继续实际画布走查。
+
+## Task 5 独立复核修复（base be0cc83，2026-09-28）
+
+独立复核结论为 CHANGES_REQUIRED。本轮仅修复以下三项，不启动 Task 6；继续等待主代理复核。
+
+### Finding 1：失败 key 修改不能静默保存旧值
+
+根因：`WorkflowDesignerView.onNodePatch` 忽略 `updateNodeJson` 的 false 返回值；浏览器输入框保留失败 key，但页面没有相应草稿锁。
+
+修复：页面保留 `nodeKeyDraft`，面板显示尝试值及明确错误。无效语法、重复 key、引用不能原子改写三种失败均进入相同守卫：保存/预检/目录/选中切换/节点 JSON 替换/删除被阻止，离开需确认。key 输入仍可恢复；用户修正成功或显式恢复原 key 后解除锁。其他字段控件在 key 草稿失败期间只读，避免清掉错误并提交旧 key。
+
+测试：三种失败均真实触发既有重写函数（无 mock 重写），断言尝试值、错误、禁存、零 validate/PUT、选择与路由守卫、恢复原 key 后可编辑，且非法 ref 仍原样保留。
+
+### Finding 2：递归 render-safe 形状门禁
+
+根因：只检查 inputs/outputs 为数组、state 为对象；数组内 null、非数组的 object.fields、state null 项进入 FieldDefEditor/VariablePicker 后违反渲染假设。
+
+修复：`isFieldList` 递归检查字段记录、key/type 的字符串外壳与 fields 的数组/null 形状；node outputs、workflow inputs/outputs 复用；state 各声明必须是对象。完整 JSON 与节点 JSON 原文仍保留在原编辑框，显示结构错误并禁存，修正后恢复。补查 metadata `State JSON` 同源路径：null 声明保留于文本草稿，显示“每个 State 声明必须是 JSON 对象”，不向文档回填旧值后允许保存。
+
+边界：这只是渲染安全，不本地替代契约校验。不检查/改写 inputs 内 ref、FieldDef.default、SecretRef 值或组件多余键；合法 JSON 但语义无效的引用、secret extra 仍走服务端 `DSL_SHAPE_INVALID` 等 issue。现有 SecretRef/ref 透传与保存失败保稿测试继续通过。
+
+测试探针：node.outputs=[null]；node object.fields={}；workflow.inputs=[null]；workflow.outputs=[null]；workflow object.fields={}；多层 fields 内 null；state={x:null}。每项断言无渲染异常、原文保留、明确错误、保存禁止与纠正恢复；另覆 metadata State JSON 同路径。
+
+### Finding 3：尾随美元符号不能把新引用变成转义
+
+已检查 `app/workflow/value_resolver.py:render_template`：单次正则 `\$(\$?)\{([^}]*)\}` 将 `$${...}` 转成字面 `${...}`。在冻结 V-01 下，没有“字面美元符号紧接活跃模板”的直接编码；增加美元符号或 JSON unicode escape 都不能解决。
+
+主代理已明确同意：**不改后端 V-01；尾随 `$` 时阻止追加模板、保留原值并显示原因，提示调整内容或使用 ref**。实施采用该安全交互，不擅自扩模板语法。测试从 `cost: $` 选择活跃变量，断言原字符串不变且有转义提示；用户显式改用 ref 后生成规范引用且清除提示。
+
+### RED / GREEN 与门禁
+
+- `npm test --prefix agent-web -- tests/views/workflow-designer-v2.spec.ts tests/components/workflow-node-forms-v2.spec.ts`：14:52:53 首轮 RED，**11 failed / 23 passed**；覆盖上述三种 key 失败、七种 shape 探针与美元符号追加。原始 `review-fixes-red.log`。
+- 同命令：14:54 GREEN，**34 passed**。
+- metadata State JSON 补充 RED：`npm test --prefix agent-web -- tests/views/workflow-designer-v2.spec.ts`，**1 failed / 25 passed**，旧实现将 null state 项标为可保存；原始 `review-meta-state-red.log`。
+- 焦点 GREEN：`npm test --prefix agent-web -- tests/views/workflow-designer-v2.spec.ts tests/components/workflow-node-forms-v2.spec.ts tests/components/workflow-meta-v2.spec.ts tests/composables/use-workflow-designer-v2.spec.ts`，**4 files / 58 tests passed**。
+- 全量 Vitest + V8 coverage：**77 files / 805 tests passed**。命令与前次相同，加 `--coverage.include='src/views/workflow/WorkflowDesignerView.vue'`、`WorkflowMetaPanelV2.vue`，本次报告限本轮涉及模块及三个新组件；完整参数见 `review-vitest-coverage.log`。
+- `npm run type-check --prefix agent-web`：通过。
+- `npm run build --prefix agent-web`：通过；保留原有依赖 PURE 与 chunk 大小提示。
+- `git diff --check`：通过。无后端变更、无真实网络/LLM、未移除既有安全断言。
+- 本轮覆盖率：Designer composable 行 96.74% / 分支 90.15%；DesignerView 100% / 92.73%；NodeConfigPanel 100% / 100%；NodeValueFields 100% / 90.90%；WorkflowMetaPanel 100% / 89.38%；NodePorts 100% / 95%；VariablePicker 100% / 86.66%。整体行 98.84%、分支 91.25%。
+
+原始日志/JSON 位于同目录 `review-*` 文件。生成目录 `agent-web/coverage/` 在保留 summary 后清理，未提交 coverage HTML。初次 Task 5 与本次复核修复证据分别保留，数值有各自快照边界。

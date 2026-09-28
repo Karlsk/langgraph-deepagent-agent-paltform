@@ -12,6 +12,7 @@ const drafts = ref<Record<string, string>>({})
 const invalid = ref<Record<string, boolean>>({})
 const newKey = ref('')
 const target = ref('')
+const insertionError = ref('')
 const keys = computed(() => [...new Set([...props.keys, ...Object.keys(props.modelValue)])])
 function text(key: string): string { return drafts.value[key] ?? JSON.stringify(props.modelValue[key] === undefined ? props.defaults[key] : props.modelValue[key], null, 2) ?? '' }
 function notify(): void { emit('draft-validity', Object.values(invalid.value).some(Boolean)) }
@@ -48,6 +49,13 @@ function add(): void {
 function insert(value: { ref: string[] } | string): void {
   if (!target.value) return
   const previous = props.modelValue[target.value]
+  insertionError.value = ''
+  // V-01: a trailing dollar turns the appended ${...} into the $${...}
+  // escape. No literal-dollar escape exists in the frozen template grammar.
+  if (typeof value === 'string' && typeof previous === 'string' && previous.endsWith('$')) {
+    insertionError.value = '当前值以 $ 结尾，追加模板会变成转义文本。请调整内容，或用 ref 替换整个值。'
+    return
+  }
   update(target.value, typeof value === 'string' && typeof previous === 'string' ? previous + value : value)
 }
 </script>
@@ -67,6 +75,7 @@ function insert(value: { ref: string[] } | string): void {
     </div>
     <template v-if="section === 'inputs' && definition">
       <label>插入到 <select v-model="target" data-testid="variable-target"><option value="">选择输入字段</option><option v-for="key in keys" :key="key" :value="key">{{ key }}</option></select></label>
+      <p v-if="insertionError" data-testid="template-insert-error" role="alert">{{ insertionError }}</p>
       <VariablePickerV2 :definition="definition" :catalog="catalog" :readonly="readonly || !target" @select="insert" />
     </template>
   </fieldset>

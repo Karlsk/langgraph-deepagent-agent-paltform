@@ -10,10 +10,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
+// Only protect the renderer's structural assumptions. Semantic constraints,
+// unknown component keys and ref/SecretRef validity remain server concerns.
+function isFieldList(value: unknown): boolean {
+  return Array.isArray(value) && value.every(field => isRecord(field)
+    && typeof field.key === 'string' && typeof field.type === 'string'
+    && (field.fields === undefined || field.fields === null || isFieldList(field.fields)))
+}
+
 function isNode(value: unknown): value is WorkflowDefinitionV2DTO['nodes'][number] {
   return isRecord(value) && typeof value.key === 'string' && typeof value.type === 'string'
     && typeof value.name === 'string' && isRecord(value.inputs) && isRecord(value.config)
-    && Array.isArray(value.outputs) && typeof value.is_answer === 'boolean'
+    && isFieldList(value.outputs) && typeof value.is_answer === 'boolean'
 }
 
 function isV2Definition(value: unknown): value is WorkflowDefinitionV2DTO {
@@ -23,9 +31,10 @@ function isV2Definition(value: unknown): value is WorkflowDefinitionV2DTO {
     && (item.kind === 'task' || item.kind === 'chat') && typeof item.name === 'string'
     && typeof item.description === 'string' && (item.status === 'draft' || item.status === 'published')
     && typeof item.version === 'number' && typeof item.entry_point === 'string'
-    && Array.isArray(item.inputs) && Array.isArray(item.outputs) && Array.isArray(item.nodes)
+    && isFieldList(item.inputs) && isFieldList(item.outputs) && Array.isArray(item.nodes)
     && Array.isArray(item.edges) && isRecord(item.features) && isRecord(item.ui_layout)
     && isRecord(item.config) && isRecord(item.secrets) && isRecord(item.state)
+    && Object.values(item.state).every(isRecord)
     && typeof item.max_cycles === 'number'
     && item.nodes.every(isNode)
     && item.edges.every((edge) => isRecord(edge) && typeof edge.source === 'string'

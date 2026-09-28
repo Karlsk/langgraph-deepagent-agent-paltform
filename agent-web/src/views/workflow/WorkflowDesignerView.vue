@@ -22,6 +22,7 @@ const jsonInvalid = ref(false)
 const nodeJsonInvalid = ref(false)
 const metaInvalid = ref(false)
 const nodeFormInvalid = ref(false)
+const nodeKeyDraft = ref<string | null>(null)
 const selectedEdgeId = ref<string | null>(null)
 const selectedNode = computed(() => definition.value?.nodes.find((node) => node.key === selectedNodeId.value) ?? null)
 const selectedEdge = computed(() => {
@@ -38,7 +39,7 @@ watch(selectedNode, (value) => {
 
 function onDocumentInput(event: Event): void {
   if (!canEdit.value || isSaving.value) return
-  if (metaInvalid.value || nodeFormInvalid.value) {
+  if (metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) {
     (event.target as HTMLTextAreaElement).value = jsonText.value
     return
   }
@@ -54,7 +55,7 @@ function onDocumentInput(event: Event): void {
 
 function onNodeInput(event: Event): void {
   if (!canEdit.value || isSaving.value) return
-  if (nodeFormInvalid.value) { (event.target as HTMLTextAreaElement).value = selectedNodeText.value; return }
+  if (nodeFormInvalid.value || nodeKeyDraft.value !== null) { (event.target as HTMLTextAreaElement).value = selectedNodeText.value; return }
   invalidateCatalog()
   selectedNodeText.value = (event.target as HTMLTextAreaElement).value
   if (!definition.value || !selectedNodeId.value) return
@@ -65,29 +66,29 @@ function onNodeInput(event: Event): void {
 }
 
 function onWorkflowIdInput(event: Event): void {
-  if (!definition.value || !isNewMode.value || !canEdit.value || isSaving.value) return
+  if (!definition.value || !isNewMode.value || !canEdit.value || isSaving.value || nodeKeyDraft.value !== null) return
   replaceDefinition({ ...definition.value, workflow_id: (event.target as HTMLInputElement).value })
 }
 
 function onEntryPointChange(event: Event): void {
-  if (!definition.value || !canEdit.value || isSaving.value) return
+  if (!definition.value || !canEdit.value || isSaving.value || nodeKeyDraft.value !== null) return
   replaceDefinition({ ...definition.value, entry_point: (event.target as HTMLSelectElement).value })
 }
 
 function onMetaPatch(patch: Partial<WorkflowDefinitionV2DTO>): void {
-  if (!definition.value || !canEdit.value || isSaving.value || jsonInvalid.value || nodeJsonInvalid.value) return
+  if (!definition.value || !canEdit.value || isSaving.value || jsonInvalid.value || nodeJsonInvalid.value || nodeKeyDraft.value !== null) return
   updateDefinition({ ...definition.value, ...patch })
 }
 
 function onSelectNode(id: string | null): void {
-  if (nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) return
+  if (nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
   nodeJsonInvalid.value = false
   selectedEdgeId.value = null
   selectedNodeId.value = id
 }
 
 function onIssueClick(nodeKey?: string, edgeId?: string): void {
-  if (nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) return
+  if (nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
   if (edgeId) {
     selectedNodeId.value = null
     selectedEdgeId.value = edgeId
@@ -98,10 +99,12 @@ function onIssueClick(nodeKey?: string, edgeId?: string): void {
 
 function onNodePatch(patch: Partial<NodeV2DTO>): void {
   if (!selectedNode.value || !canEdit.value || isSaving.value || nodeJsonInvalid.value || jsonInvalid.value) return
-  updateNodeJson(selectedNode.value.key, { ...selectedNode.value, ...patch })
+  if (nodeKeyDraft.value !== null && patch.key === undefined) return
+  const updated = updateNodeJson(selectedNode.value.key, { ...selectedNode.value, ...patch })
+  if (patch.key !== undefined) nodeKeyDraft.value = updated ? null : patch.key
 }
 function onRemoveNode(key: string): void {
-  if (nodeFormInvalid.value || nodeJsonInvalid.value || !canEdit.value || isSaving.value) return
+  if (nodeFormInvalid.value || nodeJsonInvalid.value || !canEdit.value || isSaving.value || nodeKeyDraft.value !== null) return
   updateNodes(nodes.value.filter(node => node.id !== key))
   selectedNodeId.value = null
 }
@@ -110,11 +113,11 @@ function onDraftValidity(invalid: boolean): void {
   if (invalid) invalidateCatalog()
 }
 async function onPreflight(): Promise<void> {
-  if (jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) return
+  if (jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
   await preflight()
 }
 async function onSave(): Promise<void> {
-  if (jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) return
+  if (jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
   const saved = await save()
   if (saved && !isDirty.value && isNewMode.value && definition.value?.workflow_id) {
     await router.replace({ name: 'workflow-design', params: { workflowId: definition.value.workflow_id } })
@@ -122,7 +125,7 @@ async function onSave(): Promise<void> {
 }
 
 onBeforeRouteLeave(async () => {
-  if (!isDirty.value && !jsonInvalid.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value) return true
+  if (!isDirty.value && !jsonInvalid.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value && nodeKeyDraft.value === null) return true
   try {
     await ElMessageBox.confirm('有未保存的修改，确定要离开吗？', '未保存提示', {
       confirmButtonText: '确定离开', cancelButtonText: '取消', type: 'warning',
@@ -132,7 +135,7 @@ onBeforeRouteLeave(async () => {
 })
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
-  if (isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) event.preventDefault()
+  if (isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) event.preventDefault()
 }
 
 onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
@@ -158,26 +161,26 @@ onMounted(async () => {
       <span v-if="definition" class="designer-toolbar__version">{{ definition.status }} · v{{ definition.version }}</span>
       <div class="designer-toolbar__actions">
         <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="previewVisible = !previewVisible">预览</button>
-        <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
-        <button v-if="!isNewMode" data-testid="catalog-button" class="designer-toolbar__btn" :disabled="isDirty || isSaving || isValidating || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="loadCatalog">读取已保存目录</button>
+        <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
+        <button v-if="!isNewMode" data-testid="catalog-button" class="designer-toolbar__btn" :disabled="isDirty || isSaving || isValidating || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="loadCatalog">读取已保存目录</button>
         <span data-testid="catalog-status">{{ catalog ? '权威目录' : '暂定候选' }}</span>
-        <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn" :disabled="isSaving || !canSave || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
-        <span v-if="isDirty || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" class="designer-toolbar__dirty">未保存</span>
+        <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn" :disabled="isSaving || !canSave || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
+        <span v-if="isDirty || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" class="designer-toolbar__dirty">未保存</span>
       </div>
     </div>
     <div v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid" data-testid="field-errors" class="designer-field-errors">
-      <div v-if="jsonInvalid">JSON 解析失败或不是完整 v2 定义</div>
-      <div v-if="nodeJsonInvalid">节点 JSON 无效或 key 与画布 ID 不一致</div>
+      <div v-if="jsonInvalid">JSON 解析失败、嵌套结构不可编辑或不是完整 v2 定义；请修正原文。</div>
+      <div v-if="nodeJsonInvalid">节点 JSON 结构无效或 key 无法原子改写；请修正原文</div>
       <button v-for="(issue, index) in fieldIssues" :key="index" class="designer-field-errors__item" @click="onIssueClick(issue.nodeKey, issue.edgeId)">
         {{ issue.field }}: {{ issue.message }}
       </button>
     </div>
     <div class="designer-body">
-      <WorkflowCanvas :nodes="nodes" :edges="edges" :readonly="!canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" />
+      <WorkflowCanvas :nodes="nodes" :edges="edges" :readonly="!canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" />
       <section class="designer-json-panel">
         <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
         <WorkflowMetaPanelV2 v-if="definition" v-show="!selectedNode && !selectedEdge" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="metaInvalid = $event; $event && invalidateCatalog()" />
-        <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="invalidateCatalog" />
+        <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="invalidateCatalog" />
         <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
         <textarea v-if="selectedNode" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onNodeInput" />
