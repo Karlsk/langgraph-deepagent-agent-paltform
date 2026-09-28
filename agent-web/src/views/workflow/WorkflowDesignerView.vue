@@ -32,7 +32,7 @@ watch(selectedNode, (value) => {
 }, { immediate: true })
 
 function onDocumentInput(event: Event): void {
-  if (!canEdit.value) return
+  if (!canEdit.value || isSaving.value) return
   jsonText.value = (event.target as HTMLTextAreaElement).value
   try {
     replaceDefinition(JSON.parse(jsonText.value))
@@ -43,7 +43,7 @@ function onDocumentInput(event: Event): void {
 }
 
 function onNodeInput(event: Event): void {
-  if (!canEdit.value) return
+  if (!canEdit.value || isSaving.value) return
   selectedNodeText.value = (event.target as HTMLTextAreaElement).value
   if (!definition.value || !selectedNodeId.value) return
   try {
@@ -53,12 +53,12 @@ function onNodeInput(event: Event): void {
 }
 
 function onWorkflowIdInput(event: Event): void {
-  if (!definition.value || !isNewMode.value || !canEdit.value) return
+  if (!definition.value || !isNewMode.value || !canEdit.value || isSaving.value) return
   replaceDefinition({ ...definition.value, workflow_id: (event.target as HTMLInputElement).value })
 }
 
 function onEntryPointChange(event: Event): void {
-  if (!definition.value || !canEdit.value) return
+  if (!definition.value || !canEdit.value || isSaving.value) return
   replaceDefinition({ ...definition.value, entry_point: (event.target as HTMLSelectElement).value })
 }
 
@@ -114,7 +114,7 @@ onMounted(async () => {
 <template>
   <div class="workflow-designer-view">
     <div class="designer-toolbar">
-      <label>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit" @input="onWorkflowIdInput" /></label>
+      <label>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
       <label>入口节点
         <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
           <option value="">选择入口节点</option>
@@ -136,13 +136,13 @@ onMounted(async () => {
       </button>
     </div>
     <div class="designer-body">
-      <WorkflowCanvas :nodes="nodes" :edges="edges" :readonly="!canEdit || !definition" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" />
+      <WorkflowCanvas :nodes="nodes" :edges="edges" :readonly="!canEdit || !definition || isSaving" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" />
       <section class="designer-json-panel">
         <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
-        <textarea v-if="selectedNode" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit" spellcheck="false" @input="onNodeInput" />
+        <textarea v-if="selectedNode" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onNodeInput" />
         <pre v-else-if="selectedEdge" data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre>
-        <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit" spellcheck="false" @input="onDocumentInput" />
+        <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onDocumentInput" />
       </section>
     </div>
     <div v-if="previewVisible" class="designer-preview" data-testid="workflow-preview"><pre>{{ jsonText }}</pre></div>

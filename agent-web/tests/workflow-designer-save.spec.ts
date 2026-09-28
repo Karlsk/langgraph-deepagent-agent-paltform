@@ -97,4 +97,16 @@ describe('WorkflowDesignerView v2 save safety', () => {
     expect(await nav.guard!()).toBe(true)
     expect(box.confirm).not.toHaveBeenCalled()
   })
+
+  it('navigates a new workflow only after its authoritative save succeeds', async () => {
+    route.name = 'workflow-new-design'
+    route.params = {} as { workflowId: string }
+    api.saveWorkflow.mockResolvedValueOnce({ ...cloneWorkflow(richWorkflow), workflow_id: 'new_flow', status: 'draft', version: 2 })
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.find('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...richWorkflow, workflow_id: 'new_flow' }))
+    await wrapper.find('[data-testid="save-button"]').trigger('click')
+    await flushPromises()
+    expect(nav.replace).toHaveBeenCalledWith({ name: 'workflow-design', params: { workflowId: 'new_flow' } })
+  })
 })

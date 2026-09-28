@@ -41,8 +41,7 @@ export function useWorkflowDesignerV2() {
   const isSaving = ref(false)
   const fieldIssues = ref<LocatedV2Issue[]>([])
   const graphConflict = ref(false)
-  let revision = 0
-  const canSave = computed(() => definition.value !== null && !isLoading.value && !graphConflict.value)
+  const canSave = computed(() => definition.value !== null && !isLoading.value && !isSaving.value && !graphConflict.value)
   const selectedNode = computed(() => nodes.value.find((node) => node.id === selectedNodeId.value) ?? null)
 
   function project(next: WorkflowDefinitionV2DTO): void {
@@ -55,12 +54,14 @@ export function useWorkflowDesignerV2() {
   }
 
   function startNew(): void {
+    if (isSaving.value) return
     project(createBlankWorkflow('', 'task'))
     isDirty.value = false
     fieldIssues.value = []
   }
 
   async function load(workflowId: string): Promise<void> {
+    if (isSaving.value) return
     isLoading.value = true
     fieldIssues.value = []
     try {
@@ -80,13 +81,14 @@ export function useWorkflowDesignerV2() {
   }
 
   function updateDefinition(next: WorkflowDefinitionV2DTO): void {
+    if (isSaving.value) return
     definition.value = cloneWorkflow(next)
-    revision++
     isDirty.value = true
     if (!graphConflict.value) fieldIssues.value = []
   }
 
   function replaceDefinition(value: unknown): void {
+    if (isSaving.value) return
     if (!isV2Definition(value)) {
       fieldIssues.value = mapV2Issues([{ field: 'schema_version', message: 'JSON 解析失败或不是完整 v2 定义' }], definition.value)
       return
@@ -95,16 +97,14 @@ export function useWorkflowDesignerV2() {
       ? { ...value, status: definition.value.status, version: definition.value.version }
       : value)
     isDirty.value = true
-    revision++
     fieldIssues.value = []
   }
 
   function applyGraph(nextNodes: V2GraphNode[], nextEdges: V2GraphEdge[]): void {
-    if (!definition.value || !baseline.value) return
+    if (isSaving.value || !definition.value || !baseline.value) return
     try {
       const next = applyV2Graph(definition.value, nextNodes, nextEdges, baseline.value)
       project(next)
-      revision++
       isDirty.value = true
       fieldIssues.value = []
     } catch {
@@ -113,7 +113,6 @@ export function useWorkflowDesignerV2() {
       edges.value = nextEdges
       isDirty.value = true
       graphConflict.value = true
-      revision++
       fieldIssues.value = mapV2Issues([{ field: 'edges', message: '画布与文档的编辑发生冲突或缺少来源，请检查后重试' }], definition.value)
     }
   }
@@ -122,11 +121,10 @@ export function useWorkflowDesignerV2() {
   function updateEdges(value: V2GraphEdge[]): void { applyGraph(nodes.value, value) }
 
   function renameNode(oldKey: string, newKey: string): boolean {
-    if (!definition.value) return false
+    if (isSaving.value || !definition.value) return false
     try {
       const renamed = renameNodeKey(definition.value, oldKey, newKey)
       project(renamed)
-      revision++
       selectedNodeId.value = newKey
       isDirty.value = true
       fieldIssues.value = []
@@ -138,7 +136,7 @@ export function useWorkflowDesignerV2() {
   }
 
   function updateNodeJson(oldKey: string, edited: WorkflowDefinitionV2DTO['nodes'][number]): boolean {
-    if (!definition.value || !edited || typeof edited.key !== 'string') return false
+    if (isSaving.value || !definition.value || !edited || typeof edited.key !== 'string') return false
     if (edited.key === oldKey) {
       updateNodes(nodes.value.map((node) => node.id === oldKey
         ? { ...node, data: { ...node.data, node: edited } } : node))
@@ -151,7 +149,6 @@ export function useWorkflowDesignerV2() {
       beforeRename.nodes[index] = { ...edited, key: oldKey }
       const renamed = renameNodeKey(beforeRename, oldKey, edited.key)
       project(renamed)
-      revision++
       selectedNodeId.value = edited.key
       isDirty.value = true
       fieldIssues.value = []
@@ -176,18 +173,12 @@ export function useWorkflowDesignerV2() {
     isSaving.value = true
     fieldIssues.value = []
     const submitted = cloneWorkflow(definition.value)
-    const submittedRevision = revision
     try {
       await validateWorkflow(submitted)
       const saved = await saveWorkflow(submitted.workflow_id, submitted)
       if (!isV2Definition(saved)) throw new Error('invalid_saved_definition')
-      if (revision === submittedRevision) {
-        project(saved)
-        isDirty.value = false
-      } else if (definition.value) {
-        definition.value = { ...definition.value, status: saved.status, version: saved.version }
-        isDirty.value = true
-      }
+      project(saved)
+      isDirty.value = false
       notifySuccess('保存成功')
       return true
     } catch (error) {

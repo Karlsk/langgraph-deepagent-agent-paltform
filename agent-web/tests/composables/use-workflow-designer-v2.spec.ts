@@ -54,21 +54,26 @@ describe('v2 designer document', () => {
     expect(state.canSave.value).toBe(true)
   })
 
-  it('does not discard a later edit made while preview and PUT are pending', async () => {
+  it('blocks a later document edit while preview is pending and accepts the full PUT result', async () => {
     let releasePreview!: (value: unknown) => void
     api.validateWorkflow.mockReturnValueOnce(new Promise((resolve) => { releasePreview = resolve }))
+    api.saveWorkflow.mockResolvedValueOnce({ ...cloneWorkflow(richWorkflow), description: 'submitted', version: 8 })
     const state = useWorkflowDesignerV2()
     await state.load('rich')
     state.updateDefinition({ ...state.definition.value!, description: 'submitted' })
     const pending = state.save()
     state.updateDefinition({ ...state.definition.value!, description: 'later edit' })
+    expect(state.isSaving.value).toBe(true)
+    expect(state.canSave.value).toBe(false)
+    expect(state.definition.value?.description).toBe('submitted')
     releasePreview({ definition: richWorkflow, catalog: {}, warnings: [] })
     await pending
-    expect(state.definition.value?.description).toBe('later edit')
-    expect(state.isDirty.value).toBe(true)
+    expect(state.definition.value?.description).toBe('submitted')
+    expect(state.definition.value?.version).toBe(8)
+    expect(state.isDirty.value).toBe(false)
   })
 
-  it('keeps a later canvas edit when PUT resolves after it', async () => {
+  it('blocks a later canvas edit while PUT is pending', async () => {
     let releasePut!: (value: unknown) => void
     api.saveWorkflow.mockReturnValueOnce(new Promise((resolve) => { releasePut = resolve }))
     const state = useWorkflowDesignerV2()
@@ -78,11 +83,48 @@ describe('v2 designer document', () => {
     await Promise.resolve()
     state.updateNodes(state.nodes.value.map((node) => node.id === 'fetch'
       ? { ...node, position: { x: 420, y: 421 } } : node))
+    expect(state.nodes.value[0].position).toMatchObject({ x: 10, y: 20 })
     releasePut({ ...cloneWorkflow(richWorkflow), description: 'submitted', version: 8 })
     await pending
-    expect(state.definition.value?.ui_layout.nodes?.fetch).toMatchObject({ x: 420, y: 421 })
+    expect(state.definition.value?.ui_layout.nodes?.fetch).toMatchObject({ x: 10, y: 20 })
     expect(state.definition.value?.version).toBe(8)
-    expect(state.isDirty.value).toBe(true)
+    expect(state.isDirty.value).toBe(false)
+  })
+
+  it('locks concurrent edits and projects the full canonical PUT response including a child pin', async () => {
+    let releasePut!: (value: unknown) => void
+    api.saveWorkflow.mockReturnValueOnce(new Promise((resolve) => { releasePut = resolve }))
+    const draft = cloneWorkflow(richWorkflow)
+    draft.nodes[0] = { ...draft.nodes[0], type: 'subworkflow', config: { workflow_id: 'child', version: null, inputs_mapping: {} }, outputs: [] }
+    api.getWorkflow.mockResolvedValueOnce(draft)
+    const state = useWorkflowDesignerV2()
+    await state.load('rich')
+    const pending = state.save()
+    await Promise.resolve()
+    const attemptedMove = state.nodes.value.map((node) => node.id === 'fetch'
+      ? { ...node, position: { x: 420, y: 421 } } : node)
+    state.updateNodes(attemptedMove)
+    state.updateEdges(state.edges.value.slice(1))
+    state.updateDefinition({ ...state.definition.value!, description: 'later edit' })
+    state.replaceDefinition({ ...state.definition.value!, name: 'later name' })
+    expect(state.renameNode('fetch', 'renamed')).toBe(false)
+    expect(state.updateNodeJson('fetch', { ...draft.nodes[0], name: 'later node' })).toBe(false)
+    state.startNew()
+    await state.load('other')
+    expect(api.getWorkflow).toHaveBeenCalledTimes(1)
+    expect(state.definition.value?.ui_layout.nodes?.fetch).toMatchObject({ x: 10, y: 20 })
+    const canonical = cloneWorkflow(draft)
+    canonical.version = 8
+    canonical.nodes[0].config.version = 3
+    canonical.nodes[0].outputs = [{ key: 'answer', type: 'str', required: true, default: null, description: '' }]
+    releasePut(canonical)
+    await pending
+    expect(state.definition.value?.nodes[0].config.version).toBe(3)
+    expect(state.definition.value?.nodes[0].outputs).toEqual(canonical.nodes[0].outputs)
+    expect(state.definition.value?.edges).toEqual(canonical.edges)
+    expect(state.definition.value?.ui_layout.nodes?.fetch).toMatchObject({ x: 10, y: 20 })
+    expect(state.definition.value?.version).toBe(8)
+    expect(state.isDirty.value).toBe(false)
   })
 
   it('rejects old or malformed documents before any write', async () => {

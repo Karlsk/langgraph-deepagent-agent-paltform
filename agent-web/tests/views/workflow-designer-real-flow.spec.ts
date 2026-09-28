@@ -31,4 +31,23 @@ describe('designer with installed Vue Flow', () => {
     expect((wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).toContain('"x": 321')
     wrapper.unmount()
   })
+
+  it('ignores a real Vue Flow position event while save has locked the canvas', async () => {
+    let releasePut!: (value: unknown) => void
+    api.validateWorkflow.mockResolvedValueOnce({ definition: richWorkflow, catalog: {}, warnings: [] })
+    api.saveWorkflow.mockReturnValueOnce(new Promise((resolve) => { releasePut = resolve }))
+    const wrapper = mount(WorkflowDesignerView as Component)
+    await flushPromises()
+    await wrapper.find('[data-testid="save-button"]').trigger('click')
+    await flushPromises()
+    const flow = wrapper.findComponent(VueFlow)
+    expect(flow.props('nodesDraggable')).toBe(false)
+    flow.vm.$emit('nodesChange', [{ type: 'position', id: 'fetch', position: { x: 999, y: 999 }, dragging: false }])
+    await flushPromises()
+    releasePut({ ...cloneWorkflow(richWorkflow), version: 8 })
+    await flushPromises()
+    expect((wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).toContain('"x": 10')
+    expect(wrapper.text()).not.toContain('未保存')
+    wrapper.unmount()
+  })
 })
