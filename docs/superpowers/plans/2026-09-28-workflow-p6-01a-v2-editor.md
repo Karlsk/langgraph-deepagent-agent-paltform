@@ -58,7 +58,7 @@
 
 **Files:** Create `agent-web/src/workflow/v2Model.ts`, `v2Graph.ts`, `v2Refs.ts`; Modify `agent-web/src/composables/useWorkflowDesigner.ts`（旧入口遇 schema 2 禁止 PUT，待 Task 3 替换）；Test `agent-web/tests/workflow/v2-model.spec.ts`, `v2-graph.spec.ts`, `v2-refs.spec.ts`。
 
-**Interfaces:** `WorkflowDefinitionV2DTO`、`NodeV2DTO`、`EdgeV2DTO`、`FieldDefDTO`、`SecretRefDTO`、`ConditionTreeDTO`、`VariableCatalogDTO` 与 CONTRACT §4.1/§4.6 同形；`definitionToV2Graph(def): {nodes,edges}`、`applyV2Graph(def, nodes, edges): WorkflowDefinitionV2DTO` 只改图/布局路径；`renameNodeKey(def, oldKey, newKey): WorkflowDefinitionV2DTO` 原子重写合法 ref/template、边/entry/body/layout；`createBlankWorkflow(id, kind)` 生成 schema_version 2 草稿。
+**Interfaces:** `WorkflowDefinitionV2DTO`、`NodeV2DTO`、`EdgeV2DTO`、`FieldDefDTO`、`SecretRefDTO`、`ConditionTreeDTO`、`VariableCatalogDTO` 与 CONTRACT §4.1/§4.6 同形；`definitionToV2Graph(def): {nodes,edges,baseline}`、`applyV2Graph(def, nodes, edges, baseline?): WorkflowDefinitionV2DTO` 只改图/布局路径。`baseline` 为原始文档隔离副本，页面必须保留并传入；三参数调用仅用于可无歧义判定的路径，缺少来源或顺序冲突时明确拒绝合并，不静默丢字段。`renameNodeKey(def, oldKey, newKey): WorkflowDefinitionV2DTO` 原子重写合法 ref/template、边/entry/body/layout；`createBlankWorkflow(id, kind)` 生成 schema_version 2 草稿。
 
 - [ ] **Step 1: 写 RED fixture/test。** fixture 覆盖所有 v2 顶层/节点/边字段、同端点两条件边、未知插件合法配置、嵌套 `{ref}`/`${}`、loop body；断言往返除服务端 status/version 外相等，图边 ID 唯一、name 改动不动 key、key 改名全路径重写，非法改名不修改原对象。
 - [ ] **Step 2: 运行 RED。** `cd agent-web && npm test -- tests/workflow/v2-model.spec.ts tests/workflow/v2-graph.spec.ts tests/workflow/v2-refs.spec.ts`，确认失败来自新纯函数缺失。
@@ -69,7 +69,7 @@
 
 **Files:** Create `agent-web/src/composables/useWorkflowDesignerV2.ts`, `agent-web/src/workflow/v2Issues.ts`; Modify `agent-web/src/api/workflow.ts`, `agent-web/src/views/workflow/WorkflowDesignerView.vue`, `agent-web/src/views/workflow/canvas/WorkflowCanvas.vue`; Test `agent-web/tests/composables/use-workflow-designer-v2.spec.ts`, `agent-web/tests/views/workflow-designer-v2.spec.ts`。
 
-**Interfaces:** `useWorkflowDesignerV2()` 暴露完整 `definition`、投影 `nodes/edges`、`isDirty/isSaving/fieldIssues` 与 `load/save`；`validateWorkflow(def)` 对接 Task 1 无写入路由；`saveWorkflow` 仍 PUT 整份 v2；`mapV2Issues(issues)` 按 `field` 定位面板、node key 或 edge ID。
+**Interfaces:** `useWorkflowDesignerV2()` 暴露完整 `definition`、投影 `nodes/edges`、`isDirty/isSaving/fieldIssues` 与 `load/save`；保存 Task 2 投影生成时的 `baseline`，每次应用画布编辑均作为第四参数传给 `applyV2Graph`，合并冲突保留编辑并显示明确错误。`validateWorkflow(def)` 对接 Task 1 无写入路由；`saveWorkflow` 仍 PUT 整份 v2；`mapV2Issues(issues)` 按 `field` 定位面板、node key 或 edge ID。
 
 - [ ] **Step 1: 写 RED。** 加载合法 v2 只投影图、不丢定义字段；解析失败或旧 DSL 禁止保存；save 先 validate 后 PUT；预检失败或 PUT 二次失败保留编辑；成功以 PUT 权威定义刷新 status/version；未知 plugin/组件 extra 错误可定位。
 - [ ] **Step 2: 运行 RED。** `cd agent-web && npm test -- tests/composables/use-workflow-designer-v2.spec.ts tests/views/workflow-designer-v2.spec.ts`。
