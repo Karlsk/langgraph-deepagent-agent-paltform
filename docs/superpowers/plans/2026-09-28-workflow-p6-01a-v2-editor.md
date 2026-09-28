@@ -1,7 +1,7 @@
 # Workflow P6-01A DSL v2 Editor Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
-> 状态：用户已确认计划；33 个步骤已按获批范围完成，文档提交步骤待完成。P6-01A 代码独立复核与七维验收于 2026-09-28 通过。详见 [验收报告](../../changelog/workflow-reimp/evidence/p6-01a/verification-report.md)。
+> 状态：用户已确认计划；34 个实施步骤已按获批范围完成，P6-01A 独立复核与七维验收于 2026-09-28 关闭。文档收口已提交为 `c30b8e7`，详见 [验收报告](../../changelog/workflow-reimp/evidence/p6-01a/verification-report.md)。
 
 **Goal:** 将现有 v1 工作流画布升级为可无损编辑、发布并试运行当前 P1–P5 可执行 DSL v2 的完整编辑器。
 
@@ -130,4 +130,4 @@
 - [x] **Step 2: 修复综合回归。** 对未通过的行为做针对性 TDD；只修 01A 范围，不提前实现 01B/P6-02/P6-03。
 - [x] **Step 3: 最终检查。** `uv run pytest -m unit`、`uv run pytest -m integration tests/integration/workflow`、`make lint`、`make typecheck`、前端全量 `npm test`、`npm run type-check`、`npm run build`；用 pytest-cov 和 Vitest coverage 输出逐新增模块覆盖率，确认新增代码 ≥80%，保留原始输出和环境信息。
 - [x] **Step 4: 独立复核与正式验收。** 子代理按 CONTRACT/spec 做完整代码复核；修复重要问题后针对性重验。实施者在清理临时 workspace 前把任务映射、命令输出和复核结论写入持久证据目录；主代理按 `rdp-verification` 独立验收七维度，不以复核代替验收。
-- [ ] **Step 5: 文档收口与提交。** 只按实际通过证据更新 spec DoD、P6 候选清单、CONTRACT 变更记录、README/进度和验收报告；明确 01B/P6-02/P6-03 未完成。以 `docs(workflow): close P6-01A acceptance` 提交；验收后再进入分支交付决策，不推送/合并/部署。
+- [x] **Step 5: 文档收口与提交。** 只按实际通过证据更新 spec DoD、P6 候选清单、CONTRACT 变更记录、README/进度和验收报告；明确 01B/P6-02/P6-03 未完成。以 `docs(workflow): close P6-01A acceptance` 提交；验收后再进入分支交付决策，不推送/合并/部署。
