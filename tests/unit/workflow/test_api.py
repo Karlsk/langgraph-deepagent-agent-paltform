@@ -1978,14 +1978,14 @@ def test_fix01_all_new_codes_real_put_422_and_valid_counterpart(
     """Reject each new error before persistence, then save its repaired counterpart."""
     definition = _fix01_save_pair(code, valid=False)
     expected_path = {
-        "REF_INVALID": "nodes/0/inputs/value/nested/0",
+        "REF_INVALID": "nodes/0/inputs/*",
         "GRAPH_TOPOLOGY_INVALID": "edges/0/target",
         "GRAPH_JOIN_AMBIGUOUS": "nodes/0",
         "LOOP_NESTING_FORBIDDEN": "nodes/0/config/body",
         "LOOP_BODY_INVALID": "nodes/0/config/body",
         "LOOP_CONFIG_INVALID": "nodes/0/config",
         "CYCLE_ENTRY_AMBIGUOUS": "nodes/1",
-        "REF_NOT_GUARANTEED": "nodes/0/inputs/value",
+        "REF_NOT_GUARANTEED": "nodes/0/inputs/*",
     }[code]
     response = _put(save_client, definition.workflow_id, definition.model_dump(mode="json", by_alias=True))
     assert response.status_code == 422, response.text
@@ -2014,14 +2014,26 @@ def test_fix01_all_new_codes_real_put_422_and_valid_counterpart(
 def test_fix01_invalid_ref_positions_real_put(
     save_client: TestClient, site: str, path: tuple[str, ...], bad: Any
 ) -> None:
-    """Expose exact invalid value locations in real PUT responses without secret values."""
+    """Locate invalid values structurally without exposing submitted map keys."""
     definition = _value_site_definition(site, bad)
     if site == "mapping":
         assert _put(save_client, "child", mapping_child().model_dump(mode="json")).status_code == 200
     response = _put(save_client, definition.workflow_id, definition.model_dump(mode="json", by_alias=True))
     assert response.status_code == 422, response.text
     issues = response.json()["data"]["metadata"]["issues"]
-    assert [(i["code"], i["field"]) for i in issues] == [("REF_INVALID", "/".join(path))]
+    safe_field = {
+        "input": "nodes/0/inputs/*",
+        "body": "nodes/0/inputs/*",
+        "prompt": "nodes/0/inputs/*",
+        "messages": "nodes/0/inputs/*",
+        "left": "edges/0/condition/left",
+        "right": "edges/0/condition/right",
+        "items": "nodes/0/config/items",
+        "while": "nodes/0/config/while/left",
+        "exit_when": "nodes/0/config/exit_when/right",
+        "mapping": "nodes/0/config/inputs_mapping/*",
+    }[site]
+    assert [(i["code"], i["field"]) for i in issues] == [("REF_INVALID", safe_field)]
     assert "secret-marker" not in response.text
 
 

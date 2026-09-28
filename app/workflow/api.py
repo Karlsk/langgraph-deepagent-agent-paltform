@@ -275,6 +275,15 @@ _SAFE_DSL_LOCATORS = frozenset(
         "entry",
         "provider_ref",
         "url",
+        "body",
+        "while",
+        "max_iterations",
+        "is_answer",
+        "left",
+        "right",
+        "items",
+        "exit_when",
+        "inputs_mapping",
     }
 )
 
@@ -283,6 +292,28 @@ def _safe_shape_locator(loc: tuple[str | int, ...]) -> str:
     """Expose only known DSL field names and list indices, never arbitrary keys."""
     parts = [str(part) for part in loc if isinstance(part, int) or part in _SAFE_DSL_LOCATORS]
     return "/".join(parts)
+
+
+def _safe_issue_locator(field: str) -> str:
+    """Keep DSL structure, replacing submitted map keys and descendants with `*`."""
+    parts: list[str] = []
+    for segment in field.split("/"):
+        if not segment:
+            break
+        if parts and parts[-1] in {"secrets", "state", "ui_layout", "inputs_mapping"}:
+            parts.append("*")
+            break
+        if len(parts) == 3 and parts[0] == "nodes" and parts[2] == "inputs":
+            parts.append("*")
+            break
+        if segment.isdecimal() and parts and parts[-1] in {"nodes", "edges", "outputs", "fields"}:
+            parts.append(segment)
+        elif segment in _SAFE_DSL_LOCATORS:
+            parts.append(segment)
+        else:
+            parts.append("*")
+            break
+    return "/".join(parts) or "document"
 
 
 def _validate_request_definition(
@@ -348,6 +379,7 @@ def _request_rejection(report: ValidationReport) -> JSONResponse:
     """Project a safe 422 issue list through the existing host envelope."""
     issues = report.to_http_422()
     for issue in issues:
+        issue["field"] = _safe_issue_locator(issue["field"])
         if issue["code"] not in {"DSL_SHAPE_INVALID", "NODE_POLICY_INVALID"}:
             issue["message"] = f"workflow validation failed: {issue['code']}"
     return _project_to_host_envelope(

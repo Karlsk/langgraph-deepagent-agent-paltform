@@ -1,5 +1,6 @@
 """The editor preview and PUT share safe, located save diagnostics."""
 
+import json
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from app.core.limiter import limiter
 from app.workflow import api
 from app.workflow.auth import require_workflow_admin
 from app.workflow.registry import WorkflowRegistry
+from app.workflow.validation import ValidationIssue, ValidationReport
 from tests.unit.workflow.p4_fixtures import leaf
 
 pytestmark = pytest.mark.unit
@@ -147,7 +149,7 @@ def test_preview_requires_admin(client: TestClient) -> None:
 
 
 def test_semantic_issues_never_echo_submitted_values(client: TestClient) -> None:
-    """Issue messages and the summary are safe even when validator text quotes refs and keys."""
+    """The entire 422 envelope hides submitted keys and refs while locating their map."""
     payload = leaf("semantic").model_dump(mode="json")
     payload["nodes"][0] = {
         "key": "sk_secret_node",
@@ -165,10 +167,27 @@ def test_semantic_issues_never_echo_submitted_values(client: TestClient) -> None
         body = response.json()
         issues = _issues(body)
         assert any(issue["code"] == "REF_NOT_FOUND" for issue in issues)
-        assert any(issue["field"].startswith("nodes/0/inputs/") for issue in issues)
+        assert any(issue["field"] == "nodes/0/inputs/*" for issue in issues)
         for marker in ("sk_secret_node", "sk_secret_key", "sk_secret_ref"):
-            assert marker not in body["message"]
-            assert all(marker not in issue["message"] for issue in issues)
+            assert marker not in response.text
+
+
+@pytest.mark.parametrize(
+    ("path", "safe_field"),
+    [
+        (("nodes", "0", "inputs", "sk_secret_key", "nested"), "nodes/0/inputs/*"),
+        (("secrets", "sk_secret_key"), "secrets/*"),
+        (("nodes", "0", "config", "inputs_mapping", "sk_secret_key"), "nodes/0/config/inputs_mapping/*"),
+        (("nodes", "0", "config", "sk_secret_key"), "nodes/0/config/*"),
+    ],
+)
+def test_issue_projection_hides_dynamic_path_segments(path: tuple[str, ...], safe_field: str) -> None:
+    """The HTTP projection must not trust validator paths containing arbitrary map keys."""
+    report = ValidationReport(issues=[ValidationIssue(code="REF_INVALID", path=path, message="sk_secret_value")])
+    response = api._request_rejection(report)
+    assert response.status_code == 422
+    assert _issues(json.loads(response.body))[0]["field"] == safe_field
+    assert b"sk_secret" not in response.body
 
 
 def test_put_provider_database_error_is_safe_503(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
