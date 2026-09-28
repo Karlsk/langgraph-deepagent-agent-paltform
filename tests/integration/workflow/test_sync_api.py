@@ -348,13 +348,23 @@ def test_falsey_corrupt_json_isolated_across_authoritative_paths(
     store.save_definition(healthy, session=pg_session)
     before = (mirror_dir / "broken.yaml").read_bytes()
     row = pg_session.get(WorkflowDefinitionAsset, "broken")
-    target = row if scope == "parent" else row.nodes[0]
+    assert row is not None
+    selected_node = row.nodes[0] if scope == "node" else None
+    target = row if selected_node is None else selected_node
+    # The relationship has no ordering; reconstructed DSL nodes are sorted by row ID.
+    node_index = 0
+    if selected_node is not None:
+        node_index = next(
+            index
+            for index, node in enumerate(sorted(row.nodes, key=lambda item: item.id or 0))
+            if node.id == selected_node.id
+        )
     setattr(target, field, bad)
     pg_session.add(target)
     pg_session.commit()
     with pytest.raises(ValidationError) as exc:
         store.load_definition(pg_session, "broken")
-    location = (field,) if scope == "parent" else ("nodes", 0, field)
+    location = (field,) if scope == "parent" else ("nodes", node_index, field)
     assert location in [error["loc"] for error in exc.value.errors(include_input=False)]
     registry = WorkflowRegistry()
     registry.register_uncompiled(broken)
