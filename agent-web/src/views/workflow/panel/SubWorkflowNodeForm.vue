@@ -1,228 +1,53 @@
 <script setup lang="ts">
-/**
- * SubWorkflowNodeForm — subworkflow 节点配置（S23 / S24，前端 spec §5.1）。
- *
- * 下拉列出已注册工作流并排除当前正在编辑的 id：自引用是最常见的误操作，这里挡掉是
- * 体验层；权威判定在后端 S23 的运行栈环检测（跨工作流的间接环前端根本看不见）。
- *
- * 前端**不**校验被引用工作流是否存在——存在性是运行期检查（S18），因此可以先存外层、
- * 后存内层。目录拉取失败时已保存的值照样保留，绝不因目录不可用而清空 config。
- *
- * 提交体键恰为 {workflow_id, input_map, inherit_input}：后端 SubWorkflowNodeConfig 是
- * extra="forbid"（S14），夹带旧键会被 422 拒掉。
- */
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-
-import { listWorkflows } from '@/api/workflow'
-import type { WorkflowSummary } from '@/api/workflow'
-
-interface Props {
-  config: Record<string, unknown>
-  readonly?: boolean
-  /** 当前正在编辑的工作流 id，用于在下拉里排除自引用。 */
-  excludeWorkflowId?: string
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  readonly: false,
-  excludeWorkflowId: '',
-})
-
-const emit = defineEmits<{
-  'update:config': [config: Record<string, unknown>]
-}>()
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-interface SubWorkflowFormModel {
-  workflow_id: string
-  input_map: Record<string, unknown>
-  inherit_input: boolean
-}
-
-function readModel(config: Record<string, unknown>): SubWorkflowFormModel {
-  return {
-    workflow_id: typeof config.workflow_id === 'string' ? config.workflow_id : '',
-    input_map: isPlainObject(config.input_map) ? { ...config.input_map } : {},
-    inherit_input: config.inherit_input === true,
-  }
-}
-
-const formModel = reactive<SubWorkflowFormModel>(readModel(props.config))
-
-watch(
-  () => props.config,
-  (newConfig) => {
-    Object.assign(formModel, readModel(newConfig))
-  },
-  { deep: true },
-)
-
-function onFieldChange() {
-  emit('update:config', { ...formModel })
-}
-
-function onWorkflowIdChange(value: unknown) {
-  formModel.workflow_id = typeof value === 'string' ? value : ''
-  onFieldChange()
-}
-
-function onInheritInputChange(value: unknown) {
-  formModel.inherit_input = value === true
-  onFieldChange()
-}
-
-const summaries = ref<WorkflowSummary[]>([])
+import { computed, onMounted, ref, watch } from 'vue'
+import { listWorkflows, listWorkflowVersions, type WorkflowSummary, type WorkflowVersionSummary } from '@/api/workflow'
+import type { VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import NodeValueFieldsV2 from './NodeValueFieldsV2.vue'
+const props = withDefaults(defineProps<{ config: Record<string, unknown>; readonly?: boolean; excludeWorkflowId?: string; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null }>(), { readonly: false, excludeWorkflowId: '', catalog: null })
+const emit = defineEmits<{ 'update:config': [value: Record<string, unknown>]; 'draft-validity': [invalid: boolean]; 'draft-change': [] }>()
+const workflows = ref<WorkflowSummary[]>([])
+const versions = ref<WorkflowVersionSummary[]>([])
+const failed = ref(false)
 const loading = ref(false)
-const loadFailed = ref(false)
-
-const workflowOptions = computed(() =>
-  summaries.value.filter((s) => s.workflow_id !== props.excludeWorkflowId),
-)
-
-const noDataText = computed(() => {
-  if (loading.value) return '加载中…'
-  if (loadFailed.value) return '工作流目录加载失败，暂无可选项'
-  return '暂无已注册的工作流'
-})
-
-const inputMapText = computed(() => {
-  try {
-    return JSON.stringify(formModel.input_map, null, 2)
-  } catch {
-    return '{}'
-  }
-})
-
-function onInputMapChange(text: string) {
-  try {
-    const parsed: unknown = JSON.parse(text)
-    if (!isPlainObject(parsed)) return
-    formModel.input_map = parsed
-    onFieldChange()
-  } catch {
-    // 非法 JSON：不 emit，避免把坏值静默写进 config
-  }
-}
-
-async function load(): Promise<void> {
+const page = ref(1)
+const total = ref(0)
+let generation = 0
+const options = computed(() => workflows.value.filter(w => w.workflow_id !== (props.excludeWorkflowId || props.definition?.workflow_id) && w.kind === 'task'))
+const fields = computed(() => Object.fromEntries(Object.entries(props.config).filter(([key]) => !['workflow_id', 'version'].includes(key))))
+function patch(value: Record<string, unknown>): void { if (!props.readonly) { emit('draft-change'); emit('update:config', { ...props.config, ...value }) } }
+function target(event: Event): void { patch({ workflow_id: (event.target as HTMLSelectElement).value, version: null }) }
+async function loadVersions(reset = true): Promise<void> {
+  const token = ++generation
+  if (reset) { versions.value = []; page.value = 1; total.value = 0 }
+  const id = props.config.workflow_id
+  if (typeof id !== 'string' || !id) return
   loading.value = true
   try {
-    summaries.value = await listWorkflows()
-    loadFailed.value = false
-  } catch {
-    summaries.value = []
-    loadFailed.value = true
-  } finally {
-    loading.value = false
-  }
+    const result = await listWorkflowVersions(id, page.value, 20)
+    if (token !== generation) return
+    versions.value = [...versions.value, ...result.items]
+    total.value = result.total
+    failed.value = false
+  } catch { if (token === generation) failed.value = true }
+  finally { if (token === generation) loading.value = false }
 }
-
-onMounted(() => {
-  void load()
-})
+function more(): void { page.value++; void loadVersions(false) }
+watch(() => props.config.workflow_id, () => { void loadVersions() }, { immediate: true })
+onMounted(async () => { try { workflows.value = await listWorkflows() } catch { failed.value = true } })
 </script>
-
 <template>
   <div class="subworkflow-node-form">
-    <el-form label-position="top" :disabled="props.readonly">
-      <el-form-item label="被引用工作流" prop="workflow_id">
-        <el-select
-          :model-value="formModel.workflow_id"
-          filterable
-          clearable
-          placeholder="选择要嵌套执行的工作流"
-          :loading="loading"
-          :no-data-text="noDataText"
-          @update:model-value="onWorkflowIdChange"
-        >
-          <el-option
-            v-for="opt in workflowOptions"
-            :key="opt.workflow_id"
-            :value="opt.workflow_id"
-            :label="opt.description ? `${opt.workflow_id} — ${opt.description}` : opt.workflow_id"
-          />
-        </el-select>
-        <div class="agent-form-helptext">
-          是否存在由运行期校验；环与嵌套深度由后端守护（S23）
-        </div>
-      </el-form-item>
-
-      <el-form-item label="继承外层输入" prop="inherit_input">
-        <el-switch
-          :model-value="formModel.inherit_input"
-          @update:model-value="onInheritInputChange"
-        />
-        <div class="agent-form-helptext">开启后把外层 state 整体作为内层入参，再由映射覆盖</div>
-      </el-form-item>
-
-      <el-form-item label="输入映射" prop="input_map">
-        <el-input
-          :model-value="inputMapText"
-          type="textarea"
-          :rows="5"
-          placeholder='{"query": "input"}'
-          @change="onInputMapChange"
-        />
-        <div class="agent-form-helptext">
-          JSON 对象，键为内层入参名，值为外层 state 的点路径（如 "result.data"）
-        </div>
-      </el-form-item>
-    </el-form>
-
-    <div class="subworkflow-node-form__limits">
-      <div class="subworkflow-node-form__limits-title">嵌套语义</div>
-      <ul>
-        <li>内层结果只写入 {节点名}_result，不双写，避免覆盖外层同名字段</li>
-        <li>内层日志按「调用节点名/内层节点名」前缀并入外层轨迹（S24）</li>
-        <li>环（含跨工作流的间接环）与超过最大嵌套深度会在运行期报错</li>
-        <li>内层的 LLM / HTTP 调用会真实发生，注意配额与耗时</li>
-      </ul>
-    </div>
+    <fieldset :disabled="readonly">
+      <label>已存在的 task 工作流 <select data-testid="subworkflow-target" :value="config.workflow_id" @change="target"><option value="">选择目标</option><option v-if="config.workflow_id && !options.some(w => w.workflow_id === config.workflow_id)" :value="String(config.workflow_id)" disabled>{{ config.workflow_id }}（当前不可选，原值保留）</option><option v-for="w in options" :key="w.workflow_id" :value="w.workflow_id">{{ w.workflow_id }}</option></select></label>
+      <label>不可变版本 <select data-testid="subworkflow-version" :value="config.version ?? ''" @change="patch({ version: ($event.target as HTMLSelectElement).value ? Number(($event.target as HTMLSelectElement).value) : null })"><option value="">自动钉选</option><option v-if="config.version && !versions.some(v => v.version === config.version && v.kind === 'task')" :value="Number(config.version)" disabled>v{{ config.version }}（尚未加载或不可选，保留原 pin）</option><option v-for="v in versions.filter(v => v.kind === 'task')" :key="v.version" :value="v.version">v{{ v.version }} · {{ v.status }}</option></select></label>
+      <button v-if="versions.length < total" class="app-btn app-btn--secondary" type="button" :disabled="loading" @click="more">更多版本</button>
+      <button v-if="failed" class="app-btn app-btn--secondary" type="button" @click="loadVersions()">重试版本</button>
+    </fieldset>
+    <p v-if="failed" role="alert">目录或版本加载失败；已保存配置保留。</p>
+    <p>version 为空时，预检显示自动钉选预览，保存时再次选择最新已提交快照并固化。显式 pin 不自动升级。</p>
+    <p>历史版本接口仅提供摘要；输入映射按所选版本由服务端校验，outputs 保存时自动同步。task 草稿快照可用于保存，发布还须检查依赖的 published 状态。</p>
+    <NodeValueFieldsV2 :model-value="fields" :keys="['inputs_mapping', 'timeout']" :defaults="{ inputs_mapping: {}, timeout: 600 }" section="config" :readonly="readonly" @update:model-value="emit('update:config', { workflow_id: config.workflow_id, version: config.version, ...$event })" @draft-validity="emit('draft-validity', $event)" @draft-change="emit('draft-change')" />
+    <p>映射值使用 JSON 字面量、{ref:[…]} 或 ${…} 模板。不会隐式继承父输入。timeout 在节点边界检查，不能强制终止已启动的同步代码。</p>
   </div>
 </template>
-
-<style scoped>
-.subworkflow-node-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.subworkflow-node-form :deep(.el-select) {
-  width: 100%;
-}
-
-.agent-form-helptext {
-  font-size: 12px;
-  color: var(--color-text-tertiary);
-  margin-top: 4px;
-}
-
-.subworkflow-node-form__limits {
-  padding: 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border-default);
-  background: var(--color-bg-elevated);
-}
-
-.subworkflow-node-form__limits-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  margin-bottom: 6px;
-}
-
-.subworkflow-node-form__limits ul {
-  margin: 0;
-  padding-left: 18px;
-}
-
-.subworkflow-node-form__limits li {
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--color-text-tertiary);
-}
-</style>
+<style scoped>label { display: flex; flex-direction: column; } p { font-size: 12px; } fieldset { min-width: 0; border: 1px solid var(--color-border-default); }</style>

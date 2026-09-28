@@ -1,0 +1,65 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/views/workflow-designer-v2.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:66187) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/views/workflow-designer-v2.spec.ts (33 tests | 1 failed) 428ms
+   ✓ active v2 designer > saves metadata panel edits through the v2 validation path 60ms
+   ✓ active v2 designer > retains invalid config draft while blocking save, selection and navigation 14ms
+   ✓ active v2 designer > blocks invalid max_cycles and nested field default drafts 14ms
+   ✓ active v2 designer > keeps a renamed nested invalid default blocking save until corrected 14ms
+   ✓ active v2 designer > shows malformed secret data and backend DSL shape issue without crashing or PUT 12ms
+   ✓ active v2 designer > rejects plaintext and extra secret keys at preview without PUT 9ms
+   ✓ active v2 designer > shows a v2 graph and a JSON document editor, then previews before saving 15ms
+   ✓ active v2 designer > blocks an old DSL definition and never offers an unsafe save 2ms
+   ✓ active v2 designer > keeps status and version server controlled when editing the JSON document 9ms
+   ✓ active v2 designer > renames a node key and rewrites a self-template in the same node JSON edit 12ms
+   ✓ active v2 designer > keeps invalid node text on attempted selection and prompts before leaving 10ms
+   ✓ active v2 designer > opens the specific edge JSON when a preview issue targets an edge 7ms
+   ✓ wires the selected v2 node panel, explicit preview, draft invalidation and full JSON preservation 13ms
+   ✓ retains an invalid input draft through other edits and blocks key rename, JSON replacement and leaving 18ms
+   ✓ keeps malformed complete-node JSON as a local draft instead of crashing the form 9ms
+   ✓ Task 5 review: rejected key drafts > retains 'invalid syntax' for correction and blocks stale-key saves 12ms
+   ✓ Task 5 review: rejected key drafts > retains 'duplicate key' for correction and blocks stale-key saves 20ms
+   ✓ Task 5 review: rejected key drafts > retains 'atomic ref rewrite failure' for correction and blocks stale-key saves 9ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'node outputs null' as an editable invalid draft without rendering it 10ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'node object fields object' as an editable invalid draft without rendering it 12ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow inputs null' as an editable invalid draft without rendering it 8ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow outputs null' as an editable invalid draft without rendering it 15ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow object fields object' as an editable invalid draft without rendering it 6ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'nested fields null entry' as an editable invalid draft without rendering it 6ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'state null entry' as an editable invalid draft without rendering it 6ms
+   ✓ also retains a null state declaration typed through the metadata JSON editor 8ms
+   ✓ adds all six types and connects duplicate edges through the active designer 16ms
+   ✓ edits exactly one duplicate edge by UI id preserving sibling condition and order 20ms
+   ✓ surfaces subworkflow mapping errors at the selected node 18ms
+   ✓ preflight LOOP_BODY_FANOUT rejects save and retains explicit loop DSL for correction 18ms
+   ✓ preflight LOOP_NESTING_FORBIDDEN rejects save and retains explicit loop DSL for correction 8ms
+   ✓ shows normalized child pin as an unsaved preview without changing the source config 7ms
+   × does not save the old edge behind an open condition draft and warns before leaving 10ms
+     → expected undefined to be defined
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-designer-v2.spec.ts > does not save the old edge behind an open condition draft and warns before leaving
+AssertionError: expected undefined to be defined
+ ❯ tests/views/workflow-designer-v2.spec.ts:383:77
+    381|   await flushPromises()
+    382|   await wrapper.get('[data-testid="condition-left"]').setValue('{bad')
+    383|   expect(wrapper.get('[data-testid="save-button"]').attributes('disabl…
+       |                                                                             ^
+    384|   await wrapper.get('[data-testid="save-button"]').trigger('click')
+    385|   expect(api.saveWorkflow).not.toHaveBeenCalled()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 32 passed (33)
+   Start at  15:22:00
+   Duration  1.46s (transform 440ms, setup 0ms, collect 586ms, tests 428ms, environment 155ms, prepare 49ms)
+

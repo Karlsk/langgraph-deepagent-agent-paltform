@@ -13,6 +13,7 @@ export const PALETTE_ITEMS: PaletteItem[] = [
   { type: 'python', label: 'Python 节点', icon: '🐍' },
   { type: 'subworkflow', label: '子工作流节点', icon: '🧩' },
   { type: 'react', label: 'React Agent 节点', icon: '🔄' },
+  { type: 'loop', label: 'Loop 节点', icon: '↻' },
 ]
 
 // Defaults mirror the six registered backend config models (CONTRACT §4.8).

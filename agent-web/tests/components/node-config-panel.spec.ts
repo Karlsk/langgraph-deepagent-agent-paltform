@@ -5,13 +5,14 @@ import { ref } from 'vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import type { NodeV2DTO } from '@/workflow/v2Model'
 vi.mock('@/composables/useProviderModels', () => ({ useProviderModels: () => ({ groups: ref([]), byRef: ref(new Map()), byModelId: ref(new Map()), loading: ref(false), load: vi.fn() }) }))
+vi.mock('@/api/workflow', () => ({ listWorkflows: vi.fn().mockResolvedValue([]), listWorkflowVersions: vi.fn().mockResolvedValue({ items: [], total: 0 }) }))
 const stubs = { ElForm: { template: '<div><slot /></div>' }, ElFormItem: { template: '<div><slot /></div>' }, ElSelect: true, ElOption: true, ElOptionGroup: true, ElInputNumber: true }
 const node = (type = 'http'): NodeV2DTO => ({ key: 'step', type, name: 'Display', inputs: { url: 'https://example.test' }, config: { timeout: 12 }, outputs: [], is_answer: false })
 function panel(value: NodeV2DTO | null, readonly = false) { return mount(NodeConfigPanel, { props: { node: value, readonly }, global: { stubs } }) }
 describe('v2 node panel', () => {
   it('renders the empty state', () => { expect(panel(null).text()).toContain('请选择') })
-  it.each(['llm', 'http', 'python', 'react'])('selects %s form', type => { expect(panel(node(type)).find(`.${type}-node-form`).exists()).toBe(true) })
-  it.each(['subworkflow', 'loop', 'custom'])('keeps %s on JSON fallback until its dedicated form is provided', type => { expect(panel(node(type)).text()).toContain('通用 JSON') })
+  it.each(['llm', 'http', 'python', 'react', 'subworkflow', 'loop'])('selects %s form', type => { expect(panel(node(type)).find(`.${type}-node-form`).exists()).toBe(true) })
+  it.each(['custom'])('keeps %s on JSON fallback until its dedicated form is provided', type => { expect(panel(node(type)).text()).toContain('通用 JSON') })
   it('emits isolated input patches and leaves transport config unchanged', async () => {
     const value = node()
     const wrapper = panel(value)

@@ -12,6 +12,7 @@ import {
   getWorkflow,
   getWorkflowCapabilities,
   listWorkflows,
+  listWorkflowVersions,
   saveWorkflow,
   validateWorkflow,
   type EdgeDTO,
@@ -162,4 +163,11 @@ it('GET catalog returns the typed server directory', async () => {
   const { getWorkflowCatalog } = await import('@/api/workflow')
   await getWorkflowCatalog('my flow')
   expect(requestMock.get).toHaveBeenCalledWith('/workflows/my%20flow/catalog')
+})
+
+it('reads immutable version summaries using encoded id and stable page parameters', async () => {
+  const result = { items: [{ version: 2, kind: 'task', status: 'draft', created_at: '2026-09-28', comment: null }], total: 1, page: 2, pageSize: 20 }
+  requestMock.get.mockResolvedValueOnce(result)
+  expect(await listWorkflowVersions('id/test', 2)).toEqual(result)
+  expect(requestMock.get).toHaveBeenCalledWith('/workflows/id%2Ftest/versions', { params: { page: 2, pageSize: 20 } })
 })

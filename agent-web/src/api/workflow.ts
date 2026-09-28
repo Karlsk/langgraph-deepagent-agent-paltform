@@ -18,6 +18,9 @@ export interface WorkflowSummary {
   node_count: number
   entry_point: string
   description?: string
+  kind?: 'task' | 'chat'
+  version?: number
+  status?: 'draft' | 'published'
 }
 
 export interface StateFieldDTO {
@@ -28,7 +31,7 @@ export interface StateFieldDTO {
 }
 
 /** S18 节点类型白名单的前端镜像（安全边界在后端，此处仅用于编排体验与预校验）。 */
-export type WorkflowNodeType = 'llm' | 'http' | 'python' | 'subworkflow' | 'react'
+export type WorkflowNodeType = 'llm' | 'http' | 'python' | 'subworkflow' | 'react' | 'loop'
 
 export interface NodeDTO {
   name: string
@@ -155,4 +158,15 @@ export function getWorkflowRun(workflowId: string, runId: string): Promise<Workf
 
 export function getWorkflowCatalog(id: string): Promise<VariableCatalogDTO> {
   return get<VariableCatalogDTO>(`/workflows/${encodeURIComponent(id)}/catalog`)
+}
+
+export interface WorkflowVersionSummary {
+  version: number
+  kind: 'task' | 'chat'
+  status: 'draft' | 'published'
+  created_at: string
+  comment: string | null
+}
+export function listWorkflowVersions(id: string, page = 1, pageSize = 20): Promise<import('@/types').PageResult<WorkflowVersionSummary>> {
+  return get(`/workflows/${encodeURIComponent(id)}/versions`, { params: { page, pageSize } })
 }

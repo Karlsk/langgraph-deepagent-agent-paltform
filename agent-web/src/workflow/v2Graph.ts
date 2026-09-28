@@ -3,6 +3,7 @@ import { cloneV2Value, cloneWorkflow, type EdgeV2DTO, type NodeV2DTO, type Workf
 
 export interface V2GraphNodeData {
   node: NodeV2DTO
+  loopOwners?: string[]
   originalNode?: NodeV2DTO
   originalNodeKeys?: string[]
   originalPosition?: { x: number; y: number }
@@ -148,7 +149,7 @@ export function definitionToV2Graph(def: WorkflowDefinitionV2DTO): { nodes: V2Gr
     const position = stored ?? defaultPosition(index)
     return {
       id: dto.key, type: 'workflow', position: { ...position },
-      data: { node: cloneV2Value(dto), originalNode: cloneV2Value(dto), originalNodeKeys, originalPosition: { ...position } },
+      data: { node: cloneV2Value(dto), loopOwners: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.key), originalNode: cloneV2Value(dto), originalNodeKeys, originalPosition: { ...position } },
     }
   })
   if (def.edges.some((edge) => edge.target === 'END')) {
@@ -159,7 +160,7 @@ export function definitionToV2Graph(def: WorkflowDefinitionV2DTO): { nodes: V2Gr
   }
   const originalEdges = cloneV2Value(def.edges)
   const edges: V2GraphEdge[] = def.edges.map((dto, index) => ({
-    id: `v2-edge-${index}`, source: dto.source, target: dto.target,
+    id: `v2-edge-${index}`, source: dto.source, target: dto.target, label: dto.label ?? undefined,
     data: { edge: cloneV2Value(dto), originalEdge: cloneV2Value(dto), originalIndex: index, originalEdges },
   }))
   return { nodes, edges, baseline: cloneWorkflow(def) }

@@ -4,16 +4,17 @@ import { flushPromises, mount } from '@vue/test-utils'
 import type { Component } from 'vue'
 import { richWorkflow } from '../fixtures/workflow-v2'
 import { cloneWorkflow } from '@/workflow/v2Model'
+import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
-const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn() }))
+const api = vi.hoisted(() => ({ listWorkflows: vi.fn().mockResolvedValue([]), listWorkflowVersions: vi.fn().mockResolvedValue({ items: [], total: 0 }), getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn() }))
 const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' } }))
 const guard = vi.hoisted(() => ({ leave: null as null | (() => Promise<boolean>) }))
 const confirm = vi.hoisted(() => vi.fn())
 vi.mock('@/api/workflow', () => api)
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), onBeforeRouteLeave: (fn: () => Promise<boolean>) => { guard.leave = fn } }))
 vi.mock('element-plus', () => ({ ElMessage: vi.fn(), ElMessageBox: { confirm } }))
-vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: { props: ['nodes', 'edges', 'readonly'], emits: ['select-node'], template: '<div data-testid="canvas"><button data-testid="select-fetch" @click="$emit(\'select-node\', \'fetch\')">fetch</button><button data-testid="select-pane" @click="$emit(\'select-node\', null)">pane</button><span v-for="node in nodes" :key="node.id">{{node.id}}</span></div>' } }))
+vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: { props: ['nodes', 'edges', 'readonly'], emits: ['select-node', 'select-edge', 'connect'], template: '<div data-testid="canvas"><button data-testid="select-fetch" @click="$emit(\'select-node\', \'fetch\')">fetch</button><button data-testid="select-pane" @click="$emit(\'select-node\', null)">pane</button><span v-for="node in nodes" :key="node.id">{{node.id}}</span></div>' } }))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -305,5 +306,85 @@ it('also retains a null state declaration typed through the metadata JSON editor
   expect((wrapper.get('[data-testid="meta-state"]').element as HTMLTextAreaElement).value).toBe('{"x":null}')
   expect(wrapper.text()).toContain('State 声明必须是 JSON 对象')
   await wrapper.get('[data-testid="meta-state"]').setValue('{"x":{"type":"json","default":null,"reducer":"last"}}')
+  expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+})
+
+it('adds all six types and connects duplicate edges through the active designer', async () => {
+  const wrapper = mount(WorkflowDesignerView as Component)
+  await flushPromises()
+  for (const button of wrapper.findAll('.node-palette__item')) await button.trigger('click')
+  const canvas = wrapper.getComponent(WorkflowCanvas)
+  canvas.vm.$emit('connect', { source: 'fetch', target: 'python_1' })
+  canvas.vm.$emit('connect', { source: 'fetch', target: 'python_1' })
+  await flushPromises()
+  const allNodes = canvas.props('nodes') as { id: string }[]
+  expect(allNodes.map(n => n.id)).toEqual(expect.arrayContaining(['loop_1', 'llm_1', 'http_1', 'python_1', 'react_1', 'subworkflow_1']))
+  const edges = canvas.props('edges') as { id: string; source: string; target: string }[]
+  expect(edges.filter(e => e.source === 'fetch' && e.target === 'python_1')).toHaveLength(2)
+  expect(new Set(edges.map(e => e.id)).size).toBe(edges.length)
+})
+it('edits exactly one duplicate edge by UI id preserving sibling condition and order', async () => {
+  const wrapper = mount(WorkflowDesignerView as Component, { global: { stubs: { ElDialog: { template: '<div><slot /><slot name="footer" /></div>' } } } })
+  await flushPromises()
+  wrapper.getComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-1')
+  await flushPromises()
+  await wrapper.get('[data-testid="edge-label"]').setValue('new label')
+  await wrapper.get('[data-testid="condition-op"]').setValue('truthy')
+  await wrapper.get('[data-testid="edge-confirm"]').trigger('click')
+  await wrapper.get('[data-testid="save-button"]').trigger('click')
+  await flushPromises()
+  expect(api.validateWorkflow.mock.calls[0][0].edges).toEqual([richWorkflow.edges[0], { ...richWorkflow.edges[1], label: 'new label', condition: { ...richWorkflow.edges[1].condition, op: 'truthy', right: null } }, richWorkflow.edges[2]])
+})
+it('surfaces subworkflow mapping errors at the selected node', async () => {
+  const definition = cloneWorkflow(richWorkflow)
+  definition.nodes[0] = { ...definition.nodes[0], type: 'subworkflow', inputs: {}, config: { workflow_id: '', version: null, inputs_mapping: {}, timeout: 600 } }
+  api.getWorkflow.mockResolvedValueOnce(definition)
+  api.validateWorkflow.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [{ field: 'nodes/0/config/inputs_mapping/query', code: 'MAPPING_MISSING_FIELD', message: '缺必填 query' }, { field: 'nodes/0/config/inputs_mapping/extra', code: 'MAPPING_EXTRA_KEY', message: '多余 extra' }] } } } } })
+  const wrapper = mount(WorkflowDesignerView as Component)
+  await flushPromises()
+  await wrapper.get('[data-testid="preflight-button"]').trigger('click')
+  await flushPromises()
+  await wrapper.findAll('.designer-field-errors__item')[0].trigger('click')
+  expect(wrapper.get('[data-testid="node-issues"]').text()).toContain('MAPPING_MISSING_FIELD')
+  expect(wrapper.get('[data-testid="node-issues"]').text()).toContain('MAPPING_EXTRA_KEY')
+})
+it.each(['LOOP_BODY_FANOUT', 'LOOP_NESTING_FORBIDDEN'])('preflight %s rejects save and retains explicit loop DSL for correction', async code => {
+  api.validateWorkflow.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [{ field: 'nodes/1/config/body', code, message: '当前不支持此 body 拓扑' }] } } } } })
+  const wrapper = mount(WorkflowDesignerView as Component)
+  await flushPromises()
+  await wrapper.get('[data-testid="save-button"]').trigger('click')
+  await flushPromises()
+  expect(api.saveWorkflow).not.toHaveBeenCalled()
+  await wrapper.get('.designer-field-errors__item').trigger('click')
+  expect(wrapper.get('[data-testid="node-issues"]').text()).toContain(code)
+  expect(JSON.parse((wrapper.get('[data-testid="node-json"]').element as HTMLTextAreaElement).value).config.body).toEqual(['body_a'])
+})
+it('shows normalized child pin as an unsaved preview without changing the source config', async () => {
+  const original = cloneWorkflow(richWorkflow)
+  original.nodes[0] = { ...original.nodes[0], type: 'subworkflow', inputs: {}, config: { workflow_id: 'child', version: null, inputs_mapping: {}, timeout: 600 } }
+  const preview = cloneWorkflow(original)
+  preview.nodes[0].config.version = 8
+  api.getWorkflow.mockResolvedValueOnce(original)
+  api.validateWorkflow.mockResolvedValueOnce({ definition: preview, catalog: {}, warnings: [{ code: 'SUBWORKFLOW_VERSION_PINNED' }] })
+  const wrapper = mount(WorkflowDesignerView as Component)
+  await flushPromises()
+  await wrapper.get('[data-testid="preflight-button"]').trigger('click')
+  await flushPromises()
+  await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+  expect(wrapper.get('[data-testid="subworkflow-pin-preview"]').text()).toContain('child @ 8')
+  expect(JSON.parse((wrapper.get('[data-testid="node-json"]').element as HTMLTextAreaElement).value).config.version).toBeNull()
+})
+it('does not save the old edge behind an open condition draft and warns before leaving', async () => {
+  const wrapper = mount(WorkflowDesignerView as Component, { global: { stubs: { ElDialog: { template: '<div><slot /><slot name="footer" /></div>' } } } })
+  await flushPromises()
+  wrapper.getComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-0')
+  await flushPromises()
+  await wrapper.get('[data-testid="condition-left"]').setValue('{bad')
+  expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+  await wrapper.get('[data-testid="save-button"]').trigger('click')
+  expect(api.saveWorkflow).not.toHaveBeenCalled()
+  confirm.mockRejectedValueOnce('cancel')
+  expect(await guard.leave!()).toBe(false)
+  await wrapper.findAll('button').find(b => b.text() === '取消')!.trigger('click')
   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
 })

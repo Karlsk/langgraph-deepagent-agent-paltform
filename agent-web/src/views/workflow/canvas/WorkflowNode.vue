@@ -5,7 +5,7 @@ import type { NodeV2DTO } from '@/workflow/v2Model'
 import { computed } from 'vue'
 
 interface Props {
-  data: { name: string; type: WorkflowNodeType; config: Record<string, unknown> } | { node: NodeV2DTO }
+  data: { name: string; type: WorkflowNodeType; config: Record<string, unknown> } | { node: NodeV2DTO; loopOwners?: string[] }
 }
 
 const props = defineProps<Props>()
@@ -21,7 +21,7 @@ const node = computed(() => 'node' in props.data ? props.data.node : props.data)
       <span v-else-if="node.type === 'subworkflow'">🧩</span>
       <span v-else>⬡</span>
     </div>
-    <div class="workflow-node__name">{{ node.name }}</div>
+    <div class="workflow-node__name">{{ node.name || ('key' in node ? node.key : '') }}<small v-if="'loopOwners' in data && data.loopOwners?.length" class="workflow-node__scope">body · {{ data.loopOwners.join(', ') }}</small></div>
     <Handle type="target" :position="Position.Top" />
     <Handle type="source" :position="Position.Bottom" />
   </div>
@@ -59,6 +59,7 @@ const node = computed(() => 'node' in props.data ? props.data.node : props.data)
   font-size: 18px;
 }
 
+.workflow-node__scope { display: block; font-weight: normal; color: var(--color-text-secondary); }
 .workflow-node__name {
   font-weight: 500;
   color: var(--color-text-primary);

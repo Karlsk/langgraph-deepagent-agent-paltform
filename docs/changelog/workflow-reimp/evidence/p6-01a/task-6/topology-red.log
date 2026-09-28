@@ -1,0 +1,123 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/components/workflow-topology-v2.spec.ts tests/views/workflow-designer-v2.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ❯ tests/components/workflow-topology-v2.spec.ts (15 tests | 1 failed) 82ms
+   ✓ v2 topology controls > edits eq with typed operands and label 24ms
+   ✓ v2 topology controls > edits ne with typed operands and label 5ms
+   ✓ v2 topology controls > edits contains with typed operands and label 5ms
+   ✓ v2 topology controls > edits not_contains with typed operands and label 5ms
+   ✓ v2 topology controls > edits gt with typed operands and label 5ms
+   ✓ v2 topology controls > edits ge with typed operands and label 3ms
+   ✓ v2 topology controls > edits lt with typed operands and label 3ms
+   ✓ v2 topology controls > edits le with typed operands and label 4ms
+   ✓ v2 topology controls > edits is_empty with typed operands and label 5ms
+   ✓ v2 topology controls > edits not_empty with typed operands and label 2ms
+   ✓ v2 topology controls > edits truthy with typed operands and label 2ms
+   ✓ v2 topology controls > edits in with typed operands and label 5ms
+   ✓ v2 topology controls > edits not_in with typed operands and label 2ms
+   ✓ v2 topology controls > palette exposes the six executable node types 2ms
+   × canvas presents explicit loop boundaries and unsupported body fan-out independently of layout 8ms
+     → Unable to get [data-testid="loop-boundary-loop_a"] within: <div data-v-2e5b853e="" class="workflow-canvas">
+  <div data-v-2e5b853e="" nodes="[object Object],[object Object],[object Object],[object Object]" edges="[object Object],[object Object]" node-types="[object Object]" nodes-draggable="true" connectable="true" elements-selectable="true">
+    <background-stub data-v-2e5b853e="" variant="dots" gap="20" size="1" linewidth="1" height="100" width="100" x="0" y="0" offset="0"></background-stub>
+    <controls-stub data-v-2e5b853e="" showzoom="true" showfitview="true" showinteractive="true" position="bottom-left"></controls-stub>
+    <mini-map-stub data-v-2e5b853e="" nodecolor="#e2e2e2" nodestrokecolor="transparent" nodeborderradius="5" nodestrokewidth="2" maskcolor="rgb(240, 240, 240, 0.6)" maskstrokecolor="none" maskstrokewidth="1" position="bottom-right" pannable="false" zoomable="false" arialabel="Vue Flow mini map" inversepan="false" zoomstep="1" offsetscale="5" maskborderradius="0"></mini-map-stub>
+  </div>
+</div>
+(node:58391) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+stderr | tests/views/workflow-designer-v2.spec.ts > adds all six types and connects duplicate edges through the active designer
+[Vue warn]: Component emitted event "connect" but it is neither declared in the emits option nor as an "onConnect" prop.
+[Vue warn]: Component emitted event "connect" but it is neither declared in the emits option nor as an "onConnect" prop.
+
+ ❯ tests/views/workflow-designer-v2.spec.ts (27 tests | 1 failed) 368ms
+   ✓ active v2 designer > saves metadata panel edits through the v2 validation path 43ms
+   ✓ active v2 designer > retains invalid config draft while blocking save, selection and navigation 8ms
+   ✓ active v2 designer > blocks invalid max_cycles and nested field default drafts 9ms
+   ✓ active v2 designer > keeps a renamed nested invalid default blocking save until corrected 10ms
+   ✓ active v2 designer > shows malformed secret data and backend DSL shape issue without crashing or PUT 11ms
+   ✓ active v2 designer > rejects plaintext and extra secret keys at preview without PUT 9ms
+   ✓ active v2 designer > shows a v2 graph and a JSON document editor, then previews before saving 12ms
+   ✓ active v2 designer > blocks an old DSL definition and never offers an unsafe save 13ms
+   ✓ active v2 designer > keeps status and version server controlled when editing the JSON document 19ms
+   ✓ active v2 designer > renames a node key and rewrites a self-template in the same node JSON edit 23ms
+   ✓ active v2 designer > keeps invalid node text on attempted selection and prompts before leaving 13ms
+   ✓ active v2 designer > opens the specific edge JSON when a preview issue targets an edge 14ms
+   ✓ wires the selected v2 node panel, explicit preview, draft invalidation and full JSON preservation 16ms
+   ✓ retains an invalid input draft through other edits and blocks key rename, JSON replacement and leaving 21ms
+   ✓ keeps malformed complete-node JSON as a local draft instead of crashing the form 10ms
+   ✓ Task 5 review: rejected key drafts > retains 'invalid syntax' for correction and blocks stale-key saves 16ms
+   ✓ Task 5 review: rejected key drafts > retains 'duplicate key' for correction and blocks stale-key saves 13ms
+   ✓ Task 5 review: rejected key drafts > retains 'atomic ref rewrite failure' for correction and blocks stale-key saves 18ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'node outputs null' as an editable invalid draft without rendering it 9ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'node object fields object' as an editable invalid draft without rendering it 11ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow inputs null' as an editable invalid draft without rendering it 9ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow outputs null' as an editable invalid draft without rendering it 7ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow object fields object' as an editable invalid draft without rendering it 7ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'nested fields null entry' as an editable invalid draft without rendering it 9ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'state null entry' as an editable invalid draft without rendering it 20ms
+   ✓ also retains a null state declaration typed through the metadata JSON editor 6ms
+   × adds all six types and connects duplicate edges through the active designer 10ms
+     → expected [ 'fetch', 'loop_a', 'body_a', 'END' ] to deeply equal ArrayContaining{…}
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/components/workflow-topology-v2.spec.ts > canvas presents explicit loop boundaries and unsupported body fan-out independently of layout
+Error: Unable to get [data-testid="loop-boundary-loop_a"] within: <div data-v-2e5b853e="" class="workflow-canvas">
+  <div data-v-2e5b853e="" nodes="[object Object],[object Object],[object Object],[object Object]" edges="[object Object],[object Object]" node-types="[object Object]" nodes-draggable="true" connectable="true" elements-selectable="true">
+    <background-stub data-v-2e5b853e="" variant="dots" gap="20" size="1" linewidth="1" height="100" width="100" x="0" y="0" offset="0"></background-stub>
+    <controls-stub data-v-2e5b853e="" showzoom="true" showfitview="true" showinteractive="true" position="bottom-left"></controls-stub>
+    <mini-map-stub data-v-2e5b853e="" nodecolor="#e2e2e2" nodestrokecolor="transparent" nodeborderradius="5" nodestrokewidth="2" maskcolor="rgb(240, 240, 240, 0.6)" maskstrokecolor="none" maskstrokewidth="1" position="bottom-right" pannable="false" zoomable="false" arialabel="Vue Flow mini map" inversepan="false" zoomstep="1" offsetscale="5" maskborderradius="0"></mini-map-stub>
+  </div>
+</div>
+ ❯ VueWrapper.get node_modules/@vue/test-utils/dist/vue-test-utils.cjs.js:7182:15
+    7180|             return result;
+    7181|         }
+    7182|         throw new Error(`Unable to get ${selector} within: ${this.html…
+       |               ^
+    7183|     }
+    7184|     getComponent(selector) {
+ ❯ tests/components/workflow-topology-v2.spec.ts:32:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/views/workflow-designer-v2.spec.ts > adds all six types and connects duplicate edges through the active designer
+AssertionError: expected [ 'fetch', 'loop_a', 'body_a', 'END' ] to deeply equal ArrayContaining{…}
+
+- Expected
++ Received
+
+- ArrayContaining [
+-   "loop_1",
+-   "llm_1",
+-   "http_1",
+-   "python_1",
+-   "react_1",
+-   "subworkflow_1",
++ [
++   "fetch",
++   "loop_a",
++   "body_a",
++   "END",
+  ]
+
+ ❯ tests/views/workflow-designer-v2.spec.ts:320:35
+    318|   await flushPromises()
+    319|   const allNodes = canvas.props('nodes') as { id: string }[]
+    320|   expect(allNodes.map(n => n.id)).toEqual(expect.arrayContaining(['loo…
+       |                                   ^
+    321|   const edges = canvas.props('edges') as { id: string; source: string;…
+    322|   expect(edges.filter(e => e.source === 'fetch' && e.target === 'call'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  2 failed | 40 passed (42)
+   Start at  15:11:31
+   Duration  1.41s (transform 528ms, setup 0ms, collect 959ms, tests 450ms, environment 356ms, prepare 89ms)
+
