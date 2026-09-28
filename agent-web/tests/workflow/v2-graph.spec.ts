@@ -98,6 +98,36 @@ describe('v2 graph projection', () => {
     expect(next.nodes[0].outputs[1].description).toBe('A edited later')
   })
 
+  it.each([
+    { insertionIndex: 0, expected: ['new_field', 'a', 'b', 'later'] },
+    { insertionIndex: 1, expected: ['a', 'new_field', 'b', 'later'] },
+  ])('keeps a keyed field inserted at index $insertionIndex in canvas order', ({ insertionIndex, expected }) => {
+    const baseline = structuredClone(richWorkflow)
+    baseline.nodes[0].outputs = [
+      { key: 'a', type: 'str', required: true, default: null, description: 'A' },
+      { key: 'b', type: 'str', required: true, default: null, description: 'B' },
+    ]
+    const graph = definitionToV2Graph(baseline)
+    const current = structuredClone(baseline)
+    current.nodes[0].outputs[0].description = 'A edited later'
+    current.nodes[0].outputs.push({ key: 'later', type: 'str', required: true, default: null, description: 'Later' })
+    const added = { key: 'new_field', type: 'str' as const, required: true, default: null, description: 'New' }
+    const nodes = graph.nodes.map((node) => node.id === 'fetch'
+      ? { ...node, data: { ...node.data!, node: {
+        ...node.data!.node,
+        outputs: [
+          ...node.data!.node.outputs.slice(0, insertionIndex),
+          added,
+          ...node.data!.node.outputs.slice(insertionIndex),
+        ],
+      } } }
+      : node)
+    const next = applyV2Graph(current, nodes, graph.edges, graph.baseline)
+    expect(next.nodes[0].outputs.map((field) => field.key)).toEqual(expected)
+    expect(next.nodes[0].outputs.find((field) => field.key === 'a')?.description).toBe('A edited later')
+    expect(next.nodes[0].outputs.find((field) => field.key === 'later')?.description).toBe('Later')
+  })
+
   it('preserves document edge reorder and each parallel condition when canvas is unchanged', () => {
     const graph = definitionToV2Graph(richWorkflow)
     const current = structuredClone(richWorkflow)

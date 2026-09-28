@@ -48,6 +48,7 @@ function mergeKeyedArray(original: unknown[], edited: unknown[], current: unknow
   const originalShared = [...before.keys()].filter((key) => canvas.has(key))
   const editedShared = [...canvas.keys()].filter((key) => before.has(key))
   const orderChanged = !sameValue(originalShared, editedShared)
+    || [...canvas.keys()].some((key) => !before.has(key))
   const order = orderChanged
     ? [...canvas.keys(), ...latest.keys()].filter((key, index, keys) => keys.indexOf(key) === index)
     : [...latest.keys(), ...canvas.keys()].filter((key, index, keys) => keys.indexOf(key) === index)
