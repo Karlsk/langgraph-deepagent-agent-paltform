@@ -129,6 +129,30 @@ describe('v2 graph projection', () => {
   })
 
   it.each([
+    { currentKeys: ['later', 'a', 'b'], canvasKeys: ['a', 'b', 'new_field'], expected: ['later', 'a', 'b', 'new_field'] },
+    { currentKeys: ['a', 'later', 'b'], canvasKeys: ['a', 'new_field', 'b'], expected: ['a', 'new_field', 'later', 'b'] },
+  ])('merges independent keyed insertions: $currentKeys / $canvasKeys', ({ currentKeys, canvasKeys, expected }) => {
+    const baseline = structuredClone(richWorkflow)
+    const field = (key: string) => ({ key, type: 'str' as const, required: true, default: null, description: key })
+    baseline.nodes[0].outputs = ['a', 'b'].map(field)
+    const graph = definitionToV2Graph(baseline)
+    const current = structuredClone(baseline)
+    current.nodes[0].outputs = currentKeys.map(field)
+    current.nodes[0].outputs.find((item) => item.key === 'a')!.description = 'Later description'
+    graph.nodes[0].data!.node.outputs = canvasKeys.map(field)
+    graph.nodes[0].data!.node.outputs.find((item) => item.key === 'a')!.required = false
+    const untouched = structuredClone(current)
+    const canvasUntouched = structuredClone(graph.nodes)
+    const next = applyV2Graph(current, graph.nodes, graph.edges, graph.baseline)
+    expect(next.nodes[0].outputs.map((item) => item.key)).toEqual(expected)
+    expect(next.nodes[0].outputs.find((item) => item.key === 'a')).toMatchObject({ required: false, description: 'Later description' })
+    expect(next.nodes[0].outputs.find((item) => item.key === 'later')).toEqual(field('later'))
+    expect(next.nodes[0].outputs.find((item) => item.key === 'new_field')).toEqual(field('new_field'))
+    expect(current).toEqual(untouched)
+    expect(graph.nodes).toEqual(canvasUntouched)
+  })
+
+  it.each([
     { currentKeys: ['b', 'a'], canvasKeys: ['new_field', 'a', 'b'] },
     { currentKeys: ['b', 'a'], canvasKeys: ['a', 'new_field', 'b'] },
     { currentKeys: ['b', 'a', 'c'], canvasKeys: ['a', 'c', 'b'] },

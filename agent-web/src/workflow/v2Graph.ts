@@ -49,25 +49,39 @@ function mergeKeyedArray(original: unknown[], edited: unknown[], current: unknow
   const editedShared = [...canvas.keys()].filter((key) => before.has(key))
   const orderChanged = !sameValue(originalShared, editedShared)
     || [...canvas.keys()].some((key) => !before.has(key))
-  const order = orderChanged
+  let order = orderChanged
     ? [...canvas.keys(), ...latest.keys()].filter((key, index, keys) => keys.indexOf(key) === index)
     : [...latest.keys(), ...canvas.keys()].filter((key, index, keys) => keys.indexOf(key) === index)
 
   if (orderChanged) {
     const originalRank = new Map([...before.keys()].map((key, index) => [key, index]))
-    const mergedRank = new Map(order.map((key, index) => [key, index]))
     const retained = [...latest.keys()].filter((key) => !before.has(key) || canvas.has(key))
+    const predecessors = new Map(order.map((key) => [key, new Set<string>()]))
+    const canvasKeys = [...canvas.keys()]
+    for (const [index, key] of canvasKeys.entries()) {
+      if (index > 0) predecessors.get(key)!.add(canvasKeys[index - 1])
+    }
     // Keep every ordering relation the document changed, including anchors of
-    // document-only insertions. Reject instead of guessing between intentions.
+    // document-only insertions, alongside the edited canvas sequence.
     for (const [index, left] of retained.entries()) {
       for (const right of retained.slice(index + 1)) {
         const documentChanged = !before.has(left) || !before.has(right)
           || originalRank.get(left)! > originalRank.get(right)!
-        if (documentChanged && mergedRank.get(left)! > mergedRank.get(right)!) {
-          throw new Error('concurrent_array_edit')
-        }
+        if (documentChanged) predecessors.get(right)!.add(left)
       }
     }
+    const remaining = new Set(order)
+    const mergedOrder: string[] = []
+    while (remaining.size) {
+      // Stable tie-breaking keeps canvas order when independent insertions share
+      // an anchor. A cycle means the two sets of order constraints conflict.
+      const key = [...remaining].find((candidate) => predecessors.get(candidate)!.size === 0)
+      if (key === undefined) throw new Error('concurrent_array_edit')
+      mergedOrder.push(key)
+      remaining.delete(key)
+      for (const pending of remaining) predecessors.get(pending)!.delete(key)
+    }
+    order = mergedOrder
   }
 
   return order.flatMap((key) => {
