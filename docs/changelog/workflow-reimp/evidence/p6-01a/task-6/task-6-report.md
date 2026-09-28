@@ -42,3 +42,23 @@
 - 当前版本接口没有历史完整 inputs 契约详情；UI 明示仅摘要，绝不把 GET 当前定义当所选历史版本的契约。mapping/outputs/依赖合法性由服务端按所选快照预检/保存；outputs 的权威同步仍发生在后端。
 - 表单局部值仍采用明确标注的 JSON 值编辑，字符串需双引号。前端诊断是提示，不重写后端完整拓扑分析或静态可见性判定；不显示“可发布”结论。
 - 本次是组件 DOM 与 mock API 联测，尚未运行真实浏览器/后端联调；Task 8 需实际画布走查。父级独立复核尚待执行。
+
+## Task 6 独立复核修复（base 0110dc0，2026-09-28）
+
+复核结论 CHANGES_REQUIRED，两项 P2 已按实际失败复现后修复；仅 Task 6，不启动 Task 7，不派子代理。
+
+1. **重叠边缺少实际选择入口。** 原条件边即使 ID 独立，VueFlow 同端点路径仍重叠。设计器现在展示始终可见的按声明顺序边列表，每项以独立 UI ID 为 key，显示序号、source→target、op 和 label；点击列表直接打开对应条件弹窗。新增 mounted DOM 测试分别点击第一/第二项（不使用 vm.$emit），修改并经过 validate 保存路径，断言仅指定边变化、兄弟边/条件/顺序完整保留。
+2. **完全重复边删除误报 ambiguous_edge_identity。** 原匹配器只按结构匹配，即使当前数组与 baseline 完全相同，也在多个 exact match 时拒绝。现在仅当当前 edges 整体与投影 snapshot 完全相同时启用 originalIndex 定位；校验整数、未占用与原边内容一致。删除项使用 baseline 的索引定位，保留项使用投影 provenance。发生任何并发边变更时仍走原严格匹配，新增重复项的真正歧义继续抛错，不按猜测的索引覆盖。
+
+回归矩阵包括：普通/条件完全重复边分别删第一/第二；同端点不同条件删任一；全部重复边清空；无关 metadata 编辑保留；并发新增重复边冲突；原有并发 reorder/label 合并与歧义测试；非法/复用 provenance 拒绝。当前文档及输入投影不会被失败路径修改。
+
+RED：`review-fix-red.log`，6 failed / 63 passed（4 个重复边删除失败 + 2 个实际 UI 选择入口缺失）。GREEN：`review-fix-green.log`，69 passed；另补 4 项安全回归纳入全量。
+
+最终门禁：
+
+- 全量 `npm test -- --coverage --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text`：80 files / **832 tests passed**。
+- `npm run type-check`、`npm run build`、`git diff --check`：exit 0。
+- 新增可执行行 27/27 = **100%**（DesignerView 17/17，v2Graph 10/10）；源映射与计算口径同首轮。证据 `review-fix-added-coverage.json`、`review-fix-coverage-summary.json`。
+- 原始日志在同目录 `review-fix-*.log`；coverage 生成物归档数值后删除。
+
+风险边界不变：UI 列表解决路径重叠选择，不修改 VueFlow 曲线路由；并发 DSL 边身份不能唯一判定时仍明确报冲突。未更改任何冻结后端契约，零真实网络/LLM。等待主代理再次独立复核。

@@ -1,0 +1,12 @@
+{
+  "agent-web/src/views/workflow/WorkflowDesignerView.vue": {
+    "added_executable_lines": 17,
+    "covered": 17,
+    "pct": 100.0
+  },
+  "agent-web/src/workflow/v2Graph.ts": {
+    "added_executable_lines": 10,
+    "covered": 10,
+    "pct": 100.0
+  }
+}

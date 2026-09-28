@@ -126,7 +126,15 @@ function mergeChangedPaths(original: unknown, edited: unknown, current: unknown)
   return cloneV2Value(edited)
 }
 
-function findCurrentEdge(original: EdgeV2DTO, current: EdgeV2DTO[], used: Set<number>): number {
+function findCurrentEdge(original: EdgeV2DTO, current: EdgeV2DTO[], used: Set<number>, unchangedIndex?: number): number {
+  // An unchanged edge array retains the projection's positional identity, even
+  // for byte-identical edges. Never use this shortcut after a document edge edit.
+  if (unchangedIndex !== undefined) {
+    if (!Number.isInteger(unchangedIndex) || used.has(unchangedIndex) || !sameValue(current[unchangedIndex], original)) {
+      throw new Error('ambiguous_edge_identity')
+    }
+    return unchangedIndex
+  }
   const available = current.map((edge, index) => ({ edge, index })).filter(({ index }) => !used.has(index))
   const exact = available.filter(({ edge }) => sameValue(edge, original))
   if (exact.length > 1) throw new Error('ambiguous_edge_identity')
@@ -202,6 +210,7 @@ export function applyV2Graph(
   const edgesRemoved = snapshot ? edges.filter((edge) => edge.data?.originalIndex !== undefined).length < snapshot.length : false
   if (canvasChanged || canvasOrderChanged || edgesRemoved || edges.some((edge) => edge.data?.originalIndex === undefined)) {
     const currentEdges = next.edges
+    const unchangedEdges = snapshot !== undefined && sameValue(snapshot, currentEdges)
     const used = new Set<number>()
     const updates = new Map<number, EdgeV2DTO>()
     const graphToCurrent = new Map<string, number>()
@@ -209,7 +218,7 @@ export function applyV2Graph(
       if (!edge.data?.edge) throw new Error('missing_graph_edge_data')
       const original = edge.data.originalEdge
       if (!original) continue
-      const index = findCurrentEdge(original, currentEdges, used)
+      const index = findCurrentEdge(original, currentEdges, used, unchangedEdges ? edge.data.originalIndex : undefined)
       used.add(index)
       graphToCurrent.set(edge.id, index)
       const edited = { ...edge.data.edge, source: edge.source, target: edge.target }
@@ -220,7 +229,7 @@ export function applyV2Graph(
       const kept = new Set(originalOrder)
       for (const [originalIndex, original] of snapshot.entries()) {
         if (kept.has(originalIndex)) continue
-        const index = findCurrentEdge(original, currentEdges, new Set([...used, ...deleted]))
+        const index = findCurrentEdge(original, currentEdges, new Set([...used, ...deleted]), unchangedEdges ? originalIndex : undefined)
         deleted.add(index)
       }
     }

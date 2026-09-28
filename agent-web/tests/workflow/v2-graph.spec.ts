@@ -281,3 +281,52 @@ describe('v2 graph projection', () => {
     expect(() => applyV2Graph(current, noRealNodes, graph.edges)).toThrow('missing_graph_baseline')
   })
 })
+
+describe('duplicate edge deletion provenance', () => {
+  it.each([
+    { conditional: false, removed: 0 }, { conditional: false, removed: 1 },
+    { conditional: true, removed: 0 }, { conditional: true, removed: 1 },
+  ])('deletes duplicate $removed (conditional=$conditional) using unchanged baseline identities', ({ conditional, removed }) => {
+    const definition = structuredClone(richWorkflow)
+    const duplicate = { ...definition.edges[0], condition: conditional ? definition.edges[0].condition : null }
+    definition.edges = [structuredClone(duplicate), structuredClone(duplicate), definition.edges[2]]
+    const graph = definitionToV2Graph(definition)
+    const retained = graph.edges.filter((_, index) => index !== removed)
+    const untouched = structuredClone(definition)
+    const next = applyV2Graph(definition, graph.nodes, retained, graph.baseline)
+    expect(next.edges).toEqual([duplicate, definition.edges[2]])
+    expect(definition).toEqual(untouched)
+    expect(retained[0].data?.originalIndex).toBe(removed === 0 ? 1 : 0)
+  })
+
+  it.each([0, 1])('deletes same-endpoint condition edge %s without deleting its sibling', removed => {
+    const graph = definitionToV2Graph(richWorkflow)
+    expect(applyV2Graph(richWorkflow, graph.nodes, graph.edges.filter((_, i) => i !== removed), graph.baseline).edges)
+      .toEqual(richWorkflow.edges.filter((_, i) => i !== removed))
+  })
+
+  it('rejects ambiguous duplicate deletion after a concurrent edge insertion', () => {
+    const definition = structuredClone(richWorkflow)
+    definition.edges = [definition.edges[0], structuredClone(definition.edges[0])]
+    const graph = definitionToV2Graph(definition)
+    const current = structuredClone(definition)
+    current.edges.unshift(structuredClone(current.edges[0]))
+    expect(() => applyV2Graph(current, graph.nodes, graph.edges.slice(1), graph.baseline)).toThrow('ambiguous_edge_identity')
+    expect(current.edges).toHaveLength(3)
+  })
+})
+it.each([0, 1.5, 99])('rejects invalid or reused unchanged-array provenance index %s', index => {
+  const graph = definitionToV2Graph(richWorkflow)
+  graph.edges[1].data!.originalIndex = index
+  graph.edges[0].data!.edge.label = 'edited'
+  expect(() => applyV2Graph(richWorkflow, graph.nodes, graph.edges, graph.baseline)).toThrow('ambiguous_edge_identity')
+})
+it('deletes every exact duplicate with an explicit baseline and preserves unrelated metadata edits', () => {
+  const original = structuredClone(richWorkflow)
+  original.edges = [original.edges[0], structuredClone(original.edges[0])]
+  const graph = definitionToV2Graph(original)
+  const current = { ...original, description: 'new metadata' }
+  const next = applyV2Graph(current, graph.nodes, [], graph.baseline)
+  expect(next.edges).toEqual([])
+  expect(next.description).toBe('new metadata')
+})

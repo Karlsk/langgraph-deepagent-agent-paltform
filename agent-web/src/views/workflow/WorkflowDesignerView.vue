@@ -214,6 +214,24 @@ onMounted(async () => {
       <NodePalette :readonly="topologyReadonly || edgeDialogOpen" @add-node="onAddNode" />
       <WorkflowCanvas :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
       <section class="designer-json-panel">
+        <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
+          <strong>边 · 按声明顺序</strong>
+          <ol>
+            <li v-for="(edge, index) in edges" :key="edge.id">
+              <button
+                :data-testid="`edge-select-${edge.id}`"
+                class="app-btn app-btn--secondary"
+                :disabled="topologyReadonly || edgeDialogOpen"
+                :aria-current="selectedEdgeId === edge.id ? 'true' : undefined"
+                @click="onSelectEdge(edge.id)"
+              >
+                {{ index + 1 }} · {{ edge.source }} → {{ edge.target }}
+                · {{ edge.data?.edge.condition?.op ?? '无条件' }}
+                <span v-if="edge.data?.edge.label != null"> · {{ edge.data.edge.label }}</span>
+              </button>
+            </li>
+          </ol>
+        </nav>
         <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
         <WorkflowMetaPanelV2 v-if="definition" v-show="!selectedNode && !selectedEdge" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="metaInvalid = $event; $event && invalidateCatalog()" />
         <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="fieldIssues.filter(issue => issue.nodeKey === selectedNode?.key)" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="invalidateCatalog" />
@@ -243,6 +261,9 @@ onMounted(async () => {
 .designer-field-errors__item { display: block; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
 .designer-body { display: flex; flex: 1; min-height: 0; }
 .designer-json-panel { width: 420px; overflow-y: auto; display: flex; flex-direction: column; padding: 12px; border-left: 1px solid var(--color-border-default); }
+.designer-edge-list { max-height: 200px; overflow-y: auto; font-size: 12px; margin-bottom: 12px; }
+.designer-edge-list ol { list-style: none; padding: 0; }
+.designer-edge-list button { width: 100%; text-align: left; margin-bottom: 4px; }
 .designer-json-panel h2 { margin: 0; font-size: 14px; }
 .designer-json-panel p { font-size: 12px; color: var(--color-text-secondary); }
 .designer-json-panel textarea { flex: 1; min-height: 200px; resize: horizontal; font-family: monospace; font-size: 12px; }
