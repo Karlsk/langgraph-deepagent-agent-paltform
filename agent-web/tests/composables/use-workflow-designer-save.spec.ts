@@ -51,6 +51,19 @@ function makeValidGraph() {
 }
 
 describe('useWorkflowDesigner — save()', () => {
+  it('blocks the legacy PUT path after loading a schema 2 document', async () => {
+    getWorkflowMock.mockResolvedValueOnce({
+      schema_version: '2', workflow_id: 'wf1', entry_point: 'llm_1', nodes: [], edges: [],
+      inputs: [], outputs: [], config: {}, secrets: {}, state: {}, ui_layout: {},
+    })
+    const { useWorkflowDesigner } = useWorkflowDesignerModule
+    const state = useWorkflowDesigner()
+    await state.loadWorkflow('wf1')
+    await state.save()
+    expect(saveWorkflowMock).not.toHaveBeenCalled()
+    expect(state.fieldErrors.value[0]?.message).toMatch(/v2|新版/)
+  })
+
   it('本地校验失败（空 nodes）→ 不调 saveWorkflow，fieldErrors 填充', async () => {
     const { useWorkflowDesigner } = useWorkflowDesignerModule
     const state = useWorkflowDesigner()

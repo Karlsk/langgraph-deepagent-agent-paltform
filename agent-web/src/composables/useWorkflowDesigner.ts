@@ -58,6 +58,7 @@ export function useWorkflowDesigner(): WorkflowDesignerState {
   const isLoading = ref(false)
   const fieldErrors = ref<FieldError[]>([])
   const isSaving = ref(false)
+  const loadedSchemaVersion = ref<string | null>(null)
 
   const conditionDialogVisible = ref(false)
   const pendingEdge = ref<{ source: string; target: string } | null>(null)
@@ -211,6 +212,10 @@ export function useWorkflowDesigner(): WorkflowDesignerState {
 
   async function save(): Promise<void> {
     if (isSaving.value) return
+    if (loadedSchemaVersion.value === '2') {
+      fieldErrors.value = [{ field: 'schema_version', message: '新版 v2 工作流不能通过旧编辑器保存' }]
+      return
+    }
     const def = graphToDefinition(meta.value, nodes.value, edges.value)
     const localErrors = validateGraph(def)
     if (localErrors.length) {
@@ -236,6 +241,14 @@ export function useWorkflowDesigner(): WorkflowDesignerState {
     try {
       const result = await getWorkflow(workflowId, 'json')
       const dto = result as WorkflowDefinitionDTO
+      loadedSchemaVersion.value = (result as { schema_version?: string }).schema_version ?? null
+      if (loadedSchemaVersion.value === '2') {
+        nodes.value = []
+        edges.value = []
+        fieldErrors.value = [{ field: 'schema_version', message: '新版 v2 工作流不能通过旧编辑器保存' }]
+        isDirty.value = false
+        return
+      }
       const graph = definitionToGraph(dto)
 
       nodes.value = graph.nodes
