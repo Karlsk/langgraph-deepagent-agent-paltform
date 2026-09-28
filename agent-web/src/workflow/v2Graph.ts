@@ -53,6 +53,23 @@ function mergeKeyedArray(original: unknown[], edited: unknown[], current: unknow
     ? [...canvas.keys(), ...latest.keys()].filter((key, index, keys) => keys.indexOf(key) === index)
     : [...latest.keys(), ...canvas.keys()].filter((key, index, keys) => keys.indexOf(key) === index)
 
+  if (orderChanged) {
+    const originalRank = new Map([...before.keys()].map((key, index) => [key, index]))
+    const mergedRank = new Map(order.map((key, index) => [key, index]))
+    const retained = [...latest.keys()].filter((key) => !before.has(key) || canvas.has(key))
+    // Keep every ordering relation the document changed, including anchors of
+    // document-only insertions. Reject instead of guessing between intentions.
+    for (const [index, left] of retained.entries()) {
+      for (const right of retained.slice(index + 1)) {
+        const documentChanged = !before.has(left) || !before.has(right)
+          || originalRank.get(left)! > originalRank.get(right)!
+        if (documentChanged && mergedRank.get(left)! > mergedRank.get(right)!) {
+          throw new Error('concurrent_array_edit')
+        }
+      }
+    }
+  }
+
   return order.flatMap((key) => {
     const oldItem = before.get(key)
     const editItem = canvas.get(key)

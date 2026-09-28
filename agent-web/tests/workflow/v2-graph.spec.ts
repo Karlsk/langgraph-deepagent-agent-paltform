@@ -128,6 +128,44 @@ describe('v2 graph projection', () => {
     expect(next.nodes[0].outputs.find((field) => field.key === 'later')?.description).toBe('Later')
   })
 
+  it.each([
+    { currentKeys: ['b', 'a'], canvasKeys: ['new_field', 'a', 'b'] },
+    { currentKeys: ['b', 'a'], canvasKeys: ['a', 'new_field', 'b'] },
+    { currentKeys: ['b', 'a', 'c'], canvasKeys: ['a', 'c', 'b'] },
+    { currentKeys: ['a', 'later', 'b'], canvasKeys: ['b', 'a'] },
+  ])('rejects incompatible concurrent field order: $currentKeys / $canvasKeys', ({ currentKeys, canvasKeys }) => {
+    const baseline = structuredClone(richWorkflow)
+    const field = (key: string) => ({ key, type: 'str' as const, required: true, default: null, description: key })
+    baseline.nodes[0].outputs = (currentKeys.includes('c') ? ['a', 'b', 'c'] : ['a', 'b']).map(field)
+    const graph = definitionToV2Graph(baseline)
+    const current = structuredClone(baseline)
+    current.nodes[0].outputs = currentKeys.map(field)
+    graph.nodes[0].data!.node.outputs = canvasKeys.map(field)
+    const untouched = structuredClone(current)
+    expect(() => applyV2Graph(current, graph.nodes, graph.edges, graph.baseline)).toThrow('concurrent_array_edit')
+    expect(current).toEqual(untouched)
+    expect(graph.nodes[0].data!.node.outputs.map((item) => item.key)).toEqual(canvasKeys)
+  })
+
+  it.each([
+    { canvasKeys: ['new_field', 'b', 'a'], expected: ['new_field', 'b', 'a'] },
+    { canvasKeys: ['a', 'b'], expected: ['b', 'a'] },
+    { canvasKeys: ['new_field', 'a'], expected: ['new_field', 'a'] },
+  ])('preserves compatible field orders with canvas $canvasKeys', ({ canvasKeys, expected }) => {
+    const baseline = structuredClone(richWorkflow)
+    const field = (key: string) => ({ key, type: 'str' as const, required: true, default: null, description: key })
+    baseline.nodes[0].outputs = ['a', 'b'].map(field)
+    const graph = definitionToV2Graph(baseline)
+    const current = structuredClone(baseline)
+    current.nodes[0].outputs = ['b', 'a'].map(field)
+    current.nodes[0].outputs[1].description = 'Later description'
+    graph.nodes[0].data!.node.outputs = canvasKeys.map(field)
+    graph.nodes[0].data!.node.outputs.find((item) => item.key === 'a')!.required = false
+    const next = applyV2Graph(current, graph.nodes, graph.edges, graph.baseline)
+    expect(next.nodes[0].outputs.map((item) => item.key)).toEqual(expected)
+    expect(next.nodes[0].outputs.find((item) => item.key === 'a')).toMatchObject({ required: false, description: 'Later description' })
+  })
+
   it('preserves document edge reorder and each parallel condition when canvas is unchanged', () => {
     const graph = definitionToV2Graph(richWorkflow)
     const current = structuredClone(richWorkflow)
