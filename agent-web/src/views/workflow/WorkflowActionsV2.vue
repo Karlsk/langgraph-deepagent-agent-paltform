@@ -40,7 +40,7 @@ async function refreshApps(): Promise<void> {
   } catch { if (current === generation) appError.value = '无法读取可用 App，请重试。' }
   finally { if (current === generation) appsLoading.value = false }
 }
-watch(() => [props.definition.workflow_id, props.definition.kind] as const, () => {
+watch([() => props.definition.workflow_id, () => props.definition.kind], () => {
   generation++
   published.value = null
   versions.value = null

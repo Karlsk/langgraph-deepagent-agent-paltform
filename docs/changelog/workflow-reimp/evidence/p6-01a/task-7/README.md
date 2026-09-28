@@ -50,3 +50,7 @@ Frontend from `agent-web`: `npm test`, `npm run type-check`, `npm run build`. Th
 - `changed-line-coverage.json`: executable added-line intersection of git diff versus coverage.py/V8 maps, including the new Actions component. **233/233 executable added lines covered (100%)**. Type-only DTO additions are not executable. Existing untouched API methods lower whole-file aggregate coverage and are not represented as newly covered code.
 
 Independent review and Task 8/overall acceptance are pending. No claim of SSE, node debug, snippet, live network/LLM behavior or manual UI walkthrough is made in this task.
+
+## Independent-review follow-up
+
+A P2 identity-watch finding was reproduced and repaired after the initial commit. See [follow-up evidence](review-fix/README.md): three parent/child integration RED cases, 21 focused GREEN, final full frontend **843 passed** plus type-check/build. Scoped re-review remains pending.

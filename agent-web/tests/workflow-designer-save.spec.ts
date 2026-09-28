@@ -6,17 +6,20 @@ import { richWorkflow } from './fixtures/workflow-v2'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
-const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn() }))
+const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn(), listWorkflowVersions: vi.fn(), listPublishedAgentApps: vi.fn() }))
 const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' } }))
 const nav = vi.hoisted(() => ({ replace: vi.fn(), guard: null as null | (() => Promise<boolean>) }))
 const box = vi.hoisted(() => ({ confirm: vi.fn() }))
 vi.mock('@/api/workflow', () => api)
+vi.mock('@/api/agentapps', () => ({ listPublishedAgentApps: api.listPublishedAgentApps }))
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replace: nav.replace }), onBeforeRouteLeave: (guard: () => Promise<boolean>) => { nav.guard = guard } }))
 vi.mock('element-plus', () => ({ ElMessage: vi.fn(), ElMessageBox: box }))
 vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: { props: ['nodes', 'edges', 'readonly'], template: '<div />' } }))
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.listPublishedAgentApps.mockResolvedValue([])
+  api.listWorkflowVersions.mockResolvedValue({ items: [{ version: 7, kind: 'task', status: 'published', created_at: 'now', comment: 'release' }], total: 1, page: 1, pageSize: 20 })
   route.name = 'workflow-design'
   route.params = { workflowId: 'rich' }
   api.getWorkflow.mockResolvedValue(cloneWorkflow(richWorkflow))
@@ -133,4 +136,49 @@ it('publishes, saves a new draft, and republishes using server versions without 
   await flushPromises()
   expect(wrapper.find('.designer-toolbar__version').text()).toContain('published · v10')
   expect((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).toContain('unsaved')
+})
+
+
+it.each([false, true])('keeps publication notice and open history after designer authority reload (no_change=%s)', async noChange => {
+  const wrapper = mountView()
+  await flushPromises()
+  await wrapper.get('[data-testid="version-history"]').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[aria-label="只读版本历史"]').text()).toContain('release')
+  const version = noChange ? 7 : 8
+  api.publishWorkflow.mockResolvedValueOnce({ version, published_at: 'publication-time', no_change: noChange })
+  api.getWorkflow.mockResolvedValueOnce({ ...cloneWorkflow(richWorkflow), version, status: 'published' })
+  await wrapper.get('[data-testid="publish-workflow"]').trigger('click')
+  await flushPromises()
+  expect(api.getWorkflow).toHaveBeenCalledTimes(2)
+  expect(wrapper.get('[role="status"]').text()).toContain(noChange ? '无变更，仍为 v7' : '已发布 v8')
+  expect(wrapper.get('[role="status"]').text()).toContain('publication-time')
+  expect(wrapper.get('[aria-label="只读版本历史"]').text()).toContain('release')
+  expect(api.listWorkflowVersions).toHaveBeenCalledTimes(2)
+})
+
+it('does not refetch chat Apps for parent description edits but refreshes on actual identity changes', async () => {
+  const chat = { ...cloneWorkflow(richWorkflow), kind: 'chat' as const, inputs: [] }
+  api.getWorkflow.mockResolvedValueOnce(chat)
+  const wrapper = mountView()
+  await flushPromises()
+  expect(api.listPublishedAgentApps).toHaveBeenCalledTimes(1)
+  await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...chat, description: 'first edit' }))
+  await flushPromises()
+  await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...chat, description: 'second edit' }))
+  await flushPromises()
+  expect(api.listPublishedAgentApps).toHaveBeenCalledTimes(1)
+  await wrapper.get('[data-testid="version-history"]').trigger('click')
+  await flushPromises()
+  await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...chat, workflow_id: 'another_chat' }))
+  await flushPromises()
+  expect(api.listPublishedAgentApps).toHaveBeenCalledTimes(2)
+  expect(wrapper.find('[aria-label="只读版本历史"]').exists()).toBe(false)
+  await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...chat, workflow_id: 'another_chat', kind: 'task' }))
+  await flushPromises()
+  expect(api.listPublishedAgentApps).toHaveBeenCalledTimes(2)
+  expect(wrapper.find('[aria-label="已发布 chat App"]').exists()).toBe(false)
+  await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...chat, workflow_id: 'another_chat' }))
+  await flushPromises()
+  expect(api.listPublishedAgentApps).toHaveBeenCalledTimes(3)
 })
