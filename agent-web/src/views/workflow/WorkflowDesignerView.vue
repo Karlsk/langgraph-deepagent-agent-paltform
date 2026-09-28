@@ -5,13 +5,14 @@ import { ElMessageBox } from 'element-plus'
 import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
 import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
+import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
 import type { WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 
 const route = useRoute()
 const router = useRouter()
 const designer = useWorkflowDesignerV2()
 const { definition, nodes, edges, selectedNodeId, isDirty, isSaving, fieldIssues, canSave,
-  startNew, load, save, replaceDefinition, updateNodes, updateEdges, updateNodeJson } = designer
+  startNew, load, save, replaceDefinition, updateDefinition, updateNodes, updateEdges, updateNodeJson } = designer
 const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
 const isNewMode = computed(() => route.name === 'workflow-new-design')
 const jsonText = ref('')
@@ -60,6 +61,11 @@ function onWorkflowIdInput(event: Event): void {
 function onEntryPointChange(event: Event): void {
   if (!definition.value || !canEdit.value || isSaving.value) return
   replaceDefinition({ ...definition.value, entry_point: (event.target as HTMLSelectElement).value })
+}
+
+function onMetaPatch(patch: Partial<WorkflowDefinitionV2DTO>): void {
+  if (!definition.value || !canEdit.value || isSaving.value || jsonInvalid.value || nodeJsonInvalid.value) return
+  updateDefinition({ ...definition.value, ...patch })
 }
 
 function onSelectNode(id: string | null): void {
@@ -139,6 +145,7 @@ onMounted(async () => {
       <WorkflowCanvas :nodes="nodes" :edges="edges" :readonly="!canEdit || !definition || isSaving" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" />
       <section class="designer-json-panel">
         <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
+        <WorkflowMetaPanelV2 v-if="definition && !selectedNode && !selectedEdge" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" />
         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
         <textarea v-if="selectedNode" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onNodeInput" />
         <pre v-else-if="selectedEdge" data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre>

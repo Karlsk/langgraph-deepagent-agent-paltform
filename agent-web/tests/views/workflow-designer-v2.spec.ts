@@ -25,6 +25,19 @@ beforeEach(() => {
 })
 
 describe('active v2 designer', () => {
+  it('saves metadata panel edits through the v2 validation path', async () => {
+    const wrapper = mount(WorkflowDesignerView as Component)
+    await flushPromises()
+    await wrapper.find('[data-testid="meta-kind"]').setValue('task')
+    await wrapper.find('[data-testid="meta-config"]').setValue('{"limit": 2}')
+    await wrapper.find('[data-testid="save-button"]').trigger('click')
+    await flushPromises()
+    expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({
+      config: { limit: 2 }, status: 'published', version: 7,
+    }))
+    expect(api.saveWorkflow).toHaveBeenCalledOnce()
+  })
+
   it('shows a v2 graph and a JSON document editor, then previews before saving', async () => {
     const wrapper = mount(WorkflowDesignerView as Component)
     await flushPromises()
