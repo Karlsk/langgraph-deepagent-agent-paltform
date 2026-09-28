@@ -124,10 +124,10 @@ def test_preview_reports_database_unavailable_as_503(client: TestClient, monkeyp
 def test_preview_provider_database_unavailable_as_503(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     """A provider catalog outage is also a preview DB outage."""
 
-    def unavailable(_ref: str) -> None:
+    def unavailable(*_args: object) -> None:
         raise SQLAlchemyError("provider db detail")
 
-    monkeypatch.setattr(api, "validate_reference", unavailable)
+    monkeypatch.setattr(api, "validate_reference_in_session", unavailable)
     payload = leaf("provider_offline").model_dump(mode="json")
     payload["nodes"][0] = {"key": "emit", "type": "llm", "config": {"provider_ref": "acme/model"}}
     response = client.post("/workflows/validate", json=payload)
@@ -144,3 +144,44 @@ def test_preview_requires_admin(client: TestClient) -> None:
     client.app.dependency_overrides[require_workflow_admin] = forbidden
     response = client.post("/workflows/validate", json=leaf("forbidden").model_dump(mode="json"))
     assert response.status_code == 403
+
+
+def test_semantic_issues_never_echo_submitted_values(client: TestClient) -> None:
+    """Issue messages and the summary are safe even when validator text quotes refs and keys."""
+    payload = leaf("semantic").model_dump(mode="json")
+    payload["nodes"][0] = {
+        "key": "sk_secret_node",
+        "type": "llm",
+        "inputs": {"sk_secret_key": "${input.sk_secret_ref}", "user_prompt": "${input.sk_secret_ref}"},
+        "outputs": [{"key": "value", "type": "str"}],
+    }
+    payload["entry_point"] = "sk_secret_node"
+    payload["edges"] = [{"source": "sk_secret_node", "target": "END"}]
+    for response in (
+        client.post("/workflows/validate", json=payload),
+        client.put("/workflows/semantic", json=payload),
+    ):
+        assert response.status_code == 422
+        body = response.json()
+        issues = _issues(body)
+        assert any(issue["code"] == "REF_NOT_FOUND" for issue in issues)
+        assert any(issue["field"].startswith("nodes/0/inputs/") for issue in issues)
+        for marker in ("sk_secret_node", "sk_secret_key", "sk_secret_ref"):
+            assert marker not in body["message"]
+            assert all(marker not in issue["message"] for issue in issues)
+
+
+def test_put_provider_database_error_is_safe_503(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Provider DB failure during admission must stay in the host envelope."""
+
+    def unavailable(*_args: object, **_kwargs: object) -> None:
+        raise SQLAlchemyError("sk-provider-db-secret")
+
+    monkeypatch.setattr(api, "validate_reference", unavailable)
+    monkeypatch.setattr(api, "validate_reference_in_session", unavailable)
+    payload = leaf("provider_db_offline").model_dump(mode="json")
+    payload["nodes"][0] = {"key": "emit", "type": "llm", "config": {"provider_ref": "acme/model"}}
+    response = client.put("/workflows/provider_db_offline", json=payload)
+    assert response.status_code == 503
+    assert response.json()["code"] == 503
+    assert "sk-provider-db-secret" not in response.text

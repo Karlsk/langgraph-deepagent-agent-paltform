@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -19,9 +20,11 @@ from app.models.workflow_definition import (
     WorkflowVersionAsset,
 )
 from app.models.workflow_run import WorkflowRun
+from app.models.provider import ModelConfig, Provider
 from app.workflow import api
 from app.workflow.auth import require_workflow_admin
 from app.workflow.registry import WorkflowRegistry
+from app.services.llm.llm_store import load_model_config
 from tests.unit.workflow.p4_fixtures import caller, leaf
 
 pytestmark = pytest.mark.integration
@@ -61,12 +64,15 @@ def _snapshot(engine: Engine, mirror_dir: Path, registry: WorkflowRegistry) -> t
             WorkflowReferenceAsset,
             WorkflowRun,
         )
-        counts = tuple(len(session.exec(select(table)).all()) for table in tables)
+        rows = tuple(
+            tuple(sorted(repr(row.model_dump(mode="json")) for row in session.exec(select(table)).all()))
+            for table in tables
+        )
         versions = tuple(
             (row.workflow_id, row.version, row.body_hash) for row in session.exec(select(WorkflowVersionAsset)).all()
         )
     mirrors = tuple(sorted((path.name, path.read_bytes()) for path in mirror_dir.iterdir()))
-    return counts, versions, mirrors, tuple(registry.list_workflows())
+    return rows, versions, mirrors, tuple(registry.list_workflows())
 
 
 def test_preview_matches_put_validation_without_writes(client: TestClient) -> None:
@@ -119,3 +125,62 @@ def test_put_revalidates_after_preview_fact_change(client: TestClient) -> None:
     saved = client.put("/workflows/parent", json=candidate)
     assert saved.status_code == 200
     assert saved.json()["data"]["nodes"][0]["config"]["version"] == 2
+
+
+def test_put_rechecks_provider_after_admission_before_commit(
+    client: TestClient, pg_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A provider disabled after request admission cannot be saved as usable."""
+    with Session(pg_engine) as session:
+        provider = Provider(name="p6-preview-race", type="OPENAI", auth_config={})
+        session.add(provider)
+        session.flush()
+        model = ModelConfig(provider_id=provider.id or 0, name="unit", model_id="unit")
+        session.add(model)
+        session.commit()
+        model_id = model.id
+
+    def old_admission_check(reference: str) -> None:
+        with Session(pg_engine) as session:
+            load_model_config(session, reference)
+
+    monkeypatch.setattr(api, "validate_reference", old_admission_check)
+    original_save = api._save_and_reload
+
+    def disable_then_save(db: Session, definition: Any, *, max_nesting_depth: int) -> Any:
+        with Session(pg_engine) as session:
+            row = session.get(ModelConfig, model_id)
+            assert row is not None
+            row.enabled = False
+            session.add(row)
+            session.commit()
+        return original_save(db, definition, max_nesting_depth=max_nesting_depth)
+
+    payload = leaf("provider_race").model_dump(mode="json")
+    payload["nodes"][0] = {
+        "key": "emit",
+        "type": "llm",
+        "inputs": {"user_prompt": "hello"},
+        "config": {"provider_ref": "p6-preview-race/unit"},
+        "outputs": [{"key": "value", "type": "str"}],
+    }
+    try:
+        preview = client.post("/workflows/validate", json=payload)
+        assert preview.status_code == 200, preview.text
+        valid = {**payload, "workflow_id": "provider_valid"}
+        assert client.put("/workflows/provider_valid", json=valid).status_code == 200
+        monkeypatch.setattr(api, "_save_and_reload", disable_then_save)
+        saved = client.put("/workflows/provider_race", json=payload)
+        assert saved.status_code == 422, saved.text
+        assert saved.json()["data"]["metadata"]["issues"][0]["field"] == "nodes/0/config/provider_ref"
+        with Session(pg_engine) as session:
+            assert session.get(WorkflowDefinitionAsset, "provider_race") is None
+    finally:
+        with Session(pg_engine) as session:
+            row = session.get(ModelConfig, model_id)
+            if row is not None:
+                session.delete(row)
+            provider = session.exec(select(Provider).where(Provider.name == "p6-preview-race")).first()
+            if provider is not None:
+                session.delete(provider)
+            session.commit()

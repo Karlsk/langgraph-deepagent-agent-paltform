@@ -979,7 +979,7 @@ def test_save_workflow_reports_validation_issues(save_client: TestClient, db_eng
     issues = envelope["data"]["metadata"]["issues"]
     assert [issue["code"] for issue in issues] == ["KIND_OUTPUTS_REQUIRED"]
     assert issues[0]["field"] == "outputs"
-    assert "outputs" in envelope["message"]
+    assert "KIND_OUTPUTS_REQUIRED" in envelope["message"]
     assert save_client.app.state.workflow_registry.list_uncompiled() == []
     with DBSession(db_engine) as session:
         assert session.get(WorkflowDefinitionAsset, "no_outputs") is None
@@ -1447,12 +1447,12 @@ def _payload_with_provider_ref(ref: str | None) -> dict[str, Any]:
 def test_save_workflow_rejects_unresolvable_provider_ref(save_client: TestClient) -> None:
     """A dangling provider_ref is rejected at save time with 422, not at execution (S6/S20)."""
 
-    def fake_validate(reference: str) -> None:
+    def fake_validate(_session: DBSession, reference: str) -> None:
         msg = f"model config '{reference}' not found or disabled. available models: acme/gpt-4o"
         raise ValueError(msg)
 
     with (
-        patch("app.workflow.api.validate_reference", side_effect=fake_validate) as mock_validate,
+        patch("app.workflow.api.validate_reference_in_session", side_effect=fake_validate) as mock_validate,
         patch("app.workflow.api._save_definition_committed") as mock_save,
         patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
     ):
@@ -1464,7 +1464,9 @@ def test_save_workflow_rejects_unresolvable_provider_ref(save_client: TestClient
     assert "provider_ref invalid" in envelope["message"]
     assert envelope["data"]["metadata"]["issues"][0]["field"] == "nodes/0/config/provider_ref"
     assert "acme/missing" not in envelope["message"]
-    mock_validate.assert_called_once_with("acme/missing")
+    mock_validate.assert_called_once()
+    assert isinstance(mock_validate.call_args.args[0], DBSession)
+    assert mock_validate.call_args.args[1] == "acme/missing"
     # Neither registration nor persistence happened
     mock_save.assert_not_called()
     assert save_client.get("/workflows/save_test").status_code == 404
@@ -1473,13 +1475,15 @@ def test_save_workflow_rejects_unresolvable_provider_ref(save_client: TestClient
 def test_save_workflow_accepts_resolvable_provider_ref(save_client: TestClient) -> None:
     """A valid provider_ref passes validation and the definition round-trips it (S20)."""
     with (
-        patch("app.workflow.api.validate_reference") as mock_validate,
+        patch("app.workflow.api.validate_reference_in_session", return_value=(object(), object())) as mock_validate,
         patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
     ):
         response = save_client.put("/workflows/save_test", json=_payload_with_provider_ref("acme/gpt-4o"))
 
     assert response.json()["code"] == 200
-    mock_validate.assert_called_once_with("acme/gpt-4o")
+    mock_validate.assert_called_once()
+    assert isinstance(mock_validate.call_args.args[0], DBSession)
+    assert mock_validate.call_args.args[1] == "acme/gpt-4o"
 
     stored = save_client.get("/workflows/save_test").json()["data"]
     llm_node = next(n for n in stored["nodes"] if n["key"] == "classify")
@@ -1489,7 +1493,7 @@ def test_save_workflow_accepts_resolvable_provider_ref(save_client: TestClient) 
 def test_save_workflow_without_provider_ref_skips_validation(save_client: TestClient) -> None:
     """No provider_ref -> the facade is never touched, so env-only workflows need no DB (S20)."""
     with (
-        patch("app.workflow.api.validate_reference") as mock_validate,
+        patch("app.workflow.api.validate_reference_in_session") as mock_validate,
         patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
     ):
         response = save_client.put("/workflows/save_test", json=_payload_with_provider_ref(None))
@@ -1989,7 +1993,7 @@ def test_fix01_all_new_codes_real_put_422_and_valid_counterpart(
     matching = [issue for issue in issues if issue["code"] == code and issue["field"] == expected_path]
     assert len(matching) == 1
     assert matching[0]["field"] == expected_path
-    assert expected_path in matching[0]["message"]
+    assert code in matching[0]["message"]
     assert "secret-marker" not in response.text
     assert not save_client.app.state.workflow_registry.has_workflow(definition.workflow_id)
     assert not (isolated_user_workflow_dir / f"{definition.workflow_id}.yaml").exists()

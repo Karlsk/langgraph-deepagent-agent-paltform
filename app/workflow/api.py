@@ -25,7 +25,7 @@ from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session as DBSession
 from sqlmodel import col, select
@@ -39,6 +39,7 @@ from app.core.config import settings
 from app.core.limiter import limiter
 from app.models.session import Session as SessionRow
 from app.models.user import User
+from app.models.provider import ModelConfig, Provider
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 from app.schemas.base import ApiResponse as HostApiResponse
@@ -48,7 +49,7 @@ from app.services.agents.workflow_bridge import (
     _load_current_definitions,
     _refresh_current_definition,
 )
-from app.services.llm.provider_service import validate_reference
+from app.services.llm.provider_service import validate_reference, validate_reference_in_session
 from app.workflow import dsl
 from app.workflow.auth import require_workflow_admin
 from app.workflow.catalog import build_catalog
@@ -287,7 +288,7 @@ def _safe_shape_locator(loc: tuple[str | int, ...]) -> str:
 def _validate_request_definition(
     payload: Any, workflow_id: str | None = None
 ) -> tuple[dsl.WorkflowDefinition | None, ValidationReport]:
-    """Shared, nonpersisting PUT/preview parsing and node admission checks."""
+    """Shared, nonpersisting PUT/preview parsing and pure node admission checks."""
     if not isinstance(payload, dict):
         return None, _request_issue("DSL_SHAPE_INVALID", (), "DSL document must be an object")
     if payload.get("schema_version") != "2":
@@ -340,21 +341,17 @@ def _validate_request_definition(
             elif node.type == "http" and "private/loopback" in str(exc):
                 reason = "URL private/loopback address blocked"
             return None, _request_issue("NODE_POLICY_INVALID", field, f"{reason} at {'/'.join(field)}")
-        if node.type == "llm" and node.config.get("provider_ref"):
-            try:
-                validate_reference(str(node.config["provider_ref"]))
-            except ValueError:
-                return None, _request_issue(
-                    "NODE_POLICY_INVALID", (*path, "config", "provider_ref"), "provider_ref invalid"
-                )
     return definition, ValidationReport()
 
 
 def _request_rejection(report: ValidationReport) -> JSONResponse:
     """Project a safe 422 issue list through the existing host envelope."""
     issues = report.to_http_422()
+    for issue in issues:
+        if issue["code"] not in {"DSL_SHAPE_INVALID", "NODE_POLICY_INVALID"}:
+            issue["message"] = f"workflow validation failed: {issue['code']}"
     return _project_to_host_envelope(
-        ApiResponse(success=False, error=issues[0]["message"], metadata={"issues": issues}), 422
+        ApiResponse(success=False, error=_redacted_summary(issues[0]["message"]), metadata={"issues": issues}), 422
     )
 
 
@@ -437,11 +434,48 @@ def _validate_provider_refs(definition: dsl.WorkflowDefinition) -> None:
             raise ValueError(msg) from exc
 
 
+def _provider_ref_report(db: DBSession, definition: dsl.WorkflowDefinition, *, lock: bool) -> ValidationReport:
+    """Validate provider facts on the request session; lock selected rows for PUT."""
+    for index, node in enumerate(definition.nodes):
+        if node.type != "llm" or not node.config.get("provider_ref"):
+            continue
+        reference = str(node.config["provider_ref"])
+        try:
+            provider, model = validate_reference_in_session(db, reference)
+            if lock and db.get_bind().dialect.name == "postgresql":
+                db.exec(select(Provider).where(Provider.id == provider.id).with_for_update(read=True)).one_or_none()
+                db.exec(select(ModelConfig).where(ModelConfig.id == model.id).with_for_update(read=True)).one_or_none()
+                db.expire_all()
+                validate_reference_in_session(db, reference)
+        except ValueError:
+            return _request_issue(
+                "NODE_POLICY_INVALID", ("nodes", str(index), "config", "provider_ref"), "provider_ref invalid"
+            )
+    return ValidationReport()
+
+
+def _preview_with_provider_facts(
+    db: DBSession, definition: dsl.WorkflowDefinition, *, max_nesting_depth: int
+) -> tuple[dsl.WorkflowDefinition, ValidationReport]:
+    """Read provider and dependency facts from one read-only transaction snapshot."""
+    if db.get_bind().dialect.name == "postgresql":
+        db.connection().execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
+    with db.no_autoflush:
+        report = _provider_ref_report(db, definition, lock=False)
+        if not report.ok:
+            return definition.model_copy(deep=True), report
+        return _preview_definition(db, definition, max_nesting_depth=max_nesting_depth)
+
+
 def _save_and_reload(
     db: DBSession, definition: dsl.WorkflowDefinition, *, max_nesting_depth: int = MAX_DEPTH
 ) -> _SaveResult:
-    """Persist once and return the store's committed definition and mirror warning."""
-    return _save_definition_committed(definition, session=db, max_nesting_depth=max_nesting_depth)
+    """Recheck provider facts under the save lock, then commit on the same session."""
+    with _workflow_lock(db, definition.workflow_id):
+        report = _provider_ref_report(db, definition, lock=True)
+        if not report.ok:
+            raise _SaveValidationRejected(report)
+        return _save_definition_committed(definition, session=db, max_nesting_depth=max_nesting_depth)
 
 
 def _publish_current_definition(db: DBSession, registry: WorkflowRegistry, workflow_id: str) -> None:
@@ -1064,7 +1098,7 @@ async def validate_workflow(
         if definition is None:
             return _request_rejection(request_report)
         prepared, report = await run_in_threadpool(
-            _preview_definition, db, definition, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH
+            _preview_with_provider_facts, db, definition, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH
         )
     except SQLAlchemyError:
         logger.exception("api_workflow_preview_database_unavailable")
@@ -1129,6 +1163,9 @@ async def save_workflow(
         issues = exc.report.to_http_422()
         logger.warning("api_save_workflow_issues", workflow_id=workflow_id, issue_count=len(issues))
         return _request_rejection(exc.report)
+    except SQLAlchemyError:
+        logger.exception("api_save_workflow_database_unavailable", workflow_id=workflow_id)
+        return _project_to_host_envelope(ApiResponse(success=False, error="database unavailable"), 503)
     except Exception as exc:  # noqa: BLE001 — any persist failure surfaces as 500
         logger.exception("api_save_workflow_persist_failed", workflow_id=workflow_id)
         summary = f"persistence failed for '{workflow_id}': {type(exc).__name__}: {exc}"

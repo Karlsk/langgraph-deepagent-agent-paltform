@@ -31,6 +31,7 @@ from langchain_openai import ChatOpenAI
 from sqlmodel import Session
 
 from app.core.logging import logger
+from app.models.provider import ModelConfig, Provider
 from app.services.database import database_service
 from app.services.llm.llm_store import build_chat_model, load_model_config
 
@@ -91,3 +92,8 @@ def validate_reference(reference: str) -> None:
     """
     with _session() as session:
         load_model_config(session, reference)
+
+
+def validate_reference_in_session(session: Session, reference: str) -> tuple[Provider, ModelConfig]:
+    """Resolve provider facts on the caller's transaction for workflow admission."""
+    return load_model_config(session, reference)
