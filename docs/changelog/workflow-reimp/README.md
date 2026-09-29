@@ -32,7 +32,7 @@ P4 八项裁决及 v2.5.0 书面稿已批准，方案 B 另行获批并修复；
 | [spec-p4 · subworkflow 契约化](spec-p4-subworkflow-contract.md) | **获批范围正式验收完成（方案 B v2.5.1）**：八项裁决、按钉选版本单向嵌套、映射/输出契约、同事务引用投影、完整依赖链删除保护、节点边界超时及离线显式 pin |
 | [spec-p5 · 记忆/端点/发布](spec-p5-chat-memory-endpoints-publish.md) | **获批范围已实施、独立复核并正式验收**：chat memory/query/Answer、task 端点分流、全路径发布门禁、不可变 draft/published 快照、AgentApp 版本 pin。见[验收与交接](p5-acceptance.md)、[设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)、[实施计划](../../superpowers/plans/2026-09-27-workflow-p5-chat-memory-publish.md)与[进度](p5-progress.md) |
 | [spec-p6-01a · 完整 DSL v2 编辑器](spec-p6-01a-v2-editor.md) | **获批范围已验收**：无损 v2 画布、六类节点、无写入预检、发布/task 与完成态审计叠层；[七维报告](evidence/p6-01a/verification-report.md)。实时 SSE 仍属 01B |
-| [spec-p6 · 后续增强清单](spec-p6-streaming-debug-snippet.md) | 01B [专项 EXP](p6-01b-exploration.md)已验证技术可行性，书面 spec/计划与产品实施待完成；P6-02 单节点调试、P6-03 snippet 待独立设计与实施（loop/并发已前移 P2） |
+| [spec-p6 · 后续增强清单](spec-p6-streaming-debug-snippet.md) | 01B [专项 EXP](p6-01b-exploration.md)已验证技术可行性，[独立 spec 提案](spec-p6-01b-sse.md)待用户审阅；计划与产品实施待完成。P6-02 单节点调试、P6-03 snippet 待独立设计与实施（loop/并发已前移 P2） |
 | [spec-p7 · neo4j 节点](spec-p7-neo4j-node.md) | RDP（已冻结，随 v2.1.0 + §6 回填 v2.1.1）：图数据库 DAG 获取节点（function: plan_supervision/plan_simple）、Neo4jQueryPort（含 current_node 游标形参）、app/utils helper 类、PLAN_JSON 形状与 Cypher 规范（§6 定稿）；关闭缺口 #1 |
 | [spec-p8 · state/assign/merge/回边](spec-p8-assign-merge-state.md) | RDP（已冻结，随 v2.1.0）：受限全局 state（reducer add\|last）、assign/merge 节点、dispatch 显式回边 + max_cycles 业务语义保留，Fix-01 recursion_limit 新公式门控 CLOSED、环引用规则（V-22）；关闭缺口 #2/#4/#5 |
 

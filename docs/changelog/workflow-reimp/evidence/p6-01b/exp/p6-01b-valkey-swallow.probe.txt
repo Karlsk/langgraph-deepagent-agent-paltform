@@ -1,0 +1,30 @@
+"""Throwaway offline probe: the concrete Valkey adapter hides write errors."""
+
+import asyncio
+import json
+
+from app.core.cache import ValkeyCacheService
+from app.services.agents import task_buffer
+
+
+class BrokenClient:
+    async def hset(self, *args, **kwargs):
+        raise OSError("offline")
+
+    async def rpush(self, *args, **kwargs):
+        raise OSError("offline")
+
+
+async def main() -> None:
+    cache = ValkeyCacheService()
+    cache._client = BrokenClient()  # type: ignore[assignment] — throwaway local stub
+    task_buffer.cache_service = cache
+    create_result = await task_buffer.create_task("probe", "session")
+    push_result = await task_buffer.push_event("probe", {"type": "node_finished"})
+    assert create_result is True  # Incorrect readiness signal: hset error was swallowed.
+    assert push_result is None  # Incorrect delivery signal: rpush error was swallowed.
+    print(json.dumps({"adapter_swallowed_hset": create_result, "adapter_swallowed_rpush": push_result is None}))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

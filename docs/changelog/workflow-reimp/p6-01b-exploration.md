@@ -17,6 +17,7 @@
 | 生产所用 `AsyncPostgresSaver` 是否保持结束状态？ | 同样在首 token 后关闭异步消费者、确认生产者未完成再放行；隔离 PostgreSQL 上一次执行，游标 `1..4` 来自探针内存列表；新的 saver 连接能重新读到最终检查点答复 `abc`，随后删除该 thread。它不证明 Redis 或进程崩溃恢复。 | [PostgreSQL 探针](evidence/p6-01b/exp/p6-01b-postgres-exp.probe.txt) · [输出](evidence/p6-01b/exp/postgres-checkpoint-disconnect.log) |
 | 现有聊天 SSE generator 的断开分支是否真的留下 producer？ | 让伪 runtime 发出首帧后停住，关闭实际 `chat_service.chat_stream()` generator，此时 producer 尚未结束；放行后事件缓存记录第二帧和 `done`，伪 runtime 仅调用一次。使用 SQLite 测试替身与伪缓存；没有模拟真实 HTTP 传输。 | [实际聊天服务探针](evidence/p6-01b/exp/chat-service-disconnect.probe.txt) · [输出](evidence/p6-01b/exp/chat-service-disconnect.log) |
 | 现有 Redis 缓存失效语义是否符合已确认方向？ | 伪缓存下 `create_task` 失败会返回 `False`，但聊天主路径目前忽略该返回值；`push_event` 中途失败被记录后吞掉，不能再承诺完整补读。游标从实际已收帧的下一序号开始可避免重复。 | [缓存探针](evidence/p6-01b/exp/p6-01b-buffer-exp.probe.txt) · [输出](evidence/p6-01b/exp/buffer-failure-cursor.log) |
+| 真实 Valkey 适配层是否把写失败传给缓冲层？ | **没有**：`ValkeyCacheService.hset/rpush` 自己吞异常并返回 `None`。离线故障客户端下 `create_task` 仍误报 `True`，`push_event` 也无法报告失败。因此生产 503 与中途补读缺口不能只靠现有 `task_buffer` 返回值实现，需在 01B 引入可观测的严格写入边界。 | [真实适配层反例](evidence/p6-01b/exp/p6-01b-valkey-swallow.probe.txt) · [输出](evidence/p6-01b/exp/valkey-swallow.log) |
 | 当前相关产品基线是否健康？ | registry 审计、loop 审计、LLM callback、chat 包装图 Answer/memory 的 55 个 unit 测试通过。 | [基线输出](evidence/p6-01b/exp/baseline-unit.log) |
 
 ## 结论与实施门槛

@@ -1,6 +1,6 @@
 # P6 立项与实施进度
 
-> 状态：三项已立项；P6-01A 书面设计/spec 与[实施计划](../../superpowers/plans/2026-09-28-workflow-p6-01a-v2-editor.md)获用户确认，现已完成获批范围实施、独立复核和[七维验收](evidence/p6-01a/verification-report.md)。P6-01B SSE 对话设计已确认，[专项 EXP](p6-01b-exploration.md)已验证原生 API / 线程 / 检查点可行性，真实产品接线和验收仍待实施；01B 书面 spec/计划待完成，P6-02/03 未实施。
+> 状态：三项已立项；P6-01A 书面设计/spec 与[实施计划](../../superpowers/plans/2026-09-28-workflow-p6-01a-v2-editor.md)获用户确认，现已完成获批范围实施、独立复核和[七维验收](evidence/p6-01a/verification-report.md)。P6-01B [专项 EXP](p6-01b-exploration.md)已验证原生 API / 线程 / 检查点可行性，[书面 spec 提案](spec-p6-01b-sse.md)待用户审阅，实施计划/真实产品接线/验收均未完成；P6-02/03 未实施。
 > 开工基准（历史）：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。01A 最终产品及测试修正截至 `aa57009`。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
@@ -10,6 +10,7 @@
 - 用户已选择三项全部立项，按 SSE、单节点调试、snippet 顺序分别推进。
 - SSE 聊天呈现采用两条通道：用户希望像 Think/工具调用记录一样按节点逐步发送执行过程；最终确定的 `answer` 单独流入回复。最新裁决要求**每次节点执行完成推送一个节点结果 chunk**，包含节点身份和输出；不再使用此前讨论的“中间文本仅显式标记才展示”方案。开始/结束状态可实时更新。过程节点输出沿用 `workflow_node_runs` 的脱敏与 10,000 字符截断；task 最终业务输出仍沿用原接口契约。能预先确定直接来自唯一最终 LLM 节点时，answer 逐 token 推送；否则或模型不支持真流式时，在完成后一次发送权威 answer。
 - 聊天和 task 的 SSE 连接断开后，服务端继续执行并照常落审计；事件短期缓存、按游标补读，不自动重跑。缓存过期只查询最终记录，不承诺补回逐 token 事件。
+- 01B 缓存在开流前不可用时返回 503、不启动工作流；若开流后写入失败，业务 run 继续执行并按真实结果落审计，在线流提示过程补读不完整，重连后以有权限的最终审计为准，不将缓存故障伪装成业务运行失败（用户 2026-09-29 选择 A）。
 - 用户确认 SSE 设计第 1 部分：保留现有同步注册表公开执行接口与审计顺序；节点按每次执行发可配对事件，宿主运行级桥接器转成异步 SSE 并按审计规则投影输出；聊天复用 `/chat/stream`，task 新增 `/tasks/stream`；`features.streaming` 控制聊天增强，显式 task 流式调用启用进度。
 - 用户确认 SSE 设计第 2 部分：并行节点按实际完成顺序逐个发结果；每次执行有独立标识；task 输入错误在开流前沿用 4xx，开流后始终有一个终态；逐 token 答复以最终 `RunResult.output.answer` 校准，失败时移除未完成答复；断线继续执行并短期补读，缓冲不可用时运行前 503。
 - 用户将 P6-01 前端范围扩展为完整 DSL v2 可视化编辑器升级，而非只读 task 运行画布。编辑器完整覆盖 P1–P5 已运行可用的 v2 数据结构、六种已注册节点、loop/分支/并发、发布与试运行；P7/P8 尚未注册的节点先无损保留并提供通用配置后备，专用表单随其后端实现接入。该前置子系统须单列设计、任务和验收，不缩减 P6-01 的 SSE 范围。
@@ -40,10 +41,10 @@
 | 原任务 | 实现/测试位置 | 验收项 | 状态 | 证据 |
 | --- | --- | --- | --- | --- |
 | TC-P6-01A | [01A spec](spec-p6-01a-v2-editor.md)；`agent-web/src/workflow/v2*.ts`、`useWorkflowDesignerV2.ts`、编辑器与 `/workflows/validate` | 完整 v2 无损编辑、六类节点、发布/试运行、无写入预检 | **获批范围已验收**；完成态审计叠层已交付，实时 SSE 未交付 | [七维验收](evidence/p6-01a/verification-report.md)；[跨路径证据](evidence/p6-01a/task-8/README.md) |
-| TC-P6-01B | 待独立 spec 确定；现有 `app/services/agents/chatflow_graph.py`、`app/workflow/registry.py`、`app/workflow/ports.py` | chat token 流、task 节点进度与 loop 轮次、断线语义 | 对话设计已确认，专项 EXP 待闭环 | 本页预检；P6 §3.1、§6 |
+| TC-P6-01B | [书面 spec 提案](spec-p6-01b-sse.md)；现有 `app/services/agents/chatflow_graph.py`、`app/workflow/registry.py`、`app/workflow/ports.py` | chat token 流、task 节点进度与 loop 轮次、断线语义 | 对话设计已确认，[专项 EXP](p6-01b-exploration.md)技术可行性关闭；书面 spec 待审，未编码 | P6 §3.1、§6；[EXP 证据](p6-01b-exploration.md) |
 | TC-P6-02 | 待独立 spec 确定；现有 `app/services/workflow/run_retention.py` | 单节点执行、输入替身、审计及 TTL | 已立项，待 SSE 完成后设计 | 本页预检；P6 §3.2 |
 | TC-P6-03 | 待独立 spec 确定；现有 `app/workflow/value_resolver.py` | 跨流片段复制及全部引用改写 | 已立项，待前两项完成后设计 | 本页预检；P6 §3.3 |
 
 ## 下一步
 
-01A 的预检接口、诊断码和 AgentApp 只读 pin 已纳入 CONTRACT-v2，并按 TDD 与独立复核完成验收。下一步先完成 01B 的 SSE/checkpointer/断线专项 EXP，再冻结独立 spec、事件契约和计划，随后才编码 SSE；P6-02/03 依次推进。01A 的通过不提前关闭后续三项。
+01A 的预检接口、诊断码和 AgentApp 只读 pin 已纳入 CONTRACT-v2，并按 TDD 与独立复核完成验收。01B 专项 EXP 已完成技术可行性验证，下一步请用户审阅[独立 spec](spec-p6-01b-sse.md)；批准后先回写 CONTRACT-v2 的事件契约，再形成并审阅实施计划，随后编码 SSE。P6-02/03 依次推进。01A 的通过不提前关闭后续三项。
