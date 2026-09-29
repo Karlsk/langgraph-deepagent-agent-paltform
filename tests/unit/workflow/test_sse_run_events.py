@@ -228,6 +228,37 @@ def test_finished_event_redacts_sensitive_output_text() -> None:
     assert "private-canary" not in str(finished.outputs)
 
 
+def test_long_quoted_secret_masks_before_truncation_and_matches_audit() -> None:
+    """A closing quote past the limit must not expose later words of a secret."""
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    SQLModel.metadata.create_all(engine, tables=[WorkflowRun.__table__, WorkflowNodeRunAsset.__table__])
+    sink = Sink()
+    registry = WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(engine)))
+    registry.register_workflow(
+        make_definition(
+            nodes=[
+                make_node(
+                    "a",
+                    inputs={
+                        "note": 'password: "prefix ' + "private-canary " * 1000 + '"',
+                        "plain": "ordinary " * 1200,
+                    },
+                )
+            ]
+        )
+    )
+    with use_run_event_sink(sink):
+        assert registry.execute_workflow("wf_test", {}).status == "success"
+    finished = next(event for event in sink.events if event.type == "node_finished")
+    with Session(engine) as session:
+        row = session.exec(select(WorkflowNodeRunAsset)).one()
+    assert finished.outputs == row.outputs
+    assert "private-canary" not in str(finished.outputs)
+    assert finished.outputs["note"] == "password: ***"
+    assert finished.outputs["plain"] == ("ordinary " * 1200)[:10_000] + "...(truncated)"
+    engine.dispose()
+
+
 def test_failed_node_and_run_emit_failed_status_without_leaking_scope() -> None:
     """Output-contract failure closes both event pairs and resets the scoped sink."""
     sink = Sink()

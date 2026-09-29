@@ -1,5 +1,6 @@
 """Run-scoped event forwarding for workflow execution."""
 
+import json
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -14,6 +15,7 @@ from app.workflow.ports import EventSink, RunEvent
 
 logger = structlog.get_logger(__name__)
 _EVENT_SINK: ContextVar[EventSink | None] = ContextVar("workflow_run_event_sink", default=None)
+_SECRET_KEY_RE = re.compile("|".join(re.escape(part) for part in SECRET_KEY_PATTERNS), re.IGNORECASE)
 _SECRET_TEXT_RE = re.compile(
     r'(?P<key>["\']?(?:'
     + "|".join(re.escape(part) for part in SECRET_KEY_PATTERNS)
@@ -50,15 +52,19 @@ def _sanitize_event_data(value: Any) -> Any:
 
 
 def _sanitize_event_data_inner(value: Any) -> Any:
-    """Normalize and recursively mask a single event field."""
-    normalized = redact(value, max_len=10_000)
-    if isinstance(normalized, dict):
-        return {key: _sanitize_event_data_inner(item) for key, item in normalized.items()}
-    if isinstance(normalized, list):
-        return [_sanitize_event_data_inner(item) for item in normalized]
-    if isinstance(normalized, str):
-        return _SECRET_TEXT_RE.sub(r"\g<key>***", normalized)
-    return normalized
+    """Normalize and mask complete text before applying the audit length limit."""
+    if isinstance(value, dict):
+        return {
+            str(key): "***REDACTED***" if _SECRET_KEY_RE.search(str(key)) else _sanitize_event_data_inner(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_event_data_inner(item) for item in value]
+    if isinstance(value, str):
+        return redact(_SECRET_TEXT_RE.sub(r"\g<key>***", value), max_len=10_000)
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    return _sanitize_event_data_inner(json.loads(json.dumps(value, default=str)))
 
 
 def _emit_with_fallback(event: RunEvent, fallback: EventSink | None) -> None:
