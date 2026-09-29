@@ -1,6 +1,6 @@
 # P6-01B · 工作流 SSE 与实时画布设计
 
-> 状态：书面设计提案，待用户审阅；批准后才回写 `CONTRACT-v2`、编写实施计划并编码。P6-01A 已验收；P6-02 单节点调试与 P6-03 snippet 独立后续交付。
+> 状态：书面设计已获用户确认（2026-09-29），`CONTRACT-v2` 已回写；实施计划待审，产品代码尚未开始。P6-01A 已验收；P6-02 单节点调试与 P6-03 snippet 独立后续交付。
 > 依据：[P6 进度及逐项裁决](../../changelog/workflow-reimp/p6-progress.md)、[候选清单](../../changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md)、[最高契约](../../changelog/workflow-reimp/CONTRACT-v2.md)、[01B 专项 EXP](../../changelog/workflow-reimp/p6-01b-exploration.md)。
 
 ## 目标与使用场景
@@ -45,4 +45,4 @@
 
 先用假 LLM、离线缓存故障替身和真实 registry 编译图验证串行、fan-out、串并行 loop、子流、同一 registry 的两个并发根 run：节点 start/finish 一一配对、顺序与审计一致、输出脱敏、轮次/父子链正确。再以隔离 PostgreSQL checkpointer 路径验证聊天断开后只执行一次、最终历史/审计可见，以及内层成功而检查点写入失败时的双层状态；以模拟 Valkey 适配层异常验证开流前 503、`RPUSH` 已写却确认失败、流中补读缺口和业务结果独立。API/前端测试覆盖 `/chat/stream_async` 同构、首帧前断开、初始/续期/完成 TTL、慢客户端有界队列、任务 4xx、鉴权/限流、游标去重、Answer 重试/校准、画布与过程区交互；全量 lint/typecheck/单测/集成和新增代码覆盖率 ≥80%。EXP 只算技术前置，不代替这些测试。
 
-本设计不增加 DSL 节点类型或持久 Think 表，不改变已冻结的 registry、recorder、EventSink、NodeDeps、RunContext 公共签名。需要新增的 `RunEvent`/`NodeMeta` 字段及 SSE 帧/API 由 01B spec 明确列为**待批准的契约增补**；用户批准书面稿后先同步 `CONTRACT-v2`，再计划、TDD 实施。P6-02/03 在 01B 验收后各自走独立 spec/计划/验收。
+本设计不增加 DSL 节点类型或持久 Think 表，不改变已冻结的 registry、recorder、EventSink、NodeDeps、RunContext 公共签名。新增的 `RunEvent`/`NodeMeta` 字段及 SSE 帧/API 已随用户批准的 01B spec 冻结于 `CONTRACT-v2`；实施计划仍需单独审阅，之后按 TDD 实施。P6-02/03 在 01B 验收后各自走独立 spec/计划/验收。

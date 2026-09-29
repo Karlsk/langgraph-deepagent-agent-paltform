@@ -1,6 +1,6 @@
 # Spec-P6-01B · Workflow SSE、Answer 与实时画布
 
-> 状态：**书面提案待用户审阅，尚未授权产品编码**。专项 [EXP](p6-01b-exploration.md) 只关闭技术可行性。上位权威：[CONTRACT-v2](CONTRACT-v2.md) > 本 spec > [P6 候选清单](spec-p6-streaming-debug-snippet.md)；本稿所列接口增补须获批后先写回 CONTRACT 才成为冻结契约。
+> 状态：**书面稿已获用户确认（2026-09-29），契约增补已冻结于 [CONTRACT-v2 §4.12/§4.16/§13](CONTRACT-v2.md)；实施计划待审，产品代码尚未开始**。专项 [EXP](p6-01b-exploration.md) 只关闭技术可行性。上位权威：CONTRACT-v2 > 本 spec > [P6 候选清单](spec-p6-streaming-debug-snippet.md)。
 > 设计说明：[2026-09-29 P6-01B 书面设计](../../superpowers/specs/2026-09-29-workflow-p6-01b-sse-design.md)；用户已确认的过程、Answer、断线与缓存故障语义见 [P6 进度](p6-progress.md)。
 
 ## 1. 范围、依赖与完成定义
@@ -9,11 +9,11 @@
 
 不包括 P6-02 单节点调试、P6-03 snippet、P7/P8 未注册节点、dispatch 回边精确业务轮次、生产外网 LLM 平台可见性，也不新增 Think 持久表。旧候选清单中“wrapper 直接传 token callback”只是草案，不替代本 spec 经 EXP 选择的运行级桥接。
 
-## 2. 待批准的冻结契约增补
+## 2. 已批准的冻结契约增补
 
 ### 2.1 引擎事件与审计身份
 
-`WorkflowRegistry.execute_workflow(...)`、`EventSink.emit(event: RunEvent) -> None`、`NodeDeps`、`RunRecorder`、`RunContext` 的签名保持 CONTRACT §4.11/§4.12；`app/workflow` 仍不 import `app.core`。只提出以下**附默认值的追加字段**，旧位置参数/导入路径不变：
+`WorkflowRegistry.execute_workflow(...)`、`EventSink.emit(event: RunEvent) -> None`、`NodeDeps`、`RunRecorder`、`RunContext` 的签名保持 CONTRACT §4.11/§4.12；`app/workflow` 仍不 import `app.core`。以下是已冻结的**附默认值追加字段**，旧位置参数/导入路径不变：
 
 ```python
 # app.workflow.ports.NodeMeta 尾部追加
@@ -71,7 +71,7 @@ content: str | None = None
 
 ### 2.5 前端投影
 
-聊天过程区按 `node_finished` 的到达次序添加节点 chunk；`node_started` 可先显示 running，随后以相同 `run_id + execution_id` 更新；每个完成 chunk 展示节点、llm/tools 分类、真实结果、状态和耗时。回复区只消费 Answer 帧，不把节点输出拼进回复。断线/刷新根据最后已显示帧的序号补读并按 seq 去重；补读不完整时显示审计入口，不自动重发问题。历史查看通过已有 workflow run/node 审计和权限，不增加 L2 Think 文本。
+聊天过程区按 `node_finished` 的到达次序添加节点 chunk；`node_started` 可先显示 running，随后以相同 `run_id + execution_id` 更新；每个完成 chunk 展示节点、llm/tools 分类、真实结果、状态和耗时。回复区只消费 Answer 帧，不把节点输出拼进回复。断线/刷新根据最后**连续已显示**帧的序号补读并按 `(task_id, seq)` 去重；补读不完整时显示审计入口，不自动重发问题。历史查看通过已有 workflow run/node 审计和权限，不增加 L2 Think 文本。
 
 P6-01A task 画布沿现有稳定 `node.key` 定位节点，运行实例使用 `run_id + execution_id`，并显示轮次、子流层级和审计投影结果；只读完成态叠层仍能工作。任务 `task_result` 显示完整业务 outputs 并保持 run 树入口。在线断流且缓存不完整时显示有权审计入口，不能凭缺帧猜测最终状态。未发布 chat 草稿继续不提供直接聊天入口；P7/P8 节点仍由当前后端能力决定是否可运行。
 
@@ -79,7 +79,7 @@ P6-01A task 画布沿现有稳定 `node.key` 定位节点，运行实例使用 `
 
 | 卡 | 实施边界 | RED 行为测试与完成条件 |
 | --- | --- | --- |
-| **TC-P6-01B-01 事件身份与审计顺序** | `ports/_audit/base/registry/loop` 及 recorder 宿主适配；先经用户批准回写 CONTRACT | 串行、同 key 多轮、fan-out、并行 loop、子流和两个重叠根 run 的 start/finish 身份配对；事件在对应审计调用后；sink/recorder 故障不改变业务结果；`meta.execution_id` 与实时一致 |
+| **TC-P6-01B-01 事件身份与审计顺序** | `ports/_audit/base/registry/loop` 及 recorder 宿主适配；CONTRACT 已冻结 | 串行、同 key 多轮、fan-out、并行 loop、子流和两个重叠根 run 的 start/finish 身份配对；事件在对应审计调用后；sink/recorder 故障不改变业务结果；`meta.execution_id` 与实时一致 |
 | **TC-P6-01B-02 缓存与桥接** | 运行级 ContextVar/线程→async 桥、任务缓冲严格写入和序号 | 真实 Valkey 适配层故障替身下开流前可检测，`RPUSH` 已写但确认丢失时身份稳定且补读去重；首帧原子初始化、运行中续期、完成后 300 秒 TTL，首帧前断线仍只运行一次；append 与缺口标记都失败后 Valkey 恢复、另一进程补读仍不得报告 complete；流中缓存故障不影响业务；有界队列溢出后中间序号缺口从最后连续 seq 补读，缓存同时故障时退回审计；并发隔离与内存单进程可用 |
 | **TC-P6-01B-03 task SSE API** | 选定当前定义及 pinned 闭包、预检、`/tasks/stream` 与受权补读 | 401/403/404/409/422/503 开流前无 run；成功一次执行且 outputs 等价 `/tasks`；运行中断线继续、最终审计与画布事件一致；他人 task_id 404，管理员与限流通过 |
 | **TC-P6-01B-04 chat 真流式与 checkpointer** | workflow App wrapper/LLM 流式、现有 chat SSE 接线 | 唯一直接终端 LLM 真 token；不确定来源单次最终答复；attempt 失败 reset、最终校准、run 失败无假 answer；`/chat/stream_async` 与同步启动入口同构且不污染回复；隔离 PostgreSQL checkpointer 断线后只一次运行、历史和审计可读；内层成功但外层检查点失败时双层状态准确且无假 `answer_final`；deepagents 兼容 |
@@ -90,4 +90,4 @@ P6-01A task 画布沿现有稳定 `node.key` 定位节点，运行实例使用 `
 
 ## 4. 前置门禁和变更管理
 
-01B [EXP](p6-01b-exploration.md) 已验证原生 API/线程/检查点及真实 chat generator 的基础可行性，并发现 Valkey 写失败吞异常；它未验证最终产品链。**本稿批准前不得修改冻结接口或编码 SSE**。批准后将 §2 中 `RunEvent`/`NodeMeta` 增补、事件类型、HTTP/SSE 权限及失败语义回写 CONTRACT-v2 §4.12/§4.16/§13，保持上位契约领先；再编写独立实施计划供用户审阅。实施若发现需改变公开签名或产品语义，先提出差异和影响面，不能私自放宽本 spec。
+01B [EXP](p6-01b-exploration.md) 已验证原生 API/线程/检查点及真实 chat generator 的基础可行性，并发现 Valkey 写失败吞异常；它未验证最终产品链。获批 §2 已回写 CONTRACT-v2 §4.12/§4.16/§13；实施计划须另行供用户审阅，批准前不编码 SSE。实施若发现需改变公开签名或产品语义，先提出差异和影响面，不能私自放宽本 spec。

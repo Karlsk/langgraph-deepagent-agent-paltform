@@ -1,4 +1,4 @@
-# Spec-P6 ·（可选）SSE 流式 / 单节点调试 / snippet 复用
+# Spec-P6 · SSE 流式 / 单节点调试 / snippet 复用候选清单
 
 > 阶段：P6（三项已立项；各项独立 spec、独立验收）
 > 前置依赖：P1–P5 已在当前分支完成实施与验收；当前分支未 push/merge/deploy
@@ -7,7 +7,7 @@
 > spec-p2（TC-P2-09/10/12）**，本阶段不再包含；P6 仅剩三项体验增强
 > 状态：三项经用户选择已立项（2026-09-28）；本文件仍是原候选清单，不等于各项已实施。
 > P6-01 扩展为完整 v2 编辑器与 SSE 两个独立验收单元：
-> [01A 完整 v2 编辑器（已验收）](spec-p6-01a-v2-editor.md) → 01B SSE（[专项 EXP](p6-01b-exploration.md)已验证技术可行性；[独立 spec 提案](spec-p6-01b-sse.md)待用户审阅与实施）；
+> [01A 完整 v2 编辑器（已验收）](spec-p6-01a-v2-editor.md) → 01B SSE（[专项 EXP](p6-01b-exploration.md)已验证技术可行性；[独立 spec](spec-p6-01b-sse.md)已获批并冻结，[实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)待审，未编码）；
 > P6-02 单节点调试、P6-03 snippet 随后各自冻结 spec。已确认裁决见 [P6 进度](p6-progress.md)。
 
 ## 1. 阶段定位

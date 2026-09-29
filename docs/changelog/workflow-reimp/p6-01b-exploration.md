@@ -1,6 +1,6 @@
 # P6-01B · SSE / checkpointer / 断线专项 EXP
 
-> 日期：2026-09-28—29；基线：`workflow-reimp` `0fe2085`，工作区起始干净。状态：**SSE/checkpointer/断线的原生 API 可行性已验证；真实 registry→wrapper→HTTP 事件接线及完整验收仍待 01B 实施。01B 事件契约、书面 spec 和实施计划尚未获批，产品编码未开始。**
+> 日期：2026-09-28—29；基线：`workflow-reimp` `0fe2085`，工作区起始干净。状态：**SSE/checkpointer/断线的原生 API 可行性已验证；真实 registry→wrapper→HTTP 事件接线及完整验收仍待 01B 实施。报告形成时书面 spec/事件契约尚未获批；现已于 2026-09-29 获批并冻结，实施计划待审，产品编码未开始。**
 > 范围：验证 LangChain token 行为、线程上下文、会话检查点、实际 `chat_stream` generator 关闭路径和游标补读的基础能力。以下脚本均为标记为 throwaway 的离线探针，不是产品实现或最终验收测试。
 
 ## 探索问题与方法

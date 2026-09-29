@@ -1,6 +1,6 @@
 # 工作流引擎 · 编码契约 v2（CONTRACT v2）
 
-> 状态：**v2.6.0 P5 已验收，P6-01A 增补已获批准、冻结并验收（2026-09-28）**；01B SSE、P6-02/03 尚未冻结实施契约。原 v2.5.1 方案 B 与 v2.5.0 P4 批准记录保留。
+> 状态：**v2.6.1 P6-01B SSE 契约已获批准并冻结（2026-09-29），产品实施/验收尚未开始**；v2.6.0 P5 与 P6-01A 增补已验收。P6-02/03 尚未冻结实施契约。原 v2.5.1 方案 B 与 v2.5.0 P4 批准记录保留。
 > 八项裁决及提交 `518c22b` 的完整书面稿已批准；后续方案 B 已另获批准，修复提交 `2dc51bc` 经独立限定复核通过，P4 获批范围已完成正式验收。详见 [验收记录](p4-acceptance.md)。
 > 裁决见 [P4 进度记录](p4-progress.md)，完整设计见 [P4 spec](spec-p4-subworkflow-contract.md)。
 > 获批 P3 范围已实现并验收（最终源码 `963faa4`），见 [P3 验收记录](p3-acceptance.md)；本次交付不改变已验收的 Fix-01 结论。
@@ -11,7 +11,7 @@
 > 权威链（冲突时上者胜）：**本文件 > spec-fix-01 / spec-p1..p8 > analysis-05 > v1 代码约定**。
 > 配套：[README](README.md) · [spec-p1](spec-p1-dsl-v2-skeleton.md) · [spec-p2](spec-p2-varpool-ref-validation.md) ·
 > [spec-p3](spec-p3-audit-run-tree.md) · [spec-p4](spec-p4-subworkflow-contract.md) ·
-> [spec-p5](spec-p5-chat-memory-endpoints-publish.md) · [spec-p6](spec-p6-streaming-debug-snippet.md) ·
+> [spec-p5](spec-p5-chat-memory-endpoints-publish.md) · [spec-p6](spec-p6-streaming-debug-snippet.md) · [spec-p6-01b](spec-p6-01b-sse.md) ·
 > [spec-p7](spec-p7-neo4j-node.md) · [spec-p8](spec-p8-assign-merge-state.md)
 
 ## 0. 四项裁决决策（2026-09-20 用户已拍板）
@@ -952,10 +952,12 @@ class NodeMeta:
     tokens: dict[str, int] | None = None
     meta: dict[str, Any] = field(default_factory=dict)
     # loop 上限告警：{"warnings": ["loop_max_iterations_hit"]}；保持与业务 outputs 分离。
+    execution_id: str | None = None     # v2.6.1：每次节点/loop activation 的独立身份
 
 @dataclass
 class RunEvent:                          # P6 EventSink 载荷
-    type: str                            # node_started | node_finished | run_finished
+    type: str                            # run_started | node_started | node_finished |
+                                         # run_finished | answer_delta | answer_reset
     run_id: str = ""
     node_key: str | None = None
     node_type: str | None = None
@@ -963,7 +965,27 @@ class RunEvent:                          # P6 EventSink 载荷
     iteration_index: int | None = None
     duration_ms: float | None = None
     status: str | None = None
+    execution_id: str | None = None
+    workflow_id: str | None = None
+    workflow_version: int | None = None
+    root_run_id: str | None = None
+    parent_run_id: str | None = None
+    parent_node_key: str | None = None
+    sub_run_id: str | None = None
+    attempt: int | None = None
+    error: str | None = None
+    content: str | None = None
 ```
+
+**P6-01B 事件顺序与隔离（v2.6.1）**：上述追加字段均有默认值，旧位置参数、
+`EventSink.emit`、`NodeDeps`、`RunRecorder`、`RunContext` 及 registry 公开执行签名不变。
+`start_run/start_node` 审计调用之后发对应 started，`finish_node/finish_run` 审计调用之后
+发对应 finished；审计或事件端口故障不改变业务状态。普通节点、每次 loop activation、
+并行 Send 与子流每次执行均以 `execution_id` 配对；`attempt`、`iteration_index`、
+`sub_run_id` 不代替身份。节点审计既有 `meta` JSON 保存 execution_id，不新增列；历史
+行无此键时用原审计行 ID。子流独立 run，共享 root_run_id 并带父链。进程共享
+registry/编译节点不得保存请求级 sink，运行级 ContextVar 须成对 reset；具体帧投影和
+验收见获批 [Spec-P6-01B](spec-p6-01b-sse.md) §2.1–2.2。
 
 ### 4.13 `app/workflow/migrate.py`（已作废 —— v2.2.0 ①）
 
@@ -1048,6 +1070,8 @@ run 独立的线程安全收集器按实际完成顺序记录，不能靠节点�
 | `PUT /workflows/{id}` | DSL 解析 → validate_definition/既有安全守卫 → DB 事务分配版本并保存三表/不可变 draft 快照 → commit → 权威回读并发布未编译定义、尽力更新镜像（两者失败互不阻断）。即使正文与上次相同也创建新 draft；200 data 仍为完整 DSL；DB 失败 rollback/500，镜像失败仅 metadata 告警 |
 | `POST /workflows/validate` | P6-01A：管理员无写入预检，接收完整 `WorkflowDefinition` JSON；独立 `workflows_validate` 限流键。成功 200 data=`{definition,catalog,warnings}`；失败 422 `data.metadata.issues` 为 `{field,message,code}` 清单。认证/授权沿用 401/403，DB 不可用为 503 |
 | `POST /workflows/{id}/tasks` | 新（P5）：body = inputs 对象（不解包 `input`）→ `{outputs, run_id, workflow_version, duration_ms}`；422 字段级；kind=chat → 409；当前定义可为 draft |
+| `POST /workflows/{id}/tasks/stream` | P6-01B：同 `/tasks` body/当前定义及子流 pin 闭包，登录用户、独立 `workflows_tasks_stream` 限流；开流前 404/409/422/503，无 run；成功返回 `text/event-stream`，一次执行 |
+| `GET /workflows/{id}/tasks/updates?task_id=&cursor=` | P6-01B：登录用户、独立 `workflows_tasks_updates` 限流；创建者或管理员且 workflow_id 匹配才可补读；未知/越权 404，负 cursor 422，缓存不可读 503 |
 | `POST /workflows/{id}/publish` | 新（P5）：管理员发布当前定义；门禁通过后同事务新建 published 快照并更新当前定义 → `{version, published_at}`；仅当前版已发布且期间无 PUT 时原版 + `no_change=true`；422 门禁清单 |
 | `GET /workflows/{id}/versions` | 新（P5）：从不可变快照读 version/kind/created_at/comment/status，version 倒序、稳定分页；不从 YAML 推断 |
 | `GET /workflows/{id}/catalog` | 新（P2）：`VariableCatalog` |
@@ -1101,6 +1125,47 @@ AgentApp chat 必须执行其发布时所钉的最新已发布 chat 快照；旧
 issue。所有 422 issue 的 `field` 使用 `/` 分隔 DSL 路径，`message` 不回显提交值或凭据；
 PUT 对同一错误也使用相同定位形态。预检成功或失败均不写定义、快照版本、引用、审计、镜像或
 registry，不分配版本。PUT 独立重新校验并在原持锁事务内提交，不能复用预检结论。
+
+**P6-01B SSE 与缓存（v2.6.1，书面稿已批准，尚未编码）**：`/chat/stream`、
+`/chat/stream_async`、`/chat/updates`、`/chat/task_status` 保留原路径与会话所有权；
+两个 chat 启动入口共用 workflow 帧投影、Answer 校准、任务缓冲与一次执行语义，
+异步入口返回 task_id 后由 updates 补读，未知过程 chunk 不得作为 `message`。
+只有已发布、版本钉选、DSL `features.streaming=true` 的 workflow App 启用增强；
+deepagents/streaming=false 的现有消息兼容。显式 task stream 始终给节点进度。
+新补读入口不得以 task_id、run_id 或 root_run_id 绕过 §4.16 的会话审计权限；
+task 补读须核对创建者（管理员例外）及 workflow_id。
+
+宿主 `StreamEvent` 追加 `run_started`、`node_started`、`node_finished`、
+`run_finished`、`answer_delta`、`answer_reset`、`answer_final`、`task_result` 帧，
+保留现有 `task_init/error/done/message/tool_call/summary/interrupt`。每帧为一条 JSON
+`data:`，在缓存写入前分配任务内自 `task_init.seq=0` 递增的 seq，身份为
+`(task_id, seq)`。started/finished 以 `run_id + execution_id` 配对；节点
+`display_kind=llm` 当且仅当类型是 llm，其余为 tools，节点 outputs/error 与
+`workflow_node_runs` 一样脱敏、截断 10,000 字符；task_result 则保留完整业务
+outputs。并行节点按实际完成次序发，loop 轮次与子流父链可见；P8 dispatch 精确
+业务轮次不在本阶段伪造。chat 的 Answer 与节点过程分离：仅可静态证明唯一外层终端
+`is_answer` LLM 直接产出回复、且未声明 `outputs.answer` 的路径用真正模型 stream
+产生增量；至少两个非空可展示文本片段才发 delta，其他拓扑/单片段完成后一次发
+权威 `answer_final=RunResult.output.answer`。重试/失败清除部分 Answer，最终帧
+替换增量文本，wrapper 消息不得重复显示。
+
+`run_finished.status` 是业务 run 终态；`done.status` 是整轮交付终态，可因内层
+run 成功但外层等待完成的 checkpointer/结果投影失败而不同。`done` 在后台处理
+完毕时仅生成一次，已知根业务终态时含 `workflow_status`，根 run 未启动时省略；
+传输断开/队列满/缓存不可用时不承诺客户端收到它，只能走有权审计。开流前先
+完成鉴权、kind、输入及缓存初始化；任务元数据、task_init、
+`replay_state=pending` 和 3600 秒安全 TTL 原子写入并确认，随后独立后台 pump
+启动，才返回 StreamingResponse。初始化失败 503 且不运行；开流后缓存故障
+不改业务结果。运行中每 60 秒续期，完成后 300 秒 TTL。事件 append 首次失败
+或确认不明后停止后续缓存写，在线事件继续带原 seq 并提示缺口；本地粘性故障
+禁止标 complete。只有全部帧写入已确认，且 `done` 与
+`replay_state=complete` 原子写入并可读，跨进程补读才宣称完整。updates 返回
+`{events,status,next_cursor,replay_state,replay_incomplete,run_id}`；
+`replay_state=pending|complete|incomplete`，pending 不代表完整，心跳失效/过期
+返回 incomplete 或 503。客户端按最后**连续已展示**的 seq 补读，并按身份去重；
+慢消费者队列满则断开该连接、不阻塞 run。`/chat/updates` 同样给出完整性字段。
+完成态长期真源仍是既有审计，不建 Think 表。详细字段、错误和验收见
+[Spec-P6-01B](spec-p6-01b-sse.md) §2–3。
 
 ### 4.17 `app/workflow/store.py` / DB 模型（Alembic）—— 五表布局，定义三表 = 唯一真源
 
@@ -1594,7 +1659,8 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 
 ## 13. 变更管理与 Phase 自检
 
-- **2026-09-28 P6-01A 增补与验收**：已批准的完整 DSL v2 编辑器 spec 将管理员无写入 `POST /workflows/validate`、独立限流、与 PUT 共用的校验及脱敏字段定位写入 §4.16，`DSL_SHAPE_INVALID`/`NODE_POLICY_INVALID` 加入 §4.5，`AgentAppRead.workflow_version` 只读投影写入 P5 App pin 段。实施中补齐 React 的 `provider_ref` 可用性校验，并在不泄露任意输入键的前提下定位已注册固定端口；不改变既有冻结执行端口。TC-P6-01A-01..04 经[七维验收](evidence/p6-01a/verification-report.md)关闭；01B SSE 的事件/checkpointer 契约仍须专项 EXP 后另行冻结。
+- **2026-09-29 v2.6.1 P6-01B 书面稿获用户批准**：专项 [EXP](p6-01b-exploration.md) 只关闭技术可行性；批准的 [独立 spec](spec-p6-01b-sse.md) 与 [设计](../../superpowers/specs/2026-09-29-workflow-p6-01b-sse-design.md) 将运行级事件身份/顺序与 NodeMeta/RunEvent 尾部字段冻结于 §4.12，将 chat/task SSE、Answer、断线游标、Valkey 故障降级、权限和终态冻结于 §4.16。沿用 Valkey 作为部署缓存组件；不因本次批准更换 Redis。实施计划和产品验收尚未完成，不能将契约冻结写成能力已交付；P6-02/03 仍待分别冻结。
+- **2026-09-28 P6-01A 增补与验收**：已批准的完整 DSL v2 编辑器 spec 将管理员无写入 `POST /workflows/validate`、独立限流、与 PUT 共用的校验及脱敏字段定位写入 §4.16，`DSL_SHAPE_INVALID`/`NODE_POLICY_INVALID` 加入 §4.5，`AgentAppRead.workflow_version` 只读投影写入 P5 App pin 段。实施中补齐 React 的 `provider_ref` 可用性校验，并在不泄露任意输入键的前提下定位已注册固定端口；不改变既有冻结执行端口。TC-P6-01A-01..04 经[七维验收](evidence/p6-01a/verification-report.md)关闭；当时 01B SSE 的事件/checkpointer 契约仍须专项 EXP 后另行冻结，现见上方 v2.6.1 记录。
 - **2026-09-26 v2.5.1 方案 B 修订，用户另行批准**：原 v2.5.0 冻结后发现 `ports.py` 在 `TYPE_CHECKING` 下从 `registry.py` 引入 `RunResult`，违反 §3/§4.12 的绝对禁止。用户确认共享数据模型方案：`RunResult` 与 `ExecutionLog` 同属 `models.py`，`ports.py` 只允许从该纯数据层导入 `RunResult`，`registry.py` 继续导出同一个类以保留旧公开路径；禁止接口层反向依赖行为模块。§2/§3/§4.11/§4.12/§11.3 相应修订，冻结字段、方法签名与业务语义不变。代码见 `2dc51bc`；方案 B 的独立限定复核通过，P4 整体验收另见 [验收记录](p4-acceptance.md)。
 - **2026-09-27 v2.6.0 P5 书面稿获用户批准**：五项产品语义和三部分口头设计已逐项确认，新增 PUT/publish 双阶段不可变快照、AgentApp published chat pin、显式 query/history/Answer、全路径发布证明、严格 no_change 与端点字段错误规则。§1/§4.1/§4.5/§4.15–17/§6/§11.3 同步；书面批准不表示 P5 代码已交付。见 [设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)。
 - **2026-09-26 v2.5.0 P4 修订，完整书面稿已批准**：八项逐项裁决见
