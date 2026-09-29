@@ -258,8 +258,12 @@ class LLMNode(BaseNode):
         combined: Any = None
         first_text: str | None = None
         emitted = False
+        # ChatOpenAI disables streamed usage by default for custom base URLs.
+        # Its supported per-call flag requests the final usage chunk; other
+        # injected models retain their own stream API and configuration.
+        stream_kwargs: dict[str, Any] = {"stream_usage": True} if isinstance(llm, ChatOpenAI) else {}
         try:
-            for chunk in llm.stream(messages, config=config):
+            for chunk in llm.stream(messages, config=config, **stream_kwargs):
                 combined = chunk if combined is None else combined + chunk
                 content = getattr(chunk, "content", None)
                 if not isinstance(content, str) or not content:

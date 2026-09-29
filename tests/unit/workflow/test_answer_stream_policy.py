@@ -1,14 +1,17 @@
 """Only a provable outer Answer outlet may expose provider stream fragments."""
 
+import json
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier, Lock
 from typing import Any
 
+import httpx
 import pytest
 import tenacity
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.messages import AIMessage, AIMessageChunk
+from langchain_openai import ChatOpenAI
 
 from app.workflow._audit import _NODE_META, _RUN_CONTEXT
 from app.workflow._events import use_run_event_sink
@@ -18,6 +21,7 @@ from app.workflow.nodes.llm_node import LLMNode
 from app.workflow.ports import NodeDeps, NodeMeta, RunContext, RunEvent
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.var_pool import VarPool
+from tests.unit.workflow.test_registry_recorder import Recorder
 
 pytestmark = pytest.mark.unit
 
@@ -56,6 +60,32 @@ def _llm(key: str = "reply", *, answer: bool = True) -> Node:
             None,
         ),
         (_definition(_llm(), _llm("other", answer=False)), None),
+        (_definition(_llm(), _llm("other")), None),
+        (
+            _definition(
+                Node(key="prepare", type="python"),
+                _llm(),
+                edges=[Edge(source="prepare", target="reply")],
+            ),
+            "reply",
+        ),
+        (
+            _definition(
+                Node(key="start", type="python"),
+                _llm(),
+                Node(key="side", type="python"),
+                edges=[Edge(source="start", target="reply"), Edge(source="start", target="side")],
+            ),
+            None,
+        ),
+        (
+            _definition(
+                Node(key="start", type="python"),
+                _llm(),
+                edges=[Edge(source="start", target="reply", condition={"op": "truthy", "left": "${input.query}"})],
+            ),
+            None,
+        ),
     ],
 )
 def test_static_answer_proof(definition: WorkflowDefinition, expected: str | None) -> None:
@@ -267,3 +297,80 @@ def test_concurrent_root_streams_keep_separate_events() -> None:
         deltas = [event for event in events if event.type == "answer_delta"]
         assert "".join(event.content or "" for event in deltas) == result.output["answer"]
         assert all(event.run_id == result.run_id for event in deltas)
+
+
+def test_custom_base_url_openai_stream_requests_and_records_usage() -> None:
+    """Custom OpenAI endpoints must receive include_usage for node audit and callbacks."""
+    requests: list[dict[str, Any]] = []
+
+    def sse(data: dict[str, Any]) -> str:
+        return f"data: {json.dumps(data)}\n\n"
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        requests.append(payload)
+        chunks = [
+            {
+                "id": "cmpl-test",
+                "object": "chat.completion.chunk",
+                "created": 1,
+                "model": "offline-test",
+                "choices": [{"index": 0, "delta": {"role": "assistant", "content": "a"}, "finish_reason": None}],
+            },
+            {
+                "id": "cmpl-test",
+                "object": "chat.completion.chunk",
+                "created": 1,
+                "model": "offline-test",
+                "choices": [{"index": 0, "delta": {"content": "b"}, "finish_reason": "stop"}],
+            },
+        ]
+        if payload.get("stream_options", {}).get("include_usage"):
+            chunks.append(
+                {
+                    "id": "cmpl-test",
+                    "object": "chat.completion.chunk",
+                    "created": 1,
+                    "model": "offline-test",
+                    "choices": [],
+                    "usage": {"prompt_tokens": 4, "completion_tokens": 2, "total_tokens": 6},
+                }
+            )
+        return httpx.Response(
+            200, headers={"content-type": "text/event-stream"}, text="".join(map(sse, chunks)) + "data: [DONE]\n\n"
+        )
+
+    class UsageHandler(BaseCallbackHandler):
+        def __init__(self) -> None:
+            self.usages: list[Any] = []
+
+        def on_llm_end(self, response: Any, **_: Any) -> None:
+            self.usages.append(response.generations[0][0].message.usage_metadata)
+
+    handler = UsageHandler()
+    client = httpx.Client(transport=httpx.MockTransport(respond))
+    model = ChatOpenAI(
+        model="offline-test",
+        api_key="offline-key",
+        base_url="https://provider.invalid/v1",
+        http_client=client,
+        max_retries=0,
+    )
+    recorder = Recorder()
+    registry = WorkflowRegistry(
+        deps=NodeDeps(chat_model_factory=lambda *_: model, callbacks=[handler]), recorder=recorder
+    )
+    registry.register_workflow(_definition(_llm()))
+    result = registry.execute_workflow("answer_stream_test", {"query": "hello", "history": []})
+    assert result.status == "success" and result.output["answer"] == "ab"
+    assert len(requests) == 1
+    assert requests[0]["stream_options"] == {"include_usage": True}
+    assert result.execution_logs[0].output_data["tokens"] == {"in": 4, "out": 2, "total": 6}
+    assert recorder.ends[0][2] is not None and recorder.ends[0][2]["tokens"] == {"in": 4, "out": 2, "total": 6}
+    assert recorder.ends[0][4].tokens == {"in": 4, "out": 2, "total": 6}
+    assert len(handler.usages) == 1
+    assert {key: handler.usages[0][key] for key in ("input_tokens", "output_tokens", "total_tokens")} == {
+        "input_tokens": 4,
+        "output_tokens": 2,
+        "total_tokens": 6,
+    }
