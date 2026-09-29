@@ -1,6 +1,6 @@
 # P6 立项与实施进度
 
-> 状态：三项已立项；P6-01A 书面设计/spec 与[实施计划](../../superpowers/plans/2026-09-28-workflow-p6-01a-v2-editor.md)获用户确认，现已完成获批范围实施、独立复核和[七维验收](evidence/p6-01a/verification-report.md)。P6-01B SSE 对话设计已确认，专项 EXP/spec/计划待完成；P6-02/03 未实施。
+> 状态：三项已立项；P6-01A 书面设计/spec 与[实施计划](../../superpowers/plans/2026-09-28-workflow-p6-01a-v2-editor.md)获用户确认，现已完成获批范围实施、独立复核和[七维验收](evidence/p6-01a/verification-report.md)。P6-01B SSE 对话设计已确认，[专项 EXP](p6-01b-exploration.md)已验证原生 API / 线程 / 检查点可行性，真实产品接线和验收仍待实施；01B 书面 spec/计划待完成，P6-02/03 未实施。
 > 开工基准（历史）：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。01A 最终产品及测试修正截至 `aa57009`。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
