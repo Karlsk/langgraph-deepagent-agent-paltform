@@ -1,0 +1,269 @@
+"""Only a provable outer Answer outlet may expose provider stream fragments."""
+
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier, Lock
+from typing import Any
+
+import pytest
+import tenacity
+from langchain_core.callbacks import BaseCallbackHandler
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from langchain_core.messages import AIMessage, AIMessageChunk
+
+from app.workflow._audit import _NODE_META, _RUN_CONTEXT
+from app.workflow._events import use_run_event_sink
+from app.workflow.answer_stream import _ANSWER_STREAM_POLICY, _AnswerStreamPolicy, answer_stream_source
+from app.workflow.dsl import Edge, FieldDef, Node, WorkflowDefinition
+from app.workflow.nodes.llm_node import LLMNode
+from app.workflow.ports import NodeDeps, NodeMeta, RunContext, RunEvent
+from app.workflow.registry import WorkflowRegistry
+from app.workflow.var_pool import VarPool
+
+pytestmark = pytest.mark.unit
+
+
+def _definition(*nodes: Node, edges: list[Edge] | None = None, output_answer: bool = False) -> WorkflowDefinition:
+    return WorkflowDefinition(
+        workflow_id="answer_stream_test",
+        kind="chat",
+        entry_point=nodes[0].key,
+        nodes=list(nodes),
+        edges=edges or [],
+        outputs=[FieldDef(key="answer")] if output_answer else [],
+    )
+
+
+def _llm(key: str = "reply", *, answer: bool = True) -> Node:
+    return Node(
+        key=key,
+        type="llm",
+        is_answer=answer,
+        config={"provider_ref": "test/model", "max_retries": 1, "retry_base_delay": 0.001},
+        inputs={"user_prompt": "hello"},
+    )
+
+
+@pytest.mark.parametrize(
+    "definition,expected",
+    [
+        (_definition(_llm()), "reply"),
+        (_definition(_llm(), output_answer=True), None),
+        (_definition(_llm(), Node(key="after", type="assign"), edges=[Edge(source="reply", target="after")]), None),
+        (_definition(Node(key="route", type="branch"), _llm(), edges=[Edge(source="route", target="reply")]), None),
+        (_definition(Node(key="loop", type="loop"), _llm(), edges=[Edge(source="loop", target="reply")]), None),
+        (
+            _definition(Node(key="child", type="subworkflow"), _llm(), edges=[Edge(source="child", target="reply")]),
+            None,
+        ),
+        (_definition(_llm(), _llm("other", answer=False)), None),
+    ],
+)
+def test_static_answer_proof(definition: WorkflowDefinition, expected: str | None) -> None:
+    """Only one unconditional outer terminal LLM can provide stream fragments."""
+    assert answer_stream_source(definition) == expected
+
+
+class _Sink:
+    def __init__(self) -> None:
+        self.events: list[RunEvent] = []
+
+    def emit(self, event: RunEvent) -> None:
+        self.events.append(event)
+
+
+class _Model:
+    def __init__(self, attempts: list[list[Any]]) -> None:
+        self.attempts = attempts
+        self.stream_calls = 0
+        self.invoke_calls = 0
+
+    def stream(self, messages: Any, config: Any = None) -> Any:
+        self.stream_calls += 1
+        for item in self.attempts[self.stream_calls - 1]:
+            if isinstance(item, BaseException):
+                raise item
+            yield item
+
+    def invoke(self, messages: Any, config: Any = None) -> AIMessage:
+        self.invoke_calls += 1
+        return AIMessage(content="final")
+
+
+def _run(model: _Model, definition: WorkflowDefinition) -> tuple[Any, list[RunEvent]]:
+    sink = _Sink()
+    registry = WorkflowRegistry(deps=NodeDeps(chat_model_factory=lambda *_: model))
+    registry.register_workflow(definition)
+    with use_run_event_sink(sink):
+        result = registry.execute_workflow(definition.workflow_id, {"query": "hello", "history": []})
+    return result, sink.events
+
+
+def _chunks(*parts: str) -> list[AIMessageChunk]:
+    return [AIMessageChunk(content=part) for part in parts]
+
+
+def test_empty_and_usage_chunks_do_not_create_deltas() -> None:
+    """Metadata and one complete provider text cannot masquerade as token flow."""
+    model = _Model(
+        [
+            [
+                AIMessageChunk(content=""),
+                AIMessageChunk(content="", usage_metadata={"input_tokens": 2, "output_tokens": 1, "total_tokens": 3}),
+                AIMessageChunk(content="abc"),
+            ]
+        ]
+    )
+    result, events = _run(model, _definition(_llm()))
+    assert result.status == "success" and result.output["answer"] == "abc"
+    assert [event.content for event in events if event.type == "answer_delta"] == []
+    assert model.stream_calls == 1 and model.invoke_calls == 0
+    assert result.execution_logs[0].output_data["tokens"] == {"in": 2, "out": 1, "total": 3}
+
+
+def test_two_real_fragments_emit_with_node_identity() -> None:
+    """Two provider fragments use the same activation identity as node audit."""
+    model = _Model([_chunks("a", "", "b")])
+    result, events = _run(model, _definition(_llm()))
+    assert result.output["answer"] == "ab"
+    deltas = [event for event in events if event.type == "answer_delta"]
+    assert [event.content for event in deltas] == ["a", "b"]
+    assert all(event.run_id == result.run_id and event.root_run_id == result.run_id for event in deltas)
+    assert all(event.execution_id == deltas[0].execution_id and event.attempt == 1 for event in deltas)
+    assert deltas[0].execution_id == next(event.execution_id for event in events if event.type == "node_started")
+
+
+def test_unproven_answer_uses_invoke_only() -> None:
+    """A marked nonterminal node retains invoke and final Answer extraction."""
+    model = _Model([_chunks("a", "b")])
+    result, events = _run(
+        model, _definition(_llm(), _llm("after", answer=False), edges=[Edge(source="reply", target="after")])
+    )
+    assert model.stream_calls == 0 and model.invoke_calls == 2
+    assert [event for event in events if event.type == "answer_delta"] == []
+    assert result.output["answer"] == "final"
+
+
+def test_retry_clears_partial_answer_before_new_attempt(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A retry clears displayed text before the next attempt contributes."""
+    monkeypatch.setattr(tenacity.nap, "sleep", lambda _: None)
+    error = RuntimeError("retry")
+    error.status_code = 503  # type: ignore[attr-defined]
+    model = _Model([_chunks("a", "b") + [error], _chunks("x", "y")])
+    result, events = _run(model, _definition(_llm()))
+    assert result.status == "success" and result.output["answer"] == "xy"
+    answer = [(event.type, event.content, event.attempt) for event in events if event.type.startswith("answer_")]
+    assert answer == [
+        ("answer_delta", "a", 1),
+        ("answer_delta", "b", 1),
+        ("answer_reset", None, 1),
+        ("answer_delta", "x", 2),
+        ("answer_delta", "y", 2),
+    ]
+
+
+def test_final_failure_clears_partial_answer() -> None:
+    """A failed terminal attempt removes previously displayed fragments."""
+    model = _Model([_chunks("a", "b") + [RuntimeError("stop")]])
+    result, events = _run(model, _definition(_llm()))
+    assert result.status == "failed"
+    assert [event.type for event in events if event.type.startswith("answer_")] == [
+        "answer_delta",
+        "answer_delta",
+        "answer_reset",
+    ]
+
+
+def test_invalid_final_answer_clears_displayed_fragments() -> None:
+    """Final Answer validation failure clears provider text already displayed."""
+    result, events = _run(_Model([_chunks(" ", " ")]), _definition(_llm()))
+    assert result.status == "failed"
+    assert [event.type for event in events if event.type.startswith("answer_")] == [
+        "answer_delta",
+        "answer_delta",
+        "answer_reset",
+    ]
+
+
+def test_child_with_same_key_cannot_claim_root_answer() -> None:
+    """Root policy identity excludes an identically named child invocation."""
+    model = _Model([_chunks("a", "b")])
+    node = LLMNode(
+        "reply",
+        {"provider_ref": "test/model"},
+        {"user_prompt": "hello"},
+        deps=NodeDeps(chat_model_factory=lambda *_: model),
+    )
+    policy_token = _ANSWER_STREAM_POLICY.set(_AnswerStreamPolicy("root", "reply"))
+    context_token = _RUN_CONTEXT.set(
+        RunContext(run_id="child", workflow_id="child", root_run_id="root", parent_run_id="root")
+    )
+    meta_token = _NODE_META.set(NodeMeta(execution_id="child-activation"))
+    try:
+        result = node.execute(VarPool({}, writer_key="reply"))
+    finally:
+        _NODE_META.reset(meta_token)
+        _RUN_CONTEXT.reset(context_token)
+        _ANSWER_STREAM_POLICY.reset(policy_token)
+    assert result["response"] == "final"
+    assert model.stream_calls == 0 and model.invoke_calls == 1
+
+
+def test_real_chat_model_stream_keeps_one_callback_trace() -> None:
+    """One selected provider stream invokes its trace callback once."""
+
+    class Handler(BaseCallbackHandler):
+        starts = 0
+        ends = 0
+
+        def on_chat_model_start(self, *_: Any, **__: Any) -> None:
+            self.starts += 1
+
+        def on_llm_end(self, *_: Any, **__: Any) -> None:
+            self.ends += 1
+
+    handler = Handler()
+    model = FakeListChatModel(responses=["ab"])
+    sink = _Sink()
+    registry = WorkflowRegistry(deps=NodeDeps(chat_model_factory=lambda *_: model, callbacks=[handler]))
+    registry.register_workflow(_definition(_llm()))
+    with use_run_event_sink(sink):
+        result = registry.execute_workflow("answer_stream_test", {"query": "hello", "history": []})
+    assert result.status == "success" and result.output["answer"] == "ab"
+    assert [event.content for event in sink.events if event.type == "answer_delta"] == ["a", "b"]
+    assert (handler.starts, handler.ends) == (1, 1)
+
+
+def test_concurrent_root_streams_keep_separate_events() -> None:
+    """Overlapping runs on one registry keep policy and sink local to each run."""
+    barrier = Barrier(2)
+    lock = Lock()
+    labels = iter(["ab", "xy"])
+
+    class Model:
+        def __init__(self, value: str) -> None:
+            self.value = value
+
+        def stream(self, messages: Any, config: Any = None) -> Any:
+            barrier.wait(timeout=5)
+            yield from _chunks(*self.value)
+
+    def factory(*_: Any) -> Model:
+        with lock:
+            return Model(next(labels))
+
+    registry = WorkflowRegistry(deps=NodeDeps(chat_model_factory=factory))
+    registry.register_workflow(_definition(_llm()))
+
+    def run_once() -> tuple[Any, list[RunEvent]]:
+        sink = _Sink()
+        with use_run_event_sink(sink):
+            result = registry.execute_workflow("answer_stream_test", {"query": "hello", "history": []})
+        return result, sink.events
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        pairs = list(workers.map(lambda _: run_once(), range(2)))
+    assert {result.output["answer"] for result, _ in pairs} == {"ab", "xy"}
+    for result, events in pairs:
+        deltas = [event for event in events if event.type == "answer_delta"]
+        assert "".join(event.content or "" for event in deltas) == result.output["answer"]
+        assert all(event.run_id == result.run_id for event in deltas)

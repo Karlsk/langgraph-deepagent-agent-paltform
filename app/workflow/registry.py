@@ -40,8 +40,9 @@ import yaml
 from pydantic import ValidationError
 
 from app.workflow import dsl
+from app.workflow.answer_stream import _ANSWER_STREAM_POLICY, _AnswerStreamPolicy, answer_stream_source
 from app.workflow._audit import _LOOP_AUDIT, _NODE_META, _RUN_CONTEXT, _LoopAudit, _record_best_effort
-from app.workflow._events import _emit_with_fallback, _sanitize_event_data
+from app.workflow._events import _emit_with_fallback, _sanitize_event_data, emit_run_event
 from app.workflow._callbacks import _invocation_config
 from app.workflow.dsl import WorkflowDefinition
 from app.workflow.graph_builder import BuildResult, GraphBuilder, _compiled_budget, build_initial_state
@@ -298,6 +299,12 @@ class WorkflowRegistry:
         error_message: str | None = None
         start_reached = False
         definition_token = _ACTIVE_DEFINITION.set(definition)
+        answer_stream_policy = (
+            _AnswerStreamPolicy(run_id, source)
+            if ctx.root_run_id == run_id and (source := answer_stream_source(definition)) is not None
+            else None
+        )
+        answer_stream_token = _ANSWER_STREAM_POLICY.set(answer_stream_policy)
         try:
             initial = build_initial_state(definition, payload, secrets_env=dict(os.environ))  # 2
             ctx = replace(ctx, input_data=deepcopy(initial["input"]))
@@ -335,6 +342,21 @@ class WorkflowRegistry:
             if definition.kind == "chat":
                 output["answer"] = extract_answer(definition, answer_collector.snapshot(output))
         except Exception as exc:
+            if answer_stream_policy is not None and answer_stream_policy.visible_execution_id is not None:
+                emit_run_event(
+                    RunEvent(
+                        type="answer_reset",
+                        run_id=run_id,
+                        root_run_id=ctx.root_run_id,
+                        workflow_id=ctx.workflow_id,
+                        workflow_version=ctx.workflow_version,
+                        node_key=answer_stream_policy.node_key,
+                        node_type="llm",
+                        execution_id=answer_stream_policy.visible_execution_id,
+                        attempt=answer_stream_policy.visible_attempt,
+                    )
+                )
+                answer_stream_policy.visible_execution_id = None
             logger.exception("workflow_execution_failed", workflow_id=workflow_id, run_id=run_id)
             status = "failed"
             error_message = f"{type(exc).__name__}: {exc}"
@@ -348,6 +370,7 @@ class WorkflowRegistry:
                 _RUN_CONTEXT.reset(context_token)
             _RUN_STACK.reset(stack_token)
             _ACTIVE_DEFINITION.reset(definition_token)
+            _ANSWER_STREAM_POLICY.reset(answer_stream_token)
         finished_at = datetime.now()
         result = RunResult(
             workflow_id=workflow_id,

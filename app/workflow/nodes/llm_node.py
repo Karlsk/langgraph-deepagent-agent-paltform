@@ -28,13 +28,15 @@ from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, ConfigDict, Field
 from tenacity import RetryError, Retrying, retry_if_exception, stop_after_attempt, wait_exponential
 
-from app.workflow._audit import _LLM_INVOCATION, _NODE_META, _LLMInvocation
+from app.workflow._audit import _LLM_INVOCATION, _NODE_META, _RUN_CONTEXT, _LLMInvocation
 from app.workflow._callbacks import _invocation_config
+from app.workflow._events import emit_run_event
+from app.workflow.answer_stream import _ANSWER_STREAM_POLICY
 from app.workflow.dsl import FieldDef, FieldType
 from app.workflow.models import ConfigError, ExecutionLog, LLMNodeError
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
-from app.workflow.ports import NodeDeps
+from app.workflow.ports import NodeDeps, RunEvent
 from app.workflow.value_resolver import resolve_value
 from app.workflow.var_pool import VarPool
 
@@ -211,6 +213,15 @@ class LLMNode(BaseNode):
             sleep=tenacity.nap.sleep,
         )
         result: Any = None
+        run_ctx = _RUN_CONTEXT.get()
+        policy = _ANSWER_STREAM_POLICY.get()
+        stream_answer = (
+            run_ctx is not None
+            and policy is not None
+            and policy.run_id == run_ctx.run_id
+            and policy.node_key == self.key
+            and run_ctx.parent_run_id is None
+        )
         try:
             for attempt in retrying:
                 with attempt:
@@ -222,9 +233,11 @@ class LLMNode(BaseNode):
                         meta.span_id = None
                         meta.tokens = None
                     try:
-                        result = llm.invoke(
-                            messages, config=_invocation_config(self.deps.callbacks if self.deps else None)
-                        )
+                        config = _invocation_config(self.deps.callbacks if self.deps else None)
+                        if stream_answer:
+                            result = self._stream_answer(llm, messages, config, run_ctx, meta)
+                        else:
+                            result = llm.invoke(messages, config=config)
                         probe.tokens = self._project_output(result)["tokens"]
                     finally:
                         if meta is not None:
@@ -239,6 +252,55 @@ class LLMNode(BaseNode):
             logger.exception("llm_node_invoke_failed", node=self.key, attempts=attempts)
             msg = f"LLMNode '{self.key}': LLM invocation failed after {attempts} attempts: {exc}"
             raise LLMNodeError(msg) from exc
+
+    def _stream_answer(self, llm: Any, messages: list[BaseMessage], config: Any, run_ctx: Any, meta: Any) -> Any:
+        """Aggregate genuine provider chunks; expose text only after a second fragment."""
+        combined: Any = None
+        first_text: str | None = None
+        emitted = False
+        try:
+            for chunk in llm.stream(messages, config=config):
+                combined = chunk if combined is None else combined + chunk
+                content = getattr(chunk, "content", None)
+                if not isinstance(content, str) or not content:
+                    continue
+                if first_text is None:
+                    first_text = content
+                    continue
+                if not emitted:
+                    self._emit_answer_event("answer_delta", run_ctx, meta, first_text)
+                self._emit_answer_event("answer_delta", run_ctx, meta, content)
+                emitted = True
+            if combined is None:
+                raise ValueError("provider stream returned no message")
+            return combined
+        except Exception:
+            if emitted:
+                self._emit_answer_event("answer_reset", run_ctx, meta, None)
+            raise
+
+    def _emit_answer_event(self, event_type: str, run_ctx: Any, meta: Any, content: str | None) -> None:
+        """Attach the active node attempt and activation to one Answer event."""
+        policy = _ANSWER_STREAM_POLICY.get()
+        if policy is not None:
+            policy.visible_execution_id = (
+                meta.execution_id if event_type == "answer_delta" and meta is not None else None
+            )
+            policy.visible_attempt = meta.attempt if event_type == "answer_delta" and meta is not None else None
+        emit_run_event(
+            RunEvent(
+                type=event_type,
+                run_id=run_ctx.run_id,
+                root_run_id=run_ctx.root_run_id,
+                workflow_id=run_ctx.workflow_id,
+                workflow_version=run_ctx.workflow_version,
+                node_key=self.key,
+                node_type="llm",
+                execution_id=meta.execution_id if meta is not None else None,
+                attempt=meta.attempt if meta is not None else None,
+                content=content,
+            )
+        )
 
     def _log(self, message_count: int, output: dict[str, Any], execution_time_ms: float, error: str | None) -> None:
         """Write an ExecutionLog whose data is a summary only (S15/H6: no prompts, no content)."""
