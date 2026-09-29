@@ -341,7 +341,13 @@ class DbRunRecorder:
                     row.sub_run_id = meta.sub_run_id
                     row.span_id = meta.span_id
                     row.tokens = dict(meta.tokens) if meta.tokens is not None else None
-                    row.meta = _sanitize(meta.meta, max_len=500)
+                    row.meta = _sanitize(
+                        {
+                            **meta.meta,
+                            **({"execution_id": meta.execution_id} if meta.execution_id is not None else {}),
+                        },
+                        max_len=500,
+                    )
                     row.finished_at = datetime.now(UTC)
                     started = row.started_at
                     if started is not None and started.tzinfo is None:

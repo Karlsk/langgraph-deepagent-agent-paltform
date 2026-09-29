@@ -8,13 +8,15 @@ Host callbacks may enrich the active metadata without widening VarPool/NodeDeps.
 from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from threading import Lock
 from traceback import extract_tb
 from typing import Any
 
 import structlog
 
-from app.workflow.ports import NodeMeta, RunContext, RunRecorder
+from app.workflow._events import _emit_with_fallback, _sanitize_event_data
+from app.workflow.ports import EventSink, NodeMeta, RunContext, RunEvent, RunRecorder
 
 logger = structlog.get_logger(__name__)
 
@@ -80,20 +82,40 @@ _LOOP_ACTIVATION: ContextVar[str | None] = ContextVar("workflow_loop_activation"
 class _LoopAudit:
     """One run's pending logical loops, shared by its graph workers."""
 
-    def __init__(self) -> None:
-        self._pending: set[tuple[str, str]] = set()
+    def __init__(self, sink: EventSink | None = None) -> None:
+        self._pending: dict[tuple[str, str], datetime] = {}
         self._bounded: set[tuple[str, str]] = set()
         self._lock = Lock()
+        self._sink = sink
 
-    def start(self, key: str, activation: str, recorder: RunRecorder, run_id: str, inputs: dict) -> None:
+    def start(self, key: str, activation: str, recorder: RunRecorder | None, run_id: str, inputs: dict) -> None:
         """Keep an opaque tag even if the best-effort start fails."""
         with self._lock:
-            self._pending.add((key, activation))
+            self._pending[(key, activation)] = datetime.now(UTC)
         token = _LOOP_ACTIVATION.set(activation)
         try:
-            _record_best_effort(recorder.start_node, run_id, key, "loop", inputs)
+            if recorder is not None:
+                _record_best_effort(recorder.start_node, run_id, key, "loop", inputs)
         finally:
             _LOOP_ACTIVATION.reset(token)
+        ctx = _RUN_CONTEXT.get()
+        if ctx is not None:
+            _emit_with_fallback(
+                RunEvent(
+                    type="node_started",
+                    run_id=run_id,
+                    node_key=key,
+                    node_type="loop",
+                    status="running",
+                    execution_id=activation,
+                    workflow_id=ctx.workflow_id,
+                    workflow_version=ctx.workflow_version,
+                    root_run_id=ctx.root_run_id,
+                    parent_run_id=ctx.parent_run_id,
+                    parent_node_key=ctx.parent_node_key,
+                ),
+                self._sink,
+            )
 
     def bound_hit(self, key: str, activation: str) -> None:
         """Remember a dispatch decision if later body failure requires draining."""
@@ -104,7 +126,7 @@ class _LoopAudit:
         self,
         key: str,
         activation: str,
-        recorder: RunRecorder,
+        recorder: RunRecorder | None,
         run_id: str,
         outputs: dict | None,
         error: str | None,
@@ -114,17 +136,41 @@ class _LoopAudit:
         with self._lock:
             if (key, activation) not in self._pending:
                 return
-            self._pending.remove((key, activation))
+            started_at = self._pending.pop((key, activation))
             if (key, activation) in self._bounded:
                 meta.meta = {"warnings": ["loop_max_iterations_hit"]}
                 self._bounded.remove((key, activation))
         token = _LOOP_ACTIVATION.set(activation)
+        meta.execution_id = activation
         try:
-            _record_best_effort(recorder.finish_node, run_id, key, outputs, error, meta)
+            if recorder is not None:
+                _record_best_effort(recorder.finish_node, run_id, key, outputs, error, meta)
         finally:
             _LOOP_ACTIVATION.reset(token)
+        ctx = _RUN_CONTEXT.get()
+        if ctx is not None:
+            _emit_with_fallback(
+                RunEvent(
+                    type="node_finished",
+                    run_id=run_id,
+                    node_key=key,
+                    node_type="loop",
+                    outputs=_sanitize_event_data(outputs) if outputs is not None else None,
+                    duration_ms=(datetime.now(UTC) - started_at).total_seconds() * 1000,
+                    status="failed" if error is not None else "success",
+                    execution_id=activation,
+                    workflow_id=ctx.workflow_id,
+                    workflow_version=ctx.workflow_version,
+                    root_run_id=ctx.root_run_id,
+                    parent_run_id=ctx.parent_run_id,
+                    parent_node_key=ctx.parent_node_key,
+                    attempt=meta.attempt,
+                    error=_sanitize_event_data(error) if error is not None else None,
+                ),
+                self._sink,
+            )
 
-    def drain(self, recorder: RunRecorder, run_id: str, error: str) -> None:
+    def drain(self, recorder: RunRecorder | None, run_id: str, error: str) -> None:
         """Close unfinished loops after graph workers settle, before finish_run."""
         with self._lock:
             pending = tuple(self._pending)

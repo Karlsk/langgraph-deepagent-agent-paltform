@@ -140,6 +140,7 @@ class NodeMeta:
     span_id: str | None = None
     tokens: dict[str, int] | None = None
     meta: dict[str, Any] = field(default_factory=dict)
+    execution_id: str | None = None
 
 
 @dataclass
@@ -154,3 +155,13 @@ class RunEvent:
     iteration_index: int | None = None
     duration_ms: float | None = None
     status: str | None = None
+    execution_id: str | None = None
+    workflow_id: str | None = None
+    workflow_version: int | None = None
+    root_run_id: str | None = None
+    parent_run_id: str | None = None
+    parent_node_key: str | None = None
+    sub_run_id: str | None = None
+    attempt: int | None = None
+    error: str | None = None
+    content: str | None = None

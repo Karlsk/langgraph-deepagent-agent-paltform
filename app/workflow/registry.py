@@ -41,6 +41,7 @@ from pydantic import ValidationError
 
 from app.workflow import dsl
 from app.workflow._audit import _LOOP_AUDIT, _NODE_META, _RUN_CONTEXT, _LoopAudit, _record_best_effort
+from app.workflow._events import _emit_with_fallback, _sanitize_event_data
 from app.workflow._callbacks import _invocation_config
 from app.workflow.dsl import WorkflowDefinition
 from app.workflow.graph_builder import BuildResult, GraphBuilder, _compiled_budget, build_initial_state
@@ -57,7 +58,7 @@ from app.workflow.nodes.base import (  # noqa: SLF001 — token reset per S11
     set_run_collector,
 )
 from app.workflow.outputs_contract import _ANSWER_COLLECTOR, _AnswerCollector, extract_answer, validate_outputs
-from app.workflow.ports import NodeDeps, RunContext, RunRecorder
+from app.workflow.ports import NodeDeps, RunContext, RunEvent, RunRecorder
 from app.workflow.rules import (
     SubWorkflowNodeConfig,
     _check_deadline,
@@ -285,7 +286,7 @@ class WorkflowRegistry:
         ctx = self._build_run_context(definition, run_id, run_ctx)
         stack_token = _RUN_STACK.set((*_RUN_STACK.get(), workflow_id))
         context_token: Token[RunContext | None] | None = None
-        loop_audit = _LoopAudit()
+        loop_audit = _LoopAudit(self._deps.event_sink)
         loop_token = _LOOP_AUDIT.set(loop_audit)
         collector = RunLogCollector(run_id)
         collector_token = set_run_collector(collector)
@@ -306,6 +307,19 @@ class WorkflowRegistry:
             start_reached = True
             if self._recorder is not None:
                 _record_best_effort(self._recorder.start_run, ctx)  # 3
+            _emit_with_fallback(
+                RunEvent(
+                    type="run_started",
+                    run_id=run_id,
+                    status="running",
+                    workflow_id=ctx.workflow_id,
+                    workflow_version=ctx.workflow_version,
+                    root_run_id=ctx.root_run_id,
+                    parent_run_id=ctx.parent_run_id,
+                    parent_node_key=ctx.parent_node_key,
+                ),
+                self._deps.event_sink,
+            )
             with _compiled_budget(build.compiled_graph):
                 config = _invocation_config(self._deps.callbacks)
                 config["recursion_limit"] = self._builder.recursion_limit(definition)
@@ -325,7 +339,7 @@ class WorkflowRegistry:
             status = "failed"
             error_message = f"{type(exc).__name__}: {exc}"
         finally:
-            if self._recorder is not None and start_reached:
+            if start_reached:
                 loop_audit.drain(self._recorder, run_id, error_message or "workflow ended before loop completion")
             _LOOP_AUDIT.reset(loop_token)
             _ANSWER_COLLECTOR.reset(answer_token)
@@ -349,6 +363,22 @@ class WorkflowRegistry:
         )
         if self._recorder is not None and start_reached:
             _record_best_effort(self._recorder.finish_run, run_id, result)  # 6 (failure path included)
+        if start_reached:
+            _emit_with_fallback(
+                RunEvent(
+                    type="run_finished",
+                    run_id=run_id,
+                    status=status,
+                    workflow_id=ctx.workflow_id,
+                    workflow_version=ctx.workflow_version,
+                    root_run_id=ctx.root_run_id,
+                    parent_run_id=ctx.parent_run_id,
+                    parent_node_key=ctx.parent_node_key,
+                    duration_ms=result.duration_ms,
+                    error=_sanitize_event_data(error_message) if error_message is not None else None,
+                ),
+                self._deps.event_sink,
+            )
         return result
 
     # -- nesting (S23/S24) ----------------------------------------------------

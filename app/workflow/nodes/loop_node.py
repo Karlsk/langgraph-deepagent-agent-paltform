@@ -291,7 +291,7 @@ class LoopNode(BaseNode):
             audit = _LOOP_AUDIT.get()
             ctx = _RUN_CONTEXT.get()
             recorder = self.deps.recorder if self.deps is not None else None
-            if audit is None or ctx is None or recorder is None:
+            if audit is None or ctx is None:
                 return step(data)
             if activation is None:
                 activation = uuid.uuid4().hex
