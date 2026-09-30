@@ -398,7 +398,11 @@ def test_workflow_runtime_cache_includes_version_even_for_same_hash(monkeypatch:
     def snapshot(*args: Any) -> tuple[Any, str]:
         if not available:
             raise ValueError("workflow not found")
-        return app.model_copy(update={"version": app.workflow_version}), "same-body-hash"
+        return WorkflowDefinition(
+            workflow_id=app.workflow_id, version=app.workflow_version, kind="chat", status="published",
+            entry_point="reply", nodes=[Node(key="reply", type="llm", is_answer=True)],
+            features=FeaturesConfig(streaming=app.workflow_version == 2),
+        ), "same-body-hash"
 
     monkeypatch.setattr(runtime, "_load_agent_app", load_app)
     monkeypatch.setattr(agent_apps_service, "ensure_user_workspace_up_to_date", lazy)
@@ -412,6 +416,8 @@ def test_workflow_runtime_cache_includes_version_even_for_same_hash(monkeypatch:
         app.workflow_version = 2
         second = asyncio.run(runtime.get_runtime(None, 777, user_id=1))
         assert second is not first
+        assert first._workflow_stream_pin == (app.workflow_id, 1, False)
+        assert second._workflow_stream_pin == (app.workflow_id, 2, True)
         assert next(iter(runtime._runtime_cache)) != old_key
         available = False
         with pytest.raises(ValueError, match="not found"):

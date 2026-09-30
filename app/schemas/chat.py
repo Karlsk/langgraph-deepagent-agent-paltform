@@ -323,3 +323,7 @@ class TaskStatusResponse(BaseModel):
     status: Literal["running", "done", "error"] = Field(..., description="Current task status")
     message_count: int = Field(default=0, description="Message frames emitted")
     interrupted: bool = Field(default=False, description="Whether paused on an interrupt")
+
+    replay_state: Literal["pending", "complete", "incomplete"] = "pending"
+    replay_incomplete: bool = False
+    run_id: Optional[str] = None

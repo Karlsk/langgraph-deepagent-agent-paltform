@@ -39,6 +39,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Optional, cast, override
 
+from fastapi.concurrency import run_in_threadpool
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import (
     AIMessage,
@@ -949,17 +950,20 @@ class WorkflowAppRuntime(AgentAppRuntime):
         graph: CompiledStateGraph,
         checkpointer: BaseCheckpointSaver | None,
         resolved_model_name: str | None = None,
+        workflow_streaming: bool = False,
     ) -> None:
         """Bind the compiled wrapper graph and its checkpointer to the app config.
 
         Args:
             app_cfg: The AgentApp row of engine="workflow".
             graph: Compiled chatflow wrapper graph from ``build_chatflow_graph``.
+            workflow_streaming: Capability captured from the selected immutable definition.
             checkpointer: Checkpointer attached to the wrapper graph (may be None).
             resolved_model_name: Real upstream model name of the resolved
                 app-level model config (metrics label source; may be None).
         """
         self.app_cfg = app_cfg
+        self._workflow_stream_pin = (app_cfg.workflow_id, app_cfg.workflow_version, workflow_streaming)
         self._graph = graph
         self._checkpointer = checkpointer
         self.resolved_model_name = resolved_model_name
@@ -1277,13 +1281,16 @@ async def get_runtime(session: Session, app_id: int, *, user_id: int) -> AgentAp
     # before any compile reads it; silently no-ops for unassociated users.
     await agent_apps_service.ensure_user_workspace_up_to_date(session, user_id=user_id, app_id=app_id)
 
+    definition = None
     if app_cfg.engine == "workflow":
         if not app_cfg.workflow_id:
             raise ValueError(f"agent app {app_cfg.name!r} has engine='workflow' but no workflow_id")
         if app_cfg.workflow_version is None:
             raise ValueError("workflow AgentApp has no version pin; republish the AgentApp")
-        definition, body_hash = _load_published_chat_snapshot(session, app_cfg.workflow_id, app_cfg.workflow_version)
-        fingerprint = _workflow_pin_fingerprint(app_cfg.workflow_id, definition.version, body_hash)
+        definition, body_hash = await run_in_threadpool(
+            _load_published_chat_snapshot, session, app_cfg.workflow_id, app_cfg.workflow_version
+        )
+        fingerprint = _workflow_pin_fingerprint(definition.workflow_id, definition.version, body_hash)
         subagent_cfgs = []
         skill_hashes = {}
         mcp_fingerprint = model_fingerprint = resolved_model_name = ""
@@ -1334,13 +1341,17 @@ async def get_runtime(session: Session, app_id: int, *, user_id: int) -> AgentAp
     elif app_cfg.engine == "workflow":
         if not app_cfg.workflow_id:
             raise ValueError(f"agent app {app_cfg.name!r} has engine='workflow' but no workflow_id")
-        graph = build_chatflow_graph(app_cfg.workflow_id, checkpointer, workflow_version=app_cfg.workflow_version)
+        if definition is None:
+            raise ValueError("workflow definition unavailable")
+        graph = build_chatflow_graph(definition.workflow_id, checkpointer, workflow_version=definition.version)
         runtime_obj = WorkflowAppRuntime(
             app_cfg=app_cfg,
             graph=graph,
             checkpointer=checkpointer,
             resolved_model_name=resolved_model_name,
+            workflow_streaming=definition.features.streaming,
         )
+        runtime_obj._workflow_stream_pin = (definition.workflow_id, definition.version, definition.features.streaming)
     else:
         raise ValueError(f"unknown engine {app_cfg.engine!r} for agent app {app_cfg.name!r}")
 

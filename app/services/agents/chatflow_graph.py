@@ -1,6 +1,9 @@
 """Pinned chat session wrapper with explicit memory and normalized Answer."""
 
 import uuid
+from contextlib import nullcontext
+from contextvars import ContextVar
+from dataclasses import dataclass
 from typing import Annotated, Any, TypedDict
 
 from fastapi.concurrency import run_in_threadpool
@@ -16,8 +19,21 @@ from app.core.logging import logger
 
 from app.services.agents.workflow_bridge import _load_published_chat_snapshot, execute_pinned_host_workflow
 from app.services.database import database_service
-from app.workflow.ports import RunContext
+from app.workflow._events import use_run_event_sink
+from app.workflow.ports import EventSink, RunContext
 from app.workflow.registry import RunResult
+
+
+@dataclass
+class _ChatStreamTurn:
+    """Private per-turn handoff; never part of serializable graph config/state."""
+
+    run_id: str
+    sink: EventSink | None = None
+    result: RunResult | None = None
+
+
+_CHAT_STREAM_TURN: ContextVar[_ChatStreamTurn | None] = ContextVar("chat_stream_turn", default=None)
 
 
 class ChatflowState(TypedDict):
@@ -56,7 +72,14 @@ def _execute_chat_turn(workflow_id: str, version: int, messages: list[BaseMessag
             if memory.window is None or memory.window <= 0:
                 raise ValueError("chat memory window must be positive")
             history = history[-memory.window :]
-    return execute_pinned_host_workflow(workflow_id, version, {"query": query, "history": history}, run_ctx=run_ctx)
+    turn = _CHAT_STREAM_TURN.get()
+    with use_run_event_sink(turn.sink) if turn is not None and turn.sink is not None else nullcontext():
+        result = execute_pinned_host_workflow(
+            workflow_id, version, {"query": query, "history": history}, run_ctx=run_ctx
+        )
+    if turn is not None:
+        turn.result = result
+    return result
 
 
 def build_chatflow_graph(
@@ -78,8 +101,9 @@ def build_chatflow_graph(
         session_id = configurable.get("thread_id")
         username = metadata.get("username")
         user_id = metadata.get("user_id")
+        turn = _CHAT_STREAM_TURN.get()
         run_ctx = RunContext(
-            run_id=uuid.uuid4().hex,
+            run_id=turn.run_id if turn is not None else uuid.uuid4().hex,
             workflow_id=workflow_id,
             session_id=str(session_id) if session_id is not None else None,
             trigger="chat",

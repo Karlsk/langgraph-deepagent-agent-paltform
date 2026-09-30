@@ -32,6 +32,7 @@ from app.models.provider import DEFAULT_MODEL_NAME, DEFAULT_MODEL_REF, DEFAULT_P
 from app.schemas import Message
 from app.services.agents import agent_apps_service, assembly, bootstrap, runtime, skills_store
 from app.services.llm.llm_store import compute_model_config_hash
+from app.workflow.dsl import FeaturesConfig, Node, WorkflowDefinition
 
 pytestmark = pytest.mark.unit
 
@@ -550,10 +551,16 @@ def test_get_runtime_workflow_engine_builds_wrapper_runtime(monkeypatch: pytest.
     monkeypatch.setattr(
         runtime,
         "_load_published_chat_snapshot",
-        lambda *_: (_make_app(workflow_version=1, version=1), "verified-published-body-hash"),
+        lambda *_: (
+            WorkflowDefinition(workflow_id="wf-1", version=1, kind="chat", status="published", entry_point="reply",
+                               nodes=[Node(key="reply", type="llm", is_answer=True)],
+                               features=FeaturesConfig(streaming=True)),
+            "verified-published-body-hash",
+        ),
     )
     rt = asyncio.run(runtime.get_runtime(object(), 1, user_id=7))
     assert isinstance(rt, runtime.WorkflowAppRuntime)
+    assert rt._workflow_stream_pin == ("wf-1", 1, True)
     # No longer a placeholder: history reads the (empty) wrapper thread.
     assert asyncio.run(rt.get_chat_history("s")) == []
 
@@ -884,6 +891,7 @@ def llm_bootstrap_session() -> Generator[Session, None, None]:
     SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         yield session
+    engine.dispose()
 
 
 @pytest.fixture
@@ -1214,6 +1222,7 @@ def workspace_db() -> Generator[Session, None, None]:
     session = Session(engine)
     yield session
     session.close()
+    engine.dispose()
 
 
 def test_ensure_all_draft_app_creates_skeleton_only(workspace_db: Session) -> None:

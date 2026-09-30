@@ -70,6 +70,7 @@ def db_session() -> Generator[DBSession, None, None]:
     session = DBSession(engine)
     yield session
     session.close()
+    engine.dispose()
 
 
 @pytest.fixture
@@ -252,7 +253,11 @@ def test_post_chat_stream_sse_headers_and_frames(
         yield 'data: {"type": "message", "content": "hi"}\n\n'
         yield 'data: {"type": "done", "message_count": 1}\n\n'
 
-    monkeypatch.setattr(chat_service, "chat_stream", fake_stream)
+    async def fake_start(*args: Any, **kwargs: Any) -> Any:
+        return object()
+
+    monkeypatch.setattr(chat_service, "start_chat_stream", fake_start)
+    monkeypatch.setattr(chat_service, "stream_frames", fake_stream)
 
     with client.stream(
         "POST",
@@ -277,18 +282,14 @@ def test_post_chat_stream_missing_header_422(client: TestClient) -> None:
     assert response.status_code == 422
 
 
-def test_post_chat_stream_draft_app_422(
-    client: TestClient, db_session: DBSession, db_user: User
-) -> None:
+def test_post_chat_stream_draft_app_422(client: TestClient, db_session: DBSession, db_user: User) -> None:
     """Layer 1: draft app status is caught before the 200 commit → 422 JSON."""
     draft = AgentApp(name="draft-app", system_prompt="x", status="draft")
     db_session.add(draft)
     db_session.commit()
     db_session.refresh(draft)
 
-    row = SessionRow(
-        id="s-draft", user_id=db_user.id, username=db_user.username, agent_app_id=draft.id, name=""
-    )
+    row = SessionRow(id="s-draft", user_id=db_user.id, username=db_user.username, agent_app_id=draft.id, name="")
     db_session.add(row)
     db_session.commit()
 
@@ -418,3 +419,49 @@ def test_get_chat_traces_unknown_session_404(client: TestClient) -> None:
     response = client.get("/chat/traces", headers={"X-Session-Id": "s-nonexistent"})
 
     assert response.status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/chat/stream", "/chat/stream_async"])
+def test_stream_preflight_unavailable_is_503_before_response(
+    client: TestClient, session_row: SessionRow, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    """Neither startup route may commit HTTP 200 when startup was unconfirmed."""
+
+    async def unavailable(*args: Any, **kwargs: Any) -> Any:
+        raise ConnectionError("private-cache-address")
+
+    monkeypatch.setattr(chat_service, "start_chat_stream", unavailable)
+    response = client.post(
+        path, json={"messages": [{"role": "user", "content": "hello"}]}, headers={"X-Session-Id": session_row.id}
+    )
+    assert response.status_code == 503
+    assert "private-cache-address" not in response.text
+
+
+@pytest.mark.parametrize("path", ["/chat/updates", "/chat/task_status"])
+@pytest.mark.parametrize("error,expected", [(LookupError("missing"), 404), (ConnectionError("private"), 503)])
+def test_replay_errors_are_not_success(
+    client: TestClient,
+    session_row: SessionRow,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    error: Exception,
+    expected: int,
+) -> None:
+    """Storage absence and outage cannot become successful empty or done responses."""
+
+    async def fail(*args: Any, **kwargs: Any) -> Any:
+        raise error
+
+    monkeypatch.setattr(chat_service.task_buffer, "get_stream_task_metadata", fail)
+    response = client.get(path, params={"task_id": "unknown"}, headers={"X-Session-Id": session_row.id})
+    assert response.status_code == expected
+    assert "private" not in response.text
+
+
+def test_chat_updates_negative_cursor_is_422(client: TestClient, session_row: SessionRow) -> None:
+    """A negative replay cursor is rejected at the query boundary."""
+    response = client.get(
+        "/chat/updates", params={"task_id": "unknown", "cursor": -1}, headers={"X-Session-Id": session_row.id}
+    )
+    assert response.status_code == 422

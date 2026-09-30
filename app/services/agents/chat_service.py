@@ -17,13 +17,15 @@ import asyncio
 import json
 import time
 from collections.abc import AsyncGenerator
-from typing import Any, Optional
+from typing import Any, Optional, cast
 from uuid import uuid4
 
+from fastapi.concurrency import run_in_threadpool
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from sqlmodel import Session as DBSession
 from sqlmodel import col, select
 
+from app.core.cache import InMemoryCacheService, ValkeyCacheService
 from app.core.config import settings
 from app.core.logging import logger
 from app.models.agent_assets import AgentApp
@@ -44,7 +46,9 @@ from app.schemas.chat import (
 )
 from app.services.agents import runtime, session_naming, sessions_service
 from app.services.agents import task_buffer
+from app.services.agents.chatflow_graph import _CHAT_STREAM_TURN, _ChatStreamTurn
 from app.services.agents.run_tracer import RunTracer
+from app.services.agents.stream_bridge import RunEventBridge
 from app.services.database import database_service
 
 # SSE heartbeat interval (spec-g4-chat §4.1): comment frames keep proxies
@@ -58,6 +62,10 @@ _detached_tasks: set[asyncio.Task] = set()
 
 class ChatServiceError(ValueError):
     """Base class for chat business errors the API layer maps to HTTP codes."""
+
+
+class ChatStreamUnavailableError(RuntimeError):
+    """Strict task initialization was not confirmed (HTTP 503)."""
 
 
 class NothingToRebuildError(ChatServiceError):
@@ -338,7 +346,197 @@ def _process_chunk(chunk: Any, *, message_count: int, compressed: bool, interrup
                 action_requests=[ActionRequest(**action) for action in projection["action_requests"]],
             )
         return StreamEvent(type="error", message="unprojectable interrupt payload")
-    return StreamEvent(type="message", content=chunk.content, source=chunk.source)
+    if chunk.type == "message":
+        return StreamEvent(type="message", content=chunk.content, source=chunk.source)
+    return None
+
+
+async def start_chat_stream(
+    db: DBSession,
+    target: Session,
+    messages: list[Message],
+    *,
+    user_id: int,
+    username: Optional[str],
+) -> RunEventBridge:
+    """Preflight and launch the sole producer before response iteration."""
+    if target.agent_app_id is None:
+        raise ChatServiceError("session has no bound agent app")
+    rt = await runtime.get_runtime(db, target.agent_app_id, user_id=user_id)
+    pin = rt._workflow_stream_pin if isinstance(rt, runtime.WorkflowAppRuntime) else None
+    if pin is not None and not _last_user_content(messages).strip():
+        raise ChatServiceError("chat query must be non-empty plain text")
+    app_row = await run_in_threadpool(db.get, AgentApp, target.agent_app_id)
+    model_ref = app_row.model if app_row is not None else None
+    await session_naming.maybe_name_session(db, target.id, target.name, messages, model_name=model_ref)
+    # Capture scalars before request teardown; the pump never reads request ORM rows.
+    session_id, app_name = target.id, _app_name(target, app_row)
+    run_id = uuid4().hex if pin is not None else None
+    cache = task_buffer.cache_service
+    available = (
+        isinstance(cache, ValkeyCacheService)
+        and cache._client is not None
+        or isinstance(cache, InMemoryCacheService)
+        and settings.ENVIRONMENT.value in {"development", "test"}
+        and not settings.VALKEY_HOST
+    )
+    if not available:
+        raise ChatStreamUnavailableError("chat stream unavailable")
+    try:
+        bridge = await RunEventBridge.create(
+            task_buffer.StreamTaskInit(
+                task_id=uuid4().hex,
+                owner_id=user_id,
+                session_id=session_id,
+                workflow_id=pin[0] if pin else None,
+                run_id=run_id,
+                workflow_version=pin[1] if pin else None,
+            )
+        )
+    except Exception as exc:  # noqa: BLE001 — initialization errors are uniformly 503
+        raise ChatStreamUnavailableError("chat stream unavailable") from exc
+    turn = _ChatStreamTurn(run_id, bridge if pin and pin[2] else None) if run_id else None
+    pump = asyncio.create_task(
+        _pump_chat_stream(
+            rt,
+            bridge,
+            messages,
+            session_id=session_id,
+            user_id=user_id,
+            username=username,
+            app_name=app_name,
+            turn=turn,
+            enhanced=bool(pin and pin[2]),
+        )
+    )
+    _detached_tasks.add(pump)
+    pump.add_done_callback(_detached_tasks.discard)
+    return bridge
+
+
+async def _pump_chat_stream(
+    rt: runtime.AgentAppRuntime,
+    bridge: RunEventBridge,
+    messages: list[Message],
+    *,
+    session_id: str,
+    user_id: int,
+    username: str | None,
+    app_name: str,
+    turn: _ChatStreamTurn | None,
+    enhanced: bool,
+) -> None:
+    """Shared process projector; authoritative Answer waits for outer completion."""
+    model_name = rt._model_label()
+    tracer = RunTracer(model_name=model_name)
+    started = time.perf_counter()
+    message_count, compressed, interrupted = 0, False, False
+    message_parts: list[str] = []
+    stream_error: str | None = None
+    token = _CHAT_STREAM_TURN.set(turn)
+    try:
+        async for chunk in rt.astream(
+            messages,
+            session_id=session_id,
+            user_id=str(user_id),
+            username=username,
+            extra_callbacks=[tracer],
+        ):
+            event = _process_chunk(chunk, message_count=message_count, compressed=compressed, interrupted=interrupted)
+            if event is None:
+                continue
+            if chunk.type == "message":
+                message_count += 1
+                message_parts.append(chunk.content)
+                if enhanced:
+                    continue
+            elif chunk.type == "summary":
+                compressed = True
+            elif chunk.type == "interrupt":
+                interrupted = True
+            await bridge.publish(event.model_dump(exclude_none=True))
+            if interrupted:
+                break
+        if enhanced:
+            if turn is None or turn.result is None or turn.result.status != "success":
+                raise ChatServiceError("workflow answer unavailable")
+            answer = turn.result.output.get("answer")
+            if not isinstance(answer, str) or not answer.strip():
+                raise ChatServiceError("workflow answer unavailable")
+            await bridge.publish({"type": "answer_final", "content": answer, "run_id": turn.result.run_id})
+    except Exception as exc:  # noqa: BLE001 — detached execution has no HTTP exception channel
+        stream_error = f"{type(exc).__name__}: {exc}"
+        logger.exception("chat_stream_pump_failed", session_id=session_id)
+        try:
+            if enhanced:
+                await bridge.publish({"type": "answer_reset", "run_id": turn.run_id if turn else None})
+            await bridge.publish({"type": "error", "message": "chat execution failed"})
+        except Exception:  # noqa: BLE001 — final delivery cannot escape a detached task
+            logger.exception("chat_stream_error_delivery_failed", session_id=session_id)
+    finally:
+        _CHAT_STREAM_TURN.reset(token)
+        done: dict[str, Any] = {
+            "type": "done",
+            "status": "failed" if stream_error else "success",
+            "message_count": message_count,
+            "compressed": compressed,
+            "interrupted": interrupted,
+        }
+        if turn is not None and turn.result is not None:
+            done["workflow_status"] = turn.result.status
+        if settings.CHAT_TRACE_ENABLED:
+
+            def persist() -> None:
+                with DBSession(database_service.engine) as own_db:
+                    _finish_round_trace(
+                        own_db,
+                        tracer=tracer,
+                        session_id=session_id,
+                        name=app_name,
+                        model_name=model_name,
+                        status="error" if stream_error else "success",
+                        prompt=_last_user_content(messages),
+                        duration_seconds=time.perf_counter() - started,
+                        final_message="".join(message_parts),
+                        error=stream_error,
+                        created_by=username,
+                    )
+
+            try:
+                await run_in_threadpool(persist)
+            except Exception:  # noqa: BLE001 — trace storage never masks delivery
+                logger.exception("chat_stream_trace_persist_failed", session_id=session_id)
+        try:
+            await bridge.finish(done)
+        except Exception:  # noqa: BLE001 — final delivery cannot escape a detached task
+            logger.exception("chat_stream_finalization_failed", session_id=session_id)
+
+
+async def stream_frames(bridge: RunEventBridge) -> AsyncGenerator[str, None]:
+    """Transport with heartbeats; closing it never owns the business task."""
+    iterator = cast(AsyncGenerator[dict[str, Any], None], bridge.events())
+    pending: asyncio.Future | None = None
+    try:
+        while True:
+            pending = asyncio.ensure_future(anext(iterator))
+            while not pending.done():
+                try:
+                    await asyncio.wait_for(asyncio.shield(pending), _HEARTBEAT_SECONDS)
+                except asyncio.TimeoutError:
+                    yield ": ping\n\n"
+            try:
+                frame = pending.result()
+            except StopAsyncIteration:
+                return
+            yield f"data: {json.dumps(frame)}\n\n"
+    except StopAsyncIteration:
+        return
+    finally:
+        bridge.disconnect()
+        if pending is not None and not pending.done():
+            pending.cancel()
+            await asyncio.gather(pending, return_exceptions=True)
+        await iterator.aclose()
 
 
 async def chat_stream(
@@ -349,158 +547,10 @@ async def chat_stream(
     user_id: int,
     username: Optional[str],
 ) -> AsyncGenerator[str, None]:
-    """Stream one turn as SSE frames with task_id + Redis buffering (§4.1).
-
-    The first frame is always ``task_init`` carrying the task id so the
-    frontend can resume via polling after a page refresh.  The runtime
-    chunk stream is pumped through a queue so idle gaps longer than
-    ``_HEARTBEAT_SECONDS`` emit ``: ping`` comment frames without
-    cancelling the underlying generator.
-
-    When the SSE client disconnects mid-stream the pump task is *detached*
-    (not cancelled) so the agent keeps running.  Events continue to be
-    buffered to Redis and the client can recover them via
-    ``GET /chat/updates``.
-    """
-    if target.agent_app_id is None:
-        yield _sse_frame(StreamEvent(type="error", message="session has no bound agent app"))
-        yield _sse_frame(StreamEvent(type="done", message_count=0, compressed=False, interrupted=False))
-        return
-    try:
-        rt = await runtime.get_runtime(db, target.agent_app_id, user_id=user_id)
-    except Exception as exc:  # noqa: BLE001 — surfaced as SSE error frame
-        yield _sse_frame(StreamEvent(type="error", message=str(exc)))
-        yield _sse_frame(StreamEvent(type="done", message_count=0, compressed=False, interrupted=False))
-        return
-    app_row = db.get(AgentApp, target.agent_app_id) if target.agent_app_id is not None else None
-    model_ref = app_row.model if app_row is not None else None
-    await session_naming.maybe_name_session(db, target.id, target.name, messages, model_name=model_ref)
-
-    model_name = rt._model_label()  # noqa: SLF001 — same package: resolved upstream model id
-    app_name = _app_name(target, app_row)
-    tracer = RunTracer(model_name=model_name)
-    started = time.perf_counter()
-    prompt = _last_user_content(messages)
-
-    task_id = uuid4().hex
-    await task_buffer.create_task(task_id, target.id)
-
-    yield _sse_frame(StreamEvent(type="task_init", task_id=task_id))
-
-    message_count = 0
-    compressed = False
-    interrupted = False
-    stream_error: Optional[str] = None
-    message_parts: list[str] = []
-
-    queue: asyncio.Queue[Any] = asyncio.Queue()
-
-    async def _pump() -> None:
-        nonlocal message_count, compressed, interrupted, stream_error
-        try:
-            async for chunk in rt.astream(
-                messages,
-                session_id=target.id,
-                user_id=str(user_id),
-                username=username,
-                extra_callbacks=[tracer],
-            ):
-                event = _process_chunk(
-                    chunk,
-                    message_count=message_count,
-                    compressed=compressed,
-                    interrupted=interrupted,
-                )
-                if event is not None:
-                    if chunk.type == "message":
-                        message_count += 1
-                        message_parts.append(chunk.content)
-                    elif chunk.type == "summary":
-                        compressed = True
-                    elif chunk.type == "interrupt":
-                        interrupted = True
-                    await queue.put(event)
-                    await task_buffer.push_event(task_id, event.model_dump(exclude_none=True))
-                    if chunk.type == "interrupt":
-                        break
-        except Exception as exc:  # noqa: BLE001
-            stream_error = f"{type(exc).__name__}: {exc}"
-            err_event = StreamEvent(type="error", message=str(exc))
-            await queue.put(err_event)
-            await task_buffer.push_event(task_id, err_event.model_dump(exclude_none=True))
-        finally:
-            done_event = StreamEvent(
-                type="done",
-                message_count=message_count,
-                compressed=compressed,
-                interrupted=interrupted,
-            )
-            await queue.put(done_event)
-            await task_buffer.push_event(task_id, done_event.model_dump(exclude_none=True))
-            await task_buffer.set_task_status(
-                task_id,
-                status="error" if stream_error is not None else "done",
-                message_count=message_count,
-                interrupted=interrupted,
-            )
-            await task_buffer.finalize_task(task_id)
-
-    def _finish_trace(session: DBSession) -> None:
-        _finish_round_trace(
-            session,
-            tracer=tracer,
-            session_id=target.id,
-            name=app_name,
-            model_name=model_name,
-            status="error" if stream_error is not None else "success",
-            prompt=prompt,
-            duration_seconds=time.perf_counter() - started,
-            final_message="".join(message_parts),
-            error=stream_error,
-            created_by=username,
-        )
-
-    def _finish_trace_detached(task: asyncio.Task) -> None:
-        # Request teardown closes ``db`` before a detached pump finishes, so
-        # the trace needs its own session from the global engine.
-        if task.cancelled():
-            return
-        own_db = DBSession(database_service.engine)
-        try:
-            _finish_trace(own_db)
-        finally:
-            own_db.close()
-
-    pump_task = asyncio.create_task(_pump())
-    try:
-        while True:
-            try:
-                item = await asyncio.wait_for(queue.get(), timeout=_HEARTBEAT_SECONDS)
-            except asyncio.TimeoutError:
-                yield ": ping\n\n"
-                continue
-            if isinstance(item, StreamEvent):
-                yield _sse_frame(item)
-                if item.type == "done":
-                    break
-    except (asyncio.CancelledError, GeneratorExit):
-        # SSE client went away (refresh / navigate / stop): leave the pump
-        # running detached so the agent round completes and its events stay
-        # recoverable via GET /chat/updates; the done-callback persists the
-        # round trace after request teardown.
-        if pump_task.done():
-            if not pump_task.cancelled():
-                _finish_trace(db)
-        else:
-            pump_task.add_done_callback(_finish_trace_detached)
-        raise
-    finally:
-        if not pump_task.done():
-            _detached_tasks.add(pump_task)
-            pump_task.add_done_callback(_detached_tasks.discard)
-            logger.info("chat_stream_pump_detached", task_id=task_id, session_id=target.id)
-
-    _finish_trace(db)
+    """Compatibility generator; HTTP routes await start_chat_stream directly."""
+    bridge = await start_chat_stream(db, target, messages, user_id=user_id, username=username)
+    async for frame in stream_frames(bridge):
+        yield frame
 
 
 # ---------------------------------------------------------------------------
@@ -642,131 +692,41 @@ async def start_background_stream(
     user_id: int,
     username: Optional[str],
 ) -> str:
-    """Spawn a background agent task and return its *task_id*.
-
-    The runtime setup happens synchronously (within the request) so
-    validation errors surface as HTTP errors.  The actual agent execution
-    is handed off to a detached task that buffers events to Redis.
-    """
-    if target.agent_app_id is None:
-        raise ChatServiceError("session has no bound agent app")
-    rt = await runtime.get_runtime(db, target.agent_app_id, user_id=user_id)
-    app_row = db.get(AgentApp, target.agent_app_id) if target.agent_app_id is not None else None
-    model_ref = app_row.model if app_row is not None else None
-    await session_naming.maybe_name_session(db, target.id, target.name, messages, model_name=model_ref)
-
-    model_name = rt._model_label()  # noqa: SLF001
-    app_name = _app_name(target, app_row)
-    tracer = RunTracer(model_name=model_name)
-    started = time.perf_counter()
-    prompt = _last_user_content(messages)
-
-    task_id = uuid4().hex
-    await task_buffer.create_task(task_id, target.id)
-
-    async def _run() -> None:
-        message_count = 0
-        compressed = False
-        interrupted = False
-        stream_error: Optional[str] = None
-        message_parts: list[str] = []
-        own_db = DBSession(database_service.engine)
-        try:
-            async for chunk in rt.astream(
-                messages,
-                session_id=target.id,
-                user_id=str(user_id),
-                username=username,
-                extra_callbacks=[tracer],
-            ):
-                event = _process_chunk(
-                    chunk,
-                    message_count=message_count,
-                    compressed=compressed,
-                    interrupted=interrupted,
-                )
-                if event is not None:
-                    if chunk.type == "message":
-                        message_count += 1
-                        message_parts.append(chunk.content)
-                    elif chunk.type == "summary":
-                        compressed = True
-                    elif chunk.type == "interrupt":
-                        interrupted = True
-                    await task_buffer.push_event(task_id, event.model_dump(exclude_none=True))
-                    await task_buffer.set_task_status(
-                        task_id, message_count=message_count, interrupted=interrupted,
-                    )
-                    if chunk.type == "interrupt":
-                        break
-        except Exception as exc:  # noqa: BLE001
-            stream_error = f"{type(exc).__name__}: {exc}"
-            err_event = StreamEvent(type="error", message=str(exc))
-            await task_buffer.push_event(task_id, err_event.model_dump(exclude_none=True))
-        finally:
-            done_event = StreamEvent(
-                type="done",
-                message_count=message_count,
-                compressed=compressed,
-                interrupted=interrupted,
-            )
-            await task_buffer.push_event(task_id, done_event.model_dump(exclude_none=True))
-            await task_buffer.set_task_status(
-                task_id,
-                status="error" if stream_error is not None else "done",
-                message_count=message_count,
-                interrupted=interrupted,
-            )
-            await task_buffer.finalize_task(task_id)
-            _finish_round_trace(
-                own_db,
-                tracer=tracer,
-                session_id=target.id,
-                name=app_name,
-                model_name=model_name,
-                status="error" if stream_error is not None else "success",
-                prompt=prompt,
-                duration_seconds=time.perf_counter() - started,
-                final_message="".join(message_parts),
-                error=stream_error,
-                created_by=username,
-            )
-            own_db.close()
-
-    bg_task = asyncio.create_task(_run())
-    _detached_tasks.add(bg_task)
-    bg_task.add_done_callback(_detached_tasks.discard)
-    return task_id
+    """Use the same producer and projector as the live SSE entry."""
+    bridge = await start_chat_stream(db, target, messages, user_id=user_id, username=username)
+    bridge.disconnect()
+    return bridge.task_id
 
 
-async def get_task_updates(
-    task_id: str,
-    cursor: int,
-    session_id: str,
-) -> TaskUpdatesResponse:
-    """Read incremental events for a polling client."""
-    status = await task_buffer.get_task_status(task_id)
-    if status is None or status["session_id"] != session_id:
-        raise ValueError("task not found")
-    raw_events, next_cursor = await task_buffer.get_events(task_id, cursor)
-    events = [StreamEvent(**e) for e in raw_events]
+async def _authorized_snapshot(task_id: str, cursor: int, session_id: str) -> task_buffer.StreamTaskSnapshot:
+    metadata = await task_buffer.get_stream_task_metadata(task_id)
+    if metadata.session_id != session_id:
+        raise LookupError("task not found")
+    return await task_buffer.read_stream_task(task_id, cursor)
+
+
+async def get_task_updates(task_id: str, cursor: int, session_id: str) -> TaskUpdatesResponse:
+    """Strict replay: missing and unavailable are distinct from complete."""
+    snapshot = await _authorized_snapshot(task_id, cursor, session_id)
     return TaskUpdatesResponse(
-        events=events,
-        status=status["status"],  # pyright: ignore[reportArgumentType]
-        next_cursor=next_cursor,
+        events=[StreamEvent(**event) for event in snapshot.events],
+        status=snapshot.status,  # pyright: ignore[reportArgumentType]
+        next_cursor=snapshot.next_cursor,
+        replay_state=snapshot.replay_state,
+        replay_incomplete=snapshot.replay_incomplete,
+        run_id=snapshot.run_id,
     )
 
 
-async def get_task_status(
-    task_id: str,
-    session_id: str,
-) -> TaskStatusResponse:
-    """Lightweight status check for a polling client."""
-    status = await task_buffer.get_task_status(task_id)
-    if status is None or status["session_id"] != session_id:
-        raise ValueError("task not found")
+async def get_task_status(task_id: str, session_id: str) -> TaskStatusResponse:
+    """Keep legacy status/counters alongside strict replay completeness."""
+    snapshot = await _authorized_snapshot(task_id, 0, session_id)
+    done = next((event for event in reversed(snapshot.events) if event["type"] == "done"), {})
     return TaskStatusResponse(
-        status=status["status"],  # pyright: ignore[reportArgumentType]
-        message_count=status["message_count"],
-        interrupted=status["interrupted"],
+        status=snapshot.status,  # pyright: ignore[reportArgumentType]
+        message_count=done.get("message_count", sum(event["type"] == "message" for event in snapshot.events)),
+        interrupted=done.get("interrupted", any(event["type"] == "interrupt" for event in snapshot.events)),
+        replay_state=snapshot.replay_state,
+        replay_incomplete=snapshot.replay_incomplete,
+        run_id=snapshot.run_id,
     )

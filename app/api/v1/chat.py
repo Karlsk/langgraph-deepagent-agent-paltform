@@ -16,7 +16,7 @@ pure-async entry that returns a ``task_id`` immediately.
 
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlmodel import Session as DBSession
 
@@ -96,7 +96,15 @@ async def chat_stream(
                 status_code=422,
                 detail=f"agent app is not published (status={app_status})",
             )
-    generator = chat_service.chat_stream(db, target, body.messages, user_id=user.id, username=user.username)
+    try:
+        bridge = await chat_service.start_chat_stream(
+            db, target, body.messages, user_id=user.id, username=user.username
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="chat preflight failed") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="chat stream unavailable") from exc
+    generator = chat_service.stream_frames(bridge)
     return StreamingResponse(
         generator,
         media_type="text/event-stream",
@@ -176,9 +184,18 @@ async def chat_stream_async(
                 status_code=422,
                 detail=f"agent app is not published (status={app_status})",
             )
-    task_id = await chat_service.start_background_stream(
-        db, target, body.messages, user_id=user.id, username=user.username,
-    )
+    try:
+        task_id = await chat_service.start_background_stream(
+            db,
+            target,
+            body.messages,
+            user_id=user.id,
+            username=user.username,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="chat preflight failed") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="chat stream unavailable") from exc
     return ApiResponse.success(StreamAsyncResponse(task_id=task_id))
 
 
@@ -188,7 +205,7 @@ async def chat_updates(
     request: Request,
     x_session_id: SessionHeader,
     task_id: str,
-    cursor: int = 0,
+    cursor: int = Query(default=0, ge=0),
     user: User = Depends(get_current_user),
     db: DBSession = Depends(get_db_session),
 ) -> ApiResponse[TaskUpdatesResponse]:
@@ -198,7 +215,12 @@ async def chat_updates(
     header-addressed session (anti-enumeration → 404).
     """
     await _resolve_session_by_header_or_404(db, user, x_session_id)
-    result = await chat_service.get_task_updates(task_id, cursor, session_id=x_session_id)
+    try:
+        result = await chat_service.get_task_updates(task_id, cursor, session_id=x_session_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail="task not found") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="stream buffer unavailable") from exc
     if result is None:
         raise HTTPException(status_code=404, detail="task not found")
     return ApiResponse.success(result)
@@ -218,7 +240,12 @@ async def chat_task_status(
     Ownership enforced via session_id matching (anti-enumeration → 404).
     """
     await _resolve_session_by_header_or_404(db, user, x_session_id)
-    result = await chat_service.get_task_status(task_id, session_id=x_session_id)
+    try:
+        result = await chat_service.get_task_status(task_id, session_id=x_session_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail="task not found") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="stream buffer unavailable") from exc
     if result is None:
         raise HTTPException(status_code=404, detail="task not found")
     return ApiResponse.success(result)
