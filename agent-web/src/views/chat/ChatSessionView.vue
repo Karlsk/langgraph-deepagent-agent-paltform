@@ -11,7 +11,7 @@
  * 生命周期：onMounted 拉历史（pending 审批卡随之恢复，§5.3）；
  * onUnmounted 显式 stop()（composable 不自注册卸载钩子）。
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { rebuildSession } from '@/api/chat'
@@ -44,10 +44,24 @@ const {
 const audit = ref<WorkflowRunDetail | null>(null)
 const auditVisible = ref(false)
 
+let auditGeneration = 0
+watch([sessionId, () => recovery.value?.workflowId, () => recovery.value?.runId], () => {
+  auditGeneration++
+  audit.value = null
+  auditVisible.value = false
+}, { flush: 'sync' })
+
 async function openAudit(): Promise<void> {
-  if (!recovery.value?.workflowId || !recovery.value.runId) return
-  audit.value = await getWorkflowRun(recovery.value.workflowId, recovery.value.runId)
-  auditVisible.value = true
+  const workflowId = recovery.value?.workflowId
+  const runId = recovery.value?.runId
+  if (!workflowId || !runId) return
+  const current = ++auditGeneration
+  try {
+    const detail = await getWorkflowRun(workflowId, runId)
+    if (current !== auditGeneration) return
+    audit.value = detail
+    auditVisible.value = true
+  } catch { /* request layer reports API errors */ }
 }
 
 // ---------------------------------------------------------------------------
@@ -99,6 +113,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  auditGeneration++
   stop()
 })
 

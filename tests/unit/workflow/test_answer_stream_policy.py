@@ -2,6 +2,7 @@
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from threading import Barrier, Lock
 from typing import Any
 
@@ -30,6 +31,7 @@ def _definition(*nodes: Node, edges: list[Edge] | None = None, output_answer: bo
     return WorkflowDefinition(
         workflow_id="answer_stream_test",
         kind="chat",
+        features={"streaming": True},
         entry_point=nodes[0].key,
         nodes=list(nodes),
         edges=edges or [],
@@ -358,7 +360,7 @@ def test_custom_base_url_openai_stream_requests_and_records_usage() -> None:
     )
     recorder = Recorder()
     registry = WorkflowRegistry(
-        deps=NodeDeps(chat_model_factory=lambda *_: model, callbacks=[handler]), recorder=recorder
+        deps=NodeDeps(chat_model_factory=lambda *_: model, callbacks=[handler], event_sink=_Sink()), recorder=recorder
     )
     registry.register_workflow(_definition(_llm()))
     result = registry.execute_workflow("answer_stream_test", {"query": "hello", "history": []})
@@ -374,3 +376,55 @@ def test_custom_base_url_openai_stream_requests_and_records_usage() -> None:
         "output_tokens": 2,
         "total_tokens": 6,
     }
+
+
+@pytest.mark.parametrize("streaming,sink_mode", [(False, "none"), (False, "scoped"), (False, "static"), (True, "none")])
+def test_ordinary_chat_keeps_invoke_only_model_compatibility(streaming: bool, sink_mode: str) -> None:
+    """A stream capability alone or a progress sink alone cannot require model.stream."""
+
+    class InvokeOnly:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def invoke(self, messages: Any, config: Any = None) -> AIMessage:
+            self.calls += 1
+            return AIMessage(content="previously supported answer")
+
+    model = InvokeOnly()
+    sink = _Sink()
+    definition = _definition(_llm())
+    definition.features.streaming = streaming
+    registry = WorkflowRegistry(
+        deps=NodeDeps(chat_model_factory=lambda *_: model, event_sink=sink if sink_mode == "static" else None)
+    )
+    registry.register_workflow(definition)
+    with use_run_event_sink(sink) if sink_mode == "scoped" else nullcontext():
+        result = registry.execute_workflow(definition.workflow_id, {"query": "hello", "history": []})
+    assert result.status == "success", result.error_message
+    assert result.output["answer"] == "previously supported answer"
+    assert model.calls == 1
+    assert not any(event.type.startswith("answer_") for event in sink.events)
+    if sink_mode != "none":
+        assert [event.type for event in sink.events] == ["run_started", "node_started", "node_finished", "run_finished"]
+
+
+@pytest.mark.parametrize("outcome", ["success", "provider_failure", "invalid_answer"])
+def test_enabled_static_sink_receives_genuine_answer_stream(outcome: str) -> None:
+    """Explicitly injected direct/CLI delivery streams just like a scoped host sink."""
+    chunks: list[Any] = _chunks(" ", " ") if outcome == "invalid_answer" else _chunks("a", "b")
+    if outcome == "provider_failure":
+        chunks.append(RuntimeError("provider failed"))
+    model = _Model([chunks])
+    sink = _Sink()
+    registry = WorkflowRegistry(deps=NodeDeps(chat_model_factory=lambda *_: model, event_sink=sink))
+    registry.register_workflow(_definition(_llm()))
+    result = registry.execute_workflow("answer_stream_test", {"query": "hello", "history": []})
+    assert (model.stream_calls, model.invoke_calls) == (1, 0)
+    answer_events = [event for event in sink.events if event.type.startswith("answer_")]
+    assert [event.content for event in answer_events[:2]] == ([" ", " "] if outcome == "invalid_answer" else ["a", "b"])
+    if outcome == "success":
+        assert result.status == "success" and result.output["answer"] == "ab"
+        assert [event.type for event in answer_events] == ["answer_delta", "answer_delta"]
+    else:
+        assert result.status == "failed"
+        assert [event.type for event in answer_events] == ["answer_delta", "answer_delta", "answer_reset"]

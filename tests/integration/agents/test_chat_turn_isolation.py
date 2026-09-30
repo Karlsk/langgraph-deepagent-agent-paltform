@@ -243,17 +243,26 @@ def test_lost_guard_connection_fences_old_writer_without_rerunning_old_business(
                 (key >> 32, key & 0xFFFFFFFF),
             )
             assert await cursor.fetchall() == [{"killed": True}]
+            previous_pumps = set(chat_service._detached_tasks)
             second = await chat_service.start_chat_stream(
                 pg_host.db, pg_host.target, [Message(role="user", content="q2")], user_id=1, username="owner"
             )
             second.disconnect()
+            second_pumps = chat_service._detached_tasks - previous_pumps
+            assert len(second_pumps) == 1
+            second_pump = second_pumps.pop()
             try:
                 saw_q2 = await asyncio.to_thread(second_started.wait, 20)
                 if saw_q2:
-                    # q2 completes before old q1 is allowed to return/write.
-                    pending = [task for task in chat_service._detached_tasks if not task.done()]
-                    await asyncio.sleep(0.15)
-                    assert pending
+                    # Await q2's own delivery/checkpoint completion while q1 remains held.
+                    await asyncio.wait_for(asyncio.shield(second_pump), 30)
+                    assert not release_first.is_set()
+                    assert any(not task.done() for task in previous_pumps)
+                    completed = await chat_service.get_task_updates(second.task_id, 0, pg_host.target.id)
+                    assert completed.replay_state == "complete"
+                    assert [(f.status, f.workflow_status) for f in completed.events if f.type == "done"] == [
+                        ("success", "success")
+                    ]
             finally:
                 release_first.set()
             await asyncio.wait_for(asyncio.gather(*chat_service._detached_tasks), 60)

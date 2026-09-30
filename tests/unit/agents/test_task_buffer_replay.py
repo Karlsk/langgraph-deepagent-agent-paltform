@@ -1,6 +1,7 @@
 """Replay must fail closed across cache outages and ambiguous acknowledgments."""
 
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -381,3 +382,14 @@ async def test_authorization_reads_metadata_without_fetching_event_payload(adapt
         cache._client = None
         with pytest.raises(RuntimeError):
             await buffer.get_stream_task_metadata("metadata")
+
+
+async def test_frontend_initial_frame_fixture_matches_serialized_backend(backend: InMemoryCacheService) -> None:
+    """Frontend restore consumes the actual live/cache first-frame shape, including absent fields."""
+    value = buffer.StreamTaskInit("task-1", 5, None, "rich", "root", 7)
+    await buffer.begin_stream_task(value)
+    snapshot = await buffer.read_stream_task(value.task_id, 0)
+    fixture = Path(__file__).resolve().parents[3] / "agent-web/tests/fixtures/workflow-task-init.json"
+    serialized = json.loads(json.dumps(buffer.initial_stream_event(value)))
+    assert json.loads(fixture.read_text()) == serialized == snapshot.events[0]
+    assert "workflow_id" not in serialized

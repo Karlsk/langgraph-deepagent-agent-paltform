@@ -122,7 +122,11 @@ async function restoreTask(id: string, current: number): Promise<void> {
     const response = await fetchTaskStreamUpdates(id, saved.taskId, 0)
     if (current !== generation) return
     const init = response.events.find(event => event.type === 'task_init')
-    if (init && (init.task_id !== saved.taskId || init.run_id !== saved.runId || init.workflow_id !== id)) {
+    // The updates route authorizes owner + workflow; task_init carries task/root/version only.
+    if ((response.run_id != null && response.run_id !== saved.runId)
+      || (init && (init.task_id !== saved.taskId || init.run_id !== saved.runId
+        || (init.workflow_id != null && init.workflow_id !== id)
+        || (saved.workflowVersion != null && init.workflow_version !== saved.workflowVersion)))) {
       forgetTask(id)
       return
     }

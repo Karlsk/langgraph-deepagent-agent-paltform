@@ -42,7 +42,7 @@ from pydantic import ValidationError
 from app.workflow import dsl
 from app.workflow.answer_stream import _ANSWER_STREAM_POLICY, _AnswerStreamPolicy, answer_stream_source
 from app.workflow._audit import _LOOP_AUDIT, _NODE_META, _RUN_CONTEXT, _LoopAudit, _record_best_effort
-from app.workflow._events import _emit_with_fallback, _sanitize_event_data, emit_run_event
+from app.workflow._events import _EVENT_SINK, _emit_with_fallback, _sanitize_event_data
 from app.workflow._callbacks import _invocation_config
 from app.workflow.dsl import WorkflowDefinition
 from app.workflow.graph_builder import BuildResult, GraphBuilder, _compiled_budget, build_initial_state
@@ -301,7 +301,10 @@ class WorkflowRegistry:
         definition_token = _ACTIVE_DEFINITION.set(definition)
         answer_stream_policy = (
             _AnswerStreamPolicy(run_id, source)
-            if ctx.root_run_id == run_id and (source := answer_stream_source(definition)) is not None
+            if definition.features.streaming
+            and (_EVENT_SINK.get() is not None or self._deps.event_sink is not None)
+            and ctx.root_run_id == run_id
+            and (source := answer_stream_source(definition)) is not None
             else None
         )
         answer_stream_token = _ANSWER_STREAM_POLICY.set(answer_stream_policy)
@@ -343,7 +346,7 @@ class WorkflowRegistry:
                 output["answer"] = extract_answer(definition, answer_collector.snapshot(output))
         except Exception as exc:
             if answer_stream_policy is not None and answer_stream_policy.visible_execution_id is not None:
-                emit_run_event(
+                _emit_with_fallback(
                     RunEvent(
                         type="answer_reset",
                         run_id=run_id,
@@ -354,7 +357,8 @@ class WorkflowRegistry:
                         node_type="llm",
                         execution_id=answer_stream_policy.visible_execution_id,
                         attempt=answer_stream_policy.visible_attempt,
-                    )
+                    ),
+                    self._deps.event_sink,
                 )
                 answer_stream_policy.visible_execution_id = None
             logger.exception("workflow_execution_failed", workflow_id=workflow_id, run_id=run_id)

@@ -1,0 +1,42 @@
+{
+  "base": "4d10f573f6059ec9303e5c1e1a618b1d78865b29",
+  "method": "Backend: added lines intersect coverage.py executable lines. Fresh full unit + affected PG for all files; historical Task8 integration/focused PG only if source SHA256 unchanged; broad integration turn_guard excluded. Frontend: fresh full V8 Istanbul statement start-line coverage; type-only lines excluded.",
+  "backend": [
+    {
+      "file": "app/workflow/nodes/llm_node.py",
+      "added_executable": 2,
+      "covered": 2,
+      "missing": []
+    },
+    {
+      "file": "app/workflow/registry.py",
+      "added_executable": 2,
+      "covered": 2,
+      "missing": []
+    }
+  ],
+  "frontend": [
+    {
+      "file": "agent-web/src/views/chat/ChatSessionView.vue",
+      "added_executable": 18,
+      "covered": 18,
+      "missing": []
+    },
+    {
+      "file": "agent-web/src/views/workflow/WorkflowExecuteDialog.vue",
+      "added_executable": 4,
+      "covered": 4,
+      "missing": []
+    }
+  ],
+  "backend_total": {
+    "covered": 4,
+    "added_executable": 4,
+    "percentage": 100.0
+  },
+  "frontend_total": {
+    "covered": 22,
+    "added_executable": 22,
+    "percentage": 100.0
+  }
+}

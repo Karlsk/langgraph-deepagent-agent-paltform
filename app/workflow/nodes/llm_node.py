@@ -30,7 +30,7 @@ from tenacity import RetryError, Retrying, retry_if_exception, stop_after_attemp
 
 from app.workflow._audit import _LLM_INVOCATION, _NODE_META, _RUN_CONTEXT, _LLMInvocation
 from app.workflow._callbacks import _invocation_config
-from app.workflow._events import emit_run_event
+from app.workflow._events import _emit_with_fallback
 from app.workflow.answer_stream import _ANSWER_STREAM_POLICY
 from app.workflow.dsl import FieldDef, FieldType
 from app.workflow.models import ConfigError, ExecutionLog, LLMNodeError
@@ -291,7 +291,7 @@ class LLMNode(BaseNode):
                 meta.execution_id if event_type == "answer_delta" and meta is not None else None
             )
             policy.visible_attempt = meta.attempt if event_type == "answer_delta" and meta is not None else None
-        emit_run_event(
+        _emit_with_fallback(
             RunEvent(
                 type=event_type,
                 run_id=run_ctx.run_id,
@@ -303,7 +303,8 @@ class LLMNode(BaseNode):
                 execution_id=meta.execution_id if meta is not None else None,
                 attempt=meta.attempt if meta is not None else None,
                 content=content,
-            )
+            ),
+            self.deps.event_sink if self.deps is not None else None,
         )
 
     def _log(self, message_count: int, output: dict[str, Any], execution_time_ms: float, error: str | None) -> None:

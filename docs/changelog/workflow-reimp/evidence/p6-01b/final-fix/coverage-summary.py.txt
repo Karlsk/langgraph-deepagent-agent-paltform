@@ -1,0 +1,65 @@
+import gzip
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+from rich import print
+
+ROOT = Path.cwd()
+OUT = ROOT / 'docs/changelog/workflow-reimp/evidence/p6-01b/final-fix'
+OLD = OUT.parent / 'task-8'
+BASE = 'e024e6eb56594335308b653176f7f3037b2bf02a'
+FIX_BASE = '4d10f573f6059ec9303e5c1e1a618b1d78865b29'
+old_snapshot = json.loads((OLD/'source-snapshot.json').read_text())['files']
+changed = subprocess.check_output(['git','diff','--name-only',BASE],text=True).splitlines()
+changed += ['agent-web/tests/fixtures/workflow-task-init.json']
+source_paths = sorted(set(old_snapshot) | {p for p in changed if p.startswith(('app/','agent-web/src/','agent-web/tests/','tests/'))})
+hashes = {p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in source_paths}
+(OUT/'source-snapshot.json').write_text(json.dumps({'original_sse_base':BASE,'final_fix_base':FIX_BASE,'files':hashes},indent=2)+'\n')
+reports = [json.loads(Path('/private/tmp/p6-final-fix/'+p).read_text()) for p in ['unit-coverage.json','pg-coverage.json']]
+old_reports = [json.loads(gzip.decompress((OLD/p).read_bytes())) for p in ['p6-task8-integration-coverage.json.gz','p6-task8-focused-pg-coverage.json.gz']]
+front = json.loads(Path('/private/tmp/p6-final-fix/front-coverage/coverage-final.json').read_text())
+
+def added_lines(base, path):
+    exists = subprocess.run(['git','cat-file','-e',base+':'+path],capture_output=True).returncode == 0
+    if not exists: return set(range(1,len(Path(path).read_text().splitlines())+1))
+    diff = subprocess.check_output(['git','diff','--unified=0',base,'--',path],text=True)
+    result=set();line=0
+    for item in diff.splitlines():
+        if item.startswith('@@'):line=int(re.search(r'\+(\d+)',item).group(1))
+        elif item.startswith('+') and not item.startswith('+++'):result.add(line);line+=1
+        elif item.startswith(' '):line+=1
+    return result
+
+for base, name in [(BASE,'changed-line-coverage.json'),(FIX_BASE,'final-fix-line-coverage.json')]:
+    result={'base':base, 'method':'Backend: added lines intersect coverage.py executable lines. Fresh full unit + affected PG for all files; historical Task8 integration/focused PG only if source SHA256 unchanged; broad integration turn_guard excluded. Frontend: fresh full V8 Istanbul statement start-line coverage; type-only lines excluded.', 'backend':[], 'frontend':[]}
+    for path in source_paths:
+        added=added_lines(base,path)
+        if not added:continue
+        executable=set();hits=set()
+        if path.startswith('app/') and path.endswith('.py'):
+            sources=list(reports)
+            if hashes[path] == old_snapshot.get(path):
+                sources += [r for i,r in enumerate(old_reports) if not (path=='app/services/agents/turn_guard.py' and i==0)]
+            for report in sources:
+                record=report['files'].get(path,{})
+                executable.update(record.get('executed_lines',[])+record.get('missing_lines',[]))
+                hits.update(record.get('executed_lines',[]))
+            key='backend'
+        elif path.startswith('agent-web/src/'):
+            record=front.get(str(ROOT/path),{})
+            for k,loc in record.get('statementMap',{}).items():
+                line=loc['start']['line'];executable.add(line)
+                if record['s'][k]>0:hits.add(line)
+            key='frontend'
+        else:continue
+        denominator=added&executable
+        result[key].append({'file':path,'added_executable':len(denominator),'covered':len(denominator&hits),'missing':sorted(denominator-hits)})
+    for key in ['backend','frontend']:
+        total=sum(r['added_executable'] for r in result[key]);hit=sum(r['covered'] for r in result[key])
+        result[key+'_total']={'covered':hit,'added_executable':total,'percentage':round(hit/total*100,2) if total else 100}
+        assert result[key+'_total']['percentage'] >= 80
+        print(name,key,result[key+'_total'])
+    (OUT/name).write_text(json.dumps(result,indent=2)+'\n')
+print('Source snapshots:',len(hashes))

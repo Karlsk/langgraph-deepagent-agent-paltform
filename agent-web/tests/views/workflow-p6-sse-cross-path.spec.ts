@@ -16,7 +16,7 @@ afterEach(() => { vi.clearAllMocks(); sessionStorage.clear() })
 
 it('chat and task retain repeated-node identities through duplicate and reordered transport', async () => {
   const prefix: StreamEvent[] = [
-    { type: 'task_init', task_id: 't', seq: 0, run_id: 'root', workflow_id: 'rich', workflow_version: 7 },
+    { type: 'task_init', task_id: 't', seq: 0, run_id: 'root', workflow_version: 7 },
     { type: 'node_started', task_id: 't', seq: 1, run_id: 'root', execution_id: 'e1', node_key: 'repeat', node_type: 'llm', display_kind: 'llm' },
     { type: 'node_started', task_id: 't', seq: 2, run_id: 'root', execution_id: 'e2', node_key: 'repeat', node_type: 'llm', display_kind: 'llm' },
     { type: 'node_finished', task_id: 't', seq: 3, run_id: 'root', execution_id: 'e2', node_key: 'repeat', node_type: 'llm', display_kind: 'llm', status: 'success', outputs: { response: 'second-process' } },

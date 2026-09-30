@@ -6,7 +6,7 @@
  * pending placeholder / error 提示 / unmount abort / rebuild 确认流。
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, reactive } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 
 import ChatSessionView from '@/views/chat/ChatSessionView.vue'
@@ -43,12 +43,13 @@ vi.mock('@/api/chat', () => ({
   fetchChatTraces: (...args: unknown[]) => fetchChatTracesMock(...args),
 }))
 
+const route = reactive({ params: { sessionId: 's-1' } })
 const pushMock = vi.fn()
 vi.mock('vue-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('vue-router')>()
   return {
     ...actual,
-    useRoute: () => ({ params: { sessionId: 's-1' } }),
+    useRoute: () => route,
     useRouter: () => ({ push: pushMock }),
   }
 })
@@ -140,6 +141,7 @@ function findButton(wrapper: ReturnType<typeof mountView>, text: string) {
 }
 
 beforeEach(() => {
+  route.params.sessionId = 's-1'
   vi.clearAllMocks()
   sessionStorage.clear()
   sseFetchMock.mockImplementation(async () => {})
@@ -343,4 +345,35 @@ describe('ChatSessionView', () => {
     expect(runDrawer.exists()).toBe(true)
     expect(runDrawer.text()).toContain('研究中…')
   })
+})
+
+
+it.each(['pending', 'visible'])('clears %s audit across a reused session route', async state => {
+  let finish!: (value: unknown) => void
+  getWorkflowRunMock.mockReturnValue(new Promise(resolve => { finish = resolve }))
+  const wrapper = mountView()
+  await flushPromises()
+  await wrapper.get('textarea').setValue('inspect')
+  await wrapper.get('textarea').trigger('keydown.enter')
+  await replayFrames([
+    { type: 'task_init', task_id: 't1', seq: 0 },
+    { type: 'run_started', task_id: 't1', seq: 1, run_id: 'root', root_run_id: 'root', workflow_id: 'root-workflow' },
+    { type: 'done', task_id: 't1', seq: 2, status: 'failed', replay_incomplete: true },
+  ])
+  await flushPromises()
+  await wrapper.get('.chat-message-list__audit').trigger('click')
+  expect(getWorkflowRunMock).toHaveBeenCalledWith('root-workflow', 'root')
+  if (state === 'visible') {
+    finish({ run_id: 'session-a-private-audit', nodes: [] })
+    await flushPromises()
+    expect(wrapper.text()).toContain('session-a-private-audit')
+  }
+  route.params.sessionId = 's-2'
+  await flushPromises()
+  if (state === 'pending') finish({ run_id: 'session-a-private-audit', nodes: [] })
+  await flushPromises()
+  expect(wrapper.text()).toContain('s-2')
+  expect(wrapper.find('.el-dialog-stub').exists()).toBe(false)
+  expect(wrapper.text()).not.toContain('session-a-private-audit')
+  wrapper.unmount()
 })
