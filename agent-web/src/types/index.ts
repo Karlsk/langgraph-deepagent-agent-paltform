@@ -54,7 +54,27 @@ export interface InterruptPayload {
 
 /** SSE 帧模型（对应后端 StreamEvent；单 schema 可选字段，exclude_none 序列化） */
 export interface StreamEvent {
-  type: 'message' | 'tool_call' | 'interrupt' | 'summary' | 'error' | 'done' | 'task_init'
+  type: 'message' | 'tool_call' | 'interrupt' | 'summary' | 'error' | 'done' | 'task_init' | 'run_started' | 'run_finished' | 'node_started' | 'node_finished' | 'answer_delta' | 'answer_reset' | 'answer_final' | 'task_result'
+  seq?: number
+  run_id?: string
+  root_run_id?: string
+  workflow_id?: string
+  workflow_version?: number
+  parent_run_id?: string
+  parent_node_key?: string
+  execution_id?: string
+  node_key?: string
+  node_type?: string
+  display_kind?: 'llm' | 'tools'
+  iteration_index?: number
+  status?: 'running' | 'success' | 'failed'
+  workflow_status?: 'success' | 'failed'
+  duration_ms?: number
+  outputs?: Record<string, unknown>
+  error?: string
+  attempt?: number
+  sub_run_id?: string
+  replay_incomplete?: boolean
   /** message 帧：正文分片；tool_call 帧：工具输出 */
   content?: string
   /** 来源标签：subagent 名 / coordinator / system */
@@ -82,6 +102,9 @@ export interface TaskUpdatesResponse {
   events: StreamEvent[]
   status: 'running' | 'done' | 'error'
   next_cursor: number
+  replay_state?: 'pending' | 'complete' | 'incomplete'
+  replay_incomplete?: boolean
+  run_id?: string | null
 }
 
 /** 轮询任务状态响应（GET /chat/task_status） */
@@ -89,6 +112,9 @@ export interface TaskStatusResponse {
   status: 'running' | 'done' | 'error'
   message_count: number
   interrupted: boolean
+  replay_state?: 'pending' | 'complete' | 'incomplete'
+  replay_incomplete?: boolean
+  run_id?: string | null
 }
 
 /** L2 历史行投影（GET /messages；G3 §4.1.1 行类型） */

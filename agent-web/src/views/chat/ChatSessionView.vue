@@ -15,6 +15,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { rebuildSession } from '@/api/chat'
+import { getWorkflowRun, type WorkflowRunDetail } from '@/api/workflow'
 import { useConfirm } from '@/composables/useConfirm'
 import { useChatStream } from '@/composables/useChatStream'
 import ChatHilCard from '@/views/chat/ChatHilCard.vue'
@@ -33,11 +34,21 @@ const {
   streaming,
   pendingInterrupt,
   errorMessage,
+  recovery,
   send,
   submitDecisions,
   stop,
   loadHistory,
 } = useChatStream(sessionId)
+
+const audit = ref<WorkflowRunDetail | null>(null)
+const auditVisible = ref(false)
+
+async function openAudit(): Promise<void> {
+  if (!recovery.value?.workflowId || !recovery.value.runId) return
+  audit.value = await getWorkflowRun(recovery.value.workflowId, recovery.value.runId)
+  auditVisible.value = true
+}
 
 // ---------------------------------------------------------------------------
 // 输入区
@@ -137,7 +148,10 @@ function handleRunDrawerUpdate(visible: boolean): void {
 
     <section class="content-card page-view__body chat-session__body">
       <div class="chat-session__stream">
-        <ChatMessageList :items="items" :streaming="streaming" @open-run="handleOpenRun" />
+        <ChatMessageList
+          :items="items" :streaming="streaming" :recovery="recovery"
+          @open-run="handleOpenRun" @open-audit="openAudit"
+        />
         <ChatHilCard
           v-if="pendingInterrupt !== null"
           :interrupt="pendingInterrupt"
@@ -173,6 +187,9 @@ function handleRunDrawerUpdate(visible: boolean): void {
     </section>
 
     <ChatTraceDrawer v-model="traceDrawerVisible" :session-id="sessionId" />
+    <el-dialog v-model="auditVisible" title="运行审计" width="720px">
+      <pre v-if="audit" class="chat-session__audit">{{ JSON.stringify(audit, null, 2) }}</pre>
+    </el-dialog>
     <ChatSubAgentRunDrawer
       :model-value="selectedRun !== null"
       :source="selectedRun?.source ?? null"
@@ -208,6 +225,13 @@ function handleRunDrawerUpdate(visible: boolean): void {
   border: 1px solid var(--color-danger, #ef4444);
   color: var(--color-danger, #ef4444);
   font-size: 12px;
+}
+
+.chat-session__audit {
+  max-height: 60vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .chat-session__composer {

@@ -12,6 +12,29 @@ import ChatMessageList from '@/views/chat/ChatMessageList.vue'
 import type { ChatViewItem } from '@/composables/useChatStream'
 
 describe('ChatMessageList', () => {
+  it('renders workflow process as escaped text with its actual result and classification', () => {
+    const items: ChatViewItem[] = [
+      { kind: 'workflow_node', runId: 'r', executionId: 'e', nodeKey: 'lookup', displayKind: 'tools', status: 'success', outputs: { value: '<img src=x onerror=alert(1)>' }, durationMs: 12, iterationIndex: 2, parentRunId: 'parent', subRunId: 'child' },
+    ]
+    const wrapper = mount(ChatMessageList, { props: { items } })
+    const process = wrapper.get('.chat-message-list__process')
+    expect(process.text()).toContain('lookup')
+    expect(process.text()).toContain('tools')
+    expect(process.text()).toContain('12')
+    expect(process.text()).toContain('第 2 轮')
+    expect(process.text()).toContain('parent')
+    expect(process.text()).toContain('child')
+    expect(process.text()).toContain('<img src=x onerror=alert(1)>')
+    expect(process.find('img').exists()).toBe(false)
+  })
+
+  it('offers an audit action for an incomplete workflow run', async () => {
+    const wrapper = mount(ChatMessageList, { props: {
+      items: [], recovery: { workflowId: 'w1', runId: 'r1' },
+    } })
+    await wrapper.get('.chat-message-list__audit').trigger('click')
+    expect(wrapper.emitted('open-audit')).toEqual([[]])
+  })
   it('user 气泡带 user 修饰 class，assistant 不带', () => {
     const items: ChatViewItem[] = [
       { kind: 'message', role: 'user', content: '你好' },

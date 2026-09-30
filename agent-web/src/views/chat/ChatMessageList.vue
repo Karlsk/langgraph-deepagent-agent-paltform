@@ -20,11 +20,13 @@ defineProps<{
   items: ChatViewItem[]
   /** 流式进行中：末尾 assistant 气泡显示闪烁光标 */
   streaming?: boolean
+  recovery?: { workflowId: string | null; runId: string | null } | null
 }>()
 
 defineEmits<{
   /** 点击子智能体执行卡片（携带 items 索引） */
   'open-run': [index: number]
+  'open-audit': []
 }>()
 
 /** run 卡片摘要：首 80 字符截断 + 总字数（空白压缩成单行预览） */
@@ -112,11 +114,35 @@ function isExpanded(index: number): boolean {
         上下文已压缩：{{ item.content }}
       </div>
 
+      <div v-else-if="item.kind === 'workflow_node'" class="chat-message-list__process">
+        <div class="chat-message-list__process-header">
+          <strong>{{ item.nodeKey }}</strong>
+          <span>{{ item.displayKind }}</span>
+          <span>{{ item.status === 'running' ? '执行中' : item.status === 'success' ? '已完成' : '失败' }}</span>
+          <span v-if="item.durationMs !== undefined">{{ item.durationMs }} ms</span>
+          <span v-if="item.iterationIndex !== undefined">第 {{ item.iterationIndex }} 轮</span>
+        </div>
+        <div v-if="item.parentRunId || item.subRunId" class="chat-message-list__process-context">
+          <span v-if="item.parentRunId">父运行 {{ item.parentRunId }}</span>
+          <span v-if="item.subRunId">子运行 {{ item.subRunId }}</span>
+        </div>
+        <pre v-if="item.outputs" class="chat-message-list__process-body">{{ JSON.stringify(item.outputs, null, 2) }}</pre>
+        <pre v-if="item.error" class="chat-message-list__process-body">{{ item.error }}</pre>
+      </div>
+
       <!-- 历史审批胶囊 -->
-      <div v-else class="chat-message-list__decision">
+      <div v-else-if="item.kind === 'decision'" class="chat-message-list__decision">
         已批准 {{ item.approved }} / 已拒绝 {{ item.rejected }} 个操作
       </div>
     </template>
+    <button
+      v-if="recovery?.workflowId && recovery.runId"
+      type="button"
+      class="chat-message-list__audit"
+      @click="$emit('open-audit')"
+    >
+      查看运行审计
+    </button>
   </div>
 </template>
 
@@ -297,6 +323,45 @@ function isExpanded(index: number): boolean {
   font-size: 12px;
   color: var(--color-text-secondary);
   background: var(--color-bg-secondary, #f2f4f7);
+}
+
+.chat-message-list__process {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  padding: 8px 12px;
+}
+
+.chat-message-list__process-header {
+  display: flex;
+  gap: 10px;
+  color: var(--color-text-secondary);
+}
+
+.chat-message-list__process-header strong { color: var(--color-text-primary); }
+
+.chat-message-list__process-context {
+  display: flex;
+  gap: 10px;
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+}
+
+.chat-message-list__process-body {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--color-text-primary);
+}
+
+.chat-message-list__audit {
+  align-self: flex-start;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+  color: var(--color-primary-600);
+  padding: 6px 10px;
+  cursor: pointer;
 }
 
 .chat-message-list__decision {

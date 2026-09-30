@@ -19,10 +19,12 @@
  * 生命周期：不注册 onBeforeUnmount（无组件实例的调用方会告警），由
  * ChatSessionView 在 onUnmounted 中显式调用 stop()。
  */
-import { ref, type Ref } from 'vue'
+import { ref, watch, type Ref } from 'vue'
 
 import { fetchMessages, fetchTaskStatus, fetchTaskUpdates } from '@/api/chat'
 import { sseFetch } from '@/utils/sse'
+import { createContiguousTaskCursor } from '@/utils/contiguousTaskCursor'
+import { getUser } from '@/utils/authStorage'
 import type { HistoryItem, InterruptPayload, StreamEvent } from '@/types'
 
 /** 子智能体 run 卡片内收集的工具调用（名称 + 输出） */
@@ -47,6 +49,12 @@ export type ChatViewItem =
   | { kind: 'tool_call'; name: string; content: string }
   | { kind: 'summary'; content: string }
   | { kind: 'decision'; approved: number; rejected: number }
+  | {
+      kind: 'workflow_node'; runId: string; executionId: string; nodeKey: string
+      displayKind: 'llm' | 'tools'; status: 'running' | 'success' | 'failed'
+      outputs?: Record<string, unknown>; error?: string; durationMs?: number
+      iterationIndex?: number; subRunId?: string; parentRunId?: string
+    }
 
 type SubAgentRunItem = Extract<ChatViewItem, { kind: 'subagent_run' }>
 
@@ -57,9 +65,11 @@ const DECISIONS_PREFIX = '{"decisions"'
 
 /** 网络中断提示语（断线不自动重连，恢复靠用户重发触发 resume，§9.2） */
 const DISCONNECTED_MESSAGE = '连接中断，可重新发送消息恢复'
+const RECOVERY_MESSAGE = '过程补读不完整，请查看有权运行审计确认结果'
 
 /** sessionStorage key 前缀：按 session 存储 task_id 供刷新恢复 */
 const STORAGE_PREFIX = 'chat:task:'
+const RECOVERY_PREFIX = 'chat:recovery:'
 
 /** 轮询间隔（毫秒） */
 const POLL_INTERVAL_MS = 1500
@@ -184,10 +194,16 @@ export function useChatStream(sessionId: Ref<string>) {
   const streaming = ref(false)
   const pendingInterrupt = ref<InterruptPayload | null>(null)
   const errorMessage = ref<string | null>(null)
+  const recovery = ref<{ workflowId: string | null; runId: string | null } | null>(null)
 
   let controller: AbortController | null = null
   const taskId = ref<string | null>(null)
-  let cursor = 0
+  let taskCursor: ReturnType<typeof createContiguousTaskCursor> | null = null
+  let workflowId: string | null = null
+  let runId: string | null = null
+  let workflowAnswer = false
+  let finalAnswer = false
+  let roundStartIndex = 0
   let pollTimer: ReturnType<typeof setInterval> | null = null
 
   function storageKey(): string {
@@ -196,20 +212,100 @@ export function useChatStream(sessionId: Ref<string>) {
 
   function clearTaskId(): void {
     taskId.value = null
-    cursor = 0
+    taskCursor = null
     try { sessionStorage.removeItem(storageKey()) } catch { /* quota / private mode */ }
   }
 
+  function persist(): void {
+    if (!taskId.value || !taskCursor) return
+    try {
+      sessionStorage.setItem(storageKey(), JSON.stringify({
+        taskId: taskId.value, cursor: taskCursor.lastDisplayedSeq,
+        items: items.value, workflowId, runId, workflowAnswer, finalAnswer, roundStartIndex,
+        ownerId: getUser()?.id ?? null,
+      }))
+    } catch { /* quota / private mode */ }
+  }
+
+  function showRecovery(): void {
+    recovery.value = { workflowId, runId }
+    try {
+      sessionStorage.setItem(RECOVERY_PREFIX + sessionId.value, JSON.stringify({
+        ...recovery.value, ownerId: getUser()?.id ?? null,
+      }))
+    } catch { /* quota / private mode */ }
+    errorMessage.value = RECOVERY_MESSAGE
+    streaming.value = false
+    stopPolling()
+    clearTaskId()
+  }
+
+  function answerItem(): Extract<ChatViewItem, { kind: 'message'; role: 'assistant' }> | null {
+    for (let i = items.value.length - 1; i >= roundStartIndex; i -= 1) {
+      const item = items.value[i]
+      if (item.kind === 'message' && item.role === 'assistant') return item
+    }
+    return null
+  }
+
+  function setAnswer(content: string, replace: boolean): void {
+    const current = answerItem()
+    if (current) current.content = replace ? content : current.content + content
+    else if (content) items.value.push({ kind: 'message', role: 'assistant', content, source: null })
+  }
+
+  function applyNode(event: StreamEvent): void {
+    if (!event.run_id || !event.execution_id || !event.node_key) return
+    const index = items.value.findIndex((item) => item.kind === 'workflow_node'
+      && item.runId === event.run_id && item.executionId === event.execution_id)
+    const previous = index < 0 ? null : items.value[index]
+    const row: Extract<ChatViewItem, { kind: 'workflow_node' }> = {
+      kind: 'workflow_node', runId: event.run_id, executionId: event.execution_id,
+      nodeKey: event.node_key, displayKind: event.display_kind === 'llm' ? 'llm' : 'tools',
+      status: event.type === 'node_started' ? 'running' : event.status === 'failed' ? 'failed' : 'success',
+      outputs: event.outputs, error: event.error, durationMs: event.duration_ms,
+      iterationIndex: event.iteration_index, subRunId: event.sub_run_id,
+      parentRunId: event.parent_run_id,
+    }
+    if (event.type === 'node_started' && previous) return
+    if (index >= 0) items.value.splice(index, 1)
+    items.value.push(row)
+  }
+
   function handleFrame(event: StreamEvent): void {
+    if (event.workflow_id) workflowId = event.workflow_id
+    if (event.root_run_id) runId = event.root_run_id
+    else if (event.type === 'task_init' && event.run_id) runId = event.run_id
     switch (event.type) {
       case 'task_init':
         if (event.task_id) {
           taskId.value = event.task_id
-          try { sessionStorage.setItem(storageKey(), event.task_id) } catch { /* ignore */ }
+          persist()
         }
         break
       case 'message':
-        applyMessage(items.value, event.content ?? '', event.source)
+        if (!workflowAnswer) applyMessage(items.value, event.content ?? '', event.source)
+        break
+      case 'node_started':
+      case 'node_finished':
+        workflowAnswer = true
+        applyNode(event)
+        break
+      case 'answer_delta':
+        workflowAnswer = true
+        if (!finalAnswer) setAnswer(event.content ?? '', false)
+        break
+      case 'answer_reset':
+        workflowAnswer = true
+        if (!finalAnswer) {
+          const current = answerItem()
+          if (current) items.value.splice(items.value.indexOf(current), 1)
+        }
+        break
+      case 'answer_final':
+        workflowAnswer = true
+        setAnswer(event.content ?? '', true)
+        finalAnswer = true
         break
       case 'tool_call':
         applyToolCall(items.value, event.name ?? '', event.content ?? '', event.source)
@@ -227,9 +323,20 @@ export function useChatStream(sessionId: Ref<string>) {
         for (const item of items.value) {
           if (item.kind === 'subagent_run') item.running = false
         }
-        clearTaskId()
+        if (event.replay_incomplete) showRecovery()
+        else clearTaskId()
         break
     }
+  }
+
+  function acceptFrame(event: StreamEvent): void {
+    if (event.type === 'task_init' && event.task_id && !taskCursor) {
+      taskId.value = event.task_id
+      taskCursor = createContiguousTaskCursor(event.task_id, -1, handleFrame)
+    }
+    if (taskCursor && event.seq !== undefined) taskCursor.accept(event)
+    else if (event.seq === undefined) handleFrame(event) // legacy frames
+    persist()
   }
 
   function stopPolling(): void {
@@ -240,31 +347,42 @@ export function useChatStream(sessionId: Ref<string>) {
   }
 
   function startPolling(): void {
+    if (pollTimer !== null) return
+    const polledSession = sessionId.value
     streaming.value = true
     errorMessage.value = null
     pollTimer = setInterval(async () => {
+      if (sessionId.value !== polledSession) { stopPolling(); return }
       if (!taskId.value) { stopPolling(); return }
       try {
-        const result = await fetchTaskUpdates(sessionId.value, taskId.value, cursor)
+        const result = await fetchTaskUpdates(polledSession, taskId.value, taskCursor?.nextCursor ?? 0)
+        if (sessionId.value !== polledSession) return
         for (const event of result.events) {
-          handleFrame(event)
+          acceptFrame(event)
         }
-        cursor = result.next_cursor
-        if (result.status !== 'running') {
-          stopPolling()
-          streaming.value = false
-          clearTaskId()
+        if (result.run_id) runId = result.run_id
+        if (result.replay_incomplete || result.replay_state === 'incomplete') { showRecovery(); return }
+        if (result.replay_state === 'complete' && result.status !== 'running') {
+          // A complete cache without a contiguous done is a visible gap, not a result.
+          if (taskId.value) showRecovery()
+          else { stopPolling(); streaming.value = false }
         }
       } catch {
-        stopPolling()
-        streaming.value = false
-        errorMessage.value = DISCONNECTED_MESSAGE
-        clearTaskId()
+        if (sessionId.value !== polledSession) return
+        showRecovery()
       }
     }, POLL_INTERVAL_MS)
   }
 
   async function runStream(outgoing: ChatViewItem, payload: string): Promise<void> {
+    const sentSession = sessionId.value
+    roundStartIndex = items.value.length
+    workflowAnswer = false
+    finalAnswer = false
+    workflowId = null
+    runId = null
+    recovery.value = null
+    try { sessionStorage.removeItem(RECOVERY_PREFIX + sentSession) } catch { /* private mode */ }
     items.value.push(outgoing)
     pendingInterrupt.value = null
     errorMessage.value = null
@@ -273,17 +391,19 @@ export function useChatStream(sessionId: Ref<string>) {
     try {
       await sseFetch({
         url: '/api/v1/chat/stream',
-        headers: { 'X-Session-Id': sessionId.value },
+        headers: { 'X-Session-Id': sentSession },
         body: { messages: [{ role: 'user', content: payload }] },
         signal: controller.signal,
         onEvent: (data) => {
+          if (sessionId.value !== sentSession) return
           try {
-            handleFrame(JSON.parse(data) as StreamEvent)
+            acceptFrame(JSON.parse(data) as StreamEvent)
           } catch {
             // 非 JSON 帧忽略（心跳注释帧已在 sse.ts 过滤，此处兜底）
           }
         },
         onError: () => {
+          if (sessionId.value !== sentSession) return
           if (taskId.value) {
             startPolling()
           } else {
@@ -295,6 +415,8 @@ export function useChatStream(sessionId: Ref<string>) {
     } catch {
       // onError 已写入提示或启动轮询；吞掉避免未处理 rejection
     } finally {
+      if (sessionId.value !== sentSession) return
+      if (taskId.value && !pollTimer && !controller?.signal.aborted) startPolling()
       if (!pollTimer) {
         streaming.value = false
       }
@@ -319,39 +441,100 @@ export function useChatStream(sessionId: Ref<string>) {
   function stop(): void {
     controller?.abort()
     stopPolling()
-    clearTaskId()
     streaming.value = false
   }
 
   async function loadHistory(): Promise<void> {
-    const data = await fetchMessages(sessionId.value)
+    const requestedSession = sessionId.value
+    const data = await fetchMessages(requestedSession)
+    if (sessionId.value !== requestedSession) return
     items.value = projectHistoryRows(data.messages)
+    roundStartIndex = items.value.length
     for (const item of items.value) {
       if (item.kind === 'subagent_run') item.running = false
     }
     pendingInterrupt.value = data.pending_interrupt ?? null
 
-    const savedTaskId = (() => { try { return sessionStorage.getItem(storageKey()) } catch { return null } })()
-    if (savedTaskId) {
+    // Only inspect local state after authorized history has succeeded.
+    const saved = (() => { try { return sessionStorage.getItem(storageKey()) } catch { return null } })()
+    if (saved) {
       try {
-        const status = await fetchTaskStatus(sessionId.value, savedTaskId)
-        if (status.status === 'running') {
-          taskId.value = savedTaskId
+        if (!saved.startsWith('{')) {
+          await fetchTaskStatus(requestedSession, saved)
+          if (sessionId.value !== requestedSession) return
+          taskId.value = saved
+          taskCursor = createContiguousTaskCursor(saved, -1, handleFrame)
           startPolling()
           return
         }
+        const snapshot = JSON.parse(saved) as {
+          taskId: string; cursor: number; items: ChatViewItem[]; workflowId: string | null
+          runId: string | null; workflowAnswer: boolean; finalAnswer: boolean; ownerId: number | null
+          roundStartIndex: number
+        }
+        if (!snapshot.taskId || !Number.isSafeInteger(snapshot.cursor) || !Array.isArray(snapshot.items)
+          || !Number.isSafeInteger(snapshot.roundStartIndex) || snapshot.roundStartIndex < 0
+          || snapshot.roundStartIndex > snapshot.items.length) throw new Error('invalid task snapshot')
+        if (snapshot.ownerId !== (getUser()?.id ?? null)) {
+          clearTaskId()
+          return
+        }
+        taskId.value = snapshot.taskId
+        taskCursor = createContiguousTaskCursor(snapshot.taskId, snapshot.cursor, handleFrame)
+        items.value = snapshot.items
+        workflowId = snapshot.workflowId
+        runId = snapshot.runId
+        workflowAnswer = snapshot.workflowAnswer
+        finalAnswer = snapshot.finalAnswer
+        roundStartIndex = snapshot.roundStartIndex
+        const currentStatus = await fetchTaskStatus(sessionId.value, snapshot.taskId)
+        if (sessionId.value !== requestedSession) return
+        runId = currentStatus.run_id ?? snapshot.runId
+        if (currentStatus.replay_state === 'incomplete' || currentStatus.replay_incomplete) showRecovery()
+        else startPolling()
+        return
       } catch {
-        // status 查询失败，降级为普通历史视图
+        if (sessionId.value !== requestedSession) return
+        // Cache expired or unauthorized: history stays authoritative.
+        showRecovery()
       }
-      try { sessionStorage.removeItem(storageKey()) } catch { /* ignore */ }
+    }
+    const savedRecovery = (() => {
+      try { return sessionStorage.getItem(RECOVERY_PREFIX + requestedSession) } catch { return null }
+    })()
+    if (savedRecovery) {
+      try {
+        const record = JSON.parse(savedRecovery) as { workflowId: string | null; runId: string | null; ownerId: number | null }
+        if (record.ownerId === (getUser()?.id ?? null)) {
+          recovery.value = { workflowId: record.workflowId, runId: record.runId }
+          errorMessage.value = RECOVERY_MESSAGE
+        }
+      } catch { /* ignore malformed local state */ }
     }
   }
+
+  watch(sessionId, () => {
+    stop()
+    taskId.value = null
+    taskCursor = null
+    items.value = []
+    pendingInterrupt.value = null
+    errorMessage.value = null
+    recovery.value = null
+    workflowId = null
+    runId = null
+    workflowAnswer = false
+    finalAnswer = false
+    roundStartIndex = 0
+    void loadHistory().catch(() => { errorMessage.value = '历史读取失败' })
+  })
 
   return {
     items,
     streaming,
     pendingInterrupt,
     errorMessage,
+    recovery,
     send,
     submitDecisions,
     stop,
