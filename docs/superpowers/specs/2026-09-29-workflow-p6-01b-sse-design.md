@@ -1,6 +1,6 @@
 # P6-01B · 工作流 SSE 与实时画布设计
 
-> 状态：书面设计已获用户确认（2026-09-29），`CONTRACT-v2` 已回写；实施计划待审，产品代码尚未开始。P6-01A 已验收；P6-02 单节点调试与 P6-03 snippet 独立后续交付。
+> 状态：书面设计及独立实施计划已获用户确认，获批范围已实现、独立复核并完成七维技术验证（2026-09-30），产品/测试 `b8dee89`；最终验收及文档收口核对见[报告](../../changelog/workflow-reimp/evidence/p6-01b/verification-report.md)。`CONTRACT-v2` v2.6.1 的冻结语义不变。P6-01A 已验收；P6-02 单节点调试与 P6-03 snippet 尚未实施。
 > 依据：[P6 进度及逐项裁决](../../changelog/workflow-reimp/p6-progress.md)、[候选清单](../../changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md)、[最高契约](../../changelog/workflow-reimp/CONTRACT-v2.md)、[01B 专项 EXP](../../changelog/workflow-reimp/p6-01b-exploration.md)。
 
 ## 目标与使用场景
@@ -13,7 +13,7 @@
 
 采用用户已确认的**同步 registry + 运行级事件桥接器**。`WorkflowRegistry.execute_workflow`、`NodeDeps`、`EventSink.emit`、`RunRecorder` 等公开签名及六步审计顺序不变。引擎通过调用范围内的 `ContextVar` 找到本次运行的 sink；同步节点/子流向它投递事件，宿主桥接器把事件安全交给异步队列和短期缓冲。进程共享 registry/编译图绝不为请求改写 `NodeDeps.event_sink` 或节点实例字段。
 
-两个未采用的路径：把整个引擎改成 async `astream` 会改变冻结接口，并牵动子流、loop 与审计顺序；只在 HTTP 层读取完成态审计轮询无法做到实时 token 和节点结果，也不能精确表达并发完成顺序。技术 EXP 已证明候选桥接方式在玩具图和现有 chat generator 中可行，但真实 registry 接线仍是实施期验收内容。
+两个未采用的路径：把整个引擎改成 async `astream` 会改变冻结接口，并牵动子流、loop 与审计顺序；只在 HTTP 层读取完成态审计轮询无法做到实时 token 和节点结果，也不能精确表达并发完成顺序。技术 EXP 当时只证明候选桥接方式在玩具图和现有 chat generator 中可行；最终真实 registry 接线与产品链证据另见验收报告。
 
 ## 事件、审计与数据流
 
@@ -33,6 +33,8 @@
 
 ## 缓冲、游标与权限
 
+以下保留冻结设计时的背景与要求；当时吞异常的任务缓存路径已按 01B 改为严格操作，最终故障证据见报告。
+
 现有 `task_buffer` 的任务元数据/事件列表和 5 分钟完成后 TTL 可复用，但缓存写入必须可确认。现有 `ValkeyCacheService.hset/rpush` 吞异常，离线反例证明 `create_task()` 可能误报成功；01B 要使仅供任务缓冲使用的严格操作在无客户端/写失败时显式失败，保留普通记忆缓存的尽力行为。开流前先完成定义/输入预检，**原子写入**任务元数据、`task_init` 首帧、`replay_state=pending` 及 3600 秒运行中安全 TTL，确认后立即创建独立后台 pump，然后才返回 StreamingResponse。即便响应生成器尚未首迭代便断线，pump 也只运行一次并最终关闭任务；初始化无确认则 503 且不运行，可能已写入但确认丢失的孤立缓存只等待安全 TTL 过期。运行中每 60 秒续期并记录心跳，完成后改设 300 秒 TTL；进程崩溃/永久卡住不会留下永久键。单进程开发可用内存实现；多进程部署的跨进程补读要求配置共享 Valkey，不能把每进程内存缓存宣称为跨实例可靠。
 
 初始 `task_init` 告知 `task_id`，task 路径同时告知预分配 `run_id` 与所选版本。每帧在写缓存**之前**分配该任务自 0 递增的 `seq`，稳定身份为 `(task_id, seq)`；在线帧和缓冲内帧必须保留同一身份。客户端只推进**最后连续已展示的序号**：若看到 10 后先收到 12，暂存 12 并从 cursor=11 补读，拿到 11 才依次展示二者；按身份去重，不能按最大收到序号跳过 11。Valkey `RPUSH` 超时可能是“已写入但确认丢失”；第一次写入结果不明也标记 `replay_incomplete=true`，停止该任务后续缓存写入，继续向在线连接发送带原序号的事件。因此列表是已确认连续前缀，**最多再含这一次不确定帧**；其余在线帧不缓存。缓存完整时列表索引等于 seq；结果不明后 `next_cursor` 只是列表下一索引，不能被解释为已覆盖所有在线事件。若恢复补读读到该不确定帧，稳定身份让客户端去重；未读到则不虚构已保存。
@@ -45,4 +47,6 @@
 
 先用假 LLM、离线缓存故障替身和真实 registry 编译图验证串行、fan-out、串并行 loop、子流、同一 registry 的两个并发根 run：节点 start/finish 一一配对、顺序与审计一致、输出脱敏、轮次/父子链正确。再以隔离 PostgreSQL checkpointer 路径验证聊天断开后只执行一次、最终历史/审计可见，以及内层成功而检查点写入失败时的双层状态；以模拟 Valkey 适配层异常验证开流前 503、`RPUSH` 已写却确认失败、流中补读缺口和业务结果独立。API/前端测试覆盖 `/chat/stream_async` 同构、首帧前断开、初始/续期/完成 TTL、慢客户端有界队列、任务 4xx、鉴权/限流、游标去重、Answer 重试/校准、画布与过程区交互；全量 lint/typecheck/单测/集成和新增代码覆盖率 ≥80%。EXP 只算技术前置，不代替这些测试。
 
-本设计不增加 DSL 节点类型或持久 Think 表，不改变已冻结的 registry、recorder、EventSink、NodeDeps、RunContext 公共签名。新增的 `RunEvent`/`NodeMeta` 字段及 SSE 帧/API 已随用户批准的 01B spec 冻结于 `CONTRACT-v2`；实施计划仍需单独审阅，之后按 TDD 实施。P6-02/03 在 01B 验收后各自走独立 spec/计划/验收。
+本设计不增加 DSL 节点类型或持久 Think 表，不改变已冻结的 registry、recorder、EventSink、NodeDeps、RunContext 公共签名。新增的 `RunEvent`/`NodeMeta` 字段及 SSE 帧/API 已随用户批准的 01B spec 冻结于 `CONTRACT-v2`；实施计划随后单独确认并按 TDD 执行，整段复核发现的四项问题已经唯一集中修复与限定复核关闭。P6-02/03 在 01B 验收后各自走独立 spec/计划/验收。
+
+最终证据保留范围：广泛集成历史 exit 1 与最终受影响 PG9/未变化场景的适用性；907 前端全量和最终测试 fixture 加载修正的 19 项补证；325 SQLite warning 的部分归因；历史环境/证据限制。部署 Valkey 的性能、真实模型平台、历史清理并发等不由离线产品链测试证明。

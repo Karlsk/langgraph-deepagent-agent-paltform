@@ -7,7 +7,7 @@
 > spec-p2（TC-P2-09/10/12）**，本阶段不再包含；P6 仅剩三项体验增强
 > 状态：三项经用户选择已立项（2026-09-28）；本文件仍是原候选清单，不等于各项已实施。
 > P6-01 扩展为完整 v2 编辑器与 SSE 两个独立验收单元：
-> [01A 完整 v2 编辑器（已验收）](spec-p6-01a-v2-editor.md) → 01B SSE（[专项 EXP](p6-01b-exploration.md)已验证技术可行性；[独立 spec](spec-p6-01b-sse.md)已获批并冻结，[实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)待审，未编码）；
+> [01A 完整 v2 编辑器（已验收）](spec-p6-01a-v2-editor.md) → 01B SSE（[独立 spec](spec-p6-01b-sse.md)与[实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)已获批执行，实施/独立复核/七维技术验证完成；最终收口结论见[报告](evidence/p6-01b/verification-report.md)）；
 > P6-02 单节点调试、P6-03 snippet 随后各自冻结 spec。已确认裁决见 [P6 进度](p6-progress.md)。
 
 ## 1. 阶段定位
@@ -19,8 +19,8 @@ P2 落地（loop 节点串行/并行、fan-out 分支并发）。P6 是对齐 Di
 
 用户已将完整 DSL v2 可视化编辑器纳入 P6-01 交付。该范围超出本文件原来的“task 画布
 试运行”草案；[01A](spec-p6-01a-v2-editor.md) 的当前可执行 v2 编辑和管理已按
-[七维报告](evidence/p6-01a/verification-report.md)验收。01B 将按独立 spec 交付 SSE；
-01A 的完成态审计叠层不代表已具备实时节点流。
+[七维报告](evidence/p6-01a/verification-report.md)验收。01B 已按独立 spec 实施 SSE 与实时节点流，
+独立复核和七维技术验证完成；这项能力的证据归 [01B 报告](evidence/p6-01b/verification-report.md)，不由 01A 的完成态叠层验收替代。
 
 ## 2. 已前移项（仅记录去向，不在本阶段实现）
 
@@ -33,6 +33,8 @@ P2 落地（loop 节点串行/并行、fan-out 分支并发）。P6 是对齐 Di
 ## 3. 候选项与设计要点
 
 ### 3.1 TC-P6-01 SSE 流式执行（优先级最高）
+
+本节保留立项时草案，以下 callback 设想不构成现行契约；最终采用的运行级事件桥接、节点身份、真 Answer 与 Valkey 补读语义以[01B spec](spec-p6-01b-sse.md)及其验收报告为准。
 
 - 范围：chat 路径（AgentApp 会话）优先；task 路径提供 run 进度事件流
 - 契约草案：
@@ -82,7 +84,7 @@ class EventSink(Protocol):       # ports.py 扩展
 - 每项 DoD 模板：单测 + integration + lint + typecheck + 覆盖率 ≥ 80% +
   前端契约说明
 
-## 5. 优先级建议
+## 5. 立项时优先级建议（历史）
 
 | 项 | 价值 | 成本 | 建议 |
 | --- | --- | --- | --- |
@@ -90,10 +92,10 @@ class EventSink(Protocol):       # ports.py 扩展
 | 单节点调试 | 画布调试效率 | 中 | 第二 |
 | snippet | 复用效率 | 低 | 随前端画布迭代顺手做 |
 
-## 6. 风险
+## 6. 立项时风险与当前边界
 
-- SSE 与 chatflow checkpointer 重放语义的交互（断线重连时 token 事件与
-  checkpoint 恢复的一致性）需要专项 EXP 探索（对齐 spec/api-exploration-1x
-  的 R-EXP 流程，先探索后编码）
+- SSE 与 chatflow checkpointer 的专项 [EXP](p6-01b-exploration.md)已先于编码关闭；真实产品链的断线、检查点与双层终态另由[01B 报告](evidence/p6-01b/verification-report.md)验证，不能用 EXP 替代验收。
 - 若 EXP-SEND（spec-p2 TC-P2-11）结论为"Send 与 checkpointer 组合受限"，
   for-each 并行会在 P2 降级为串行 map——该降级不影响本阶段任何候选项
+
+P6-02/03 仍未实施，必须分别澄清、冻结 spec 与批准计划。01B 保留历史广泛集成 exit 1 与最终受影响实库补证的适用性说明、SQLite warning 归因限制；无真实生产 Valkey/模型平台的性能或可见性结论。

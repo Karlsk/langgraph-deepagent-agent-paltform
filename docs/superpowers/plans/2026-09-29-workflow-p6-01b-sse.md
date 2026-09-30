@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Execution status (2026-09-30):** User separately approved this plan. Tasks 1–8, per-task independent reviews, the whole-change review and its single consolidated fix/scoped re-review are complete. Seven technical verification dimensions PASS at `b8dee89`; final document consistency/acceptance is recorded in the [verification report](../../changelog/workflow-reimp/evidence/p6-01b/verification-report.md). Original step checklists below preserve the approved plan; actual execution/evidence is in the dated outcome and persistent ledger, including missing historical raw-output limits. P6-02/03 remain unimplemented.
+
 **Goal:** Deliver per-node workflow progress and a separate authoritative Answer in chat, plus task SSE and a live v2 canvas, with one execution, bounded live delivery, short Valkey replay, and faithful audit fallback.
 
 **Architecture:** Keep the synchronous registry and frozen recorder/port signatures. A run-scoped engine sink emits paired execution events; the host projects them through a thread-to-async bridge into SSE and Valkey. Chat and task share the buffer/replay rules but retain their own authorization and final result semantics. The v2 editor projects the same execution identity onto its existing canvas.
@@ -141,4 +143,21 @@
 
 ## Execution Gate
 
-This plan is a reviewable proposal, not authorization to run Tasks 1–8. The user has already selected **subagent-driven, task-by-task implementation with independent reviews** on the current branch. After the user confirms this plan, invoke that executor, then perform `rdp-verification` and document closure before any branch delivery decision.
+At proposal time this plan required separate user confirmation before Tasks 1–8. The user subsequently confirmed it and execution followed the selected **subagent-driven, task-by-task implementation with independent reviews** on the current branch. Final acceptance/document closure is controlled by the report; no push, merge or deployment is authorized by this plan or its verification.
+
+## Execution outcome — 2026-09-30
+
+| Plan task | Implementation and review outcome | Durable evidence |
+| --- | --- | --- |
+| 1 Paired events/audit identity | Implemented; task review and scoped correction accepted | [Task histories and manifests](../../changelog/workflow-reimp/evidence/p6-01b/history/manifest.txt) |
+| 2 True Answer tokens | Implemented; genuine usage/reset/fallback behavior and correction accepted | Same history; [final fix](../../changelog/workflow-reimp/evidence/p6-01b/final-fix/report.md) preserves disabled/no-sink invoke compatibility |
+| 3 Strict Valkey/bridge | Implemented; ambiguous acknowledgment, immutable identity and completion proof accepted | Task history; final unit/adapter evidence |
+| 4 Task API/snapshot | Implemented; prestream guards, selected pin closure and full result accepted | Task history; current unit/applicable PG |
+| 5 Chat/checkpointer | Implemented; outer versus business status, detached execution accepted | Task history; [Task8](../../changelog/workflow-reimp/evidence/p6-01b/task-8/task-8-report.md) and final PG |
+| 6 Chat UI | Implemented; history/Answer/generation fixes accepted | History; final full907 + affected19/type/build |
+| 7 Task canvas | Implemented; actual backend initial-frame restoration fixed and independently verified | [Final scoped review](../../changelog/workflow-reimp/evidence/p6-01b/reviews/final-rereview.md) |
+| 8 Product-chain and closure | Hardening, whole review, single final fix/scoped review and seven technical dimensions complete; final document-check status is in report | [Seven-dimension report and TC/DoD matrix](../../changelog/workflow-reimp/evidence/p6-01b/verification-report.md) |
+
+Final gates:3168 backend unit,9 current affected real-PG,119 strict ResourceWarning tests,907 frontend product-source tests plus final19 fixture-loader verification,type/build/lint/pyright/compile PASS. Added executable coverage877/927 backend94.61%,634/656 frontend96.65%. Historical broad integration exit1(390pass/one watchdog failure) remains; current affected replacement and unchanged-source applicability are explicit.325 SQLite warnings are not all proven baseline. Historical raw RED/network/credential-output limits remain recorded; no production Valkey/LLM/platform claim.
+
+The controller preserves [engineering rulings and costs](../../changelog/workflow-reimp/evidence/p6-01b/reviews/rulings.md) and all required records before cleaning this plan's scratch workspace. The technical seven-dimension result precedes status/navigation closure; the same verifier performs the final bounded document check without repeating unchanged suites. P6-02/03 each require their own clarification, frozen spec and separately approved plan.

@@ -1,6 +1,6 @@
 # 工作流引擎 · 编码契约 v2（CONTRACT v2）
 
-> 状态：**v2.6.1 P6-01B SSE 契约已获批准并冻结（2026-09-29），产品实施/验收尚未开始**；v2.6.0 P5 与 P6-01A 增补已验收。P6-02/03 尚未冻结实施契约。原 v2.5.1 方案 B 与 v2.5.0 P4 批准记录保留。
+> 状态：**v2.6.1 P6-01B SSE 获批范围已实施、独立复核并完成七维技术验证（2026-09-30）**，最终验收与收口核对见[报告](evidence/p6-01b/verification-report.md)，产品/测试 `b8dee89`；本次仅同步交付状态，冻结签名/语义不变。v2.6.0 P5 与 P6-01A 增补已验收。P6-02/03 尚未冻结实施契约。原 v2.5.1 方案 B 与 v2.5.0 P4 批准记录保留。
 > 八项裁决及提交 `518c22b` 的完整书面稿已批准；后续方案 B 已另获批准，修复提交 `2dc51bc` 经独立限定复核通过，P4 获批范围已完成正式验收。详见 [验收记录](p4-acceptance.md)。
 > 裁决见 [P4 进度记录](p4-progress.md)，完整设计见 [P4 spec](spec-p4-subworkflow-contract.md)。
 > 获批 P3 范围已实现并验收（最终源码 `963faa4`），见 [P3 验收记录](p3-acceptance.md)；本次交付不改变已验收的 Fix-01 结论。
@@ -1126,7 +1126,7 @@ issue。所有 422 issue 的 `field` 使用 `/` 分隔 DSL 路径，`message` �
 PUT 对同一错误也使用相同定位形态。预检成功或失败均不写定义、快照版本、引用、审计、镜像或
 registry，不分配版本。PUT 独立重新校验并在原持锁事务内提交，不能复用预检结论。
 
-**P6-01B SSE 与缓存（v2.6.1，书面稿已批准，尚未编码）**：`/chat/stream`、
+**P6-01B SSE 与缓存（v2.6.1，获批范围已实现，验证见报告）**：`/chat/stream`、
 `/chat/stream_async`、`/chat/updates`、`/chat/task_status` 保留原路径与会话所有权；
 两个 chat 启动入口共用 workflow 帧投影、Answer 校准、任务缓冲与一次执行语义，
 异步入口返回 task_id 后由 updates 补读，未知过程 chunk 不得作为 `message`。
@@ -1659,7 +1659,8 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 
 ## 13. 变更管理与 Phase 自检
 
-- **2026-09-29 v2.6.1 P6-01B 书面稿获用户批准**：专项 [EXP](p6-01b-exploration.md) 只关闭技术可行性；批准的 [独立 spec](spec-p6-01b-sse.md) 与 [设计](../../superpowers/specs/2026-09-29-workflow-p6-01b-sse-design.md) 将运行级事件身份/顺序与 NodeMeta/RunEvent 尾部字段冻结于 §4.12，将 chat/task SSE、Answer、断线游标、Valkey 故障降级、权限和终态冻结于 §4.16。沿用 Valkey 作为部署缓存组件；不因本次批准更换 Redis。实施计划和产品验收尚未完成，不能将契约冻结写成能力已交付；P6-02/03 仍待分别冻结。
+- **2026-09-30 P6-01B 实施与验证记录**：用户另行确认[八任务计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)后，沿当前分支逐任务实施/独立复核；整段复核后的唯一集中修复与限定复核已关闭四项问题，源码/测试截至 `b8dee89`。七维技术检查及冻结公共签名比对通过，最终文档收口与验收结论见[报告](evidence/p6-01b/verification-report.md)。保留历史广泛集成 exit 1 与适用未变化证据、最终受影响 PG9、warning/历史证据/平台边界；不改任何冻结签名或业务语义。P6-02/03 未实施，仍须分别冻结。未 push/merge/deploy。
+- **2026-09-29 v2.6.1 P6-01B 书面稿获用户批准（历史）**：专项 [EXP](p6-01b-exploration.md) 只关闭技术可行性；批准的 [独立 spec](spec-p6-01b-sse.md) 与 [设计](../../superpowers/specs/2026-09-29-workflow-p6-01b-sse-design.md) 将运行级事件身份/顺序与 NodeMeta/RunEvent 尾部字段冻结于 §4.12，将 chat/task SSE、Answer、断线游标、Valkey 故障降级、权限和终态冻结于 §4.16。沿用 Valkey 作为部署缓存组件；不因本次批准更换 Redis。批准当时实施计划和产品验收尚未完成，不能将当时的契约冻结写成能力已交付；当前实现状态见上方记录。P6-02/03 仍待分别冻结。
 - **2026-09-28 P6-01A 增补与验收**：已批准的完整 DSL v2 编辑器 spec 将管理员无写入 `POST /workflows/validate`、独立限流、与 PUT 共用的校验及脱敏字段定位写入 §4.16，`DSL_SHAPE_INVALID`/`NODE_POLICY_INVALID` 加入 §4.5，`AgentAppRead.workflow_version` 只读投影写入 P5 App pin 段。实施中补齐 React 的 `provider_ref` 可用性校验，并在不泄露任意输入键的前提下定位已注册固定端口；不改变既有冻结执行端口。TC-P6-01A-01..04 经[七维验收](evidence/p6-01a/verification-report.md)关闭；当时 01B SSE 的事件/checkpointer 契约仍须专项 EXP 后另行冻结，现见上方 v2.6.1 记录。
 - **2026-09-26 v2.5.1 方案 B 修订，用户另行批准**：原 v2.5.0 冻结后发现 `ports.py` 在 `TYPE_CHECKING` 下从 `registry.py` 引入 `RunResult`，违反 §3/§4.12 的绝对禁止。用户确认共享数据模型方案：`RunResult` 与 `ExecutionLog` 同属 `models.py`，`ports.py` 只允许从该纯数据层导入 `RunResult`，`registry.py` 继续导出同一个类以保留旧公开路径；禁止接口层反向依赖行为模块。§2/§3/§4.11/§4.12/§11.3 相应修订，冻结字段、方法签名与业务语义不变。代码见 `2dc51bc`；方案 B 的独立限定复核通过，P4 整体验收另见 [验收记录](p4-acceptance.md)。
 - **2026-09-27 v2.6.0 P5 书面稿获用户批准**：五项产品语义和三部分口头设计已逐项确认，新增 PUT/publish 双阶段不可变快照、AgentApp published chat pin、显式 query/history/Answer、全路径发布证明、严格 no_change 与端点字段错误规则。§1/§4.1/§4.5/§4.15–17/§6/§11.3 同步；书面批准不表示 P5 代码已交付。见 [设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)。

@@ -1,13 +1,13 @@
 # P6 立项与实施进度
 
-> 状态：三项已立项；P6-01A 书面设计/spec 与[实施计划](../../superpowers/plans/2026-09-28-workflow-p6-01a-v2-editor.md)获用户确认，现已完成获批范围实施、独立复核和[七维验收](evidence/p6-01a/verification-report.md)。P6-01B [专项 EXP](p6-01b-exploration.md)完成，[书面 spec](spec-p6-01b-sse.md)与[设计](../../superpowers/specs/2026-09-29-workflow-p6-01b-sse-design.md)获用户确认，CONTRACT-v2 v2.6.1 已冻结；[实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)待审，产品代码/验收未开始。P6-02/03 未实施。
+> 状态：三项已立项；P6-01A 获批范围已完成实施、独立复核和[七维验收](evidence/p6-01a/verification-report.md)。P6-01B 的[书面 spec](spec-p6-01b-sse.md)、[设计](../../superpowers/specs/2026-09-29-workflow-p6-01b-sse-design.md)及[实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)均获用户确认，现已实现、独立复核并完成七维技术验证，最终收口结论见[验收报告](evidence/p6-01b/verification-report.md)。CONTRACT-v2 v2.6.1 不变，产品/测试快照 `b8dee89`。P6-02/03 未实施。
 > 开工基准（历史）：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。01A 最终产品及测试修正截至 `aa57009`。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
 ## 已确认约束与决定
 
 - 用户要求按 `rdp-imp` 实施；沿用当前分支，逐任务由子代理实施并独立复核。
-- 用户 2026-09-29 确认 P6-01B 两份书面稿，继续使用 Valkey 作为部署缓存组件；不更换 Redis。CONTRACT-v2 v2.6.1 已据此冻结，实施计划须另行审阅。
+- 用户 2026-09-29 确认 P6-01B 两份书面稿，继续使用 Valkey 作为部署缓存组件；不更换 Redis。CONTRACT-v2 v2.6.1 已据此冻结；实施计划随后另获用户确认并执行。
 - 用户已选择三项全部立项，按 SSE、单节点调试、snippet 顺序分别推进。
 - SSE 聊天呈现采用两条通道：用户希望像 Think/工具调用记录一样按节点逐步发送执行过程；最终确定的 `answer` 单独流入回复。最新裁决要求**每次节点执行完成推送一个节点结果 chunk**，包含节点身份和输出；不再使用此前讨论的“中间文本仅显式标记才展示”方案。开始/结束状态可实时更新。过程节点输出沿用 `workflow_node_runs` 的脱敏与 10,000 字符截断；task 最终业务输出仍沿用原接口契约。能预先确定直接来自唯一最终 LLM 节点时，answer 逐 token 推送；否则或模型不支持真流式时，在完成后一次发送权威 answer。
 - 聊天和 task 的 SSE 连接断开后，服务端继续执行并照常落审计；事件短期缓存、按游标补读，不自动重跑。缓存过期只查询最终记录，不承诺补回逐 token 事件。
@@ -25,7 +25,7 @@
 
 ## 立项时预检事实（历史基线）
 
-下列条目记录 01A 开工前状态，用于解释设计动机；其中“待新增”“仍是旧 DTO”等不描述当前实现。当前验收结论以[01A 报告](evidence/p6-01a/verification-report.md)为准，01B/P6-02/P6-03 的待办仍有效。
+下列条目记录 01A 开工前状态，用于解释设计动机；其中“待新增”“仍是旧 DTO”等不描述当前实现。当前结论以[01A 报告](evidence/p6-01a/verification-report.md)和[01B 报告](evidence/p6-01b/verification-report.md)为准；P6-02/P6-03 的待办仍有效。
 
 - 立项范围已确定，但各项的产品语义、独立 spec、专项门禁和书面计划尚未获批；不能把原候选清单直接当作已批准的实施契约。
 - TC-P6-01：AgentApp 已有 `/chat/stream` 和断线后 Redis 事件查询，但 workflow App 目前只向该流发送最终回复；task `/tasks` 仅返回 JSON。`EventSink`/`RunEvent` 已预留，尚无生产事件发射。P3 已验证 wrapper→worker→内层 workflow 的 tracing callback 关联，但尚未验证 token SSE 与断线/检查点语义。
@@ -41,11 +41,17 @@
 
 | 原任务 | 实现/测试位置 | 验收项 | 状态 | 证据 |
 | --- | --- | --- | --- | --- |
-| TC-P6-01A | [01A spec](spec-p6-01a-v2-editor.md)；`agent-web/src/workflow/v2*.ts`、`useWorkflowDesignerV2.ts`、编辑器与 `/workflows/validate` | 完整 v2 无损编辑、六类节点、发布/试运行、无写入预检 | **获批范围已验收**；完成态审计叠层已交付，实时 SSE 未交付 | [七维验收](evidence/p6-01a/verification-report.md)；[跨路径证据](evidence/p6-01a/task-8/README.md) |
-| TC-P6-01B | [获批 spec](spec-p6-01b-sse.md)、[待审实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)；现有 `app/services/agents/chatflow_graph.py`、`app/workflow/registry.py`、`app/workflow/ports.py` | chat token 流、task 节点进度与 loop 轮次、断线语义 | 书面稿与 CONTRACT 已冻结；[专项 EXP](p6-01b-exploration.md)技术可行性关闭；计划待审，未编码 | P6 §3.1、§6；[EXP 证据](p6-01b-exploration.md) |
+| TC-P6-01A | [01A spec](spec-p6-01a-v2-editor.md)；`agent-web/src/workflow/v2*.ts`、`useWorkflowDesignerV2.ts`、编辑器与 `/workflows/validate` | 完整 v2 无损编辑、六类节点、发布/试运行、无写入预检 | **获批范围已验收**；完成态审计叠层已交付，实时 SSE 由独立 01B 交付 | [七维验收](evidence/p6-01a/verification-report.md)；[跨路径证据](evidence/p6-01a/task-8/README.md) |
+| TC-P6-01B | [获批 spec](spec-p6-01b-sse.md)、[已执行计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)；engine/cache/bridge/chat/task API 与前端过程/画布 | chat 真流式、task 节点进度与轮次、断线补读和一次执行 | 已实现、独立复核、七维技术 PASS；文档最终核对以报告为准 | [验收报告](evidence/p6-01b/verification-report.md)；[整段复核](evidence/p6-01b/reviews/whole-review.md)与[修复复核](evidence/p6-01b/reviews/final-rereview.md) |
 | TC-P6-02 | 待独立 spec 确定；现有 `app/services/workflow/run_retention.py` | 单节点执行、输入替身、审计及 TTL | 已立项，待 SSE 完成后设计 | 本页预检；P6 §3.2 |
 | TC-P6-03 | 待独立 spec 确定；现有 `app/workflow/value_resolver.py` | 跨流片段复制及全部引用改写 | 已立项，待前两项完成后设计 | 本页预检；P6 §3.3 |
 
 ## 下一步
 
-01A 的预检接口、诊断码和 AgentApp 只读 pin 已纳入 CONTRACT-v2，并按 TDD 与独立复核完成验收。01B 专项 EXP 已完成技术可行性验证，两份书面稿获批且事件/SSE 契约已回写 CONTRACT-v2。下一步请用户审阅[独立实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)；确认后按既定子代理逐任务实施/复核，再正式验收。P6-02/03 依次推进。01A 的通过不提前关闭后续三项。
+01B 八任务与整段复核后的唯一集中修复已完成，七维技术检查通过；当前收口核对及最终结论见报告。按原立项顺序，接下来逐项澄清 P6-02 单节点调试，形成独立 spec/设计/计划并获人工确认后编码；P6-03 snippet 随后同样独立推进。01A/01B 的完成不提前关闭这两项。
+
+## 2026-09-30 实施与验证记录
+
+当前产品/测试截至 `b8dee89`；原 SSE 基准为 `e024e6e`。八任务逐项实施/独立复核、一次整段复核、一次集中修复及限定复核完成，公共接口完整签名比对通过。3168 后端单元、9 项最终受影响隔离 PostgreSQL、119 严格 ResourceWarning、907 前端全量及最终测试加载修正的 19 项补证通过；新增可执行覆盖率后端 94.61%、前端 96.65%。
+
+广泛集成历史 exit 1、325 条未完全归因的 SQLite warning、历史环境/证据限制及范围外项目在[报告](evidence/p6-01b/verification-report.md)保留；不声称生产平台已验证。[工程裁决及代价](evidence/p6-01b/reviews/rulings.md)与实现、命令、复核证据已持久保存。未 push/merge/deploy；保留既有独立测试数据库，不执行开发/生产 reset。

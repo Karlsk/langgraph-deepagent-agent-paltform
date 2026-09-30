@@ -1,0 +1,38 @@
+import difflib
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+from rich import print
+
+root=Path.cwd();out=root/'docs/changelog/workflow-reimp/evidence/p6-01b/verification'
+head='b8dee898131a6fbec184c2240255ea78d527f449'
+assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==head
+snap=json.loads((out.parent/'final-fix/source-snapshot.json').read_text())['files']
+assert all(hashlib.sha256((root/path).read_bytes()).hexdigest()==digest for path,digest in snap.items())
+files=['docs/changelog/workflow-reimp/'+name for name in ['CONTRACT-v2.md','README.md','p6-progress.md','spec-p6-01b-sse.md','spec-p6-streaming-debug-snippet.md']]+['docs/superpowers/plans/2026-09-29-workflow-p6-01b-sse.md','docs/superpowers/specs/2026-09-29-workflow-p6-01b-sse-design.md']
+old=subprocess.check_output(['git','show',head+':'+files[0]],text=True)
+new=(root/files[0]).read_text()
+assert re.findall(r'```[^\n]*\n.*?```',old,re.S)==re.findall(r'```[^\n]*\n.*?```',new,re.S)
+old_pre=old.split('## 13. ')[0];new_pre=new.split('## 13. ')[0]
+normalize=lambda s: '\n'.join(line for line in s.splitlines() if not(line.startswith('> 状态：') or line.startswith('**P6-01B SSE 与缓存（')))
+assert normalize(old_pre)==normalize(new_pre)
+assert '批准当时实施计划和产品验收尚未完成' in new
+links=[];missing=[]
+for file in files:
+    text=(root/file).read_text()
+    for target in re.findall(r'\]\(([^)]+)\)',text):
+        if target.startswith(('https:','http:','mailto:','#')):continue
+        path,_,anchor=target.partition('#');actual=(root/file).parent/path
+        links.append({'source':file,'target':target})
+        if not actual.exists():missing.append({'source':file,'target':target})
+        if anchor and actual.exists() and anchor=='tc-and-dod-mapping':
+            assert '## TC and DoD mapping' in actual.read_text()
+assert not missing,missing
+rulings=(out.parent/'reviews/rulings.md').read_text()
+assert len(re.findall(r'^\d+\. Ruling:',rulings,re.M))==10
+reviews=json.loads((out.parent/'reviews/manifest.json').read_text())
+print({'source_hashes':len(snap),'status_documents':len(files),'local_links':len(links),'contract_fences_identical':True,'contract_semantic_body_before_section13_identical_except_status':True,'historical_approval_qualifier_preserved':True,'rulings':10,'review_manifest_records':len(reviews.get('files',reviews.get('artifacts',reviews.get('records',[])))),'status':'PASS'})
+manifest={'date':'2026-09-30','technical_snapshot':head,'documents':{f:hashlib.sha256((root/f).read_bytes()).hexdigest() for f in files},'contract_codefences_sha256':hashlib.sha256('\n'.join(re.findall(r'```[^\n]*\n.*?```',new,re.S)).encode()).hexdigest(),'codefences_unchanged':True,'normalized_contract_pre_section13_unchanged':True,'source_hashes_rechecked':len(snap),'links_checked':links,'rulings_count':10,'review_manifest_sha256':hashlib.sha256((out.parent/'reviews/manifest.json').read_bytes()).hexdigest(),'closure_diff_sha256':hashlib.sha256(Path('.superpowers/sdd/2026-09-29-workflow-p6-01b-sse/document-closure.diff').read_bytes()).hexdigest(),'original_technical_metadata':'manifest.json source_metadata retains preclosure authority hashes as dated evidence; this record supplies current document authority hashes. No technical suites repeated.'}
+(out/'document-closure-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')

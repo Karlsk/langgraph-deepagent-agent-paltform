@@ -1,6 +1,6 @@
 # Spec-P6-01B · Workflow SSE、Answer 与实时画布
 
-> 状态：**书面稿已获用户确认（2026-09-29），契约增补已冻结于 [CONTRACT-v2 §4.12/§4.16/§13](CONTRACT-v2.md)；实施计划待审，产品代码尚未开始**。专项 [EXP](p6-01b-exploration.md) 只关闭技术可行性。上位权威：CONTRACT-v2 > 本 spec > [P6 候选清单](spec-p6-streaming-debug-snippet.md)。
+> 状态：**获批范围已实施、独立复核并完成七维技术验证（2026-09-30）**；产品/测试快照 `b8dee89`，最终验收结论与文档收口核对见[验收报告](evidence/p6-01b/verification-report.md)。契约增补保持 [CONTRACT-v2 §4.12/§4.16/§13](CONTRACT-v2.md) v2.6.1；专项 [EXP](p6-01b-exploration.md)只关闭技术可行性。上位权威：CONTRACT-v2 > 本 spec > [P6 候选清单](spec-p6-streaming-debug-snippet.md)。
 > 设计说明：[2026-09-29 P6-01B 书面设计](../../superpowers/specs/2026-09-29-workflow-p6-01b-sse-design.md)；用户已确认的过程、Answer、断线与缓存故障语义见 [P6 进度](p6-progress.md)。
 
 ## 1. 范围、依赖与完成定义
@@ -90,4 +90,21 @@ P6-01A task 画布沿现有稳定 `node.key` 定位节点，运行实例使用 `
 
 ## 4. 前置门禁和变更管理
 
-01B [EXP](p6-01b-exploration.md) 已验证原生 API/线程/检查点及真实 chat generator 的基础可行性，并发现 Valkey 写失败吞异常；它未验证最终产品链。获批 §2 已回写 CONTRACT-v2 §4.12/§4.16/§13；实施计划须另行供用户审阅，批准前不编码 SSE。实施若发现需改变公开签名或产品语义，先提出差异和影响面，不能私自放宽本 spec。
+01B [EXP](p6-01b-exploration.md) 已验证原生 API/线程/检查点及真实 chat generator 的基础可行性，并发现当时 Valkey 写失败吞异常；它未验证最终产品链。获批 §2 已回写 CONTRACT-v2 §4.12/§4.16/§13；[实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)另获用户确认后，按既定子代理逐项实施与复核。最终产品链和冻结公共签名证据见验收报告。实施若发现需改变公开签名或产品语义，仍须先提出差异和影响面，不能私自放宽本 spec。
+
+## 5. 实施与验收记录（2026-09-30）
+
+八项计划任务已实现并逐项复核；整段复核发现的任务恢复协议、非流式模型兼容性、审计弹窗会话切换和连接失效测试同步问题，在唯一一次集中修复与[限定复核](evidence/p6-01b/reviews/final-rereview.md)中关闭。原[整段复核](evidence/p6-01b/reviews/whole-review.md)保留，不以任务测试代替独立复核。
+
+| 原任务卡 | 技术验收 | 证据 |
+| --- | --- | --- |
+| TC-P6-01B-01 | PASS：事件/审计顺序、执行身份及并发隔离 | [逐卡与 DoD 矩阵](evidence/p6-01b/verification-report.md#tc-and-dod-mapping) |
+| TC-P6-01B-02 | PASS：严格缓存、原子终态、连续游标、有界桥接及故障降级 | 同上；真实 Valkey 适配层故障替身 |
+| TC-P6-01B-03 | PASS：task 预检、钉选闭包、一次执行、权限与完整业务结果 | 同上；API 与实库产品链 |
+| TC-P6-01B-04 | PASS：真流式/重试/校准、两条聊天入口、检查点与非流式兼容 | 同上；隔离 PostgreSQL 与离线模型 |
+| TC-P6-01B-05 | PASS：过程/Answer 分离、实时画布、真实首帧恢复及生命周期 | 同上；907 项前端回归及最终受影响 19 项 |
+| TC-P6-01B-06 | 产品链、独立复核与七维技术检查 PASS；文档核对结果以报告为准 | 同上；[命令记录](evidence/p6-01b/final-fix/commands.md) |
+
+最终 3168 项后端单元、9 项受影响实库产品链、119 项严格 ResourceWarning 检查及 lint/typecheck/构建/编译通过。新增可执行代码覆盖率为后端 877/927（94.61%）、前端 634/656（96.65%）。前端全量 907 项早于仅测试 fixture 加载方式修正，最终 19 项及类型/构建检查补证；不能写成同一最终测试快照全量重跑。
+
+历史广泛集成命令仍为 exit 1（390 通过、1 个 watchdog 失败）；最终受影响实库 9 项与未变化场景的证据适用性在报告中逐项说明。325 条 SQLite ResourceWarning 未全部证实为基线；缺失历史 RED 原始日志、曾发生的环境联网尝试及测试凭据工具输出事件均保留时间边界。真实部署 Valkey 性能、真实模型平台、历史清理并发、P6-02/03 与 P7/P8 不在本次完成范围；私有 `_run_nested` 的历史示例签名差异保留为文档维护项，不豁免任何冻结公共接口。

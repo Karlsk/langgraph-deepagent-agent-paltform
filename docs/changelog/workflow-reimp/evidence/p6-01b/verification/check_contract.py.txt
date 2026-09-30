@@ -1,0 +1,89 @@
+"""Bounded acceptance probe; no service initialization or real network."""
+
+import ast
+import dataclasses
+import inspect
+import re
+import time
+from pathlib import Path
+
+from rich.console import Console
+
+from app.workflow import models, ports, registry
+
+
+def normalized(node: ast.AST | None) -> str | None:
+    if node is None:
+        return None
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        try:
+            return ast.dump(ast.parse(node.value, mode="eval").body)
+        except SyntaxError:
+            return ast.dump(node)
+    return ast.dump(node)
+
+
+def signature(node: ast.FunctionDef) -> tuple:
+    args = node.args
+    names = [(x.arg, normalized(x.annotation)) for x in args.posonlyargs + args.args]
+    return (names, len(args.posonlyargs), normalized(args.vararg),
+            [(x.arg, normalized(x.annotation)) for x in args.kwonlyargs],
+            normalized(args.kwarg), [normalized(x) for x in args.defaults],
+            [normalized(x) for x in args.kw_defaults], normalized(node.returns))
+
+
+def main() -> None:
+    console = Console(color_system=None, width=160)
+    contract = Path("docs/changelog/workflow-reimp/CONTRACT-v2.md").read_text()
+    count = 0
+    for section, filename, classes in [
+        ("4.7", "app/workflow/nodes/base.py", {"BaseNode"}),
+        ("4.11", "app/workflow/registry.py", {"WorkflowRegistry"}),
+        ("4.12", "app/workflow/ports.py", {"RunRecorder", "EventSink", "NodeDeps", "Neo4jQueryPort"}),
+    ]:
+        text = contract.split("### " + section + " ")[1].split("### ")[0]
+        expected = ast.parse("\n".join(re.findall(r"```python\n(.*?)```", text, re.S)))
+        actual = ast.parse(Path(filename).read_text())
+        actual_classes = {x.name: x for x in actual.body if isinstance(x, ast.ClassDef)}
+        for cls in expected.body:
+            if not isinstance(cls, ast.ClassDef) or cls.name not in classes:
+                continue
+            methods = {x.name: x for x in actual_classes[cls.name].body if isinstance(x, ast.FunctionDef)}
+            for method in cls.body:
+                if isinstance(method, ast.FunctionDef):
+                    if method.name.startswith("_") and method.name != "__init__":
+                        console.print({"private_method": cls.name + "." + method.name, "literal_contract_equal": signature(method) == signature(methods[method.name]), "controller_scope_ruling_required": True})
+                        continue
+                    assert signature(method) == signature(methods[method.name]), (cls.name, method.name, signature(method), signature(methods[method.name]))
+                    count += 1
+                    console.print({"contract": section, "method": cls.name + "." + method.name, "kinds_order_names_annotations_defaults_return": "PASS"})
+    for name, module, section in [("RunResult", models, "4.11"), ("RunContext", ports, "4.12"), ("NodeMeta", ports, "4.12"), ("RunEvent", ports, "4.12")]:
+        text = contract.split("### " + section + " ")[1].split("### ")[0]
+        tree = ast.parse("\n".join(re.findall(r"```python\n(.*?)```", text, re.S)))
+        expected = next(x for x in tree.body if isinstance(x, ast.ClassDef) and x.name == name)
+        actual_tree = ast.parse(Path(inspect.getfile(module)).read_text())
+        actual = next(x for x in actual_tree.body if isinstance(x, ast.ClassDef) and x.name == name)
+        field_shape = lambda cls: [(x.target.id, normalized(x.annotation), normalized(x.value)) for x in cls.body if isinstance(x, ast.AnnAssign)]
+        assert field_shape(expected) == field_shape(actual), name
+        assert [f.name for f in dataclasses.fields(getattr(module, name))] == [x[0] for x in field_shape(expected)]
+        console.print({"dataclass": name, "ordered_types_defaults_factories": "PASS"})
+    assert models.RunResult is registry.RunResult
+    assert models.RunResult.__dataclass_params__.frozen
+    expected_ports = ast.parse("\n".join(re.findall(r"```python\n(.*?)```", contract.split("### 4.12 ")[1].split("### ")[0], re.S)))
+    actual_ports = ast.parse(Path("app/workflow/ports.py").read_text())
+    for name in ("ChatModelFactory", "WorkflowRunner", "ToolResolver"):
+        value = lambda tree: next(x.value for x in tree.body if isinstance(x, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in x.targets))
+        assert normalized(value(expected_ports)) == normalized(value(actual_ports)), name
+    for path in Path("app/workflow").rglob("*.py"):
+        if path.name in {"api.py", "auth.py", "security.py"}:
+            continue
+        for node in ast.walk(ast.parse(path.read_text())):
+            imports = [node.module or ""] if isinstance(node, ast.ImportFrom) else ([x.name for x in node.names] if isinstance(node, ast.Import) else [])
+            assert not any(x.startswith("app.core") for x in imports), path
+    started = time.perf_counter()
+    import_app = __import__("app.main", fromlist=["app"])
+    console.print({"app_import_seconds": round(time.perf_counter() - started, 3), "lifespan_started": False, "routes": len(import_app.app.routes), "exact_methods_checked": count, "aliases_identity_frozen_dependency": "PASS"})
+
+
+if __name__ == "__main__":
+    main()
