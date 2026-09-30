@@ -259,7 +259,7 @@ onMounted(() => { void refreshCapabilities() })
         {{ issue.field }}: {{ issue.message }}
       </button>
     </div>
-    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" @loaded="completedInstances = $event" @select-node="onSelectNode" />
     <div class="designer-body">
       <NodePalette :readonly="topologyReadonly || edgeDialogOpen" @add-node="onAddNode" />

@@ -19,6 +19,7 @@ const error = ref('')
 const loading = ref(false)
 const tree = ref<WorkflowRunTreeRow[] | null>(null)
 const treeLoading = ref(false)
+const deliveryStatus = ref<'pending' | 'success' | 'failed'>('pending')
 let generation = 0
 let abort: AbortController | null = null
 let pollTimer: ReturnType<typeof setInterval> | null = null
@@ -27,7 +28,6 @@ let taskId: string | null = null
 let done = false
 let rootRunId: string | null = null
 let workflowVersion: number | null = null
-let pendingResult: WorkflowTaskResult | null = null
 let pollInFlight = false
 const instances = ref<CanvasExecution[]>([])
 const recovery = ref(false)
@@ -86,20 +86,16 @@ function handleFrame(event: StreamEvent): void {
       rootCanvasKey: parent?.rootCanvasKey ?? event.parent_node_key })
   }
   if (event.type === 'task_result' && event.run_id && event.outputs && event.workflow_version !== undefined) {
-    pendingResult = { run_id: event.run_id, workflow_version: event.workflow_version,
+    result.value = { run_id: event.run_id, workflow_version: event.workflow_version,
       duration_ms: event.duration_ms ?? 0, outputs: event.outputs }
+    emit('executed', result.value)
   }
   if (event.type === 'error') error.value = event.message ?? '任务执行失败'
   if (event.type === 'done') {
     done = true
+    deliveryStatus.value = event.status === 'success' ? 'success' : 'failed'
     loading.value = false
-    if (event.status === 'success' && pendingResult) {
-      result.value = pendingResult
-      emit('executed', pendingResult)
-    } else {
-      pendingResult = null
-      if (event.status === 'success') showRecovery()
-    }
+    if ((event.status === 'success' && !result.value) || (event.status === 'failed' && result.value)) showRecovery()
     if (event.replay_incomplete) showRecovery()
     if (pollTimer) clearInterval(pollTimer)
     pollTimer = null
@@ -186,7 +182,8 @@ watch(() => [props.modelValue, props.workflowId] as const, async ([visible]) => 
   rootRunId = null
   workflowVersion = null
   done = false
-  pendingResult = null
+  deliveryStatus.value = 'pending'
+  treeLoading.value = false
   instances.value = []
   recovery.value = false
   definition.value = null
@@ -222,6 +219,7 @@ async function execute(): Promise<void> {
   error.value = ''
   result.value = null
   tree.value = null
+  treeLoading.value = false
   forgetTask(props.workflowId)
   stopDelivery()
   runParents.clear()
@@ -230,7 +228,7 @@ async function execute(): Promise<void> {
   rootRunId = null
   workflowVersion = null
   done = false
-  pendingResult = null
+  deliveryStatus.value = 'pending'
   for (const field of definition.value.inputs) {
     const raw = values.value[field.key] ?? ''
     if (raw === '' && !field.required) continue
@@ -284,14 +282,14 @@ async function openTree(): Promise<void> {
     <p v-for="issue in issues" :key="issue.field" role="alert">{{ issue.field }}: {{ issue.message }}</p>
     <button class="app-btn app-btn--primary" data-testid="run-task" :disabled="!definition || loading" @click="execute">{{ loading ? '运行中…' : '运行' }}</button>
     <p v-if="rootRunId">运行 {{ rootRunId }} · v{{ workflowVersion ?? '—' }}</p>
-    <p v-if="recovery" role="alert">过程补读不完整；请查看有权审计，结果状态尚未确认。</p>
-    <button v-if="recovery && rootRunId" class="app-btn app-btn--secondary" data-testid="run-tree-link" :disabled="treeLoading" @click="openTree">查看运行审计树</button>
+    <p v-if="recovery" role="alert">过程补读不完整；请查看有权审计，{{ result ? '业务输出已收到，交付状态须单独确认。' : '结果状态尚未确认。' }}</p>
     <section v-if="result">
       <h3>执行结果</h3>
       <p>{{ result.run_id }} · v{{ result.workflow_version }} · {{ result.duration_ms }} ms</p>
       <pre>{{ JSON.stringify(result.outputs, null, 2) }}</pre>
-      <button class="app-btn app-btn--secondary" data-testid="run-tree-link" :disabled="treeLoading" @click="openTree">查看运行审计树</button>
     </section>
+    <p v-if="result && deliveryStatus !== 'success'" data-testid="delivery-status">{{ deliveryStatus === 'failed' ? '交付失败，请查看运行审计。' : '交付终态未确认，正在等待补读或审计确认。' }}</p>
+    <button v-if="rootRunId && (result || recovery)" class="app-btn app-btn--secondary" data-testid="run-tree-link" :disabled="treeLoading" @click="openTree">查看运行审计树</button>
     <ul v-if="tree" data-testid="run-tree">
       <li v-for="row in tree" :key="row.run_id">{{ row.run_id }} · {{ row.workflow_id }} v{{ row.workflow_version }} · {{ row.status }}<span v-if="row.parent_run_id"> ← {{ row.parent_run_id }} / {{ row.parent_node_key }}</span></li>
     </ul>

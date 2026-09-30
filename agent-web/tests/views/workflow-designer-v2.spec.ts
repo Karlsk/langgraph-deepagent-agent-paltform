@@ -7,7 +7,7 @@ import { cloneWorkflow } from '@/workflow/v2Model'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
-const api = vi.hoisted(() => ({ listWorkflows: vi.fn().mockResolvedValue([]), listWorkflowVersions: vi.fn().mockResolvedValue({ items: [], total: 0 }), getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn() }))
+const api = vi.hoisted(() => ({ listWorkflows: vi.fn().mockResolvedValue([]), listWorkflowVersions: vi.fn().mockResolvedValue({ items: [], total: 0 }), getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn(), streamTask: vi.fn() }))
 const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' } }))
 const guard = vi.hoisted(() => ({ leave: null as null | (() => Promise<boolean>) }))
 const confirm = vi.hoisted(() => vi.fn())
@@ -167,6 +167,14 @@ describe('active v2 designer', () => {
     expect((wrapper.find('[data-testid="node-json"]').element as HTMLTextAreaElement).value).toBe('{ unfinished')
     expect(wrapper.text()).toContain('未保存')
     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-testid="publish-workflow"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-testid="open-task"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-testid="publish-workflow"]').trigger('click')
+    await wrapper.find('[data-testid="open-task"]').trigger('click')
+    await flushPromises()
+    expect(api.publishWorkflow).not.toHaveBeenCalled()
+    expect(api.streamTask).not.toHaveBeenCalled()
+    expect((wrapper.find('[data-testid="node-json"]').element as HTMLTextAreaElement).value).toBe('{ unfinished')
     expect(guard.leave).not.toBeNull()
     confirm.mockRejectedValueOnce('cancel')
     expect(await guard.leave!()).toBe(false)

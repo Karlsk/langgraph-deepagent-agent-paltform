@@ -184,18 +184,21 @@ it('keeps incomplete replay as an audit recovery without guessing a final result
   } finally { vi.useRealTimers() }
 })
 
-it('does not publish task outputs before a contiguous successful done', async () => {
+it('keeps contiguous full task outputs visible when done is unavailable and replay is incomplete', async () => {
   api.streamTask.mockImplementation(async (_id, _inputs, onFrame) => {
     onFrame(frame(0, 'task_init', { run_id: 'root', workflow_id: 'rich', workflow_version: 7 }))
-    onFrame(frame(1, 'task_result', { run_id: 'root', workflow_version: 7, outputs: { premature: true } }))
+    onFrame(frame(1, 'task_result', { run_id: 'root', workflow_version: 7, outputs: { full: 'business-output' }, replay_incomplete: true }))
   })
   const wrapper = mount(WorkflowExecuteDialog, { props: { modelValue: true, workflowId: 'rich' }, global: { stubs } })
   await flushPromises()
   await wrapper.get('[data-testid="task-input-query"]').setValue('{}')
   await wrapper.get('[data-testid="run-task"]').trigger('click')
   await flushPromises()
-  expect(wrapper.text()).not.toContain('premature')
-  expect(wrapper.emitted('executed')).toBeUndefined()
+  expect(wrapper.text()).toContain('business-output')
+  expect(wrapper.text()).toContain('过程补读不完整')
+  expect(wrapper.get('[data-testid="delivery-status"]').text()).toContain('交付终态未确认')
+  expect(wrapper.find('[data-testid="run-tree-link"]').exists()).toBe(true)
+  expect(wrapper.emitted('executed')?.[0]?.[0]).toMatchObject({ run_id: 'root', outputs: { full: 'business-output' } })
   wrapper.unmount()
 })
 
