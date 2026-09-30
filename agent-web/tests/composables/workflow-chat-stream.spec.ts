@@ -165,13 +165,168 @@ describe('workflow chat stream', () => {
     await frames({ type: 'task_init', task_id: 't1', seq: 0, workflow_id: 'w1', run_id: 'r1' })
     await sending
     first.stop()
+    messages.mockResolvedValue({ messages: [
+      { type: 'message', seq: 1, ts: 't1', role: 'user', content: 'q' },
+      { type: 'message', seq: 2, ts: 't2', role: 'assistant', content: 'authoritative final' },
+    ], pending_interrupt: null })
     status.mockRejectedValueOnce(new Error('expired'))
     const second = useChatStream(ref('s1'))
     await second.loadHistory()
     expect(second.recovery.value).toEqual({ workflowId: 'w1', runId: 'r1' })
+    expect(second.items.value.filter((x) => x.kind === 'message' && x.role === 'assistant').map((x) => x.content)).toEqual(['authoritative final'])
     const third = useChatStream(ref('s1'))
     await third.loadHistory()
     expect(third.recovery.value).toEqual({ workflowId: 'w1', runId: 'r1' })
+  })
+
+  it('detaches a stopped task before binding the next task in the same session', async () => {
+    const chat = useChatStream(ref('s1'))
+    const first = chat.send('first')
+    await frames({ type: 'task_init', task_id: 't1', seq: 0 }, { type: 'answer_delta', task_id: 't1', seq: 1, content: 'partial' })
+    await first
+    chat.stop()
+    const second = chat.send('second')
+    await frames({ type: 'task_init', task_id: 't2', seq: 0 }, { type: 'answer_final', task_id: 't2', seq: 1, content: 'final' }, { type: 'done', task_id: 't2', seq: 2, status: 'success' })
+    await second
+    expect(chat.items.value.filter((x) => x.kind === 'message' && x.role === 'assistant').map((x) => x.content)).toEqual(['final'])
+    expect(updates).not.toHaveBeenCalledWith('s1', 't1', expect.any(Number))
+  })
+
+  it('ignores an in-flight poll result and error after stop or a replacement round', async () => {
+    const chat = useChatStream(ref('s1'))
+    const first = chat.send('first')
+    await frames({ type: 'task_init', task_id: 't1', seq: 0 })
+    await first
+    let resolveOld!: (value: unknown) => void
+    updates.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve }))
+    await vi.advanceTimersByTimeAsync(1500)
+    chat.stop()
+    const second = chat.send('second')
+    await frames({ type: 'task_init', task_id: 't2', seq: 0 })
+    resolveOld({ events: [{ type: 'answer_final', task_id: 't1', seq: 1, content: 'old' }], status: 'done', next_cursor: 2, replay_state: 'incomplete', replay_incomplete: true, run_id: 'old-run' })
+    await Promise.resolve()
+    expect(chat.recovery.value).toBeNull()
+    expect(chat.items.value.some((x) => x.kind === 'message' && x.role === 'assistant' && x.content === 'old')).toBe(false)
+    await frames({ type: 'answer_final', task_id: 't2', seq: 1, content: 'new' }, { type: 'done', task_id: 't2', seq: 2, status: 'success' })
+    await second
+    expect(chat.items.value.filter((x) => x.kind === 'message' && x.role === 'assistant').map((x) => x.content)).toEqual(['new'])
+  })
+
+  it('ignores an old SSE finalizer after the replacement request starts', async () => {
+    const chat = useChatStream(ref('s1'))
+    let finishOld!: () => void
+    sse.mockImplementationOnce(() => new Promise<void>((resolve) => { finishOld = resolve }))
+    const first = chat.send('first')
+    await frames({ type: 'task_init', task_id: 't1', seq: 0 })
+    chat.stop()
+    const second = chat.send('second')
+    await frames({ type: 'task_init', task_id: 't2', seq: 0 })
+    finishOld()
+    await first
+    expect(chat.streaming.value).toBe(true)
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(updates).toHaveBeenCalledWith('s1', 't2', 1)
+    expect(updates.mock.calls.every((call) => call[1] === 't2')).toBe(true)
+    await frames({ type: 'answer_final', task_id: 't2', seq: 1, content: 'new' }, { type: 'done', task_id: 't2', seq: 2, status: 'success' })
+    await second
+  })
+
+  it('ignores an in-flight poll rejection after stop in the same session', async () => {
+    const chat = useChatStream(ref('s1'))
+    const sending = chat.send('q')
+    await frames({ type: 'task_init', task_id: 't1', seq: 0 })
+    await sending
+    let rejectPoll!: (error: Error) => void
+    updates.mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectPoll = reject }))
+    await vi.advanceTimersByTimeAsync(1500)
+    chat.stop()
+    rejectPoll(new Error('late error'))
+    await Promise.resolve()
+    expect(chat.recovery.value).toBeNull()
+    expect(chat.errorMessage.value).toBeNull()
+  })
+
+  it('keeps the root workflow and run paired when child frames precede incomplete recovery', async () => {
+    const chat = useChatStream(ref('s1'))
+    const sending = chat.send('q')
+    await frames(
+      { type: 'task_init', task_id: 't1', seq: 0, run_id: 'root', workflow_id: 'root-workflow' },
+      { type: 'run_started', task_id: 't1', seq: 1, run_id: 'root', root_run_id: 'root', workflow_id: 'root-workflow' },
+      { type: 'run_started', task_id: 't1', seq: 2, run_id: 'child', root_run_id: 'root', workflow_id: 'child-workflow', parent_run_id: 'root' },
+      { type: 'done', task_id: 't1', seq: 3, status: 'failed', replay_incomplete: true },
+    )
+    await sending
+    expect(chat.recovery.value).toEqual({ workflowId: 'root-workflow', runId: 'root' })
+  })
+
+  it('keeps final authorized history when a restored pending task later reports incomplete replay', async () => {
+    const first = useChatStream(ref('s1'))
+    const sending = first.send('q')
+    await frames({ type: 'task_init', task_id: 't1', seq: 0, run_id: 'root', workflow_id: 'w1' }, { type: 'answer_delta', task_id: 't1', seq: 1, content: 'partial' })
+    await sending
+    first.stop()
+    messages.mockResolvedValue({ messages: [
+      { type: 'message', seq: 1, ts: 't1', role: 'user', content: 'q' },
+      { type: 'message', seq: 2, ts: 't2', role: 'assistant', content: 'final history' },
+    ], pending_interrupt: null })
+    const restored = useChatStream(ref('s1'))
+    await restored.loadHistory()
+    updates.mockResolvedValueOnce({ events: [], status: 'done', next_cursor: 2, replay_state: 'incomplete', replay_incomplete: true, run_id: 'root' })
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(restored.recovery.value).toEqual({ workflowId: 'w1', runId: 'root' })
+    expect(restored.items.value.filter((x) => x.kind === 'message' && x.role === 'assistant').map((x) => x.content)).toEqual(['final history'])
+  })
+
+  it('ignores a rejected old poll after stop and an A to B to A session switch', async () => {
+    const session = ref('A')
+    const chat = useChatStream(session)
+    const first = chat.send('first')
+    await frames({ type: 'task_init', task_id: 't1', seq: 0 })
+    await first
+    let rejectOld!: (error: Error) => void
+    updates.mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectOld = reject }))
+    await vi.advanceTimersByTimeAsync(1500)
+    session.value = 'B'
+    await nextTick()
+    session.value = 'A'
+    await nextTick()
+    rejectOld(new Error('old poll failed'))
+    await Promise.resolve()
+    expect(chat.recovery.value).toBeNull()
+    expect(chat.errorMessage.value).toBeNull()
+    chat.stop()
+  })
+
+  it('does not overlap update reads while the previous poll is unresolved', async () => {
+    const chat = useChatStream(ref('s1'))
+    const sending = chat.send('q')
+    await frames({ type: 'task_init', task_id: 't1', seq: 0 })
+    await sending
+    let resolvePoll!: (value: unknown) => void
+    updates.mockImplementationOnce(() => new Promise((resolve) => { resolvePoll = resolve }))
+    await vi.advanceTimersByTimeAsync(1500)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(updates).toHaveBeenCalledTimes(1)
+    resolvePoll({ events: [], status: 'running', next_cursor: 1, replay_state: 'pending', replay_incomplete: false })
+    await Promise.resolve()
+    chat.stop()
+  })
+
+  it('ignores old history after the session changes A to B to A', async () => {
+    const session = ref('A')
+    let resolveOld!: (value: unknown) => void
+    messages.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve }))
+    messages.mockResolvedValue({ messages: [{ type: 'message', seq: 1, ts: 'now', role: 'assistant', content: 'current A' }], pending_interrupt: null })
+    const chat = useChatStream(session)
+    const oldLoad = chat.loadHistory()
+    session.value = 'B'
+    await nextTick()
+    session.value = 'A'
+    await nextTick()
+    await Promise.resolve()
+    resolveOld({ messages: [{ type: 'message', seq: 1, ts: 'old', role: 'assistant', content: 'old A' }], pending_interrupt: null })
+    await oldLoad
+    expect(chat.items.value.filter((x) => x.kind === 'message' && x.role === 'assistant').map((x) => x.content)).toEqual(['current A'])
   })
 
   it('keeps the previous reply when an approval continuation receives a new Answer', async () => {

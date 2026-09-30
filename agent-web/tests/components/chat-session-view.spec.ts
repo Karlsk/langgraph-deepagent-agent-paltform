@@ -32,6 +32,11 @@ vi.mock('@/utils/sse', () => ({
 const fetchMessagesMock = vi.fn()
 const rebuildSessionMock = vi.fn()
 const fetchChatTracesMock = vi.fn()
+const getWorkflowRunMock = vi.fn()
+vi.mock('@/api/workflow', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/api/workflow')>(),
+  getWorkflowRun: (...args: unknown[]) => getWorkflowRunMock(...args),
+}))
 vi.mock('@/api/chat', () => ({
   fetchMessages: (...args: unknown[]) => fetchMessagesMock(...args),
   rebuildSession: (...args: unknown[]) => rebuildSessionMock(...args),
@@ -95,6 +100,14 @@ const ElDrawerStub = defineComponent({
   },
 })
 
+const ElDialogStub = defineComponent({
+  name: 'ElDialog',
+  props: { modelValue: Boolean, title: String },
+  setup(props, { slots }) {
+    return () => props.modelValue ? h('div', { class: 'el-dialog-stub' }, slots.default?.()) : null
+  },
+})
+
 const ElTagStub = defineComponent({
   name: 'ElTag',
   props: { type: String, size: String },
@@ -107,7 +120,7 @@ const ElTagStub = defineComponent({
 function mountView() {
   return mount(ChatSessionView, {
     global: {
-      stubs: { ElButton: ElButtonStub, ElDrawer: ElDrawerStub, ElTag: ElTagStub },
+      stubs: { ElButton: ElButtonStub, ElDrawer: ElDrawerStub, ElDialog: ElDialogStub, ElTag: ElTagStub },
     },
   })
 }
@@ -128,6 +141,7 @@ function findButton(wrapper: ReturnType<typeof mountView>, text: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  sessionStorage.clear()
   sseFetchMock.mockImplementation(async () => {})
   elMessageBoxMock.confirm.mockReset()
   elMessageBoxMock.confirm.mockResolvedValue(undefined)
@@ -146,6 +160,21 @@ beforeEach(() => {
 })
 
 describe('ChatSessionView', () => {
+  it('opens the authorized root audit after child run replay becomes incomplete', async () => {
+    getWorkflowRunMock.mockResolvedValue({ run_id: 'root', nodes: [] })
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.get('textarea').setValue('inspect')
+    await wrapper.get('textarea').trigger('keydown.enter')
+    await replayFrames([
+      { type: 'task_init', task_id: 't1', seq: 0, run_id: 'root', workflow_id: 'root-workflow' },
+      { type: 'run_started', task_id: 't1', seq: 1, run_id: 'child', root_run_id: 'root', workflow_id: 'child-workflow' },
+      { type: 'done', task_id: 't1', seq: 2, status: 'failed', replay_incomplete: true },
+    ])
+    await flushPromises()
+    await wrapper.get('.chat-message-list__audit').trigger('click')
+    expect(getWorkflowRunMock).toHaveBeenCalledWith('root-workflow', 'root')
+  })
   it('挂载即拉取历史并渲染消息流；顶栏返回跳列表', async () => {
     const wrapper = mountView()
     await flushPromises()

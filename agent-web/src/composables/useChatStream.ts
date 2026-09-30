@@ -205,6 +205,8 @@ export function useChatStream(sessionId: Ref<string>) {
   let finalAnswer = false
   let roundStartIndex = 0
   let pollTimer: ReturnType<typeof setInterval> | null = null
+  let generation = 0
+  let authorizedHistoryItems: ChatViewItem[] | null = null
 
   function storageKey(): string {
     return STORAGE_PREFIX + sessionId.value
@@ -240,6 +242,25 @@ export function useChatStream(sessionId: Ref<string>) {
     clearTaskId()
   }
 
+  async function recoverFromPoll(expectedGeneration: number, expectedSession: string): Promise<void> {
+    try {
+      const history = await fetchMessages(expectedSession)
+      if (generation !== expectedGeneration || sessionId.value !== expectedSession) return
+      authorizedHistoryItems = projectHistoryRows(history.messages)
+      pendingInterrupt.value = history.pending_interrupt ?? null
+    } catch {
+      // The last successfully authorized history remains the safe fallback.
+    }
+    if (generation !== expectedGeneration || sessionId.value !== expectedSession) return
+    if (authorizedHistoryItems) items.value = authorizedHistoryItems
+    else if (!finalAnswer) {
+      const partial = answerItem()
+      if (partial) items.value.splice(items.value.indexOf(partial), 1)
+    }
+    roundStartIndex = items.value.length
+    showRecovery()
+  }
+
   function answerItem(): Extract<ChatViewItem, { kind: 'message'; role: 'assistant' }> | null {
     for (let i = items.value.length - 1; i >= roundStartIndex; i -= 1) {
       const item = items.value[i]
@@ -273,9 +294,13 @@ export function useChatStream(sessionId: Ref<string>) {
   }
 
   function handleFrame(event: StreamEvent): void {
-    if (event.workflow_id) workflowId = event.workflow_id
-    if (event.root_run_id) runId = event.root_run_id
-    else if (event.type === 'task_init' && event.run_id) runId = event.run_id
+    if (event.type === 'task_init' && event.run_id) {
+      runId = event.run_id
+      if (event.workflow_id) workflowId = event.workflow_id
+    } else if (event.run_id && event.root_run_id && event.run_id === event.root_run_id) {
+      runId = event.root_run_id
+      if (event.workflow_id) workflowId = event.workflow_id
+    }
     switch (event.type) {
       case 'task_init':
         if (event.task_id) {
@@ -349,53 +374,84 @@ export function useChatStream(sessionId: Ref<string>) {
   function startPolling(): void {
     if (pollTimer !== null) return
     const polledSession = sessionId.value
+    const polledGeneration = generation
+    let inFlight = false
     streaming.value = true
     errorMessage.value = null
     pollTimer = setInterval(async () => {
-      if (sessionId.value !== polledSession) { stopPolling(); return }
+      if (generation !== polledGeneration || sessionId.value !== polledSession) return
       if (!taskId.value) { stopPolling(); return }
+      if (inFlight) return
+      inFlight = true
       try {
         const result = await fetchTaskUpdates(polledSession, taskId.value, taskCursor?.nextCursor ?? 0)
-        if (sessionId.value !== polledSession) return
+        if (generation !== polledGeneration || sessionId.value !== polledSession) return
         for (const event of result.events) {
           acceptFrame(event)
         }
         if (result.run_id) runId = result.run_id
-        if (result.replay_incomplete || result.replay_state === 'incomplete') { showRecovery(); return }
+        if (result.replay_incomplete || result.replay_state === 'incomplete') {
+          await recoverFromPoll(polledGeneration, polledSession)
+          return
+        }
         if (result.replay_state === 'complete' && result.status !== 'running') {
           // A complete cache without a contiguous done is a visible gap, not a result.
-          if (taskId.value) showRecovery()
+          if (taskId.value) await recoverFromPoll(polledGeneration, polledSession)
           else { stopPolling(); streaming.value = false }
         }
       } catch {
-        if (sessionId.value !== polledSession) return
-        showRecovery()
+        if (generation !== polledGeneration || sessionId.value !== polledSession) return
+        await recoverFromPoll(polledGeneration, polledSession)
+      } finally {
+        inFlight = false
       }
     }, POLL_INTERVAL_MS)
   }
 
   async function runStream(outgoing: ChatViewItem, payload: string): Promise<void> {
+    const previousTask = taskId.value
+    const previousAudit = { workflowId, runId }
+    stop()
+    if (previousTask) {
+      if (previousAudit.workflowId && previousAudit.runId) {
+        recovery.value = previousAudit
+        try {
+          sessionStorage.setItem(RECOVERY_PREFIX + sessionId.value, JSON.stringify({
+            ...previousAudit, ownerId: getUser()?.id ?? null,
+          }))
+        } catch { /* quota / private mode */ }
+      }
+      if (!finalAnswer) {
+        const partial = answerItem()
+        if (partial) items.value.splice(items.value.indexOf(partial), 1)
+      }
+      clearTaskId()
+    }
+    const streamGeneration = ++generation
     const sentSession = sessionId.value
     roundStartIndex = items.value.length
     workflowAnswer = false
     finalAnswer = false
     workflowId = null
     runId = null
-    recovery.value = null
-    try { sessionStorage.removeItem(RECOVERY_PREFIX + sentSession) } catch { /* private mode */ }
+    if (!previousTask) {
+      recovery.value = null
+      try { sessionStorage.removeItem(RECOVERY_PREFIX + sentSession) } catch { /* private mode */ }
+    }
     items.value.push(outgoing)
     pendingInterrupt.value = null
     errorMessage.value = null
     streaming.value = true
-    controller = new AbortController()
+    const streamController = new AbortController()
+    controller = streamController
     try {
       await sseFetch({
         url: '/api/v1/chat/stream',
         headers: { 'X-Session-Id': sentSession },
         body: { messages: [{ role: 'user', content: payload }] },
-        signal: controller.signal,
+        signal: streamController.signal,
         onEvent: (data) => {
-          if (sessionId.value !== sentSession) return
+          if (generation !== streamGeneration || sessionId.value !== sentSession) return
           try {
             acceptFrame(JSON.parse(data) as StreamEvent)
           } catch {
@@ -403,7 +459,7 @@ export function useChatStream(sessionId: Ref<string>) {
           }
         },
         onError: () => {
-          if (sessionId.value !== sentSession) return
+          if (generation !== streamGeneration || sessionId.value !== sentSession) return
           if (taskId.value) {
             startPolling()
           } else {
@@ -415,8 +471,8 @@ export function useChatStream(sessionId: Ref<string>) {
     } catch {
       // onError 已写入提示或启动轮询；吞掉避免未处理 rejection
     } finally {
-      if (sessionId.value !== sentSession) return
-      if (taskId.value && !pollTimer && !controller?.signal.aborted) startPolling()
+      if (generation !== streamGeneration || sessionId.value !== sentSession || controller !== streamController) return
+      if (taskId.value && !pollTimer && !streamController.signal.aborted) startPolling()
       if (!pollTimer) {
         streaming.value = false
       }
@@ -439,16 +495,21 @@ export function useChatStream(sessionId: Ref<string>) {
   }
 
   function stop(): void {
+    generation += 1
     controller?.abort()
+    controller = null
     stopPolling()
     streaming.value = false
   }
 
   async function loadHistory(): Promise<void> {
     const requestedSession = sessionId.value
+    const requestedGeneration = generation
     const data = await fetchMessages(requestedSession)
-    if (sessionId.value !== requestedSession) return
-    items.value = projectHistoryRows(data.messages)
+    if (generation !== requestedGeneration || sessionId.value !== requestedSession) return
+    const authoritativeItems = projectHistoryRows(data.messages)
+    authorizedHistoryItems = authoritativeItems
+    items.value = authoritativeItems
     roundStartIndex = items.value.length
     for (const item of items.value) {
       if (item.kind === 'subagent_run') item.running = false
@@ -461,7 +522,7 @@ export function useChatStream(sessionId: Ref<string>) {
       try {
         if (!saved.startsWith('{')) {
           await fetchTaskStatus(requestedSession, saved)
-          if (sessionId.value !== requestedSession) return
+          if (generation !== requestedGeneration || sessionId.value !== requestedSession) return
           taskId.value = saved
           taskCursor = createContiguousTaskCursor(saved, -1, handleFrame)
           startPolling()
@@ -488,14 +549,19 @@ export function useChatStream(sessionId: Ref<string>) {
         finalAnswer = snapshot.finalAnswer
         roundStartIndex = snapshot.roundStartIndex
         const currentStatus = await fetchTaskStatus(sessionId.value, snapshot.taskId)
-        if (sessionId.value !== requestedSession) return
+        if (generation !== requestedGeneration || sessionId.value !== requestedSession) return
         runId = currentStatus.run_id ?? snapshot.runId
-        if (currentStatus.replay_state === 'incomplete' || currentStatus.replay_incomplete) showRecovery()
+        if (currentStatus.replay_state === 'incomplete' || currentStatus.replay_incomplete) {
+          items.value = authoritativeItems
+          roundStartIndex = items.value.length
+          showRecovery()
+        }
         else startPolling()
         return
       } catch {
-        if (sessionId.value !== requestedSession) return
-        // Cache expired or unauthorized: history stays authoritative.
+        if (generation !== requestedGeneration || sessionId.value !== requestedSession) return
+        items.value = authoritativeItems
+        roundStartIndex = items.value.length
         showRecovery()
       }
     }
@@ -515,6 +581,7 @@ export function useChatStream(sessionId: Ref<string>) {
 
   watch(sessionId, () => {
     stop()
+    const watchedGeneration = generation
     taskId.value = null
     taskCursor = null
     items.value = []
@@ -526,7 +593,10 @@ export function useChatStream(sessionId: Ref<string>) {
     workflowAnswer = false
     finalAnswer = false
     roundStartIndex = 0
-    void loadHistory().catch(() => { errorMessage.value = '历史读取失败' })
+    authorizedHistoryItems = null
+    void loadHistory().catch(() => {
+      if (generation === watchedGeneration) errorMessage.value = '历史读取失败'
+    })
   })
 
   return {
