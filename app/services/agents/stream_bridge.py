@@ -137,7 +137,10 @@ class RunEventBridge:
                 self._accepting = False
             await self._flush()
             await task_buffer.finish_stream_task(self.task_id, done, complete=complete)
-            self._deliver(done)
+            if task_buffer._stream_finalization_uncertain(self.task_id):
+                self.disconnect()
+            else:
+                self._deliver(done)
             self._finished = True
             self._client_wake.set()
             self._worker.cancel()

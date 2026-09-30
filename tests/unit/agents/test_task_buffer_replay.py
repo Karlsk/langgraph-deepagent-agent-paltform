@@ -285,7 +285,7 @@ async def test_initial_safety_ttl_and_failed_finish_proof(
     now[0] = 3701
     done = {"type": "done", "status": "success"}
     await buffer.finish_stream_task("task", done, complete=True)
-    assert done["replay_incomplete"]
+    assert done["replay_incomplete"] is False  # Frozen before the failed final write; never delivered live.
     assert await backend.lrange("chat:events:task", 0, -1) == []
 
 
@@ -304,3 +304,39 @@ async def test_ambiguous_initial_transaction_expires_without_authorizing_run(mon
     now[0] = 3701
     assert await client.store.hgetall("chat:task:orphan") == {}
     assert await client.store.lrange("chat:events:orphan", 0, -1) == []
+
+
+@pytest.mark.parametrize("operation", ["append", "finish"])
+@pytest.mark.parametrize("marker_fails", [False, True])
+async def test_committed_unacknowledged_frame_has_identical_live_and_replay_payload(
+    backend: InMemoryCacheService,
+    monkeypatch: pytest.MonkeyPatch,
+    operation: str,
+    marker_fails: bool,
+) -> None:
+    """An ambiguous acknowledgment cannot change content under a frozen identity."""
+    await buffer.begin_stream_task(task())
+    original = backend._stream_transaction
+
+    async def lose_ack(*args: Any, **kwargs: Any) -> Any:
+        if marker_fails and kwargs.get("operation") == "mark":
+            raise ConnectionError("marker unavailable")
+        result = await original(*args, **kwargs)
+        if kwargs.get("operation") == operation:
+            raise TimeoutError("committed before acknowledgment was lost")
+        return result
+
+    monkeypatch.setattr(backend, "_stream_transaction", lose_ack)
+    frame = (
+        {"type": "answer_delta", "content": "one"} if operation == "append" else {"type": "done", "status": "success"}
+    )
+    if operation == "append":
+        assert not await buffer.append_stream_event("task", frame)
+    else:
+        await buffer.finish_stream_task("task", frame, complete=True)
+    monkeypatch.setattr(backend, "_stream_transaction", original)
+    # This reader observes shared storage only, as a different process would.
+    snapshot = await buffer.read_stream_task("task", 0)
+    expected_state = "incomplete" if not marker_fails else ("pending" if operation == "append" else "complete")
+    assert snapshot.replay_state == expected_state
+    assert snapshot.events[-1] == frame

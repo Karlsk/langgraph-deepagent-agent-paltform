@@ -191,3 +191,66 @@ async def test_bridge_renews_at_sixty_second_intervals(monkeypatch: pytest.Monke
     await renewed.wait()
     assert (await buffer.read_stream_task("a", 0)).replay_state == "pending"
     await bridge.finish({"type": "done", "status": "success"})
+
+
+@pytest.mark.parametrize("marker_fails", [False, True])
+async def test_uncertain_final_done_closes_live_delivery_without_duplicate(
+    monkeypatch: pytest.MonkeyPatch,
+    marker_fails: bool,
+) -> None:
+    """An unacknowledged terminal frame cannot be rewritten or sent as confirmed."""
+    bridge = await create("a")
+    original = buffer.cache_service._stream_transaction
+
+    async def lose_ack(*args: Any, **kwargs: Any) -> Any:
+        if marker_fails and kwargs.get("operation") == "mark":
+            raise ConnectionError("marker offline")
+        result = await original(*args, **kwargs)
+        if kwargs.get("operation") == "finish":
+            raise TimeoutError("final transaction committed but unacknowledged")
+        return result
+
+    monkeypatch.setattr(buffer.cache_service, "_stream_transaction", lose_ack)
+    live = bridge.events()
+    assert (await anext(live))["type"] == "task_init"
+    done = {"type": "done", "status": "success"}
+    await bridge.finish(done)
+    await bridge.finish({"type": "done", "status": "failed"})
+    assert [frame async for frame in live] == []
+    monkeypatch.setattr(buffer.cache_service, "_stream_transaction", original)
+    snapshot = await buffer.read_stream_task("a", 0)
+    assert snapshot.events[-1] == done
+    assert [frame["type"] for frame in snapshot.events] == ["task_init", "done"]
+    assert snapshot.replay_state == ("complete" if marker_fails else "incomplete")
+
+
+@pytest.mark.parametrize("marker_fails", [False, True])
+async def test_uncertain_ordinary_frame_is_immutable_and_next_frame_signals_gap(
+    monkeypatch: pytest.MonkeyPatch,
+    marker_fails: bool,
+) -> None:
+    """Only freshly allocated frames may report a newly discovered replay fault."""
+    bridge = await create("a")
+    original = buffer.cache_service._stream_transaction
+
+    async def lose_ack(*args: Any, **kwargs: Any) -> Any:
+        if marker_fails and kwargs.get("operation") == "mark":
+            raise ConnectionError("marker offline")
+        result = await original(*args, **kwargs)
+        if kwargs.get("operation") == "append":
+            raise TimeoutError("append committed but unacknowledged")
+        return result
+
+    monkeypatch.setattr(buffer.cache_service, "_stream_transaction", lose_ack)
+    uncertain = {"type": "answer_delta", "content": "first"}
+    await bridge.publish(uncertain)
+    monkeypatch.setattr(buffer.cache_service, "_stream_transaction", original)
+    later = {"type": "answer_delta", "content": "second"}
+    await bridge.publish(later)
+    await bridge.finish({"type": "done", "status": "success"})
+    frames = [frame async for frame in bridge.events()]
+    snapshot = await buffer.read_stream_task("a", 0)
+    assert frames[1] == snapshot.events[1] == uncertain
+    assert frames[2]["seq"] == 2 and frames[2]["replay_incomplete"] is True
+    assert frames[3]["type"] == "done" and frames[3]["replay_incomplete"] is True
+    assert [frame["seq"] for frame in snapshot.events] == [0, 1]

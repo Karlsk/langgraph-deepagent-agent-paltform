@@ -165,6 +165,7 @@ class _StreamProducer:
     next_seq: int = 1
     incomplete: bool = False
     finished: bool = False
+    final_ack_uncertain: bool = False
     expires: float = field(default_factory=lambda: time.monotonic() + _RUNNING_TTL)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -265,7 +266,8 @@ async def append_stream_event(task_id: str, event: dict[str, Any]) -> bool:
             return True
         except Exception:  # noqa: BLE001 — uncertain writes are never retried
             producer.incomplete = True
-            event["replay_incomplete"] = True
+            # The submitted frame may already exist. Its entire payload stays
+            # frozen; only later identities can carry the newly known fault.
             logger.exception("stream_replay_append_failed", task_id=task_id)
             await _mark_incomplete(task_id)
             return False
@@ -297,9 +299,16 @@ async def finish_stream_task(task_id: str, done: dict[str, Any], *, complete: bo
                 return
             except Exception:  # noqa: BLE001 — preserve delivery uncertainty
                 producer.incomplete = True
-                done["replay_incomplete"] = True
+                producer.final_ack_uncertain = True
+                # Never rewrite or deliver an unconfirmed terminal frame. The
+                # bridge closes live delivery; shared proof governs recovery.
                 logger.exception("stream_replay_finish_failed", task_id=task_id)
         await _mark_incomplete(task_id, finished=True, status=status)
+
+
+def _stream_finalization_uncertain(task_id: str) -> bool:
+    """Tell the host to suppress a terminal frame whose acknowledgment was lost."""
+    return _producers[task_id].final_ack_uncertain
 
 
 async def heartbeat_stream_task(task_id: str) -> None:
