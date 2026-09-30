@@ -189,6 +189,11 @@ function projectHistoryRows(rows: HistoryItem[]): ChatViewItem[] {
   return items
 }
 
+/** History projections are JSON-safe view data; never share mutable rows with live state. */
+function copyHistoryItems(items: ChatViewItem[]): ChatViewItem[] {
+  return structuredClone(items)
+}
+
 export function useChatStream(sessionId: Ref<string>) {
   const items = ref<ChatViewItem[]>([])
   const streaming = ref(false)
@@ -243,17 +248,43 @@ export function useChatStream(sessionId: Ref<string>) {
   }
 
   async function recoverFromPoll(expectedGeneration: number, expectedSession: string): Promise<void> {
+    const confirmedFinal = finalAnswer ? answerItem()?.content ?? null : null
+    const currentRoundNumber = items.value.slice(0, roundStartIndex + 1)
+      .filter((item) => (item.kind === 'message' && item.role === 'user') || item.kind === 'decision').length
     try {
       const history = await fetchMessages(expectedSession)
       if (generation !== expectedGeneration || sessionId.value !== expectedSession) return
-      authorizedHistoryItems = projectHistoryRows(history.messages)
+      authorizedHistoryItems = copyHistoryItems(projectHistoryRows(history.messages))
       pendingInterrupt.value = history.pending_interrupt ?? null
     } catch {
       // The last successfully authorized history remains the safe fallback.
     }
     if (generation !== expectedGeneration || sessionId.value !== expectedSession) return
-    if (authorizedHistoryItems) items.value = authorizedHistoryItems
-    else if (!finalAnswer) {
+    if (authorizedHistoryItems) {
+      items.value = copyHistoryItems(authorizedHistoryItems)
+      if (confirmedFinal !== null) {
+        let roundNumber = 0
+        let currentMarker = -1
+        items.value.forEach((item, index) => {
+          if ((item.kind === 'message' && item.role === 'user') || item.kind === 'decision') {
+            roundNumber += 1
+            if (roundNumber === currentRoundNumber) currentMarker = index
+          }
+        })
+        const currentReply = currentMarker < 0 ? -1 : items.value.findIndex((item, index) =>
+          index > currentMarker && item.kind === 'message' && item.role === 'assistant')
+        if (currentReply >= 0) {
+          const reply = items.value[currentReply]
+          if (reply.kind === 'message' && reply.role === 'assistant') reply.content = confirmedFinal
+          for (let index = items.value.length - 1; index > currentReply; index -= 1) {
+            const item = items.value[index]
+            if (item.kind === 'message' && item.role === 'assistant') items.value.splice(index, 1)
+          }
+        } else {
+          items.value.push({ kind: 'message', role: 'assistant', content: confirmedFinal, source: null })
+        }
+      }
+    } else if (!finalAnswer) {
       const partial = answerItem()
       if (partial) items.value.splice(items.value.indexOf(partial), 1)
     }
@@ -508,8 +539,8 @@ export function useChatStream(sessionId: Ref<string>) {
     const data = await fetchMessages(requestedSession)
     if (generation !== requestedGeneration || sessionId.value !== requestedSession) return
     const authoritativeItems = projectHistoryRows(data.messages)
-    authorizedHistoryItems = authoritativeItems
-    items.value = authoritativeItems
+    authorizedHistoryItems = copyHistoryItems(authoritativeItems)
+    items.value = copyHistoryItems(authoritativeItems)
     roundStartIndex = items.value.length
     for (const item of items.value) {
       if (item.kind === 'subagent_run') item.running = false
@@ -552,7 +583,7 @@ export function useChatStream(sessionId: Ref<string>) {
         if (generation !== requestedGeneration || sessionId.value !== requestedSession) return
         runId = currentStatus.run_id ?? snapshot.runId
         if (currentStatus.replay_state === 'incomplete' || currentStatus.replay_incomplete) {
-          items.value = authoritativeItems
+          items.value = copyHistoryItems(authoritativeItems)
           roundStartIndex = items.value.length
           showRecovery()
         }
@@ -560,7 +591,7 @@ export function useChatStream(sessionId: Ref<string>) {
         return
       } catch {
         if (generation !== requestedGeneration || sessionId.value !== requestedSession) return
-        items.value = authoritativeItems
+        items.value = copyHistoryItems(authoritativeItems)
         roundStartIndex = items.value.length
         showRecovery()
       }

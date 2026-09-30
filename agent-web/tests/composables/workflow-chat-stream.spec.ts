@@ -277,6 +277,118 @@ describe('workflow chat stream', () => {
     expect(restored.items.value.filter((x) => x.kind === 'message' && x.role === 'assistant').map((x) => x.content)).toEqual(['final history'])
   })
 
+  it('removes a later provisional Answer when history refresh fails during incomplete recovery', async () => {
+    messages.mockResolvedValue({ messages: [
+      { type: 'message', seq: 1, ts: 'old', role: 'assistant', content: 'previous authoritative answer' },
+    ], pending_interrupt: null })
+    const chat = useChatStream(ref('s1'))
+    await chat.loadHistory()
+    const sending = chat.send('new question')
+    await frames(
+      { type: 'task_init', task_id: 't1', seq: 0, workflow_id: 'w1', run_id: 'r1' },
+      { type: 'answer_delta', task_id: 't1', seq: 1, content: 'unconfirmed partial' },
+    )
+    await sending
+    messages.mockRejectedValueOnce(new Error('history unavailable'))
+    updates.mockResolvedValueOnce({ events: [], status: 'done', next_cursor: 2, replay_state: 'incomplete', replay_incomplete: true, run_id: 'r1' })
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(chat.items.value.filter((x) => x.kind === 'message' && x.role === 'assistant').map((x) => x.content)).toEqual(['previous authoritative answer'])
+    expect(chat.recovery.value).toEqual({ workflowId: 'w1', runId: 'r1' })
+  })
+
+  it('retains a received final Answer once when fallback history predates it', async () => {
+    const first = useChatStream(ref('s1'))
+    const sending = first.send('q')
+    await frames(
+      { type: 'task_init', task_id: 't1', seq: 0, workflow_id: 'w1', run_id: 'r1' },
+      { type: 'answer_delta', task_id: 't1', seq: 1, content: 'partial' },
+    )
+    await sending
+    first.stop()
+    const restored = useChatStream(ref('s1'))
+    await restored.loadHistory()
+    messages.mockRejectedValueOnce(new Error('history unavailable'))
+    updates.mockResolvedValueOnce({ events: [
+      { type: 'answer_final', task_id: 't1', seq: 2, content: 'known final' },
+    ], status: 'done', next_cursor: 3, replay_state: 'incomplete', replay_incomplete: true, run_id: 'r1' })
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(restored.items.value.filter((x) => x.kind === 'message' && x.role === 'assistant').map((x) => x.content)).toEqual(['known final'])
+    expect(restored.recovery.value).toEqual({ workflowId: 'w1', runId: 'r1' })
+  })
+
+  it('keeps nested authorized history independent from later live item mutation', async () => {
+    messages.mockResolvedValue({ messages: [
+      { type: 'message', seq: 1, ts: 'old', role: 'assistant', content: 'original', source: 'writer' },
+      { type: 'tool_call', seq: 2, ts: 'old', name: 'lookup', content: 'original tool', source: 'writer' },
+    ], pending_interrupt: null })
+    sessionStorage.setItem('chat:task:s1', 'legacy-task')
+    const chat = useChatStream(ref('s1'))
+    await chat.loadHistory()
+    const row = chat.items.value[0]
+    if (row.kind === 'subagent_run') {
+      row.content = 'mutated live row'
+      row.toolCalls[0].content = 'mutated nested tool'
+    }
+    messages.mockRejectedValueOnce(new Error('history unavailable'))
+    updates.mockResolvedValueOnce({ events: [], status: 'done', next_cursor: 1, replay_state: 'incomplete', replay_incomplete: true })
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(chat.items.value[0]).toMatchObject({
+      kind: 'subagent_run', content: 'original', toolCalls: [{ name: 'lookup', content: 'original tool' }],
+    })
+  })
+
+  it('does not duplicate a received final already present in authorized history', async () => {
+    const first = useChatStream(ref('s1'))
+    const sending = first.send('q')
+    await frames({ type: 'task_init', task_id: 't1', seq: 0, workflow_id: 'w1', run_id: 'r1' }, { type: 'answer_delta', task_id: 't1', seq: 1, content: 'partial' })
+    await sending
+    first.stop()
+    messages.mockResolvedValue({ messages: [
+      { type: 'message', seq: 1, ts: 't1', role: 'user', content: 'q' },
+      { type: 'message', seq: 2, ts: 't2', role: 'assistant', content: 'known final' },
+    ], pending_interrupt: null })
+    const restored = useChatStream(ref('s1'))
+    await restored.loadHistory()
+    messages.mockRejectedValueOnce(new Error('history unavailable'))
+    updates.mockResolvedValueOnce({ events: [{ type: 'answer_final', task_id: 't1', seq: 2, content: 'known final' }], status: 'done', next_cursor: 3, replay_state: 'incomplete', replay_incomplete: true, run_id: 'r1' })
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(restored.items.value.filter((x) => x.kind === 'message' && x.role === 'assistant').map((x) => x.content)).toEqual(['known final'])
+  })
+
+  it('replaces a stale current-turn history reply with the received final', async () => {
+    const first = useChatStream(ref('s1'))
+    const sending = first.send('q')
+    await frames({ type: 'task_init', task_id: 't1', seq: 0, workflow_id: 'w1', run_id: 'r1' }, { type: 'answer_delta', task_id: 't1', seq: 1, content: 'partial' })
+    await sending
+    first.stop()
+    messages.mockResolvedValue({ messages: [
+      { type: 'message', seq: 1, ts: 't1', role: 'user', content: 'q' },
+      { type: 'message', seq: 2, ts: 't2', role: 'assistant', content: 'older projection' },
+    ], pending_interrupt: null })
+    const restored = useChatStream(ref('s1'))
+    await restored.loadHistory()
+    messages.mockRejectedValueOnce(new Error('history unavailable'))
+    updates.mockResolvedValueOnce({ events: [{ type: 'answer_final', task_id: 't1', seq: 2, content: 'known final' }], status: 'done', next_cursor: 3, replay_state: 'incomplete', replay_incomplete: true, run_id: 'r1' })
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(restored.items.value.filter((x) => x.kind === 'message' && x.role === 'assistant').map((x) => x.content)).toEqual(['known final'])
+  })
+
+  it('keeps a new final even when its text matches an earlier turn', async () => {
+    messages.mockResolvedValue({ messages: [
+      { type: 'message', seq: 1, ts: 'old', role: 'user', content: 'old question' },
+      { type: 'message', seq: 2, ts: 'old', role: 'assistant', content: 'same answer' },
+    ], pending_interrupt: null })
+    const chat = useChatStream(ref('s1'))
+    await chat.loadHistory()
+    const sending = chat.send('new question')
+    await frames({ type: 'task_init', task_id: 't1', seq: 0, workflow_id: 'w1', run_id: 'r1' }, { type: 'answer_delta', task_id: 't1', seq: 1, content: 'partial' })
+    await sending
+    messages.mockRejectedValueOnce(new Error('history unavailable'))
+    updates.mockResolvedValueOnce({ events: [{ type: 'answer_final', task_id: 't1', seq: 2, content: 'same answer' }], status: 'done', next_cursor: 3, replay_state: 'incomplete', replay_incomplete: true, run_id: 'r1' })
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(chat.items.value.filter((x) => x.kind === 'message' && x.role === 'assistant').map((x) => x.content)).toEqual(['same answer', 'same answer'])
+  })
+
   it('ignores a rejected old poll after stop and an A to B to A session switch', async () => {
     const session = ref('A')
     const chat = useChatStream(session)
