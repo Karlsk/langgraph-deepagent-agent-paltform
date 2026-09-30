@@ -9,6 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   deleteWorkflow,
   runTask,
+  streamTask,
+  fetchTaskStreamUpdates,
   publishWorkflow,
   getWorkflowRunTree,
   getWorkflow,
@@ -34,8 +36,10 @@ const requestMock = vi.hoisted(() => ({
   put: vi.fn(),
   del: vi.fn(),
 }))
+const sseMock = vi.hoisted(() => vi.fn())
 
 vi.mock('@/utils/request', () => requestMock)
+vi.mock('@/utils/sse', () => ({ sseFetch: sseMock }))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -117,6 +121,17 @@ describe('@/api/workflow 写路径（spec-16 预留）', () => {
 })
 
 describe('@/api/workflow 执行', () => {
+  it('streams task through shared SSE and replays through authorized updates route', async () => {
+    sseMock.mockImplementation(async options => options.onEvent('{"type":"task_init","task_id":"t1","seq":0}'))
+    const frames: unknown[] = []
+    const abort = new AbortController()
+    await streamTask('with space', { key: 1 }, event => frames.push(event), abort.signal)
+    expect(sseMock).toHaveBeenCalledWith(expect.objectContaining({ url: '/api/v1/workflows/with%20space/tasks/stream', body: { key: 1 }, signal: abort.signal }))
+    expect(frames).toEqual([{ type: 'task_init', task_id: 't1', seq: 0 }])
+    requestMock.get.mockResolvedValueOnce({ events: [] })
+    await fetchTaskStreamUpdates('with space', 't1', 11)
+    expect(requestMock.get).toHaveBeenCalledWith('/workflows/with%20space/tasks/updates', { params: { task_id: 't1', cursor: 11 } })
+  })
   it('runTask: POST /workflows/{id}/tasks 携带 input + timeout 600s', async () => {
     const result: WorkflowTaskResult = { outputs: { answer: 'hi' }, run_id: 'run-1', workflow_version: 4, duration_ms: 120 }
     requestMock.post.mockResolvedValueOnce(result)

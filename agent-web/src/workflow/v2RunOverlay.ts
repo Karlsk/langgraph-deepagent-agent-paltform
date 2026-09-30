@@ -1,12 +1,35 @@
 import type { WorkflowNodeAudit, WorkflowRunTreeRow } from '@/api/workflow'
+import type { StreamEvent } from '@/types'
 
-export interface CanvasExecution extends WorkflowNodeAudit {
+export interface CanvasExecution extends Omit<WorkflowNodeAudit, 'id'> {
+  id?: number
   /** UI invocation identity maps the existing persistent audit row id; never a node key. */
   execution_id: string
   instance_id: string
   canvas_key: string | null
   parent_run_id: string | null
   parent_node_key: string | null
+  duration_ms?: number
+  outputs?: Record<string, unknown>
+  error?: string
+  attempt?: number
+  display_kind?: 'llm' | 'tools'
+}
+
+/** Live identity is per invocation; a node key only identifies its canvas position. */
+export function projectLiveInstance(event: StreamEvent): CanvasExecution | null {
+  if ((event.type !== 'node_started' && event.type !== 'node_finished')
+    || !event.run_id || !event.execution_id || !event.node_key || !event.node_type) return null
+  return {
+    run_id: event.run_id, execution_id: event.execution_id,
+    instance_id: `${event.run_id}:${event.execution_id}`,
+    canvas_key: event.node_key, node_key: event.node_key, node_type: event.node_type,
+    status: event.type === 'node_started' ? 'running' : event.status === 'failed' ? 'failed' : 'success',
+    iteration_index: event.iteration_index ?? null, sub_run_id: event.sub_run_id ?? null,
+    parent_run_id: null, parent_node_key: null,
+    duration_ms: event.duration_ms, outputs: event.outputs, error: event.error,
+    attempt: event.attempt, display_kind: event.display_kind,
+  }
 }
 
 export function projectAuditInstances(rootRunId: string, tree: WorkflowRunTreeRow[], nodes: WorkflowNodeAudit[]): CanvasExecution[] {

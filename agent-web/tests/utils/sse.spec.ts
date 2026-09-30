@@ -142,6 +142,13 @@ describe('sseFetch', () => {
     await vi.waitFor(() => expect(routerReplaceMock).toHaveBeenCalledTimes(1))
   })
 
+  it('preserves a prestream 422 envelope so the task form can show field issues', async () => {
+    const envelope = { code: 422, message: 'invalid inputs', data: { metadata: { issues: [{ field: 'query/text', message: 'required' }] } } }
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(envelope), { status: 422, headers: { 'content-type': 'application/json' } }))
+    await expect(sseFetch({ url: '/api/v1/workflows/rich/tasks/stream', body: {}, onEvent: () => {} }))
+      .rejects.toMatchObject({ response: { status: 422, data: envelope } })
+  })
+
   it('abort 时安静结束不触发 onError', async () => {
     const controller = new AbortController()
     const abortError = new DOMException('aborted', 'AbortError')

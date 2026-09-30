@@ -7,9 +7,10 @@ import { createSession } from '@/api/sessions'
 import type { WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { issuesFromV2Error, type LocatedV2Issue } from '@/workflow/v2Issues'
 import WorkflowExecuteDialog from './WorkflowExecuteDialog.vue'
+import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 
 const props = defineProps<{ definition: WorkflowDefinitionV2DTO; canEdit: boolean; blocked: boolean }>()
-const emit = defineEmits<{ executed: [result: WorkflowTaskResult]; published: []; busy: [value: boolean]; issue: [value: LocatedV2Issue] }>()
+const emit = defineEmits<{ executed: [result: WorkflowTaskResult]; live: [state: { instances: CanvasExecution[]; runId: string | null; workflowVersion: number | null; active: boolean }]; taskClosed: []; published: []; busy: [value: boolean]; issue: [value: LocatedV2Issue] }>()
 const router = useRouter()
 const comment = ref('')
 const publishing = ref(false)
@@ -116,7 +117,7 @@ async function openChat(app: AgentAppRow): Promise<void> {
       <p v-else-if="!appsLoading && !readyApps.length">没有可用的已发布且已钉选版本的 AgentApp，请先发布 App。</p>
       <button v-for="app in readyApps" :key="app.id" :data-testid="`chat-app-${app.id}`" class="app-btn app-btn--secondary" :disabled="sessionLoading" @click="openChat(app)">{{ app.name }} · pin v{{ app.workflow_version }} · 新建会话</button>
     </section>
-    <WorkflowExecuteDialog v-if="executeVisible" v-model="executeVisible" :workflow-id="definition.workflow_id" @executed="emit('executed', $event)" />
+    <WorkflowExecuteDialog v-if="executeVisible" v-model="executeVisible" :workflow-id="definition.workflow_id" @executed="emit('executed', $event)" @live="emit('live', $event)" @closed="emit('taskClosed')" />
   </section>
 </template>
 <style scoped>

@@ -11,6 +11,8 @@
  * - task 端点可能长时间运行，timeout 透传 600s（10 分钟）。
  */
 import { del, get, post, put } from '@/utils/request'
+import { sseFetch } from '@/utils/sse'
+import type { StreamEvent } from '@/types'
 import type { VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 
 export interface WorkflowSummary {
@@ -119,6 +121,31 @@ export interface WorkflowTaskResult {
 
 export function runTask(id: string, inputs: Record<string, unknown>): Promise<WorkflowTaskResult> {
   return post(`/workflows/${encodeURIComponent(id)}/tasks`, inputs, { timeout: 600000 })
+}
+
+export interface TaskStreamUpdatesResponse {
+  events: StreamEvent[]
+  status: 'running' | 'done' | 'error'
+  next_cursor: number
+  replay_state: 'pending' | 'complete' | 'incomplete'
+  replay_incomplete: boolean
+  run_id: string | null
+}
+
+export function streamTask(
+  id: string, inputs: Record<string, unknown>, onFrame: (event: StreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return sseFetch({
+    url: `/api/v1/workflows/${encodeURIComponent(id)}/tasks/stream`, body: inputs, signal,
+    onEvent: data => onFrame(JSON.parse(data) as StreamEvent),
+  })
+}
+
+export function fetchTaskStreamUpdates(id: string, taskId: string, cursor: number): Promise<TaskStreamUpdatesResponse> {
+  return get<TaskStreamUpdatesResponse>(`/workflows/${encodeURIComponent(id)}/tasks/updates`, {
+    params: { task_id: taskId, cursor },
+  })
 }
 
 export interface WorkflowPublishResult { version: number; published_at: string; no_change?: boolean }

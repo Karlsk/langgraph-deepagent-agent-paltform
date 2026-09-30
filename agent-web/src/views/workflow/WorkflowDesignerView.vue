@@ -18,12 +18,29 @@ import { cloneV2Value, type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2
 
 const route = useRoute()
 const router = useRouter()
+const routeReady = ref(false)
+let routeLoadGeneration = 0
 const designer = useWorkflowDesignerV2()
 const { definition, nodes, edges, selectedNodeId, isDirty, isSaving: saving, isLoading, fieldIssues, canSave,
   catalog, previewDefinition, previewWarnings, isValidating, preflight, loadCatalog, invalidateCatalog,
   startNew, load, save, replaceDefinition, updateDefinition, updateNodes, updateEdges, updateNodeJson } = designer
 const completedInstances = ref<CanvasExecution[]>([])
 const completedRunId = ref<string | null>(null)
+const liveInstances = ref<CanvasExecution[]>([])
+const liveRunId = ref<string | null>(null)
+const liveVersion = ref<number | null>(null)
+const liveActive = ref(false)
+function clearLive(): void { liveInstances.value = []; liveRunId.value = null; liveVersion.value = null; liveActive.value = false }
+function updateLive(state: { instances: CanvasExecution[]; runId: string | null; workflowVersion: number | null; active: boolean }): void {
+  if (state.runId && state.runId !== completedRunId.value) {
+    completedRunId.value = null
+    completedInstances.value = []
+  }
+  liveInstances.value = state.instances
+  liveRunId.value = state.runId
+  liveVersion.value = state.workflowVersion
+  liveActive.value = state.active
+}
 watch(completedRunId, () => { completedInstances.value = [] })
 watch([() => definition.value?.workflow_id, () => definition.value?.version, isDirty], () => { completedRunId.value = null; completedInstances.value = [] })
 const actionsBusy = ref(false)
@@ -183,6 +200,7 @@ onBeforeRouteLeave(confirmDiscard)
 onBeforeRouteUpdate(confirmDiscard)
 
 function resetRouteDraft(): void {
+  clearLive()
   jsonInvalid.value = false
   nodeJsonInvalid.value = false
   metaInvalid.value = false
@@ -196,9 +214,13 @@ function resetRouteDraft(): void {
 }
 
 watch(() => [route.name, route.params.workflowId] as const, ([name, workflowId]) => {
+  const current = ++routeLoadGeneration
+  routeReady.value = false
   resetRouteDraft()
   if (name === 'workflow-new-design') startNew()
-  else if (typeof workflowId === 'string') void load(workflowId, true)
+  else if (typeof workflowId === 'string') void load(workflowId, true).then(() => {
+    if (current === routeLoadGeneration) routeReady.value = true
+  })
 }, { immediate: true })
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
@@ -237,11 +259,11 @@ onMounted(() => { void refreshCapabilities() })
         {{ issue.field }}: {{ issue.message }}
       </button>
     </div>
-    <WorkflowActionsV2 v-if="definition && !isNewMode" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @executed="completedRunId = $event.run_id" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
-    <WorkflowRunOverlay v-if="completedRunId && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId" @loaded="completedInstances = $event" @select-node="onSelectNode" />
+    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+    <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" @loaded="completedInstances = $event" @select-node="onSelectNode" />
     <div class="designer-body">
       <NodePalette :readonly="topologyReadonly || edgeDialogOpen" @add-node="onAddNode" />
-      <WorkflowCanvas :executions="completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
+      <WorkflowCanvas :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
       <section class="designer-json-panel">
         <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
           <strong>边 · 按声明顺序</strong>

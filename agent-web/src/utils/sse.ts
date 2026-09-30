@@ -100,6 +100,14 @@ async function connect(options: SseOptions): Promise<Response> {
       clearAuth()
       void redirectToLogin()
     }
+    if (response.status === 422 && response.headers.get('content-type')?.includes('application/json')) {
+      try {
+        const data: unknown = await response.json()
+        throw Object.assign(new Error('SSE connect failed: 422'), { response: { status: 422, data } })
+      } catch (error) {
+        if (error instanceof Error && 'response' in error) throw error
+      }
+    }
     throw new Error(`SSE connect failed: ${response.status}`)
   }
   return response
