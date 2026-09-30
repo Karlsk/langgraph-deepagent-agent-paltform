@@ -136,9 +136,43 @@ class StreamEvent(BaseModel):
     * ``done``: ``{message_count, compressed, interrupted}``
     """
 
-    type: Literal["message", "tool_call", "interrupt", "summary", "error", "done", "task_init"] = Field(
-        ..., description="Frame kind discriminator"
-    )
+    type: Literal[
+        "message",
+        "tool_call",
+        "interrupt",
+        "summary",
+        "error",
+        "done",
+        "task_init",
+        "run_started",
+        "run_finished",
+        "node_started",
+        "node_finished",
+        "answer_delta",
+        "answer_reset",
+        "answer_final",
+        "task_result",
+    ] = Field(..., description="Frame kind discriminator")
+    seq: Optional[int] = Field(default=None, ge=0)
+    run_id: Optional[str] = None
+    root_run_id: Optional[str] = None
+    workflow_id: Optional[str] = None
+    workflow_version: Optional[int] = None
+    parent_run_id: Optional[str] = None
+    parent_node_key: Optional[str] = None
+    execution_id: Optional[str] = None
+    node_key: Optional[str] = None
+    node_type: Optional[str] = None
+    display_kind: Optional[Literal["llm", "tools"]] = None
+    iteration_index: Optional[int] = None
+    status: Optional[Literal["running", "success", "failed"]] = None
+    workflow_status: Optional[Literal["success", "failed"]] = None
+    duration_ms: Optional[float] = None
+    outputs: Optional[Dict[str, Any]] = None
+    error: Optional[str] = None
+    attempt: Optional[int] = None
+    sub_run_id: Optional[str] = None
+    replay_incomplete: Optional[bool] = None
     content: Optional[str] = Field(default=None, description="Text fragment (message) or tool output (tool_call)")
     source: Optional[str] = Field(default=None, description="Origin tag: subagent name / coordinator / system")
     name: Optional[str] = Field(default=None, description="Tool name (tool_call frames)")
@@ -209,9 +243,7 @@ class RebuildResult(BaseModel):
 
     rebuilt_messages: int = Field(..., description="Rows re-injected into the checkpoint (message + summary)")
     skipped_tool_calls: int = Field(..., description="tool_call rows skipped during re-injection")
-    skipped_subagent_messages: int = Field(
-        ..., description="display-only subagent rows skipped during re-injection"
-    )
+    skipped_subagent_messages: int = Field(..., description="display-only subagent rows skipped during re-injection")
     l2_source_lines: int = Field(..., description="Total L2 rows read as the rebuild source")
 
 
@@ -274,6 +306,9 @@ class TaskUpdatesResponse(BaseModel):
     events: List[StreamEvent] = Field(default_factory=list, description="New events since last cursor")
     status: Literal["running", "done", "error"] = Field(..., description="Current task status")
     next_cursor: int = Field(..., description="Cursor for the next poll")
+    replay_state: Literal["pending", "complete", "incomplete"] = "pending"
+    replay_incomplete: bool = False
+    run_id: Optional[str] = None
 
 
 class TaskStatusResponse(BaseModel):

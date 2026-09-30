@@ -4,6 +4,7 @@ If VALKEY_HOST is configured, uses Redis client to connect to Valkey for distrib
 Otherwise, falls back to a simple in-memory TTL cache.
 """
 
+import asyncio
 import hashlib
 import time
 from typing import (
@@ -46,6 +47,7 @@ class InMemoryCacheService:
         self._hashes: dict[str, dict[str, str]] = {}
         self._key_expiry: dict[str, float] = {}
         self._default_ttl = default_ttl
+        self._stream_lock = asyncio.Lock()
 
     def _is_expired(self, key: str) -> bool:
         expires_at = self._key_expiry.get(key)
@@ -58,6 +60,37 @@ class InMemoryCacheService:
             self._key_expiry.pop(key, None)
             return True
         return False
+
+    async def _stream_transaction(
+        self,
+        task_key: str,
+        events_key: str,
+        *,
+        operation: str,
+        metadata: dict[str, str] | None = None,
+        event: str | None = None,
+        expected_seq: int | None = None,
+        ttl: int = 3600,
+    ) -> tuple[dict[str, str], list[str]]:
+        """Explicit development stand-in for the strict Valkey transaction."""
+        async with self._stream_lock:
+            self._is_expired(task_key)
+            self._is_expired(events_key)
+            current = dict(self._hashes.get(task_key, {}))
+            events = list(self._lists.get(events_key, []))
+            _validate_stream_transaction(operation, current, len(events), expected_seq)
+            if operation == "read":
+                return current, events
+            if operation == "init":
+                self._hashes[task_key] = dict(metadata or {})
+                self._lists[events_key] = [event] if event is not None else []
+            else:
+                self._hashes[task_key].update(metadata or {})
+                if event is not None:
+                    self._lists[events_key].append(event)
+            expires = time.monotonic() + ttl
+            self._key_expiry.update({task_key: expires, events_key: expires})
+            return current, events
 
     async def initialize(self) -> None:
         """No-op for in-memory cache."""
@@ -152,6 +185,45 @@ class ValkeyCacheService:
         """
         self._client: Optional[Redis] = None
         self._default_ttl = default_ttl
+
+    async def _stream_transaction(
+        self,
+        task_key: str,
+        events_key: str,
+        *,
+        operation: str,
+        metadata: dict[str, str] | None = None,
+        event: str | None = None,
+        expected_seq: int | None = None,
+        ttl: int = 3600,
+    ) -> tuple[dict[str, str], list[str]]:
+        """Strict WATCH/MULTI boundary; no retries or swallowed acknowledgments.
+
+        Guard both keys against expiry, competing producers and prefix loss.
+        An EXEC timeout is intentionally propagated even if it committed.
+        """
+        if self._client is None:
+            raise RuntimeError("stream cache is not initialized")
+        async with self._client.pipeline(transaction=True) as pipe:
+            if operation == "read":
+                pipe.hgetall(task_key)
+                pipe.lrange(events_key, 0, -1)
+                current, events = await pipe.execute()
+                _validate_stream_transaction(operation, current, len(events), expected_seq)
+                return current, events
+            await pipe.watch(task_key, events_key)
+            current = await cast(Awaitable[dict[str, str]], pipe.hgetall(task_key))
+            event_count = await cast(Awaitable[int], pipe.llen(events_key))
+            _validate_stream_transaction(operation, current, event_count, expected_seq)
+            pipe.multi()
+            if metadata:
+                pipe.hset(task_key, mapping=metadata)
+            if event is not None:
+                pipe.rpush(events_key, event)
+            pipe.expire(task_key, ttl)
+            pipe.expire(events_key, ttl)
+            await pipe.execute()
+            return current, []
 
     async def initialize(self) -> None:
         """Connect to Redis/Valkey server."""
@@ -269,7 +341,26 @@ class ValkeyCacheService:
         """Close the Valkey connection."""
         if self._client:
             await self._client.aclose()
+            self._client = None
             logger.info("cache_connection_closed")
+
+
+def _validate_stream_transaction(
+    operation: str,
+    metadata: dict[str, str],
+    event_count: int,
+    expected_seq: int | None,
+) -> None:
+    """Reject expired tasks, duplicate starts, and noncontiguous completion."""
+    if operation == "init":
+        if metadata or event_count:
+            raise RuntimeError("stream task already exists")
+        return
+    if not metadata:
+        raise LookupError("stream task is missing or expired")
+    if operation in {"append", "finish"}:
+        if metadata.get("replay_state") != "pending" or event_count != expected_seq:
+            raise RuntimeError("stream prefix is not confirmed")
 
 
 def _create_cache_service() -> InMemoryCacheService | ValkeyCacheService:
