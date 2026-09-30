@@ -15,6 +15,8 @@ pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[3]
 PREVIOUS = "u7c3a9e4b2d1"
 REVISION = "v8d4b0f5c3e2"
+P5_REVISION = "w9e5c1a7f3d4"
+REVISION_ORDER = (PREVIOUS, REVISION, P5_REVISION)
 
 
 def migrate(engine: Engine, direction: str, revision: str) -> None:
@@ -60,16 +62,20 @@ def isolated_engine() -> Iterator[Engine]:
             assert connection.scalar(text("SELECT current_database()")) == "workflow_fix01_test"
             assert connection.scalar(text("SELECT current_user")) == "workflow_test"
             incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
-        assert incoming in (PREVIOUS, REVISION)
+        assert incoming in REVISION_ORDER
         yield engine
     finally:
         try:
             if incoming is not None:
                 with engine.connect() as connection:
                     current = connection.scalar(text("SELECT version_num FROM alembic_version"))
-                assert current in (PREVIOUS, REVISION)
+                assert current in REVISION_ORDER
                 if current != incoming:
-                    migrate(engine, "upgrade" if current == PREVIOUS else "downgrade", incoming)
+                    migrate(
+                        engine,
+                        "upgrade" if REVISION_ORDER.index(current) < REVISION_ORDER.index(incoming) else "downgrade",
+                        incoming,
+                    )
         finally:
             engine.dispose()
 
@@ -78,7 +84,7 @@ def test_reference_migration_preserves_rows(isolated_engine: Engine) -> None:
     """Existing definition, immutable version, and audit survive both directions."""
     with isolated_engine.connect() as connection:
         current = connection.scalar(text("SELECT version_num FROM alembic_version"))
-    if current == REVISION:
+    if current != PREVIOUS:
         migrate(isolated_engine, "downgrade", PREVIOUS)
     with isolated_engine.begin() as connection:
         connection.execute(text("DELETE FROM workflows WHERE workflow_id = 'p4_migration_parent'"))

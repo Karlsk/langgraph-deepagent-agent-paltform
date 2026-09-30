@@ -24,7 +24,8 @@ ROOT = Path(__file__).resolve().parents[3]
 REVISION = "s6b9d3f0a5c2"
 META_REVISION = "u7c3a9e4b2d1"
 P4_REVISION = "v8d4b0f5c3e2"
-REVISION_ORDER = ("r5a8c2e9d4f1", REVISION, META_REVISION, P4_REVISION)
+P5_REVISION = "w9e5c1a7f3d4"
+REVISION_ORDER = ("r5a8c2e9d4f1", REVISION, META_REVISION, P4_REVISION, P5_REVISION)
 COLUMNS = {
     "workflows": ("created_at", "updated_at"),
     "workflow_version": ("created_at",),
@@ -64,7 +65,7 @@ def isolated_engine() -> Iterator[Engine]:
                         "upgrade" if REVISION_ORDER.index(current) < REVISION_ORDER.index(incoming) else "downgrade"
                     )
                     migrate(engine, direction, incoming)
-                if incoming in (META_REVISION, P4_REVISION):
+                if incoming in (META_REVISION, P4_REVISION, P5_REVISION):
                     with engine.connect() as connection:
                         assert "meta" in {
                             column["name"] for column in inspect(connection).get_columns("workflow_node_runs")
@@ -182,7 +183,7 @@ def test_incremental_migration_preserves_rows_and_utc_instants(isolated_engine: 
         assert connection.scalar(text("SELECT created_at FROM workflow_version")) == instant
         assert connection.scalar(text("SELECT body FROM workflow_version")) == "untouched history"
     migrate(isolated_engine, "upgrade", current)
-    if current in (META_REVISION, P4_REVISION):
+    if current in (META_REVISION, P4_REVISION, P5_REVISION):
         with isolated_engine.connect() as connection:
             assert connection.scalar(text("SELECT meta FROM workflow_node_runs WHERE run_id = 'old_run'")) == {}
 

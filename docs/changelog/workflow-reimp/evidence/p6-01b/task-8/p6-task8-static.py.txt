@@ -1,0 +1,40 @@
+import ast
+import dataclasses
+import inspect
+import socket
+import time
+from pathlib import Path
+import psycopg
+import psycopg2
+import tiktoken
+from rich import print
+
+assert 'guarded' in psycopg.Connection.connect.__name__
+for connect in (lambda: socket.create_connection(('203.0.113.1',443)), lambda: psycopg.connect('host=203.0.113.1 dbname=forbidden user=forbidden'), lambda: psycopg2.connect('host=203.0.113.1 dbname=forbidden user=forbidden')):
+    try: connect()
+    except RuntimeError as exc: assert str(exc).startswith('verification_guard_blocked_')
+    else: raise AssertionError('network guard inactive')
+assert tiktoken.get_encoding('cl100k_base').encode('real offline tokenizer')
+started=time.perf_counter()
+from app import main
+from app.workflow.ports import EventSink, NodeDeps, NodeMeta, RunContext, RunEvent, RunRecorder, WorkflowRunner
+from app.workflow.registry import WorkflowRegistry, RunResult
+from app.workflow.models import RunResult as SharedRunResult
+assert RunResult is SharedRunResult
+assert list(inspect.signature(WorkflowRegistry.execute_workflow).parameters)==['self','workflow_id','payload','version','run_ctx']
+assert list(inspect.signature(EventSink.emit).parameters)==['self','event']
+assert list(inspect.signature(NodeDeps).parameters)==['chat_model_factory','workflow_runner','tool_resolver','recorder','event_sink','callbacks','neo4j']
+assert [f.name for f in dataclasses.fields(NodeMeta)]==['attempt','iteration_index','sub_run_id','span_id','tokens','meta','execution_id']
+assert [f.name for f in dataclasses.fields(RunEvent)]==['type','run_id','node_key','node_type','outputs','iteration_index','duration_ms','status','execution_id','workflow_id','workflow_version','root_run_id','parent_run_id','parent_node_key','sub_run_id','attempt','error','content']
+assert all(f.default is None for f in dataclasses.fields(RunEvent)[8:])
+assert dataclasses.fields(NodeMeta)[-1].default is None
+assert [f.name for f in dataclasses.fields(RunContext)]==['run_id','workflow_id','workflow_version','kind','mode','trigger','root_run_id','parent_run_id','parent_node_key','session_id','trace_id','definition_snapshot','created_by','input_data']
+for path in Path('app/workflow').rglob('*.py'):
+    if path.name in {'api.py','auth.py','security.py'}: continue
+    for node in ast.walk(ast.parse(path.read_text())):
+        modules=[node.module or ''] if isinstance(node,ast.ImportFrom) else ([a.name for a in node.names] if isinstance(node,ast.Import) else [])
+        assert not any(m.startswith('app.core') for m in modules), path
+print({'network_guard_probe':'PASS','actual_tokenizer':'PASS','app_import_seconds':round(time.perf_counter()-started,3),'lifespan_started':False,'frozen_signatures_and_defaulted_tails':'PASS','engine_dependency_direction':'PASS','router_count':len(main.app.routes)})
+for cls in (WorkflowRegistry,EventSink,NodeDeps,RunRecorder,RunContext):
+    print(str(cls), str(inspect.signature(cls)))
+print('execute_workflow',str(inspect.signature(WorkflowRegistry.execute_workflow)))

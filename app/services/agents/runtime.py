@@ -34,6 +34,7 @@ import json
 import time
 from abc import ABC, abstractmethod
 from collections.abc import AsyncGenerator, Mapping, Sequence
+from copy import copy
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -73,6 +74,7 @@ from app.models.agent_assets import (
 from app.models.provider import DEFAULT_MODEL_REF, ModelConfig, Provider
 from app.schemas import Message
 from app.services.agents import assembly, context_store
+from app.services.agents.turn_guard import workflow_turn
 from app.services.agents.chatflow_graph import build_chatflow_graph
 from app.services.agents.mcp_manager import load_mcp_servers
 from app.services.agents.workflow_bridge import _load_published_chat_snapshot, _workflow_pin_fingerprint
@@ -135,7 +137,14 @@ async def _append_context_rows(
     for segment in subagent_segments:
         if segment.text:
             rows.append(
-                {"seq": seq, "ts": ts, "type": "message", "role": "assistant", "content": segment.text, "source": segment.source}
+                {
+                    "seq": seq,
+                    "ts": ts,
+                    "type": "message",
+                    "role": "assistant",
+                    "content": segment.text,
+                    "source": segment.source,
+                }
             )
             seq += 1
         for name, output in segment.tool_calls:
@@ -502,9 +511,7 @@ class AgentAppRuntime(ABC):
         )
         user_content = str(user_message.content) if user_message is not None else ""
         path = context_store.session_file_path(app_id, numeric_user_id, session_id)
-        task = asyncio.create_task(
-            _append_context_rows(path, user_content, str(assistant_text), subagent_segments)
-        )
+        task = asyncio.create_task(_append_context_rows(path, user_content, str(assistant_text), subagent_segments))
         _pending_tasks.add(task)
 
         def _on_record_done(done: asyncio.Task[Any]) -> None:
@@ -969,6 +976,66 @@ class WorkflowAppRuntime(AgentAppRuntime):
         self.resolved_model_name = resolved_model_name
         self.app_id = app_cfg.id
         self._compression_seen: dict[str, tuple] = {}
+
+    def _with_turn_saver(self, saver: BaseCheckpointSaver | None) -> "WorkflowAppRuntime":
+        """Request-local copies retain compiled nodes without mutating shared state."""
+        bound = copy(self)
+        bound._graph = copy(self._graph)
+        bound._graph.checkpointer = saver
+        bound._checkpointer = saver
+        return bound
+
+    @override
+    async def ainvoke(
+        self,
+        messages: list[Message],
+        *,
+        session_id: str,
+        user_id: Optional[str] = None,
+        username: Optional[str] = None,
+        extra_callbacks: Optional[Sequence[BaseCallbackHandler]] = None,
+    ) -> list[Message]:
+        """Serialize the whole checkpoint read/execute/write/project interval."""
+        async with workflow_turn(self._checkpointer, session_id, fallback_identity=self._graph) as saver:
+            return await AgentAppRuntime.ainvoke(
+                self._with_turn_saver(saver),
+                messages,
+                session_id=session_id,
+                user_id=user_id,
+                username=username,
+                extra_callbacks=extra_callbacks,
+            )
+
+    @override
+    def astream(
+        self,
+        messages: list[Message],
+        *,
+        session_id: str,
+        user_id: Optional[str] = None,
+        username: Optional[str] = None,
+        extra_callbacks: Optional[Sequence[BaseCallbackHandler]] = None,
+    ) -> AsyncGenerator[StreamChunk, None]:
+        """Detached host consumption owns exclusion, never the HTTP consumer."""
+
+        async def generate() -> AsyncGenerator[StreamChunk, None]:
+            async with workflow_turn(self._checkpointer, session_id, fallback_identity=self._graph) as saver:
+                async for chunk in AgentAppRuntime.astream(
+                    self._with_turn_saver(saver),
+                    messages,
+                    session_id=session_id,
+                    user_id=user_id,
+                    username=username,
+                    extra_callbacks=extra_callbacks,
+                ):
+                    yield chunk
+
+        return generate()
+
+    @override
+    async def _prepare_input(self, messages: list[Message], config: RunnableConfig) -> Any:
+        """Workflow has no HIL: an unfinished old checkpoint is not a resume request."""
+        return {"messages": dump_messages(messages)}
 
     @override
     async def _get_state(self, config: RunnableConfig) -> StateSnapshot:

@@ -64,7 +64,11 @@ def test_loop_rows_indices_bounds_and_failure_drain(
     assert len(loops) == 1
     assert loops[0].status == root.status == result.status
     assert all(row.status != "running" and row.finished_at is not None for row in rows)
-    assert loops[0].meta == ({"warnings": ["loop_max_iterations_hit"]} if bounded else {})
+    assert isinstance(loops[0].meta.get("execution_id"), str) and loops[0].meta["execution_id"]
+    assert {key: value for key, value in loops[0].meta.items() if key != "execution_id"} == (
+        {"warnings": ["loop_max_iterations_hit"]} if bounded else {}
+    )
+    assert len({row.meta["execution_id"] for row in rows}) == len(rows)
     if not failure:
         assert sorted(row.iteration_index for row in bodies) == ([] if empty else [0, 1, 2])
         assert len({row.id for row in bodies}) == (0 if empty else 3)

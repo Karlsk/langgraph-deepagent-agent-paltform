@@ -1,0 +1,57 @@
+import asyncio
+import os
+from copy import copy
+from uuid import uuid4
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from langgraph.graph import StateGraph, START, END, MessagesState
+from langchain_core.messages import HumanMessage, AIMessage
+from psycopg import AsyncConnection
+from psycopg.rows import dict_row
+from psycopg_pool import AsyncConnectionPool
+from sqlalchemy.engine import make_url
+from rich import print
+
+async def main():
+    url = make_url(os.environ['WORKFLOW_TEST_DATABASE_URL'])
+    assert (url.host, url.port, url.database, url.username) == ('127.0.0.1',15449,'workflow_fix01_test','workflow_test')
+    dsn = url.set(drivername='postgresql').render_as_string(hide_password=False)
+    async with AsyncPostgresSaver.from_conn_string(dsn) as base:
+        async with base.conn.cursor() as cur:
+            await cur.execute('SELECT current_database() AS db, current_user AS usr, inet_server_port() AS port')
+            assert await cur.fetchone() == {'db':'workflow_fix01_test','usr':'workflow_test','port':5432}
+        params = base.conn.info.get_parameters()
+        params['password'] = base.conn.info.password
+        async with await AsyncConnection.connect(**params, autocommit=True, row_factory=dict_row) as independent:
+            assert independent.info.backend_pid != base.conn.info.backend_pid
+        await base.setup()
+        async with AsyncConnectionPool(dsn, min_size=1, max_size=2, open=False, kwargs={'autocommit':True,'row_factory':dict_row}) as pool:
+            async with pool.connection() as conn:
+                cur = await conn.execute('SELECT pg_try_advisory_lock(76129) AS held')
+                assert (await cur.fetchone())['held']
+                async with pool.connection() as other:
+                    cur2 = await other.execute('SELECT pg_try_advisory_lock(76129) AS held')
+                    assert not (await cur2.fetchone())['held']
+                bound = AsyncPostgresSaver(conn, serde=base.serde)
+                builder = StateGraph(MessagesState)
+                builder.add_node('reply', lambda state: {'messages':[AIMessage(content='answer')]})
+                builder.add_edge(START, 'reply'); builder.add_edge('reply', END)
+                graph = builder.compile(checkpointer=base)
+                cloned = copy(graph); cloned.checkpointer = bound
+                assert graph.checkpointer is base
+                thread = 'p6-task8-exp-' + uuid4().hex
+                config = {'configurable':{'thread_id':thread}}
+                try:
+                    await cloned.ainvoke({'messages':[HumanMessage(content='query')]}, config)
+                    assert len((await cloned.aget_state(config)).values['messages']) == 2
+                    await conn.close()
+                    try:
+                        await cloned.ainvoke({'messages':[HumanMessage(content='stale')]}, config)
+                    except Exception:
+                        pass
+                    else:
+                        raise AssertionError('closed pinned writer was not fenced')
+                    assert len((await graph.aget_state(config)).values['messages']) == 2
+                finally:
+                    await base.adelete_thread(thread)
+        print({'independent_single_connection':True,'pool_try_lock':True,'immutable_graph_clone':True,'same_connection_saver':True,'closed_writer_fenced':True})
+asyncio.run(main())

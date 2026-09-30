@@ -269,10 +269,14 @@ async def test_configured_shared_cache_cannot_silently_use_memory(host: Any, mon
 async def test_explicit_answer_outlet_is_tools_process_and_final_only(host: Any) -> None:
     """A postprocessed field Answer cannot be represented as invented tokens."""
     host.definition.outputs = [FieldDef(key="answer")]
-    host.definition.nodes = [Node(
-        key="reply", type="python", outputs=[FieldDef(key="answer")],
-        config={"sandboxed": False, "code": "def main():\n    return {'answer': 'postprocessed'}"},
-    )]
+    host.definition.nodes = [
+        Node(
+            key="reply",
+            type="python",
+            outputs=[FieldDef(key="answer")],
+            config={"sandboxed": False, "code": "def main():\n    return {'answer': 'postprocessed'}"},
+        )
+    ]
     host.registry.register_workflow(host.definition)
     frames = await collect(host)
     assert next(frame for frame in frames if frame["type"] == "node_finished")["display_kind"] == "tools"
@@ -289,7 +293,9 @@ async def test_failed_answer_validation_reports_failed_business_and_delivery(hos
     assert not any(frame["type"] == "answer_final" for frame in frames)
 
 
-async def test_cache_fault_during_turn_preserves_business_and_marks_gap(host: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_cache_fault_during_turn_preserves_business_and_marks_gap(
+    host: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Loss of replay persistence is not an instruction to fail or rerun the graph."""
     original = task_buffer.cache_service._stream_transaction
 
@@ -304,3 +310,38 @@ async def test_cache_fault_during_turn_preserves_business_and_marks_gap(host: An
     assert frames[-1]["status"] == "success" and frames[-1]["replay_incomplete"] is True
     snapshot = await chat_service.get_task_updates(frames[0]["task_id"], 0, host.target.id)
     assert snapshot.replay_state == "incomplete"
+
+
+async def test_same_task_serialized_live_and_replay_dictionaries_are_identical(host: Any) -> None:
+    """Every serialized field, not just type/seq, must agree for one task."""
+    live = await collect(host)
+    replay = await chat_service.get_task_updates(live[0]["task_id"], 0, host.target.id)
+    assert [event.model_dump(exclude_none=True) for event in replay.events] == live
+    assert replay.replay_state == "complete"
+
+
+async def test_nonstreaming_turns_share_exclusion_with_detached_stream(
+    host: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A JSON turn cannot overwrite an overlapping detached streaming turn."""
+    started = asyncio.Event()
+    release = asyncio.Event()
+    original = host.rt._stream
+
+    async def held_stream(graph_input: Any, config: Any):
+        started.set()
+        await release.wait()
+        async for chunk in original(graph_input, config):
+            yield chunk
+
+    monkeypatch.setattr(host.rt, "_stream", held_stream)
+    bridge = await chat_service.start_chat_stream(host.db, host.target, host.messages, user_id=1, username="owner")
+    bridge.disconnect()
+    await started.wait()
+    pending = asyncio.create_task(host.rt.ainvoke([Message(role="user", content="second")], session_id=host.target.id))
+    await asyncio.sleep(0)
+    assert not pending.done()
+    release.set()
+    await asyncio.gather(*chat_service._detached_tasks)
+    response = await pending
+    assert [message.content for message in response] == ["query", " answer \n", "second", " answer \n"]

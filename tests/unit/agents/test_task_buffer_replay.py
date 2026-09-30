@@ -340,3 +340,44 @@ async def test_committed_unacknowledged_frame_has_identical_live_and_replay_payl
     expected_state = "incomplete" if not marker_fails else ("pending" if operation == "append" else "complete")
     assert snapshot.replay_state == expected_state
     assert snapshot.events[-1] == frame
+
+
+@pytest.mark.parametrize("adapter", ["memory", "valkey"])
+async def test_authorization_reads_metadata_without_fetching_event_payload(adapter, monkeypatch):
+    """Large replay prefixes must not be fetched just to authorize an owner."""
+    client = OfflineValkey()
+    cache = ValkeyCacheService() if adapter == "valkey" else client.store
+    if adapter == "valkey":
+        cache._client = client
+    monkeypatch.setattr(buffer, "cache_service", cache)
+    await buffer.begin_stream_task(task("metadata"))
+    await buffer.append_stream_event("metadata", {"type": "message", "content": "x" * 10000})
+    await buffer.finish_stream_task("metadata", {"type": "done", "status": "success"}, complete=True)
+
+    class ForbiddenPayload(list):
+        def __iter__(self):
+            raise AssertionError("authorization copied full event prefix")
+
+        def __getitem__(self, index):
+            raise AssertionError("authorization fetched full event prefix")
+
+    original = client.store._lists["chat:events:metadata"]
+    client.store._lists["chat:events:metadata"] = ForbiddenPayload(original)
+    try:
+        metadata = await buffer.get_stream_task_metadata("metadata")
+        assert metadata.owner_id == 7 and metadata.workflow_id == "wf"
+    finally:
+        client.store._lists["chat:events:metadata"] = original
+    # Authorization must not weaken the independent whole-prefix completion proof.
+    original.pop(1)
+    assert (await buffer.read_stream_task("metadata", 2)).replay_state == "incomplete"
+    await client.store.delete("chat:task:metadata")
+    with pytest.raises(LookupError):
+        await buffer.get_stream_task_metadata("metadata")
+    if adapter == "valkey":
+        client.offline = True
+        with pytest.raises(ConnectionError):
+            await buffer.get_stream_task_metadata("metadata")
+        cache._client = None
+        with pytest.raises(RuntimeError):
+            await buffer.get_stream_task_metadata("metadata")

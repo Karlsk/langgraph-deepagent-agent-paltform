@@ -77,6 +77,9 @@ class InMemoryCacheService:
             self._is_expired(task_key)
             self._is_expired(events_key)
             current = dict(self._hashes.get(task_key, {}))
+            if operation == "read_metadata":
+                _validate_stream_transaction(operation, current, 0, None)
+                return current, []
             events = list(self._lists.get(events_key, []))
             _validate_stream_transaction(operation, current, len(events), expected_seq)
             if operation == "read":
@@ -205,6 +208,11 @@ class ValkeyCacheService:
         if self._client is None:
             raise RuntimeError("stream cache is not initialized")
         async with self._client.pipeline(transaction=True) as pipe:
+            if operation == "read_metadata":
+                pipe.hgetall(task_key)
+                (current,) = await pipe.execute()
+                _validate_stream_transaction(operation, current, 0, None)
+                return current, []
             if operation == "read":
                 pipe.hgetall(task_key)
                 pipe.lrange(events_key, 0, -1)

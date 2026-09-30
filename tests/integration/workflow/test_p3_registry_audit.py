@@ -45,4 +45,10 @@ def test_real_registry_root_child_rows_close_and_preserve_lineage(pg_engine: Eng
         assert by_key["a"].run_id == child_run.run_id
         assert child_run.input_data == {"child_name": "Ada"}
         assert all(node.finished_at is not None for node in nodes)
-        assert all(node.meta == {} for node in nodes)
+        assert all(
+            set(node.meta) == {"execution_id"}
+            and isinstance(node.meta["execution_id"], str)
+            and node.meta["execution_id"]
+            for node in nodes
+        )
+        assert len({node.meta["execution_id"] for node in nodes}) == len(nodes)

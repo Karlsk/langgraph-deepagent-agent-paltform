@@ -1,0 +1,14 @@
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+from rich import print
+
+base='e024e6eb56594335308b653176f7f3037b2bf02a'
+tracked=subprocess.check_output(['git','diff','--name-only',base],text=True).splitlines()
+untracked=subprocess.check_output(['git','ls-files','--others','--exclude-standard'],text=True).splitlines()
+paths=sorted(p for p in set(tracked+untracked) if p.startswith(('app/','tests/','agent-web/src/','agent-web/tests/','deploy/')) and Path(p).is_file())
+rows={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in paths}
+manifest={'original_sse_base':base,'task8_base':'4d9de16c623ca34c17e2b4941f8df76200348464','head':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'files':rows}
+out=Path('docs/changelog/workflow-reimp/evidence/p6-01b/task-8/source-snapshot.json');out.write_text(json.dumps(manifest,indent=2)+'\n')
+print({'snapshot_files':len(rows),'sha256':hashlib.sha256(out.read_bytes()).hexdigest()})

@@ -40,12 +40,14 @@ def isolated_engine(guarded_engine: Engine) -> Iterator[Engine]:  # noqa: F811 â
     """Current-model reset tests temporarily apply P5 after the shared identity guard."""
     with guarded_engine.connect() as connection:
         incoming = connection.scalar(text("SELECT version_num FROM alembic_version"))
-    assert incoming == "v8d4b0f5c3e2"
-    migrate(guarded_engine, "upgrade", "w9e5c1a7f3d4")
+    assert incoming in {"v8d4b0f5c3e2", "w9e5c1a7f3d4"}
+    if incoming != "w9e5c1a7f3d4":
+        migrate(guarded_engine, "upgrade", "w9e5c1a7f3d4")
     try:
         yield guarded_engine
     finally:
-        migrate(guarded_engine, "downgrade", incoming)
+        if incoming != "w9e5c1a7f3d4":
+            migrate(guarded_engine, "downgrade", incoming)
 
 
 @pytest.fixture()

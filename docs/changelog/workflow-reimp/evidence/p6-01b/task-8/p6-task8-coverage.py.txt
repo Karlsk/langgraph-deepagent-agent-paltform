@@ -1,0 +1,61 @@
+import json
+import re
+import subprocess
+from pathlib import Path
+from rich import print
+
+BASE='e024e6eb56594335308b653176f7f3037b2bf02a'
+ROOT=Path.cwd()
+OUT=ROOT/'docs/changelog/workflow-reimp/evidence/p6-01b/task-8'
+
+def added_lines(path):
+    exists=subprocess.run(['git','cat-file','-e',BASE+':'+path],capture_output=True).returncode==0
+    if not exists:
+        return set(range(1,len(Path(path).read_text().splitlines())+1))
+    diff=subprocess.check_output(['git','diff','--unified=0',BASE,'--',path],text=True)
+    result=set()
+    line=0
+    for item in diff.splitlines():
+        if item.startswith('@@'):
+            line=int(re.search(r'\+(\d+)',item).group(1))
+        elif item.startswith('+') and not item.startswith('+++'):
+            result.add(line);line+=1
+        elif item.startswith(' '): line+=1
+    return result
+
+tracked=subprocess.check_output(['git','diff','--name-only',BASE],text=True).splitlines()
+untracked=subprocess.check_output(['git','ls-files','--others','--exclude-standard'],text=True).splitlines()
+changed=sorted(set(tracked+untracked))
+reports=[json.loads(Path(p).read_text()) for p in ['/private/tmp/p6-task8-unit-coverage.json','/private/tmp/p6-task8-integration-coverage.json','/private/tmp/p6-task8-focused-pg-coverage.json']]
+backend=[]
+for path in changed:
+    if not path.startswith('app/') or not path.endswith('.py'): continue
+    executed=set();executable=set()
+    for report_index, report in enumerate(reports):
+        if path == "app/services/agents/turn_guard.py" and report_index == 1:
+            continue  # Broad integration loaded the pre-cancellation-fix source.
+        record=report['files'].get(path,{})
+        executed.update(record.get('executed_lines',[]))
+        executable.update(record.get('executed_lines',[])+record.get('missing_lines',[]))
+    added=added_lines(path)
+    denominator=added & executable
+    backend.append({'file':path,'added_executable':len(denominator),'covered':len(denominator & executed),'missing':sorted(denominator-executed)})
+front_report=json.loads(Path('/private/tmp/p6-task8-front-coverage/coverage-final.json').read_text())
+frontend=[]
+for path in changed:
+    if not path.startswith('agent-web/src/') or not path.endswith(('.ts','.vue')):continue
+    record=front_report.get(str(ROOT/path),{})
+    executable=set();executed=set()
+    for key,location in record.get('statementMap',{}).items():
+        line=location['start']['line']
+        executable.add(line)
+        if record['s'][key]>0:executed.add(line)
+    denominator=added_lines(path)&executable
+    frontend.append({'file':path,'added_executable':len(denominator),'covered':len(denominator&executed),'missing':sorted(denominator-executed)})
+summary={'base':BASE,'method':'Added lines intersect coverage.py executable lines; backend execution union final unit/integration/final focused PG; pre-fix broad integration turn_guard hits excluded. Frontend Istanbul statement start-line coverage (max statement hits per line), sourcemapped by V8. Nonexecutable/comment/type-only lines absent from coverage maps excluded.','backend':backend,'frontend':frontend}
+for key in ('backend','frontend'):
+    total=sum(row['added_executable'] for row in summary[key]);hit=sum(row['covered'] for row in summary[key])
+    summary[key+'_total']={'covered':hit,'added_executable':total,'percentage':round(hit/total*100,2) if total else 100}
+    print(key,summary[key+'_total'])
+OUT.joinpath('changed-line-coverage.json').write_text(json.dumps(summary,indent=2)+'\n')
+assert all(summary[key+'_total']['percentage']>=80 for key in ('backend','frontend'))

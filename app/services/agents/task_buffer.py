@@ -337,7 +337,7 @@ async def get_stream_task_metadata(task_id: str) -> StreamTaskInit:
     metadata, _ = await cache_service._stream_transaction(
         _task_key(task_id),
         _events_key(task_id),
-        operation="read",
+        operation="read_metadata",
     )
     return StreamTaskInit(
         task_id,
