@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Generator
+from datetime import datetime
 from unittest.mock import MagicMock
 
 import pytest
@@ -17,10 +18,18 @@ from app.core.config import Environment, settings
 from app.models.workflow_run import WorkflowRun
 from app.services.agents import task_buffer
 from app.workflow import api
+from app.workflow.models import RunResult
+from app.workflow.ports import RunContext
 from app.workflow.store import save_definition
 from tests.unit.workflow import test_api as api_fixtures
 
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("isolated_user_workflow_dir")]
+
+
+@pytest.fixture()
+def anyio_backend() -> str:
+    """Exercise the asyncio task pump on its supported event loop."""
+    return "asyncio"
 
 
 @pytest.fixture(name="db_engine")
@@ -228,3 +237,57 @@ def test_failed_run_has_error_and_no_task_result(client: TestClient, db_engine: 
     assert not any(frame["type"] == "task_result" for frame in frames)
     assert frames[-2]["type"] == "error"
     assert frames[-1]["type"] == "done" and frames[-1]["status"] == "failed"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("business_status", ["success", "failed", None])
+async def test_delivery_failure_preserves_known_business_status(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, business_status: str | None
+) -> None:
+    """A failed host publication changes delivery status, not a known run result."""
+    definition = client.app.state.workflow_registry.get_workflow_definition("echo_demo")
+    prepared = api.PreparedWorkflowRun(definition, {(definition.workflow_id, definition.version): definition}, {})
+    context = RunContext(run_id="known_run", workflow_id="echo_demo")
+    executions = 0
+
+    async def worker(*args, **kwargs):
+        nonlocal executions
+        executions += 1
+        if business_status is None:
+            raise RuntimeError("failed before result")
+        instant = datetime.now()
+        return RunResult(
+            workflow_id="echo_demo",
+            run_id="known_run",
+            output={"response": "hello"},
+            execution_logs=[],
+            started_at=instant,
+            finished_at=instant,
+            status=business_status,
+        )
+
+    class Delivery:
+        def __init__(self) -> None:
+            self.frames: list[dict] = []
+            self.done: list[dict] = []
+            self.first = business_status is not None
+
+        async def publish(self, frame: dict) -> None:
+            if self.first:
+                self.first = False
+                raise RuntimeError("host delivery failed")
+            self.frames.append(frame)
+
+        async def finish(self, frame: dict) -> None:
+            self.done.append(frame)
+
+    delivery = Delivery()
+    monkeypatch.setattr(api, "run_in_threadpool", worker)
+    await api._pump_task_stream(prepared, client.app.state.workflow_registry, context, delivery)
+    assert executions == 1
+    assert [frame["type"] for frame in delivery.frames] == ["error"]
+    assert len(delivery.done) == 1 and delivery.done[0]["status"] == "failed"
+    if business_status is None:
+        assert "workflow_status" not in delivery.done[0]
+    else:
+        assert delivery.done[0]["workflow_status"] == business_status

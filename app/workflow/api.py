@@ -888,8 +888,10 @@ async def _pump_task_stream(
     prepared: PreparedWorkflowRun, registry: WorkflowRegistry, ctx: RunContext, bridge: RunEventBridge
 ) -> None:
     """Finish one business execution independently of the SSE connection."""
+    workflow_status: Literal["success", "failed"] | None = None
     try:
         result = await run_in_threadpool(_execute_stream_worker, prepared, registry, ctx, bridge)
+        workflow_status = result.status
         if result.status == "success":
             await bridge.publish(
                 {
@@ -908,7 +910,10 @@ async def _pump_task_stream(
         logger.exception("api_workflow_stream_pump_failed", workflow_id=ctx.workflow_id, run_id=ctx.run_id)
         try:
             await bridge.publish({"type": "error", "message": "workflow execution failed"})
-            await bridge.finish({"type": "done", "status": "failed"})
+            done = {"type": "done", "status": "failed"}
+            if workflow_status is not None:
+                done["workflow_status"] = workflow_status
+            await bridge.finish(done)
         except Exception:
             logger.exception("api_workflow_stream_finalization_failed", run_id=ctx.run_id)
 
