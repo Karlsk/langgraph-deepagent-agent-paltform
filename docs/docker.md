@@ -22,6 +22,8 @@ graph TB
 
 Valkey is always started but only used by the app when `VALKEY_HOST=valkey` is set in your `.env` file. Without it the app falls back to an in-memory cache.
 
+Workflow task SSE and replay in a deployed stack require `VALKEY_HOST=valkey` and a successfully initialized Valkey client. The backend image installs the locked `cache` dependency extra for this client. The in-memory backend is suitable only for local development and offline tests; it cannot share replay across API workers.
+
 ## Commands
 
 ### API + database only (most common for development)

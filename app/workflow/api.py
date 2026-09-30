@@ -16,14 +16,17 @@ from __future__ import annotations
 
 import re
 import uuid
+import asyncio
+import json
 from copy import deepcopy
 from email.utils import format_datetime
+from collections.abc import AsyncIterator
 from typing import Any, Literal
 
 import structlog
 from fastapi import APIRouter, Body, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy import func, or_, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -36,6 +39,7 @@ from yaml import safe_dump as yaml_safe_dump
 from app.api.v1.agent_assets_common import get_db_session
 from app.api.v1.auth import get_current_user
 from app.core.config import settings
+from app.core.cache import InMemoryCacheService, ValkeyCacheService
 from app.core.limiter import limiter
 from app.models.session import Session as SessionRow
 from app.models.user import User
@@ -46,11 +50,17 @@ from app.schemas.base import ApiResponse as HostApiResponse
 from app.schemas.base import PageResult
 from app.services.agents.workflow_bridge import (
     _execute_current_workflow_details,
+    _execute_prepared_workflow,
     _load_current_definitions,
+    _prepare_current_workflow,
     _refresh_current_definition,
+    PreparedWorkflowRun,
 )
+from app.services.agents.stream_bridge import RunEventBridge
+from app.services.agents import task_buffer
 from app.services.llm.provider_service import validate_reference, validate_reference_in_session
 from app.workflow import dsl
+from app.workflow._events import use_run_event_sink
 from app.workflow.auth import require_workflow_admin
 from app.workflow.catalog import build_catalog
 from app.workflow.cli import ApiResponse
@@ -826,6 +836,178 @@ class _TaskInputRejected(Exception):
 
 class _TaskKindRejected(Exception):
     """Signal that the selected definition requires the chat session entry."""
+
+
+def _task_preflight_error(exc: Exception, workflow_id: str) -> JSONResponse:
+    """Return the same pre-run task envelope as the JSON endpoint."""
+    if isinstance(exc, _TaskKindRejected):
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error="chat workflows require the AgentApp session endpoint"), 409
+        )
+    if isinstance(exc, _TaskInputRejected):
+        return _project_to_host_envelope(
+            ApiResponse(
+                success=False,
+                error="invalid task inputs",
+                metadata={"issues": [issue.model_dump() for issue in exc.issues]},
+            ),
+            422,
+        )
+    if isinstance(exc, WorkflowNotFoundError):
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error=_redacted_summary(f"workflow not found: {exc}")), 404
+        )
+    if isinstance(exc, SQLAlchemyError):
+        logger.exception("api_workflow_database_unavailable", workflow_id=workflow_id)
+        return _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)
+    logger.exception("api_workflow_preflight_failed", workflow_id=workflow_id)
+    return _project_to_host_envelope(ApiResponse(success=False, error="workflow preflight failed"), 500)
+
+
+def _stream_cache_available() -> bool:
+    """Production and configured Valkey streaming require an initialized shared backend."""
+    cache = task_buffer.cache_service
+    if isinstance(cache, ValkeyCacheService):
+        return cache._client is not None
+    return (
+        isinstance(cache, InMemoryCacheService)
+        and settings.ENVIRONMENT.value in {"development", "test"}
+        and not settings.VALKEY_HOST
+    )
+
+
+def _execute_stream_worker(
+    prepared: PreparedWorkflowRun, registry: WorkflowRegistry, ctx: RunContext, bridge: RunEventBridge
+) -> Any:
+    """Bind the run-scoped sink inside the worker carrying engine ContextVars."""
+    with use_run_event_sink(bridge):
+        return _execute_prepared_workflow(prepared, registry, ctx)
+
+
+async def _pump_task_stream(
+    prepared: PreparedWorkflowRun, registry: WorkflowRegistry, ctx: RunContext, bridge: RunEventBridge
+) -> None:
+    """Finish one business execution independently of the SSE connection."""
+    try:
+        result = await run_in_threadpool(_execute_stream_worker, prepared, registry, ctx, bridge)
+        if result.status == "success":
+            await bridge.publish(
+                {
+                    "type": "task_result",
+                    "run_id": result.run_id,
+                    "workflow_version": result.workflow_version,
+                    "duration_ms": result.duration_ms,
+                    "outputs": result.output,
+                }
+            )
+            await bridge.finish({"type": "done", "status": "success", "workflow_status": "success"})
+            return
+        await bridge.publish({"type": "error", "message": "workflow execution failed"})
+        await bridge.finish({"type": "done", "status": "failed", "workflow_status": "failed"})
+    except Exception:  # noqa: BLE001 — detached delivery failure must not spawn a second run
+        logger.exception("api_workflow_stream_pump_failed", workflow_id=ctx.workflow_id, run_id=ctx.run_id)
+        try:
+            await bridge.publish({"type": "error", "message": "workflow execution failed"})
+            await bridge.finish({"type": "done", "status": "failed"})
+        except Exception:
+            logger.exception("api_workflow_stream_finalization_failed", run_id=ctx.run_id)
+
+
+async def _stream_frames(bridge: RunEventBridge) -> AsyncIterator[str]:
+    async for frame in bridge.events():
+        yield f"data: {json.dumps(frame, ensure_ascii=False, default=str)}\n\n"
+
+
+@router.post("/workflows/{workflow_id}/tasks/stream")
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_tasks_stream"][0])
+async def stream_task(
+    request: Request,
+    workflow_id: str,
+    payload: Any = Body(default=None),
+    db: DBSession = Depends(get_db_session),
+    user: User = Depends(get_current_user),
+) -> JSONResponse | StreamingResponse:
+    """Select, initialize replay, and then launch a detached one-shot task run."""
+    raw = payload if payload is not None or await request.body() else {}
+    try:
+        registry = get_registry(request)
+        prepared = await run_in_threadpool(
+            _prepare_current_workflow,
+            db,
+            registry,
+            workflow_id,
+            lambda definition: _task_preflight(definition, raw),
+        )
+    except Exception as exc:  # noqa: BLE001 — no run exists yet
+        return _task_preflight_error(exc, workflow_id)
+    if not _stream_cache_available():
+        return _project_to_host_envelope(ApiResponse(success=False, error="stream buffer unavailable"), 503)
+    run_id = uuid.uuid4().hex
+    ctx = RunContext(
+        run_id=run_id,
+        workflow_id=workflow_id,
+        workflow_version=prepared.definition.version,
+        created_by=user.username or str(user.id),
+        input_data=deepcopy(prepared.payload),
+    )
+    try:
+        bridge = await RunEventBridge.create(
+            task_buffer.StreamTaskInit(
+                uuid.uuid4().hex, user.id, None, workflow_id, run_id, prepared.definition.version
+            )
+        )
+    except Exception:
+        logger.exception("api_workflow_stream_buffer_unavailable", workflow_id=workflow_id)
+        return _project_to_host_envelope(ApiResponse(success=False, error="stream buffer unavailable"), 503)
+    pump = asyncio.create_task(_pump_task_stream(prepared, registry, ctx, bridge))
+    pumps: set[asyncio.Task[None]] = getattr(request.app.state, "workflow_task_stream_pumps", set())
+    request.app.state.workflow_task_stream_pumps = pumps
+    pumps.add(pump)
+    pump.add_done_callback(pumps.discard)
+    return StreamingResponse(
+        _stream_frames(bridge),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.get("/workflows/{workflow_id}/tasks/updates")
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_tasks_updates"][0])
+async def task_updates(
+    request: Request,
+    workflow_id: str,
+    task_id: str = Query(..., min_length=1),
+    cursor: int = Query(0, ge=0),
+    user: User = Depends(get_current_user),
+) -> JSONResponse:
+    """Read only the creator's or an administrator's matching task replay."""
+    try:
+        metadata = await task_buffer.get_stream_task_metadata(task_id)
+        if metadata.workflow_id != workflow_id or (
+            metadata.owner_id != user.id and user.username not in settings.WORKFLOW_ADMIN_USERNAMES
+        ):
+            return _project_to_host_envelope(ApiResponse(success=False, error="task not found"), 404)
+        snapshot = await task_buffer.read_stream_task(task_id, cursor)
+    except LookupError:
+        return _project_to_host_envelope(ApiResponse(success=False, error="task not found"), 404)
+    except Exception:
+        logger.exception("api_workflow_task_updates_unavailable", workflow_id=workflow_id)
+        return _project_to_host_envelope(ApiResponse(success=False, error="stream buffer unavailable"), 503)
+    return JSONResponse(
+        status_code=200,
+        content={
+            "code": 200,
+            "message": "success",
+            "data": {
+                "events": snapshot.events,
+                "status": snapshot.status,
+                "next_cursor": snapshot.next_cursor,
+                "replay_state": snapshot.replay_state,
+                "replay_incomplete": snapshot.replay_incomplete,
+                "run_id": snapshot.run_id,
+            },
+        },
+    )
 
 
 def _task_preflight(definition: dsl.WorkflowDefinition, raw: Any) -> dict[str, Any]:

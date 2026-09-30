@@ -8,7 +8,9 @@ the workflow engine (``app/workflow``) must never hold process-global state.
 """
 
 import hashlib
+import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 import structlog
@@ -41,6 +43,15 @@ from app.workflow.validation import (
 logger = structlog.get_logger(__name__)
 
 _REGISTRY: WorkflowRegistry | None = None
+
+
+@dataclass(frozen=True)
+class PreparedWorkflowRun:
+    """Detached committed root, pinned closure, and validated task inputs."""
+
+    definition: WorkflowDefinition
+    selected: dict[tuple[str, int], WorkflowDefinition]
+    payload: dict[str, Any]
 
 
 def set_workflow_registry(registry: WorkflowRegistry) -> None:
@@ -110,18 +121,38 @@ def _execute_current_workflow_details(
     preflight: Callable[[WorkflowDefinition], dict[str, Any]] | None = None,
 ) -> tuple[RunResult, WorkflowDefinition]:
     """Select the current root plus its immutable closure before entering node workers."""
-    # Own the complete read scope, including snapshot queries, so its implicit
-    # transaction and pooled connection end before recorder/node workers start.
-    # The shared guard rejects caller-owned writes/transactions without ending them.
+    prepared = _prepare_current_workflow(session, registry, workflow_id, preflight or (lambda _definition: payload))
+    return _execute_prepared_workflow(
+        prepared,
+        registry,
+        run_ctx or RunContext(run_id=uuid.uuid4().hex, workflow_id=workflow_id),
+    ), prepared.definition
+
+
+def _prepare_current_workflow(
+    session: Session,
+    registry: WorkflowRegistry,
+    workflow_id: str,
+    preflight: Callable[[WorkflowDefinition], dict[str, Any]],
+) -> PreparedWorkflowRun:
+    """Select and validate one current committed version under the same-ID lock."""
     with _workflow_lock(session, workflow_id):
         definition = _refresh_current_definition(session, registry, workflow_id)
         if definition is None:
             raise WorkflowNotFoundError(f"workflow not found: {workflow_id}")
-        selected_payload = preflight(definition) if preflight is not None else payload
+        selected_payload = preflight(definition)
         selected = _load_pinned_versions(session, definition)
-    with registry._selected_versions(selected, root=(workflow_id, definition.version)):
+    return PreparedWorkflowRun(definition.model_copy(deep=True), selected, selected_payload)
+
+
+def _execute_prepared_workflow(
+    prepared: PreparedWorkflowRun, registry: WorkflowRegistry, run_ctx: RunContext
+) -> RunResult:
+    """Run exactly the selected immutable tree without retaining a DB session."""
+    workflow_id = prepared.definition.workflow_id
+    with registry._selected_versions(prepared.selected, root=(workflow_id, prepared.definition.version)):
         with _workflow_trace(workflow_id, run_ctx) as traced_ctx:
-            return registry.execute_workflow(workflow_id, selected_payload, run_ctx=traced_ctx), definition
+            return registry.execute_workflow(workflow_id, prepared.payload, run_ctx=traced_ctx)
 
 
 def _load_pinned_versions(session: Session, root: WorkflowDefinition) -> dict[tuple[str, int], WorkflowDefinition]:
