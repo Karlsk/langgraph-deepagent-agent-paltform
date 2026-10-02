@@ -8,7 +8,7 @@
 > 状态：三项经用户选择已立项（2026-09-28）；本文件仍是原候选清单，不等于各项已实施。
 > P6-01 扩展为完整 v2 编辑器与 SSE 两个独立验收单元：
 > [01A 完整 v2 编辑器（已验收）](spec-p6-01a-v2-editor.md) → 01B SSE（[独立 spec](spec-p6-01b-sse.md)与[实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)已获批执行，实施/独立复核/七维技术验证完成；最终收口结论见[报告](evidence/p6-01b/verification-report.md)）；
-> P6-02 的[独立 spec](spec-p6-02-single-node-debug.md)与[书面设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)已形成（2026-10-02），待人工审阅，尚未冻结/生成计划或编码；P6-03 snippet 随后独立推进。已确认裁决见 [P6 进度](p6-progress.md)。
+> P6-02 的[独立 spec](spec-p6-02-single-node-debug.md)、[书面设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)和定向契约增补已获批准，回写 CONTRACT-v2 v2.6.2（2026-10-02）；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)待人工审阅、EXP OPEN、未编码/验收。P6-03 snippet 随后独立推进。裁决见 [P6 进度](p6-progress.md)。
 
 ## 1. 阶段定位
 
@@ -71,8 +71,8 @@ class EventSink(Protocol):       # ports.py 扩展
   subworkflow 执行钉选子 task，React 执行内部工具调用与迭代，沿用正式安全与次数限制。
   已创建工作流支持未保存草稿的隔离调试，不自动保存；全新工作流先创建一次。
 - 验收目标：前端节点面板“临时调试”；本次内存运行树可区分单节点调试，刷新后无历史。
-  完整接口、输入替身与验收细则见[待审独立 spec](spec-p6-02-single-node-debug.md)；
-  会话设计已确认不等于书面细则/契约提案和后续计划获批，见 [P6-02 决策记录](p6-progress.md)。
+  完整接口、输入替身与验收细则见[获批独立 spec](spec-p6-02-single-node-debug.md)；
+  书面稿及增补已获批不等于独立计划获批/EXP关闭或实现验收，见 [P6-02 决策记录](p6-progress.md)。
 
 ### 3.3 TC-P6-03 snippet 复制复用
 
@@ -106,4 +106,4 @@ class EventSink(Protocol):       # ports.py 扩展
 - 若 EXP-SEND（spec-p2 TC-P2-11）结论为"Send 与 checkpointer 组合受限"，
   for-each 并行会在 P2 降级为串行 map——该降级不影响本阶段任何候选项
 
-P6-02/03 仍未实施。02 会话设计已确认、书面稿待审，需批准定向契约增补及后续计划；03 仍待独立澄清、冻结 spec 与批准计划。01B 保留历史广泛集成 exit 1 与最终受影响实库补证的适用性说明、SQLite warning 归因限制；无真实生产 Valkey/模型平台的性能或可见性结论。
+P6-02/03 仍未实施。02 书面稿及定向增补已获批，独立计划待审、EXP OPEN；03 仍待独立澄清、冻结 spec 与批准计划。01B 保留历史广泛集成 exit 1 与最终受影响实库补证的适用性说明、SQLite warning 归因限制；无真实生产 Valkey/模型平台的性能或可见性结论。

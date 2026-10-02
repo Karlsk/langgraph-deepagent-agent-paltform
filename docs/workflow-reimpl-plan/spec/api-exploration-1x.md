@@ -10,6 +10,21 @@
 
 ---
 
+## P6-02 追加门控（2026-10-02；OPEN，未执行）
+
+用户已批准 [P6-02 spec/设计及定向契约增补](../../changelog/workflow-reimp/spec-p6-02-single-node-debug.md)，
+最高权威为 CONTRACT-v2 v2.6.2；[独立实施计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)待人工审阅。
+本节仅登记门禁，不修改历史实验结论，不能将历史 CALLBACK/LOOP/SEND 或 SSE 实验当作该门禁已关闭。
+
+| EXP | 实测范围 | 阻塞 | 状态/证据 |
+| --- | --- | --- | --- |
+| EXP-P6-02 | 真实 BaseNode Runnable 的 callback/离线 tracing/线程上下文，body 模拟 NodeMeta，active definition 到 pinned child registry，soft deadline/finally reset | TC-P6-02-04 及依赖执行器 | OPEN；尚无实测命令/观察/结论，计划 Task 0 执行并持久记录后再回填 |
+
+只能先编写离线表征测试，不为关闭门禁改产品或跳过正式模板。偏差按最高契约变更流程处理；
+只有实际探针、主代理核查及独立复核完成后才可 CLOSED，EXP 不等于产品验收通过。
+
+---
+
 ## Fix-01 追加门控（2026-09-24；Task 2 原生实验 CLOSED）
 
 最高权威为 [CONTRACT v2.3.0](../../changelog/workflow-reimp/CONTRACT-v2.md)；

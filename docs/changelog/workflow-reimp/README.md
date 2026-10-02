@@ -24,7 +24,7 @@ P4 八项裁决及 v2.5.0 书面稿已批准，方案 B 另行获批并修复；
 | [03 · n8n 调研](2026-09-20-research-03-industry-n8n.md) | items/表达式作用域、子流输入契约与双向 sub-execution、执行快照、callerContext、W3C trace |
 | [04 · 本仓库现状](2026-09-20-research-04-codebase-current-state.md) | DSL/state/registry/nodes/store/api/chatflow 逐文件现状与问题证据（带文件:行号） |
 | [05 · 问题分析与后端重设计](2026-09-20-analysis-05-issues-and-backend-redesign.md) | **核心交付物**：a–g 逐项判定、DSL v2/VarPool/审计模型设计、分期 P1–P6、风险与待决策点 |
-| [**CONTRACT v2（编码契约）**](CONTRACT-v2.md) | **最高权威（v2.6.1）**：继承 Fix-01 与 P3/P4/P5/P6-01A 契约；01B SSE 增补已实现，冻结公共接口经完整比对；验收边界见 01B 报告 |
+| [**CONTRACT v2（编码契约）**](CONTRACT-v2.md) | **最高权威（v2.6.2）**：继承 Fix-01 与 P3/P4/P5/P6-01A/01B；新增获批 P6-02 临时调试契约，公共签名不变；02 计划待审、EXP OPEN、未实施。01B 的已验证接口和验收边界仍见其报告 |
 | [spec-p1 · DSL v2 骨架](spec-p1-dsl-v2-skeleton.md) | **P1/P2 合并里程碑及获批 Fix-01 范围已验收**；本篇保存 2026-09-22 的 P1 任务卡/过渡清单，现行 DoD 与隔离 PostgreSQL 证据见 §6–7 及 [Fix-01 验收记录](fix-01-acceptance.md)。DSL 骨架、定义三表 DB 真源、版本快照、保存不编译与首次执行懒编译已落地；迁移器已删除，旧 P1 execute 409 已撤销。旧 dev 破坏性迁移计划不等于在真实目标执行。 |
 | [spec-p2 · VarPool + Ref + 编排](spec-p2-varpool-ref-validation.md) | **同一里程碑及获批 Fix-01 范围已验收**；VarPool、统一值语法、结构化 Ref、条件树、保存期校验、变量目录、loop 与 fan-out/for-each 编排的当前证据见 §8–9 及 [最终评审归档](fix-01-final-review.md)。旧 P2 自检数字和 `15432` 环境记录仅属历史；P3 已按 [独立验收记录](p3-acceptance.md) 交付；P4 已按 [验收记录](p4-acceptance.md) 交付；P5 已按[验收记录](p5-acceptance.md)交付，P6–P8 另计。 |
 | [spec-fix-01 · P1/P2 根依赖修复](spec-fix-01.md) | **实施与最终独立审查已闭环（2026-09-25）**：15 项裁决、DB 真源/hash sync、懒编译、隔离、汇合/loop、版本及历史清理工具；十二任务已评审。最终源码修正 `14a857d`，复核至 `843aa78`：Ready to merge，M1/M2 非阻塞 |
@@ -33,8 +33,8 @@ P4 八项裁决及 v2.5.0 书面稿已批准，方案 B 另行获批并修复；
 | [spec-p5 · 记忆/端点/发布](spec-p5-chat-memory-endpoints-publish.md) | **获批范围已实施、独立复核并正式验收**：chat memory/query/Answer、task 端点分流、全路径发布门禁、不可变 draft/published 快照、AgentApp 版本 pin。见[验收与交接](p5-acceptance.md)、[设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)、[实施计划](../../superpowers/plans/2026-09-27-workflow-p5-chat-memory-publish.md)与[进度](p5-progress.md) |
 | [spec-p6-01a · 完整 DSL v2 编辑器](spec-p6-01a-v2-editor.md) | **获批范围已验收**：无损 v2 画布、六类节点、无写入预检、发布/task 与完成态审计叠层；[七维报告](evidence/p6-01a/verification-report.md)。实时 SSE 仍属 01B |
 | [spec-p6-01b · SSE/Answer/实时画布](spec-p6-01b-sse.md) | **已实施、独立复核与七维技术验证**：[验收报告](evidence/p6-01b/verification-report.md)、[执行计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)、[修复复核](evidence/p6-01b/reviews/final-rereview.md)。真实首帧恢复、非流式兼容、同会话检查点隔离已补齐；保留历史集成失败与最终补证、warning/平台验证边界 |
-| [spec-p6-02 · 临时单节点调试](spec-p6-02-single-node-debug.md) | **书面稿待审（2026-10-02），未实施**：十三项行为、架构 A 和五部分设计已确认；[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)与 spec §2 定向最高契约增补供人工审阅，当前 CONTRACT v2.6.1 未修改、计划未生成。目标为草稿/原表达式与替身、请求内存过程、钉选子 task 和无持久化；详情见[P6 进度](p6-progress.md) |
-| [spec-p6 · 后续增强清单](spec-p6-streaming-debug-snippet.md) | 01A/01B 分别交付；01B 当前结论见[报告](evidence/p6-01b/verification-report.md)。P6-02 书面 spec/设计待审及后续计划待批准，P6-03 snippet 仍待独立澄清与设计（loop/并发已前移 P2） |
+| [spec-p6-02 · 临时单节点调试](spec-p6-02-single-node-debug.md) | **书面稿及契约增补获批（2026-10-02），未实施**：[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)获批，CONTRACT 已回写 v2.6.2；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)待审、EXP OPEN。目标为草稿/原表达式与替身、请求内存过程、钉选子 task 和无持久化；详情见[P6 进度](p6-progress.md) |
+| [spec-p6 · 后续增强清单](spec-p6-streaming-debug-snippet.md) | 01A/01B 分别交付；01B 当前结论见[报告](evidence/p6-01b/verification-report.md)。P6-02 实施计划待批准，P6-03 snippet 仍待独立澄清与设计（loop/并发已前移 P2） |
 | [spec-p7 · neo4j 节点](spec-p7-neo4j-node.md) | RDP（已冻结，随 v2.1.0 + §6 回填 v2.1.1）：图数据库 DAG 获取节点（function: plan_supervision/plan_simple）、Neo4jQueryPort（含 current_node 游标形参）、app/utils helper 类、PLAN_JSON 形状与 Cypher 规范（§6 定稿）；关闭缺口 #1 |
 | [spec-p8 · state/assign/merge/回边](spec-p8-assign-merge-state.md) | RDP（已冻结，随 v2.1.0）：受限全局 state（reducer add\|last）、assign/merge 节点、dispatch 显式回边 + max_cycles 业务语义保留，Fix-01 recursion_limit 新公式门控 CLOSED、环引用规则（V-22）；关闭缺口 #2/#4/#5 |
 
@@ -51,7 +51,7 @@ P4 八项裁决及 v2.5.0 书面稿已批准，方案 B 另行获批并修复；
    trace_id + 定义快照）与 `workflow_node_runs`（sub_run_id 下钻、iteration 行）两表
    **基础列已随 P1 五表 redesign 建齐**（revision `r5a8c2e9d4f1`），
    持久化下沉到引擎端口以覆盖 API/子流/chat 三路径；P3 仅为节点 meta 增列。
-5. 获批 Fix-01 对 P1/P2 根依赖的修复与最终独立审查已闭环，其 v2.3.0 规则由当前 **v2.6.1** 继承；
+5. 获批 Fix-01 对 P1/P2 根依赖的修复与最终独立审查已闭环，其 v2.3.0 规则由当前 **v2.6.2** 继承；
    P5 已单独验收，P6–P8 完整交付边界保留；P3 以本次获批范围与验收记录为准。禁止同图 loop 嵌套，body 显式条件 DAG，子 task loop
    保持隔离；DB 真源、单向 sync、正常删除留历史，reset 只限本次独立维护例外。
 6. **三轮评审后的定稿修订**（已回写各 spec）：outputs 契约支持嵌套 `fields` 且
