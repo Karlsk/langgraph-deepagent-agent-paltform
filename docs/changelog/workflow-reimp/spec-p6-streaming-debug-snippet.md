@@ -8,7 +8,7 @@
 > 状态：三项经用户选择已立项（2026-09-28）；本文件仍是原候选清单，不等于各项已实施。
 > P6-01 扩展为完整 v2 编辑器与 SSE 两个独立验收单元：
 > [01A 完整 v2 编辑器（已验收）](spec-p6-01a-v2-editor.md) → 01B SSE（[独立 spec](spec-p6-01b-sse.md)与[实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)已获批执行，实施/独立复核/七维技术验证完成；最终收口结论见[报告](evidence/p6-01b/verification-report.md)）；
-> P6-02 单节点调试、P6-03 snippet 随后各自冻结 spec。已确认裁决见 [P6 进度](p6-progress.md)。
+> P6-02 的[独立 spec](spec-p6-02-single-node-debug.md)与[书面设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)已形成（2026-10-02），待人工审阅，尚未冻结/生成计划或编码；P6-03 snippet 随后独立推进。已确认裁决见 [P6 进度](p6-progress.md)。
 
 ## 1. 阶段定位
 
@@ -60,11 +60,19 @@ class EventSink(Protocol):       # ports.py 扩展
 ### 3.2 TC-P6-02 单节点调试（mode=single_node）
 
 - 范围：`POST /workflows/{id}/nodes/{key}/debug`——只执行单节点，
-  入参由调用方直接提供（变量选择器取自 P2 catalog），审计落 workflow_runs
-  （mode=single_node，TTL 短，见 P3 TC-P3-08）
-- 设计要点：调试单节点时 VarPool 以传入值构造 `nodes.*` 替身；loop body 内的
-  节点调试需同时提供 `sys.iteration_index/iteration_item` 替身
-- 验收：前端节点面板"试运行"按钮；run 树中单节点 run 可区分
+  入参由调用方直接提供（变量选择器取自 P2 catalog）。原候选目标为
+  审计落 workflow_runs（mode=single_node，短 TTL）；用户于 2026-09-30 确认改为
+  **临时调试记录仅在本次请求内存中收集**：包括选中节点与实际调用的子流，
+  脱敏后随结果返回；不写 workflow_runs/workflow_node_runs 或 Valkey，不保存定义版本，
+  请求结束后服务端不保留、不提供调试历史查询。正式运行审计与已有 LLM tracing 要求不变。
+- 设计要点：保留原表达式，按实际合法引用填业务样例，用隔离 VarPool 和正式解析器求值；
+  loop body 模拟 iteration_index（默认 0），foreach 仅读取 item 时提供模拟 item，while 不提供 item。
+- 已确认执行边界：不调试 loop 容器，支持 body 内单个可执行节点；不运行所选节点前驱或后继。
+  subworkflow 执行钉选子 task，React 执行内部工具调用与迭代，沿用正式安全与次数限制。
+  已创建工作流支持未保存草稿的隔离调试，不自动保存；全新工作流先创建一次。
+- 验收目标：前端节点面板“临时调试”；本次内存运行树可区分单节点调试，刷新后无历史。
+  完整接口、输入替身与验收细则见[待审独立 spec](spec-p6-02-single-node-debug.md)；
+  会话设计已确认不等于书面细则/契约提案和后续计划获批，见 [P6-02 决策记录](p6-progress.md)。
 
 ### 3.3 TC-P6-03 snippet 复制复用
 
@@ -98,4 +106,4 @@ class EventSink(Protocol):       # ports.py 扩展
 - 若 EXP-SEND（spec-p2 TC-P2-11）结论为"Send 与 checkpointer 组合受限"，
   for-each 并行会在 P2 降级为串行 map——该降级不影响本阶段任何候选项
 
-P6-02/03 仍未实施，必须分别澄清、冻结 spec 与批准计划。01B 保留历史广泛集成 exit 1 与最终受影响实库补证的适用性说明、SQLite warning 归因限制；无真实生产 Valkey/模型平台的性能或可见性结论。
+P6-02/03 仍未实施。02 会话设计已确认、书面稿待审，需批准定向契约增补及后续计划；03 仍待独立澄清、冻结 spec 与批准计划。01B 保留历史广泛集成 exit 1 与最终受影响实库补证的适用性说明、SQLite warning 归因限制；无真实生产 Valkey/模型平台的性能或可见性结论。
