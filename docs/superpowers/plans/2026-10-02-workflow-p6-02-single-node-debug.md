@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-02）：计划已获用户批准，开始 Task 0 EXP；产品尚未实施。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
+> **状态（2026-10-03）：计划已获用户批准，Task 0 EXP 及独立复核闭环，开始 Task 1；产品尚未实施/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
 
 **Goal:** 在现有 v2 节点面板临时执行所选节点，以合法变量样例保留原表达式，并一次返回脱敏结果和请求内存子流过程，无定义/审计/会话持久化。
 
@@ -77,7 +77,7 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 
 **Interfaces:** 消费实际 BaseNode.build_runnable、registry._selected_versions、运行 ContextVar、_workflow_trace 与 fake 模型/离线 SDK。产出 EXP 的命令、依赖版本、断言、观察与适配配方；没有新产品函数或公开端口。
 
-- [ ] **Step 1: 编写表征探针。** 真实 Python/LLM Runnable 在 threadpool 调用，设置并复位 run/stack/active definition；body 私有 cursor 保存 index+1，NodeMeta 对外为 0；真实 subworkflow→pinned task→loop/并行完整执行，根/子身份和 parent_node_key 正确。两个重叠根分别追踪 callback/span/token，失败/soft timeout 后所有 token 回到原值。测试不以手工回调代替真实 SDK 链。
+- [x] **Step 1: 编写表征探针。** 真实 Python/LLM Runnable 在 threadpool 调用，设置并复位 run/stack/active definition；body 私有 cursor 保存 index+1，NodeMeta 对外为 0；真实 subworkflow→pinned task→loop/并行完整执行，根/子身份和 parent_node_key 正确。两个重叠根分别追踪 callback/span/token，失败/soft timeout 后所有 token 回到原值。测试不以手工回调代替真实 SDK 链。
 
   `test_real_runnable_body_identity` 的记录器捕获真实 finish_node 参数，断言：
   ```python
@@ -87,10 +87,10 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
   assert _RUN_CONTEXT.get() is original_context
   assert _RUN_STACK.get() == original_stack
   ```
-- [ ] **Step 2: 运行探针并记录观察。** `uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -q`；期望全部表征成立。不存在的新实现不是 EXP RED，不为制造失败删除旧代码。观察偏差时只补探针/说明，不绕过节点模板。
-- [ ] **Step 3: 形成配方与门禁记录。** 记录已安装 API/版本、模拟游标的真实 channel、callbacks 合并、根栈/active-definition/deadline/reset 顺序和边界；如反例要求变更冻结行为，报告并等待裁决。EXP 只证明可行性。
-- [ ] **Step 4: 验证与独立复核。** 完整 unit/lint/typecheck，复核离线 guard、根/子链及失败清理；原始证据可读后才将索引和 CONTRACT 的 EXP 状态改 CLOSED。
-- [ ] **Step 5: 提交本任务明确文件。** conventional commit `test(workflow): close single-node debug exploration`；不得提交执行器产品代码或提前关闭 TC-04。
+- [x] **Step 2: 运行探针并记录观察。** `uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -q`；期望全部表征成立。不存在的新实现不是 EXP RED，不为制造失败删除旧代码。观察偏差时只补探针/说明，不绕过节点模板。
+- [x] **Step 3: 形成配方与门禁记录。** 记录已安装 API/版本、模拟游标的真实 channel、callbacks 合并、根栈/active-definition/deadline/reset 顺序和边界；如反例要求变更冻结行为，报告并等待裁决。EXP 只证明可行性。
+- [x] **Step 4: 验证与独立复核。** 完整 unit/lint/typecheck，复核离线 guard、根/子链及失败清理；原始证据可读后才将索引和 CONTRACT 的 EXP 状态改 CLOSED。
+- [x] **Step 5: 提交本任务明确文件。** conventional commit `test(workflow): close single-node debug exploration`；不得提交执行器产品代码或提前关闭 TC-04。
 
 ## Task 1: DTO、目标分析与字面绑定（TC-P6-02-01）
 

@@ -1601,7 +1601,7 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 | **EXP-LOOPCYCLE** | 图环 + conditional edges + `recursion_limit` 注入 + checkpoint 断点恢复实测（含 §4.9 公式验证） | TC-P2-09（loop 串行） |
 | **EXP-VARCHAN** | pydantic 动态 state + `nodes__{key}__outputs` channel 并发写（两节点同 superstep 写不同 channel）+ extra="forbid" 行为复核 | TC-P2-03 |
 | **EXP-CALLBACK** | langchain 1.x `.invoke(messages, config={"callbacks": [...]})` 传播 + span_id/usage 提取 | TC-P3-05 |
-| **EXP-P6-02（OPEN，2026-10-03，探针已执行、待独立复核）** | 真实既有 Runnable 的 callback/离线 tracing/线程上下文、body 模拟 NodeMeta、active definition→pin 子 registry、soft deadline/finally reset；12 项离线探针通过，失败历史/版本/命令见 [探索记录](p6-02-exploration.md)；不改产品 | TC-P6-02-04 及依赖执行器；独立契约/质量复核及控制器关闭前不能编码依赖执行器，不能用历史 EXP 代替 |
+| **EXP-P6-02（CLOSED，2026-10-03）** | 真实既有 Runnable 的 callback/离线 tracing/线程上下文、body 模拟 NodeMeta、active definition→pin 子 registry、soft deadline/finally reset；12 核心探针加 8 清理/日志回归通过；独立契约/质量及限定修复复核闭环，失败/源码/命令见 [探索记录](p6-02-exploration.md)；不改产品 | TC-P6-02-04 及依赖执行器的可行性门禁已关闭；TC-01..07 产品验收仍独立完成，不能用 EXP 代替 |
 
 **Fix-01 原生 EXP 门控：CLOSED（Task 2，2026-09-24）**。新证据见 api-exploration-1x.md
 三个 Fix-01 追加节及 39 项原生实验；预算已冻结于 §4.9。项目实现必须重复相应断言。
@@ -1742,6 +1742,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 
 ## 13. 变更管理与 Phase 自检
 
+- **2026-10-03 P6-02 Task 0 EXP 闭环**：[探索记录](p6-02-exploration.md)及其持久证据通过独立契约/质量复核；`57bbf3e` 修复后的限定复审确认三项全部关闭。20 专项、3188 unit、lint/type/compile 同源码通过。仅技术门禁 CLOSED，TC-01..07 从 Task 1 顺序实施，未宣称产品交付；公共签名、数据类、业务行为不变。
 - **2026-10-02 v2.6.2 P6-02 书面稿及 spec §2 增补获用户批准**：用户确认提交 `51257b8` 的[spec](spec-p6-02-single-node-debug.md)与[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)。§1–3/§4.5/§4.9/§4.11–12/§4.16/§5/V-03/R12 明确目标校验、临时根、请求内存记录、调试 HTTP 200 failed 及新诊断码；现有公共签名/数据类/正常入口/DB schema 不变。EXP-P6-02 OPEN，独立实施计划另行审阅，未编码或验收；本次批准不提前关闭 P6-03/P7/P8。
 - **2026-09-30 P6-01B 实施与验证记录**：用户另行确认[八任务计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)后，沿当前分支逐任务实施/独立复核；整段复核后的唯一集中修复与限定复核已关闭四项问题，源码/测试截至 `b8dee89`。七维技术检查及冻结公共签名比对通过，最终文档收口与验收结论见[报告](evidence/p6-01b/verification-report.md)。保留历史广泛集成 exit 1 与适用未变化证据、最终受影响 PG9、warning/历史证据/平台边界；不改任何冻结签名或业务语义。P6-02/03 未实施，仍须分别冻结。未 push/merge/deploy。
 - **2026-09-29 v2.6.1 P6-01B 书面稿获用户批准（历史）**：专项 [EXP](p6-01b-exploration.md) 只关闭技术可行性；批准的 [独立 spec](spec-p6-01b-sse.md) 与 [设计](../../superpowers/specs/2026-09-29-workflow-p6-01b-sse-design.md) 将运行级事件身份/顺序与 NodeMeta/RunEvent 尾部字段冻结于 §4.12，将 chat/task SSE、Answer、断线游标、Valkey 故障降级、权限和终态冻结于 §4.16。沿用 Valkey 作为部署缓存组件；不因本次批准更换 Redis。批准当时实施计划和产品验收尚未完成，不能将当时的契约冻结写成能力已交付；当前实现状态见上方记录。P6-02/03 仍待分别冻结。

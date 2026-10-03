@@ -1,6 +1,6 @@
 # EXP-P6-02 · 既有 Runnable 与请求上下文离线探索
 
-状态：**OPEN，Task 0 探针与证据已提交候选，等待独立契约/质量复核及控制器关闭**。
+状态：**CLOSED（2026-10-03）：Task 0 探针、独立契约/质量复核及限定修复复核通过，控制器已核查持久证据**。
 本记录只证明当前已安装依赖中的接线可行性；不交付调试执行器、DTO、端点或内存 recorder，不能提前关闭 TC-P6-02-04。上位权威为 [CONTRACT-v2 §7](CONTRACT-v2.md#7-探索先行规则r-exp) 与 [P6-02 spec §7](spec-p6-02-single-node-debug.md#7-前置门禁文件范围与任务卡)。
 
 探针：[test_p6_debug_exploration.py](../../../tests/unit/workflow/test_p6_debug_exploration.py)。
@@ -75,7 +75,7 @@
 
 所有实际 argv、环境、exit、源 SHA-256 与原始完整 stdout/stderr 已落盘，最终汇总以 `task-0/task-0-report.md` 为准。
 聚焦命令为 `P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q`；原提交 12 个核心探针通过，fix round 1 追加 7 个 SDK 生命周期回归与 1 个成功路径日志观察，本轮 20 项通过；完整 unit/lint/typecheck/compileall 结果见持久报告，不将模板当运行证据。
-控制器应在核查可读原始证据并完成独立契约/质量复核后关闭 gate；本提交保持 OPEN。
+原候选提交保持 OPEN；2026-10-03 完成独立复核与证据核查后关闭门禁，详见下方闭环记录。
 
 ## Fix round 1：证据补齐与 SDK 资源退出（2026-10-03）
 
@@ -86,3 +86,9 @@
 质量复核 I1：SDK 3.9.1 的 resource.shutdown 未关闭 prompt task manager 或异步 HTTP client，原 fixture 退出遗留 daemon consumer 和 atexit 强引用。7 个退出回归分别覆盖正常退出、测试异常、client/handler 构建异常、singleton 登记前的 SDK resource 初始化异常、首个 flush 失败及 resource.shutdown 内部 flush 失败。每个回归验证新建 prompt/media/score consumers 退出、sync/async client 关闭，且原 SDK 资源/consumer/client 不被关闭。原 fixture 的真实 RED、新清理的 GREEN 及所有当次完整源码均保留，不把 harness 捕获同一 singleton 两次的初次失败当作有效 RED。
 
 I1 修复、M1 告警观察、命令/exit 与最新同 hash 全量门禁详见 `evidence/p6-02/task-0/task-0-report.md` 的追加报告及 `fix-round-1/` 原始日志；EXP gate 仍 OPEN，尚待独立复核与控制器裁决。
+
+## 控制器闭环（2026-10-03）
+
+原候选 `122d2a3` 的独立契约复核通过，历史源码证据缺项由控制器确认为必修；质量复核 I1/M1 经 `57bbf3e` 修复。限定复审逐项确认 F1/I1/M1 全部 ADDRESSED，无新增 Critical/Important 问题。完整复核见 [契约](evidence/p6-02/reviews/task-0-spec-review.md)、[质量](evidence/p6-02/reviews/task-0-quality-review.md)、[限定复审](evidence/p6-02/reviews/task-0-fix-round-1-review.md)。
+
+最终测试源码 SHA 为 `3edab7f350adf9906b45c19a8d2955bee1ad59b41421a38cbd1c8f374a7c9317`；20 项专项、3188 项 unit（418 deselected）、lint、typecheck、compileall 同源码 exit 0，控制器核对记录见 [检查](evidence/p6-02/controller/task-0-fix-evidence-check.json)。20 份完整源码、42 次命令源码映射、43 份原始文件未改的证据核验通过；事后恢复事实与失败日志保持原样。仅 EXP-P6-02 CLOSED，TC-01..07 仍须逐卡实现和产品验收；成功根两条 SDK warning、真实平台可见性边界仍保留。

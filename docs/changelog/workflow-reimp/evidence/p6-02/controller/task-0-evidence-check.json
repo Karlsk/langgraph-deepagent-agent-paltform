@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "checked": "final command exit and test snapshot only",
+  "setup_failure": "first controller inspection assumed exit_code, but producer schema is exit; assertion failed before mutation; corrected key, no product/test command run",
+  "results": [
+    {
+      "command": "focused-final-3",
+      "exit": 0,
+      "test_sha256": "b353a3c722dd11806a3d18d2ecbb63be30a34b91c87e0f93f3d01cb6f4803933"
+    },
+    {
+      "command": "unit-final",
+      "exit": 0,
+      "test_sha256": "b353a3c722dd11806a3d18d2ecbb63be30a34b91c87e0f93f3d01cb6f4803933"
+    },
+    {
+      "command": "lint-final",
+      "exit": 0,
+      "test_sha256": "b353a3c722dd11806a3d18d2ecbb63be30a34b91c87e0f93f3d01cb6f4803933"
+    },
+    {
+      "command": "typecheck-final",
+      "exit": 0,
+      "test_sha256": "b353a3c722dd11806a3d18d2ecbb63be30a34b91c87e0f93f3d01cb6f4803933"
+    },
+    {
+      "command": "compileall-final",
+      "exit": 0,
+      "test_sha256": "b353a3c722dd11806a3d18d2ecbb63be30a34b91c87e0f93f3d01cb6f4803933"
+    }
+  ]
+}

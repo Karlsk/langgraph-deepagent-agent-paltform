@@ -1,0 +1,31 @@
+{
+  "checks": [
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check"
+      ],
+      "exit": 2,
+      "stdout": "docs/changelog/workflow-reimp/evidence/p6-02/reviews/task-0-fix-round-1-review-check-provenance.stdout.txt:1: trailing whitespace.\n+PASS: 8 recovery inputs byte-identical to original session tool text; 21 \ndocs/changelog/workflow-reimp/evidence/p6-02/reviews/task-0-fix-round-1-review-check-provenance.stdout.txt:2: trailing whitespace.\n+invocation line/call ID/timestamp matches; historical command coverage, exits \n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check",
+        "--",
+        ".",
+        ":!**/*.stdout.txt",
+        ":!**/*.log"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "reason": "Reviewer preserved original Rich stdout tail spaces; do not alter evidence. Source/docs check excluding preserved outputs passed."
+}

@@ -1,0 +1,27 @@
+{
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "capture_status": "Packaged after execution from the original exec_command tool return and tool input; no checks rerun. stdout files reproduce the complete non-truncated output field returned by that tool, not independently captured raw terminal byte streams. No exact execution timestamp was retained by the reviewer.",
+  "scope": "Pure stdlib+Rich static evidence checks only; source reads are not test runs.",
+  "checks": [
+    {
+      "name": "stored_bytes_and_manifest_verifier",
+      "command_file": "task-0-fix-round-1-review-check-verifier.command.txt",
+      "script_file": "docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-all-snapshots-final.py.txt",
+      "stdout_file": "task-0-fix-round-1-review-check-verifier.stdout.txt",
+      "exit_code": 0,
+      "tool_chunk_id": "d24407",
+      "wall_time_seconds": 0.08091025,
+      "original_token_count": 114
+    },
+    {
+      "name": "independent_original_session_provenance",
+      "command_file": "task-0-fix-round-1-review-check-provenance.command.txt",
+      "script_location": "Exact original stdin Python is contained between the heredoc delimiters in command_file; it was executed through stdin, not from a stored script file.",
+      "stdout_file": "task-0-fix-round-1-review-check-provenance.stdout.txt",
+      "exit_code": 0,
+      "tool_chunk_id": "6c5000",
+      "wall_time_seconds": 0.000007083,
+      "original_token_count": 51
+    }
+  ]
+}
