@@ -1,0 +1,350 @@
+Loading environment: Environment.TEST
+FFFFF
+=================================== FAILURES ===================================
+__ test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[normal] ___
+
+request = <FixtureRequest for <Function test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[normal]>>
+exit_mode = 'normal'
+
+    @pytest.mark.parametrize("exit_mode", ["normal", "body_failure", "client_failure", "handler_failure", "flush_failure"])
+    def test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit(request: pytest.FixtureRequest, exit_mode: str) -> None:
+        """Leaked real SDK consumers/clients or closing an existing SDK fails."""
+        original_sdk = request.getfixturevalue("offline_sdk")
+        original_instances = LangfuseResourceManager._instances
+        original_resource = original_sdk.client._resources
+        original_consumers = original_resource.prompt_cache._task_manager._consumers
+        owned: list[Any] = []
+        initialize = Langfuse.__init__
+        handler_initialize = WorkflowCallbackHandler.__init__
+        failure = RuntimeError("offline fixture exit regression")
+    
+        def capture_client(client: Langfuse, *args: Any, **kwargs: Any) -> None:
+            initialize(client, *args, **kwargs)
+            if not any(resource is client._resources for resource in owned):
+                owned.append(client._resources)
+            if exit_mode == "client_failure":
+                raise failure
+    
+        def fail_handler(handler: WorkflowCallbackHandler, *args: Any, **kwargs: Any) -> None:
+            handler_initialize(handler, *args, **kwargs)
+            raise failure
+    
+        try:
+            with pytest.MonkeyPatch.context() as patch:
+                patch.setattr(Langfuse, "__init__", capture_client)
+                if exit_mode == "handler_failure":
+                    patch.setattr(WorkflowCallbackHandler, "__init__", fail_handler)
+                generator = offline_sdk.__wrapped__(patch)
+                if exit_mode in {"client_failure", "handler_failure"}:
+                    with pytest.raises(RuntimeError, match="offline fixture exit regression"):
+                        next(generator)
+                else:
+                    sdk = next(generator)
+                    if exit_mode == "flush_failure":
+                        flush = sdk.provider.force_flush
+                        flushes = 0
+    
+                        def fail_first_flush(*args: Any, **kwargs: Any) -> Any:
+                            nonlocal flushes
+                            flushes += 1
+                            if flushes == 1:
+                                raise failure
+                            return flush(*args, **kwargs)
+    
+                        patch.setattr(sdk.provider, "force_flush", fail_first_flush)
+                    if exit_mode == "normal":
+                        generator.close()
+                    else:
+                        with pytest.raises(RuntimeError, match="offline fixture exit regression"):
+                            generator.throw(failure) if exit_mode == "body_failure" else generator.close()
+                assert len(owned) == 1
+                resource = owned[0]
+                consumers = [
+                    *resource.prompt_cache._task_manager._consumers,
+                    *resource._media_upload_consumers,
+                    *resource._ingestion_consumers,
+                ]
+>               assert consumers and all(not consumer.is_alive() for consumer in consumers)
+E               assert ([<PromptCacheRefreshConsumer(Thread-5, started daemon 6209974272)>, <MediaUploadConsumer(Thread-4, stopped daemon 6193147904)>, <ScoreIngestionConsumer(Thread-6, stopped daemon 6226800640)>] and False)
+E                +  where False = all(<generator object test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit.<locals>.<genexpr> at 0x138bd0c70>)
+
+tests/unit/workflow/test_p6_debug_exploration.py:274: AssertionError
+_ test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[body_failure] _
+
+request = <FixtureRequest for <Function test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[body_failure]>>
+exit_mode = 'body_failure'
+
+    @pytest.mark.parametrize("exit_mode", ["normal", "body_failure", "client_failure", "handler_failure", "flush_failure"])
+    def test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit(request: pytest.FixtureRequest, exit_mode: str) -> None:
+        """Leaked real SDK consumers/clients or closing an existing SDK fails."""
+        original_sdk = request.getfixturevalue("offline_sdk")
+        original_instances = LangfuseResourceManager._instances
+        original_resource = original_sdk.client._resources
+        original_consumers = original_resource.prompt_cache._task_manager._consumers
+        owned: list[Any] = []
+        initialize = Langfuse.__init__
+        handler_initialize = WorkflowCallbackHandler.__init__
+        failure = RuntimeError("offline fixture exit regression")
+    
+        def capture_client(client: Langfuse, *args: Any, **kwargs: Any) -> None:
+            initialize(client, *args, **kwargs)
+            if not any(resource is client._resources for resource in owned):
+                owned.append(client._resources)
+            if exit_mode == "client_failure":
+                raise failure
+    
+        def fail_handler(handler: WorkflowCallbackHandler, *args: Any, **kwargs: Any) -> None:
+            handler_initialize(handler, *args, **kwargs)
+            raise failure
+    
+        try:
+            with pytest.MonkeyPatch.context() as patch:
+                patch.setattr(Langfuse, "__init__", capture_client)
+                if exit_mode == "handler_failure":
+                    patch.setattr(WorkflowCallbackHandler, "__init__", fail_handler)
+                generator = offline_sdk.__wrapped__(patch)
+                if exit_mode in {"client_failure", "handler_failure"}:
+                    with pytest.raises(RuntimeError, match="offline fixture exit regression"):
+                        next(generator)
+                else:
+                    sdk = next(generator)
+                    if exit_mode == "flush_failure":
+                        flush = sdk.provider.force_flush
+                        flushes = 0
+    
+                        def fail_first_flush(*args: Any, **kwargs: Any) -> Any:
+                            nonlocal flushes
+                            flushes += 1
+                            if flushes == 1:
+                                raise failure
+                            return flush(*args, **kwargs)
+    
+                        patch.setattr(sdk.provider, "force_flush", fail_first_flush)
+                    if exit_mode == "normal":
+                        generator.close()
+                    else:
+                        with pytest.raises(RuntimeError, match="offline fixture exit regression"):
+                            generator.throw(failure) if exit_mode == "body_failure" else generator.close()
+                assert len(owned) == 1
+                resource = owned[0]
+                consumers = [
+                    *resource.prompt_cache._task_manager._consumers,
+                    *resource._media_upload_consumers,
+                    *resource._ingestion_consumers,
+                ]
+>               assert consumers and all(not consumer.is_alive() for consumer in consumers)
+E               assert ([<PromptCacheRefreshConsumer(Thread-11, started daemon 6226800640)>, <MediaUploadConsumer(Thread-10, stopped daemon 6209974272)>, <ScoreIngestionConsumer(Thread-12, stopped daemon 6243627008)>] and False)
+E                +  where False = all(<generator object test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit.<locals>.<genexpr> at 0x138f0d970>)
+
+tests/unit/workflow/test_p6_debug_exploration.py:274: AssertionError
+_ test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[client_failure] _
+
+request = <FixtureRequest for <Function test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[client_failure]>>
+exit_mode = 'client_failure'
+
+    @pytest.mark.parametrize("exit_mode", ["normal", "body_failure", "client_failure", "handler_failure", "flush_failure"])
+    def test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit(request: pytest.FixtureRequest, exit_mode: str) -> None:
+        """Leaked real SDK consumers/clients or closing an existing SDK fails."""
+        original_sdk = request.getfixturevalue("offline_sdk")
+        original_instances = LangfuseResourceManager._instances
+        original_resource = original_sdk.client._resources
+        original_consumers = original_resource.prompt_cache._task_manager._consumers
+        owned: list[Any] = []
+        initialize = Langfuse.__init__
+        handler_initialize = WorkflowCallbackHandler.__init__
+        failure = RuntimeError("offline fixture exit regression")
+    
+        def capture_client(client: Langfuse, *args: Any, **kwargs: Any) -> None:
+            initialize(client, *args, **kwargs)
+            if not any(resource is client._resources for resource in owned):
+                owned.append(client._resources)
+            if exit_mode == "client_failure":
+                raise failure
+    
+        def fail_handler(handler: WorkflowCallbackHandler, *args: Any, **kwargs: Any) -> None:
+            handler_initialize(handler, *args, **kwargs)
+            raise failure
+    
+        try:
+            with pytest.MonkeyPatch.context() as patch:
+                patch.setattr(Langfuse, "__init__", capture_client)
+                if exit_mode == "handler_failure":
+                    patch.setattr(WorkflowCallbackHandler, "__init__", fail_handler)
+                generator = offline_sdk.__wrapped__(patch)
+                if exit_mode in {"client_failure", "handler_failure"}:
+                    with pytest.raises(RuntimeError, match="offline fixture exit regression"):
+                        next(generator)
+                else:
+                    sdk = next(generator)
+                    if exit_mode == "flush_failure":
+                        flush = sdk.provider.force_flush
+                        flushes = 0
+    
+                        def fail_first_flush(*args: Any, **kwargs: Any) -> Any:
+                            nonlocal flushes
+                            flushes += 1
+                            if flushes == 1:
+                                raise failure
+                            return flush(*args, **kwargs)
+    
+                        patch.setattr(sdk.provider, "force_flush", fail_first_flush)
+                    if exit_mode == "normal":
+                        generator.close()
+                    else:
+                        with pytest.raises(RuntimeError, match="offline fixture exit regression"):
+                            generator.throw(failure) if exit_mode == "body_failure" else generator.close()
+                assert len(owned) == 1
+                resource = owned[0]
+                consumers = [
+                    *resource.prompt_cache._task_manager._consumers,
+                    *resource._media_upload_consumers,
+                    *resource._ingestion_consumers,
+                ]
+>               assert consumers and all(not consumer.is_alive() for consumer in consumers)
+E               assert ([<PromptCacheRefreshConsumer(Thread-17, started daemon 6243627008)>, <MediaUploadConsumer(Thread-16, started daemon 6226800640)>, <ScoreIngestionConsumer(Thread-18, started daemon 6260453376)>] and False)
+E                +  where False = all(<generator object test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit.<locals>.<genexpr> at 0x138f0dcb0>)
+
+tests/unit/workflow/test_p6_debug_exploration.py:274: AssertionError
+_ test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[handler_failure] _
+
+request = <FixtureRequest for <Function test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[handler_failure]>>
+exit_mode = 'handler_failure'
+
+    @pytest.mark.parametrize("exit_mode", ["normal", "body_failure", "client_failure", "handler_failure", "flush_failure"])
+    def test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit(request: pytest.FixtureRequest, exit_mode: str) -> None:
+        """Leaked real SDK consumers/clients or closing an existing SDK fails."""
+        original_sdk = request.getfixturevalue("offline_sdk")
+        original_instances = LangfuseResourceManager._instances
+        original_resource = original_sdk.client._resources
+        original_consumers = original_resource.prompt_cache._task_manager._consumers
+        owned: list[Any] = []
+        initialize = Langfuse.__init__
+        handler_initialize = WorkflowCallbackHandler.__init__
+        failure = RuntimeError("offline fixture exit regression")
+    
+        def capture_client(client: Langfuse, *args: Any, **kwargs: Any) -> None:
+            initialize(client, *args, **kwargs)
+            if not any(resource is client._resources for resource in owned):
+                owned.append(client._resources)
+            if exit_mode == "client_failure":
+                raise failure
+    
+        def fail_handler(handler: WorkflowCallbackHandler, *args: Any, **kwargs: Any) -> None:
+            handler_initialize(handler, *args, **kwargs)
+            raise failure
+    
+        try:
+            with pytest.MonkeyPatch.context() as patch:
+                patch.setattr(Langfuse, "__init__", capture_client)
+                if exit_mode == "handler_failure":
+                    patch.setattr(WorkflowCallbackHandler, "__init__", fail_handler)
+                generator = offline_sdk.__wrapped__(patch)
+                if exit_mode in {"client_failure", "handler_failure"}:
+                    with pytest.raises(RuntimeError, match="offline fixture exit regression"):
+                        next(generator)
+                else:
+                    sdk = next(generator)
+                    if exit_mode == "flush_failure":
+                        flush = sdk.provider.force_flush
+                        flushes = 0
+    
+                        def fail_first_flush(*args: Any, **kwargs: Any) -> Any:
+                            nonlocal flushes
+                            flushes += 1
+                            if flushes == 1:
+                                raise failure
+                            return flush(*args, **kwargs)
+    
+                        patch.setattr(sdk.provider, "force_flush", fail_first_flush)
+                    if exit_mode == "normal":
+                        generator.close()
+                    else:
+                        with pytest.raises(RuntimeError, match="offline fixture exit regression"):
+                            generator.throw(failure) if exit_mode == "body_failure" else generator.close()
+                assert len(owned) == 1
+                resource = owned[0]
+                consumers = [
+                    *resource.prompt_cache._task_manager._consumers,
+                    *resource._media_upload_consumers,
+                    *resource._ingestion_consumers,
+                ]
+>               assert consumers and all(not consumer.is_alive() for consumer in consumers)
+E               assert ([<PromptCacheRefreshConsumer(Thread-23, started daemon 6277279744)>, <MediaUploadConsumer(Thread-22, stopped daemon 6260453376)>, <ScoreIngestionConsumer(Thread-24, stopped daemon 6294106112)>] and False)
+E                +  where False = all(<generator object test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit.<locals>.<genexpr> at 0x138f0f1d0>)
+
+tests/unit/workflow/test_p6_debug_exploration.py:274: AssertionError
+_ test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[flush_failure] _
+
+request = <FixtureRequest for <Function test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[flush_failure]>>
+exit_mode = 'flush_failure'
+
+    @pytest.mark.parametrize("exit_mode", ["normal", "body_failure", "client_failure", "handler_failure", "flush_failure"])
+    def test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit(request: pytest.FixtureRequest, exit_mode: str) -> None:
+        """Leaked real SDK consumers/clients or closing an existing SDK fails."""
+        original_sdk = request.getfixturevalue("offline_sdk")
+        original_instances = LangfuseResourceManager._instances
+        original_resource = original_sdk.client._resources
+        original_consumers = original_resource.prompt_cache._task_manager._consumers
+        owned: list[Any] = []
+        initialize = Langfuse.__init__
+        handler_initialize = WorkflowCallbackHandler.__init__
+        failure = RuntimeError("offline fixture exit regression")
+    
+        def capture_client(client: Langfuse, *args: Any, **kwargs: Any) -> None:
+            initialize(client, *args, **kwargs)
+            if not any(resource is client._resources for resource in owned):
+                owned.append(client._resources)
+            if exit_mode == "client_failure":
+                raise failure
+    
+        def fail_handler(handler: WorkflowCallbackHandler, *args: Any, **kwargs: Any) -> None:
+            handler_initialize(handler, *args, **kwargs)
+            raise failure
+    
+        try:
+            with pytest.MonkeyPatch.context() as patch:
+                patch.setattr(Langfuse, "__init__", capture_client)
+                if exit_mode == "handler_failure":
+                    patch.setattr(WorkflowCallbackHandler, "__init__", fail_handler)
+                generator = offline_sdk.__wrapped__(patch)
+                if exit_mode in {"client_failure", "handler_failure"}:
+                    with pytest.raises(RuntimeError, match="offline fixture exit regression"):
+                        next(generator)
+                else:
+                    sdk = next(generator)
+                    if exit_mode == "flush_failure":
+                        flush = sdk.provider.force_flush
+                        flushes = 0
+    
+                        def fail_first_flush(*args: Any, **kwargs: Any) -> Any:
+                            nonlocal flushes
+                            flushes += 1
+                            if flushes == 1:
+                                raise failure
+                            return flush(*args, **kwargs)
+    
+                        patch.setattr(sdk.provider, "force_flush", fail_first_flush)
+                    if exit_mode == "normal":
+                        generator.close()
+                    else:
+                        with pytest.raises(RuntimeError, match="offline fixture exit regression"):
+                            generator.throw(failure) if exit_mode == "body_failure" else generator.close()
+                assert len(owned) == 1
+                resource = owned[0]
+                consumers = [
+                    *resource.prompt_cache._task_manager._consumers,
+                    *resource._media_upload_consumers,
+                    *resource._ingestion_consumers,
+                ]
+>               assert consumers and all(not consumer.is_alive() for consumer in consumers)
+E               assert ([<PromptCacheRefreshConsumer(Thread-29, started daemon 6294106112)>, <MediaUploadConsumer(Thread-28, started daemon 6277279744)>, <ScoreIngestionConsumer(Thread-30, started daemon 6310932480)>] and False)
+E                +  where False = all(<generator object test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit.<locals>.<genexpr> at 0x1398dc040>)
+
+tests/unit/workflow/test_p6_debug_exploration.py:274: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_p6_debug_exploration.py::test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[normal]
+FAILED tests/unit/workflow/test_p6_debug_exploration.py::test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[body_failure]
+FAILED tests/unit/workflow/test_p6_debug_exploration.py::test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[client_failure]
+FAILED tests/unit/workflow/test_p6_debug_exploration.py::test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[handler_failure]
+FAILED tests/unit/workflow/test_p6_debug_exploration.py::test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[flush_failure]
+5 failed, 12 deselected in 17.15s

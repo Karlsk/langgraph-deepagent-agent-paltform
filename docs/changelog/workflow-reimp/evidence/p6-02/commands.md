@@ -43,3 +43,38 @@
 - Task 0 `typecheck-final` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make typecheck`; exit 0; raw `task-0/typecheck-final.log`, argv/env/hashes `task-0/typecheck-final.command.json`.
 
 - Task 0 `compileall-final` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app`; exit 0; raw `task-0/compileall-final.log`, argv/env/hashes `task-0/compileall-final.command.json`.
+
+## Task 0 fix round 1（2026-10-03，EXP OPEN）
+
+原命令/日志/hash保持原样；历史完整源码是本轮事后重建，新命令执行前即保存完整源码。所有新执行见下表，JSON/原始日志均在 `task-0/fix-round-1/`，完整源码映射见 `source-snapshots/manifest.json`（历史）及 `fix-round-1/source-manifest.json`（新执行）。
+
+| 记录（fix-round-1/） | 实际 argv | exit |
+| --- | --- | --- |
+| recover-snapshots.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/recover-snapshots.py.txt` | 0 |
+| verify-snapshots.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-snapshots.py.txt` | 0 |
+| cleanup-red.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -k closes_owned -s -q` | 1 |
+| cleanup-red-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -k closes_owned -s -q` | 1 |
+| cleanup-green.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -k closes_owned -s -q` | 0 |
+| format.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run ruff format tests/unit/workflow/test_p6_debug_exploration.py` | 0 |
+| partial-init-red.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -k resource_failure -s -q` | 1 |
+| resource-flush-red.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -k resource_flush_failure -s -q` | 1 |
+| format-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run ruff format tests/unit/workflow/test_p6_debug_exploration.py` | 0 |
+| focused-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q` | 0 |
+| compileall-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app` | 0 |
+| lint-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make lint` | 0 |
+| typecheck-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make typecheck` | 0 |
+| compileall-final-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app` | 0 |
+| unit-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit -q` | 0 |
+| focused-final-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q` | 0 |
+| lint-final-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make lint` | 0 |
+| typecheck-final-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make typecheck` | 0 |
+| build-source-manifest.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/build-source-manifest.py.txt` | 0 |
+| verify-all-snapshots.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-all-snapshots.py.txt` | 0 |
+| focused-final-3.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q` | 0 |
+| typecheck-final-3.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make typecheck` | 0 |
+| unit-final-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit -q` | 0 |
+| lint-final-3.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make lint` | 0 |
+| compileall-final-3.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app` | 0 |
+| build-source-manifest-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/build-source-manifest.py.txt` | 0 |
+| verify-all-snapshots-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-all-snapshots-final.py.txt` | 0 |
+| verify-delivery-files.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-delivery-files.py.txt` | 0 |

@@ -5,7 +5,9 @@ Only the provider transport and SDK exporter are fake; Runnable, callbacks,
 registry, resolver, output gate and child graphs are the installed real code.
 """
 
+import asyncio
 import json
+import logging
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
@@ -18,6 +20,7 @@ from typing import Any
 from uuid import UUID
 
 import httpx
+import langfuse._client.resource_manager as resource_manager
 import langfuse._client.span_processor as span_processor
 import opentelemetry.trace as otel_trace
 import pytest
@@ -185,31 +188,161 @@ class SDK:
 def offline_sdk(monkeypatch: pytest.MonkeyPatch) -> Iterator[SDK]:
     """Install exporter and HTTP transport before enabling the genuine SDK."""
     exporter, provider = InMemorySpanExporter(), TracerProvider()
-    monkeypatch.setattr(LangfuseResourceManager, "_instances", {})
+    owned_instances: dict[str, LangfuseResourceManager] = {}
+    owned_resources: list[LangfuseResourceManager] = []
+    initialize = LangfuseResourceManager._initialize_instance
+
+    def initialize_owned(resource: LangfuseResourceManager, **kwargs: Any) -> None:
+        # Own the instance before the SDK can fail while starting consumers.
+        if LangfuseResourceManager._instances is owned_instances:
+            owned_resources.append(resource)
+        initialize(resource, **kwargs)
+
+    monkeypatch.setattr(LangfuseResourceManager, "_instances", owned_instances)
+    monkeypatch.setattr(LangfuseResourceManager, "_initialize_instance", initialize_owned)
     monkeypatch.setattr(otel_trace, "_TRACER_PROVIDER", provider)
     monkeypatch.setattr(span_processor, "OTLPSpanExporter", lambda **_: exporter)
     transport = httpx.MockTransport(lambda _: httpx.Response(200, json={"data": []}))
-    with httpx.Client(transport=transport) as http_client:
+    with ExitStack() as cleanup:
+        cleanup.callback(provider.shutdown)
+        http_client = cleanup.enter_context(httpx.Client(transport=transport))
         monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
         monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-p6-02-offline")
         monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-p6-02-offline")
         monkeypatch.setattr(settings, "LANGFUSE_TRACING_ENABLED", True)
         monkeypatch.setattr(settings, "LANGFUSE_PUBLIC_KEY", "pk-p6-02-offline")
-        client = Langfuse(
-            public_key="pk-p6-02-offline",
-            base_url="http://127.0.0.1:9",
-            httpx_client=http_client,
-            tracer_provider=provider,
-            mask=_mask_workflow_observation,
-            flush_interval=0.1,
-        )
         try:
+            client = Langfuse(
+                public_key="pk-p6-02-offline",
+                base_url="http://127.0.0.1:9",
+                httpx_client=http_client,
+                tracer_provider=provider,
+                mask=_mask_workflow_observation,
+                flush_interval=0.1,
+            )
             yield SDK(exporter, provider, WorkflowCallbackHandler(public_key="pk-p6-02-offline"), client)
         finally:
-            provider.force_flush()
-            for resource in list(LangfuseResourceManager._instances.values()):
-                resource.shutdown()
-            provider.shutdown()
+            # SDK 3.9.1 resource.shutdown omits prompt cache and async HTTP.
+            # ExitStack runs every owned cleanup even if another callback fails.
+            for resource in owned_resources:
+                if hasattr(resource, "async_api"):
+                    cleanup.callback(_close_async_client, resource.async_api._client_wrapper.httpx_client.httpx_client)
+                if hasattr(resource, "prompt_cache"):
+                    cleanup.callback(resource.prompt_cache._task_manager.shutdown)
+                for consumer in [
+                    *getattr(resource, "_media_upload_consumers", []),
+                    *getattr(resource, "_ingestion_consumers", []),
+                ]:
+                    cleanup.callback(consumer.join)
+                    cleanup.callback(consumer.pause)
+                if hasattr(resource, "_media_upload_consumers") and hasattr(resource, "_ingestion_consumers"):
+                    cleanup.callback(resource.shutdown)
+            cleanup.callback(provider.force_flush)
+
+
+def _close_async_client(client: httpx.AsyncClient) -> None:
+    asyncio.run(client.aclose())
+
+
+@pytest.mark.parametrize(
+    "exit_mode",
+    [
+        "normal",
+        "body_failure",
+        "client_failure",
+        "handler_failure",
+        "resource_failure",
+        "flush_failure",
+        "resource_flush_failure",
+    ],
+)
+def test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit(
+    request: pytest.FixtureRequest, exit_mode: str
+) -> None:
+    """Leaked real SDK consumers/clients or closing an existing SDK fails."""
+    original_sdk = request.getfixturevalue("offline_sdk")
+    original_instances = LangfuseResourceManager._instances
+    original_resource = original_sdk.client._resources
+    original_consumers = [
+        *original_resource.prompt_cache._task_manager._consumers,
+        *original_resource._media_upload_consumers,
+        *original_resource._ingestion_consumers,
+    ]
+    owned: list[Any] = []
+    initialize = Langfuse.__init__
+    resource_initialize = LangfuseResourceManager._initialize_instance
+    handler_initialize = WorkflowCallbackHandler.__init__
+    failure = RuntimeError("offline fixture exit regression")
+
+    def capture_client(client: Langfuse, *args: Any, **kwargs: Any) -> None:
+        initialize(client, *args, **kwargs)
+        if exit_mode == "client_failure":
+            raise failure
+
+    def capture_resource(resource: Any, **kwargs: Any) -> None:
+        owned.append(resource)
+        resource_initialize(resource, **kwargs)
+
+    def fail_score_consumer(*args: Any, **kwargs: Any) -> None:
+        raise failure
+
+    def fail_handler(handler: WorkflowCallbackHandler, *args: Any, **kwargs: Any) -> None:
+        handler_initialize(handler, *args, **kwargs)
+        raise failure
+
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(Langfuse, "__init__", capture_client)
+            patch.setattr(LangfuseResourceManager, "_initialize_instance", capture_resource)
+            if exit_mode == "handler_failure":
+                patch.setattr(WorkflowCallbackHandler, "__init__", fail_handler)
+            if exit_mode == "resource_failure":
+                patch.setattr(resource_manager.ScoreIngestionConsumer, "__init__", fail_score_consumer)
+            generator = offline_sdk.__wrapped__(patch)
+            if exit_mode in {"client_failure", "handler_failure", "resource_failure"}:
+                with pytest.raises(RuntimeError, match="offline fixture exit regression"):
+                    next(generator)
+            else:
+                sdk = next(generator)
+                if exit_mode in {"flush_failure", "resource_flush_failure"}:
+                    flush = sdk.provider.force_flush
+                    flushes = 0
+
+                    def fail_first_flush(*args: Any, **kwargs: Any) -> Any:
+                        nonlocal flushes
+                        flushes += 1
+                        if flushes == (1 if exit_mode == "flush_failure" else 2):
+                            raise failure
+                        return flush(*args, **kwargs)
+
+                    patch.setattr(sdk.provider, "force_flush", fail_first_flush)
+                if exit_mode == "normal":
+                    generator.close()
+                else:
+                    with pytest.raises(RuntimeError, match="offline fixture exit regression"):
+                        generator.throw(failure) if exit_mode == "body_failure" else generator.close()
+            assert len(owned) == 1
+            resource = owned[0]
+            consumers = [
+                *resource.prompt_cache._task_manager._consumers,
+                *resource._media_upload_consumers,
+                *resource._ingestion_consumers,
+            ]
+            assert consumers and all(not consumer.is_alive() for consumer in consumers)
+            assert resource.httpx_client.is_closed
+            assert resource.async_api._client_wrapper.httpx_client.httpx_client.is_closed
+        assert LangfuseResourceManager._instances is original_instances
+        assert original_instances["pk-p6-02-offline"] is original_resource
+        assert all(consumer.is_alive() for consumer in original_consumers)
+        assert not original_resource.httpx_client.is_closed
+        assert not original_resource.async_api._client_wrapper.httpx_client.httpx_client.is_closed
+        Console().print_json(data={"sdk_exit": exit_mode, "owned_consumers_alive": [c.is_alive() for c in consumers]})
+    finally:
+        # RED must also release the deliberately exposed leak before process exit.
+        for resource in owned:
+            resource.prompt_cache._task_manager.shutdown()
+            resource.shutdown()
+            asyncio.run(resource.async_api._client_wrapper.httpx_client.httpx_client.aclose())
 
 
 def _definition(node: Node, *, body: bool = False) -> WorkflowDefinition:
@@ -221,6 +354,42 @@ def _definition(node: Node, *, body: bool = False) -> WorkflowDefinition:
         entry_point="loop" if body else node.key,
         nodes=nodes,
         edges=[Edge(source="loop" if body else node.key, target="END")],
+    )
+
+
+def test_successful_root_records_two_sdk_invalid_span_warnings(
+    offline_sdk: SDK, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Characterize the unchanged root ID lookup before its first SDK span."""
+    caplog.set_level(logging.WARNING, logger="langfuse")
+    node = Node(
+        key="llm",
+        type="llm",
+        inputs={"user_prompt": "index=0"},
+        config={"provider_ref": "offline/model", "max_retries": 0},
+    )
+    deps = NodeDeps(recorder=Capture(), callbacks=[offline_sdk.handler], chat_model_factory=lambda *_: OfflineChat())
+
+    def work() -> dict:
+        assert otel_trace.get_current_span() is otel_trace.INVALID_SPAN
+        return _invoke_target(_definition(node), "llm", deps)
+
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        result = worker.submit(work).result(15)
+    assert result["nodes__llm__outputs"]["response"] == "index=0"
+    warnings = [record for record in caplog.records if record.name == "langfuse" and record.levelno >= logging.WARNING]
+    assert len(warnings) == 2
+    assert all(
+        record.levelno == logging.WARNING and "No active span in current context" in record.getMessage()
+        for record in warnings
+    )
+    offline_sdk.provider.force_flush()
+    assert any(span.name == "workflow_run" for span in offline_sdk.exporter.get_finished_spans())
+    Console().print_json(
+        data={
+            "successful_root_sdk_warning_count": len(warnings),
+            "warnings": [record.getMessage() for record in warnings],
+        }
     )
 
 

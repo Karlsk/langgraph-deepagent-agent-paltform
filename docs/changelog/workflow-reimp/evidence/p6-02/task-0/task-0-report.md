@@ -147,3 +147,208 @@ EXP root harness 未实现产品根 start/finish RunResult、目标校验、收�
 - `docs/changelog/workflow-reimp/evidence/p6-02/task-0/unit-final.log`
 - `docs/changelog/workflow-reimp/evidence/p6-02/task-0/unit.command.json`
 - `docs/changelog/workflow-reimp/evidence/p6-02/task-0/unit.log`
+
+## Fix round 1/5 追加报告（2026-10-03）
+
+上文保留 `122d2a3` 原交付报告供历史查证；其“全部证据已提供”的自评由独立契约/质量复核纠正。原交付确实遗漏 spec §7 要求的当次完整历史源码快照，且 SDK fixture 的资源退出不完整。本轮补齐证据并修复测试资源生命周期，仍不实现产品，不关闭 EXP gate。状态：**fix round 1 候选完成，等待独立复核与控制器裁决，OPEN**。
+
+### 历史源码证据补齐
+
+原测试的 10 个独特版本全部从原会话创建文本/精确补丁事后重建，完整 UTF-8 bytes 与各 command.json 记录的 SHA-256 精确匹配，包含两次 format 前后、focused-final/final-2、unit/lint 修正前后及最终原交付源码。不能称为当时已经保存，也未修改旧命令/hash/log、旧 `source-hashes.json` 或原提交。
+
+`source-snapshots/manifest.json` 将 21 条历史命令映射到完整 `<fullsha>.py.txt`、bytes、SHA、原始会话一基行号、call ID、恢复 UTC 时间和完整方法链。18 条有测试源码 hash；guard-smoke/sdk-smoke/runner-setup-failure 发生在测试文件创建前，明确标记无当次测试源码，不伪造它们的 snapshot。`recovery-inputs/` 只包含必要的 1 次创建与 7 次补丁及 provenance，未复制整份会话。两次原 Ruff format 以未变的 Ruff 0.11.4/配置在 stdin 重放；输入与输出的全部旧 SHA 均匹配，不导入/执行 app 或测试。
+
+`original-records-baseline.json` 按 git show 122d2a3 与现文件逐字节比对建立基线；最终静态核查确认 43/43 旧 command/log/source-hashes 文件 unchanged，8/8 provenance 输入有效，10/10 历史 SHA、21/21 旧映射全部通过。最初提取器遇到同一 exec 的非补丁附加命令而 IndexError，未进入 app/test；过滤非补丁后成功，仅正确提取的必要文本持久保存。
+
+### 质量 I1：真实 SDK 清理 RED → GREEN
+
+已读本任务质量报告及精确诊断。已安装 Langfuse 3.9.1 的 resource.shutdown 不会关闭 prompt-cache task manager（独立 daemon consumer/atexit hook）或 async HTTP client；而 resource 内部 force_flush 抛错会跳过 media/score 消费线程退出。
+
+- `cleanup-red.command.json` exit 1：首次观察器把同一资源经两个真实 Langfuse client 构造捕获两次，部分回归先失败于 capture 数量；完整源码 `c8f19b53…` 与日志保留，**不作为有效 RED 证明**。去重后再运行旧 fixture。
+- `cleanup-red-2` exit 1：5 failed，所有正常/测试异常/client 异常/handler 异常/首个 flush 异常路径，真实失败断言均为 `all(not consumer.is_alive() for consumer in consumers)`；旧 fixture 行为尚未修复，完整源码 `039fbc36…`。
+- 最小清理后的 `cleanup-green` exit 0：5 passed，完整源码 `f0c58c12…`；直接断言新消费者退出及 sync/async HTTP 已关闭，原资源仍存活。
+- `partial-init-red` exit 1：真实 SDK 在 prompt/media consumers 已启动而 singleton 尚未登记时，ScoreIngestionConsumer 构造失败；原改进仅扫描 registry 无法清理，同一个 alive 断言失败，完整源码 `6ff37f0e…`。
+- `resource-flush-red` exit 1：resource.shutdown 内部第二次 force_flush 抛错，prompt 已停止而 media/score 仍 alive，断言失败，完整源码 `07ccec35…`。
+
+最终 fixture 在真实 `_initialize_instance` 开始时捕获本 registry 作用域拥有的实例，保留真实初始化；对已创建属性/线程逐个登记 ExitStack callback，独立完成 prompt task manager.shutdown（真实 SDK 自己 unregister atexit）、media/score pause/join、SDK resource.shutdown、async client.aclose、sync client 退出与 provider flush/shutdown。某步失败仍执行其他 owned cleanup；初始化、测试体异常均在同一退出作用域内。嵌套 fixture 的 registry 身份判断阻止原作用域接管其他 fixture 创建的资源。未改 SDK 或产品代码。
+
+7 个清理回归覆盖上述全部退出路径，最终逐项断言新建 prompt/media/score 消费线程退出、sync/async client 关闭；同时验证原 singleton 映射/资源对象、原 prompt/media/score 消费线程继续存活、原 sync/async client 不被关闭。新回归 finally 还负责释放 RED 故意暴露的线程，避免本轮失败进程遗留资源。
+
+### 质量 M1：真实成功根 warning 边界
+
+新增 caplog 观察：worker 从 INVALID_SPAN 开始，真实健康 LLM 根成功输出 index=0 并创建 workflow_run span；langfuse logger 恰好发出两条 `No active span in current context` WARNING。原因是未改宿主 `_workflow_trace` 在创建根 span 前分别读取 current trace/span。成功 pytest 日志不显示被捕获警告不代表警告消失；最终 `focused-final-3.log` 明确输出 warning_count=2 和两条完整消息。未修改产品或全局屏蔽告警。
+
+### 最新同源码门禁
+
+所有 app/test/lint/typecheck 命令继续通过未变的完整 wrapper/guard；原 negative smoke 已通过且 guard/wrapper SHA 与原提交一致，本轮未重复烟测、未调用 app.main/lifespan、没有下载或真实网络/LLM/DB。
+
+| 最新记录（fix-round-1/） | exit | 实际结果 |
+| --- | --- | --- |
+| focused-final-3 | 0 | 20 passed，54.12s（12 核心 + 7 cleanup + 1 warning） |
+| unit-final-2 | 0 | 3188 passed，418 deselected，118.44s |
+| lint-final-3 | 0 | All checks passed |
+| typecheck-final-3 | 0 | 0 errors / 0 warnings |
+| compileall-final-3 | 0 | compileall -q app 通过 |
+
+五条最终记录的完整测试源码 SHA-256 均为 `3edab7f350adf9906b45c19a8d2955bee1ad59b41421a38cbd1c8f374a7c9317`。本轮新命令每次执行前即保存完整源码，`fix-round-1/source-manifest.json` 映射 21 次新的 test/format/gate 执行、10 个新版本；加原 10 版，共 20 个完整源码快照。
+
+原始核心探针与所有 SDK 版本精确断言、父链/span/usage/deadline、ContextVar/OTel finally reset 断言全部保留。早期修复门禁已通过后，自评补入全部原 media/score 消费线程存活断言；因此测试 SHA 改变，刷新同源码五门禁是有新增断言后的验证，并未重复旧原提交的已通过命令。
+
+最终 stdlib+Rich 综合静态核查 `verify-all-snapshots-final` exit 0：43 旧文件不变、8 恢复输入、10 历史 SHA/21 旧映射、10 新源版本/21 新映射、20 完整快照的 bytes/SHA/语法及最新五门禁同 SHA 全通过。脚本、原始输出、实际 argv 和 exit 均持久保存；不将静态 hash check 当产品测试。
+
+### 自评、文件与关注
+
+`git diff -- app agent-web evals` 为空；仅修改本任务测试 fixture/回归、探索记录、命令索引、报告与证据。原 source-hashes 的 55 文件里只有授权的本测试与探索文档改变，其余产品/SDK/契约/依赖锁/wrapper/guard hash 一致。旧 43 命令/log/hash 文件保持原样，未删除任何 scratch/旧私有资源，没有派代理、push/merge/deploy 或关闭 gate。文档变化无需再次运行产品门禁。
+
+历史遗漏的事实仍保留，事后恢复不冒称当时持久保存。当前 SDK 正常成功路径仍有两条 warning，离线结果仍不等价平台联调；产品 executor/DTO/HTTP worker 生命周期/DB 无写入等仍由后续 TC 验收。没有冻结契约冲突。独立复核尚待返回，因此本报告不声称 quality 已批准。
+
+### 本轮全部实际命令/exit
+
+| 记录（fix-round-1/） | 实际 argv | exit |
+| --- | --- | --- |
+| recover-snapshots.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/recover-snapshots.py.txt` | 0 |
+| verify-snapshots.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-snapshots.py.txt` | 0 |
+| cleanup-red.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -k closes_owned -s -q` | 1 |
+| cleanup-red-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -k closes_owned -s -q` | 1 |
+| cleanup-green.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -k closes_owned -s -q` | 0 |
+| format.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run ruff format tests/unit/workflow/test_p6_debug_exploration.py` | 0 |
+| partial-init-red.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -k resource_failure -s -q` | 1 |
+| resource-flush-red.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -k resource_flush_failure -s -q` | 1 |
+| format-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run ruff format tests/unit/workflow/test_p6_debug_exploration.py` | 0 |
+| focused-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q` | 0 |
+| compileall-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app` | 0 |
+| lint-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make lint` | 0 |
+| typecheck-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make typecheck` | 0 |
+| compileall-final-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app` | 0 |
+| unit-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit -q` | 0 |
+| focused-final-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q` | 0 |
+| lint-final-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make lint` | 0 |
+| typecheck-final-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make typecheck` | 0 |
+| build-source-manifest.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/build-source-manifest.py.txt` | 0 |
+| verify-all-snapshots.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-all-snapshots.py.txt` | 0 |
+| focused-final-3.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q` | 0 |
+| typecheck-final-3.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make typecheck` | 0 |
+| unit-final-2.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit -q` | 0 |
+| lint-final-3.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make lint` | 0 |
+| compileall-final-3.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app` | 0 |
+| build-source-manifest-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/build-source-manifest.py.txt` | 0 |
+| verify-all-snapshots-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-all-snapshots-final.py.txt` | 0 |
+
+### 本轮新增证据文件清单
+
+原文件清单在上文；以下均属于 task-0，控制器与 reviewer 文件未纳入本提交。测试、探索、commands.md、报告为既有文件修改；以下为新增证据（所有完整源文件均以完整 SHA 命名）。
+
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/build-source-manifest-final.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/build-source-manifest-final.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/build-source-manifest.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/build-source-manifest.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/build-source-manifest.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/cleanup-green.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/cleanup-green.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/cleanup-red-2.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/cleanup-red-2.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/cleanup-red.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/cleanup-red.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/compileall-final-2.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/compileall-final-2.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/compileall-final-3.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/compileall-final-3.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/compileall-final.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/compileall-final.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/extract-recovery-inputs.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/fix-runner.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/focused-final-2.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/focused-final-2.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/focused-final-3.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/focused-final-3.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/focused-final.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/focused-final.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/format-2.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/format-2.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/format.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/format.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/lint-final-2.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/lint-final-2.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/lint-final-3.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/lint-final-3.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/lint-final.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/lint-final.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/partial-init-red.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/partial-init-red.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/recover-snapshots.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/recover-snapshots.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/recover-snapshots.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/resource-flush-red.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/resource-flush-red.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/source-manifest-before-ownership-assertion.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/source-manifest.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/typecheck-final-2.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/typecheck-final-2.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/typecheck-final-3.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/typecheck-final-3.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/typecheck-final.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/typecheck-final.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/unit-final-2.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/unit-final-2.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/unit-final.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/unit-final.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-all-snapshots-final.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-all-snapshots-final.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-all-snapshots-final.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-all-snapshots.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-all-snapshots.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-all-snapshots.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-snapshots.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-snapshots.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-snapshots.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/039fbc36e022db25b1cd1eaba1c57aac3087fa21532afa9269664f6a2e931df8.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/07ccec359ad6b6883408108bbcee6a8e800a90a49f7cf97bdadeafa2a95c088e.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/1fd28621c3e6b10f1116563ec173f3bba8d1e41bf03e2323ec8aaae40a7fc0de.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/2097c9d1c01e7a5b4094b6bf65c488da0d72cf560e7f4778358ae415279ed3e3.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/34eefad7592d76560d1c360644f4390cec06175e3ce498809bb73f272a2be5fd.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/3edab7f350adf9906b45c19a8d2955bee1ad59b41421a38cbd1c8f374a7c9317.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/4722120e4e26e0824eed25cb4e5d211e13d89eb94643fef915080b3100f9ae74.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/56ab679df4031c7f7edfb973a651b36e1501c19e2d9975374ad79ef2f13f5efc.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/6ff37f0eae3b33fc26162c108949023664011bb3b256c3580114c91fd8fd8958.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/9c06bd4101948ebd53b1b3fd3849d3d653673bdd723dadb1880a5a5d6bb9a7a0.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/README.md`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/a81ce21dbb472d4fd3e82088138cacb8e09f1cfec5d5d3be4b754865f4e59709.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/b353a3c722dd11806a3d18d2ecbb63be30a34b91c87e0f93f3d01cb6f4803933.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/c7844156aee55ef3b5e5bd40e01c9b3d948b3082820750972e18550c1dde8f2d.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/c8f19b535868563466392e6a5750e4672e567b41fd25f0523fbdb57777a396d5.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/d77baa916f0ae66ec931be9bf8e3fc94896016777d7a3c9cc2ce996c907c91b6.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/dbe19839be177383ce02138d2133ad1d203b6ed0f84e7c1f9ba008bd23b46d78.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/eeffe0a046385f761c6b964a36d441510b3a885304f6bf97e4625f526f11790a.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/f0c58c12bb7430917a3e4cc720c8d5f4cfcd1769b318f3c1a471f00390e3f135.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/f2f16f4047352d6b95f8619253b8894188a54445e630209be20dee506516bf06.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/f4695578f6e562bb25417b0af160ba0e0e1d1e9b70a5a3b0ae3078d60c654a53.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/manifest.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/original-records-baseline.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/recovery-inputs/176-initial-creation.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/recovery-inputs/197-exact-replacement-patch.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/recovery-inputs/220-exact-replacement-patch.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/recovery-inputs/241-exact-replacement-patch.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/recovery-inputs/269-exact-replacement-patch.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/recovery-inputs/288-exact-replacement-patch.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/recovery-inputs/302-exact-replacement-patch.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/recovery-inputs/360-exact-replacement-patch.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/source-snapshots/recovery-inputs/provenance.json`
+
+### 最后补充静态交付核查
+
+`verify-delivery-files` exit 0：原 55 个被消费的源文件中 53 个 hash 不变，变化仅为授权的本测试和探索记录；当前 56 个源码 hash（补含 SDK prompt-cache/resource-manager）另存 `fix-round-1/final-source-hashes.json`，未改旧 manifest。持久报告与 handoff 报告逐字节一致。无 app/test 导入，脚本/原始输出/exit 已保存。文档报告生成时系统 Python stdin 编码曾拒绝中文脚本，后改用 UTF-8 文件及现有 venv Python 执行；这些文档辅助失败未进入 app/test 或改动旧证据。
+
+| 补充实际命令 | 实际 argv | exit |
+| --- | --- | --- |
+| verify-delivery-files.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-delivery-files.py.txt` | 0 |
+
+补充文件：
+
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-delivery-files.py.txt`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-delivery-files.command.json`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-delivery-files.log`
+- `docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/final-source-hashes.json`
+
+### 暂存预检
+
+检查暂存 diff 后，`git diff --cached --check` exit 2，仅报告 pytest traceback/Rich 原始 `.log` 中的尾空格；这些是原始 stdout/stderr 字节，必须保留，未为格式化改写证据。`git diff --cached --check -- . ':!docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/*.log'` exit 0，代码、文档、完整源码快照与 JSON 无 whitespace 问题。完整当前测试 diff 与103文件暂存清单均已检查，未暂存 controller/reviews 或产品文件。当前 `.git/hooks/pre-commit` 不存在，未新增/绕过 hook。

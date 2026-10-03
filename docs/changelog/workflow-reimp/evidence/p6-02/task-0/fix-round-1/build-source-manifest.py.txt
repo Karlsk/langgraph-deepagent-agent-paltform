@@ -1,0 +1,36 @@
+"""Build the source mapping for newly executed fix commands only."""
+
+import hashlib
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+from rich.console import Console
+
+root = Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+base = root / 'docs/changelog/workflow-reimp/evidence/p6-02/task-0'
+fix = base / 'fix-round-1'
+snapshots = {}
+commands = []
+for path in sorted(fix.glob('*.command.json')):
+    record = json.loads(path.read_text())
+    digest = record.get('test_sha256')
+    if digest is None:
+        continue
+    data = (base / record['snapshot']).read_bytes()
+    assert hashlib.sha256(data).hexdigest() == digest and len(data) == record['test_bytes']
+    snapshots[digest] = {'sha256': digest, 'path': record['snapshot'], 'bytes': len(data),
+                         'status': 'complete source snapshot persisted before the new fix command; not historical reconstruction'}
+    log = path.with_name(path.name.removesuffix('.command.json') + '.log')
+    commands.append({'path': str(path.relative_to(base)), 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
+                     'log_path': str(log.relative_to(base)), 'log_sha256': hashlib.sha256(log.read_bytes()).hexdigest(),
+                     'test_sha256': digest, 'snapshot': record['snapshot'], 'bytes': len(data),
+                     'captured_before_command_at_utc': record['started_at_utc'], 'exit': record['exit']})
+current = (root / 'tests/unit/workflow/test_p6_debug_exploration.py').read_bytes()
+current_sha = hashlib.sha256(current).hexdigest()
+assert current_sha in snapshots
+manifest = {'created_at_utc': datetime.now(timezone.utc).isoformat(), 'scope': 'Task 0 fix round 1 new executions; original 21 command records remain separate and unchanged',
+            'snapshots': list(snapshots.values()), 'commands': commands, 'current_test_sha256': current_sha,
+            'current_test_bytes': len(current), 'source_count': len(snapshots), 'command_count': len(commands)}
+(fix / 'source-manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
+Console().print(f'Fix manifest: {len(snapshots)} unique sources; {len(commands)} new command mappings.')

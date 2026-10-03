@@ -1,0 +1,9 @@
+p='tests/unit/workflow/test_p6_debug_exploration.py'
+s=open(p).read().replace('from langchain_core.runnables.config import ensure_config', 'from langchain_core.runnables.config import ensure_config, var_child_runnable_config')
+s=s.replace('from langfuse._client.resource_manager import LangfuseResourceManager', 'from langfuse._client.get_client import _current_public_key\nfrom langfuse._client.resource_manager import LangfuseResourceManager')
+s=s.replace('    rules._DEADLINE,\n)', '    rules._DEADLINE,\n    var_child_runnable_config,\n    _current_public_key,\n)')
+s=s.replace('def test_overlapping_real_sdk_roots_keep_callbacks_spans_and_tokens(offline_sdk: SDK) -> None:', 'def test_overlapping_real_sdk_roots_keep_callbacks_spans_and_tokens(offline_sdk: SDK, monkeypatch: pytest.MonkeyPatch) -> None:')
+s=s.replace('    recorder, extra = Capture(), CallbackCapture()\n', '    recorder, extra = Capture(), CallbackCapture()\n    monkeypatch.setattr(rules, "_monotonic", lambda: 10.0)\n')
+s=s.replace('        return _invoke_target(_definition(node), "llm", deps, label=label)', '        return _invoke_target(_definition(node), "llm", deps, label=label, timeout=5 if label == "a" else 10)')
+s=s.replace('    assert len({meta.span_id for *_, meta in recorder.ends}) == 2', '    assert len({meta.span_id for *_, meta in recorder.ends}) == 2\n    assert {ctx.run_id: deadline for ctx, _, _, deadline, _ in recorder.contexts} == {"a": 15.0, "b": 20.0}')
+open(p,'w').write(s)

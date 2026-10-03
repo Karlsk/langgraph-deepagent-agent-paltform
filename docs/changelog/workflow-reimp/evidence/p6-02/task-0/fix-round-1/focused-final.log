@@ -1,0 +1,471 @@
+Loading environment: Environment.TEST
+{
+  "sdk_exit": "normal",
+  "owned_consumers_alive": [
+    false,
+    false,
+    false
+  ]
+}
+.{
+  "sdk_exit": "body_failure",
+  "owned_consumers_alive": [
+    false,
+    false,
+    false
+  ]
+}
+.{
+  "sdk_exit": "client_failure",
+  "owned_consumers_alive": [
+    false,
+    false,
+    false
+  ]
+}
+.{
+  "sdk_exit": "handler_failure",
+  "owned_consumers_alive": [
+    false,
+    false,
+    false
+  ]
+}
+.{
+  "sdk_exit": "resource_failure",
+  "owned_consumers_alive": [
+    false,
+    false
+  ]
+}
+.{
+  "sdk_exit": "flush_failure",
+  "owned_consumers_alive": [
+    false,
+    false,
+    false
+  ]
+}
+.{
+  "sdk_exit": "resource_flush_failure",
+  "owned_consumers_alive": [
+    false,
+    false,
+    false
+  ]
+}
+.{
+  "run": "a",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+{
+  "successful_root_sdk_warning_count": 2,
+  "warnings": [
+    "Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.",
+    "Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context."
+  ]
+}
+.{
+  "run": "a",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+.{
+  "run": "a",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+.{
+  "run": "a",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+.{
+  "run": "a",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+.{
+  "run": "a",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+{
+  "run": "b",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+{
+  "spans": [
+    {
+      "name": "OfflineChat",
+      "span": "62ee48ffd6994b59",
+      "parent": "8f3631fbc3b6c2ea",
+      "trace": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "llm",
+      "span": "8f3631fbc3b6c2ea",
+      "parent": "ebebeed9f69c7fdd",
+      "trace": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "debug_parent",
+      "span": "ebebeed9f69c7fdd",
+      "parent": "bb4a1a92f4b51762",
+      "trace": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "workflow_run",
+      "span": "bb4a1a92f4b51762",
+      "parent": "2ea892224ab77343",
+      "trace": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "OfflineChat",
+      "span": "b2e583ea8da1c3f9",
+      "parent": "fea5ecaa1f2352a8",
+      "trace": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "llm",
+      "span": "fea5ecaa1f2352a8",
+      "parent": "8a1def4e29d5d209",
+      "trace": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "debug_parent",
+      "span": "8a1def4e29d5d209",
+      "parent": "873655705693fc65",
+      "trace": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "workflow_run",
+      "span": "873655705693fc65",
+      "parent": "f3ca40dbc99691b0",
+      "trace": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}
+{
+  "overlapping_roots": [
+    {
+      "run_id": "b",
+      "span_id": "62ee48ffd6994b59",
+      "tokens": {
+        "in": 3,
+        "out": 4,
+        "total": 7
+      }
+    },
+    {
+      "run_id": "a",
+      "span_id": "b2e583ea8da1c3f9",
+      "tokens": {
+        "in": 2,
+        "out": 3,
+        "total": 5
+      }
+    }
+  ],
+  "all_contexts_restored": true
+}
+.{
+  "run": "a",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+{
+  "run": "b",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+.{
+  "run": "a",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+{
+  "run": "b",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+.{
+  "run": "a",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+{
+  "parallel": false,
+  "child_version": 2,
+  "parent_node_key": "selected",
+  "root_run_id": "a",
+  "runs": 4,
+  "node_activations": 8,
+  "all_contexts_restored": true
+}
+.{
+  "run": "a",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+{
+  "parallel": true,
+  "child_version": 2,
+  "parent_node_key": "selected",
+  "root_run_id": "a",
+  "runs": 4,
+  "node_activations": 8,
+  "all_contexts_restored": true
+}
+.{
+  "run": "a",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+.{
+  "run": "a",
+  "restored_contexts": [
+    "workflow_run_context",
+    "workflow_run_stack",
+    "workflow_active_definition",
+    "workflow_selected_versions",
+    "workflow_run_collector",
+    "workflow_node_audit_meta",
+    "workflow_llm_invocation",
+    "workflow_loop_audit",
+    "workflow_answer_collector",
+    "workflow_answer_stream_policy",
+    "workflow_run_event_sink",
+    "workflow_subworkflow_deadline",
+    "child_runnable_config",
+    "langfuse_public_key"
+  ],
+  "otel_context_restored": true
+}
+.{
+  "installed_versions": {
+    "langgraph": "1.2.11",
+    "langchain": "1.3.15",
+    "langchain-core": "1.5.4",
+    "langchain-openai": "1.0.2",
+    "langfuse": "3.9.1",
+    "opentelemetry-sdk": "1.34.1",
+    "pydantic": "2.11.1",
+    "tenacity": "9.1.2",
+    "httpx": "0.28.1"
+  }
+}
+.
+20 passed in 56.54s

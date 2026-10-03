@@ -1,0 +1,35 @@
+"""Record fix commands and complete source snapshots before each invocation."""
+
+import hashlib
+import json
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from rich.console import Console
+
+root = Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+base = root / 'docs/changelog/workflow-reimp/evidence/p6-02/task-0'
+fix = base / 'fix-round-1'
+source_path = root / 'tests/unit/workflow/test_p6_debug_exploration.py'
+source = source_path.read_bytes()
+digest = hashlib.sha256(source).hexdigest()
+snapshot = base / 'source-snapshots' / (digest + '.py.txt')
+snapshot.write_bytes(source)
+label = sys.argv[1]
+argv = ['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', *sys.argv[2:]]
+record = {'argv': argv, 'cwd': str(root), 'started_at_utc': datetime.now(timezone.utc).isoformat(),
+          'test_sha256': digest, 'test_bytes': len(source),
+          'snapshot': str(snapshot.relative_to(base)),
+          'source_status': 'complete snapshot saved immediately before this new fix command',
+          'wrapper_sha256': hashlib.sha256(Path('/private/tmp/p6-02-env.sh').read_bytes()).hexdigest(),
+          'guard_sha256': hashlib.sha256(Path('/private/tmp/p6-02-guard/sitecustomize.py').read_bytes()).hexdigest()}
+record['source_sha256'] = {name: hashlib.sha256((root / name).read_bytes()).hexdigest()
+                           for name in json.loads((base / 'source-hashes.json').read_text())}
+with (fix / (label + '.log')).open('w') as output:
+    result = subprocess.run(argv, cwd=root, stdout=output, stderr=subprocess.STDOUT)
+record.update({'exit': result.returncode, 'finished_at_utc': datetime.now(timezone.utc).isoformat()})
+(fix / (label + '.command.json')).write_text(json.dumps(record, indent=2) + '\n')
+Console().print_json(data={'label': label, 'exit': result.returncode, 'source_sha256': digest})
+sys.exit(result.returncode)

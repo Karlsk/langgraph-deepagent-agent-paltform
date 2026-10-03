@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "env",
+    "P6_ALLOW_PG=0",
+    "bash",
+    "/private/tmp/p6-02-env.sh",
+    "uv",
+    "run",
+    "python",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/recover-snapshots.py.txt"
+  ],
+  "started_at_utc": "2026-10-03T06:49:24.572739+00:00",
+  "script_sha256": "9109fd5ccefe033f2e76c4a09bd8d16517fea9d0b56c50905b64a66030b5454d",
+  "scope": "static source reconstruction/hash mapping only; no app or test imports",
+  "exit": 0,
+  "finished_at_utc": "2026-10-03T06:49:25.299161+00:00"
+}

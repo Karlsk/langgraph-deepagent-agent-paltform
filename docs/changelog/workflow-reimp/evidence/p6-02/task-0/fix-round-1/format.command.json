@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "env",
+    "P6_ALLOW_PG=0",
+    "bash",
+    "/private/tmp/p6-02-env.sh",
+    "uv",
+    "run",
+    "ruff",
+    "format",
+    "tests/unit/workflow/test_p6_debug_exploration.py"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "started_at_utc": "2026-10-03T06:56:40.566249+00:00",
+  "test_sha256": "2097c9d1c01e7a5b4094b6bf65c488da0d72cf560e7f4778358ae415279ed3e3",
+  "test_bytes": 36393,
+  "snapshot": "source-snapshots/2097c9d1c01e7a5b4094b6bf65c488da0d72cf560e7f4778358ae415279ed3e3.py.txt",
+  "source_status": "complete snapshot saved immediately before this new fix command",
+  "wrapper_sha256": "c06ee5ebb1d0e2c14aa094c76d37035a3110c573a07ca0e025f3a207186f7a20",
+  "guard_sha256": "1cdd60b0516b260a713f8adaab2784c50cb67da1852b4ba263c23373efe999fe",
+  "exit": 0,
+  "finished_at_utc": "2026-10-03T06:56:40.956784+00:00"
+}

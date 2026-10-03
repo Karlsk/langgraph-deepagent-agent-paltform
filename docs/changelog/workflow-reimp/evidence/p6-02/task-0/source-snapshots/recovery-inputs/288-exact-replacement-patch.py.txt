@@ -1,0 +1,52 @@
+p='tests/unit/workflow/test_p6_debug_exploration.py'
+s=open(p).read().replace('from threading import Barrier, Lock, get_ident', 'from threading import Barrier, Event, Lock, get_ident')
+s=s.replace('    fail: bool = False\n', '    fail: bool = False\n    entered: Any = None\n    release: Any = None\n')
+s=s.replace('        if self.fail:\n', '        if self.entered is not None:\n            self.entered.set()\n            assert self.release.wait(timeout=10)\n        if self.fail:\n')
+s=s.replace('def test_selected_pin_runs_real_nested_task_and_loop(parallel: bool, offline_sdk: SDK) -> None:', 'def test_selected_pin_runs_real_nested_task_and_loop(parallel: bool, offline_sdk: SDK, monkeypatch: pytest.MonkeyPatch) -> None:')
+s=s.replace('    recorder = Capture()\n    field = FieldDef(key="value"', '    recorder = Capture()\n    monkeypatch.setattr(rules, "_monotonic", lambda: 10.0)\n    field = FieldDef(key="value"')
+s=s.replace('"workflow_id": "leaf", "version": 3, "inputs_mapping"', '"workflow_id": "leaf", "version": 3, "timeout": 3, "inputs_mapping"')
+s=s.replace('    assert all(deadline == recorder.contexts[-1][3] for _, _, _, deadline, _ in recorder.contexts)', '    assert all(deadline == (13.0 if ctx.workflow_id == "leaf" else 20.0) for ctx, _, _, deadline, _ in recorder.contexts)')
+s=s.replace('    assert all(value for value in versions.values())\n    assert versions["langgraph"].split(".")[0] == "1"\n    assert versions["langchain-core"].split(".")[0] == "1"', '''    assert versions == {
+        "langgraph": "1.2.11", "langchain": "1.3.15", "langchain-core": "1.5.4",
+        "langchain-openai": "1.0.2", "langfuse": "3.9.1", "opentelemetry-sdk": "1.34.1",
+        "pydantic": "2.11.1", "tenacity": "9.1.2", "httpx": "0.28.1",
+    }, "dependency upgrade requires re-characterizing this EXP recipe"''')
+insert='''
+
+def test_soft_deadline_waits_for_actual_synchronous_return(offline_sdk: SDK, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A crossed deadline must neither kill a synchronous call nor publish it."""
+    entered, release = Event(), Event()
+    clock = [10.0]
+    monkeypatch.setattr(rules, "_monotonic", lambda: clock[0])
+    recorder = Capture()
+    deps = NodeDeps(recorder=recorder, callbacks=[offline_sdk.handler], chat_model_factory=lambda *_: OfflineChat(entered=entered, release=release))
+    node = Node(key="llm", type="llm", inputs={"user_prompt": "index=0"}, config={"provider_ref": "offline/model", "max_retries": 0})
+    with ThreadPoolExecutor(max_workers=1) as workers:
+        future = workers.submit(_invoke_target, _definition(node), "llm", deps, timeout=5)
+        try:
+            assert entered.wait(10)
+            clock[0] = 15.0
+            assert not future.done() and recorder.ends == []
+        finally:
+            release.set()
+        with pytest.raises(Exception, match="deadline exceeded"):
+            future.result(15)
+    assert len(recorder.ends) == 1 and recorder.ends[0][2]["response"] == "index=0"
+    assert "deadline exceeded" in recorder.ends[0][3]
+
+
+def test_nonzero_body_cursor_keeps_literal_sample(offline_sdk: SDK) -> None:
+    """Default-only cursor metadata or double evaluation of samples fails."""
+    recorder = Capture()
+    node = Node(key="selected", type="python", inputs={"index": {"ref": ["sys", "iteration_index"]}, "item": {"ref": ["sys", "iteration_item"]}}, outputs=[FieldDef(key="index", type=FieldType.int), FieldDef(key="item", type=FieldType.json)], config={"code": "def main(index, item):\\n    return {'index': index, 'item': item}", "sandboxed": False})
+    deps = NodeDeps(recorder=recorder)
+    literal = {"ref": ["input", "untouched"], "text": "${input.untouched}"}
+    with ThreadPoolExecutor(max_workers=1) as workers:
+        output = workers.submit(_invoke_target, _definition(node, body=True), "selected", deps, index=4, item=literal).result(15)
+    assert output["nodes__selected__outputs"] == {"index": 4, "item": literal}
+    assert recorder.ends[0][4].iteration_index == 4
+    output["nodes__selected__outputs"]["item"]["text"] = "changed"
+    assert literal["text"] == "${input.untouched}"
+'''
+s=s.replace('\n\ndef test_installed_sdk_versions()', insert+'\n\ndef test_installed_sdk_versions()')
+open(p,'w').write(s)

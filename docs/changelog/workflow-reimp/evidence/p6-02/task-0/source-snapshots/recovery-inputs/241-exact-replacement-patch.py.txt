@@ -1,0 +1,30 @@
+p='tests/unit/workflow/test_p6_debug_exploration.py'
+s=open(p).read()
+s=s.replace('    fail: bool = False\n', '    fail: bool = False\n    model_name: str = "offline-p6-02"\n')
+s=s.replace('    @property\n    def _llm_type(self)', '    @property\n    def _identifying_params(self) -> dict[str, Any]:\n        return {"model_name": self.model_name}\n\n    @property\n    def _llm_type(self)')
+s=s.replace('        self.starts: list[tuple[UUID, UUID | None]] = []', '        self.starts: list[tuple[UUID, UUID | None]] = []\n        self.metadata: list[dict] = []')
+s=s.replace('        self.starts.append((run_id, parent_run_id))', '        self.starts.append((run_id, parent_run_id))\n        self.metadata.append(kwargs.get("metadata", {}))')
+s=s.replace('    assert len({run_id for run_id, _ in extra.starts}) == 2\n', '    assert len({run_id for run_id, _ in extra.starts}) == 2\n    assert {metadata["probe"] for metadata in extra.metadata} == {"a", "b"}\n    assert {metadata["thread_id"] for metadata in extra.metadata} == {"a", "b"}\n')
+s=s.replace('    selected = Node(key="selected", type="subworkflow"', '    leaf.nodes.insert(0, Node(key="llm", type="llm", inputs={"user_prompt": "index=${input.index}"}, config={"provider_ref": "offline/model", "max_retries": 0}))\n    leaf.entry_point = "llm"\n    leaf.edges.insert(0, Edge(source="llm", target="emit"))\n    selected = Node(key="selected", type="subworkflow"')
+s=s.replace('    deps = NodeDeps(recorder=recorder, callbacks=[offline_sdk.handler])\n', '    deps = NodeDeps(recorder=recorder, callbacks=[offline_sdk.handler], chat_model_factory=lambda *_: OfflineChat())\n')
+s=s.replace('    assert all(result.status == "success" for result in recorder.finished)\n', '''    assert all(result.status == "success" for result in recorder.finished)
+    offline_sdk.provider.force_flush()
+    spans = {f"{span.context.span_id:016x}": span for span in offline_sdk.exporter.get_finished_spans()}
+    llm_ends = [row for row in recorder.ends if row[1] == "llm"]
+    assert len(llm_ends) == 2
+    for run_id, _, _, error, meta in llm_ends:
+        leaf_ctx = next(ctx for ctx in leaves if ctx.run_id == run_id)
+        index = leaf_ctx.input_data["index"]
+        assert error is None and meta.span_id in spans
+        span = spans[meta.span_id]
+        assert f"{span.context.trace_id:032x}" == "a" * 32
+        assert meta.tokens == {"in": 2 + index, "out": 3 + index, "total": 5 + 2 * index}
+        ancestry = []
+        while span.parent and f"{span.parent.span_id:016x}" in spans:
+            span = spans[f"{span.parent.span_id:016x}"]
+            ancestry.append(span.name)
+        assert "selected" in ancestry and "inner" in ancestry and "workflow_run" in ancestry
+''')
+s=s.replace('        assert all(old is new for old, new in zip(before, after, strict=True)), "request contexts or OTel scope leaked"', '''        assert all(old is new for old, new in zip(before, after, strict=True)), "request contexts or OTel scope leaked"
+        Console().print_json(data={"run": label, "restored_contexts": [context.name for context in _CONTEXTS], "otel_context_restored": before[-1] is after[-1]})''')
+open(p,'w').write(s)

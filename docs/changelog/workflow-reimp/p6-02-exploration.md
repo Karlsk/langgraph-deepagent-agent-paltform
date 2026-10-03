@@ -32,7 +32,7 @@
 负向 smoke 在 app 导入前完成：DNS/socket、psycopg module/class/async/native psycopg2 与 pool connection class、继承 bootstrap 的 Python 子进程全部被阻断；追加 connect_ex、httpx 同步/异步真实 transport 和 OpenAI 真 SDK transport 同样被 guard 阻断。
 原始日志 `guard-smoke.log`、`sdk-smoke.log` 均 exit 0。这里子进程证据是继承环境的 Python bootstrap；并不宣称对任意原生外部可执行文件建立了 OS 网络沙箱。
 
-真实 Langfuse SDK 仅在测试 fixture 内启用：先替换 OTLP exporter 为真实 OTel 的 `InMemorySpanExporter`，安装 httpx MockTransport，再创建 Langfuse 客户端、打开隔离作用域；关闭时 force_flush/shutdown，恢复 SDK singleton、OTel provider 与 settings。模型 fake 仅替换 `BaseChatModel._generate`，真实 Runnable、LangChain callback manager、WorkflowCallbackHandler、trace/span/usage 链未被替换，也不手工发 callbacks。
+真实 Langfuse SDK 仅在测试 fixture 内启用：先替换 OTLP exporter 为真实 OTel 的 `InMemorySpanExporter`，安装 httpx MockTransport，再创建 Langfuse 客户端、打开隔离作用域；退出时使用 ExitStack 独立清理本 fixture 拥有的 prompt-cache task manager（含 atexit hook）、media/score consumers、同步/异步 HTTP client 和 provider；SDK singleton、OTel provider 与 settings 由 monkeypatch 恢复。初始化开始即捕获本作用域的新 instance，因此 singleton 登记前失败也能清理；嵌套 fixture 不接管原有资源。模型 fake 仅替换 `BaseChatModel._generate`，真实 Runnable、LangChain callback manager、WorkflowCallbackHandler、trace/span/usage 链未被替换，也不手工发 callbacks。
 
 ## 实测断言与观察
 
@@ -68,11 +68,21 @@
 - `focused-1` 与 `focused-sdk-diagnostic` exit 1：测试 harness 把重复 callback 原列表直接传给外层 Runnable，造成 SDK chain observation 重复/覆盖、父 span 缺口。诊断日志保留完整真实 span 父链。修正为现有 `_invocation_config` 后全部原断言成立；这是 harness 接线错误，不是产品缺陷或 TDD RED。
 - `focused-3` exit 1：新增观察错误地要求 `configurable.thread_id` 出现在普通 callback metadata。已安装 core 1.5.4 的 `_get_langsmith_inheritable_metadata_from_config` 只将其传给 LangSmith tracing；实际模型 `ensure_config()` 的 configurable 仍保留。改为在真实模型边界断言 metadata/configurable，未修改引擎。
 - 初始 evidence-runner 使用本机旧 Python 不支持的 `datetime.UTC`，启动前失败；改用 `datetime.timezone.utc`，没有 app 导入或验证运行。原始故障说明另存 `runner-setup-failure.log`。
-- 首轮 SDK 失败日志保留 Langfuse “No active span” warning；最终有效 span/trace/usage 与父链均已断言。离线 SDK 可行性不等于真实 Langfuse 平台可见性验收。
+- 正常成功根也会出现两条 Langfuse “No active span” WARNING：未改宿主 `_workflow_trace` 在创建 workflow_run 前读取 current trace/span，SDK 对 INVALID_SPAN 各警告一次。新增 caplog 回归在真实成功 LLM 根上断言恰好两条，仍有真实 workflow_run span 与正确响应。pytest 成功日志未展示捕获警告不代表告警消失；本轮未修改产品或全局屏蔽告警。离线 SDK 可行性不等于真实 Langfuse 平台可见性验收。
 - EXP 根 harness 只围绕真实节点调用设置上下文，没有实现正式 root start/finish RunResult、目标校验、失败 DTO、容量限制、HTTP 或 DB 无写入验收。这些仍属于 TC-01..07。
 
 ## 命令与门禁
 
 所有实际 argv、环境、exit、源 SHA-256 与原始完整 stdout/stderr 已落盘，最终汇总以 `task-0/task-0-report.md` 为准。
-聚焦命令为 `P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q`，12 项通过；完整 unit/lint/typecheck/compileall 结果见持久报告，不将模板当运行证据。
+聚焦命令为 `P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q`；原提交 12 个核心探针通过，fix round 1 追加 7 个 SDK 生命周期回归与 1 个成功路径日志观察，本轮 20 项通过；完整 unit/lint/typecheck/compileall 结果见持久报告，不将模板当运行证据。
 控制器应在核查可读原始证据并完成独立契约/质量复核后关闭 gate；本提交保持 OPEN。
+
+## Fix round 1：证据补齐与 SDK 资源退出（2026-10-03）
+
+原提交 `122d2a3` 保存了历史命令的 SHA 与日志，但没有当次完整测试源码快照；这是 spec §7 的真实证据缺项。此次从原始会话中的创建文本与精确补丁**事后重建**全部 10 个独特版本，包含格式化前后、focused-final/final-2 与 lint 修正前后，逐字节匹配全部旧命令 SHA。不能把这些称为当时已经保存。旧 21 条命令/日志与 source-hashes 共 43 文件与原提交逐字节一致，未修改旧 hash。
+
+完整文本见 `evidence/p6-02/task-0/source-snapshots/<完整 SHA>.py.txt`；`source-snapshots/manifest.json` 映射 21 条旧命令（18 个测试源码引用，3 条发生在测试文件创建前），列出 bytes、SHA、原会话一基行号、tool call ID、恢复时间与方法。只持久必要的 1 次创建/7 次补丁，没有复制整份会话。两次原 Ruff 格式化按当前未变的 Ruff 0.11.4 在 stdin 上重放，前后 SHA 都匹配；静态检验用 stdlib+Rich，不导入或执行测试/app。旧 manifest 的 current_test_sha256 是恢复开始时 `122d2a3` 的源码；本轮最终源码与每次新执行的完整快照由 `fix-round-1/source-manifest.json` 单独记录。
+
+质量复核 I1：SDK 3.9.1 的 resource.shutdown 未关闭 prompt task manager 或异步 HTTP client，原 fixture 退出遗留 daemon consumer 和 atexit 强引用。7 个退出回归分别覆盖正常退出、测试异常、client/handler 构建异常、singleton 登记前的 SDK resource 初始化异常、首个 flush 失败及 resource.shutdown 内部 flush 失败。每个回归验证新建 prompt/media/score consumers 退出、sync/async client 关闭，且原 SDK 资源/consumer/client 不被关闭。原 fixture 的真实 RED、新清理的 GREEN 及所有当次完整源码均保留，不把 harness 捕获同一 singleton 两次的初次失败当作有效 RED。
+
+I1 修复、M1 告警观察、命令/exit 与最新同 hash 全量门禁详见 `evidence/p6-02/task-0/task-0-report.md` 的追加报告及 `fix-round-1/` 原始日志；EXP gate 仍 OPEN，尚待独立复核与控制器裁决。
