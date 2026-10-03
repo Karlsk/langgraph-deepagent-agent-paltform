@@ -1,0 +1,459 @@
+uv run ruff check .
+app/schemas/workflow_debug.py:15:7: D101 Missing docstring in public class
+   |
+15 | class DebugBinding(_DebugModel):
+   |       ^^^^^^^^^^^^ D101
+16 |     path: list[str] = Field(min_length=1)
+17 |     value: JsonValue
+   |
+
+app/schemas/workflow_debug.py:39:7: D101 Missing docstring in public class
+   |
+39 | class DebugContext(_DebugModel):
+   |       ^^^^^^^^^^^^ D101
+40 |     iteration_index: int | None = Field(default=None, ge=0)
+41 |     iteration_item: JsonValue = None
+   |
+
+app/schemas/workflow_debug.py:59:7: D101 Missing docstring in public class
+   |
+59 | class DebugPrepareRequest(_DebugModel):
+   |       ^^^^^^^^^^^^^^^^^^^ D101
+60 |     definition: WorkflowDefinition
+   |
+
+app/schemas/workflow_debug.py:63:7: D101 Missing docstring in public class
+   |
+63 | class DebugExecuteRequest(DebugPrepareRequest):
+   |       ^^^^^^^^^^^^^^^^^^^ D101
+64 |     definition_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+65 |     bindings: list[DebugBinding] = Field(default_factory=list)
+   |
+
+app/schemas/workflow_debug.py:69:7: D101 Missing docstring in public class
+   |
+69 | class DebugLimits(_DebugModel):
+   |       ^^^^^^^^^^^ D101
+70 |     timeout_seconds: int = Field(gt=0)
+71 |     request_bytes: int = Field(gt=0)
+   |
+
+app/schemas/workflow_debug.py:77:7: D101 Missing docstring in public class
+   |
+77 | class DebugRequirement(_DebugModel):
+   |       ^^^^^^^^^^^^^^^^ D101
+78 |     path: list[str]
+79 |     binding_path: list[str] | None
+   |
+
+app/schemas/workflow_debug.py:96:7: D101 Missing docstring in public class
+   |
+96 | class DebugWarning(_DebugModel):
+   |       ^^^^^^^^^^^^ D101
+97 |     code: str
+98 |     field: str
+   |
+
+app/schemas/workflow_debug.py:102:7: D101 Missing docstring in public class
+    |
+102 | class DebugPrepareResponse(_DebugModel):
+    |       ^^^^^^^^^^^^^^^^^^^^ D101
+103 |     definition: WorkflowDefinition
+104 |     definition_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+    |
+
+app/schemas/workflow_debug.py:114:7: D101 Missing docstring in public class
+    |
+114 | class DebugProjectionIssue(_DebugModel):
+    |       ^^^^^^^^^^^^^^^^^^^^ D101
+115 |     kind: Literal["text_truncated", "payload_omitted", "non_json_value"]
+116 |     path: list[str]
+    |
+
+app/schemas/workflow_debug.py:119:7: D101 Missing docstring in public class
+    |
+119 | class DebugRunView(_DebugModel):
+    |       ^^^^^^^^^^^^ D101
+120 |     run_id: str
+121 |     workflow_id: str
+    |
+
+app/schemas/workflow_debug.py:133:7: D101 Missing docstring in public class
+    |
+133 | class DebugNodeView(_DebugModel):
+    |       ^^^^^^^^^^^^^ D101
+134 |     run_id: str
+135 |     execution_id: str
+    |
+
+app/schemas/workflow_debug.py:160:7: D101 Missing docstring in public class
+    |
+160 | class DebugResult(DebugProcessSnapshot):
+    |       ^^^^^^^^^^^ D101
+161 |     run_id: str
+162 |     workflow_id: str
+    |
+
+app/workflow/validation.py:1807:15: B007 Loop control variable `field` not used within loop body
+     |
+1805 |             issues.append(issue)
+1806 |     # Check only declaration trees consumed by the target and its sources.
+1807 |     for path, field, depth in _iter_declared_fields(prepared):
+     |               ^^^^^ B007
+1808 |         selected = path[:2] == ("nodes", str(index))
+1809 |         if path[0] == "nodes" and int(path[1]) != index:
+     |
+     = help: Rename unused `field` to `_field`
+
+tests/unit/workflow/p6_debug_fixtures.py:8:5: D103 Missing docstring in public function
+   |
+ 8 | def debug_python(key: str = "emit", value: Any = "value") -> Node:
+   |     ^^^^^^^^^^^^ D103
+ 9 |     return Node(
+10 |         key=key,
+   |
+
+tests/unit/workflow/p6_debug_fixtures.py:18:5: D103 Missing docstring in public function
+   |
+18 | def debug_definition(value: Any = "value", *, fields: list[FieldDef] | None = None) -> WorkflowDefinition:
+   |     ^^^^^^^^^^^^^^^^ D103
+19 |     return WorkflowDefinition(
+20 |         workflow_id="debug_sample",
+   |
+
+tests/unit/workflow/p6_debug_fixtures.py:28:5: D103 Missing docstring in public function
+   |
+28 | def debug_body(value: Any, *, mode: str = "foreach") -> WorkflowDefinition:
+   |     ^^^^^^^^^^ D103
+29 |     config: dict[str, Any] = {"body": ["emit"]}
+30 |     if mode == "foreach":
+   |
+
+tests/unit/workflow/test_node_debug_models.py:15:5: D103 Missing docstring in public function
+   |
+15 | def models() -> Any:
+   |     ^^^^^^ D103
+16 |     assert importlib.util.find_spec("app.schemas.workflow_debug") is not None, "debug DTO implementation missing"
+17 |     return importlib.import_module("app.schemas.workflow_debug")
+   |
+
+tests/unit/workflow/test_node_debug_models.py:20:5: D103 Missing docstring in public function
+   |
+20 | def test_binding_missing_is_not_null() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+21 |     schema = models()
+22 |     with pytest.raises(ValidationError):
+   |
+
+tests/unit/workflow/test_node_debug_models.py:28:5: D103 Missing docstring in public function
+   |
+27 | @pytest.mark.parametrize("value", [float("nan"), float("inf"), {1: "bad"}, (1, 2), object()])
+28 | def test_bindings_require_finite_literal_json(value: Any) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+29 |     with pytest.raises(ValidationError):
+30 |         models().DebugBinding(path=["input", "payload"], value=value)
+   |
+
+tests/unit/workflow/test_node_debug_models.py:44:5: D103 Missing docstring in public function
+   |
+42 |     ],
+43 | )
+44 | def test_context_rejects_invalid_or_extra_fields(payload: dict[str, Any]) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+45 |     with pytest.raises(ValidationError):
+46 |         models().DebugContext.model_validate(payload)
+   |
+
+tests/unit/workflow/test_node_debug_models.py:49:5: D103 Missing docstring in public function
+   |
+49 | def test_request_definition_retains_existing_top_level_tolerance() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+50 |     definition = debug_definition().model_dump()
+51 |     definition["comment"] = "annotation"
+   |
+
+tests/unit/workflow/test_node_debug_models.py:58:5: D103 Missing docstring in public function
+   |
+58 | def test_execute_defaults_and_context_presence_survive_roundtrip() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+59 |     schema = models()
+60 |     request = schema.DebugExecuteRequest(definition=debug_definition(), definition_hash="a" * 64)
+   |
+
+tests/unit/workflow/test_node_debug_models.py:67:5: D103 Missing docstring in public function
+   |
+67 | def test_limits_and_hash_are_validated() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+68 |     schema = models()
+69 |     with pytest.raises(ValidationError):
+   |
+
+tests/unit/workflow/test_node_debug_validation.py:18:5: D103 Missing docstring in public function
+   |
+18 | def analyze(definition: Any, **kwargs: Any) -> Any:
+   |     ^^^^^^^ D103
+19 |     analyzer = getattr(validation, "_analyze_debug_target", None)
+20 |     assert analyzer is not None, "target analysis implementation missing"
+   |
+
+tests/unit/workflow/test_node_debug_validation.py:29:5: D103 Missing docstring in public function
+   |
+29 | def values(target: Any, bindings: Any = (), context: Any = None) -> Any:
+   |     ^^^^^^ D103
+30 |     validator = getattr(validation, "_validate_debug_values", None)
+31 |     assert validator is not None, "literal binding implementation missing"
+   |
+
+tests/unit/workflow/test_node_debug_validation.py:35:5: D103 Missing docstring in public function
+   |
+35 | def test_target_ignores_unrelated_bad_config() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+36 |     definition = debug_definition({"ref": ["nodes", "before", "outputs", "value"]})
+37 |     definition.nodes.insert(0, debug_python("before"))
+   |
+
+tests/unit/workflow/test_node_debug_validation.py:56:5: D103 Missing docstring in public function
+   |
+54 |     ],
+55 | )
+56 | def test_invalid_scope_cannot_be_repaired_with_binding(source: str, code: str) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+57 |     definition = debug_definition({"ref": ["nodes", source, "outputs", "value"]})
+58 |     definition.nodes += [debug_python("after"), debug_python("sibling")]
+   |
+
+tests/unit/workflow/test_node_debug_validation.py:65:5: D103 Missing docstring in public function
+   |
+65 | def test_target_rejects_ambiguous_related_scope() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+66 |     definition = debug_definition({"ref": ["nodes", "start", "outputs", "value"]})
+67 |     definition.nodes += [debug_python(key) for key in ("start", "left", "right", "cross")]
+   |
+
+tests/unit/workflow/test_node_debug_validation.py:85:5: D103 Missing docstring in public function
+   |
+85 | def test_bindings_are_literal_and_detached() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+86 |     expression = {"ref": ["input", "payload"]}
+87 |     definition = debug_definition(expression, fields=[FieldDef(key="payload", type=FieldType.json)])
+   |
+
+tests/unit/workflow/test_node_debug_validation.py:109:5: D103 Missing docstring in public function
+    |
+107 |     ],
+108 | )
+109 | def test_binding_conflicts_and_finite_values(bindings: Any, code: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+110 |     target, _ = analyze(debug_definition({"ref": ["input", "payload"]}, fields=[FieldDef(key="payload", type="json")]))
+111 |     _, report = values(target, bindings)
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:127:5: D103 Missing docstring in public function
+    |
+125 |     ],
+126 | )
+127 | def test_strict_binding_types(kind: Any, value: Any, valid: bool) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+128 |     target, _ = analyze(debug_definition({"ref": ["input", "payload"]}, fields=[FieldDef(key="payload", type=kind)]))
+129 |     _, report = values(target, [(("input", "payload"), value)])
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:133:5: D103 Missing docstring in public function
+    |
+133 | def test_required_default_does_not_supply_missing_binding() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+134 |     target, _ = analyze(debug_definition({"ref": ["input", "payload"]}, fields=[FieldDef(key="payload", default="x")]))
+135 |     _, report = values(target)
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:140:5: D103 Missing docstring in public function
+    |
+140 | def test_optional_input_and_state_defaults() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+141 |     definition = debug_definition(
+142 |         ["${input.payload}", {"ref": ["state", "items"]}],
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:154:5: D103 Missing docstring in public function
+    |
+154 | def test_object_child_only_and_shortest_actually_referenced_path() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+155 |     field = FieldDef(key="payload", type="object", fields=[FieldDef(key="left"), FieldDef(key="right")])
+156 |     definition = debug_definition({"ref": ["input", "payload", "left"]}, fields=[field])
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:175:5: D103 Missing docstring in public function
+    |
+173 |     ("ref", "code"), [(["input", "payload", "child"], "JSON_BLACKBOX_PATH"), (["input", "payload", ""], "REF_INVALID")]
+174 | )
+175 | def test_reference_blackbox_and_shape(ref: list[str], code: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+176 |     _, report = analyze(debug_definition({"ref": ref}, fields=[FieldDef(key="payload", type="json")]))
+177 |     assert code in {issue.code for issue in report.issues}
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:180:5: D103 Missing docstring in public function
+    |
+180 | def test_context_body_defaults_and_guards() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+181 |     target, report = analyze(debug_body("${sys.iteration_index} ${sys.iteration_item}"))
+182 |     assert report.ok
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:198:5: D103 Missing docstring in public function
+    |
+198 | def test_body_outside_and_while_item_are_rejected() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+199 |     definition = debug_body("value")
+200 |     definition.nodes.append(debug_python("outside", {"ref": ["nodes", "emit", "outputs", "value"]}))
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:212:5: D103 Missing docstring in public function
+    |
+212 | def test_chat_history_applies_memory_policy_without_query_or_session() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+213 |     definition = debug_definition("${sys.history_text}")
+214 |     definition.kind = "chat"
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:229:5: D103 Missing docstring in public function
+    |
+229 | def test_extra_history_and_server_owned_bindings_are_rejected() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+230 |     target, _ = analyze(debug_definition())
+231 |     _, report = values(target, context={"history": []})
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:246:5: D103 Missing docstring in public function
+    |
+245 | @pytest.mark.parametrize("kind", ["loop", "unknown", "neo4j", "assign"])
+246 | def test_unsupported_node_types(kind: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+247 |     definition = debug_definition()
+248 |     definition.nodes[0].type = kind
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:253:5: D103 Missing docstring in public function
+    |
+253 | def test_disconnected_bad_topology_does_not_block_target() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+254 |     definition = debug_definition()
+255 |     definition.nodes.append(Node(key="bad_loop", type="loop", config={"body": []}))
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:261:5: D103 Missing docstring in public function
+    |
+261 | def test_repeated_reference_uses_preserve_order_and_escaped_templates() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+262 |     definition = debug_definition(
+263 |         ["${input.payload}", {"ref": ["input", "payload"]}, "$${input.missing}"], fields=[FieldDef(key="payload")]
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:277:5: D103 Missing docstring in public function
+    |
+277 | def test_optional_parent_default_supplies_actually_referenced_child() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+278 |     field = FieldDef(
+279 |         key="payload",
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:293:5: D103 Missing docstring in public function
+    |
+293 | def test_nonfinite_default_is_preparation_error() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+294 |     _, report = analyze(
+295 |         debug_definition(
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:304:5: D103 Missing docstring in public function
+    |
+304 | def test_subworkflow_source_only_syncs_output_without_validating_unrun_mapping() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+305 |     child = leaf()
+306 |     definition = debug_definition({"ref": ["nodes", "source", "outputs", "value"]})
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:322:5: D103 Missing docstring in public function
+    |
+322 | def test_selected_subworkflow_checks_full_child_and_mapping_types() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+323 |     child = leaf()
+324 |     child.inputs = [FieldDef(key="payload", type="list")]
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:348:5: D103 Missing docstring in public function
+    |
+346 |     ],
+347 | )
+348 | def test_pure_context_guard_matches_http_boundary(payload: dict[str, Any]) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+349 |     definition = debug_definition("${sys.history}")
+350 |     definition.kind = "chat"
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:357:5: D103 Missing docstring in public function
+    |
+357 | def test_optional_missing_ref_is_not_silently_null() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+358 |     target, _ = analyze(
+359 |         debug_definition({"ref": ["input", "payload"]}, fields=[FieldDef(key="payload", type="json", required=False)])
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:367:5: D103 Missing docstring in public function
+    |
+367 | def test_actual_reference_to_missing_optional_object_child_is_rejected() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+368 |     field = FieldDef(key="payload", type="object", fields=[FieldDef(key="child", required=False)])
+369 |     target, _ = analyze(
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:376:5: D103 Missing docstring in public function
+    |
+376 | def test_output_ambiguous_provider_is_not_binding_permission() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+377 |     definition = debug_definition({"ref": ["output", "value"]})
+378 |     definition.outputs = [FieldDef(key="value", type="json")]
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:384:5: D103 Missing docstring in public function
+    |
+384 | def test_while_item_expression_is_illegal_before_values() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+385 |     _, report = analyze(debug_body({"ref": ["sys", "iteration_item"]}, mode="while"))
+386 |     assert "REF_LOOP_SCOPE" in {issue.code for issue in report.issues}
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:389:5: D103 Missing docstring in public function
+    |
+389 | def test_required_input_default_null_is_explicit_in_description() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+390 |     target, report = analyze(
+391 |         debug_definition({"ref": ["input", "payload"]}, fields=[FieldDef(key="payload", type="json", default=None)])
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:399:5: D103 Missing docstring in public function
+    |
+399 | def test_source_only_subworkflow_does_not_require_execution_mapping() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+400 |     definition = debug_definition({"ref": ["nodes", "source", "outputs", "value"]})
+401 |     source = Node(
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:413:5: D103 Missing docstring in public function
+    |
+413 | def test_unneeded_connected_topology_does_not_block_input_only_node() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+414 |     definition = debug_definition({"ref": ["input", "payload"]}, fields=[FieldDef(key="payload")])
+415 |     definition.nodes.append(debug_python("after"))
+    |
+
+tests/unit/workflow/test_node_debug_validation.py:421:5: D103 Missing docstring in public function
+    |
+421 | def test_binding_path_is_a_segment_tuple_and_deep_values_do_not_crash() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+422 |     target, _ = analyze(debug_definition({"ref": ["input", "payload"]}, fields=[FieldDef(key="payload", type="json")]))
+423 |     _, report = values(target, [(("input", "", "payload"), "x")])
+    |
+
+Found 55 errors.
+make: *** [lint] Error 1

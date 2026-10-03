@@ -14,9 +14,12 @@ contracts (spec-p4), and conservative completion/pinned-status publish proof (sp
 from __future__ import annotations
 
 import ast
-from collections.abc import Callable, Iterator, Mapping
+import math
+from copy import deepcopy
+from dataclasses import dataclass, replace
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from enum import StrEnum
-from typing import Any, NamedTuple
+from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -27,12 +30,18 @@ from app.workflow.dsl import (
     Node,
     WorkflowDefinition,
 )
-from app.workflow.models import InvalidRefError, WorkflowRuleError
+from app.workflow.models import InvalidRefError, WorkflowRuleError, WorkflowValidationError
 from app.workflow.rules import SubWorkflowNodeConfig, check_nesting_kind, validate_inputs_mapping
 from app.workflow.loop_config import LoopConfig, _parsed_loop_configs
-from app.workflow.topology import analyze_topology, guaranteed_completion_groups
+from app.workflow.topology import TopologyAnalysis, _analyze_topology, analyze_topology, guaranteed_completion_groups
+from app.workflow.outputs_contract import (
+    _check_value,
+    _normalize_chat_payload,
+    _render_history_text,
+    _state_var_default,
+)
 from app.workflow.value_resolver import extract_ref_paths
-from app.workflow.var_pool import RESERVED_ROOTS, RefPath
+from app.workflow.var_pool import RESERVED_ROOTS, RefPath, VarPool, channel_name_for
 
 MAX_FIELDS_DEPTH = 3  # nested FieldDef depth cap, aligned with ref MAX_DEPTH (§4.3)
 
@@ -78,6 +87,11 @@ ISSUE_CODES: frozenset[str] = frozenset(
         "JSON_FIELDS_FORBIDDEN",
         "DSL_SHAPE_INVALID",
         "NODE_POLICY_INVALID",
+        "DEBUG_NODE_UNSUPPORTED",
+        "DEBUG_INPUT_MISSING",
+        "DEBUG_INPUT_INVALID",
+        "DEBUG_BINDING_CONFLICT",
+        "DEBUG_DEFINITION_MISMATCH",
         # Reference rules defined by spec-p2 section 4.
         "REF_INVALID",
         "GRAPH_TOPOLOGY_INVALID",
@@ -318,20 +332,36 @@ def _subworkflow_issue(code: str, node: Node, path: tuple[str, ...], detail: str
 
 
 def _prepare_subworkflows(
-    defn: WorkflowDefinition, ctx: ValidationContext
+    defn: WorkflowDefinition,
+    ctx: ValidationContext,
+    *,
+    node_keys: frozenset[str] | None = None,
+    allow_pin: bool = True,
+    source_only: frozenset[str] = frozenset(),
 ) -> tuple[WorkflowDefinition, list[ValidationIssue]]:
     """Select direct pins and replace outputs on a deep copy using only supplied facts."""
     prepared = defn.model_copy(deep=True)
     issues: list[ValidationIssue] = []
     for index, node in enumerate(prepared.nodes):
-        if node.type != "subworkflow":
+        if node.type != "subworkflow" or (node_keys is not None and node.key not in node_keys):
             continue
         path = ("nodes", str(index), "config")
-        config = _subworkflow_config(node)
+        if node.key in source_only:
+            # An unrun source contributes only its selected output declaration.
+            identity = {key: node.config[key] for key in ("workflow_id", "version") if key in node.config}
+            identity["inputs_mapping"] = {}
+            config = _subworkflow_config(node.model_copy(update={"config": identity}))
+        else:
+            config = _subworkflow_config(node)
         if config is None:
             issues.append(_subworkflow_issue("SUBWORKFLOW_CONFIG_INVALID", node, path, "子流配置字段或类型非法"))
             continue
         automatic = config.version is None
+        if automatic and not allow_pin:
+            issues.append(
+                _subworkflow_issue("SUBWORKFLOW_CONFIG_INVALID", node, (*path, "version"), "调试执行需要明确版本")
+            )
+            continue
         if automatic:
             meta = ctx.known_workflows.get(config.workflow_id)
             config.version = max(meta.versions, default=None) if meta is not None else None
@@ -341,7 +371,10 @@ def _prepare_subworkflows(
                 _subworkflow_issue("SUBWORKFLOW_NOT_FOUND", node, path, "当前子流或所选版本快照缺失或不一致")
             )
             continue
-        node.config = config.model_dump()
+        if node.key in source_only:
+            node.config["version"] = config.version
+        else:
+            node.config = config.model_dump()
         node.outputs = [field.model_copy(deep=True) for field in child.outputs]
         if automatic:
             issue = _subworkflow_issue("SUBWORKFLOW_VERSION_PINNED", node, (*path, "version"), "已选择最新子流版本")
@@ -1029,26 +1062,7 @@ class _RefSite(NamedTuple):
 def _iter_ref_sites(defn: WorkflowDefinition, ctx: ValidationContext) -> Iterator[_RefSite | ValidationIssue]:
     """Visit only runtime value sites, never static code/configuration strings."""
     for i, node in enumerate(defn.nodes):
-        for key, value in node.inputs.items():
-            yield from _sites_in(value, ("nodes", str(i), "inputs", key), node.key, key)
-        config_keys = _LOOP_REF_CONFIG_KEYS if node.type == "loop" else ()
-        if node.type == "subworkflow":
-            config = _subworkflow_config(node)
-            child = _selected_child(config, ctx) if config is not None else None
-            if child is not None and config is not None:
-                fields = {field.key: field for field in child.inputs}
-                for key, value in config.inputs_mapping.items():
-                    yield from _sites_in(
-                        value, ("nodes", str(i), "config", "inputs_mapping", key), node.key, key, field=fields.get(key)
-                    )
-        for key in config_keys:
-            if key in node.config:
-                phase = (
-                    _RefPhase.loop_boundary
-                    if node.type == "loop" and key in _LOOP_LATE_CONFIG_KEYS
-                    else _RefPhase.before_node
-                )
-                yield from _sites_in(node.config[key], ("nodes", str(i), "config", key), node.key, None, phase=phase)
+        yield from _node_ref_sites(node, i, ctx)
     for i, edge in enumerate(defn.edges):
         if edge.condition is None:
             continue
@@ -1056,6 +1070,30 @@ def _iter_ref_sites(defn: WorkflowDefinition, ctx: ValidationContext) -> Iterato
             yield from _sites_in(
                 value, ("edges", str(i), "condition", side), edge.source, None, phase=_RefPhase.after_node
             )
+
+
+def _node_ref_sites(node: Node, i: int, ctx: ValidationContext) -> Iterator[_RefSite | ValidationIssue]:
+    """The same runtime input sites for full validation and isolated targets."""
+    for key, value in node.inputs.items():
+        yield from _sites_in(value, ("nodes", str(i), "inputs", key), node.key, key)
+    config_keys = _LOOP_REF_CONFIG_KEYS if node.type == "loop" else ()
+    if node.type == "subworkflow":
+        config = _subworkflow_config(node)
+        child = _selected_child(config, ctx) if config is not None else None
+        if child is not None and config is not None:
+            fields = {field.key: field for field in child.inputs}
+            for key, value in config.inputs_mapping.items():
+                yield from _sites_in(
+                    value, ("nodes", str(i), "config", "inputs_mapping", key), node.key, key, field=fields.get(key)
+                )
+    for key in config_keys:
+        if key in node.config:
+            phase = (
+                _RefPhase.loop_boundary
+                if node.type == "loop" and key in _LOOP_LATE_CONFIG_KEYS
+                else _RefPhase.before_node
+            )
+            yield from _sites_in(node.config[key], ("nodes", str(i), "config", key), node.key, None, phase=phase)
 
 
 def _sites_in(
@@ -1107,8 +1145,8 @@ class _RefScope(NamedTuple):
     body_completed: Mapping[str, frozenset[str]]
 
     @classmethod
-    def build(cls, defn: WorkflowDefinition) -> _RefScope:
-        facts = analyze_topology(defn)
+    def build(cls, defn: WorkflowDefinition, *, facts: TopologyAnalysis | None = None) -> _RefScope:
+        facts = facts if facts is not None else analyze_topology(defn)
         index = {node.key: i for i, node in enumerate(defn.nodes)}
         pre_body = frozenset(key for key, config in _parsed_loop_configs(defn).items() if config.check_before_first)
         cycle_of = {key: members for members in facts.cycle_entries for key in members}
@@ -1474,3 +1512,448 @@ def _check_visibility(scope: _RefScope, site: _RefSite, target: str) -> list[Val
     if target in scope.descendants.get(owner, frozenset()):
         return [_issue("REF_DOWNSTREAM", site, "指向下游节点：只能引用拓扑序在前的节点", "规则3")]
     return [_issue("REF_SIBLING_INVISIBLE", site, "指向并行兄弟分支：无拓扑序关系即互不可见", "规则3")]
+
+
+@dataclass(frozen=True)
+class _DebugRequirement:
+    """Pure description of one original reference, independent of HTTP models."""
+
+    path: RefPath
+    binding_path: RefPath | None
+    type: str
+    fields: list[FieldDef] | None
+    required: bool
+    source: Literal["binding", "definition", "host", "generated", "context"]
+    uses: tuple[tuple[str, ...], ...]
+    has_default: bool
+    default: Any
+
+
+@dataclass(frozen=True)
+class _DebugLoopContext:
+    loop_key: str
+    mode: Literal["foreach", "while"]
+    index_default: Literal[0] = 0
+    item_required: bool = False
+
+
+@dataclass(frozen=True)
+class _DebugTarget:
+    definition: WorkflowDefinition
+    node: Node
+    requirements: tuple[_DebugRequirement, ...]
+    loop_context: _DebugLoopContext | None
+
+
+def _is_finite_json(value: Any) -> bool:
+    """Check JSON data without coercion, repr, expression evaluation or recursion."""
+    active: set[int] = set()
+    pending: list[tuple[Any, bool]] = [(value, False)]
+    while pending:
+        item, leaving = pending.pop()
+        if leaving:
+            active.remove(id(item))
+            continue
+        if item is None or type(item) in (str, bool, int):
+            continue
+        if type(item) is float:
+            if not math.isfinite(item):
+                return False
+            continue
+        if type(item) not in (list, dict) or id(item) in active:
+            return False
+        if isinstance(item, dict) and any(type(key) is not str for key in item):
+            return False
+        active.add(id(item))
+        pending.append((item, True))
+        pending.extend((child, False) for child in (item.values() if isinstance(item, dict) else item))
+    return True
+
+
+def _debug_issue(code: str, path: tuple[str, ...]) -> ValidationIssue:
+    """Do not echo arbitrary binding keys, payloads, or exception text."""
+    messages = {
+        "DEBUG_NODE_UNSUPPORTED": "所选节点不支持临时单节点调试",
+        "DEBUG_INPUT_MISSING": "实际引用所需的样例数据缺失",
+        "DEBUG_INPUT_INVALID": "调试值或上下文不符合有限 JSON 与声明契约",
+        "DEBUG_BINDING_CONFLICT": "绑定路径重复、父子冲突或不是允许的实际引用",
+    }
+    return ValidationIssue(code=code, path=path, message=messages[code])
+
+
+def _debug_components(definition: WorkflowDefinition, seeds: set[str]) -> frozenset[str]:
+    """Close original undirected components and declared loop ownership.
+
+    END is not a node and must not connect otherwise unrelated components.
+    Unknown endpoints stay in the closure so their original edge is diagnosed.
+    """
+    related = set(seeds)
+    groups = [{edge.source, edge.target} - {"END"} for edge in definition.edges]
+    for node in definition.nodes:
+        body = node.config.get("body") if node.type == "loop" else None
+        if isinstance(body, list):
+            groups.append({node.key, *(key for key in body if isinstance(key, str))})
+    changed = True
+    while changed:
+        changed = False
+        for group in groups:
+            if group & related and not group <= related:
+                related.update(group)
+                changed = True
+    return frozenset(related)
+
+
+def _debug_field(definition: WorkflowDefinition, ref: RefPath) -> FieldDef:
+    """Describe already validated refs using the original declaration, never samples."""
+    root = ref[0]
+    if root in {"input", "output"}:
+        if root == "input" and definition.kind == "chat":
+            return FieldDef(key="query")
+        fields = definition.inputs if root == "input" else definition.outputs
+        field, _ = _walk_fields(fields, ref[1:])
+        if field is not None:
+            return field.model_copy(deep=True)
+    if root == "nodes":
+        node = next(node for node in definition.nodes if node.key == ref[1])
+        if ref[2] == "outputs":
+            if len(ref) == 3:
+                return FieldDef(key="outputs", type=FieldType.object, fields=deepcopy(effective_outputs(node)))
+            field, _ = _walk_fields(effective_outputs(node), ref[3:])
+            if field is not None:
+                return field.model_copy(deep=True)
+        if ref[2:] == ("meta", "finished_at"):
+            return FieldDef(key="finished_at", type=FieldType.str)
+    if root == "state":
+        var = definition.state[ref[1]]
+        return FieldDef(key="value", type=var.type, required=False, default=_state_var_default(var))
+    if root == "sys":
+        kind = (
+            FieldType.int
+            if ref[1] == "iteration_index"
+            else FieldType.list
+            if ref[1] == "history"
+            else (FieldType.json if ref[1] == "iteration_item" else FieldType.str)
+        )
+        return FieldDef(key=ref[1], type=kind)
+    return FieldDef(key="value", type=FieldType.json)
+
+
+def _debug_default(definition: WorkflowDefinition, ref: RefPath) -> tuple[bool, Any, bool]:
+    """Describe defaults separately from whether formal bootstrap may supply them."""
+    field = _debug_field(definition, ref)
+    declared = "default" in field.model_fields_set
+    if ref[0] == "state":
+        return True, field.default, True
+    if ref[0] != "input" or definition.kind == "chat":
+        return declared, field.default, False
+    level = definition.inputs
+    inherited = False
+    value: Any = None
+    for segment in ref[1:]:
+        current = next(item for item in level if item.key == segment)
+        if inherited and isinstance(value, dict) and segment in value:
+            value = value[segment]
+        else:
+            inherited = not current.required and current.default is not None
+            value = deepcopy(current.default) if inherited else None
+        level = current.fields or []
+    return (True, value, True) if inherited else (declared, field.default, False)
+
+
+def _debug_requirements(definition: WorkflowDefinition, sites: Sequence[_RefSite]) -> tuple[_DebugRequirement, ...]:
+    grouped: dict[RefPath, list[tuple[str, ...]]] = {}
+    for site in sites:
+        use = ("definition", *site.path)
+        uses = grouped.setdefault(site.ref, [])
+        if use not in uses:
+            uses.append(use)
+    result: list[_DebugRequirement] = []
+    for ref, uses in grouped.items():
+        field = _debug_field(definition, ref)
+        source: Literal["binding", "definition", "host", "generated", "context"] = "binding"
+        if ref[0] == "config":
+            source = "definition"
+        elif ref[0] == "secrets":
+            source = "host"
+        elif ref[0] == "sys":
+            source = "generated" if ref[1] in SYS_BOOTSTRAP_KEYS else "context"
+        declared_default, default, _ = _debug_default(definition, ref)
+        has_default = source == "binding" and declared_default
+        result.append(
+            _DebugRequirement(
+                path=ref,
+                binding_path=ref if source == "binding" else None,
+                type=field.type.value,
+                fields=deepcopy(field.fields),
+                required=field.required,
+                source=source,
+                uses=tuple(uses),
+                has_default=has_default,
+                default=deepcopy(default) if has_default else None,
+            )
+        )
+    return tuple(
+        replace(
+            item,
+            binding_path=min(
+                (
+                    other.path
+                    for other in result
+                    if other.source == "binding" and item.path[: len(other.path)] == other.path
+                ),
+                key=len,
+            ),
+        )
+        if item.source == "binding"
+        else item
+        for item in result
+    )
+
+
+def _analyze_debug_target(
+    definition: WorkflowDefinition,
+    *,
+    node_key: str,
+    ctx: ValidationContext,
+    allow_pin: bool,
+) -> tuple[_DebugTarget | None, ValidationReport]:
+    """Validate just target values against unchanged original declaration/scope facts."""
+    index = next((i for i, node in enumerate(definition.nodes) if node.key == node_key), None)
+    if index is None:
+        return None, ValidationReport(
+            issues=[ValidationIssue(code="REF_NOT_FOUND", path=("definition", "nodes"), message="所选节点不存在")]
+        )
+    node = definition.nodes[index]
+    if node.type not in {"python", "http", "llm", "react", "subworkflow"}:
+        return None, ValidationReport(
+            issues=[_debug_issue("DEBUG_NODE_UNSUPPORTED", ("definition", "nodes", str(index), "type"))]
+        )
+    # Collect references without requiring selected child facts yet. The same
+    # site visitor revisits mapping values with their child's type contract below.
+    preliminary: list[_RefSite | ValidationIssue] = []
+    for key, value in node.inputs.items():
+        preliminary.extend(_sites_in(value, ("nodes", str(index), "inputs", key), node.key, key))
+    if node.type == "subworkflow":
+        mapping = node.config.get("inputs_mapping")
+        if isinstance(mapping, dict):
+            for key, value in mapping.items():
+                preliminary.extend(
+                    _sites_in(value, ("nodes", str(index), "config", "inputs_mapping", key), node.key, key)
+                )
+    refs = [site.ref for site in preliminary if isinstance(site, _RefSite)]
+    needed = {node_key} | {ref[1] for ref in refs if len(ref) > 1 and ref[0] == "nodes"}
+    output_keys = {ref[1] for ref in refs if len(ref) > 1 and ref[0] == "output"}
+    if output_keys:
+        needed.update(
+            item.key for item in definition.nodes if any(field.key in output_keys for field in effective_outputs(item))
+        )
+    prepared, issues = _prepare_subworkflows(
+        definition, ctx, node_keys=frozenset(needed), allow_pin=allow_pin, source_only=frozenset(needed - {node_key})
+    )
+    node = prepared.nodes[index]
+    has_body = any(
+        item.type == "loop" and isinstance(item.config.get("body"), list) and node_key in item.config["body"]
+        for item in prepared.nodes
+    )
+    needs_topology = has_body or any(
+        ref[0] in {"nodes", "output"} or ref[:2] in {("sys", "iteration_index"), ("sys", "iteration_item")}
+        for ref in refs
+    )
+    facts = _analyze_topology(prepared, _debug_components(prepared, needed)) if needs_topology else None
+    if facts is not None:
+        issues.extend(ValidationIssue(code=item.code, message=item.message, path=item.path) for item in facts.issues)
+        scope = _RefScope.build(prepared, facts=facts)
+    else:
+        scope = _RefScope(
+            positions={item.key: i for i, item in enumerate(prepared.nodes)},
+            ancestors={},
+            descendants={},
+            body_of={},
+            cycle_of={},
+            guaranteed_before={},
+            round_descendants={},
+            cycle_exits={},
+            pre_body=frozenset(),
+            body_completed={},
+        )
+    sites: list[_RefSite] = []
+    for site in _node_ref_sites(node, index, ctx):
+        if isinstance(site, ValidationIssue):
+            issues.append(site)
+            continue
+        sites.append(site)
+        issues.extend(_check_ref_site(prepared, scope, site))
+        if site.ref[0] == "output" and len(site.ref) > 1 and facts is not None:
+            providers = [
+                item
+                for item in prepared.nodes
+                if item.key in facts.terminals and any(field.key == site.ref[1] for field in effective_outputs(item))
+            ]
+            if len(providers) != 1:
+                issues.append(_issue("OUTPUT_KEY_UNPROJECTED", site, "无唯一终端提供者", "V-23"))
+    issues.extend(_check_inputs_registry(node, index))
+    if node.type == "python":
+        issues.extend(_check_python_contract(node, index))
+    if node.type == "subworkflow":
+        # check_nesting only traverses actual selected calls. It already uses a
+        # one-node traversal root; no topology is analyzed on that traversal root.
+        single = prepared.model_copy(update={"nodes": [node]})
+        for issue in check_nesting(single, ctx):
+            path = issue.path
+            if path is not None and path[:2] == ("nodes", "0"):
+                issue = issue.model_copy(update={"path": ("nodes", str(index), *path[2:])})
+            issues.append(issue)
+    # Check only declaration trees consumed by the target and its sources.
+    for path, _field, depth in _iter_declared_fields(prepared):
+        selected = path[:2] == ("nodes", str(index))
+        if path[0] == "nodes" and int(path[1]) != index:
+            selected = prepared.nodes[int(path[1])].key in needed
+        if path[0] in {"inputs", "outputs"}:
+            selected = any(
+                ref[0] == ("input" if path[0] == "inputs" else "output")
+                and len(ref) > 1
+                and ref[1] == (prepared.inputs if path[0] == "inputs" else prepared.outputs)[int(path[1])].key
+                for ref in refs
+            )
+        if selected and depth > MAX_FIELDS_DEPTH:
+            issues.append(ValidationIssue(code="FIELDS_DEPTH_INVALID", path=path, message="相关声明超过字段深度上限"))
+    loop_key = scope.body_of.get(node_key)
+    loop_context = None
+    if loop_key is not None:
+        loop_node = next(item for item in prepared.nodes if item.key == loop_key)
+        loop_index = prepared.nodes.index(loop_node)
+        loop_only = prepared.model_copy(update={"nodes": [loop_node]})
+        for issue in _check_loop_configs(loop_only):
+            path = issue.path
+            issues.append(issue.model_copy(update={"path": ("nodes", str(loop_index), *path[2:]) if path else path}))
+        mode = "while" if loop_node.config.get("while") is not None else "foreach"
+        item_required = ("sys", "iteration_item") in refs
+        if mode == "while" and item_required:
+            site = next(site for site in sites if site.ref == ("sys", "iteration_item"))
+            issues.append(_issue("REF_LOOP_SCOPE", site, "while body 没有 iteration_item", "V-16"))
+        loop_context = _DebugLoopContext(loop_key=loop_key, mode=mode, item_required=item_required)
+    if any(ref[:2] in {("sys", "history"), ("sys", "history_text")} for ref in refs):
+        issues.extend(_check_memory(prepared))
+    report = ValidationReport(
+        issues=[
+            item.model_copy(update={"path": ("definition", *item.path) if item.path else ("definition",)})
+            for item in issues
+        ]
+    )
+    if not report.ok:
+        return None, report
+    requirements = _debug_requirements(prepared, sites)
+    for requirement in requirements:
+        if requirement.has_default and not _is_finite_json(requirement.default):
+            report.issues.append(_debug_issue("DEBUG_INPUT_INVALID", requirement.uses[0]))
+    if not report.ok:
+        return None, report
+    return _DebugTarget(prepared, node, requirements, loop_context), report
+
+
+def _put_debug_value(state: dict[str, Any], path: RefPath, value: Any) -> None:
+    channel, rest = channel_name_for(path)
+    if not rest:
+        state[channel] = deepcopy(value)
+        return
+    cursor = state.setdefault(channel, {})
+    for segment in rest[:-1]:
+        cursor = cursor.setdefault(segment, {})
+    cursor[rest[-1]] = deepcopy(value)
+
+
+def _debug_context_state(
+    target: _DebugTarget, context: Mapping[str, Any]
+) -> tuple[dict[str, Any], list[ValidationIssue]]:
+    system: dict[str, Any] = {}
+    issues: list[ValidationIssue] = []
+    loop = target.loop_context
+    history_needed = any(
+        item.path[:2] in {("sys", "history"), ("sys", "history_text")} for item in target.requirements
+    )
+    allowed = ({"iteration_index"} if loop else set()) | ({"history"} if history_needed else set())
+    if loop is not None and loop.item_required and loop.mode == "foreach":
+        allowed.add("iteration_item")
+    if set(context) - allowed:
+        issues.append(_debug_issue("DEBUG_INPUT_INVALID", ("context",)))
+    if loop is not None:
+        index = context.get("iteration_index", loop.index_default)
+        if type(index) is not int or index < 0:
+            issues.append(_debug_issue("DEBUG_INPUT_INVALID", ("context", "iteration_index")))
+        else:
+            system["iteration_index"] = index
+        if loop.item_required:
+            if "iteration_item" not in context:
+                issues.append(_debug_issue("DEBUG_INPUT_MISSING", ("context", "iteration_item")))
+            elif not _is_finite_json(context["iteration_item"]):
+                issues.append(_debug_issue("DEBUG_INPUT_INVALID", ("context", "iteration_item")))
+            else:
+                system["iteration_item"] = deepcopy(context["iteration_item"])
+    if history_needed:
+        raw_history = context.get("history", [])
+        try:
+            _, history = _normalize_chat_payload(target.definition, {"query": "debug", "history": raw_history})
+        except WorkflowValidationError:
+            issues.append(_debug_issue("DEBUG_INPUT_INVALID", ("context", "history")))
+        else:
+            memory = target.definition.features.memory
+            if memory is None or not memory.enabled:
+                history = []
+            elif memory.strategy == "window" and memory.window is not None:
+                history = history[-memory.window :]
+            system["history"] = history
+            system["history_text"] = _render_history_text(history)
+    return system, issues
+
+
+def _validate_debug_values(
+    target: _DebugTarget,
+    bindings: Sequence[tuple[RefPath, Any]],
+    context: Mapping[str, Any],
+) -> tuple[dict[str, Any], ValidationReport]:
+    """Build detached business channels; samples never enter the DSL resolver."""
+    system, issues = _debug_context_state(target, context)
+    state: dict[str, Any] = {"input": {}, "output": {}, "config": deepcopy(target.definition.config), "sys": system}
+    allowed = {
+        item.path: item for item in target.requirements if item.source == "binding" and item.binding_path == item.path
+    }
+    supplied: dict[RefPath, Any] = {}
+    for index, (path, value) in enumerate(bindings):
+        location = ("bindings", str(index))
+        if path not in allowed or any(path[: len(other)] == other or other[: len(path)] == path for other in supplied):
+            issues.append(_debug_issue("DEBUG_BINDING_CONFLICT", (*location, "path")))
+            continue
+        supplied[path] = value
+        if not _is_finite_json(value):
+            issues.append(_debug_issue("DEBUG_INPUT_INVALID", (*location, "value")))
+            continue
+        field = _debug_field(target.definition, path)
+        normalized, errors = _check_value(field, value, "", fill_defaults=path[0] == "input")
+        if errors or not _is_finite_json(normalized):
+            issues.append(_debug_issue("DEBUG_INPUT_INVALID", (*location, "value")))
+            continue
+        if path == ("input", "query") and (not isinstance(value, str) or not value.strip()):
+            issues.append(_debug_issue("DEBUG_INPUT_INVALID", (*location, "value")))
+            continue
+        _put_debug_value(state, path, normalized)
+    for path, requirement in allowed.items():
+        if path in supplied:
+            continue
+        field = _debug_field(target.definition, path)
+        # Only workflow inputs and state receive formal bootstrap defaults.
+        _, default, has_value = _debug_default(target.definition, path)
+        if not has_value:
+            issues.append(_debug_issue("DEBUG_INPUT_MISSING", requirement.uses[0]))
+            continue
+        normalized, errors = _check_value(field, default, "", fill_defaults=path[0] == "input")
+        if errors or not _is_finite_json(normalized):
+            issues.append(_debug_issue("DEBUG_INPUT_INVALID", requirement.uses[0]))
+        else:
+            _put_debug_value(state, path, normalized)
+    # A whole-object binding may still omit an actually referenced optional child.
+    pool = VarPool(state)
+    for requirement in target.requirements:
+        if requirement.source in {"binding", "definition"} and not pool.has(requirement.path):
+            if not any(issue.path in requirement.uses for issue in issues):
+                issues.append(_debug_issue("DEBUG_INPUT_MISSING", requirement.uses[0]))
+    return state, ValidationReport(issues=issues)

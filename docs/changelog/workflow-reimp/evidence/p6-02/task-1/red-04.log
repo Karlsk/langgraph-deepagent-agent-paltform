@@ -1,0 +1,31 @@
+..................................................FF                     [100%]
+=================================== FAILURES ===================================
+__________ test_nested_default_must_remain_finite_after_normalization __________
+
+    def test_nested_default_must_remain_finite_after_normalization() -> None:
+        field = FieldDef(key='payload', type='object', fields=[FieldDef(key='child', type='json', required=False, default=float('nan'))])
+        target, report = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[field]))
+        if target is None:
+            assert 'DEBUG_INPUT_INVALID' in {issue.code for issue in report.issues}
+            return
+        _, report = values(target, [(('input', 'payload'), {})])
+>       assert 'DEBUG_INPUT_INVALID' in {issue.code for issue in report.issues}
+E       AssertionError: assert 'DEBUG_INPUT_INVALID' in set()
+
+tests/unit/workflow/test_node_debug_validation.py:438: AssertionError
+_______ test_needed_reference_scope_with_missing_entry_has_original_code _______
+
+    def test_needed_reference_scope_with_missing_entry_has_original_code() -> None:
+        definition = debug_definition({'ref': ['nodes', 'before', 'outputs', 'value']})
+        definition.nodes.insert(0, debug_python('before'))
+        definition.entry_point = 'missing'
+        definition.edges = [Edge(source='before', target='emit')]
+        _, report = analyze(definition)
+>       assert 'ENTRY_MISSING' in {issue.code for issue in report.issues}
+E       AssertionError: assert 'ENTRY_MISSING' in {'REF_NOT_GUARANTEED'}
+
+tests/unit/workflow/test_node_debug_validation.py:447: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_nested_default_must_remain_finite_after_normalization
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_needed_reference_scope_with_missing_entry_has_original_code
+2 failed, 50 passed in 1.13s

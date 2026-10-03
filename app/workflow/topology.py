@@ -136,13 +136,14 @@ def _body_facts(
     defn: WorkflowDefinition,
     edges: tuple[TopologyEdge, ...],
     issues: list[TopologyIssue],
+    relevant: frozenset[str] | None = None,
 ) -> tuple[dict[str, str], dict[str, BodyTopology]]:
     nodes = {node.key: node for node in defn.nodes}
     owners: dict[str, str] = {}
     members_by_loop: dict[str, frozenset[str]] = {}
     paths: dict[str, tuple[str, ...]] = {}
     for index, node in enumerate(defn.nodes):
-        if node.type != "loop":
+        if node.type != "loop" or (relevant is not None and node.key not in relevant):
             continue
         path = ("nodes", str(index), "config", "body")
         paths[node.key] = path
@@ -449,13 +450,19 @@ def _guarantees(
 
 def analyze_topology(defn: WorkflowDefinition) -> TopologyAnalysis:
     """Analyze a draft without instantiating nodes or mutating its DSL."""
-    nodes = frozenset(node.key for node in defn.nodes)
+    return _analyze_topology(defn)
+
+
+def _analyze_topology(defn: WorkflowDefinition, relevant: frozenset[str] | None = None) -> TopologyAnalysis:
+    """Shared facts over whole original components; never rewrite or invent edges."""
+    nodes = frozenset(node.key for node in defn.nodes if relevant is None or node.key in relevant)
     edges = tuple(
         TopologyEdge(index, edge.source, edge.target, edge.condition is not None)
         for index, edge in enumerate(defn.edges)
+        if relevant is None or edge.source in relevant or edge.target in relevant
     )
     issues: list[TopologyIssue] = []
-    if defn.entry_point not in nodes:
+    if defn.entry_point not in {node.key for node in defn.nodes}:
         issues.append(_issue("ENTRY_MISSING", defn.entry_point, ("entry_point",), "入口节点不存在"))
     kinds: dict[str, bool] = {}
     for edge in edges:
@@ -479,7 +486,7 @@ def analyze_topology(defn: WorkflowDefinition) -> TopologyAnalysis:
                 )
             )
         kinds[edge.source] = edge.conditional
-    owners, bodies = _body_facts(defn, edges, issues)
+    owners, bodies = _body_facts(defn, edges, issues, relevant)
     outer = nodes - owners.keys()
     outer_edges = tuple(
         edge for edge in edges if edge.source in outer and (edge.target in outer or edge.target == "END")

@@ -1,0 +1,67 @@
+{
+  "baseline": "af28a4b3dbd8d74ef82dd93b9df494ee89802611",
+  "public_functions_signature_unchanged": [
+    "app/workflow/validation.py:validate_definition",
+    "app/workflow/validation.py:check_structure",
+    "app/workflow/validation.py:check_contracts",
+    "app/workflow/validation.py:check_refs",
+    "app/workflow/validation.py:check_nesting",
+    "app/workflow/validation.py:check_publish_gate",
+    "app/workflow/validation.py:raw_loop_bodies",
+    "app/workflow/validation.py:effective_outputs",
+    "app/workflow/topology.py:analyze_topology",
+    "app/workflow/topology.py:guaranteed_completion_groups",
+    "app/workflow/outputs_contract.py:validate_inputs",
+    "app/workflow/outputs_contract.py:validate_outputs",
+    "app/workflow/outputs_contract.py:extract_answer",
+    "app/workflow/graph_builder.py:build_initial_state"
+  ],
+  "moved_helpers_ast_identical": [
+    "_normalize_chat_payload",
+    "_render_history_text",
+    "_state_var_default"
+  ],
+  "changed_engine_files_have_no_host_imports": true,
+  "sources": [
+    {
+      "path": "app/schemas/workflow_debug.py",
+      "sha256": "503b0dd553d21c0d95f57b2f34a5a6bdec4ee53bad2739e2a44ccfdb7b481b3a",
+      "bytes": 6034
+    },
+    {
+      "path": "app/workflow/validation.py",
+      "sha256": "8c2962a1fa646a225f17e5071a6456336b2373f578399d0ef43e4c1f66ec5dcf",
+      "bytes": 84373
+    },
+    {
+      "path": "app/workflow/topology.py",
+      "sha256": "42687f16cd7461fdc227cf7df83d74ec099513f8f35e99ebb43475919191193f",
+      "bytes": 26901
+    },
+    {
+      "path": "app/workflow/outputs_contract.py",
+      "sha256": "cc7789e098e6609ddef53431ded3cf96913f562bd6030631d01b96d9fe8b1726",
+      "bytes": 7427
+    },
+    {
+      "path": "app/workflow/graph_builder.py",
+      "sha256": "dbb5c5fb09e54dfe66a6ff24f256c9caea4d4730b80a8bac75ceadd06cb94cc4",
+      "bytes": 33348
+    },
+    {
+      "path": "tests/unit/workflow/p6_debug_fixtures.py",
+      "sha256": "67826e240082561c915a0ff0be0014ca2c7ad954b262ca42ea5a25486c6aefc6",
+      "bytes": 1536
+    },
+    {
+      "path": "tests/unit/workflow/test_node_debug_models.py",
+      "sha256": "a4ef29a9cae249bb1bd069fa9cee1c15032f69396bdef9faa4421f6e1133d4bd",
+      "bytes": 2787
+    },
+    {
+      "path": "tests/unit/workflow/test_node_debug_validation.py",
+      "sha256": "4d6fe104b760131ce8f61d8dfd6ec6e3759e2d8da878c837457d5ccc945328f6",
+      "bytes": 22324
+    }
+  ]
+}

@@ -78,3 +78,41 @@
 | build-source-manifest-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/build-source-manifest.py.txt` | 0 |
 | verify-all-snapshots-final.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-all-snapshots-final.py.txt` | 0 |
 | verify-delivery-files.command.json | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python docs/changelog/workflow-reimp/evidence/p6-02/task-0/fix-round-1/verify-delivery-files.py.txt` | 0 |
+
+- Task 1 `red-01`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_models.py', 'tests/unit/workflow/test_node_debug_validation.py', '-q']`; exit=1; [record](task-1/red-01.command.json), [full log](task-1/red-01.log).
+
+- Task 1 `green-01`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_models.py', 'tests/unit/workflow/test_node_debug_validation.py', '-q']`; exit=0; [record](task-1/green-01.command.json), [full log](task-1/green-01.log).
+
+- Task 1 `red-02`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_models.py', 'tests/unit/workflow/test_node_debug_validation.py', '-q']`; exit=1; [record](task-1/red-02.command.json), [full log](task-1/red-02.log).
+
+- Task 1 `green-02`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_models.py', 'tests/unit/workflow/test_node_debug_validation.py', 'tests/unit/workflow/test_validation_refs.py', 'tests/unit/workflow/test_subworkflow_validation.py', 'tests/unit/workflow/test_var_pool.py', 'tests/unit/workflow/test_topology.py', 'tests/unit/workflow/test_chat_state.py', '-q']`; exit=0; [record](task-1/green-02.command.json), [full log](task-1/green-02.log).
+
+- Task 1 `red-03`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_validation.py', '-q']`; exit=1; [record](task-1/red-03.command.json), [full log](task-1/red-03.log).
+
+- Task 1 `green-03`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_models.py', 'tests/unit/workflow/test_node_debug_validation.py', 'tests/unit/workflow/test_validation_refs.py', 'tests/unit/workflow/test_subworkflow_validation.py', 'tests/unit/workflow/test_var_pool.py', 'tests/unit/workflow/test_topology.py', 'tests/unit/workflow/test_chat_state.py', '-q']`; exit=0; [record](task-1/green-03.command.json), [full log](task-1/green-03.log).
+
+- Task 1 `format-01`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'ruff', 'format', 'app/schemas/workflow_debug.py', 'app/workflow/validation.py', 'app/workflow/topology.py', 'app/workflow/outputs_contract.py', 'app/workflow/graph_builder.py', 'tests/unit/workflow/p6_debug_fixtures.py', 'tests/unit/workflow/test_node_debug_models.py', 'tests/unit/workflow/test_node_debug_validation.py']`; exit=0; [record](task-1/format-01.command.json), [full log](task-1/format-01.log).
+
+- Task 1 `lint-01`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'lint']`; exit=2; [record](task-1/lint-01.command.json), [full log](task-1/lint-01.log).
+
+- Task 1 `typecheck-01`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'typecheck']`; exit=0; [record](task-1/typecheck-01.command.json), [full log](task-1/typecheck-01.log).
+
+- Task 1 `red-04`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_validation.py', '-q']`; exit=1; [record](task-1/red-04.command.json), [full log](task-1/red-04.log).
+
+- Task 1 `format-02`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'ruff', 'format', 'app/schemas/workflow_debug.py', 'app/workflow/validation.py', 'app/workflow/topology.py', 'app/workflow/outputs_contract.py', 'app/workflow/graph_builder.py', 'tests/unit/workflow/p6_debug_fixtures.py', 'tests/unit/workflow/test_node_debug_models.py', 'tests/unit/workflow/test_node_debug_validation.py']`; exit=0; [record](task-1/format-02.command.json), [full log](task-1/format-02.log).
+
+- Task 1 `green-04`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_models.py', 'tests/unit/workflow/test_node_debug_validation.py', 'tests/unit/workflow/test_validation_refs.py', 'tests/unit/workflow/test_subworkflow_validation.py', 'tests/unit/workflow/test_var_pool.py', 'tests/unit/workflow/test_topology.py', 'tests/unit/workflow/test_chat_state.py', '--cov=app.workflow.validation', '--cov=app.workflow.topology', '--cov=app.workflow.outputs_contract', '--cov=app.schemas.workflow_debug', '--cov-report=json:docs/changelog/workflow-reimp/evidence/p6-02/task-1/focused-coverage.json', '--cov-report=term', '-q']`; exit=0; [record](task-1/green-04.command.json), [full log](task-1/green-04.log).
+
+- Task 1 `red-05`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_validation.py', '-q']`; exit=1; [record](task-1/red-05.command.json), [full log](task-1/red-05.log).
+
+- Task 1 `format-03`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'ruff', 'format', 'app/schemas/workflow_debug.py', 'app/workflow/validation.py', 'app/workflow/topology.py', 'app/workflow/outputs_contract.py', 'app/workflow/graph_builder.py', 'tests/unit/workflow/p6_debug_fixtures.py', 'tests/unit/workflow/test_node_debug_models.py', 'tests/unit/workflow/test_node_debug_validation.py']`; exit=0; [record](task-1/format-03.command.json), [full log](task-1/format-03.log).
+
+- Task 1 `green-05`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_models.py', 'tests/unit/workflow/test_node_debug_validation.py', 'tests/unit/workflow/test_validation_refs.py', 'tests/unit/workflow/test_subworkflow_validation.py', 'tests/unit/workflow/test_var_pool.py', 'tests/unit/workflow/test_topology.py', 'tests/unit/workflow/test_chat_state.py', '--cov=app.workflow.validation', '--cov=app.workflow.topology', '--cov=app.workflow.outputs_contract', '--cov=app.schemas.workflow_debug', '--cov=app.workflow.graph_builder', '--cov-report=json:docs/changelog/workflow-reimp/evidence/p6-02/task-1/final-focused-coverage.json', '--cov-report=term', '-q']`; exit=0; [record](task-1/green-05.command.json), [full log](task-1/green-05.log).
+
+- Task 1 `final-lint`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'lint']`; exit=0; [record](task-1/final-lint.command.json), [full log](task-1/final-lint.log).
+
+- Task 1 `final-unit`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', '-q']`; exit=0; [record](task-1/final-unit.command.json), [full log](task-1/final-unit.log).
+
+- Task 1 `final-typecheck`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'typecheck']`; exit=0; [record](task-1/final-typecheck.command.json), [full log](task-1/final-typecheck.log).
+
+- Task 1 `final-compile`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'python', '-m', 'compileall', '-q', 'app']`; exit=0; [record](task-1/final-compile.command.json), [full log](task-1/final-compile.log).

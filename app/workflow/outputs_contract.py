@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from contextvars import ContextVar
 from copy import deepcopy
@@ -10,7 +11,7 @@ from typing import Any, cast
 
 from pydantic import BaseModel
 
-from app.workflow.dsl import FieldDef, FieldType, WorkflowDefinition
+from app.workflow.dsl import FieldDef, FieldType, StateVar, WorkflowDefinition
 from app.workflow.models import WorkflowValidationError
 
 
@@ -136,3 +137,39 @@ def extract_answer(defn: WorkflowDefinition, pool_snapshot: dict) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("chat Answer must be nonempty text")
     return value
+
+
+def _state_var_default(var: StateVar) -> Any:
+    """Normalize a state var default to its channel value (add -> list)."""
+    default = deepcopy(var.default)
+    if var.reducer == "add":
+        if default is None:
+            return []
+        return default if isinstance(default, list) else [default]
+    return default
+
+
+def _normalize_chat_payload(defn: WorkflowDefinition, payload: dict[str, Any]) -> tuple[str, list[dict[str, str]]]:
+    """Validate the closed private chat payload and detach its prior messages."""
+    if not isinstance(payload, dict) or set(payload) != {"query", "history"}:
+        msg = f"workflow '{defn.workflow_id}': chat payload requires exactly query and history"
+        raise WorkflowValidationError(msg)
+    query = payload["query"]
+    if not isinstance(query, str) or not query.strip():
+        raise WorkflowValidationError("chat query must be nonempty text")
+    raw_history = payload["history"]
+    if not isinstance(raw_history, list):
+        raise WorkflowValidationError("chat history must be a list")
+    history: list[dict[str, str]] = []
+    for index, message in enumerate(raw_history):
+        if not isinstance(message, dict) or set(message) != {"role", "content"}:
+            raise WorkflowValidationError(f"chat history[{index}] requires exactly role and content")
+        if message["role"] not in ("user", "assistant") or not isinstance(message["content"], str):
+            raise WorkflowValidationError(f"chat history[{index}] has invalid role or content")
+        history.append({"role": message["role"], "content": message["content"]})
+    return query, history
+
+
+def _render_history_text(history: list[dict[str, str]]) -> str:
+    """Give each validated message one role line with JSON-escaped content."""
+    return "\n".join(f"{message['role']}: {json.dumps(message['content'], ensure_ascii=True)}" for message in history)

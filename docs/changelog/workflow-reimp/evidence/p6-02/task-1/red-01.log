@@ -1,0 +1,1170 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                          [100%]
+=================================== FAILURES ===================================
+_______________________ test_binding_missing_is_not_null _______________________
+
+    def test_binding_missing_is_not_null() -> None:
+>       schema = models()
+
+tests/unit/workflow/test_node_debug_models.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+Loading environment: Environment.TEST
+________________ test_bindings_require_finite_literal_json[nan] ________________
+
+value = nan
+
+    @pytest.mark.parametrize('value', [float('nan'), float('inf'), {1: 'bad'}, (1, 2), object()])
+    def test_bindings_require_finite_literal_json(value: Any) -> None:
+        with pytest.raises(ValidationError):
+>           models().DebugBinding(path=['input', 'payload'], value=value)
+
+tests/unit/workflow/test_node_debug_models.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+________________ test_bindings_require_finite_literal_json[inf] ________________
+
+value = inf
+
+    @pytest.mark.parametrize('value', [float('nan'), float('inf'), {1: 'bad'}, (1, 2), object()])
+    def test_bindings_require_finite_literal_json(value: Any) -> None:
+        with pytest.raises(ValidationError):
+>           models().DebugBinding(path=['input', 'payload'], value=value)
+
+tests/unit/workflow/test_node_debug_models.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+______________ test_bindings_require_finite_literal_json[value2] _______________
+
+value = {1: 'bad'}
+
+    @pytest.mark.parametrize('value', [float('nan'), float('inf'), {1: 'bad'}, (1, 2), object()])
+    def test_bindings_require_finite_literal_json(value: Any) -> None:
+        with pytest.raises(ValidationError):
+>           models().DebugBinding(path=['input', 'payload'], value=value)
+
+tests/unit/workflow/test_node_debug_models.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+______________ test_bindings_require_finite_literal_json[value3] _______________
+
+value = (1, 2)
+
+    @pytest.mark.parametrize('value', [float('nan'), float('inf'), {1: 'bad'}, (1, 2), object()])
+    def test_bindings_require_finite_literal_json(value: Any) -> None:
+        with pytest.raises(ValidationError):
+>           models().DebugBinding(path=['input', 'payload'], value=value)
+
+tests/unit/workflow/test_node_debug_models.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+______________ test_bindings_require_finite_literal_json[value4] _______________
+
+value = <object object at 0x1007b7680>
+
+    @pytest.mark.parametrize('value', [float('nan'), float('inf'), {1: 'bad'}, (1, 2), object()])
+    def test_bindings_require_finite_literal_json(value: Any) -> None:
+        with pytest.raises(ValidationError):
+>           models().DebugBinding(path=['input', 'payload'], value=value)
+
+tests/unit/workflow/test_node_debug_models.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+____________ test_context_rejects_invalid_or_extra_fields[payload0] ____________
+
+payload = {'iteration_index': True}
+
+    @pytest.mark.parametrize('payload', [{'iteration_index': True}, {'iteration_index': -1}, {'iteration_index': '1'},
+                                         {'run_id': 'forged'}, {'history': [{'role': 'system', 'content': 'x'}]},
+                                         {'history': [{'role': 'user', 'content': 1}]}])
+    def test_context_rejects_invalid_or_extra_fields(payload: dict[str, Any]) -> None:
+        with pytest.raises(ValidationError):
+>           models().DebugContext.model_validate(payload)
+
+tests/unit/workflow/test_node_debug_models.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+____________ test_context_rejects_invalid_or_extra_fields[payload1] ____________
+
+payload = {'iteration_index': -1}
+
+    @pytest.mark.parametrize('payload', [{'iteration_index': True}, {'iteration_index': -1}, {'iteration_index': '1'},
+                                         {'run_id': 'forged'}, {'history': [{'role': 'system', 'content': 'x'}]},
+                                         {'history': [{'role': 'user', 'content': 1}]}])
+    def test_context_rejects_invalid_or_extra_fields(payload: dict[str, Any]) -> None:
+        with pytest.raises(ValidationError):
+>           models().DebugContext.model_validate(payload)
+
+tests/unit/workflow/test_node_debug_models.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+____________ test_context_rejects_invalid_or_extra_fields[payload2] ____________
+
+payload = {'iteration_index': '1'}
+
+    @pytest.mark.parametrize('payload', [{'iteration_index': True}, {'iteration_index': -1}, {'iteration_index': '1'},
+                                         {'run_id': 'forged'}, {'history': [{'role': 'system', 'content': 'x'}]},
+                                         {'history': [{'role': 'user', 'content': 1}]}])
+    def test_context_rejects_invalid_or_extra_fields(payload: dict[str, Any]) -> None:
+        with pytest.raises(ValidationError):
+>           models().DebugContext.model_validate(payload)
+
+tests/unit/workflow/test_node_debug_models.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+____________ test_context_rejects_invalid_or_extra_fields[payload3] ____________
+
+payload = {'run_id': 'forged'}
+
+    @pytest.mark.parametrize('payload', [{'iteration_index': True}, {'iteration_index': -1}, {'iteration_index': '1'},
+                                         {'run_id': 'forged'}, {'history': [{'role': 'system', 'content': 'x'}]},
+                                         {'history': [{'role': 'user', 'content': 1}]}])
+    def test_context_rejects_invalid_or_extra_fields(payload: dict[str, Any]) -> None:
+        with pytest.raises(ValidationError):
+>           models().DebugContext.model_validate(payload)
+
+tests/unit/workflow/test_node_debug_models.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+____________ test_context_rejects_invalid_or_extra_fields[payload4] ____________
+
+payload = {'history': [{'content': 'x', 'role': 'system'}]}
+
+    @pytest.mark.parametrize('payload', [{'iteration_index': True}, {'iteration_index': -1}, {'iteration_index': '1'},
+                                         {'run_id': 'forged'}, {'history': [{'role': 'system', 'content': 'x'}]},
+                                         {'history': [{'role': 'user', 'content': 1}]}])
+    def test_context_rejects_invalid_or_extra_fields(payload: dict[str, Any]) -> None:
+        with pytest.raises(ValidationError):
+>           models().DebugContext.model_validate(payload)
+
+tests/unit/workflow/test_node_debug_models.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+____________ test_context_rejects_invalid_or_extra_fields[payload5] ____________
+
+payload = {'history': [{'content': 1, 'role': 'user'}]}
+
+    @pytest.mark.parametrize('payload', [{'iteration_index': True}, {'iteration_index': -1}, {'iteration_index': '1'},
+                                         {'run_id': 'forged'}, {'history': [{'role': 'system', 'content': 'x'}]},
+                                         {'history': [{'role': 'user', 'content': 1}]}])
+    def test_context_rejects_invalid_or_extra_fields(payload: dict[str, Any]) -> None:
+        with pytest.raises(ValidationError):
+>           models().DebugContext.model_validate(payload)
+
+tests/unit/workflow/test_node_debug_models.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+_________ test_request_definition_retains_existing_top_level_tolerance _________
+
+    def test_request_definition_retains_existing_top_level_tolerance() -> None:
+        definition = debug_definition().model_dump()
+        definition['comment'] = 'annotation'
+>       request = models().DebugPrepareRequest(definition=definition)
+
+tests/unit/workflow/test_node_debug_models.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+_________ test_execute_defaults_and_context_presence_survive_roundtrip _________
+
+    def test_execute_defaults_and_context_presence_survive_roundtrip() -> None:
+>       schema = models()
+
+tests/unit/workflow/test_node_debug_models.py:50: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+______________________ test_limits_and_hash_are_validated ______________________
+
+    def test_limits_and_hash_are_validated() -> None:
+>       schema = models()
+
+tests/unit/workflow/test_node_debug_models.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def models() -> Any:
+>       assert importlib.util.find_spec('app.schemas.workflow_debug') is not None, 'debug DTO implementation missing'
+E       AssertionError: debug DTO implementation missing
+E       assert None is not None
+E        +  where None = <function find_spec at 0x100f1fec0>('app.schemas.workflow_debug')
+E        +    where <function find_spec at 0x100f1fec0> = <module 'importlib.util' (frozen)>.find_spec
+E        +      where <module 'importlib.util' (frozen)> = importlib.util
+
+tests/unit/workflow/test_node_debug_models.py:15: AssertionError
+___________________ test_target_ignores_unrelated_bad_config ___________________
+
+    def test_target_ignores_unrelated_bad_config() -> None:
+        definition = debug_definition({'ref': ['nodes', 'before', 'outputs', 'value']})
+        definition.nodes.insert(0, debug_python('before'))
+        definition.nodes[0].config = {'code': 'broken'}
+        definition.nodes.append(Node(key='unused', type='subworkflow', config={'workflow_id': 'missing'}))
+        definition.entry_point = 'before'
+        definition.edges = [Edge(source='before', target='emit')]
+>       target, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft... outputs=[], is_answer=False)], edges=[Edge(source='before', target='emit', condition=None, label=None)], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+_ test_invalid_scope_cannot_be_repaired_with_binding[emit-REF_NOT_GUARANTEED] __
+
+source = 'emit', code = 'REF_NOT_GUARANTEED'
+
+    @pytest.mark.parametrize(('source', 'code'), [('emit', 'REF_NOT_GUARANTEED'), ('after', 'REF_DOWNSTREAM'),
+                                                ('sibling', 'REF_SIBLING_INVISIBLE'), ('absent', 'REF_NOT_FOUND')])
+    def test_invalid_scope_cannot_be_repaired_with_binding(source: str, code: str) -> None:
+        definition = debug_definition({'ref': ['nodes', source, 'outputs', 'value']})
+        definition.nodes += [debug_python('after'), debug_python('sibling')]
+        definition.edges = [Edge(source='emit', target='after')]
+>       target, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...ields=None)], is_answer=False)], edges=[Edge(source='emit', target='after', condition=None, label=None)], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+___ test_invalid_scope_cannot_be_repaired_with_binding[after-REF_DOWNSTREAM] ___
+
+source = 'after', code = 'REF_DOWNSTREAM'
+
+    @pytest.mark.parametrize(('source', 'code'), [('emit', 'REF_NOT_GUARANTEED'), ('after', 'REF_DOWNSTREAM'),
+                                                ('sibling', 'REF_SIBLING_INVISIBLE'), ('absent', 'REF_NOT_FOUND')])
+    def test_invalid_scope_cannot_be_repaired_with_binding(source: str, code: str) -> None:
+        definition = debug_definition({'ref': ['nodes', source, 'outputs', 'value']})
+        definition.nodes += [debug_python('after'), debug_python('sibling')]
+        definition.edges = [Edge(source='emit', target='after')]
+>       target, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...ields=None)], is_answer=False)], edges=[Edge(source='emit', target='after', condition=None, label=None)], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+_ test_invalid_scope_cannot_be_repaired_with_binding[sibling-REF_SIBLING_INVISIBLE] _
+
+source = 'sibling', code = 'REF_SIBLING_INVISIBLE'
+
+    @pytest.mark.parametrize(('source', 'code'), [('emit', 'REF_NOT_GUARANTEED'), ('after', 'REF_DOWNSTREAM'),
+                                                ('sibling', 'REF_SIBLING_INVISIBLE'), ('absent', 'REF_NOT_FOUND')])
+    def test_invalid_scope_cannot_be_repaired_with_binding(source: str, code: str) -> None:
+        definition = debug_definition({'ref': ['nodes', source, 'outputs', 'value']})
+        definition.nodes += [debug_python('after'), debug_python('sibling')]
+        definition.edges = [Edge(source='emit', target='after')]
+>       target, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...ields=None)], is_answer=False)], edges=[Edge(source='emit', target='after', condition=None, label=None)], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+___ test_invalid_scope_cannot_be_repaired_with_binding[absent-REF_NOT_FOUND] ___
+
+source = 'absent', code = 'REF_NOT_FOUND'
+
+    @pytest.mark.parametrize(('source', 'code'), [('emit', 'REF_NOT_GUARANTEED'), ('after', 'REF_DOWNSTREAM'),
+                                                ('sibling', 'REF_SIBLING_INVISIBLE'), ('absent', 'REF_NOT_FOUND')])
+    def test_invalid_scope_cannot_be_repaired_with_binding(source: str, code: str) -> None:
+        definition = debug_definition({'ref': ['nodes', source, 'outputs', 'value']})
+        definition.nodes += [debug_python('after'), debug_python('sibling')]
+        definition.edges = [Edge(source='emit', target='after')]
+>       target, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...ields=None)], is_answer=False)], edges=[Edge(source='emit', target='after', condition=None, label=None)], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+_________________ test_target_rejects_ambiguous_related_scope __________________
+
+    def test_target_rejects_ambiguous_related_scope() -> None:
+        definition = debug_definition({'ref': ['nodes', 'start', 'outputs', 'value']})
+        definition.nodes += [debug_python(key) for key in ('start', 'left', 'right', 'cross')]
+        definition.entry_point = 'start'
+        definition.edges = [Edge(source=a, target=b) for a, b in
+                            [('start', 'left'), ('start', 'right'), ('left', 'cross'), ('right', 'cross'),
+                             ('left', 'emit'), ('cross', 'emit')]]
+>       target, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...et='emit', condition=None, label=None), Edge(source='cross', target='emit', condition=None, label=None)], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+____________________ test_bindings_are_literal_and_detached ____________________
+
+    def test_bindings_are_literal_and_detached() -> None:
+        expression = {'ref': ['input', 'payload']}
+        definition = debug_definition(expression, fields=[FieldDef(key='payload', type=FieldType.json)])
+>       target, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+__ test_binding_conflicts_and_finite_values[bindings0-DEBUG_BINDING_CONFLICT] __
+
+bindings = [(('input', 'payload'), {}), (('input', 'payload'), {})]
+code = 'DEBUG_BINDING_CONFLICT'
+
+    @pytest.mark.parametrize(('bindings', 'code'), [
+        ([(('input', 'payload'), {}), (('input', 'payload'), {})], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'payload'), {}), (('input', 'payload', 'child'), 1)], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'unused'), 1)], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'payload'), float('nan'))], 'DEBUG_INPUT_INVALID'),
+        ([], 'DEBUG_INPUT_MISSING'),
+    ])
+    def test_binding_conflicts_and_finite_values(bindings: Any, code: str) -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', type='json')]))
+
+tests/unit/workflow/test_node_debug_validation.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+__ test_binding_conflicts_and_finite_values[bindings1-DEBUG_BINDING_CONFLICT] __
+
+bindings = [(('input', 'payload'), {}), (('input', 'payload', 'child'), 1)]
+code = 'DEBUG_BINDING_CONFLICT'
+
+    @pytest.mark.parametrize(('bindings', 'code'), [
+        ([(('input', 'payload'), {}), (('input', 'payload'), {})], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'payload'), {}), (('input', 'payload', 'child'), 1)], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'unused'), 1)], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'payload'), float('nan'))], 'DEBUG_INPUT_INVALID'),
+        ([], 'DEBUG_INPUT_MISSING'),
+    ])
+    def test_binding_conflicts_and_finite_values(bindings: Any, code: str) -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', type='json')]))
+
+tests/unit/workflow/test_node_debug_validation.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+__ test_binding_conflicts_and_finite_values[bindings2-DEBUG_BINDING_CONFLICT] __
+
+bindings = [(('input', 'unused'), 1)], code = 'DEBUG_BINDING_CONFLICT'
+
+    @pytest.mark.parametrize(('bindings', 'code'), [
+        ([(('input', 'payload'), {}), (('input', 'payload'), {})], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'payload'), {}), (('input', 'payload', 'child'), 1)], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'unused'), 1)], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'payload'), float('nan'))], 'DEBUG_INPUT_INVALID'),
+        ([], 'DEBUG_INPUT_MISSING'),
+    ])
+    def test_binding_conflicts_and_finite_values(bindings: Any, code: str) -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', type='json')]))
+
+tests/unit/workflow/test_node_debug_validation.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+___ test_binding_conflicts_and_finite_values[bindings3-DEBUG_INPUT_INVALID] ____
+
+bindings = [(('input', 'payload'), nan)], code = 'DEBUG_INPUT_INVALID'
+
+    @pytest.mark.parametrize(('bindings', 'code'), [
+        ([(('input', 'payload'), {}), (('input', 'payload'), {})], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'payload'), {}), (('input', 'payload', 'child'), 1)], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'unused'), 1)], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'payload'), float('nan'))], 'DEBUG_INPUT_INVALID'),
+        ([], 'DEBUG_INPUT_MISSING'),
+    ])
+    def test_binding_conflicts_and_finite_values(bindings: Any, code: str) -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', type='json')]))
+
+tests/unit/workflow/test_node_debug_validation.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+___ test_binding_conflicts_and_finite_values[bindings4-DEBUG_INPUT_MISSING] ____
+
+bindings = [], code = 'DEBUG_INPUT_MISSING'
+
+    @pytest.mark.parametrize(('bindings', 'code'), [
+        ([(('input', 'payload'), {}), (('input', 'payload'), {})], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'payload'), {}), (('input', 'payload', 'child'), 1)], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'unused'), 1)], 'DEBUG_BINDING_CONFLICT'),
+        ([(('input', 'payload'), float('nan'))], 'DEBUG_INPUT_INVALID'),
+        ([], 'DEBUG_INPUT_MISSING'),
+    ])
+    def test_binding_conflicts_and_finite_values(bindings: Any, code: str) -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', type='json')]))
+
+tests/unit/workflow/test_node_debug_validation.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+__________________ test_strict_binding_types[int-True-False] ___________________
+
+kind = 'int', value = True, valid = False
+
+    @pytest.mark.parametrize(('kind', 'value', 'valid'), [('int', True, False), ('float', True, False),
+        ('float', 2, True), ('int', None, False), ('json', None, True), ('list', {}, False), ('str', 2, False)])
+    def test_strict_binding_types(kind: Any, value: Any, valid: bool) -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', type=kind)]))
+
+tests/unit/workflow/test_node_debug_validation.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+_________________ test_strict_binding_types[float-True-False] __________________
+
+kind = 'float', value = True, valid = False
+
+    @pytest.mark.parametrize(('kind', 'value', 'valid'), [('int', True, False), ('float', True, False),
+        ('float', 2, True), ('int', None, False), ('json', None, True), ('list', {}, False), ('str', 2, False)])
+    def test_strict_binding_types(kind: Any, value: Any, valid: bool) -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', type=kind)]))
+
+tests/unit/workflow/test_node_debug_validation.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+___________________ test_strict_binding_types[float-2-True] ____________________
+
+kind = 'float', value = 2, valid = True
+
+    @pytest.mark.parametrize(('kind', 'value', 'valid'), [('int', True, False), ('float', True, False),
+        ('float', 2, True), ('int', None, False), ('json', None, True), ('list', {}, False), ('str', 2, False)])
+    def test_strict_binding_types(kind: Any, value: Any, valid: bool) -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', type=kind)]))
+
+tests/unit/workflow/test_node_debug_validation.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+__________________ test_strict_binding_types[int-None-False] ___________________
+
+kind = 'int', value = None, valid = False
+
+    @pytest.mark.parametrize(('kind', 'value', 'valid'), [('int', True, False), ('float', True, False),
+        ('float', 2, True), ('int', None, False), ('json', None, True), ('list', {}, False), ('str', 2, False)])
+    def test_strict_binding_types(kind: Any, value: Any, valid: bool) -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', type=kind)]))
+
+tests/unit/workflow/test_node_debug_validation.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+__________________ test_strict_binding_types[json-None-True] ___________________
+
+kind = 'json', value = None, valid = True
+
+    @pytest.mark.parametrize(('kind', 'value', 'valid'), [('int', True, False), ('float', True, False),
+        ('float', 2, True), ('int', None, False), ('json', None, True), ('list', {}, False), ('str', 2, False)])
+    def test_strict_binding_types(kind: Any, value: Any, valid: bool) -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', type=kind)]))
+
+tests/unit/workflow/test_node_debug_validation.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+_________________ test_strict_binding_types[list-value5-False] _________________
+
+kind = 'list', value = {}, valid = False
+
+    @pytest.mark.parametrize(('kind', 'value', 'valid'), [('int', True, False), ('float', True, False),
+        ('float', 2, True), ('int', None, False), ('json', None, True), ('list', {}, False), ('str', 2, False)])
+    def test_strict_binding_types(kind: Any, value: Any, valid: bool) -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', type=kind)]))
+
+tests/unit/workflow/test_node_debug_validation.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+____________________ test_strict_binding_types[str-2-False] ____________________
+
+kind = 'str', value = 2, valid = False
+
+    @pytest.mark.parametrize(('kind', 'value', 'valid'), [('int', True, False), ('float', True, False),
+        ('float', 2, True), ('int', None, False), ('json', None, True), ('list', {}, False), ('str', 2, False)])
+    def test_strict_binding_types(kind: Any, value: Any, valid: bool) -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', type=kind)]))
+
+tests/unit/workflow/test_node_debug_validation.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+____________ test_required_default_does_not_supply_missing_binding _____________
+
+    def test_required_default_does_not_supply_missing_binding() -> None:
+>       target, _ = analyze(debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload', default='x')]))
+
+tests/unit/workflow/test_node_debug_validation.py:99: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+____________________ test_optional_input_and_state_defaults ____________________
+
+    def test_optional_input_and_state_defaults() -> None:
+        definition = debug_definition(['${input.payload}', {'ref': ['state', 'items']}],
+                                      fields=[FieldDef(key='payload', required=False, default='fallback'), FieldDef(key='unused')])
+        definition.state = {'items': StateVar(type='list', reducer='add')}
+>       target, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:109: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+_________ test_object_child_only_and_shortest_actually_referenced_path _________
+
+    def test_object_child_only_and_shortest_actually_referenced_path() -> None:
+        field = FieldDef(key='payload', type='object', fields=[FieldDef(key='left'), FieldDef(key='right')])
+        definition = debug_definition({'ref': ['input', 'payload', 'left']}, fields=[field])
+>       target, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:120: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+__________ test_reference_blackbox_and_shape[ref0-JSON_BLACKBOX_PATH] __________
+
+ref = ['input', 'payload', 'child'], code = 'JSON_BLACKBOX_PATH'
+
+    @pytest.mark.parametrize(('ref', 'code'), [(['input', 'payload', 'child'], 'JSON_BLACKBOX_PATH'),
+                                            (['input', 'payload', ''], 'REF_INVALID')])
+    def test_reference_blackbox_and_shape(ref: list[str], code: str) -> None:
+>       _, report = analyze(debug_definition({'ref': ref}, fields=[FieldDef(key='payload', type='json')]))
+
+tests/unit/workflow/test_node_debug_validation.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+_____________ test_reference_blackbox_and_shape[ref1-REF_INVALID] ______________
+
+ref = ['input', 'payload', ''], code = 'REF_INVALID'
+
+    @pytest.mark.parametrize(('ref', 'code'), [(['input', 'payload', 'child'], 'JSON_BLACKBOX_PATH'),
+                                            (['input', 'payload', ''], 'REF_INVALID')])
+    def test_reference_blackbox_and_shape(ref: list[str], code: str) -> None:
+>       _, report = analyze(debug_definition({'ref': ref}, fields=[FieldDef(key='payload', type='json')]))
+
+tests/unit/workflow/test_node_debug_validation.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+____________________ test_context_body_defaults_and_guards _____________________
+
+    def test_context_body_defaults_and_guards() -> None:
+>       target, report = analyze(debug_body('${sys.iteration_index} ${sys.iteration_item}'))
+
+tests/unit/workflow/test_node_debug_validation.py:143: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_body', kind='task', name='', description='', status='draft',...ields=None)], is_answer=False)], edges=[Edge(source='repeat', target='END', condition=None, label=None)], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+________________ test_body_outside_and_while_item_are_rejected _________________
+
+    def test_body_outside_and_while_item_are_rejected() -> None:
+        definition = debug_body('value')
+        definition.nodes.append(debug_python('outside', {'ref': ['nodes', 'emit', 'outputs', 'value']}))
+        definition.edges = [Edge(source='repeat', target='outside')]
+>       _, report = analyze(definition, node_key='outside')
+
+tests/unit/workflow/test_node_debug_validation.py:164: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_body', kind='task', name='', description='', status='draft',...s=None)], is_answer=False)], edges=[Edge(source='repeat', target='outside', condition=None, label=None)], ui_layout={})
+kwargs = {'node_key': 'outside'}, analyzer = None, @py_assert2 = None
+@py_assert1 = False, @py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+_______ test_chat_history_applies_memory_policy_without_query_or_session _______
+
+    def test_chat_history_applies_memory_policy_without_query_or_session() -> None:
+        definition = debug_definition('${sys.history_text}')
+        definition.kind = 'chat'
+        definition.features.memory = {'enabled': True, 'strategy': 'window', 'window': 1}  # type: ignore[assignment]
+        definition = type(definition).model_validate(definition.model_dump())
+>       target, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:179: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='chat', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+__________ test_extra_history_and_server_owned_bindings_are_rejected ___________
+
+    def test_extra_history_and_server_owned_bindings_are_rejected() -> None:
+>       target, _ = analyze(debug_definition())
+
+tests/unit/workflow/test_node_debug_validation.py:192: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+______________________ test_unsupported_node_types[loop] _______________________
+
+kind = 'loop'
+
+    @pytest.mark.parametrize('kind', ['loop', 'unknown', 'neo4j', 'assign'])
+    def test_unsupported_node_types(kind: str) -> None:
+        definition = debug_definition()
+        definition.nodes[0].type = kind
+>       _, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:211: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+_____________________ test_unsupported_node_types[unknown] _____________________
+
+kind = 'unknown'
+
+    @pytest.mark.parametrize('kind', ['loop', 'unknown', 'neo4j', 'assign'])
+    def test_unsupported_node_types(kind: str) -> None:
+        definition = debug_definition()
+        definition.nodes[0].type = kind
+>       _, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:211: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+______________________ test_unsupported_node_types[neo4j] ______________________
+
+kind = 'neo4j'
+
+    @pytest.mark.parametrize('kind', ['loop', 'unknown', 'neo4j', 'assign'])
+    def test_unsupported_node_types(kind: str) -> None:
+        definition = debug_definition()
+        definition.nodes[0].type = kind
+>       _, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:211: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+_____________________ test_unsupported_node_types[assign] ______________________
+
+kind = 'assign'
+
+    @pytest.mark.parametrize('kind', ['loop', 'unknown', 'neo4j', 'assign'])
+    def test_unsupported_node_types(kind: str) -> None:
+        definition = debug_definition()
+        definition.nodes[0].type = kind
+>       _, report = analyze(definition)
+
+tests/unit/workflow/test_node_debug_validation.py:211: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = WorkflowDefinition(schema_version='2', workflow_id='debug_sample', kind='task', name='', description='', status='draft...e.json: 'json'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+kwargs = {}, analyzer = None, @py_assert2 = None, @py_assert1 = False
+@py_format4 = 'None is not None'
+@py_format6 = 'target analysis implementation missing\n>assert None is not None'
+
+    def analyze(definition: Any, **kwargs: Any) -> Any:
+        analyzer = getattr(validation, '_analyze_debug_target', None)
+>       assert analyzer is not None, 'target analysis implementation missing'
+E       AssertionError: target analysis implementation missing
+E       assert None is not None
+
+tests/unit/workflow/test_node_debug_validation.py:17: AssertionError
+=============================== warnings summary ===============================
+tests/unit/workflow/test_node_debug_validation.py::test_chat_history_applies_memory_policy_without_query_or_session
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py:453: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `MemoryConfig` - serialized value may not be as expected [input_value={'enabled': True, 'strate...: 'window', 'window': 1}, input_type=dict])
+    return self.__pydantic_serializer__.to_python(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_node_debug_models.py::test_binding_missing_is_not_null
+FAILED tests/unit/workflow/test_node_debug_models.py::test_bindings_require_finite_literal_json[nan]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_bindings_require_finite_literal_json[inf]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_bindings_require_finite_literal_json[value2]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_bindings_require_finite_literal_json[value3]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_bindings_require_finite_literal_json[value4]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_context_rejects_invalid_or_extra_fields[payload0]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_context_rejects_invalid_or_extra_fields[payload1]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_context_rejects_invalid_or_extra_fields[payload2]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_context_rejects_invalid_or_extra_fields[payload3]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_context_rejects_invalid_or_extra_fields[payload4]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_context_rejects_invalid_or_extra_fields[payload5]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_request_definition_retains_existing_top_level_tolerance
+FAILED tests/unit/workflow/test_node_debug_models.py::test_execute_defaults_and_context_presence_survive_roundtrip
+FAILED tests/unit/workflow/test_node_debug_models.py::test_limits_and_hash_are_validated
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_target_ignores_unrelated_bad_config
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_invalid_scope_cannot_be_repaired_with_binding[emit-REF_NOT_GUARANTEED]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_invalid_scope_cannot_be_repaired_with_binding[after-REF_DOWNSTREAM]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_invalid_scope_cannot_be_repaired_with_binding[sibling-REF_SIBLING_INVISIBLE]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_invalid_scope_cannot_be_repaired_with_binding[absent-REF_NOT_FOUND]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_target_rejects_ambiguous_related_scope
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_bindings_are_literal_and_detached
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_binding_conflicts_and_finite_values[bindings0-DEBUG_BINDING_CONFLICT]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_binding_conflicts_and_finite_values[bindings1-DEBUG_BINDING_CONFLICT]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_binding_conflicts_and_finite_values[bindings2-DEBUG_BINDING_CONFLICT]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_binding_conflicts_and_finite_values[bindings3-DEBUG_INPUT_INVALID]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_binding_conflicts_and_finite_values[bindings4-DEBUG_INPUT_MISSING]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_strict_binding_types[int-True-False]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_strict_binding_types[float-True-False]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_strict_binding_types[float-2-True]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_strict_binding_types[int-None-False]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_strict_binding_types[json-None-True]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_strict_binding_types[list-value5-False]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_strict_binding_types[str-2-False]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_required_default_does_not_supply_missing_binding
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_optional_input_and_state_defaults
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_object_child_only_and_shortest_actually_referenced_path
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_reference_blackbox_and_shape[ref0-JSON_BLACKBOX_PATH]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_reference_blackbox_and_shape[ref1-REF_INVALID]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_context_body_defaults_and_guards
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_body_outside_and_while_item_are_rejected
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_chat_history_applies_memory_policy_without_query_or_session
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_extra_history_and_server_owned_bindings_are_rejected
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_unsupported_node_types[loop]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_unsupported_node_types[unknown]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_unsupported_node_types[neo4j]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_unsupported_node_types[assign]
+47 failed, 1 warning in 1.52s

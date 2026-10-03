@@ -1,0 +1,42 @@
+"""Reproduce added-executable-line coverage against the Task 1 baseline."""
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+from rich.console import Console
+
+base = Path('docs/changelog/workflow-reimp/evidence/p6-02/task-1')
+coverage = json.loads((base / 'final-focused-coverage.json').read_text())
+rows = []
+for name in ['app/schemas/workflow_debug.py', 'app/workflow/validation.py', 'app/workflow/topology.py',
+             'app/workflow/outputs_contract.py', 'app/workflow/graph_builder.py']:
+    info = coverage['files'][name]
+    executed, missing = set(info['executed_lines']), set(info['missing_lines'])
+    executable = executed | missing
+    previous = subprocess.run(['git', 'show', 'af28a4b3dbd8d74ef82dd93b9df494ee89802611:' + name], capture_output=True)
+    if previous.returncode:
+        added = executable
+    else:
+        diff = subprocess.check_output(['git', 'diff', '--unified=0', 'af28a4b3dbd8d74ef82dd93b9df494ee89802611', '--', name], text=True)
+        added, line = set(), 0
+        for item in diff.splitlines():
+            if item.startswith('@@'):
+                match = re.search(r'\+(\d+)(?:,(\d+))?', item)
+                line = int(match.group(1))
+            elif item.startswith('+') and not item.startswith('+++'):
+                added.add(line)
+                line += 1
+            elif not item.startswith('-') and not item.startswith('\\') and line:
+                line += 1
+        added &= executable
+    rows.append({'path': name, 'sha256': hashlib.sha256(Path(name).read_bytes()).hexdigest(),
+                 'new_executable_lines': len(added), 'new_covered_lines': len(added & executed),
+                 'new_uncovered_lines': sorted(added & missing),
+                 'coverage_percent': round(100 * len(added & executed) / len(added), 2) if added else 100})
+report = {'baseline': 'af28a4b3dbd8d74ef82dd93b9df494ee89802611', 'coverage_command': 'green-05',
+          'scope': 'focused plus specified regression, line coverage; final whole-repository coverage remains Task7',
+          'files': rows, 'totals': {'new_executable_lines': sum(r['new_executable_lines'] for r in rows),
+                                  'new_covered_lines': sum(r['new_covered_lines'] for r in rows)}}
+report['totals']['coverage_percent'] = round(100 * report['totals']['new_covered_lines'] / report['totals']['new_executable_lines'], 2)
+Console().print_json(data=report)

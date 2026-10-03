@@ -1,0 +1,14 @@
+...............................................                          [100%]
+=============================== warnings summary ===============================
+tests/unit/workflow/test_node_debug_validation.py::test_chat_history_applies_memory_policy_without_query_or_session
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py:453: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `MemoryConfig` - serialized value may not be as expected [input_value={'enabled': True, 'strate...: 'window', 'window': 1}, input_type=dict])
+    return self.__pydantic_serializer__.to_python(
+
+tests/unit/workflow/test_node_debug_validation.py::test_extra_history_and_server_owned_bindings_are_rejected
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/main.py:453: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `SecretRef` - serialized value may not be as expected [input_value={'env': 'DEBUG_TOKEN'}, input_type=dict])
+    return self.__pydantic_serializer__.to_python(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+47 passed, 2 warnings in 0.97s

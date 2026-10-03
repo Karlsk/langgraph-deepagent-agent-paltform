@@ -1,0 +1,194 @@
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:8: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:20: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:9: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:31: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:29: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:32: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:52: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:29: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:53: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:73: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:29: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:74: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:94: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:29: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:95: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:115: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:29: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:116: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:138: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:37: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:139: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:161: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:37: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:162: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:184: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:37: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:185: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:207: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:37: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:208: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:230: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:37: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:231: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:253: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:37: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:254: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:272: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:43: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:273: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:289: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:50: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:290: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:306: trailing whitespace.
++tests/unit/workflow/test_node_debug_models.py:59: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:307: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:329: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:35: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:330: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:356: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:46: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:357: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:383: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:46: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:384: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:410: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:46: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:411: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:437: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:46: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:438: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:463: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:58: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:464: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:485: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:66: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:486: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:515: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:85: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:516: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:545: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:85: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:546: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:574: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:85: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:575: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:603: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:85: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:604: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:632: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:85: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:633: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:656: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:93: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:657: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:680: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:93: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:681: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:704: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:93: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:705: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:728: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:93: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:729: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:752: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:93: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:753: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:776: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:93: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:777: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:800: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:93: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:801: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:820: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:99: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:821: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:843: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:109: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:844: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:865: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:120: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:866: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:889: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:138: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:890: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:913: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:138: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:914: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:933: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:143: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:934: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:956: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:164: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:957: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:980: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:179: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:981: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:1000: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:192: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:1001: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:1025: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:211: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:1026: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:1050: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:211: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:1051: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:1075: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:211: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:1076: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:1100: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:211: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-01.log:1101: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-05.log:12: trailing whitespace.
++tests/unit/workflow/test_node_debug_validation.py:487: 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-05.log:13: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-02/task-1/red-05.log:20: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 

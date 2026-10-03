@@ -1,0 +1,33 @@
+...............................................FF.                       [100%]
+=================================== FAILURES ===================================
+_______ test_source_only_subworkflow_does_not_require_execution_mapping ________
+
+    def test_source_only_subworkflow_does_not_require_execution_mapping() -> None:
+        definition = debug_definition({'ref': ['nodes', 'source', 'outputs', 'value']})
+        source = Node(key='source', type='subworkflow', config={'workflow_id': 'child', 'version': 1, 'timeout': 'unfinished'})
+        definition.nodes.insert(0, source)
+        definition.entry_point = 'source'
+        definition.edges = [Edge(source='source', target='emit')]
+        target, report = analyze(definition, ctx=facts(leaf()))
+>       assert report.ok, report.issues
+E       AssertionError: [ValidationIssue(code='SUBWORKFLOW_CONFIG_INVALID', message="节点 'source'（nodes/0/config，P4 子流契约）：子流配置字段或类型非法", path=('... path=('definition', 'nodes', '1', 'inputs', 'value'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]
+E       assert False
+E        +  where False = ValidationReport(issues=[ValidationIssue(code='SUBWORKFLOW_CONFIG_INVALID', message="节点 'source'（nodes/0/config，P4 子流契...path=('definition', 'nodes', '1', 'inputs', 'value'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]).ok
+
+tests/unit/workflow/test_node_debug_validation.py:348: AssertionError
+_______ test_unneeded_connected_topology_does_not_block_input_only_node ________
+
+    def test_unneeded_connected_topology_does_not_block_input_only_node() -> None:
+        definition = debug_definition({'ref': ['input', 'payload']}, fields=[FieldDef(key='payload')])
+        definition.nodes.append(debug_python('after'))
+        definition.edges = [Edge(source='emit', target='after'), Edge(source='after', target='unknown')]
+        target, report = analyze(definition)
+>       assert target is not None and report.ok, report.issues
+E       AssertionError: [ValidationIssue(code='GRAPH_TOPOLOGY_INVALID', message="节点 'after'（edges/1/target）：边 target 'unknown' 不是已声明节点或合法 END", path=('definition', 'edges', '1', 'target'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]
+E       assert (None is not None)
+
+tests/unit/workflow/test_node_debug_validation.py:358: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_source_only_subworkflow_does_not_require_execution_mapping
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_unneeded_connected_topology_does_not_block_input_only_node
+2 failed, 48 passed in 0.75s
