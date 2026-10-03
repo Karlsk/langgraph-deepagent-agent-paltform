@@ -106,4 +106,4 @@ class EventSink(Protocol):       # ports.py 扩展
 - 若 EXP-SEND（spec-p2 TC-P2-11）结论为"Send 与 checkpointer 组合受限"，
   for-each 并行会在 P2 降级为串行 map——该降级不影响本阶段任何候选项
 
-P6-02/03 仍未实施。02 书面稿及定向增补已获批，独立计划待审、EXP OPEN；03 仍待独立澄清、冻结 spec 与批准计划。01B 保留历史广泛集成 exit 1 与最终受影响实库补证的适用性说明、SQLite warning 归因限制；无真实生产 Valkey/模型平台的性能或可见性结论。
+P6-02/03 仍未实施。02 书面稿及定向增补已获批，独立计划已获批、EXP OPEN；03 仍待独立澄清、冻结 spec 与批准计划。01B 保留历史广泛集成 exit 1 与最终受影响实库补证的适用性说明、SQLite warning 归因限制；无真实生产 Valkey/模型平台的性能或可见性结论。

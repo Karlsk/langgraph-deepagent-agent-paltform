@@ -43,12 +43,12 @@
 | --- | --- | --- | --- | --- |
 | TC-P6-01A | [01A spec](spec-p6-01a-v2-editor.md)；`agent-web/src/workflow/v2*.ts`、`useWorkflowDesignerV2.ts`、编辑器与 `/workflows/validate` | 完整 v2 无损编辑、六类节点、发布/试运行、无写入预检 | **获批范围已验收**；完成态审计叠层已交付，实时 SSE 由独立 01B 交付 | [七维验收](evidence/p6-01a/verification-report.md)；[跨路径证据](evidence/p6-01a/task-8/README.md) |
 | TC-P6-01B | [获批 spec](spec-p6-01b-sse.md)、[已执行计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)；engine/cache/bridge/chat/task API 与前端过程/画布 | chat 真流式、task 节点进度与轮次、断线补读和一次执行 | 已实现、独立复核、七维技术 PASS；文档最终核对以报告为准 | [验收报告](evidence/p6-01b/verification-report.md)；[整段复核](evidence/p6-01b/reviews/whole-review.md)与[修复复核](evidence/p6-01b/reviews/final-rereview.md) |
-| TC-P6-02 | [获批 spec](spec-p6-02-single-node-debug.md)、[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)、[待审计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)；拟复用正式节点与 RunRecorder | 单节点执行、输入替身、请求内过程与无审计落库 | 书面稿及契约增补已批准回写，计划待审、EXP OPEN；未编码/验收 | 本页批准记录；spec §2/§7–9；计划Task 0–7 |
+| TC-P6-02 | [获批 spec](spec-p6-02-single-node-debug.md)、[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)、[获批计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)；拟复用正式节点与 RunRecorder | 单节点执行、输入替身、请求内过程与无审计落库 | 书面稿、契约及计划已批准，Task 0 EXP 执行中；未编码/验收 | 本页批准记录；spec §2/§7–9；计划Task 0–7 |
 | TC-P6-03 | 待独立 spec 确定；现有 `app/workflow/value_resolver.py` | 跨流片段复制及全部引用改写 | 已立项，待前两项完成后设计 | 本页预检；P6 §3.3 |
 
 ## 下一步
 
-01B 已收口，最终结论见报告。P6-02 书面稿及 spec §2 增补已批准回写，现等待人工审阅实施计划；批准后先 EXP，再逐卡实施。P6-03 snippet 随后同样独立推进。01A/01B 的完成不提前关闭这两项。
+01B 已收口，最终结论见报告。P6-02 书面稿及 spec §2 增补已批准回写，独立计划已另获确认；现从 EXP 开始，再逐卡实施。P6-03 snippet 随后同样独立推进。01A/01B 的完成不提前关闭这两项。
 
 ## 2026-09-30 实施与验证记录
 

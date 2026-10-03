@@ -1,0 +1,18 @@
+{
+  "base": "00b142c9d5919a7cd9a00ad09d13b1027f9e2168",
+  "kind": "preimplementation_source_only",
+  "files": {
+    "app/workflow/ports.py": "bfe2712707339166b53592d2442fde4bf275863a81cb27119cfa5c14800e1bd1",
+    "app/workflow/models.py": "5b2e92533ca93aeb01ecc2c24e97e510eb034997a2d3bd61431e31275cca6d11",
+    "app/workflow/dsl.py": "e0541e4d8fa919c8da038e9750c2d9c1fe1db87814e0b8e82107aafbd2e7c2ee",
+    "app/workflow/registry.py": "87db4e4c52134a69d502eca5245cc0f988ec564a7334b7210668c08c2bba1c73",
+    "app/workflow/graph_builder.py": "93bb1ce2db7bd6feed96518436dddc30bb1ed6a0fef124fdd4ef8efe3cd59c47",
+    "app/workflow/nodes/base.py": "c8fdaa1c34eaef95a7d7639cdcaf9d48475487bc6084fefee72c5081555788c9",
+    "app/workflow/value_resolver.py": "2edb78cb874ccbce46cf74dcc538ccbf9238fd0a087fc8f2cc6d0867007fd5af",
+    "app/workflow/validation.py": "afb38c1910d02803f6f1e93f0448a52b80ba92e2d1d9b9dbbdbe24c63c8408a9",
+    "app/services/workflow/db_run_recorder.py": "15fb11b5f48866bd3e56e439854509900da805985b093e1d398c4e164f476536",
+    "app/workflow/api.py": "5da884df8b9163a017d78c9d41fe3ba26214eab729f757ec4272421e888ce56d",
+    "app/core/config.py": "cdcb201bcccfb90cba62cf8952cbb3b3cbaab23a5f30909765ba99afd9d05832",
+    "agent-web/src/utils/request.ts": "4c2412bc3ff794213c0a9aa4d30a8781671c744c7f3281ef39ea35e214c3deb8"
+  }
+}
