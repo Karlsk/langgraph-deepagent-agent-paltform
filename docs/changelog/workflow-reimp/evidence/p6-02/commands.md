@@ -1,0 +1,45 @@
+# P6-02 实际命令索引
+
+本文件只登记实际运行。每项原始 argv/environment/exit/source SHA-256 在对应 JSON，stdout/stderr 在 log；不能把之前失败覆盖为通过。Task 0 使用完整离线 wrapper，P6_ALLOW_PG=0。
+
+- Task 0 `guard-smoke` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python /private/tmp/p6-02-guard-smoke.py`; exit 0; raw `task-0/guard-smoke.log`, argv/env/hashes `task-0/guard-smoke.command.json`.
+
+- Task 0 `sdk-smoke` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python /private/tmp/p6-02-sdk-smoke.py`; exit 0; raw `task-0/sdk-smoke.log`, argv/env/hashes `task-0/sdk-smoke.command.json`.
+
+- Task 0 `focused-1` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -q`; exit 1; raw `task-0/focused-1.log`, argv/env/hashes `task-0/focused-1.command.json`.
+
+- Task 0 `focused-sdk-diagnostic` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py::test_overlapping_real_sdk_roots_keep_callbacks_spans_and_tokens -s -q`; exit 1; raw `task-0/focused-sdk-diagnostic.log`, argv/env/hashes `task-0/focused-sdk-diagnostic.command.json`.
+
+- Task 0 `focused-2` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -q`; exit 0; raw `task-0/focused-2.log`, argv/env/hashes `task-0/focused-2.command.json`.
+
+- Task 0 `focused-3` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -q`; exit 1; raw `task-0/focused-3.log`, argv/env/hashes `task-0/focused-3.command.json`.
+
+- Task 0 `focused-4` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q`; exit 0; raw `task-0/focused-4.log`, argv/env/hashes `task-0/focused-4.command.json`.
+
+- Task 0 `format` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run ruff format tests/unit/workflow/test_p6_debug_exploration.py`; exit 0; raw `task-0/format.log`, argv/env/hashes `task-0/format.command.json`.
+
+- Task 0 `focused-final` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q`; exit 0; raw `task-0/focused-final.log`, argv/env/hashes `task-0/focused-final.command.json`.
+
+- Task 0 `format-final` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run ruff format tests/unit/workflow/test_p6_debug_exploration.py`; exit 0; raw `task-0/format-final.log`, argv/env/hashes `task-0/format-final.command.json`.
+
+- Task 0 `focused-final-2` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q`; exit 0; raw `task-0/focused-final-2.log`, argv/env/hashes `task-0/focused-final-2.command.json`.
+
+- Task 0 `unit` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit -q`; exit 0; raw `task-0/unit.log`, argv/env/hashes `task-0/unit.command.json`.
+
+- Task 0 `lint` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make lint`; exit 2; raw `task-0/lint.log`, argv/env/hashes `task-0/lint.command.json`.
+
+- Task 0 `typecheck` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make typecheck`; exit 0; raw `task-0/typecheck.log`, argv/env/hashes `task-0/typecheck.command.json`.
+
+- Task 0 `compileall` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app`; exit 0; raw `task-0/compileall.log`, argv/env/hashes `task-0/compileall.command.json`.
+
+- Task 0 `lint-final` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make lint`; exit 0; raw `task-0/lint-final.log`, argv/env/hashes `task-0/lint-final.command.json`.
+
+- Task 0 `focused-final-3` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit tests/unit/workflow/test_p6_debug_exploration.py -s -q`; exit 0; raw `task-0/focused-final-3.log`, argv/env/hashes `task-0/focused-final-3.command.json`.
+
+- Task 0 `runner-setup-failure` — evidence runner 启动前 exit 1，尚未执行 wrapper/app；详见 `task-0/runner-setup-failure.command.json` 与 `.log`。
+
+- Task 0 `unit-final` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run pytest -m unit -q`; exit 0; raw `task-0/unit-final.log`, argv/env/hashes `task-0/unit-final.command.json`.
+
+- Task 0 `typecheck-final` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make typecheck`; exit 0; raw `task-0/typecheck-final.log`, argv/env/hashes `task-0/typecheck-final.command.json`.
+
+- Task 0 `compileall-final` — `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app`; exit 0; raw `task-0/compileall-final.log`, argv/env/hashes `task-0/compileall-final.command.json`.

@@ -1,0 +1,103 @@
+Loading environment: Environment.TEST
+{
+  "spans": [
+    {
+      "name": "OfflineChat",
+      "span": "e0b89e5eaa00a377",
+      "parent": "461302c4ed631e69",
+      "trace": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "llm",
+      "span": "461302c4ed631e69",
+      "parent": "c1e948e87134d060",
+      "trace": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "debug_parent",
+      "span": "c1e948e87134d060",
+      "parent": "79e6099fbfedc310",
+      "trace": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "workflow_run",
+      "span": "1cc45e02f862bde0",
+      "parent": "af3bcfaac71d628b",
+      "trace": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "OfflineChat",
+      "span": "0ac174baa9f78f30",
+      "parent": "27c4862e21068fe9",
+      "trace": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "llm",
+      "span": "27c4862e21068fe9",
+      "parent": "0beb884a100405ea",
+      "trace": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "debug_parent",
+      "span": "0beb884a100405ea",
+      "parent": "0ed93150f72f464b",
+      "trace": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "workflow_run",
+      "span": "70d8dff69f8794e2",
+      "parent": "46225c285f1d53fe",
+      "trace": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ]
+}
+F
+=================================== FAILURES ===================================
+_______ test_overlapping_real_sdk_roots_keep_callbacks_spans_and_tokens ________
+
+offline_sdk = SDK(exporter=<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x1218c30e0>, prov...racing.WorkflowCallbackHandler object at 0x121b09160>, client=<langfuse._client.client.Langfuse object at 0x1218c38c0>)
+
+    def test_overlapping_real_sdk_roots_keep_callbacks_spans_and_tokens(offline_sdk: SDK) -> None:
+        """Wrong callback merge, cross-root span/usage or lost thread context fails."""
+        recorder, extra = Capture(), CallbackCapture()
+        barrier = Barrier(2)
+        deps = NodeDeps(recorder=recorder, callbacks=[offline_sdk.handler, extra, offline_sdk.handler, extra], chat_model_factory=lambda *_: OfflineChat(barrier=barrier))
+        def work(label: str, index: int) -> dict:
+            node = Node(key="llm", type="llm", inputs={"user_prompt": f"index={index}"}, config={"provider_ref": "offline/model", "max_retries": 0})
+            return _invoke_target(_definition(node), "llm", deps, label=label)
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            a, b = workers.submit(work, "a", 0), workers.submit(work, "b", 1)
+            assert a.result(15)["nodes__llm__outputs"]["response"] == "index=0"
+            assert b.result(15)["nodes__llm__outputs"]["response"] == "index=1"
+        offline_sdk.provider.force_flush()
+        spans = {f"{span.context.span_id:016x}": span for span in offline_sdk.exporter.get_finished_spans()}
+        Console().print_json(data={"spans": [{"name": span.name, "span": f"{span.context.span_id:016x}", "parent": f"{span.parent.span_id:016x}" if span.parent else None, "trace": f"{span.context.trace_id:032x}"} for span in spans.values()]})
+        generations = [span for span in spans.values() if span.attributes.get("langfuse.observation.type") == "generation"]
+        assert len(generations) == len(extra.starts) == 2
+        assert all(parent is not None for _, parent in extra.starts)
+        assert len({run_id for run_id, _ in extra.starts}) == 2
+        for label, _, _, error, meta in recorder.ends:
+            assert error is None and meta.span_id in spans
+            span = spans[meta.span_id]
+            index = {"a": 0, "b": 1}[label]
+            assert f"{span.context.trace_id:032x}" == label * 32
+            assert meta.tokens == {"in": 2 + index, "out": 3 + index, "total": 5 + 2 * index}
+            assert json.loads(span.attributes["langfuse.observation.usage_details"]) == {"input": 2 + index, "output": 3 + index, "total": 5 + 2 * index}
+            ancestry = []
+            while span.parent and f"{span.parent.span_id:016x}" in spans:
+                span = spans[f"{span.parent.span_id:016x}"]
+                ancestry.append(span.name)
+>           assert "llm" in ancestry and "debug_parent" in ancestry and "workflow_run" in ancestry
+E           AssertionError: assert ('llm' in ['llm', 'debug_parent'] and 'debug_parent' in ['llm', 'debug_parent'] and 'workflow_run' in ['llm', 'debug_parent'])
+
+tests/unit/workflow/test_p6_debug_exploration.py:274: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:CallbackHandler.py:878 Langfuse was not able to parse the LLM model. The LLM call will be recorded without model name. Please create an issue: https://github.com/langfuse/langfuse/issues/new/choose
+WARNING  langfuse:CallbackHandler.py:878 Langfuse was not able to parse the LLM model. The LLM call will be recorded without model name. Please create an issue: https://github.com/langfuse/langfuse/issues/new/choose
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_p6_debug_exploration.py::test_overlapping_real_sdk_roots_keep_callbacks_spans_and_tokens
+1 failed in 2.28s

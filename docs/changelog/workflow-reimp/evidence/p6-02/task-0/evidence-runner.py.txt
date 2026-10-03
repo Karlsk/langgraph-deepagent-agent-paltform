@@ -1,0 +1,21 @@
+import datetime
+import hashlib
+import json
+import pathlib
+import subprocess
+import sys
+
+root = pathlib.Path.cwd()
+evidence = root / 'docs/changelog/workflow-reimp/evidence/p6-02/task-0'
+label, *argv = sys.argv[1:]
+files = list((root / 'app/workflow').rglob('*.py')) + [root / 'app/core/workflow_tracing.py', root / 'tests/unit/workflow/test_p6_debug_exploration.py', pathlib.Path('/private/tmp/p6-02-env.sh'), pathlib.Path('/private/tmp/p6-02-guard/sitecustomize.py')]
+record = {'started_at': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'cwd': str(root), 'argv': ['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', *argv], 'environment': {'APP_ENV': 'test', 'LANGFUSE_TRACING_ENABLED': 'false', 'UV_NO_SYNC': '1', 'UV_OFFLINE': '1', 'UV_CACHE_DIR': '/private/tmp/p6-uv-cache', 'TIKTOKEN_CACHE_DIR': '/Users/gaorenjie/.cache/uv/archive-v0/GV5Rq18WZ6osBZFwmmdFl/llama_index/core/_static/tiktoken_cache', 'PYTHONPATH': '/private/tmp/p6-02-guard:' + str(root), 'P6_ALLOW_PG': '0'}, 'source_sha256': {str(p.relative_to(root)) if p.is_relative_to(root) else str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files if p.exists()}}
+with (evidence / (label + '.log')).open('w') as output:
+    result = subprocess.run(record['argv'], stdout=output, stderr=subprocess.STDOUT)
+record['exit'] = result.returncode
+record['finished_at'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+(evidence / (label + '.command.json')).write_text(json.dumps(record, indent=2) + '\n')
+with (root / 'docs/changelog/workflow-reimp/evidence/p6-02/commands.md').open('a') as output:
+    output.write('\n- Task 0 `' + label + '` — `' + ' '.join(record['argv']) + '`; exit ' + str(result.returncode) + '; raw `task-0/' + label + '.log`, argv/env/hashes `task-0/' + label + '.command.json`.\n')
+print(json.dumps({'label': label, 'exit': result.returncode, 'log': str(evidence / (label + '.log'))}))
+sys.exit(result.returncode)

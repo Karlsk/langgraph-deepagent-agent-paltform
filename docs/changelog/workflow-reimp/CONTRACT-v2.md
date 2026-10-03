@@ -1601,7 +1601,7 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 | **EXP-LOOPCYCLE** | 图环 + conditional edges + `recursion_limit` 注入 + checkpoint 断点恢复实测（含 §4.9 公式验证） | TC-P2-09（loop 串行） |
 | **EXP-VARCHAN** | pydantic 动态 state + `nodes__{key}__outputs` channel 并发写（两节点同 superstep 写不同 channel）+ extra="forbid" 行为复核 | TC-P2-03 |
 | **EXP-CALLBACK** | langchain 1.x `.invoke(messages, config={"callbacks": [...]})` 传播 + span_id/usage 提取 | TC-P3-05 |
-| **EXP-P6-02（OPEN，2026-10-02）** | 真实既有 Runnable 的 callback/离线 tracing/线程上下文、body 模拟 NodeMeta、active definition→pin 子 registry、soft deadline/finally reset；只写离线测试探针，不改产品 | TC-P6-02-04 及依赖执行器；不能用历史 EXP 代替 |
+| **EXP-P6-02（OPEN，2026-10-03，探针已执行、待独立复核）** | 真实既有 Runnable 的 callback/离线 tracing/线程上下文、body 模拟 NodeMeta、active definition→pin 子 registry、soft deadline/finally reset；12 项离线探针通过，失败历史/版本/命令见 [探索记录](p6-02-exploration.md)；不改产品 | TC-P6-02-04 及依赖执行器；独立契约/质量复核及控制器关闭前不能编码依赖执行器，不能用历史 EXP 代替 |
 
 **Fix-01 原生 EXP 门控：CLOSED（Task 2，2026-09-24）**。新证据见 api-exploration-1x.md
 三个 Fix-01 追加节及 39 项原生实验；预算已冻结于 §4.9。项目实现必须重复相应断言。

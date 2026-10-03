@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "python3",
+    "/private/tmp/p6-02-run.py",
+    "guard-smoke",
+    "uv",
+    "run",
+    "python",
+    "/private/tmp/p6-02-guard-smoke.py"
+  ],
+  "exit": 1,
+  "phase": "evidence runner startup; wrapper and app not launched",
+  "reason": "system Python has no datetime.UTC",
+  "repair": "datetime.timezone.utc"
+}

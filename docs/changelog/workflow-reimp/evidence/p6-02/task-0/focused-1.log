@@ -1,0 +1,48 @@
+....F.....                                                               [100%]
+=================================== FAILURES ===================================
+_______ test_overlapping_real_sdk_roots_keep_callbacks_spans_and_tokens ________
+
+offline_sdk = SDK(exporter=<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x110ce7a80>, prov...racing.WorkflowCallbackHandler object at 0x110f5c510>, client=<langfuse._client.client.Langfuse object at 0x110f334d0>)
+
+    def test_overlapping_real_sdk_roots_keep_callbacks_spans_and_tokens(offline_sdk: SDK) -> None:
+        """Wrong callback merge, cross-root span/usage or lost thread context fails."""
+        recorder, extra = Capture(), CallbackCapture()
+        barrier = Barrier(2)
+        deps = NodeDeps(recorder=recorder, callbacks=[offline_sdk.handler, extra, offline_sdk.handler, extra], chat_model_factory=lambda *_: OfflineChat(barrier=barrier))
+        def work(label: str, index: int) -> dict:
+            node = Node(key="llm", type="llm", inputs={"user_prompt": f"index={index}"}, config={"provider_ref": "offline/model", "max_retries": 0})
+            return _invoke_target(_definition(node), "llm", deps, label=label)
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            a, b = workers.submit(work, "a", 0), workers.submit(work, "b", 1)
+            assert a.result(15)["nodes__llm__outputs"]["response"] == "index=0"
+            assert b.result(15)["nodes__llm__outputs"]["response"] == "index=1"
+        offline_sdk.provider.force_flush()
+        spans = {f"{span.context.span_id:016x}": span for span in offline_sdk.exporter.get_finished_spans()}
+        generations = [span for span in spans.values() if span.attributes.get("langfuse.observation.type") == "generation"]
+        assert len(generations) == len(extra.starts) == 2
+        assert all(parent is not None for _, parent in extra.starts)
+        assert len({run_id for run_id, _ in extra.starts}) == 2
+        for label, _, _, error, meta in recorder.ends:
+            assert error is None and meta.span_id in spans
+            span = spans[meta.span_id]
+            index = {"a": 0, "b": 1}[label]
+            assert f"{span.context.trace_id:032x}" == label * 32
+            assert meta.tokens == {"in": 2 + index, "out": 3 + index, "total": 5 + 2 * index}
+            assert json.loads(span.attributes["langfuse.observation.usage_details"]) == {"input": 2 + index, "output": 3 + index, "total": 5 + 2 * index}
+            ancestry = []
+            while span.parent and f"{span.parent.span_id:016x}" in spans:
+                span = spans[f"{span.parent.span_id:016x}"]
+                ancestry.append(span.name)
+>           assert "llm" in ancestry and "debug_parent" in ancestry and "workflow_run" in ancestry
+E           AssertionError: assert ('llm' in ['llm', 'debug_parent'] and 'debug_parent' in ['llm', 'debug_parent'] and 'workflow_run' in ['llm', 'debug_parent'])
+
+tests/unit/workflow/test_p6_debug_exploration.py:270: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:CallbackHandler.py:878 Langfuse was not able to parse the LLM model. The LLM call will be recorded without model name. Please create an issue: https://github.com/langfuse/langfuse/issues/new/choose
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_p6_debug_exploration.py::test_overlapping_real_sdk_roots_keep_callbacks_spans_and_tokens
+1 failed, 9 passed in 11.38s
