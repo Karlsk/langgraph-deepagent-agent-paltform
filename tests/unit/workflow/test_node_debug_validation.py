@@ -4,13 +4,24 @@ from typing import Any
 
 import pytest
 
+from app.schemas.workflow_debug import DebugPrepareRequest
 from app.workflow import validation
-from app.workflow.dsl import Edge, FieldDef, FieldType, MemoryConfig, Node, SecretRef, StateVar
+from app.workflow.dsl import (
+    ConditionTree,
+    Edge,
+    FieldDef,
+    FieldType,
+    MemoryConfig,
+    Node,
+    SecretRef,
+    StateVar,
+    WorkflowDefinition,
+)
 from app.workflow.value_resolver import resolve_value
 from app.workflow.var_pool import VarPool
 from tests.unit.workflow.p4_fixtures import caller, leaf
 from tests.unit.workflow.test_subworkflow_validation import facts
-from tests.unit.workflow.p6_debug_fixtures import debug_body, debug_definition, debug_python
+from tests.unit.workflow.p6_debug_fixtures import debug_body, debug_definition, debug_nested_json, debug_python
 
 pytestmark = pytest.mark.unit
 
@@ -490,3 +501,264 @@ def test_open_namespace_keys_do_not_become_field_declarations() -> None:
     state, report = values(target)
     assert report.ok and state["config"] == {"api-key": "example"}
     assert "secrets" not in state
+
+
+@pytest.mark.parametrize("second_provider", [False, True])
+def test_output_source_discovery_uses_pinned_terminal_contract(second_provider: bool) -> None:
+    """Stale terminal outputs neither hide the sole provider nor a duplicate one."""
+    definition = debug_definition({"ref": ["output", "value"]})
+    definition.outputs = [FieldDef(key="value")]
+    definition.nodes[0].outputs = [FieldDef(key="result", type="json")]
+    definition.nodes[0].config["code"] = 'def main(value):\n    return {"result": value}'
+    definition.nodes.insert(
+        0, Node(key="source", type="subworkflow", config={"workflow_id": "child", "version": 1}, outputs=[])
+    )
+    definition.entry_point = "source"
+    definition.edges = [Edge(source="source", target="emit"), Edge(source="source", target="END")]
+    if second_provider:
+        definition.nodes.append(debug_python("other"))
+        definition.edges.append(Edge(source="source", target="other"))
+    # Nonterminal unrun child has no bearing on output projection discovery.
+    definition.nodes += [Node(key="unrelated", type="subworkflow", config={}), debug_python("unused_end")]
+    definition.nodes[-1].outputs = []
+    definition.edges.append(Edge(source="unrelated", target="unused_end"))
+    target, report = analyze(definition, ctx=facts(leaf()))
+    if second_provider:
+        assert target is None and "OUTPUT_KEY_UNPROJECTED" in {issue.code for issue in report.issues}
+    else:
+        assert report.ok and target is not None, report.issues
+        assert target.definition.nodes[0].outputs[0].key == "value"
+        assert definition.nodes[0].outputs == []
+
+
+@pytest.mark.parametrize("back_to_target", [False, True])
+def test_dangling_successor_only_blocks_when_it_can_reenter_proof(back_to_target: bool) -> None:
+    """A malformed future edge cannot invalidate a proven predecessor unless it reenters."""
+    definition = debug_definition({"ref": ["nodes", "before", "outputs", "value"]})
+    definition.nodes.insert(0, debug_python("before"))
+    definition.nodes.append(debug_python("after"))
+    definition.entry_point = "before"
+    definition.edges = [
+        Edge(source="before", target="emit"),
+        Edge(source="emit", target="after"),
+        Edge(source="after", target="missing"),
+    ]
+    if back_to_target:
+        definition.edges.append(Edge(source="missing", target="emit"))
+    target, report = analyze(definition)
+    if back_to_target:
+        assert target is None
+        assert any(
+            issue.code == "GRAPH_TOPOLOGY_INVALID" and issue.path == ("definition", "edges", "2", "target")
+            for issue in report.issues
+        )
+    else:
+        assert target is not None and report.ok, report.issues
+        assert len(target.definition.edges) == 3
+
+
+def test_selected_node_key_reuses_original_structure_rule() -> None:
+    """Typed draft validation still rejects the selected node's invalid DSL key."""
+    definition = debug_definition()
+    definition.nodes[0].key = "Bad-Key"
+    definition.entry_point = "Bad-Key"
+    definition = WorkflowDefinition.model_validate(definition.model_dump(mode="json"))
+    target, report = analyze(definition, node_key="Bad-Key")
+    assert target is None
+    assert [(issue.code, issue.path) for issue in report.issues] == [
+        ("NODE_KEY_INVALID", ("definition", "nodes", "0", "key"))
+    ]
+
+
+@pytest.mark.parametrize("location", ["input", "state", "config"])
+def test_deep_finite_defaults_return_safe_preflight_issue(location: str) -> None:
+    """All draft copy channels fail safely before recursively copying deep finite JSON."""
+    definition = debug_definition({"ref": [location, "payload"]})
+    deep = debug_nested_json(600)
+    if location == "input":
+        definition.inputs = [FieldDef(key="payload", type="json", required=False, default=deep)]
+        expected = ("definition", "inputs", "0", "default")
+    elif location == "state":
+        definition.state = {"payload": StateVar(type="json", default=deep)}
+        expected = ("definition", "state", "payload", "default")
+    else:
+        definition.config = {"payload": deep}
+        expected = ("definition", "config", "payload")
+    target, report = analyze(definition)
+    assert target is None
+    assert any(issue.code == "DEBUG_INPUT_INVALID" and issue.path == expected for issue in report.issues)
+    assert all("leaf" not in issue.message for issue in report.issues)
+
+
+def test_deep_finite_binding_does_not_escape_copy_boundary() -> None:
+    """Private callers receive a report rather than deepcopy/VarPool recursion errors."""
+    target, _ = analyze(debug_definition({"ref": ["input", "payload"]}, fields=[FieldDef(key="payload", type="json")]))
+    _, report = values(target, [(("input", "payload"), debug_nested_json(600))])
+    assert any(
+        issue.code == "DEBUG_INPUT_INVALID" and issue.path == ("bindings", "0", "value") for issue in report.issues
+    )
+
+
+def test_representable_nested_default_can_be_copied_and_read() -> None:
+    """Finite JSON accepted by the serializer remains detached through actual VarPool reads."""
+    definition = debug_definition(
+        {"ref": ["input", "payload"]},
+        fields=[FieldDef(key="payload", type="json", required=False, default=debug_nested_json(100))],
+    )
+    request = DebugPrepareRequest.model_validate_json(DebugPrepareRequest(definition=definition).model_dump_json())
+    target, report = analyze(request.definition)
+    assert report.ok and target is not None
+    state, report = values(target)
+    assert report.ok
+    copied = VarPool(state).get(("input", "payload"))
+    for _ in range(100):
+        copied = copied[0]
+    assert copied == "leaf"
+
+
+@pytest.mark.parametrize(
+    ("conditional", "bypass", "valid"), [(False, False, True), (True, False, False), (False, True, False)]
+)
+def test_original_alternative_exits_cannot_invent_a_required_join(
+    conditional: bool, bypass: bool, valid: bool
+) -> None:
+    """Keep alternative and escaping-arm facts when proving a required join."""
+    definition = debug_definition({"ref": ["nodes", "right", "outputs", "value"]})
+    definition.nodes += [debug_python(key) for key in ("start", "left", "right", "after", "exit")]
+    definition.entry_point = "start"
+    condition = ConditionTree(op="truthy", left=True) if conditional else None
+    definition.edges = [
+        Edge(source="start", target="left", condition=condition),
+        Edge(source="start", target="right", condition=condition),
+        Edge(source="left", target="emit"),
+        Edge(source="right", target="emit"),
+        Edge(source="emit", target="after"),
+        Edge(source="after", target="missing"),
+    ]
+    if bypass:
+        definition.edges[3].condition = ConditionTree(op="truthy", left=True)
+        definition.edges.append(Edge(source="right", target="exit", condition=ConditionTree(op="truthy", left=True)))
+    target, report = analyze(definition)
+    if valid:
+        assert target is not None and report.ok, report.issues
+    else:
+        assert target is None
+        assert "REF_NOT_GUARANTEED" in {issue.code for issue in report.issues}
+
+
+def test_irrelevant_successor_cycle_does_not_erase_predecessor_proof() -> None:
+    """A future malformed cycle cannot turn a proven prior value into a missing guarantee."""
+    definition = debug_definition({"ref": ["nodes", "before", "outputs", "value"]})
+    definition.nodes += [debug_python("before"), debug_python("after")]
+    definition.entry_point = "before"
+    definition.edges = [
+        Edge(source="before", target="emit"),
+        Edge(source="emit", target="after"),
+        Edge(source="after", target="after"),
+    ]
+    target, report = analyze(definition)
+    assert target is not None and report.ok, report.issues
+
+
+def test_ownership_ambiguity_remains_part_of_required_scope() -> None:
+    """Both original owners of the selected body member must participate in proof."""
+    definition = debug_body({"ref": ["sys", "iteration_index"]})
+    definition.nodes.append(Node(key="other", type="loop", config={"items": [], "body": ["emit"]}))
+    target, report = analyze(definition)
+    assert target is None
+    assert "LOOP_NESTED_CROSS" in {issue.code for issue in report.issues}
+
+
+def test_unknown_original_predecessor_cannot_establish_guarantee() -> None:
+    """A relevant undeclared source reports its original edge index."""
+    definition = debug_definition({"ref": ["nodes", "before", "outputs", "value"]})
+    definition.nodes.append(debug_python("before"))
+    definition.entry_point = "before"
+    definition.edges = [Edge(source="before", target="emit"), Edge(source="missing", target="emit")]
+    target, report = analyze(definition)
+    assert target is None
+    assert any(
+        issue.code == "GRAPH_TOPOLOGY_INVALID" and issue.path == ("definition", "edges", "1", "source")
+        for issue in report.issues
+    )
+
+
+@pytest.mark.parametrize("source_only", [False, True])
+def test_selected_child_default_copy_is_also_preflighted(source_only: bool) -> None:
+    """Pinned snapshot defaults cannot crash either declaration or real-child preparation."""
+    child = leaf()
+    child.outputs[0].default = debug_nested_json(600)
+    if source_only:
+        definition = debug_definition({"ref": ["nodes", "source", "outputs", "value"]})
+        definition.nodes.insert(
+            0, Node(key="source", type="subworkflow", config={"workflow_id": "child", "version": 1})
+        )
+        definition.entry_point = "source"
+        definition.edges = [Edge(source="source", target="emit")]
+        key = "emit"
+    else:
+        definition = caller()
+        key = "call_child"
+    target, report = analyze(definition, ctx=facts(child), node_key=key)
+    assert target is None
+    assert any(
+        issue.code == "DEBUG_INPUT_INVALID"
+        and issue.path is not None
+        and issue.path[:3] == ("definition", "nodes", "0")
+        for issue in report.issues
+    )
+
+
+def test_deep_context_item_is_rejected_before_overlay_copy() -> None:
+    """Context item has the same serializer and copy preflight as bindings."""
+    target, report = analyze(debug_body({"ref": ["sys", "iteration_item"]}))
+    assert report.ok
+    _, report = values(target, context={"iteration_item": debug_nested_json(600)})
+    assert any(
+        issue.code == "DEBUG_INPUT_INVALID" and issue.path == ("context", "iteration_item") for issue in report.issues
+    )
+
+
+@pytest.mark.parametrize(
+    ("selected", "source", "code"),
+    [
+        ("emit", "before", None),
+        ("before", "emit", "REF_DOWNSTREAM"),
+        ("finish", "before", "CYCLE_MEMBER_INVISIBLE"),
+        ("finish", "emit", None),
+    ],
+)
+def test_scoped_cycle_keeps_round_entry_and_exit_visibility(selected: str, source: str, code: str | None) -> None:
+    """Scoping retains all original SCC members, backedges and conditional exits."""
+    definition = debug_definition()
+    definition.nodes = [debug_python(key) for key in ("before", "emit", "finish", "after")]
+    next(node for node in definition.nodes if node.key == selected).inputs["value"] = {
+        "ref": ["nodes", source, "outputs", "value"]
+    }
+    definition.entry_point = "before"
+    definition.edges = [
+        Edge(source="before", target="emit"),
+        Edge(source="emit", target="before", condition=ConditionTree(op="truthy", left=True)),
+        Edge(source="emit", target="finish", condition=ConditionTree(op="truthy", left=True)),
+        Edge(source="finish", target="after"),
+        Edge(source="after", target="missing"),
+    ]
+    target, report = analyze(definition, node_key=selected)
+    if code is None:
+        assert report.ok and target is not None, report.issues
+    else:
+        assert target is None and code in {issue.code for issue in report.issues}
+
+
+def test_nested_actual_child_default_is_preflighted_but_source_only_internals_are_not() -> None:
+    """Only actual selected calls need complete descendant copy capability."""
+    child = caller("child", child_id="grandchild")
+    grandchild = leaf("grandchild")
+    grandchild.inputs = [FieldDef(key="payload", type="json", required=False, default=debug_nested_json(600))]
+    definition = caller()
+    target, report = analyze(definition, ctx=facts(child, grandchild), node_key="call_child")
+    assert target is None and any(issue.code == "DEBUG_INPUT_INVALID" for issue in report.issues)
+    definition.nodes.append(debug_python("emit", {"ref": ["nodes", "call_child", "outputs", "value"]}))
+    definition.edges = [Edge(source="call_child", target="emit")]
+    target, report = analyze(definition, ctx=facts(child, grandchild))
+    assert target is not None and report.ok, report.issues

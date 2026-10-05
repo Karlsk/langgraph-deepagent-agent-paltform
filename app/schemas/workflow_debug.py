@@ -1,15 +1,55 @@
 """Temporary node debug HTTP contracts and internal process projection (P6-02)."""
 
-from typing import Any, Literal
+from typing import Any, Literal, cast, override
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    GetJsonSchemaHandler,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+)
+
+from pydantic.json_schema import JsonSchemaValue
+from pydantic_core import CoreSchema
 
 from app.workflow.dsl import FieldDef, WorkflowDefinition
-from app.workflow.validation import _is_finite_json
+from app.workflow.validation import _debug_definition_issues, _debug_json_safe
 
 
 class _DebugModel(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+
+    @classmethod
+    @override
+    def __get_pydantic_json_schema__(cls, schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
+        """Keep the original typed schema: serialization changes only optional presence."""
+        return handler(cast(CoreSchema, {key: value for key, value in schema.items() if key != "serialization"}))
+
+    @model_serializer(mode="wrap")
+    def _preserve_declarations(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # The public DSL dump intentionally materializes defaults. Debug wire
+        # documents must retain whether each FieldDef actually declared one.
+        data = handler(self)
+        pending: list[tuple[Any, Any]] = [(self, data)]
+        while pending:
+            source, serialized = pending.pop()
+            if isinstance(source, BaseModel) and isinstance(serialized, dict):
+                if isinstance(source, FieldDef) and "default" not in source.model_fields_set:
+                    serialized.pop("default", None)
+                pending.extend(
+                    (getattr(source, key), value)
+                    for key, value in serialized.items()
+                    if key in type(source).model_fields
+                )
+            elif isinstance(source, list) and isinstance(serialized, list):
+                pending.extend(zip(source, serialized, strict=True))
+            elif isinstance(source, dict) and isinstance(serialized, dict):
+                pending.extend((source[key], value) for key, value in serialized.items() if key in source)
+        return data
 
 
 class DebugBinding(_DebugModel):
@@ -28,7 +68,7 @@ class DebugBinding(_DebugModel):
     @field_validator("value", mode="before")
     @classmethod
     def _literal_json(cls, value: Any) -> Any:
-        if not _is_finite_json(value):
+        if not _debug_json_safe(value):
             raise ValueError("value must be finite JSON")
         return value
 
@@ -55,7 +95,7 @@ class DebugContext(_DebugModel):
     @field_validator("iteration_item", mode="before")
     @classmethod
     def _finite_item(cls, value: Any) -> Any:
-        if not _is_finite_json(value):
+        if not _debug_json_safe(value):
             raise ValueError("iteration_item must be finite JSON")
         return value
 
@@ -64,6 +104,13 @@ class DebugPrepareRequest(_DebugModel):
     """The complete temporary draft to analyze without saving."""
 
     definition: WorkflowDefinition
+
+    @field_validator("definition")
+    @classmethod
+    def _serializable_draft(cls, value: WorkflowDefinition) -> WorkflowDefinition:
+        if _debug_definition_issues(value):
+            raise ValueError("definition must support finite JSON serialization and isolated copies")
+        return value
 
 
 class DebugExecuteRequest(DebugPrepareRequest):

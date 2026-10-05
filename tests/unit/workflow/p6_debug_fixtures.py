@@ -40,3 +40,11 @@ def debug_body(value: Any, *, mode: str = "foreach") -> WorkflowDefinition:
         nodes=[Node(key="repeat", type="loop", config=config), debug_python(value=value)],
         edges=[Edge(source="repeat", target="END")],
     )
+
+
+def debug_nested_json(depth: int) -> Any:
+    """Build finite nested lists without depending on Python recursion."""
+    value: Any = "leaf"
+    for _ in range(depth):
+        value = [value]
+    return value

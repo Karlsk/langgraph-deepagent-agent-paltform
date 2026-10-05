@@ -1,0 +1,92 @@
+........................................................................ [ 87%]
+FFF.......                                                               [100%]
+=================================== FAILURES ===================================
+______ test_output_source_discovery_uses_pinned_terminal_contract[False] _______
+
+second_provider = False
+
+    @pytest.mark.parametrize("second_provider", [False, True])
+    def test_output_source_discovery_uses_pinned_terminal_contract(second_provider: bool) -> None:
+        """Stale terminal outputs neither hide the sole provider nor a duplicate one."""
+        definition = debug_definition({"ref": ["output", "value"]})
+        definition.outputs = [FieldDef(key="value")]
+        definition.nodes[0].outputs = [FieldDef(key="result", type="json")]
+        definition.nodes.insert(0, Node(key="source", type="subworkflow",
+            config={"workflow_id": "child", "version": 1}, outputs=[]))
+        definition.entry_point = "source"
+        definition.edges = [Edge(source="source", target="emit"), Edge(source="source", target="END")]
+        if second_provider:
+            definition.nodes.append(debug_python("other"))
+            definition.edges.append(Edge(source="source", target="other"))
+        # Nonterminal unrun child has no bearing on output projection discovery.
+        definition.nodes += [Node(key="unrelated", type="subworkflow", config={}), debug_python("unused_end")]
+        definition.nodes[-1].outputs = []
+        definition.edges.append(Edge(source="unrelated", target="unused_end"))
+        target, report = analyze(definition, ctx=facts(leaf()))
+        if second_provider:
+            assert target is None and "OUTPUT_KEY_UNPROJECTED" in {issue.code for issue in report.issues}
+        else:
+>           assert report.ok and target is not None, report.issues
+E           AssertionError: [ValidationIssue(code='OUTPUT_KEY_UNPROJECTED', message="节点 'emit' 的引用 output.value 无唯一终端提供者（nodes/1/inputs/value，V-23..., path=('definition', 'nodes', '1', 'config', 'code'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]
+E           assert (False)
+E            +  where False = ValidationReport(issues=[ValidationIssue(code='OUTPUT_KEY_UNPROJECTED', message="节点 'emit' 的引用 output.value 无唯一终端提供者（n... path=('definition', 'nodes', '1', 'config', 'code'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]).ok
+
+tests/unit/workflow/test_node_debug_validation.py:517: AssertionError
+_______ test_output_source_discovery_uses_pinned_terminal_contract[True] _______
+
+second_provider = True
+
+    @pytest.mark.parametrize("second_provider", [False, True])
+    def test_output_source_discovery_uses_pinned_terminal_contract(second_provider: bool) -> None:
+        """Stale terminal outputs neither hide the sole provider nor a duplicate one."""
+        definition = debug_definition({"ref": ["output", "value"]})
+        definition.outputs = [FieldDef(key="value")]
+        definition.nodes[0].outputs = [FieldDef(key="result", type="json")]
+        definition.nodes.insert(0, Node(key="source", type="subworkflow",
+            config={"workflow_id": "child", "version": 1}, outputs=[]))
+        definition.entry_point = "source"
+        definition.edges = [Edge(source="source", target="emit"), Edge(source="source", target="END")]
+        if second_provider:
+            definition.nodes.append(debug_python("other"))
+            definition.edges.append(Edge(source="source", target="other"))
+        # Nonterminal unrun child has no bearing on output projection discovery.
+        definition.nodes += [Node(key="unrelated", type="subworkflow", config={}), debug_python("unused_end")]
+        definition.nodes[-1].outputs = []
+        definition.edges.append(Edge(source="unrelated", target="unused_end"))
+        target, report = analyze(definition, ctx=facts(leaf()))
+        if second_provider:
+>           assert target is None and "OUTPUT_KEY_UNPROJECTED" in {issue.code for issue in report.issues}
+E           AssertionError: assert (None is None and 'OUTPUT_KEY_UNPROJECTED' in {'PYTHON_RETURN_KEYS', 'REF_SIBLING_INVISIBLE'})
+
+tests/unit/workflow/test_node_debug_validation.py:515: AssertionError
+_____ test_dangling_successor_only_blocks_when_it_can_reenter_proof[False] _____
+
+back_to_target = False
+
+    @pytest.mark.parametrize("back_to_target", [False, True])
+    def test_dangling_successor_only_blocks_when_it_can_reenter_proof(back_to_target: bool) -> None:
+        """A malformed future edge cannot invalidate a proven predecessor unless it reenters."""
+        definition = debug_definition({"ref": ["nodes", "before", "outputs", "value"]})
+        definition.nodes.insert(0, debug_python("before"))
+        definition.nodes.append(debug_python("after"))
+        definition.entry_point = "before"
+        definition.edges = [Edge(source="before", target="emit"), Edge(source="emit", target="after"),
+            Edge(source="after", target="missing")]
+        if back_to_target:
+            definition.edges.append(Edge(source="missing", target="emit"))
+        target, report = analyze(definition)
+        if back_to_target:
+            assert target is None
+            assert any(issue.code == "GRAPH_TOPOLOGY_INVALID" and issue.path == ("definition", "edges", "2", "target")
+                for issue in report.issues)
+        else:
+>           assert target is not None and report.ok, report.issues
+E           AssertionError: [ValidationIssue(code='GRAPH_TOPOLOGY_INVALID', message="节点 'after'（edges/2/target）：边 target 'missing' 不是已声明节点或合法 END", path=('definition', 'edges', '2', 'target'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]
+E           assert (None is not None)
+
+tests/unit/workflow/test_node_debug_validation.py:539: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_output_source_discovery_uses_pinned_terminal_contract[False]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_output_source_discovery_uses_pinned_terminal_contract[True]
+FAILED tests/unit/workflow/test_node_debug_validation.py::test_dangling_successor_only_blocks_when_it_can_reenter_proof[False]
+3 failed, 79 passed in 1.93s

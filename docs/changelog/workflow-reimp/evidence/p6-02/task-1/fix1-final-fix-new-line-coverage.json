@@ -1,0 +1,59 @@
+{
+  "baseline": "a50e5f646b5a966864b5f108b1f02bc602cce6f2",
+  "coverage_command": "fix1-final-focused-04",
+  "scope": "focused plus specified regression, line coverage; final whole-repository coverage remains Task7",
+  "files": [
+    {
+      "path": "app/schemas/workflow_debug.py",
+      "sha256": "38f0d7cd359b20e5867ff6e567f736b5a38bdebc4a323a48a71e53f0f7cbd53c",
+      "new_executable_lines": 32,
+      "new_covered_lines": 32,
+      "new_uncovered_lines": [],
+      "coverage_percent": 100.0
+    },
+    {
+      "path": "app/workflow/validation.py",
+      "sha256": "c5007f95e8cf6a12918dacc56dfbc820e456a548cf9dc8dc09c892d7fac295c5",
+      "new_executable_lines": 104,
+      "new_covered_lines": 98,
+      "new_uncovered_lines": [
+        1623,
+        1624,
+        1646,
+        1647,
+        1656,
+        2053
+      ],
+      "coverage_percent": 94.23
+    },
+    {
+      "path": "app/workflow/topology.py",
+      "sha256": "0d04ec6a71ee0896a26b9b5af9086466f56de2647a04634fd63c013f20c19080",
+      "new_executable_lines": 10,
+      "new_covered_lines": 10,
+      "new_uncovered_lines": [],
+      "coverage_percent": 100.0
+    },
+    {
+      "path": "app/workflow/outputs_contract.py",
+      "sha256": "cc7789e098e6609ddef53431ded3cf96913f562bd6030631d01b96d9fe8b1726",
+      "new_executable_lines": 0,
+      "new_covered_lines": 0,
+      "new_uncovered_lines": [],
+      "coverage_percent": 100
+    },
+    {
+      "path": "app/workflow/graph_builder.py",
+      "sha256": "dbb5c5fb09e54dfe66a6ff24f256c9caea4d4730b80a8bac75ceadd06cb94cc4",
+      "new_executable_lines": 0,
+      "new_covered_lines": 0,
+      "new_uncovered_lines": [],
+      "coverage_percent": 100
+    }
+  ],
+  "totals": {
+    "new_executable_lines": 146,
+    "new_covered_lines": 140,
+    "coverage_percent": 95.89
+  }
+}

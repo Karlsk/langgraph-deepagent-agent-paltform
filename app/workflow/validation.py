@@ -22,6 +22,7 @@ from enum import StrEnum
 from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, Field, ValidationError
+from pydantic_core import to_json
 
 from app.workflow.dsl import (
     NODE_KEY_RE,
@@ -338,6 +339,7 @@ def _prepare_subworkflows(
     node_keys: frozenset[str] | None = None,
     allow_pin: bool = True,
     source_only: frozenset[str] = frozenset(),
+    debug_preflight: bool = False,
 ) -> tuple[WorkflowDefinition, list[ValidationIssue]]:
     """Select direct pins and replace outputs on a deep copy using only supplied facts."""
     prepared = defn.model_copy(deep=True)
@@ -371,6 +373,13 @@ def _prepare_subworkflows(
                 _subworkflow_issue("SUBWORKFLOW_NOT_FOUND", node, path, "当前子流或所选版本快照缺失或不一致")
             )
             continue
+        if debug_preflight:
+            invalid = _debug_snapshot_issues(child, ctx, source_only=node.key in source_only)
+            if invalid:
+                issues.extend(
+                    issue.model_copy(update={"path": (*path, "version", *(issue.path or ()))}) for issue in invalid
+                )
+                continue
         if node.key in source_only:
             node.config["version"] = config.version
         else:
@@ -569,10 +578,12 @@ def _publish_dependency_issues(defn: WorkflowDefinition, ctx: ValidationContext)
     return issues
 
 
-def _check_node_keys(defn: WorkflowDefinition) -> list[ValidationIssue]:
+def _check_node_keys(defn: WorkflowDefinition, *, node_keys: frozenset[str] | None = None) -> list[ValidationIssue]:
     issues: list[ValidationIssue] = []
     seen: set[str] = set()
     for i, node in enumerate(defn.nodes):
+        if node_keys is not None and node.key not in node_keys:
+            continue
         if not NODE_KEY_RE.match(node.key):
             issues.append(
                 ValidationIssue(
@@ -1570,6 +1581,94 @@ def _is_finite_json(value: Any) -> bool:
     return True
 
 
+def _debug_json_safe(value: Any) -> bool:
+    """Probe actual JSON/copy capabilities without imposing a separate depth policy."""
+    if not _is_finite_json(value):
+        return False
+    try:
+        to_json(value)
+        deepcopy(value)
+    except (ValueError, RecursionError):
+        return False
+    return True
+
+
+def _debug_definition_issues(definition: WorkflowDefinition) -> list[ValidationIssue]:
+    """Preflight Any-valued DSL locations before serialization and recursive copies."""
+    candidates: list[tuple[tuple[str, ...], Any]] = []
+    for path, field, _ in _iter_declared_fields(definition):
+        candidates.append(((*path, "default"), field.default))
+    candidates.extend((("state", key, "default"), var.default) for key, var in definition.state.items())
+    for name in ("config", "ui_layout"):
+        candidates.extend(((name, key), value) for key, value in getattr(definition, name).items())
+    for index, node in enumerate(definition.nodes):
+        for name in ("inputs", "config"):
+            candidates.extend((("nodes", str(index), name, key), value) for key, value in getattr(node, name).items())
+    for index, edge in enumerate(definition.edges):
+        if edge.condition is not None:
+            for name in ("left", "right"):
+                candidates.append((("edges", str(index), "condition", name), getattr(edge.condition, name)))
+    issues = [
+        _debug_issue("DEBUG_INPUT_INVALID", ("definition", *path))
+        for path, value in candidates
+        if not _debug_json_safe(value)
+    ]
+    if issues:
+        return issues
+    try:
+        # Include the enclosing DSL containers in the actual serializer/copy
+        # probe: a leaf fitting alone need not fit inside the complete document.
+        definition.model_dump_json()
+        definition.model_copy(deep=True)
+    except (ValueError, RecursionError):
+        return [_debug_issue("DEBUG_INPUT_INVALID", ("definition",))]
+    return []
+
+
+def _debug_snapshot_issues(
+    child: WorkflowDefinition, ctx: ValidationContext, *, source_only: bool
+) -> list[ValidationIssue]:
+    """Check only copied declarations or the selected real child's full call tree."""
+    if source_only:
+        issues: list[ValidationIssue] = []
+        pending: list[tuple[tuple[str, ...], FieldDef]] = [
+            (("outputs", str(index)), field) for index, field in enumerate(child.outputs)
+        ]
+        while pending:
+            path, field = pending.pop()
+            if not _debug_json_safe(field.default):
+                issues.append(_debug_issue("DEBUG_INPUT_INVALID", (*path, "default")))
+            pending.extend(((*path, "fields", str(index)), nested) for index, nested in enumerate(field.fields or []))
+        if not issues:
+            try:
+                to_json(child.outputs)
+                deepcopy(child.outputs)
+            except (ValueError, RecursionError):
+                issues.append(_debug_issue("DEBUG_INPUT_INVALID", ("outputs",)))
+        return issues
+    issues = []
+    selected: list[tuple[tuple[str, ...], WorkflowDefinition]] = [((), child)]
+    seen: set[tuple[str, int]] = set()
+    while selected:
+        path, current = selected.pop()
+        identity = (current.workflow_id, current.version)
+        if identity in seen:
+            continue
+        seen.add(identity)
+        current_issues = _debug_definition_issues(current)
+        issues.extend(issue.model_copy(update={"path": (*path, *(issue.path or ()))}) for issue in current_issues)
+        if current_issues:
+            continue
+        for index, node in enumerate(current.nodes):
+            if node.type != "subworkflow":
+                continue
+            config = _subworkflow_config(node)
+            nested = _selected_child(config, ctx) if config is not None else None
+            if nested is not None:
+                selected.append(((*path, "nodes", str(index), "config", "version"), nested))
+    return issues
+
+
 def _debug_issue(code: str, path: tuple[str, ...]) -> ValidationIssue:
     """Do not echo arbitrary binding keys, payloads, or exception text."""
     messages = {
@@ -1582,25 +1681,45 @@ def _debug_issue(code: str, path: tuple[str, ...]) -> ValidationIssue:
 
 
 def _debug_components(definition: WorkflowDefinition, seeds: set[str]) -> frozenset[str]:
-    """Close original undirected components and declared loop ownership.
+    """Close reverse dependencies and loop ownership over the unchanged draft.
 
-    END is not a node and must not connect otherwise unrelated components.
-    Unknown endpoints stay in the closure so their original edge is diagnosed.
+    Every path returning to a proof node belongs to this cone, including all
+    relevant SCC members and alternative entrances. Outgoing edges stay in the
+    topology facts as opaque proof boundaries; their successors cannot return.
     """
     related = set(seeds)
-    groups = [{edge.source, edge.target} - {"END"} for edge in definition.edges]
-    for node in definition.nodes:
-        body = node.config.get("body") if node.type == "loop" else None
-        if isinstance(body, list):
-            groups.append({node.key, *(key for key in body if isinstance(key, str))})
+    bodies = [
+        {node.key, *(key for key in node.config["body"] if isinstance(key, str))}
+        for node in definition.nodes
+        if node.type == "loop" and isinstance(node.config.get("body"), list)
+    ]
     changed = True
     while changed:
-        changed = False
-        for group in groups:
-            if group & related and not group <= related:
+        previous = set(related)
+        related.update(edge.source for edge in definition.edges if edge.target in related)
+        for group in bodies:
+            if group & related:
                 related.update(group)
-                changed = True
+        changed = previous != related
     return frozenset(related)
+
+
+def _debug_terminal_keys(definition: WorkflowDefinition) -> frozenset[str]:
+    """Discover possible output providers from raw terminal/ownership facts only."""
+    members = {
+        key
+        for node in definition.nodes
+        if node.type == "loop" and isinstance(node.config.get("body"), list)
+        for key in node.config["body"]
+        if isinstance(key, str)
+    }
+    outgoing = {edge.source for edge in definition.edges}
+    explicit = {edge.source for edge in definition.edges if edge.target == "END"}
+    return frozenset(
+        node.key
+        for node in definition.nodes
+        if node.key not in members and (node.key not in outgoing or node.key in explicit)
+    )
 
 
 def _debug_field(definition: WorkflowDefinition, ref: RefPath) -> FieldDef:
@@ -1718,6 +1837,9 @@ def _analyze_debug_target(
     allow_pin: bool,
 ) -> tuple[_DebugTarget | None, ValidationReport]:
     """Validate just target values against unchanged original declaration/scope facts."""
+    preflight = _debug_definition_issues(definition)
+    if preflight:
+        return None, ValidationReport(issues=preflight)
     index = next((i for i, node in enumerate(definition.nodes) if node.key == node_key), None)
     if index is None:
         return None, ValidationReport(
@@ -1744,12 +1866,26 @@ def _analyze_debug_target(
     needed = {node_key} | {ref[1] for ref in refs if len(ref) > 1 and ref[0] == "nodes"}
     output_keys = {ref[1] for ref in refs if len(ref) > 1 and ref[0] == "output"}
     if output_keys:
+        terminals = _debug_terminal_keys(definition)
         needed.update(
-            item.key for item in definition.nodes if any(field.key in output_keys for field in effective_outputs(item))
+            item.key
+            for item in definition.nodes
+            if item.key in terminals
+            and (item.type == "subworkflow" or any(field.key in output_keys for field in effective_outputs(item)))
         )
     prepared, issues = _prepare_subworkflows(
-        definition, ctx, node_keys=frozenset(needed), allow_pin=allow_pin, source_only=frozenset(needed - {node_key})
+        definition,
+        ctx,
+        node_keys=frozenset(needed),
+        allow_pin=allow_pin,
+        source_only=frozenset(needed - {node_key}),
+        debug_preflight=True,
     )
+    if any(issue.code == "DEBUG_INPUT_INVALID" for issue in issues):
+        return None, ValidationReport(
+            issues=[issue.model_copy(update={"path": ("definition", *(issue.path or ()))}) for issue in issues]
+        )
+    issues.extend(_check_node_keys(prepared, node_keys=frozenset({node_key})))
     node = prepared.nodes[index]
     has_body = any(
         item.type == "loop" and isinstance(item.config.get("body"), list) and node_key in item.config["body"]
@@ -1844,7 +1980,7 @@ def _analyze_debug_target(
         return None, report
     requirements = _debug_requirements(prepared, sites)
     for requirement in requirements:
-        if requirement.has_default and not _is_finite_json(requirement.default):
+        if requirement.has_default and not _debug_json_safe(requirement.default):
             report.issues.append(_debug_issue("DEBUG_INPUT_INVALID", requirement.uses[0]))
     if not report.ok:
         return None, report
@@ -1885,7 +2021,7 @@ def _debug_context_state(
         if loop.item_required:
             if "iteration_item" not in context:
                 issues.append(_debug_issue("DEBUG_INPUT_MISSING", ("context", "iteration_item")))
-            elif not _is_finite_json(context["iteration_item"]):
+            elif not _debug_json_safe(context["iteration_item"]):
                 issues.append(_debug_issue("DEBUG_INPUT_INVALID", ("context", "iteration_item")))
             else:
                 system["iteration_item"] = deepcopy(context["iteration_item"])
@@ -1912,6 +2048,9 @@ def _validate_debug_values(
     context: Mapping[str, Any],
 ) -> tuple[dict[str, Any], ValidationReport]:
     """Build detached business channels; samples never enter the DSL resolver."""
+    issues = _debug_definition_issues(target.definition)
+    if issues:
+        return {}, ValidationReport(issues=issues)
     system, issues = _debug_context_state(target, context)
     state: dict[str, Any] = {"input": {}, "output": {}, "config": deepcopy(target.definition.config), "sys": system}
     allowed = {
@@ -1924,12 +2063,12 @@ def _validate_debug_values(
             issues.append(_debug_issue("DEBUG_BINDING_CONFLICT", (*location, "path")))
             continue
         supplied[path] = value
-        if not _is_finite_json(value):
+        if not _debug_json_safe(value):
             issues.append(_debug_issue("DEBUG_INPUT_INVALID", (*location, "value")))
             continue
         field = _debug_field(target.definition, path)
         normalized, errors = _check_value(field, value, "", fill_defaults=path[0] == "input")
-        if errors or not _is_finite_json(normalized):
+        if errors or not _debug_json_safe(normalized):
             issues.append(_debug_issue("DEBUG_INPUT_INVALID", (*location, "value")))
             continue
         if path == ("input", "query") and (not isinstance(value, str) or not value.strip()):
@@ -1946,7 +2085,7 @@ def _validate_debug_values(
             issues.append(_debug_issue("DEBUG_INPUT_MISSING", requirement.uses[0]))
             continue
         normalized, errors = _check_value(field, default, "", fill_defaults=path[0] == "input")
-        if errors or not _is_finite_json(normalized):
+        if errors or not _debug_json_safe(normalized):
             issues.append(_debug_issue("DEBUG_INPUT_INVALID", requirement.uses[0]))
         else:
             _put_debug_value(state, path, normalized)

@@ -1,0 +1,21 @@
+"""Offline Pydantic serializer schema experiment, no application imports."""
+from typing import Any, Self
+from pydantic import BaseModel, SerializeAsAny, SerializerFunctionWrapHandler, model_serializer
+from rich.console import Console
+
+class A(BaseModel):
+    a: str
+
+    @model_serializer(mode='wrap', return_type=Self)
+    def serialize(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        return handler(self)
+
+class B(BaseModel):
+    a: str
+
+    @model_serializer(mode='wrap', return_type=SerializeAsAny[Self])
+    def serialize(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        return handler(self)
+
+for model in [A, B]:
+    Console().print(model.__name__, model(a='x').model_dump_json(), model.model_json_schema(mode='serialization'))

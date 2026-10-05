@@ -364,16 +364,21 @@ def _join_regions(
     nodes: frozenset[str],
     edges: tuple[TopologyEdge, ...],
     issues: list[TopologyIssue],
+    *,
+    scoped: bool = False,
 ) -> tuple[JoinRegion, ...]:
     """Find nearest common postdominators and prove disjoint, single-entry arms."""
     order = _topological_order(nodes, edges)
     if len(order) != len(nodes):
         return ()
-    graph = _adjacency(nodes | {"END"}, edges)
+    # Scoped analysis retains real leaving edges. Their actual targets are
+    # proof boundaries, not synthetic END edges or executable replacement nodes.
+    boundaries = frozenset(edge.target for edge in edges if edge.target not in nodes) if scoped else frozenset()
+    graph = _adjacency(nodes | boundaries | {"END"}, edges)
     for key in nodes:
         if not graph[key]:
             graph[key].add("END")
-    post: dict[str, frozenset[str]] = {"END": frozenset({"END"})}
+    post: dict[str, frozenset[str]] = {key: frozenset({key}) for key in boundaries | {"END"}}
     for key in reversed(order):
         post[key] = frozenset({key}) | frozenset.intersection(*(post[target] for target in graph[key]))
     positions = {node.key: index for index, node in enumerate(defn.nodes)}
@@ -383,13 +388,15 @@ def _join_regions(
         if len(outgoing) < 2 or any(edge.conditional for edge in outgoing):
             continue
         common = frozenset.intersection(*(post[edge.target] for edge in outgoing))
-        join = max(common, key=lambda key: len(post[key]))
+        join = max(common, key=lambda key: len(post[key])) if common else None
         branches: list[BranchRegion] = []
         bad = False
         for edge in outgoing:
             members = (
                 frozenset() if edge.target == join else (_reach(graph, edge.target, join) | {edge.target}) - {"END"}
             )
+            if scoped:
+                members &= nodes
             completion = tuple(item for item in edges if item.target == join and item.source in members)
             if not members:
                 completion = (edge,)
@@ -407,7 +414,7 @@ def _join_regions(
                     "并行分支存在交叉或外部入口，无法唯一推导 completion 与 join 边界",
                 )
             )
-        elif join != "END":
+        elif join is not None and join != "END" and (not scoped or join in nodes):
             joins.append(JoinRegion(source, join, tuple(branches)))
     return tuple(joins)
 
@@ -454,7 +461,8 @@ def analyze_topology(defn: WorkflowDefinition) -> TopologyAnalysis:
 
 
 def _analyze_topology(defn: WorkflowDefinition, relevant: frozenset[str] | None = None) -> TopologyAnalysis:
-    """Shared facts over whole original components; never rewrite or invent edges."""
+    """Shared original facts, optionally scoped to a closed reverse dependency cone."""
+    declared = frozenset(node.key for node in defn.nodes)
     nodes = frozenset(node.key for node in defn.nodes if relevant is None or node.key in relevant)
     edges = tuple(
         TopologyEdge(index, edge.source, edge.target, edge.condition is not None)
@@ -467,7 +475,7 @@ def _analyze_topology(defn: WorkflowDefinition, relevant: frozenset[str] | None 
     kinds: dict[str, bool] = {}
     for edge in edges:
         for segment, value in (("source", edge.source), ("target", edge.target)):
-            if value not in nodes and not (segment == "target" and value == "END"):
+            if value not in declared and not (segment == "target" and value == "END"):
                 issues.append(
                     _issue(
                         "GRAPH_TOPOLOGY_INVALID",
@@ -489,7 +497,14 @@ def _analyze_topology(defn: WorkflowDefinition, relevant: frozenset[str] | None 
     owners, bodies = _body_facts(defn, edges, issues, relevant)
     outer = nodes - owners.keys()
     outer_edges = tuple(
-        edge for edge in edges if edge.source in outer and (edge.target in outer or edge.target == "END")
+        edge
+        for edge in edges
+        if edge.source in outer
+        and (
+            edge.target in outer
+            or edge.target == "END"
+            or (relevant is not None and edge.target in declared and edge.target not in nodes)
+        )
     )
     terminals = frozenset(
         (outer - {edge.source for edge in outer_edges}) | {edge.source for edge in outer_edges if edge.target == "END"}
@@ -506,7 +521,7 @@ def _analyze_topology(defn: WorkflowDefinition, relevant: frozenset[str] | None 
     active_edges = tuple(
         edge for edge in round_edges if edge.source in active and (edge.target in active or edge.target == "END")
     )
-    structural_joins = _join_regions(defn, frozenset(outer), round_edges, issues)
+    structural_joins = _join_regions(defn, frozenset(outer), round_edges, issues, scoped=relevant is not None)
     joins = tuple(region for region in structural_joins if region.source in active)
     guaranteed = dict.fromkeys(nodes, frozenset[str]())
     guaranteed.update(_guarantees(frozenset(active), active_edges, joins, defn.entry_point))

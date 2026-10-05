@@ -1,0 +1,12 @@
+uv run pyright
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/schemas/workflow_debug.py
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/schemas/workflow_debug.py:27:9 - warning: Method "__get_pydantic_json_schema__" is not marked as override but is overriding a method in class "BaseModel" (reportImplicitOverride)
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py:1639:28 - error: Argument of type "Generator[tuple[tuple[str, str, Literal['fields'], str], FieldDef], None, None]" cannot be assigned to parameter "iterable" of type "Iterable[tuple[tuple[str, str], FieldDef]]" in function "extend"
+    "Generator[tuple[tuple[str, str, Literal['fields'], str], FieldDef], None, None]" is not assignable to "Iterable[tuple[tuple[str, str], FieldDef]]"
+      Type parameter "_T_co@Iterable" is covariant, but "tuple[tuple[str, str, Literal['fields'], str], FieldDef]" is not a subtype of "tuple[tuple[str, str], FieldDef]"
+        "tuple[tuple[str, str, Literal['fields'], str], FieldDef]" is not assignable to "tuple[tuple[str, str], FieldDef]"
+          Tuple entry 1 is incorrect type
+            "tuple[str, str, Literal['fields'], str]" is not assignable to "tuple[str, str]" (reportArgumentType)
+1 error, 1 warning, 0 informations
+make: *** [typecheck] Error 1
