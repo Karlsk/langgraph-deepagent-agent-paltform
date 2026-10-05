@@ -1,0 +1,32 @@
+[
+  {
+    "original": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-1-fix-review-check-probe.py",
+    "durable": "docs/changelog/workflow-reimp/evidence/p6-02/reviews/task-1-fix-review-check-probe.py.txt",
+    "sha256": "1b688717d9aad64c735a4f1989a0269a55fe9c506b267d8ef4b47f8d8e611079",
+    "bytes": 1421
+  },
+  {
+    "original": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-1-fix-review-check-runner.py",
+    "durable": "docs/changelog/workflow-reimp/evidence/p6-02/reviews/task-1-fix-review-check-runner.py.txt",
+    "sha256": "1514c4110b49b557ec98048cb5241af7ae31e8c4d1a41dda3be6a5a599f1463e",
+    "bytes": 3738
+  },
+  {
+    "original": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-1-fix-review-check.command.json",
+    "durable": "docs/changelog/workflow-reimp/evidence/p6-02/reviews/task-1-fix-review-check.command.json",
+    "sha256": "1c4d61bf649bc83a1c5588b1c1351130ce14f7ad1f6aa8404f3d52969692aa53",
+    "bytes": 27932
+  },
+  {
+    "original": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-1-fix-review-check.log",
+    "durable": "docs/changelog/workflow-reimp/evidence/p6-02/reviews/task-1-fix-review-check.log",
+    "sha256": "3f4d1fdf29b29e817db2ac9ed145cf08c646c7a7965f717be5be9e0ebeb4fb8d",
+    "bytes": 479
+  },
+  {
+    "original": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-1-fix-review.md",
+    "durable": "docs/changelog/workflow-reimp/evidence/p6-02/reviews/task-1-fix-review.md",
+    "sha256": "f975be43011784ef813eb3a9a1dd9c789a97f7269693a22a081d8c2c99ed118a",
+    "bytes": 6994
+  }
+]

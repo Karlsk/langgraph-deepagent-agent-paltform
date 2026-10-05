@@ -1,7 +1,7 @@
 # Spec-P6-02 · 临时单节点调试
 
-> 状态：**书面 spec/设计与 §2 定向契约增补已获用户批准（2026-10-02，原稿提交 `51257b8`）；尚未编码/验收**。
-> 十三项行为、架构 A 和五部分设计及书面批准来源见 [P6 决策记录](p6-progress.md)。独立实施计划已获用户另行确认，Task 0 EXP 已于 2026-10-03 完成独立复核并关闭，现从 Task 1 顺序实施；产品尚未交付。
+> 状态：**书面 spec/设计与 §2 定向契约增补已获用户批准（2026-10-02，原稿提交 `51257b8`）；TC-01 已实施/独立复核，TC-02..07 待实施，完整产品未验收**。
+> 十三项行为、架构 A 和五部分设计及书面批准来源见 [P6 决策记录](p6-progress.md)。独立实施计划已获用户另行确认，Task 0 EXP 已于 2026-10-03 完成独立复核并关闭，TC-01 已于 2026-10-05 完成实施及独立复核，继续 Task 2；产品尚未交付。
 > 上位权威：[CONTRACT-v2](CONTRACT-v2.md) v2.6.2 > 本独立 spec > 实施计划。本文 §2 的获批增补已同步回写最高契约。
 > 配套：[书面设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)；[获批计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)；[原 P6 清单](spec-p6-streaming-debug-snippet.md)。
 > 基准：当前分支 `workflow-reimp`，01B 收口提交 `5a3d2ad`；P1–P5、P6-01A/01B 的获批范围已交付。P6-03 仍独立推进。继续当前分支、逐任务子代理实施及独立复核；未授权 push/merge/deploy 或任何业务库 reset。
@@ -272,3 +272,5 @@ body 外传 iteration 上下文、无需 item 的 body 传 item、task 传 histo
 - [ ] 本文 DoD、P6 进度、候选清单、README/CONTRACT 当前状态与持久报告一致；P6-03 等后续范围仍明确。
 
 截至 2026-10-03：书面稿/契约增补与独立计划均获批准；[EXP-P6-02](p6-02-exploration.md) 完成离线探针及独立复核，门禁 CLOSED。TC-01..07 仍未交付，从 Task 1 开始实施。组合 DoD 第一项保持未勾选，不能以 EXP 代替全部产品任务；尚未创建调试产品代码、迁移或端点。
+
+2026-10-05 更新：TC-P6-02-01 DTO/纯目标校验/字面绑定经 `ca162cb` 修复与限定复验关闭 I1–I5；[Task 1 收口](evidence/p6-02/controller/task-1-closure.md)保留门禁、原始复核及非阻塞 Minor。TC-02..07、整段复核和七维验收仍待完成；本文组合 DoD 不提前勾选。

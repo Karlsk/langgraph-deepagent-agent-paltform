@@ -1,9 +1,9 @@
 # P6-02 临时单节点调试 · 书面设计
 
-> 2026-10-02；**书面 spec/设计及定向契约增补获用户批准（原稿 `51257b8`），未编码/验收**。
-> 十三项行为、架构 A 和五部分会话设计及书面批准来源为 [P6 决策记录](../../changelog/workflow-reimp/p6-progress.md)。[独立计划](../plans/2026-10-02-workflow-p6-02-single-node-debug.md)已生成待审，不能由 spec 批准代替。
+> 2026-10-02；**书面 spec/设计及定向契约增补获用户批准（原稿 `51257b8`），TC-01 已实施/独立复核，完整产品未验收**。
+> 十三项行为、架构 A 和五部分会话设计及书面批准来源为 [P6 决策记录](../../changelog/workflow-reimp/p6-progress.md)。[独立计划](../plans/2026-10-02-workflow-p6-02-single-node-debug.md)已另获批准；EXP CLOSED、TC-01 完成，Task 2–7 待实施。
 > 当前最高权威：[CONTRACT-v2](../../changelog/workflow-reimp/CONTRACT-v2.md) v2.6.2。接口字段、诊断、任务卡和 DoD 的唯一细则见 [P6-02 spec](../../changelog/workflow-reimp/spec-p6-02-single-node-debug.md)；本稿解释架构和取舍，不建立第二份字段契约。
-> 基准 `workflow-reimp@5a3d2ad`；书面批准基准 `51257b8`；继续当前分支，子代理逐项实施与独立复核；当前没有产品代码或数据库迁移变更。
+> 基准 `workflow-reimp@5a3d2ad`；书面批准基准 `51257b8`；继续当前分支，子代理逐项实施与独立复核；TC-01 代码及测试已完成；未新增数据库迁移，后续产品任务待实施。
 
 ## 1. 用户要解决的问题
 
@@ -104,7 +104,7 @@ prepare 的归一化草稿/pin/hash 仅用于当前面板执行，不覆盖画�
 
 ## 9. 门禁、验收与交接
 
-书面审阅已覆盖 spec §2 的定向契约增补：局部校验适配、临时根定义、内存 recorder 和调试专用 HTTP 结果语义；用户于 2026-10-02 批准，现已回写 CONTRACT v2.6.2。[独立实施计划](../plans/2026-10-02-workflow-p6-02-single-node-debug.md)已生成，须另行批准。
+书面审阅已覆盖 spec §2 的定向契约增补：局部校验适配、临时根定义、内存 recorder 和调试专用 HTTP 结果语义；用户于 2026-10-02 批准，现已回写 CONTRACT v2.6.2。[独立实施计划](../plans/2026-10-02-workflow-p6-02-single-node-debug.md)已另获用户批准。
 
 执行器前增加 EXP-P6-02：当前真实依赖下证明 Runnable callback/离线 tracing/线程上下文、body metadata、active-definition 到 pinned child registry、deadline/finally reset。关闭后方可编码依赖执行器；历史 SSE/Send EXP 不能替代本次证明，EXP 也不能替代最终产品验收。
 
@@ -123,4 +123,4 @@ prepare 的归一化草稿/pin/hash 仅用于当前面板执行，不覆盖画�
 - 明确“所有相关 pin”而非无关子流可用性；明确 item 仅在需要时填写；binding_path 消除父子输入歧义。
 - 发现统一请求层现有 401 自动重发，已将调试执行显式禁重发列入规格，避免与用户“不得自动重跑”冲突。
 - 过程/结果总容量与单文本上限分开；投影标记和身份配对也有界，非 JSON 值不能破坏终态；不承诺硬内存或硬取消。
-- 原稿审阅时最高契约仅列待批准提案；用户已批准书面稿及增补，现回写 v2.6.2。计划已另获用户批准，Task 0 EXP 执行中；产品未编码、验收未通过。关闭门禁后按任务卡实施。
+- 原稿审阅时最高契约仅列待批准提案；用户已批准书面稿及增补，现回写 v2.6.2。计划已另获用户批准，Task 0 EXP 已关闭，TC-01 已于 2026-10-05 实施及独立复核，继续 Task 2–7；完整产品验收未通过，详见 [Task 1 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-1-closure.md)。

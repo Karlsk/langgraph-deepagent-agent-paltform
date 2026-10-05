@@ -1,6 +1,6 @@
-# Workflow 再设计与 Fix-01 实施索引（2026-09-30）
+# Workflow 再设计与 Fix-01 实施索引（2026-10-05）
 
-当前最高契约：**CONTRACT v2.6.1；获批 P6-01B SSE 已实施、独立复核并完成七维技术验证**（产品/测试 `b8dee89`），最终验收与收口结论见[01B 报告](evidence/p6-01b/verification-report.md)。**获批 P6-01A 完整 DSL v2 编辑器已实施并验收**，见[01A 七维报告](evidence/p6-01a/verification-report.md)。**获批 P5 范围已完成正式验收**，见[P5 验收与交接](p5-acceptance.md)。**获批 P3 范围已实现并验收**，最终源码 `963faa4`；
+当前最高契约：**CONTRACT v2.6.2；获批 P6-01B SSE 已实施、独立复核并完成七维技术验证**（产品/测试 `b8dee89`），最终验收与收口结论见[01B 报告](evidence/p6-01b/verification-report.md)。**获批 P6-01A 完整 DSL v2 编辑器已实施并验收**，见[01A 七维报告](evidence/p6-01a/verification-report.md)。**获批 P5 范围已完成正式验收**，见[P5 验收与交接](p5-acceptance.md)。**获批 P3 范围已实现并验收**，最终源码 `963faa4`；
 [8 项实施计划](../../superpowers/plans/2026-09-25-workflow-p3-audit-run-tree.md)、独立复核与正式验证已闭环。
 当前结果和边界见 [P3 验收与交接](p3-acceptance.md)，问题闭环见 [P3 最终审查](p3-final-review.md)。
 七项用户裁决及开工基线见 [P3 开工记录](p3-preflight.md)，EXP 证据见 [P3 回调探索](p3-callback-exploration.md)。以下 Fix-01 的验收结论保持有效。
@@ -33,8 +33,8 @@ P4 八项裁决及 v2.5.0 书面稿已批准，方案 B 另行获批并修复；
 | [spec-p5 · 记忆/端点/发布](spec-p5-chat-memory-endpoints-publish.md) | **获批范围已实施、独立复核并正式验收**：chat memory/query/Answer、task 端点分流、全路径发布门禁、不可变 draft/published 快照、AgentApp 版本 pin。见[验收与交接](p5-acceptance.md)、[设计](../../superpowers/specs/2026-09-27-workflow-p5-design.md)、[实施计划](../../superpowers/plans/2026-09-27-workflow-p5-chat-memory-publish.md)与[进度](p5-progress.md) |
 | [spec-p6-01a · 完整 DSL v2 编辑器](spec-p6-01a-v2-editor.md) | **获批范围已验收**：无损 v2 画布、六类节点、无写入预检、发布/task 与完成态审计叠层；[七维报告](evidence/p6-01a/verification-report.md)。实时 SSE 仍属 01B |
 | [spec-p6-01b · SSE/Answer/实时画布](spec-p6-01b-sse.md) | **已实施、独立复核与七维技术验证**：[验收报告](evidence/p6-01b/verification-report.md)、[执行计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)、[修复复核](evidence/p6-01b/reviews/final-rereview.md)。真实首帧恢复、非流式兼容、同会话检查点隔离已补齐；保留历史集成失败与最终补证、warning/平台验证边界 |
-| [spec-p6-02 · 临时单节点调试](spec-p6-02-single-node-debug.md) | **书面稿及契约增补获批（2026-10-02），未实施**：[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)获批，CONTRACT 已回写 v2.6.2；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)待审、EXP OPEN。目标为草稿/原表达式与替身、请求内存过程、钉选子 task 和无持久化；详情见[P6 进度](p6-progress.md) |
-| [spec-p6 · 后续增强清单](spec-p6-streaming-debug-snippet.md) | 01A/01B 分别交付；01B 当前结论见[报告](evidence/p6-01b/verification-report.md)。P6-02 计划已获批、EXP CLOSED、从 Task 1 开始实施；P6-03 snippet 仍待独立澄清与设计（loop/并发已前移 P2） |
+| [spec-p6-02 · 临时单节点调试](spec-p6-02-single-node-debug.md) | **书面稿/计划获批，TC-01 已实施及独立复核（2026-10-05）**：[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)获批，CONTRACT 已回写 v2.6.2；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)获批、EXP CLOSED；[Task 1 收口](evidence/p6-02/controller/task-1-closure.md)后继续 Task 2–7，完整产品尚未验收。目标为草稿/原表达式与替身、请求内存过程、钉选子 task 和无持久化；详情见[P6 进度](p6-progress.md) |
+| [spec-p6 · 后续增强清单](spec-p6-streaming-debug-snippet.md) | 01A/01B 分别交付；01B 当前结论见[报告](evidence/p6-01b/verification-report.md)。P6-02 计划已获批、EXP CLOSED、TC-01 完成后继续 Task 2–7；P6-03 snippet 仍待独立澄清与设计（loop/并发已前移 P2） |
 | [spec-p7 · neo4j 节点](spec-p7-neo4j-node.md) | RDP（已冻结，随 v2.1.0 + §6 回填 v2.1.1）：图数据库 DAG 获取节点（function: plan_supervision/plan_simple）、Neo4jQueryPort（含 current_node 游标形参）、app/utils helper 类、PLAN_JSON 形状与 Cypher 规范（§6 定稿）；关闭缺口 #1 |
 | [spec-p8 · state/assign/merge/回边](spec-p8-assign-merge-state.md) | RDP（已冻结，随 v2.1.0）：受限全局 state（reducer add\|last）、assign/merge 节点、dispatch 显式回边 + max_cycles 业务语义保留，Fix-01 recursion_limit 新公式门控 CLOSED、环引用规则（V-22）；关闭缺口 #2/#4/#5 |
 

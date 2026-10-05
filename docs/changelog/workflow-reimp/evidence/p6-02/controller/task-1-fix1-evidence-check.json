@@ -1,0 +1,46 @@
+{
+  "fix_base": "a50e5f646b5a966864b5f108b1f02bc602cce6f2",
+  "gates": [
+    {
+      "label": "fix1-final-focused-04",
+      "exit": 0,
+      "source_files_match": 112,
+      "log_sha256": "28eb352d6706364ee71eddd305e31ed696295ac95060359b7aacb9dec42e9965"
+    },
+    {
+      "label": "fix1-final-unit-03",
+      "exit": 0,
+      "source_files_match": 112,
+      "log_sha256": "43d8e330193215647e6664192b474eae4a88b0b2ea6dce6532a223cbbfa09fea"
+    },
+    {
+      "label": "fix1-final-lint-02",
+      "exit": 0,
+      "source_files_match": 112,
+      "log_sha256": "d4407b9ac6db35ff6419b5907cf940b68df96b00a09243b4eb7736ac177442cc"
+    },
+    {
+      "label": "fix1-final-typecheck-02",
+      "exit": 0,
+      "source_files_match": 112,
+      "log_sha256": "68199189f2d18e859b61b95710dde85ea799dfdf611fd4932de9c8338064b512"
+    },
+    {
+      "label": "fix1-final-compile",
+      "exit": 0,
+      "source_files_match": 112,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "coverage_source_matches": true,
+  "new_line_totals": {
+    "new_executable_lines": 634,
+    "new_covered_lines": 609,
+    "coverage_percent": 96.06
+  },
+  "suite_rerun_by_controller": false,
+  "commit_pending": false,
+  "reviewed_head": "ca162cb35ea3d5e33596c0dcd20a3c98c27f5864",
+  "controller_commit": true,
+  "prior_git_approval_error": "transient model capacity; no safety rejection; same authorized action subsequently succeeded"
+}

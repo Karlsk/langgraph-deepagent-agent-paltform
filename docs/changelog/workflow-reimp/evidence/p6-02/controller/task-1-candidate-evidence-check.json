@@ -1,0 +1,44 @@
+{
+  "checked_utc": "2026-10-03T08:22:47.605500+00:00",
+  "base": "af28a4b3dbd8d74ef82dd93b9df494ee89802611",
+  "candidate": "a50e5f646b5a966864b5f108b1f02bc602cce6f2",
+  "method": "source-only inspection, no test rerun",
+  "gates": [
+    {
+      "record": "docs/changelog/workflow-reimp/evidence/p6-02/task-1/green-05.command.json",
+      "record_sha256": "187e1676b14aee3ab0a77da90f5a3ef7ed75a947f29c98f10fdb429600f8522b",
+      "exit": 0,
+      "source_count": 112,
+      "current_sources_match": true
+    },
+    {
+      "record": "docs/changelog/workflow-reimp/evidence/p6-02/task-1/final-unit.command.json",
+      "record_sha256": "0af19fbcb3319b62e9704b2e6e6bd332b087c4b5bf94d46db0dd803be801c9e4",
+      "exit": 0,
+      "source_count": 112,
+      "current_sources_match": true
+    },
+    {
+      "record": "docs/changelog/workflow-reimp/evidence/p6-02/task-1/final-lint.command.json",
+      "record_sha256": "a9d1e4a044db479b887904d985eaf49eefe6ff3f8cd8c14d712e6129ac1e7101",
+      "exit": 0,
+      "source_count": 112,
+      "current_sources_match": true
+    },
+    {
+      "record": "docs/changelog/workflow-reimp/evidence/p6-02/task-1/final-typecheck.command.json",
+      "record_sha256": "bb7349a1e2313122b5e1614960be39178e392faac1964a97de922ba74481cd0d",
+      "exit": 0,
+      "source_count": 112,
+      "current_sources_match": true
+    },
+    {
+      "record": "docs/changelog/workflow-reimp/evidence/p6-02/task-1/final-compile.command.json",
+      "record_sha256": "5a4a143ed51a8c3c11dca1900d92962dffed73a2523e489a0f9c1e6d36276a2a",
+      "exit": 0,
+      "source_count": 112,
+      "current_sources_match": true
+    }
+  ],
+  "review_status": "independent spec review in progress; quality pending"
+}

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-03）：计划已获用户批准，Task 0 EXP 及独立复核闭环，开始 Task 1；产品尚未实施/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
+> **状态（2026-10-05）：计划已获用户批准，Task 0 EXP 及 Task 1 独立复核闭环；Task 2–7 待实施，完整产品未交付/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
 
 **Goal:** 在现有 v2 节点面板临时执行所选节点，以合法变量样例保留原表达式，并一次返回脱敏结果和请求内存子流过程，无定义/审计/会话持久化。
 
@@ -102,7 +102,7 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 - 引擎私有 `_analyze_debug_target(definition: WorkflowDefinition, *, node_key: str, ctx: ValidationContext, allow_pin: bool) -> tuple[_DebugTarget | None, ValidationReport]`。`_DebugTarget` 持 `definition: WorkflowDefinition`、`node: Node`、`requirements: tuple[_DebugRequirement, ...]`、`loop_context: _DebugLoopContext | None`；后两纯描述 dataclass 字段对应 spec，不引用宿主 DTO。
 - `_validate_debug_values(target: _DebugTarget, bindings: Sequence[tuple[RefPath, Any]], context: Mapping[str, Any]) -> tuple[dict[str, Any], ValidationReport]` 产出隔离业务 channel 样例/default/模拟历史视图；不包含宿主 secret 或伪造运行 ID，不执行节点。引用规则重用原 _RefSite/_RefScope 及字段检查。
 
-- [ ] **Step 1: 编写 RED。** `test_target_ignores_unrelated_bad_config` 断言所选合法 Python 与坏前驱执行配置、无关未 pin 子流共存时 report.ok；`test_target_rejects_ambiguous_related_scope` 和兄弟/下游/body 外/自引用负例断言现有精确码；`test_bindings_are_literal` 断言 `${x}`/{ref} 样例不二次求值，输入对象被节点读改后原 binding 不变；重复/父子路径、未用路径、bool-as-int、NaN、缺必填含默认、合法 null/缺失区分。对象只引用子字段与 whole-object 契约分别断言，prepare 的 binding_path 无歧义。
+- [x] **Step 1: 编写 RED。** `test_target_ignores_unrelated_bad_config` 断言所选合法 Python 与坏前驱执行配置、无关未 pin 子流共存时 report.ok；`test_target_rejects_ambiguous_related_scope` 和兄弟/下游/body 外/自引用负例断言现有精确码；`test_bindings_are_literal` 断言 `${x}`/{ref} 样例不二次求值，输入对象被节点读改后原 binding 不变；重复/父子路径、未用路径、bool-as-int、NaN、缺必填含默认、合法 null/缺失区分。对象只引用子字段与 whole-object 契约分别断言，prepare 的 binding_path 无歧义。
 
   `test_binding_missing_is_not_null`：
   ```python
@@ -111,10 +111,10 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
   binding = DebugBinding.model_validate({"path": ["input", "payload"], "value": None})
   assert binding.value is None  # DTO 能表达 null，声明类型是否合法另由目标校验决定
   ```
-- [ ] **Step 2: 验证 RED。** `uv run pytest -m unit tests/unit/workflow/test_node_debug_models.py tests/unit/workflow/test_node_debug_validation.py -q`；新模型/行为缺失导致失败，不能把真实联网/依赖收集错误当 RED。
-- [ ] **Step 3: GREEN。** 实现 DTO 与上述纯适配、登记五诊断码。共享/ref helper 接收目标值位置/原拓扑相关事实，保留完整 validator 的默认调用与全部规则；不构造补边临时图，不全量预检再丢错误。body only index 默认 0/需 item、chat history/context 拒绝多余；source=config/host/generated 不允许 binding。
-- [ ] **Step 4: focused/回归并 refactor。** 新用例，加现有 `test_validation_refs.py/test_subworkflow_validation.py/test_var_pool.py/test_topology.py/test_chat_state.py`，完整 unit/lint/typecheck。复核 shared rules、相关/无关范围、literal/默认和模型容差。
-- [ ] **Step 5: 提交实际任务文件。** `feat(workflow): validate isolated node debug inputs`；产出接口/复核记录供 Task 2/3/4。
+- [x] **Step 2: 验证 RED。** `uv run pytest -m unit tests/unit/workflow/test_node_debug_models.py tests/unit/workflow/test_node_debug_validation.py -q`；新模型/行为缺失导致失败，不能把真实联网/依赖收集错误当 RED。
+- [x] **Step 3: GREEN。** 实现 DTO 与上述纯适配、登记五诊断码。共享/ref helper 接收目标值位置/原拓扑相关事实，保留完整 validator 的默认调用与全部规则；不构造补边临时图，不全量预检再丢错误。body only index 默认 0/需 item、chat history/context 拒绝多余；source=config/host/generated 不允许 binding。
+- [x] **Step 4: focused/回归并 refactor。** 新用例，加现有 `test_validation_refs.py/test_subworkflow_validation.py/test_var_pool.py/test_topology.py/test_chat_state.py`，完整 unit/lint/typecheck。复核 shared rules、相关/无关范围、literal/默认和模型容差。
+- [x] **Step 5: 提交实际任务文件。** `feat(workflow): validate isolated node debug inputs`；产出接口/复核记录供 Task 2/3/4。
 
 ## Task 2: 只读事实、pin 与准备响应（TC-P6-02-02）
 
@@ -259,8 +259,8 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 
 | 原任务 | 本计划 | 核心验收 | 当前状态 |
 | --- | --- | --- | --- |
-| EXP-P6-02 | Task 0 | 真实Runnable/SDK/thread/body/child/deadline/reset配方 | OPEN，未执行 |
-| TC-P6-02-01 | Task 1 | DTO/合法作用域/绑定/literal/默认与类型 | 未实施 |
+| EXP-P6-02 | Task 0 | 真实Runnable/SDK/thread/body/child/deadline/reset配方 | CLOSED，独立复核闭环 |
+| TC-P6-02-01 | Task 1 | DTO/合法作用域/绑定/literal/默认与类型 | 已实施/独立复核，见 Task 1 收口记录 |
 | TC-P6-02-02 | Task 2 | readonly装配/pin/hash/base/零隐藏写入 | 未实施 |
 | TC-P6-02-03 | Task 3 | 有界recorder/投影/真实身份/非JSON/容错 | 未实施 |
 | TC-P6-02-04 | Task 4 | 五节点/body/完整子task/安全/tracing/并发/期限 | 未实施，依赖EXP |
@@ -270,4 +270,4 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 
 本计划已作主代理inline自查：spec各节映射到表中任务；内部类型生产/消费名称一致、HTTP细则仍单点引用；五项Review Focus均有归属测试，任务按依赖顺序且有独立拒绝/批准边界。scope与旧pg_engine清表、401重发、nonJSON/UTF-8、body身份、短child deadline风险已明确落实为验收，不靠“自行处理边界”推进。没有运行上述产品命令或关闭任何EXP/TC。
 
-**Execution Gate:** 用户于 2026-10-02 确认本计划，执行授权已生效；当前 Task 0 EXP 尚未关闭。已选择的执行方法与当前分支继续有效，不重问偏好。计划批准后先Task 0门禁，再逐卡实施；遇到需改变冻结契约的实际反例，报告冲突并仅暂停受影响工作，不以工程自主判断替代用户批准。
+**Execution Gate:** 用户于 2026-10-02 确认本计划，执行授权已生效；当前 Task 0 EXP 已关闭，Task 1 已完成实施及独立复核；[Task 1 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-1-closure.md)记录源码、门禁及一个非阻塞 Minor，后续最终复核仍须处理。已选择的执行方法与当前分支继续有效，不重问偏好。计划批准后先Task 0门禁，再逐卡实施；遇到需改变冻结契约的实际反例，报告冲突并仅暂停受影响工作，不以工程自主判断替代用户批准。

@@ -1,0 +1,7 @@
+{
+  "depth": 600,
+  "request_dto_accepted": true,
+  "finite_default": true,
+  "returned_report": false,
+  "exception_type": "RecursionError"
+}
