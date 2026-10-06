@@ -1,0 +1,24 @@
+{
+    'APP_ENV': 'test',
+    'LANGFUSE_TRACING_ENABLED': 'false',
+    'UV_NO_SYNC': '1',
+    'UV_OFFLINE': '1',
+    'UV_CACHE_DIR': '/private/tmp/p6-uv-cache',
+    'P6_ALLOW_PG': '0',
+    'TIKTOKEN_CACHE_DIR': 
+'/Users/gaorenjie/.cache/uv/archive-v0/GV5Rq18WZ6osBZFwmmdFl/llama_index/core/_s
+tatic/tiktoken_cache',
+    'PYTHONPATH': 
+'/private/tmp/p6-02-guard:/Users/gaorenjie/Documents/Coding/Company/pml-langgrap
+h-agent'
+}
+{
+    'langgraph': '1.2.11',
+    'langchain-core': '1.5.4',
+    'langfuse': '3.9.1',
+    'pydantic': '2.11.1',
+    'pytest': '8.3.5',
+    'coverage': '7.15.2',
+    'httpx': '0.28.1'
+}
+{'tokenizer': 'cl100k_base ready', 'network': 'guarded; P6_ALLOW_PG=0'}

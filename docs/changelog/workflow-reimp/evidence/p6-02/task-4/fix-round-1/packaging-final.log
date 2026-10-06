@@ -1,0 +1,6 @@
+{
+    'gates': 6,
+    'same_current_sources': 1025,
+    'owned_files': 1043,
+    'added_coverage': '36/39'
+}

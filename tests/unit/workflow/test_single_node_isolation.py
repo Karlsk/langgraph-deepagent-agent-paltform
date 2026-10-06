@@ -11,6 +11,7 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.runnables.config import ensure_config, var_child_runnable_config
 
 from app.workflow import rules
+from app.workflow.nodes.python_node import run_sandboxed
 from app.workflow._audit import _LOOP_ACTIVATION
 from app.workflow.answer_stream import _ANSWER_STREAM_POLICY
 from app.workflow.registry import _RUN_STACK
@@ -216,8 +217,10 @@ def test_overlapping_real_sdk_roots_and_all_tokens_restore(offline_sdk: SDK, mon
         assert call[3]["configurable"]["thread_id"] == result.run_id
 
 
-@pytest.mark.parametrize("fail", [False, True])
-def test_waits_for_sync_return_then_restores_next_request(monkeypatch: pytest.MonkeyPatch, fail: bool) -> None:
+@pytest.mark.parametrize("fail,elapsed", [(False, 3), (True, 3), (True, 1)])
+def test_waits_for_sync_return_then_restores_next_request(
+    monkeypatch: pytest.MonkeyPatch, fail: bool, elapsed: int
+) -> None:
     """Waits for sync return then restores next request."""
     entered, release = Event(), Event()
     clock = [10.0]
@@ -242,12 +245,14 @@ def test_waits_for_sync_return_then_restores_next_request(monkeypatch: pytest.Mo
     with ThreadPoolExecutor(max_workers=1) as worker:
         future = worker.submit(work)
         assert entered.wait(10)
-        clock[0] = 13.0
+        clock[0] = 10.0 + elapsed
         assert not future.done()
         release.set()
         result, following = future.result(15)
     assert result.status == "failed"
-    assert result.failure_reason == ("EXECUTION_FAILED" if fail else "TIMEOUT")
+    assert result.failure_reason == ("TIMEOUT" if elapsed >= 2 else "EXECUTION_FAILED")
+    if fail:
+        assert "offline failure" in result.error
     assert following.status == "success"
     assert all(a is b for a, b in zip(before, _snapshot(), strict=True))
 
@@ -271,3 +276,49 @@ def test_root_start_projection_consumes_total_deadline(monkeypatch: pytest.Monke
     assert result.status == "failed" and result.failure_reason == "TIMEOUT"
     assert executions == []
     assert len(result.runs) == 1 and result.runs[0].status == "failed"
+
+
+@pytest.mark.parametrize("elapsed", [1, 3])
+def test_child_exception_observes_short_deadline_before_reset(monkeypatch: pytest.MonkeyPatch, elapsed: int) -> None:
+    """Child failure retains its original diagnosis and shorter deadline fact."""
+    clock = [10.0]
+    monkeypatch.setattr(rules, "_monotonic", lambda: clock[0])
+    before = _snapshot()
+    child = leaf("child")
+    child.nodes.append(debug_python("after"))
+    child.edges = [Edge(source="emit", target="after"), Edge(source="after", target="END")]
+    execution = prepare(caller("draft", timeout=2), selected={("child", 1): child}, timeout=600)
+    original = run_sandboxed
+    calls: list[bool] = []
+
+    def fail(*args: Any, **kwargs: Any) -> dict:
+        calls.append(True)
+        clock[0] += elapsed
+        raise RuntimeError("child original failure")
+
+    monkeypatch.setattr("app.workflow.nodes.python_node.run_sandboxed", fail)
+    result = _execute_node_debug(execution, deps=NodeDeps(), max_nesting_depth=3)
+    assert result.status == "failed"
+    assert result.failure_reason == ("TIMEOUT" if elapsed >= 2 else "EXECUTION_FAILED")
+    assert "child original failure" in result.error
+    assert len(calls) == 1
+    assert all(a is b for a, b in zip(before, _snapshot(), strict=True))
+    monkeypatch.setattr("app.workflow.nodes.python_node.run_sandboxed", original)
+    following = _execute_node_debug(prepare(leaf("next")), deps=NodeDeps(), max_nesting_depth=3)
+    assert following.status == "success"
+    assert all(a is b for a, b in zip(before, _snapshot(), strict=True))
+
+
+def test_non_debug_deadline_exception_keeps_original_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without debug observation, expired exceptional returns keep formal behavior."""
+    clock = [10.0]
+    monkeypatch.setattr(rules, "_monotonic", lambda: clock[0])
+    before = _snapshot()
+    original = RuntimeError("ordinary original failure")
+    with _bind(rules._DEADLINE_OBSERVED, None):
+        with pytest.raises(RuntimeError) as caught:
+            with rules._deadline_scope(2):
+                clock[0] = 13.0
+                raise original
+        assert caught.value is original
+    assert all(a is b for a, b in zip(before, _snapshot(), strict=True))

@@ -85,6 +85,44 @@ class _Request(NamedTuple):
     params: dict[str, Any] | None
 
 
+def _check_request_method(method: str, *, key: str) -> None:
+    """Keep static and resolved method validation on the same formal allowlist."""
+    if method not in _ALLOWED_METHODS:
+        msg = f"HTTPNode '{key}': method {method!r} must be one of {sorted(_ALLOWED_METHODS)}"
+        raise WorkflowValidationError(msg)
+
+
+def _request_mapping(value: Any, name: str, *, key: str) -> dict[str, Any] | None:
+    """Normalize an optional resolved request mapping without I/O."""
+    if value is None:
+        return None
+    if not isinstance(value, Mapping):
+        msg = f"HTTPNode '{key}': inputs.{name} must resolve to a mapping, got {type(value).__name__}"
+        raise WorkflowValidationError(msg)
+    return dict(value) or None
+
+
+def _normalize_request(resolved: Mapping[str, Any], *, key: str) -> _Request:
+    """Validate resolved HTTP fields without constructing a node or capability."""
+    url = resolved.get("url")
+    if not isinstance(url, str) or not url:
+        msg = f"HTTPNode '{key}': inputs.url must resolve to a non-empty string, got {type(url).__name__}"
+        raise WorkflowValidationError(msg)
+    method = resolved.get("method", _DEFAULT_METHOD)
+    if not isinstance(method, str):
+        msg = f"HTTPNode '{key}': inputs.method must resolve to a string, got {type(method).__name__}"
+        raise WorkflowValidationError(msg)
+    _check_request_method(method, key=key)
+    params = resolved.get("params")
+    return _Request(
+        method=method,
+        url=url,
+        headers=_request_mapping(resolved.get("headers"), "headers", key=key),
+        body=resolved.get("body"),
+        params=_request_mapping(resolved.get("query") if params is None else params, "params", key=key),
+    )
+
+
 class HTTPNode(BaseNode):
     """HTTP request node: value-syntax inputs, retry_on_status backoff, explicit mock."""
 
@@ -149,9 +187,7 @@ class HTTPNode(BaseNode):
 
     def _check_method(self, method: str) -> None:
         """Reject any method outside the allowed set (message names the node)."""
-        if method not in _ALLOWED_METHODS:
-            msg = f"HTTPNode '{self.key}': method {method!r} must be one of {sorted(_ALLOWED_METHODS)}"
-            raise WorkflowValidationError(msg)
+        _check_request_method(method, key=self.key)
 
     def _resolve_request(self, pool: VarPool) -> _Request:
         """Resolve every declared input through the value syntax and shape the request.
@@ -161,32 +197,11 @@ class HTTPNode(BaseNode):
         and is simply not read here.
         """
         resolved = {name: resolve_value(value, pool) for name, value in self.inputs.items()}
-        url = resolved.get("url")
-        if not isinstance(url, str) or not url:
-            msg = f"HTTPNode '{self.key}': inputs.url must resolve to a non-empty string, got {type(url).__name__}"
-            raise WorkflowValidationError(msg)
-        method = resolved.get("method", _DEFAULT_METHOD)
-        if not isinstance(method, str):
-            msg = f"HTTPNode '{self.key}': inputs.method must resolve to a string, got {type(method).__name__}"
-            raise WorkflowValidationError(msg)
-        self._check_method(method)
-        params = resolved.get("params")
-        return _Request(
-            method=method,
-            url=url,
-            headers=self._as_mapping(resolved.get("headers"), "headers"),
-            body=resolved.get("body"),
-            params=self._as_mapping(resolved.get("query") if params is None else params, "params"),
-        )
+        return _normalize_request(resolved, key=self.key)
 
     def _as_mapping(self, value: Any, name: str) -> dict[str, Any] | None:
         """Coerce a resolved headers/params value to a dict (None stays absent)."""
-        if value is None:
-            return None
-        if not isinstance(value, Mapping):
-            msg = f"HTTPNode '{self.key}': inputs.{name} must resolve to a mapping, got {type(value).__name__}"
-            raise WorkflowValidationError(msg)
-        return dict(value) or None
+        return _request_mapping(value, name, key=self.key)
 
     def _send_once(self, request: _Request) -> httpx.Response:
         """One synchronous HTTP request (K10); retry ownership lives in tenacity (AD-03)."""

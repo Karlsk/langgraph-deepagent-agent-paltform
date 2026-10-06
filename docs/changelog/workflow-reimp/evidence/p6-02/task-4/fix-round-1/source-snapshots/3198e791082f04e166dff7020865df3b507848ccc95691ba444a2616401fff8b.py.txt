@@ -1,0 +1,53 @@
+"""Task 4 immutable source/command evidence runner; stdlib plus Rich only."""
+import hashlib
+import json
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from rich.console import Console
+
+root = Path.cwd()
+base = root / 'docs/changelog/workflow-reimp/evidence/p6-02/task-4/fix-round-1'
+label = sys.argv[1]
+record_path = base / (label + '.command.json')
+log_path = base / (label + '.log')
+if record_path.exists() or log_path.exists():
+    raise SystemExit('evidence label already exists')
+paths = sorted(set([str(p.relative_to(root)) for folder in ('app', 'tests')
+                    for p in (root / folder).rglob('*.py')]
+                   + [str(p.relative_to(root)) for p in base.glob('*.py.txt')]
+                   + [str(p.relative_to(root)) for package in ('langgraph', 'langchain_core', 'langfuse')
+                      for p in (root / '.venv/lib/python3.13/site-packages' / package).rglob('*.py')]
+                   + ['app/schemas/workflow_debug.py', 'tests/conftest.py', 'pyproject.toml', 'Makefile',
+                      'docs/changelog/workflow-reimp/evidence/p6-02/task-4/fix-round-1/runner.py.txt',
+                      'docs/changelog/workflow-reimp/evidence/p6-02/task-4/fix-round-1/guard-smoke.py.txt',
+                      '.venv/lib/python3.13/site-packages/langchain_community/tools/ddg_search/tool.py']))
+manifest = []
+for name in paths:
+    path = root / name
+    if not path.exists():
+        manifest.append({'path': name, 'missing': True})
+        continue
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    snap = base / 'source-snapshots' / (digest + '.py.txt')
+    if not snap.exists():
+        snap.write_bytes(data)
+    manifest.append({'path': name, 'sha256': digest, 'bytes': len(data), 'snapshot': str(snap.relative_to(base))})
+argv = ['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', *sys.argv[2:]]
+record = {'argv': argv, 'cwd': str(root), 'started_at_utc': datetime.now(timezone.utc).isoformat(),
+          'baseline': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+          'sources': manifest, 'environment': {'P6_ALLOW_PG': '0', 'wrapper': '/private/tmp/p6-02-env.sh'}}
+for key, path in [('wrapper', '/private/tmp/p6-02-env.sh'), ('guard', '/private/tmp/p6-02-guard/sitecustomize.py')]:
+    data = Path(path).read_bytes()
+    record[key + '_sha256'] = hashlib.sha256(data).hexdigest()
+with log_path.open('x', encoding='utf-8') as output:
+    result = subprocess.run(argv, cwd=root, stdout=output, stderr=subprocess.STDOUT)
+record.update(exit=result.returncode, finished_at_utc=datetime.now(timezone.utc).isoformat())
+record['source_changes_during_command'] = [entry['path'] for entry in manifest if not entry.get('missing') and hashlib.sha256((root / entry['path']).read_bytes()).hexdigest() != entry['sha256']]
+record_path.write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
+with (base / 'commands.md').open('a', encoding='utf-8') as out:
+    out.write(f'\n- Task 4 fix round 1 `{label}`: `{argv!r}`; exit={result.returncode}; [record]({label}.command.json), [full log]({label}.log).\n')
+Console().print({'label': label, 'exit': result.returncode, 'sources': len(manifest)})
+sys.exit(result.returncode)

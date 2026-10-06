@@ -1,0 +1,56 @@
+{
+  "fix_base": "e56241f9b661ba9b81ecbf97f50fab8e1b01c465",
+  "gates": {
+    "focused-final": {
+      "exit": 0,
+      "same_current_sources": 1025,
+      "source_changes_during_command": []
+    },
+    "unit-final": {
+      "exit": 0,
+      "same_current_sources": 1025,
+      "source_changes_during_command": []
+    },
+    "lint-final": {
+      "exit": 0,
+      "same_current_sources": 1025,
+      "source_changes_during_command": []
+    },
+    "typecheck-final": {
+      "exit": 0,
+      "same_current_sources": 1025,
+      "source_changes_during_command": []
+    },
+    "compile-final": {
+      "exit": 0,
+      "same_current_sources": 1025,
+      "source_changes_during_command": []
+    },
+    "source-audit-final": {
+      "exit": 0,
+      "same_current_sources": 1025,
+      "source_changes_during_command": []
+    }
+  },
+  "coverage": {
+    "unit-final.coverage": {
+      "sha256": "ba9e8829f7907fae9a47929e0d5f326e2339881775ba60708ce679087b295d12",
+      "bytes": 94208
+    },
+    "unit-final-coverage.json": {
+      "sha256": "7d998e3a11b2e2bc51bf7e173dacea47f6e119a7999a2d8c22e4278e586fdb60",
+      "bytes": 861934
+    },
+    "source-coverage-audit.json": {
+      "sha256": "4fa2509d9fde433abc086765cca051691932b2cc84e636fe24fa8084f8f19598",
+      "bytes": 4100
+    }
+  },
+  "owned_sources": {
+    "app/services/workflow/node_debug.py": "53e528724a5f6bc5eb3d305c35a07cd9d81af99e40eb8e2ccf632537a66b1884",
+    "app/workflow/nodes/http_node.py": "6442833e5380d56d30aedcb8962469df523528367a82878b10be2d30ed94ef68",
+    "app/workflow/rules.py": "2d8e513acf85cef0dbe2ca8204aaf3c7604c1d87d44deac9731051e8317c984a",
+    "tests/unit/workflow/test_single_node_execution.py": "be2112d6e48ef03345ac7a41d33c2b01cd6f43ca96f67d3ca0172bee4a8f7654",
+    "tests/unit/workflow/test_single_node_isolation.py": "d8b1f2379624a6c52d447fa104febe20285b1edae3bba96477da1def7e3f6928"
+  }
+}

@@ -16,6 +16,8 @@ from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
 from app.workflow.dsl import FieldDef, FieldType, Node, Edge, WorkflowDefinition, SecretRef, MemoryConfig
 from app.workflow import rules
+from app.workflow.nodes.http_node import HTTPNode
+from app.workflow.var_pool import VarPool
 import app.workflow.registry as registry_module
 from tests.unit.workflow.test_registry_recorder import Recorder
 from app.workflow.validation import WorkflowMeta
@@ -736,3 +738,90 @@ def test_cyclic_real_output_is_omitted_without_stringification(monkeypatch: pyte
     result = _execute_node_debug(prepare(debug_definition()), deps=NodeDeps(), max_nesting_depth=3)
     assert result.status == "success" and result.outputs is None and result.result_omitted
     assert any(issue.kind == "non_json_value" for issue in result.projection_issues)
+
+
+def _http_request_admission(values: dict[str, Any]) -> tuple[PreparedNodeDebug, DebugExecuteRequest]:
+    """Build legal source declarations whose bound HTTP values need semantic checks."""
+    definition = WorkflowDefinition(
+        workflow_id="draft",
+        entry_point="fetch",
+        inputs=[
+            FieldDef(key=f"request_{key}", type=FieldType.str if key in {"method", "url"} else FieldType.json)
+            for key in values
+        ],
+        nodes=[Node(key="fetch", type="http", inputs={key: {"ref": ["input", f"request_{key}"]} for key in values})],
+    )
+    target, report = _analyze_debug_target(definition, node_key="fetch", ctx=ValidationContext(), allow_pin=False)
+    assert report.ok and target is not None
+    prepared = PreparedNodeDebug(
+        target, {}, _debug_definition_hash(target.definition), prepare(leaf("limits")).prepared.limits
+    )
+    request = DebugExecuteRequest(
+        definition=target.definition,
+        definition_hash=prepared.definition_hash,
+        bindings=[{"path": ["input", f"request_{key}"], "value": value} for key, value in values.items()],
+    )
+    return prepared, request
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        {"method": "BOGUS"},
+        {"url": ""},
+        {"headers": ["unsafe-value"]},
+        {"params": "unsafe-value"},
+        {"query": ["unsafe-value"]},
+        {"params": None, "query": "unsafe-value"},
+    ],
+)
+def test_http_actual_invalid_fields_rejected_without_run_or_capability(
+    monkeypatch: pytest.MonkeyPatch, invalid: dict
+) -> None:
+    """Formal HTTP semantic rejection must precede every run and capability."""
+    prepared, request = _http_request_admission({"url": "https://example.invalid", **invalid})
+    calls: list[str] = []
+
+    def forbidden(*args: Any, **kwargs: Any) -> Any:
+        calls.append("forbidden")
+        raise AssertionError("pure prepare cannot construct nodes or use capabilities")
+
+    monkeypatch.setattr("app.workflow.graph_builder.create_node", forbidden)
+    monkeypatch.setattr(HTTPNode, "__init__", forbidden)
+    monkeypatch.setattr(MemoryRunRecorder, "start_run", forbidden)
+    monkeypatch.setattr("socket.getaddrinfo", forbidden)
+    monkeypatch.setattr("httpx.request", forbidden)
+    execution, report = _prepare_node_debug_execution(prepared, request, secrets_env={}, created_by="tester")
+    assert execution is None and not report.ok
+    assert [(issue.code, issue.path) for issue in report.issues] == [
+        ("DEBUG_INPUT_INVALID", ("definition", "nodes", "0", "inputs"))
+    ]
+    assert "unsafe-value" not in report.model_dump_json() and "BOGUS" not in report.model_dump_json()
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    "values,method,headers,params",
+    [
+        ({}, "POST", None, None),
+        ({"method": "GET", "headers": {"x": "value"}, "query": {"q": 1}}, "GET", {"x": "value"}, {"q": 1}),
+        ({"params": None, "query": {"q": 2}}, "POST", None, {"q": 2}),
+        ({"params": {}, "query": "ignored", "headers": {}}, "POST", None, None),
+        ({"params": {"p": 3}, "query": ["ignored"]}, "POST", None, {"p": 3}),
+    ],
+)
+def test_http_pure_admission_matches_formal_defaults_and_alias(
+    values: dict, method: str, headers: Any, params: Any
+) -> None:
+    """Legal fields retain formal default POST, empty maps and params precedence."""
+    prepared, request = _http_request_admission({"url": "https://example.invalid", **values})
+    execution, report = _prepare_node_debug_execution(prepared, request, secrets_env={}, created_by="tester")
+    assert report.ok and execution is not None
+    node = HTTPNode(key="fetch", config={}, inputs=prepared.target.node.inputs)
+    actual = node._resolve_request(VarPool(execution.state))
+    assert (actual.method, actual.url, actual.headers, actual.params) == (
+        method,
+        "https://example.invalid",
+        headers,
+        params,
+    )

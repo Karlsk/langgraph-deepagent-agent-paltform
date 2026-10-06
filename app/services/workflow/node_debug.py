@@ -53,7 +53,7 @@ from app.workflow.outputs_contract import _state_var_default
 from app.workflow.var_pool import VarPool
 from app.workflow.loop_config import LoopConfig
 from app.workflow.models import ConfigError, InvalidRefError, WorkflowNotFoundError, WorkflowValidationError
-from app.workflow.nodes.http_node import HTTPConfig
+from app.workflow.nodes.http_node import HTTPConfig, _normalize_request
 from app.workflow.nodes.llm_node import LLMConfig, MESSAGE_TYPES, build_chat_messages, resolve_api_key
 from app.workflow.nodes.python_node import PythonConfig
 from app.workflow.nodes.react_node import ReactConfig
@@ -530,6 +530,11 @@ def _prepare_node_debug_execution(
         try:
             resolved[key] = resolve_value(expression, pool)
         except Exception:  # noqa: BLE001 — malformed actual expression is an admission issue
+            report.issues.append(_located_issue("DEBUG_INPUT_INVALID", location))
+    if node.type == "http" and report.ok:
+        try:
+            _normalize_request(resolved, key=node.key)
+        except WorkflowValidationError:
             report.issues.append(_located_issue("DEBUG_INPUT_INVALID", location))
     if node.type in {"llm", "react"}:
         try:

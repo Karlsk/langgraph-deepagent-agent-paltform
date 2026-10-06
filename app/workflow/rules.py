@@ -32,6 +32,14 @@ def _deadline_scope(timeout: int) -> Iterator[None]:
         _check_deadline()
         yield
         _check_deadline()
+    except Exception:
+        # Observe the still-active child/root deadline without replacing its error.
+        if _DEADLINE_OBSERVED.get() is not None:
+            try:
+                _check_deadline()
+            except NestedWorkflowError:
+                pass
+        raise
     finally:
         _DEADLINE.reset(token)
 

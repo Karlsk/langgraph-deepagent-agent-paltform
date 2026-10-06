@@ -1,0 +1,51 @@
+"""Verify immutable fix gates and append their evidence without changing earlier reports."""
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+from rich.console import Console
+
+root = Path.cwd()
+p = root / 'docs/changelog/workflow-reimp/evidence/p6-02/task-4/fix-round-1'
+base = 'e56241f9b661ba9b81ecbf97f50fab8e1b01c465'
+labels = ['focused-final', 'unit-final', 'lint-final', 'typecheck-final', 'compile-final', 'source-audit-final']
+proof = {'fix_base': base, 'gates': {}, 'coverage': {}, 'owned_sources': {}}
+reference = None
+for label in labels:
+    record = json.loads((p / (label + '.command.json')).read_text())
+    assert record['exit'] == 0 and record['source_changes_during_command'] == []
+    sources = {r['path']: r['sha256'] for r in record['sources'] if not r.get('missing')}
+    assert len(sources) == 1025
+    if reference is None:
+        reference = sources
+    assert sources == reference
+    assert all(hashlib.sha256((root / path).read_bytes()).hexdigest() == digest for path, digest in sources.items())
+    proof['gates'][label] = {'exit': 0, 'same_current_sources': len(sources), 'source_changes_during_command': []}
+for name in ['unit-final.coverage', 'unit-final-coverage.json', 'source-coverage-audit.json']:
+    proof['coverage'][name] = {'sha256': hashlib.sha256((p / name).read_bytes()).hexdigest(), 'bytes': (p / name).stat().st_size}
+files = ['app/services/workflow/node_debug.py', 'app/workflow/nodes/http_node.py', 'app/workflow/rules.py', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py']
+for path in files:
+    proof['owned_sources'][path] = hashlib.sha256((root / path).read_bytes()).hexdigest()
+(p / 'final-proof.json').write_text(json.dumps(proof, indent=2) + '\n')
+body = (p / 'report-body.txt').read_text()
+body += '\n### Final fix gates and coverage\n\n| Label | Actual result |\n| --- | --- |\n| focused-final | 239 passed, 4 React deprecation warnings, 9.72s; exit 0 |\n| unit-final | 3520 passed, 418 deselected, 327 warnings, 165.27s; exit 0 |\n| lint-final | make lint: all checks passed; exit 0 |\n| typecheck-final | make typecheck: 0 errors, warnings, informations; exit 0 |\n| compile-final | python -m compileall -q app; exit 0 |\n| source-audit-final | unchanged existing signatures/frozen files, engine-host imports=[]; exit 0 |\n'
+body += '\nThe six final gates each contain the same 1,025 BEFORE sources, with no in-command change, and every entry matches current bytes. `fix-round-1/final-proof.json` verifies that identity. Packaging adds only this evidence helper/report/metadata after gates (its own runner manifest has 1,026 entries); product/test/dependency source remains unchanged. No passing suite was duplicated after evidence-only edits. The 65 cases in the two single-node files include 15 additional parameterized cases since the candidate, plus correction of the existing late-exception assertion.\n'
+body += '\nFix-only added executable statement coverage: **36/39 = 92.3076923076923%** against FIX_BASE. The denominator is inserted/replaced diff lines intersected with coverage.py executable statements, including moved HTTP validation; it is not branch or production coverage. Exact line sets and source hashes are in `fix-round-1/source-coverage-audit.json`: rules 7/7, HTTP 23/26, host 6/6. Missing added HTTP lines 113/114 are the non-string method branch and 204 is the retained private mapping forwarding wrapper. Whole-app unit statement coverage is separately 13,560/15,200 = 89.21052631578948%.\n'
+body += '\nRaw coverage hashes:\n\n| File under fix-round-1 | SHA-256 | Bytes |\n| --- | --- | --- |\n'
+for name, data in proof['coverage'].items():
+    body += f"| {name} | `{data['sha256']}` | {data['bytes']} |\n"
+body += '\nOwned product/test source hashes:\n\n'
+for path, digest in proof['owned_sources'].items():
+    body += f'- `{path}` — `{digest}`\n'
+body += '\nAll other owned files are only the two appended Task 4 reports and exact new `fix-round-1/owned-files.txt` entries (logs, commands, snapshots, wrapper/guard, source-only helpers and coverage bytes). No controller/review artifacts, old resources or earlier evidence files are staged. Commit subject: `fix(workflow): validate debug HTTP fields and late failures`. This is a locally verified candidate for independent limited re-review, not a claim of review approval.\n'
+report_path = 'docs/changelog/workflow-reimp/evidence/p6-02/task-4/task-4-report.md'
+local_path = '.superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-4-report.md'
+original = subprocess.check_output(['git', 'show', base + ':' + report_path], text=True)
+for path in [report_path, local_path]:
+    (root / path).write_text(original + body)
+(p / 'fix-report.md').write_text(body)
+owned = set(files + [report_path, local_path])
+owned.update(str(f.relative_to(root)) for f in p.rglob('*') if f.is_file())
+owned.update(str((p / name).relative_to(root)) for name in ['owned-files.txt', 'packaging-final.command.json'])
+(p / 'owned-files.txt').write_text('\n'.join(sorted(owned)) + '\n')
+Console().print({'gates': len(labels), 'same_current_sources': 1025, 'owned_files': len(owned), 'added_coverage': '36/39'})
