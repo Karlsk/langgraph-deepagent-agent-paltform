@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from sqlalchemy import event
 from sqlalchemy.pool import StaticPool
-from sqlmodel import SQLModel, Session, create_engine
+from sqlmodel import SQLModel, Session, create_engine, select
 from yaml import safe_dump
 
 from app.core.langgraph import tools as tools_module
@@ -26,6 +26,7 @@ from app.workflow.registry import WorkflowRegistry
 from app.workflow import store
 from app.workflow.nodes import factory as from_nodes
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
+from app.models.provider import ModelConfig, Provider
 from app.schemas.workflow_debug import DebugLimits, DebugPrepareRequest
 from app.services.workflow import node_debug as debug
 from app.workflow.dsl import Edge, FieldDef, FieldType, Node, SecretRef, WorkflowDefinition
@@ -309,9 +310,12 @@ def test_provider_facts_use_request_session_and_no_client(
         root.nodes[0].inputs["tools"] = ["ask_human"]
     seed(db, root)
     seen: list[str] = []
+    connection = db.connection()
+    transaction = connection.get_transaction()
 
     def validate(session: Session, reference: str) -> tuple[Any, Any]:
-        assert session is db and not session.autoflush
+        assert session is not db and not session.autoflush
+        assert session.connection() is connection and connection.get_transaction() is transaction
         seen.append(reference)
         return object(), object()
 
@@ -501,11 +505,13 @@ def test_body_response_maps_requirements_and_generated_secret_sources(db: Sessio
     assert response.requirements[0].binding_path is None
 
 
-def test_postgresql_fact_snapshot_setup_precedes_all_queries(db: Session) -> None:
+def test_postgresql_fact_snapshot_setup_precedes_all_queries(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     """Verify postgresql fact snapshot setup precedes all queries."""
     root = debug_definition()
     seed(db, root)
     observed: list[str] = []
+    connection = db.connection()
+    execute = connection.execute
 
     class Dialect:
         name = "postgresql"
@@ -513,23 +519,25 @@ def test_postgresql_fact_snapshot_setup_precedes_all_queries(db: Session) -> Non
     class Bind:
         dialect = Dialect()
 
-    class Connection:
-        def execute(self, statement: Any) -> None:
-            observed.append(str(statement))
+    def tracked(statement: Any, *args: Any, **kwargs: Any) -> Any:
+        observed.append(str(statement))
+        assert not db.autoflush
+        if str(statement).startswith("SET TRANSACTION"):
+            return None
+        return execute(statement, *args, **kwargs)
+
+    monkeypatch.setattr(connection, "execute", tracked)
 
     class ReadSession:
-        no_autoflush = db.no_autoflush
+        @property
+        def no_autoflush(self) -> Any:
+            return db.no_autoflush
 
         def get_bind(self) -> Bind:
             return Bind()
 
-        def connection(self) -> Connection:
-            return Connection()
-
-        def exec(self, statement: Any) -> Any:
-            assert not db.autoflush
-            observed.append(str(statement))
-            return db.exec(statement)
+        def connection(self) -> Any:
+            return connection
 
     prepared, report = assemble(ReadSession(), root)  # pyright: ignore[reportArgumentType]
     assert report.ok and prepared is not None
@@ -669,3 +677,260 @@ def test_package_exports_preserve_public_compatibility() -> None:
     assert db_service.__name__ == "app.services.db_service"
     with pytest.raises(AttributeError, match="not_an_export"):
         _ = services.not_an_export
+
+
+@pytest.mark.parametrize("actual_child", [False, True])
+@pytest.mark.parametrize("allow_pin", [False, True])
+@pytest.mark.parametrize(
+    "name", ["ask_human", "available__remote", "absent_builtin", "missing__remote", "disabled__remote"]
+)
+def test_mixed_tools_admit_each_static_name_at_original_index(
+    db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+) -> None:
+    """Dynamic siblings never hide statically known root or child capability facts."""
+    monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+    selected = model_root("react", api_key_env="DEBUG_API_KEY")
+    selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+    selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+    if actual_child:
+        selected.workflow_id = "mixed_child"
+        selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+        selected.edges = [Edge(source="emit", target="END")]
+        root = caller("mixed_parent", child_id=selected.workflow_id)
+        root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+        root.nodes[0].outputs = []
+        root.outputs = [FieldDef(key="result", type=FieldType.str)]
+        seed(db, root, selected)
+    else:
+        root = selected
+        seed(db, root)
+    db.add(
+        debug.McpServerConfig(
+            name="disabled", transport="http", url="https://example.org/mcp", enabled=False, content_hash="h"
+        )
+    )
+    db.add(debug.McpServerConfig(name="available", transport="http", url="https://example.org/mcp", content_hash="h"))
+    db.commit()
+    prepared, report = assemble(db, root, pin=allow_pin)
+    if name in {"ask_human", "available__remote"}:
+        assert prepared is not None and report.ok
+    else:
+        assert prepared is None and not report.ok
+        assert any(
+            issue.code == "NODE_POLICY_INVALID" and issue.path[-3:] == ("inputs", "tools", "1")
+            for issue in report.issues
+        )
+
+
+@pytest.mark.parametrize("allow_pin", [False, True])
+@pytest.mark.parametrize("snapshot_kind", ["root", "child"])
+def test_loaded_dirty_snapshot_cannot_replace_database_version(
+    db: Session, allow_pin: bool, snapshot_kind: str
+) -> None:
+    """Saved basis and exact child pins read database bytes despite pending ORM edits."""
+    child = leaf("committed_child", value="committed")
+    root = caller("committed_parent", child_id=child.workflow_id)
+    seed(db, root, child)
+    workflow_id = root.workflow_id if snapshot_kind == "root" else child.workflow_id
+    snapshot = db.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == workflow_id)).one()
+    committed_body = snapshot.body
+    if snapshot_kind == "child":
+        pending = child.model_copy(deep=True)
+        pending.nodes[0].config["code"] = "def main():\n    return {'value': 'uncommitted'}"
+        pending_body = safe_dump(pending.model_dump(mode="json"))
+    else:
+        pending_body = "not_a_workflow: true"
+    snapshot.body = pending_body
+    snapshot.body_hash = hashlib.sha256(pending_body.encode()).hexdigest()
+    prepared, report = assemble(db, root, pin=allow_pin)
+    assert prepared is not None and report.ok
+    assert "committed" in prepared.selected[(child.workflow_id, 1)].nodes[0].config["code"]
+    assert "uncommitted" not in prepared.selected[(child.workflow_id, 1)].nodes[0].config["code"]
+    assert snapshot in db.dirty and snapshot.body == pending_body
+    with db.no_autoflush:
+        assert (
+            db.exec(select(WorkflowVersionAsset.body).where(WorkflowVersionAsset.workflow_id == workflow_id)).one()
+            == committed_body
+        )
+
+
+@pytest.mark.parametrize("owner", ["provider", "model"])
+@pytest.mark.parametrize("committed_enabled", [False, True])
+def test_loaded_dirty_model_facts_use_database_availability(db: Session, owner: str, committed_enabled: bool) -> None:
+    """Debug provider adapter and assembly both ignore cached pending availability."""
+    root = model_root(provider_ref="acme/model")
+    seed(db, root)
+    provider = Provider(id=1, name="acme", type="OPENAI", enabled=committed_enabled if owner == "provider" else True)
+    model = ModelConfig(
+        id=1,
+        provider_id=1,
+        name="model",
+        model_id="offline-model",
+        enabled=committed_enabled if owner == "model" else True,
+    )
+    db.add(provider)
+    db.add(model)
+    db.commit()
+    loaded_provider = db.get(Provider, 1)
+    loaded_model = db.get(ModelConfig, 1)
+    assert loaded_provider is not None and loaded_model is not None
+    dirty = loaded_provider if owner == "provider" else loaded_model
+    dirty.enabled = not committed_enabled
+    if committed_enabled:
+        admitted_provider, admitted_model = debug.validate_reference_in_session(db, "acme/model")
+        assert admitted_provider.enabled and admitted_model.enabled
+        assert admitted_provider is not loaded_provider and admitted_model is not loaded_model
+    else:
+        with pytest.raises(ValueError, match="unavailable"):
+            debug.validate_reference_in_session(db, "acme/model")
+    assert dirty in db.dirty and dirty.enabled is not committed_enabled
+    prepared, report = assemble(db, root)
+    assert (prepared is not None) is committed_enabled and report.ok is committed_enabled
+    assert dirty in db.dirty and dirty.enabled is not committed_enabled
+
+
+@pytest.mark.parametrize("case", ["disabled", "transport", "url", "headers", "valid"])
+def test_loaded_dirty_mcp_facts_use_database_configuration(
+    db: Session, monkeypatch: pytest.MonkeyPatch, case: str
+) -> None:
+    """Direct resolved admission and root admission reject cached MCP substitutions."""
+    monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+    monkeypatch.delenv("DEBUG_MISSING_TOKEN", raising=False)
+    root = model_root("react", api_key_env="DEBUG_API_KEY")
+    root.nodes[0].inputs["tools"] = ["selected__remote"]
+    seed(db, root)
+    server = debug.McpServerConfig(
+        name="selected",
+        transport="invalid" if case == "transport" else "http",
+        url=None if case == "url" else "https://example.org/mcp",
+        enabled=case != "disabled",
+        headers={"Authorization": "${DEBUG_MISSING_TOKEN}"} if case == "headers" else {},
+        content_hash="h",
+    )
+    db.add(server)
+    db.commit()
+    loaded = db.get(debug.McpServerConfig, "selected")
+    assert loaded is not None
+    loaded.enabled = case != "valid"
+    loaded.transport = "http"
+    loaded.url = "https://example.org/pending"
+    loaded.headers = {}
+    issues = debug._resolved_tool_facts(db, ["selected__remote"], [], path=("definition", "nodes", "0"))
+    assert bool(issues) is (case != "valid")
+    prepared, report = assemble(db, root)
+    assert (prepared is not None) is (case == "valid") and report.ok is (case == "valid")
+    assert loaded in db.dirty and loaded.url == "https://example.org/pending"
+
+
+@pytest.mark.parametrize("transaction_kind", ["implicit", "explicit", "nested"])
+@pytest.mark.parametrize("valid", [False, True])
+@pytest.mark.parametrize("fact_kind", ["python", "provider", "mcp"])
+def test_fact_reader_preserves_existing_transaction_and_pending_objects(
+    db: Session, monkeypatch: pytest.MonkeyPatch, transaction_kind: str, valid: bool, fact_kind: str
+) -> None:
+    """Reader success/errors borrow exactly the active transaction without savepoints."""
+    root = debug_definition()
+    if fact_kind == "provider":
+        root = model_root(provider_ref="acme/model")
+        db.add(Provider(id=1, name="acme", type="OPENAI", enabled=valid))
+        db.add(ModelConfig(id=1, provider_id=1, name="model", model_id="offline-model"))
+    elif fact_kind == "mcp":
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        root = model_root("react", api_key_env="DEBUG_API_KEY")
+        root.nodes[0].inputs["tools"] = ["selected__remote"]
+        db.add(
+            debug.McpServerConfig(
+                name="selected", transport="http", url="https://example.org/mcp", enabled=valid, content_hash="h"
+            )
+        )
+    elif not valid:
+        root.nodes[0].config["code"] = ""
+    seed(db, root)
+    if transaction_kind == "explicit":
+        db.begin()
+    elif transaction_kind == "nested":
+        db.begin_nested()
+    asset = db.get(WorkflowDefinitionAsset, root.workflow_id)
+    assert asset is not None
+    asset.name = "pending edit"
+    connection = db.connection()
+    outer = db.get_transaction()
+    nested = db.get_nested_transaction()
+    physical_outer = connection.get_transaction()
+    physical_nested = connection.get_nested_transaction()
+    sql: list[str] = []
+    event.listen(db.get_bind(), "before_cursor_execute", lambda _c, _cur, s, _p, _ctx, _many: sql.append(s))
+
+    def forbidden(*_a: Any, **_kw: Any) -> None:
+        pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+
+    for owner, names in [
+        (db, ["flush", "commit", "rollback", "close", "expire", "expire_all", "refresh"]),
+        (connection, ["commit", "rollback", "close", "begin", "begin_nested"]),
+        (type(physical_outer) if physical_outer is not None else None, ["commit", "rollback", "close"]),
+        (type(physical_nested) if physical_nested is not None else None, ["commit", "rollback", "close"]),
+    ]:
+        if owner is not None:
+            for name in names:
+                monkeypatch.setattr(owner, name, forbidden)
+    prepared, report = assemble(db, root)
+    assert (prepared is not None) is valid and report.ok is valid
+    assert db.get_transaction() is outer and db.get_nested_transaction() is nested
+    assert connection.get_transaction() is physical_outer and connection.get_nested_transaction() is physical_nested
+    assert not connection.closed and physical_outer is not None and physical_outer.is_active
+    assert asset in db.dirty and asset.name == "pending edit"
+    assert db.get(WorkflowDefinitionAsset, root.workflow_id) is asset
+    assert sql and all(statement.lstrip().startswith("SELECT") for statement in sql)
+
+
+@pytest.mark.parametrize("transaction_kind", ["implicit", "nested"])
+def test_postgresql_existing_fact_transaction_failure_does_not_restart_caller(
+    db: Session, monkeypatch: pytest.MonkeyPatch, transaction_kind: str
+) -> None:
+    """A PostgreSQL isolation setup refusal leaves the existing transaction intact."""
+    root = debug_definition()
+    seed(db, root)
+    if transaction_kind == "nested":
+        db.begin_nested()
+    asset = db.get(WorkflowDefinitionAsset, root.workflow_id)
+    assert asset is not None
+    asset.name = "pending edit"
+    connection = db.connection()
+    outer = db.get_transaction()
+    nested = db.get_nested_transaction()
+    observed: list[str] = []
+
+    class Dialect:
+        name = "postgresql"
+
+    class Bind:
+        dialect = Dialect()
+
+    class Caller:
+        no_autoflush = db.no_autoflush
+
+        def get_bind(self) -> Bind:
+            return Bind()
+
+        def connection(self) -> Any:
+            return connection
+
+    def refused(statement: Any, *_a: Any, **_kw: Any) -> None:
+        observed.append(str(statement))
+        raise RuntimeError("isolation cannot change after prior SELECT")
+
+    def forbidden(*_a: Any, **_kw: Any) -> None:
+        pytest.fail("failed readonly setup restarted or ended caller transaction")
+
+    monkeypatch.setattr(connection, "execute", refused)
+    for owner, names in [
+        (db, ["flush", "commit", "rollback", "close", "expire_all"]),
+        (connection, ["commit", "rollback", "close", "begin", "begin_nested"]),
+    ]:
+        for name in names:
+            monkeypatch.setattr(owner, name, forbidden)
+    with pytest.raises(RuntimeError, match="isolation cannot change"):
+        assemble(Caller(), root)  # pyright: ignore[reportArgumentType]
+    assert observed == ["SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"]
+    assert db.get_transaction() is outer and db.get_nested_transaction() is nested
+    assert asset in db.dirty and asset.name == "pending edit" and not connection.closed

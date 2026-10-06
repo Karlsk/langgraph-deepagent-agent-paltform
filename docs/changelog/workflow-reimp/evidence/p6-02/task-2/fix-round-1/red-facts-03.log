@@ -1,0 +1,956 @@
+....FFFFFFFFFFFFFFFFFFFFFFFFF........                                    [100%]
+=================================== FAILURES ===================================
+_ test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-False-False] _
+
+db = <sqlmodel.orm.session.Session object at 0x1177cdcd0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x117683ce0>
+actual_child = False, allow_pin = False, name = 'absent_builtin'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='debug_sample', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-False-True] _
+
+db = <sqlmodel.orm.session.Session object at 0x12403a210>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1177af450>
+actual_child = True, allow_pin = False, name = 'absent_builtin'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='mixed_parent', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-True-False] _
+
+db = <sqlmodel.orm.session.Session object at 0x12405ae00>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1177afd50>
+actual_child = False, allow_pin = True, name = 'absent_builtin'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='debug_sample', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-True-True] _
+
+db = <sqlmodel.orm.session.Session object at 0x1243a0380>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1243837a0>
+actual_child = True, allow_pin = True, name = 'absent_builtin'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='mixed_parent', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-False-False] _
+
+db = <sqlmodel.orm.session.Session object at 0x124391350>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12439b200>
+actual_child = False, allow_pin = False, name = 'missing__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='debug_sample', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-False-True] _
+
+db = <sqlmodel.orm.session.Session object at 0x1177afb50>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1244a5fd0>
+actual_child = True, allow_pin = False, name = 'missing__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='mixed_parent', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-True-False] _
+
+db = <sqlmodel.orm.session.Session object at 0x124046a80>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1243850f0>
+actual_child = False, allow_pin = True, name = 'missing__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='debug_sample', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-True-True] _
+
+db = <sqlmodel.orm.session.Session object at 0x1243f3c50>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1175cea90>
+actual_child = True, allow_pin = True, name = 'missing__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='mixed_parent', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-False-False] _
+
+db = <sqlmodel.orm.session.Session object at 0x1244037a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x124020d10>
+actual_child = False, allow_pin = False, name = 'disabled__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='debug_sample', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-False-True] _
+
+db = <sqlmodel.orm.session.Session object at 0x12444ec60>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x124020890>
+actual_child = True, allow_pin = False, name = 'disabled__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='mixed_parent', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-True-False] _
+
+db = <sqlmodel.orm.session.Session object at 0x1244b64e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x124346780>
+actual_child = False, allow_pin = True, name = 'disabled__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='debug_sample', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-True-True] _
+
+db = <sqlmodel.orm.session.Session object at 0x1243e5e50>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x124346d00>
+actual_child = True, allow_pin = True, name = 'disabled__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='mixed_parent', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+____ test_loaded_dirty_snapshot_cannot_replace_database_version[root-False] ____
+
+db = <sqlmodel.orm.session.Session object at 0x124715b80>, allow_pin = False
+snapshot_kind = 'root'
+
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("snapshot_kind", ["root", "child"])
+    def test_loaded_dirty_snapshot_cannot_replace_database_version(
+        db: Session, allow_pin: bool, snapshot_kind: str
+    ) -> None:
+        """Saved basis and exact child pins read database bytes despite pending ORM edits."""
+        child = leaf("committed_child", value="committed")
+        root = caller("committed_parent", child_id=child.workflow_id)
+        seed(db, root, child)
+        workflow_id = root.workflow_id if snapshot_kind == "root" else child.workflow_id
+        snapshot = db.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == workflow_id)).one()
+        committed_body = snapshot.body
+        if snapshot_kind == "child":
+            pending = child.model_copy(deep=True)
+            pending.nodes[0].config["code"] = "def main():\n    return {'value': 'uncommitted'}"
+            pending_body = safe_dump(pending.model_dump(mode="json"))
+        else:
+            pending_body = "not_a_workflow: true"
+        snapshot.body = pending_body
+        snapshot.body_hash = hashlib.sha256(pending_body.encode()).hexdigest()
+        prepared, report = assemble(db, root, pin=allow_pin)
+>       assert prepared is not None and report.ok
+E       assert (None is not None)
+
+tests/unit/workflow/test_node_debug_preparation.py:731: AssertionError
+____ test_loaded_dirty_snapshot_cannot_replace_database_version[root-True] _____
+
+db = <sqlmodel.orm.session.Session object at 0x124715310>, allow_pin = True
+snapshot_kind = 'root'
+
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("snapshot_kind", ["root", "child"])
+    def test_loaded_dirty_snapshot_cannot_replace_database_version(
+        db: Session, allow_pin: bool, snapshot_kind: str
+    ) -> None:
+        """Saved basis and exact child pins read database bytes despite pending ORM edits."""
+        child = leaf("committed_child", value="committed")
+        root = caller("committed_parent", child_id=child.workflow_id)
+        seed(db, root, child)
+        workflow_id = root.workflow_id if snapshot_kind == "root" else child.workflow_id
+        snapshot = db.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == workflow_id)).one()
+        committed_body = snapshot.body
+        if snapshot_kind == "child":
+            pending = child.model_copy(deep=True)
+            pending.nodes[0].config["code"] = "def main():\n    return {'value': 'uncommitted'}"
+            pending_body = safe_dump(pending.model_dump(mode="json"))
+        else:
+            pending_body = "not_a_workflow: true"
+        snapshot.body = pending_body
+        snapshot.body_hash = hashlib.sha256(pending_body.encode()).hexdigest()
+        prepared, report = assemble(db, root, pin=allow_pin)
+>       assert prepared is not None and report.ok
+E       assert (None is not None)
+
+tests/unit/workflow/test_node_debug_preparation.py:731: AssertionError
+___ test_loaded_dirty_snapshot_cannot_replace_database_version[child-False] ____
+
+db = <sqlmodel.orm.session.Session object at 0x12444ec60>, allow_pin = False
+snapshot_kind = 'child'
+
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("snapshot_kind", ["root", "child"])
+    def test_loaded_dirty_snapshot_cannot_replace_database_version(
+        db: Session, allow_pin: bool, snapshot_kind: str
+    ) -> None:
+        """Saved basis and exact child pins read database bytes despite pending ORM edits."""
+        child = leaf("committed_child", value="committed")
+        root = caller("committed_parent", child_id=child.workflow_id)
+        seed(db, root, child)
+        workflow_id = root.workflow_id if snapshot_kind == "root" else child.workflow_id
+        snapshot = db.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == workflow_id)).one()
+        committed_body = snapshot.body
+        if snapshot_kind == "child":
+            pending = child.model_copy(deep=True)
+            pending.nodes[0].config["code"] = "def main():\n    return {'value': 'uncommitted'}"
+            pending_body = safe_dump(pending.model_dump(mode="json"))
+        else:
+            pending_body = "not_a_workflow: true"
+        snapshot.body = pending_body
+        snapshot.body_hash = hashlib.sha256(pending_body.encode()).hexdigest()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        assert prepared is not None and report.ok
+        assert "committed" in prepared.selected[(child.workflow_id, 1)].nodes[0].config["code"]
+>       assert "uncommitted" not in prepared.selected[(child.workflow_id, 1)].nodes[0].config["code"]
+E       assert 'uncommitted' not in "def main():...ncommitted'}"
+E         
+E         'uncommitted' is contained here:
+E           def main():
+E               return {'value': 'uncommitted'}
+E         ?                       +++++++++++
+
+tests/unit/workflow/test_node_debug_preparation.py:733: AssertionError
+____ test_loaded_dirty_snapshot_cannot_replace_database_version[child-True] ____
+
+db = <sqlmodel.orm.session.Session object at 0x1243f3110>, allow_pin = True
+snapshot_kind = 'child'
+
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("snapshot_kind", ["root", "child"])
+    def test_loaded_dirty_snapshot_cannot_replace_database_version(
+        db: Session, allow_pin: bool, snapshot_kind: str
+    ) -> None:
+        """Saved basis and exact child pins read database bytes despite pending ORM edits."""
+        child = leaf("committed_child", value="committed")
+        root = caller("committed_parent", child_id=child.workflow_id)
+        seed(db, root, child)
+        workflow_id = root.workflow_id if snapshot_kind == "root" else child.workflow_id
+        snapshot = db.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == workflow_id)).one()
+        committed_body = snapshot.body
+        if snapshot_kind == "child":
+            pending = child.model_copy(deep=True)
+            pending.nodes[0].config["code"] = "def main():\n    return {'value': 'uncommitted'}"
+            pending_body = safe_dump(pending.model_dump(mode="json"))
+        else:
+            pending_body = "not_a_workflow: true"
+        snapshot.body = pending_body
+        snapshot.body_hash = hashlib.sha256(pending_body.encode()).hexdigest()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        assert prepared is not None and report.ok
+        assert "committed" in prepared.selected[(child.workflow_id, 1)].nodes[0].config["code"]
+>       assert "uncommitted" not in prepared.selected[(child.workflow_id, 1)].nodes[0].config["code"]
+E       assert 'uncommitted' not in "def main():...ncommitted'}"
+E         
+E         'uncommitted' is contained here:
+E           def main():
+E               return {'value': 'uncommitted'}
+E         ?                       +++++++++++
+
+tests/unit/workflow/test_node_debug_preparation.py:733: AssertionError
+___ test_loaded_dirty_model_facts_use_database_availability[False-provider] ____
+
+db = <sqlmodel.orm.session.Session object at 0x1247417c0>, owner = 'provider'
+committed_enabled = False
+
+    @pytest.mark.parametrize("owner", ["provider", "model"])
+    @pytest.mark.parametrize("committed_enabled", [False, True])
+    def test_loaded_dirty_model_facts_use_database_availability(
+        db: Session, owner: str, committed_enabled: bool
+    ) -> None:
+        """Debug provider adapter and assembly both ignore cached pending availability."""
+        root = model_root(provider_ref="acme/model")
+        seed(db, root)
+        provider = Provider(id=1, name="acme", type="OPENAI", enabled=committed_enabled if owner == "provider" else True)
+        model = ModelConfig(id=1, provider_id=1, name="model", model_id="offline-model",
+                            enabled=committed_enabled if owner == "model" else True)
+        db.add(provider)
+        db.add(model)
+        db.commit()
+        loaded_provider = db.get(Provider, 1)
+        loaded_model = db.get(ModelConfig, 1)
+        assert loaded_provider is not None and loaded_model is not None
+        dirty = loaded_provider if owner == "provider" else loaded_model
+        dirty.enabled = not committed_enabled
+        if committed_enabled:
+            admitted_provider, admitted_model = debug.validate_reference_in_session(db, "acme/model")
+            assert admitted_provider.enabled and admitted_model.enabled
+            assert admitted_provider is not loaded_provider and admitted_model is not loaded_model
+        else:
+>           with pytest.raises(ValueError, match="unavailable"):
+E           Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/workflow/test_node_debug_preparation.py:763: Failed
+_____ test_loaded_dirty_model_facts_use_database_availability[False-model] _____
+
+db = <sqlmodel.orm.session.Session object at 0x1247d2120>, owner = 'model'
+committed_enabled = False
+
+    @pytest.mark.parametrize("owner", ["provider", "model"])
+    @pytest.mark.parametrize("committed_enabled", [False, True])
+    def test_loaded_dirty_model_facts_use_database_availability(
+        db: Session, owner: str, committed_enabled: bool
+    ) -> None:
+        """Debug provider adapter and assembly both ignore cached pending availability."""
+        root = model_root(provider_ref="acme/model")
+        seed(db, root)
+        provider = Provider(id=1, name="acme", type="OPENAI", enabled=committed_enabled if owner == "provider" else True)
+        model = ModelConfig(id=1, provider_id=1, name="model", model_id="offline-model",
+                            enabled=committed_enabled if owner == "model" else True)
+        db.add(provider)
+        db.add(model)
+        db.commit()
+        loaded_provider = db.get(Provider, 1)
+        loaded_model = db.get(ModelConfig, 1)
+        assert loaded_provider is not None and loaded_model is not None
+        dirty = loaded_provider if owner == "provider" else loaded_model
+        dirty.enabled = not committed_enabled
+        if committed_enabled:
+            admitted_provider, admitted_model = debug.validate_reference_in_session(db, "acme/model")
+            assert admitted_provider.enabled and admitted_model.enabled
+            assert admitted_provider is not loaded_provider and admitted_model is not loaded_model
+        else:
+>           with pytest.raises(ValueError, match="unavailable"):
+E           Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/workflow/test_node_debug_preparation.py:763: Failed
+____ test_loaded_dirty_model_facts_use_database_availability[True-provider] ____
+
+db = <sqlmodel.orm.session.Session object at 0x1247224e0>, owner = 'provider'
+committed_enabled = True
+
+    @pytest.mark.parametrize("owner", ["provider", "model"])
+    @pytest.mark.parametrize("committed_enabled", [False, True])
+    def test_loaded_dirty_model_facts_use_database_availability(
+        db: Session, owner: str, committed_enabled: bool
+    ) -> None:
+        """Debug provider adapter and assembly both ignore cached pending availability."""
+        root = model_root(provider_ref="acme/model")
+        seed(db, root)
+        provider = Provider(id=1, name="acme", type="OPENAI", enabled=committed_enabled if owner == "provider" else True)
+        model = ModelConfig(id=1, provider_id=1, name="model", model_id="offline-model",
+                            enabled=committed_enabled if owner == "model" else True)
+        db.add(provider)
+        db.add(model)
+        db.commit()
+        loaded_provider = db.get(Provider, 1)
+        loaded_model = db.get(ModelConfig, 1)
+        assert loaded_provider is not None and loaded_model is not None
+        dirty = loaded_provider if owner == "provider" else loaded_model
+        dirty.enabled = not committed_enabled
+        if committed_enabled:
+>           admitted_provider, admitted_model = debug.validate_reference_in_session(db, "acme/model")
+
+tests/unit/workflow/test_node_debug_preparation.py:759: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+session = <sqlmodel.orm.session.Session object at 0x1247224e0>
+reference = 'acme/model'
+
+    def validate_reference_in_session(session: Session, reference: str) -> tuple[Provider, ModelConfig]:
+        """Validate configured availability on the caller session with safe errors."""
+        provider, model = _load_model_rows(session, reference)
+        if provider is None or model is None or not provider.enabled or not model.enabled:
+>           raise ValueError("provider reference is unavailable")
+E           ValueError: provider reference is unavailable
+
+app/services/provider_facts.py:51: ValueError
+_____ test_loaded_dirty_model_facts_use_database_availability[True-model] ______
+
+db = <sqlmodel.orm.session.Session object at 0x12474e8a0>, owner = 'model'
+committed_enabled = True
+
+    @pytest.mark.parametrize("owner", ["provider", "model"])
+    @pytest.mark.parametrize("committed_enabled", [False, True])
+    def test_loaded_dirty_model_facts_use_database_availability(
+        db: Session, owner: str, committed_enabled: bool
+    ) -> None:
+        """Debug provider adapter and assembly both ignore cached pending availability."""
+        root = model_root(provider_ref="acme/model")
+        seed(db, root)
+        provider = Provider(id=1, name="acme", type="OPENAI", enabled=committed_enabled if owner == "provider" else True)
+        model = ModelConfig(id=1, provider_id=1, name="model", model_id="offline-model",
+                            enabled=committed_enabled if owner == "model" else True)
+        db.add(provider)
+        db.add(model)
+        db.commit()
+        loaded_provider = db.get(Provider, 1)
+        loaded_model = db.get(ModelConfig, 1)
+        assert loaded_provider is not None and loaded_model is not None
+        dirty = loaded_provider if owner == "provider" else loaded_model
+        dirty.enabled = not committed_enabled
+        if committed_enabled:
+>           admitted_provider, admitted_model = debug.validate_reference_in_session(db, "acme/model")
+
+tests/unit/workflow/test_node_debug_preparation.py:759: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+session = <sqlmodel.orm.session.Session object at 0x12474e8a0>
+reference = 'acme/model'
+
+    def validate_reference_in_session(session: Session, reference: str) -> tuple[Provider, ModelConfig]:
+        """Validate configured availability on the caller session with safe errors."""
+        provider, model = _load_model_rows(session, reference)
+        if provider is None or model is None or not provider.enabled or not model.enabled:
+>           raise ValueError("provider reference is unavailable")
+E           ValueError: provider reference is unavailable
+
+app/services/provider_facts.py:51: ValueError
+_______ test_loaded_dirty_mcp_facts_use_database_configuration[disabled] _______
+
+db = <sqlmodel.orm.session.Session object at 0x1247223f0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x124463ed0>
+case = 'disabled'
+
+    @pytest.mark.parametrize("case", ["disabled", "transport", "url", "headers", "valid"])
+    def test_loaded_dirty_mcp_facts_use_database_configuration(
+        db: Session, monkeypatch: pytest.MonkeyPatch, case: str
+    ) -> None:
+        """Direct resolved admission and root admission reject cached MCP substitutions."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        monkeypatch.delenv("DEBUG_MISSING_TOKEN", raising=False)
+        root = model_root("react", api_key_env="DEBUG_API_KEY")
+        root.nodes[0].inputs["tools"] = ["selected__remote"]
+        seed(db, root)
+        server = debug.McpServerConfig(name="selected", transport="invalid" if case == "transport" else "http",
+            url=None if case == "url" else "https://example.org/mcp", enabled=case != "disabled",
+            headers={"Authorization": "${DEBUG_MISSING_TOKEN}"} if case == "headers" else {}, content_hash="h")
+        db.add(server)
+        db.commit()
+        loaded = db.get(debug.McpServerConfig, "selected")
+        assert loaded is not None
+        loaded.enabled = case != "valid"
+        loaded.transport = "http"
+        loaded.url = "https://example.org/pending"
+        loaded.headers = {}
+        issues = debug._resolved_tool_facts(db, ["selected__remote"], [], path=("definition", "nodes", "0"))
+>       assert bool(issues) is (case != "valid")
+E       AssertionError: assert False is ('disabled' != 'valid')
+E        +  where False = bool([])
+
+tests/unit/workflow/test_node_debug_preparation.py:793: AssertionError
+______ test_loaded_dirty_mcp_facts_use_database_configuration[transport] _______
+
+db = <sqlmodel.orm.session.Session object at 0x124740b90>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x124701950>
+case = 'transport'
+
+    @pytest.mark.parametrize("case", ["disabled", "transport", "url", "headers", "valid"])
+    def test_loaded_dirty_mcp_facts_use_database_configuration(
+        db: Session, monkeypatch: pytest.MonkeyPatch, case: str
+    ) -> None:
+        """Direct resolved admission and root admission reject cached MCP substitutions."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        monkeypatch.delenv("DEBUG_MISSING_TOKEN", raising=False)
+        root = model_root("react", api_key_env="DEBUG_API_KEY")
+        root.nodes[0].inputs["tools"] = ["selected__remote"]
+        seed(db, root)
+        server = debug.McpServerConfig(name="selected", transport="invalid" if case == "transport" else "http",
+            url=None if case == "url" else "https://example.org/mcp", enabled=case != "disabled",
+            headers={"Authorization": "${DEBUG_MISSING_TOKEN}"} if case == "headers" else {}, content_hash="h")
+        db.add(server)
+        db.commit()
+        loaded = db.get(debug.McpServerConfig, "selected")
+        assert loaded is not None
+        loaded.enabled = case != "valid"
+        loaded.transport = "http"
+        loaded.url = "https://example.org/pending"
+        loaded.headers = {}
+        issues = debug._resolved_tool_facts(db, ["selected__remote"], [], path=("definition", "nodes", "0"))
+>       assert bool(issues) is (case != "valid")
+E       AssertionError: assert False is ('transport' != 'valid')
+E        +  where False = bool([])
+
+tests/unit/workflow/test_node_debug_preparation.py:793: AssertionError
+_________ test_loaded_dirty_mcp_facts_use_database_configuration[url] __________
+
+db = <sqlmodel.orm.session.Session object at 0x1245225d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1247aa0f0>
+case = 'url'
+
+    @pytest.mark.parametrize("case", ["disabled", "transport", "url", "headers", "valid"])
+    def test_loaded_dirty_mcp_facts_use_database_configuration(
+        db: Session, monkeypatch: pytest.MonkeyPatch, case: str
+    ) -> None:
+        """Direct resolved admission and root admission reject cached MCP substitutions."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        monkeypatch.delenv("DEBUG_MISSING_TOKEN", raising=False)
+        root = model_root("react", api_key_env="DEBUG_API_KEY")
+        root.nodes[0].inputs["tools"] = ["selected__remote"]
+        seed(db, root)
+        server = debug.McpServerConfig(name="selected", transport="invalid" if case == "transport" else "http",
+            url=None if case == "url" else "https://example.org/mcp", enabled=case != "disabled",
+            headers={"Authorization": "${DEBUG_MISSING_TOKEN}"} if case == "headers" else {}, content_hash="h")
+        db.add(server)
+        db.commit()
+        loaded = db.get(debug.McpServerConfig, "selected")
+        assert loaded is not None
+        loaded.enabled = case != "valid"
+        loaded.transport = "http"
+        loaded.url = "https://example.org/pending"
+        loaded.headers = {}
+        issues = debug._resolved_tool_facts(db, ["selected__remote"], [], path=("definition", "nodes", "0"))
+>       assert bool(issues) is (case != "valid")
+E       AssertionError: assert False is ('url' != 'valid')
+E        +  where False = bool([])
+
+tests/unit/workflow/test_node_debug_preparation.py:793: AssertionError
+_______ test_loaded_dirty_mcp_facts_use_database_configuration[headers] ________
+
+db = <sqlmodel.orm.session.Session object at 0x1245c9b80>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1258790d0>
+case = 'headers'
+
+    @pytest.mark.parametrize("case", ["disabled", "transport", "url", "headers", "valid"])
+    def test_loaded_dirty_mcp_facts_use_database_configuration(
+        db: Session, monkeypatch: pytest.MonkeyPatch, case: str
+    ) -> None:
+        """Direct resolved admission and root admission reject cached MCP substitutions."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        monkeypatch.delenv("DEBUG_MISSING_TOKEN", raising=False)
+        root = model_root("react", api_key_env="DEBUG_API_KEY")
+        root.nodes[0].inputs["tools"] = ["selected__remote"]
+        seed(db, root)
+        server = debug.McpServerConfig(name="selected", transport="invalid" if case == "transport" else "http",
+            url=None if case == "url" else "https://example.org/mcp", enabled=case != "disabled",
+            headers={"Authorization": "${DEBUG_MISSING_TOKEN}"} if case == "headers" else {}, content_hash="h")
+        db.add(server)
+        db.commit()
+        loaded = db.get(debug.McpServerConfig, "selected")
+        assert loaded is not None
+        loaded.enabled = case != "valid"
+        loaded.transport = "http"
+        loaded.url = "https://example.org/pending"
+        loaded.headers = {}
+        issues = debug._resolved_tool_facts(db, ["selected__remote"], [], path=("definition", "nodes", "0"))
+>       assert bool(issues) is (case != "valid")
+E       AssertionError: assert False is ('headers' != 'valid')
+E        +  where False = bool([])
+
+tests/unit/workflow/test_node_debug_preparation.py:793: AssertionError
+________ test_loaded_dirty_mcp_facts_use_database_configuration[valid] _________
+
+db = <sqlmodel.orm.session.Session object at 0x124539220>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1247582d0>
+case = 'valid'
+
+    @pytest.mark.parametrize("case", ["disabled", "transport", "url", "headers", "valid"])
+    def test_loaded_dirty_mcp_facts_use_database_configuration(
+        db: Session, monkeypatch: pytest.MonkeyPatch, case: str
+    ) -> None:
+        """Direct resolved admission and root admission reject cached MCP substitutions."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        monkeypatch.delenv("DEBUG_MISSING_TOKEN", raising=False)
+        root = model_root("react", api_key_env="DEBUG_API_KEY")
+        root.nodes[0].inputs["tools"] = ["selected__remote"]
+        seed(db, root)
+        server = debug.McpServerConfig(name="selected", transport="invalid" if case == "transport" else "http",
+            url=None if case == "url" else "https://example.org/mcp", enabled=case != "disabled",
+            headers={"Authorization": "${DEBUG_MISSING_TOKEN}"} if case == "headers" else {}, content_hash="h")
+        db.add(server)
+        db.commit()
+        loaded = db.get(debug.McpServerConfig, "selected")
+        assert loaded is not None
+        loaded.enabled = case != "valid"
+        loaded.transport = "http"
+        loaded.url = "https://example.org/pending"
+        loaded.headers = {}
+        issues = debug._resolved_tool_facts(db, ["selected__remote"], [], path=("definition", "nodes", "0"))
+>       assert bool(issues) is (case != "valid")
+E       AssertionError: assert True is ('valid' != 'valid')
+E        +  where True = bool([ValidationIssue(code='NODE_POLICY_INVALID', message='workflow validation failed: NODE_POLICY_INVALID', path=('definition', 'nodes', '0', 'config', 'mcp_servers'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)])
+
+tests/unit/workflow/test_node_debug_preparation.py:793: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-False-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-False-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-True-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-True-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-False-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-False-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-True-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-True-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-False-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-False-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-True-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-True-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_snapshot_cannot_replace_database_version[root-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_snapshot_cannot_replace_database_version[root-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_snapshot_cannot_replace_database_version[child-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_snapshot_cannot_replace_database_version[child-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_model_facts_use_database_availability[False-provider]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_model_facts_use_database_availability[False-model]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_model_facts_use_database_availability[True-provider]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_model_facts_use_database_availability[True-model]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_mcp_facts_use_database_configuration[disabled]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_mcp_facts_use_database_configuration[transport]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_mcp_facts_use_database_configuration[url]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_mcp_facts_use_database_configuration[headers]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_mcp_facts_use_database_configuration[valid]
+25 failed, 12 passed, 53 deselected in 2.96s

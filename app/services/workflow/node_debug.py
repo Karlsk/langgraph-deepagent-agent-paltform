@@ -9,6 +9,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -19,6 +21,7 @@ from sqlmodel import Session, select
 from app.core.langgraph.builtin_tool_names import BUILTIN_TOOL_NAMES
 from app.core.mcp_client import MCPServerSpec, build_connection
 from app.models.agent_assets import McpServerConfig
+from app.models.provider import ModelConfig, Provider
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.schemas.workflow_debug import (
     DebugLimits,
@@ -27,7 +30,7 @@ from app.schemas.workflow_debug import (
     DebugWarning,
     _DebugLoopContext,
 )
-from app.services.provider_facts import validate_reference_in_session
+from app.services.provider_facts import validate_reference_in_session as _validate_reference_in_session
 from app.services.workflow.node_admission import (
     _enforce_python_node_policy,
     _provider_facts_report,
@@ -75,6 +78,24 @@ class PreparedNodeDebug:
     selected: dict[tuple[str, int], WorkflowDefinition]
     definition_hash: str
     limits: DebugLimits
+
+
+@contextmanager
+def _debug_fact_reader(caller: Session) -> Iterator[Session]:
+    """Borrow the caller transaction with an isolated, non-flushing identity map.
+
+    Connection binding and rollback_only leave its transaction/connection owned
+    by the caller even when this local reader closes after an error.
+    """
+    with caller.no_autoflush:
+        with Session(bind=caller.connection(), autoflush=False, join_transaction_mode="rollback_only") as reader:
+            yield reader
+
+
+def validate_reference_in_session(session: Session, reference: str) -> tuple[Provider, ModelConfig]:
+    """Read formal provider facts without accepting caller-local pending rows."""
+    with _debug_fact_reader(session) as reader:
+        return _validate_reference_in_session(reader, reference)
 
 
 def _debug_definition_hash(definition: WorkflowDefinition) -> str:
@@ -157,21 +178,22 @@ def _load_debug_context(
 
 def _configured_mcp_facts(session: Session, servers: set[str], path: tuple[str, ...]) -> list[ValidationIssue]:
     """Read only specifically required enabled transport configurations."""
-    for name in sorted(servers):
-        row = session.exec(select(McpServerConfig).where(McpServerConfig.name == name)).one_or_none()
-        if row is None or not row.enabled:
-            return [_located_issue("NODE_POLICY_INVALID", (*path, "config", "mcp_servers"))]
-        spec = MCPServerSpec(
-            name=row.name,
-            transport=row.transport,
-            command=row.command,
-            args=list(row.args),
-            env=dict(row.env),
-            url=row.url,
-            headers=dict(row.headers),
-        )
-        if build_connection(spec) is None:
-            return [_located_issue("NODE_POLICY_INVALID", (*path, "config", "mcp_servers"))]
+    with _debug_fact_reader(session) as reader:
+        for name in sorted(servers):
+            row = reader.exec(select(McpServerConfig).where(McpServerConfig.name == name)).one_or_none()
+            if row is None or not row.enabled:
+                return [_located_issue("NODE_POLICY_INVALID", (*path, "config", "mcp_servers"))]
+            spec = MCPServerSpec(
+                name=row.name,
+                transport=row.transport,
+                command=row.command,
+                args=list(row.args),
+                env=dict(row.env),
+                url=row.url,
+                headers=dict(row.headers),
+            )
+            if build_connection(spec) is None:
+                return [_located_issue("NODE_POLICY_INVALID", (*path, "config", "mcp_servers"))]
     return []
 
 
@@ -195,7 +217,8 @@ def _resolved_tool_facts(
         server, separator, tool_name = name.partition("__")
         if not separator or not server or not tool_name:
             return [_located_issue("NODE_POLICY_INVALID", (*path, "inputs", "tools", str(index)))]
-        servers.add(server)
+        if _configured_mcp_facts(session, {server}, path):
+            return [_located_issue("NODE_POLICY_INVALID", (*path, "inputs", "tools", str(index)))]
     if not tool_names and not servers:
         return [_located_issue("NODE_POLICY_INVALID", (*path, "inputs", "tools"))]
     return _configured_mcp_facts(session, servers, path)
@@ -204,6 +227,17 @@ def _resolved_tool_facts(
 def _tool_facts(session: Session, node: Node, cfg: ReactConfig, path: tuple[str, ...]) -> list[ValidationIssue]:
     """Separate original expressions from literal admission; no tools are built."""
     names = node.inputs.get("tools")
+    if isinstance(names, list) and names:
+        for index, name in enumerate(names):
+            try:
+                dynamic = bool(extract_ref_paths(name))
+            except InvalidRefError:
+                return [_located_issue("REF_INVALID", (*path, "inputs", "tools", str(index)))]
+            if not dynamic:
+                issues = _resolved_tool_facts(session, [name], [], path=path)
+                if issues:
+                    return [_located_issue(issues[0].code, (*path, "inputs", "tools", str(index)))]
+        return _configured_mcp_facts(session, set(cfg.mcp_servers), path)
     try:
         dynamic = bool(extract_ref_paths(names))
     except InvalidRefError:
@@ -319,70 +353,75 @@ def _assemble_node_debug(
     with session.no_autoflush:
         if session.get_bind().dialect.name == "postgresql":
             session.connection().execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
-        current = session.exec(
-            select(WorkflowDefinitionAsset.workflow_id).where(WorkflowDefinitionAsset.workflow_id == workflow_id)
-        ).one_or_none()
-        if current is None:
-            raise WorkflowNotFoundError("workflow not found")
-        if not any(node.key == node_key for node in definition.nodes):
-            raise WorkflowNotFoundError("debug node not found")
-        try:
-            _load_version_definition(session, workflow_id, definition.version)
-        except ValueError:
-            return None, ValidationReport(
-                issues=[_located_issue("DEBUG_DEFINITION_MISMATCH", ("definition", "version"))]
-            )
-        isolated = definition.model_copy(deep=True)
-        index = next(i for i, node in enumerate(isolated.nodes) if node.key == node_key)
-        if isolated.nodes[index].type not in {"python", "http", "llm", "react", "subworkflow"}:
-            _, report = _analyze_debug_target(
-                isolated,
-                node_key=node_key,
-                ctx=ValidationContext(max_nesting_depth=max_nesting_depth),
-                allow_pin=allow_pin,
-            )
-            return None, report
-        issues = _node_facts(session, isolated, isolated.nodes[index], ("definition", "nodes", str(index)))
-        if issues:
-            return None, ValidationReport(issues=issues)
-        ctx, executed = _load_debug_context(
-            session, isolated, node_key=node_key, allow_pin=allow_pin, max_nesting_depth=max_nesting_depth
-        )
-        for child_id, version in sorted(executed):
-            child = ctx.workflow_versions[child_id][version]
-            issues.extend(
-                _secret_facts(child, set(child.secrets), ("definition", "nodes", str(index), "config", "version"))
-            )
-            # Private snapshot copies may enforce sandbox policy; DB remains immutable.
-            for child_index, node in enumerate(child.nodes):
-                path = (
-                    "definition",
-                    "nodes",
-                    str(index),
-                    "config",
-                    "version",
-                    child_id,
-                    str(version),
-                    "nodes",
-                    str(child_index),
+        with _debug_fact_reader(session) as reader:
+            current = reader.exec(
+                select(WorkflowDefinitionAsset.workflow_id).where(WorkflowDefinitionAsset.workflow_id == workflow_id)
+            ).one_or_none()
+            if current is None:
+                raise WorkflowNotFoundError("workflow not found")
+            if not any(node.key == node_key for node in definition.nodes):
+                raise WorkflowNotFoundError("debug node not found")
+            try:
+                _load_version_definition(reader, workflow_id, definition.version)
+            except ValueError:
+                return None, ValidationReport(
+                    issues=[_located_issue("DEBUG_DEFINITION_MISMATCH", ("definition", "version"))]
                 )
-                issues.extend(_node_facts(session, child, node, path))
-        if issues:
-            return None, ValidationReport(issues=issues)
-        target, report = _analyze_debug_target(isolated, node_key=node_key, ctx=ctx, allow_pin=allow_pin)
-        if target is None:
-            return None, report
-        issues = _secret_facts(
-            target.definition, {item.path[1] for item in target.requirements if item.source == "host"}, ("definition",)
-        )
-        if issues:
-            return None, ValidationReport(issues=[*report.issues, *issues])
-        selected = {
-            (child_id, version): child.model_copy(deep=True)
-            for child_id, versions in ctx.workflow_versions.items()
-            for version, child in versions.items()
-        }
-        return PreparedNodeDebug(target, selected, _debug_definition_hash(target.definition), effective_limits), report
+            isolated = definition.model_copy(deep=True)
+            index = next(i for i, node in enumerate(isolated.nodes) if node.key == node_key)
+            if isolated.nodes[index].type not in {"python", "http", "llm", "react", "subworkflow"}:
+                _, report = _analyze_debug_target(
+                    isolated,
+                    node_key=node_key,
+                    ctx=ValidationContext(max_nesting_depth=max_nesting_depth),
+                    allow_pin=allow_pin,
+                )
+                return None, report
+            issues = _node_facts(reader, isolated, isolated.nodes[index], ("definition", "nodes", str(index)))
+            if issues:
+                return None, ValidationReport(issues=issues)
+            ctx, executed = _load_debug_context(
+                reader, isolated, node_key=node_key, allow_pin=allow_pin, max_nesting_depth=max_nesting_depth
+            )
+            for child_id, version in sorted(executed):
+                child = ctx.workflow_versions[child_id][version]
+                issues.extend(
+                    _secret_facts(child, set(child.secrets), ("definition", "nodes", str(index), "config", "version"))
+                )
+                # Private snapshot copies may enforce sandbox policy; DB remains immutable.
+                for child_index, node in enumerate(child.nodes):
+                    path = (
+                        "definition",
+                        "nodes",
+                        str(index),
+                        "config",
+                        "version",
+                        child_id,
+                        str(version),
+                        "nodes",
+                        str(child_index),
+                    )
+                    issues.extend(_node_facts(reader, child, node, path))
+            if issues:
+                return None, ValidationReport(issues=issues)
+            target, report = _analyze_debug_target(isolated, node_key=node_key, ctx=ctx, allow_pin=allow_pin)
+            if target is None:
+                return None, report
+            issues = _secret_facts(
+                target.definition,
+                {item.path[1] for item in target.requirements if item.source == "host"},
+                ("definition",),
+            )
+            if issues:
+                return None, ValidationReport(issues=[*report.issues, *issues])
+            selected = {
+                (child_id, version): child.model_copy(deep=True)
+                for child_id, versions in ctx.workflow_versions.items()
+                for version, child in versions.items()
+            }
+            return PreparedNodeDebug(
+                target, selected, _debug_definition_hash(target.definition), effective_limits
+            ), report
 
 
 def _debug_prepare_response(prepared: PreparedNodeDebug, report: ValidationReport) -> DebugPrepareResponse:

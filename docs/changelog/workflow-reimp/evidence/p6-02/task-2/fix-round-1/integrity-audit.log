@@ -1,0 +1,13 @@
+{
+    'commands': 15,
+    'identical_final_sources': 340,
+    'gates': [
+        'focused',
+        'unit',
+        'lint',
+        'typecheck',
+        'compile',
+        'source-audit',
+        'coverage-audit'
+    ]
+}

@@ -1,0 +1,1827 @@
+....FFFFFFFFFFFFFFFFFFFFFFFFFFEFEFEFEFEFE..                              [100%]
+==================================== ERRORS ====================================
+_ ERROR at teardown of test_fact_reader_preserves_existing_transaction_and_pending_objects[False-implicit] _
+  + Exception Group Traceback (most recent call last):
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 341, in from_call
+  |     result: TResult | None = func()
+  |                              ~~~~^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 242, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds), when=when, reraise=reraise
+  |             ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_hooks.py", line 513, in __call__
+  |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_manager.py", line 120, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     raise exception.with_traceback(exception.__traceback__)
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/threadexception.py", line 97, in pytest_runtest_teardown
+  |     yield from thread_exception_runtest_hook()
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/threadexception.py", line 68, in thread_exception_runtest_hook
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/unraisableexception.py", line 100, in pytest_runtest_teardown
+  |     yield from unraisable_exception_runtest_hook()
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/unraisableexception.py", line 70, in unraisable_exception_runtest_hook
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/logging.py", line 853, in pytest_runtest_teardown
+  |     yield from self._runtest_for(item, "teardown")
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/logging.py", line 829, in _runtest_for
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/capture.py", line 903, in pytest_runtest_teardown
+  |     return (yield)
+  |             ^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 103, in _multicall
+  |     res = hook_impl.function(*args)
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 189, in pytest_runtest_teardown
+  |     item.session._setupstate.teardown_exact(nextitem)
+  |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 557, in teardown_exact
+  |     raise exceptions[0]
+  | BaseExceptionGroup: errors while tearing down <Function test_fact_reader_preserves_existing_transaction_and_pending_objects[False-implicit]> (2 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 546, in teardown_exact
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1032, in finish
+    |     raise exceptions[0]
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1021, in finish
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 907, in _teardown_yield_fixture
+    |     next(it)
+    |     ~~~~^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_node_debug_preparation.py", line 49, in db
+    |     with Session(engine) as session:
+    |          ~~~~~~~^^^^^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py", line 1811, in __exit__
+    |     self.close()
+    |     ~~~~~~~~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_node_debug_preparation.py", line 825, in forbidden
+    |     pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+    |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/outcomes.py", line 178, in fail
+    |     raise Failed(msg=reason, pytrace=pytrace)
+    | Failed: readonly reader altered caller transaction, connection or pending objects
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 546, in teardown_exact
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1032, in finish
+    |     raise exceptions[0]
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1021, in finish
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 907, in _teardown_yield_fixture
+    |     next(it)
+    |     ~~~~^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/monkeypatch.py", line 57, in monkeypatch
+    |     mpatch.undo()
+    |     ~~~~~~~~~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/monkeypatch.py", line 394, in undo
+    |     setattr(obj, name, value)
+    |     ~~~~~~~^^^^^^^^^^^^^^^^^^
+    | AttributeError: 'RootTransaction' object attribute 'commit' is read-only
+    +------------------------------------
+_ ERROR at teardown of test_fact_reader_preserves_existing_transaction_and_pending_objects[False-explicit] _
+  + Exception Group Traceback (most recent call last):
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 341, in from_call
+  |     result: TResult | None = func()
+  |                              ~~~~^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 242, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds), when=when, reraise=reraise
+  |             ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_hooks.py", line 513, in __call__
+  |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_manager.py", line 120, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     raise exception.with_traceback(exception.__traceback__)
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/threadexception.py", line 97, in pytest_runtest_teardown
+  |     yield from thread_exception_runtest_hook()
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/threadexception.py", line 68, in thread_exception_runtest_hook
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/unraisableexception.py", line 100, in pytest_runtest_teardown
+  |     yield from unraisable_exception_runtest_hook()
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/unraisableexception.py", line 70, in unraisable_exception_runtest_hook
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/logging.py", line 853, in pytest_runtest_teardown
+  |     yield from self._runtest_for(item, "teardown")
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/logging.py", line 829, in _runtest_for
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/capture.py", line 903, in pytest_runtest_teardown
+  |     return (yield)
+  |             ^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 103, in _multicall
+  |     res = hook_impl.function(*args)
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 189, in pytest_runtest_teardown
+  |     item.session._setupstate.teardown_exact(nextitem)
+  |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 557, in teardown_exact
+  |     raise exceptions[0]
+  | BaseExceptionGroup: errors while tearing down <Function test_fact_reader_preserves_existing_transaction_and_pending_objects[False-explicit]> (2 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 546, in teardown_exact
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1032, in finish
+    |     raise exceptions[0]
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1021, in finish
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 907, in _teardown_yield_fixture
+    |     next(it)
+    |     ~~~~^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_node_debug_preparation.py", line 49, in db
+    |     with Session(engine) as session:
+    |          ~~~~~~~^^^^^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py", line 1811, in __exit__
+    |     self.close()
+    |     ~~~~~~~~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_node_debug_preparation.py", line 825, in forbidden
+    |     pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+    |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/outcomes.py", line 178, in fail
+    |     raise Failed(msg=reason, pytrace=pytrace)
+    | Failed: readonly reader altered caller transaction, connection or pending objects
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 546, in teardown_exact
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1032, in finish
+    |     raise exceptions[0]
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1021, in finish
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 907, in _teardown_yield_fixture
+    |     next(it)
+    |     ~~~~^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/monkeypatch.py", line 57, in monkeypatch
+    |     mpatch.undo()
+    |     ~~~~~~~~~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/monkeypatch.py", line 394, in undo
+    |     setattr(obj, name, value)
+    |     ~~~~~~~^^^^^^^^^^^^^^^^^^
+    | AttributeError: 'RootTransaction' object attribute 'commit' is read-only
+    +------------------------------------
+_ ERROR at teardown of test_fact_reader_preserves_existing_transaction_and_pending_objects[False-nested] _
+  + Exception Group Traceback (most recent call last):
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 341, in from_call
+  |     result: TResult | None = func()
+  |                              ~~~~^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 242, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds), when=when, reraise=reraise
+  |             ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_hooks.py", line 513, in __call__
+  |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_manager.py", line 120, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     raise exception.with_traceback(exception.__traceback__)
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/threadexception.py", line 97, in pytest_runtest_teardown
+  |     yield from thread_exception_runtest_hook()
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/threadexception.py", line 68, in thread_exception_runtest_hook
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/unraisableexception.py", line 100, in pytest_runtest_teardown
+  |     yield from unraisable_exception_runtest_hook()
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/unraisableexception.py", line 70, in unraisable_exception_runtest_hook
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/logging.py", line 853, in pytest_runtest_teardown
+  |     yield from self._runtest_for(item, "teardown")
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/logging.py", line 829, in _runtest_for
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/capture.py", line 903, in pytest_runtest_teardown
+  |     return (yield)
+  |             ^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 103, in _multicall
+  |     res = hook_impl.function(*args)
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 189, in pytest_runtest_teardown
+  |     item.session._setupstate.teardown_exact(nextitem)
+  |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 557, in teardown_exact
+  |     raise exceptions[0]
+  | BaseExceptionGroup: errors while tearing down <Function test_fact_reader_preserves_existing_transaction_and_pending_objects[False-nested]> (2 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 546, in teardown_exact
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1032, in finish
+    |     raise exceptions[0]
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1021, in finish
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 907, in _teardown_yield_fixture
+    |     next(it)
+    |     ~~~~^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_node_debug_preparation.py", line 49, in db
+    |     with Session(engine) as session:
+    |          ~~~~~~~^^^^^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py", line 1811, in __exit__
+    |     self.close()
+    |     ~~~~~~~~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_node_debug_preparation.py", line 825, in forbidden
+    |     pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+    |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/outcomes.py", line 178, in fail
+    |     raise Failed(msg=reason, pytrace=pytrace)
+    | Failed: readonly reader altered caller transaction, connection or pending objects
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 546, in teardown_exact
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1032, in finish
+    |     raise exceptions[0]
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1021, in finish
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 907, in _teardown_yield_fixture
+    |     next(it)
+    |     ~~~~^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/monkeypatch.py", line 57, in monkeypatch
+    |     mpatch.undo()
+    |     ~~~~~~~~~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/monkeypatch.py", line 394, in undo
+    |     setattr(obj, name, value)
+    |     ~~~~~~~^^^^^^^^^^^^^^^^^^
+    | AttributeError: 'RootTransaction' object attribute 'commit' is read-only
+    +------------------------------------
+_ ERROR at teardown of test_fact_reader_preserves_existing_transaction_and_pending_objects[True-implicit] _
+  + Exception Group Traceback (most recent call last):
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 341, in from_call
+  |     result: TResult | None = func()
+  |                              ~~~~^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 242, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds), when=when, reraise=reraise
+  |             ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_hooks.py", line 513, in __call__
+  |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_manager.py", line 120, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     raise exception.with_traceback(exception.__traceback__)
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/threadexception.py", line 97, in pytest_runtest_teardown
+  |     yield from thread_exception_runtest_hook()
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/threadexception.py", line 68, in thread_exception_runtest_hook
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/unraisableexception.py", line 100, in pytest_runtest_teardown
+  |     yield from unraisable_exception_runtest_hook()
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/unraisableexception.py", line 70, in unraisable_exception_runtest_hook
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/logging.py", line 853, in pytest_runtest_teardown
+  |     yield from self._runtest_for(item, "teardown")
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/logging.py", line 829, in _runtest_for
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/capture.py", line 903, in pytest_runtest_teardown
+  |     return (yield)
+  |             ^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 103, in _multicall
+  |     res = hook_impl.function(*args)
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 189, in pytest_runtest_teardown
+  |     item.session._setupstate.teardown_exact(nextitem)
+  |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 557, in teardown_exact
+  |     raise exceptions[0]
+  | BaseExceptionGroup: errors while tearing down <Function test_fact_reader_preserves_existing_transaction_and_pending_objects[True-implicit]> (2 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 546, in teardown_exact
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1032, in finish
+    |     raise exceptions[0]
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1021, in finish
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 907, in _teardown_yield_fixture
+    |     next(it)
+    |     ~~~~^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_node_debug_preparation.py", line 49, in db
+    |     with Session(engine) as session:
+    |          ~~~~~~~^^^^^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py", line 1811, in __exit__
+    |     self.close()
+    |     ~~~~~~~~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_node_debug_preparation.py", line 825, in forbidden
+    |     pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+    |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/outcomes.py", line 178, in fail
+    |     raise Failed(msg=reason, pytrace=pytrace)
+    | Failed: readonly reader altered caller transaction, connection or pending objects
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 546, in teardown_exact
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1032, in finish
+    |     raise exceptions[0]
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1021, in finish
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 907, in _teardown_yield_fixture
+    |     next(it)
+    |     ~~~~^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/monkeypatch.py", line 57, in monkeypatch
+    |     mpatch.undo()
+    |     ~~~~~~~~~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/monkeypatch.py", line 394, in undo
+    |     setattr(obj, name, value)
+    |     ~~~~~~~^^^^^^^^^^^^^^^^^^
+    | AttributeError: 'RootTransaction' object attribute 'commit' is read-only
+    +------------------------------------
+_ ERROR at teardown of test_fact_reader_preserves_existing_transaction_and_pending_objects[True-explicit] _
+  + Exception Group Traceback (most recent call last):
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 341, in from_call
+  |     result: TResult | None = func()
+  |                              ~~~~^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 242, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds), when=when, reraise=reraise
+  |             ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_hooks.py", line 513, in __call__
+  |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_manager.py", line 120, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     raise exception.with_traceback(exception.__traceback__)
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/threadexception.py", line 97, in pytest_runtest_teardown
+  |     yield from thread_exception_runtest_hook()
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/threadexception.py", line 68, in thread_exception_runtest_hook
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/unraisableexception.py", line 100, in pytest_runtest_teardown
+  |     yield from unraisable_exception_runtest_hook()
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/unraisableexception.py", line 70, in unraisable_exception_runtest_hook
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/logging.py", line 853, in pytest_runtest_teardown
+  |     yield from self._runtest_for(item, "teardown")
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/logging.py", line 829, in _runtest_for
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/capture.py", line 903, in pytest_runtest_teardown
+  |     return (yield)
+  |             ^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 103, in _multicall
+  |     res = hook_impl.function(*args)
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 189, in pytest_runtest_teardown
+  |     item.session._setupstate.teardown_exact(nextitem)
+  |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 557, in teardown_exact
+  |     raise exceptions[0]
+  | BaseExceptionGroup: errors while tearing down <Function test_fact_reader_preserves_existing_transaction_and_pending_objects[True-explicit]> (2 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 546, in teardown_exact
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1032, in finish
+    |     raise exceptions[0]
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1021, in finish
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 907, in _teardown_yield_fixture
+    |     next(it)
+    |     ~~~~^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_node_debug_preparation.py", line 49, in db
+    |     with Session(engine) as session:
+    |          ~~~~~~~^^^^^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py", line 1811, in __exit__
+    |     self.close()
+    |     ~~~~~~~~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_node_debug_preparation.py", line 825, in forbidden
+    |     pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+    |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/outcomes.py", line 178, in fail
+    |     raise Failed(msg=reason, pytrace=pytrace)
+    | Failed: readonly reader altered caller transaction, connection or pending objects
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 546, in teardown_exact
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1032, in finish
+    |     raise exceptions[0]
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1021, in finish
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 907, in _teardown_yield_fixture
+    |     next(it)
+    |     ~~~~^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/monkeypatch.py", line 57, in monkeypatch
+    |     mpatch.undo()
+    |     ~~~~~~~~~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/monkeypatch.py", line 394, in undo
+    |     setattr(obj, name, value)
+    |     ~~~~~~~^^^^^^^^^^^^^^^^^^
+    | AttributeError: 'RootTransaction' object attribute 'commit' is read-only
+    +------------------------------------
+_ ERROR at teardown of test_fact_reader_preserves_existing_transaction_and_pending_objects[True-nested] _
+  + Exception Group Traceback (most recent call last):
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 341, in from_call
+  |     result: TResult | None = func()
+  |                              ~~~~^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 242, in <lambda>
+  |     lambda: runtest_hook(item=item, **kwds), when=when, reraise=reraise
+  |             ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_hooks.py", line 513, in __call__
+  |     return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_manager.py", line 120, in _hookexec
+  |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+  |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 139, in _multicall
+  |     raise exception.with_traceback(exception.__traceback__)
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/threadexception.py", line 97, in pytest_runtest_teardown
+  |     yield from thread_exception_runtest_hook()
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/threadexception.py", line 68, in thread_exception_runtest_hook
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/unraisableexception.py", line 100, in pytest_runtest_teardown
+  |     yield from unraisable_exception_runtest_hook()
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/unraisableexception.py", line 70, in unraisable_exception_runtest_hook
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/logging.py", line 853, in pytest_runtest_teardown
+  |     yield from self._runtest_for(item, "teardown")
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/logging.py", line 829, in _runtest_for
+  |     yield
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 122, in _multicall
+  |     teardown.throw(exception)  # type: ignore[union-attr]
+  |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/capture.py", line 903, in pytest_runtest_teardown
+  |     return (yield)
+  |             ^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pluggy/_callers.py", line 103, in _multicall
+  |     res = hook_impl.function(*args)
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 189, in pytest_runtest_teardown
+  |     item.session._setupstate.teardown_exact(nextitem)
+  |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 557, in teardown_exact
+  |     raise exceptions[0]
+  | BaseExceptionGroup: errors while tearing down <Function test_fact_reader_preserves_existing_transaction_and_pending_objects[True-nested]> (2 sub-exceptions)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 546, in teardown_exact
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1032, in finish
+    |     raise exceptions[0]
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1021, in finish
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 907, in _teardown_yield_fixture
+    |     next(it)
+    |     ~~~~^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_node_debug_preparation.py", line 49, in db
+    |     with Session(engine) as session:
+    |          ~~~~~~~^^^^^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py", line 1811, in __exit__
+    |     self.close()
+    |     ~~~~~~~~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_node_debug_preparation.py", line 825, in forbidden
+    |     pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+    |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/outcomes.py", line 178, in fail
+    |     raise Failed(msg=reason, pytrace=pytrace)
+    | Failed: readonly reader altered caller transaction, connection or pending objects
+    +---------------- 2 ----------------
+    | Traceback (most recent call last):
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/runner.py", line 546, in teardown_exact
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1032, in finish
+    |     raise exceptions[0]
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 1021, in finish
+    |     fin()
+    |     ~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/fixtures.py", line 907, in _teardown_yield_fixture
+    |     next(it)
+    |     ~~~~^^^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/monkeypatch.py", line 57, in monkeypatch
+    |     mpatch.undo()
+    |     ~~~~~~~~~~~^^
+    |   File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/monkeypatch.py", line 394, in undo
+    |     setattr(obj, name, value)
+    |     ~~~~~~~^^^^^^^^^^^^^^^^^^
+    | AttributeError: 'RootTransaction' object attribute 'commit' is read-only
+    +------------------------------------
+=================================== FAILURES ===================================
+_ test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-False-False] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f3cdcd0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f083ce0>
+actual_child = False, allow_pin = False, name = 'absent_builtin'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='debug_sample', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-False-True] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f616210>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f3af450>
+actual_child = True, allow_pin = False, name = 'absent_builtin'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='mixed_parent', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-True-False] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f63ee00>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f3afd50>
+actual_child = False, allow_pin = True, name = 'absent_builtin'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='debug_sample', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-True-True] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f7a0380>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f77b7a0>
+actual_child = True, allow_pin = True, name = 'absent_builtin'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='mixed_parent', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-False-False] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f79d350>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f7c3200>
+actual_child = False, allow_pin = False, name = 'missing__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='debug_sample', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-False-True] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f3afb50>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f88dfd0>
+actual_child = True, allow_pin = False, name = 'missing__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='mixed_parent', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-True-False] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f60aa80>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f7c90f0>
+actual_child = False, allow_pin = True, name = 'missing__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='debug_sample', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-True-True] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f8b7c50>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12efcea90>
+actual_child = True, allow_pin = True, name = 'missing__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='mixed_parent', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-False-False] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f8237a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f604d10>
+actual_child = False, allow_pin = False, name = 'disabled__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='debug_sample', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-False-True] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f806c60>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f604890>
+actual_child = True, allow_pin = False, name = 'disabled__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='mixed_parent', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-True-False] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f7fa4e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f799de0>
+actual_child = False, allow_pin = True, name = 'disabled__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='debug_sample', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+_ test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-True-True] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f839e50>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f79a360>
+actual_child = True, allow_pin = True, name = 'disabled__remote'
+
+    @pytest.mark.parametrize("actual_child", [False, True])
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("name", ["ask_human", "absent_builtin", "missing__remote", "disabled__remote"])
+    def test_mixed_tools_admit_each_static_name_at_original_index(
+        db: Session, monkeypatch: pytest.MonkeyPatch, actual_child: bool, allow_pin: bool, name: str
+    ) -> None:
+        """Dynamic siblings never hide statically known root or child capability facts."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        selected = model_root("react", api_key_env="DEBUG_API_KEY")
+        selected.inputs = [FieldDef(key="tool_name", type=FieldType.str)]
+        selected.nodes[0].inputs["tools"] = [{"ref": ["input", "tool_name"]}, name]
+        if actual_child:
+            selected.workflow_id = "mixed_child"
+            selected.outputs = [FieldDef(key="result", type=FieldType.str)]
+            selected.edges = [Edge(source="emit", target="END")]
+            root = caller("mixed_parent", child_id=selected.workflow_id)
+            root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
+            root.nodes[0].outputs = []
+            root.outputs = [FieldDef(key="result", type=FieldType.str)]
+            seed(db, root, selected)
+        else:
+            root = selected
+            seed(db, root)
+        db.add(debug.McpServerConfig(name="disabled", transport="http", url="https://example.org/mcp", enabled=False,
+                                    content_hash="h"))
+        db.commit()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        if name == "ask_human":
+            assert prepared is not None and report.ok
+        else:
+>           assert prepared is None and not report.ok
+E           AssertionError: assert (PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', workflow_id='mixed_parent', ki...bugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)) is None)
+
+tests/unit/workflow/test_node_debug_preparation.py:705: AssertionError
+____ test_loaded_dirty_snapshot_cannot_replace_database_version[root-False] ____
+
+db = <sqlmodel.orm.session.Session object at 0x12f9b5b80>, allow_pin = False
+snapshot_kind = 'root'
+
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("snapshot_kind", ["root", "child"])
+    def test_loaded_dirty_snapshot_cannot_replace_database_version(
+        db: Session, allow_pin: bool, snapshot_kind: str
+    ) -> None:
+        """Saved basis and exact child pins read database bytes despite pending ORM edits."""
+        child = leaf("committed_child", value="committed")
+        root = caller("committed_parent", child_id=child.workflow_id)
+        seed(db, root, child)
+        workflow_id = root.workflow_id if snapshot_kind == "root" else child.workflow_id
+        snapshot = db.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == workflow_id)).one()
+        committed_body = snapshot.body
+        if snapshot_kind == "child":
+            pending = child.model_copy(deep=True)
+            pending.nodes[0].config["code"] = "def main():\n    return {'value': 'uncommitted'}"
+            pending_body = safe_dump(pending.model_dump(mode="json"))
+        else:
+            pending_body = "not_a_workflow: true"
+        snapshot.body = pending_body
+        snapshot.body_hash = hashlib.sha256(pending_body.encode()).hexdigest()
+        prepared, report = assemble(db, root, pin=allow_pin)
+>       assert prepared is not None and report.ok
+E       assert (None is not None)
+
+tests/unit/workflow/test_node_debug_preparation.py:731: AssertionError
+____ test_loaded_dirty_snapshot_cannot_replace_database_version[root-True] _____
+
+db = <sqlmodel.orm.session.Session object at 0x12f9b5310>, allow_pin = True
+snapshot_kind = 'root'
+
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("snapshot_kind", ["root", "child"])
+    def test_loaded_dirty_snapshot_cannot_replace_database_version(
+        db: Session, allow_pin: bool, snapshot_kind: str
+    ) -> None:
+        """Saved basis and exact child pins read database bytes despite pending ORM edits."""
+        child = leaf("committed_child", value="committed")
+        root = caller("committed_parent", child_id=child.workflow_id)
+        seed(db, root, child)
+        workflow_id = root.workflow_id if snapshot_kind == "root" else child.workflow_id
+        snapshot = db.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == workflow_id)).one()
+        committed_body = snapshot.body
+        if snapshot_kind == "child":
+            pending = child.model_copy(deep=True)
+            pending.nodes[0].config["code"] = "def main():\n    return {'value': 'uncommitted'}"
+            pending_body = safe_dump(pending.model_dump(mode="json"))
+        else:
+            pending_body = "not_a_workflow: true"
+        snapshot.body = pending_body
+        snapshot.body_hash = hashlib.sha256(pending_body.encode()).hexdigest()
+        prepared, report = assemble(db, root, pin=allow_pin)
+>       assert prepared is not None and report.ok
+E       assert (None is not None)
+
+tests/unit/workflow/test_node_debug_preparation.py:731: AssertionError
+___ test_loaded_dirty_snapshot_cannot_replace_database_version[child-False] ____
+
+db = <sqlmodel.orm.session.Session object at 0x12f806c60>, allow_pin = False
+snapshot_kind = 'child'
+
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("snapshot_kind", ["root", "child"])
+    def test_loaded_dirty_snapshot_cannot_replace_database_version(
+        db: Session, allow_pin: bool, snapshot_kind: str
+    ) -> None:
+        """Saved basis and exact child pins read database bytes despite pending ORM edits."""
+        child = leaf("committed_child", value="committed")
+        root = caller("committed_parent", child_id=child.workflow_id)
+        seed(db, root, child)
+        workflow_id = root.workflow_id if snapshot_kind == "root" else child.workflow_id
+        snapshot = db.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == workflow_id)).one()
+        committed_body = snapshot.body
+        if snapshot_kind == "child":
+            pending = child.model_copy(deep=True)
+            pending.nodes[0].config["code"] = "def main():\n    return {'value': 'uncommitted'}"
+            pending_body = safe_dump(pending.model_dump(mode="json"))
+        else:
+            pending_body = "not_a_workflow: true"
+        snapshot.body = pending_body
+        snapshot.body_hash = hashlib.sha256(pending_body.encode()).hexdigest()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        assert prepared is not None and report.ok
+        assert "committed" in prepared.selected[(child.workflow_id, 1)].nodes[0].config["code"]
+>       assert "uncommitted" not in prepared.selected[(child.workflow_id, 1)].nodes[0].config["code"]
+E       assert 'uncommitted' not in "def main():...ncommitted'}"
+E         
+E         'uncommitted' is contained here:
+E           def main():
+E               return {'value': 'uncommitted'}
+E         ?                       +++++++++++
+
+tests/unit/workflow/test_node_debug_preparation.py:733: AssertionError
+____ test_loaded_dirty_snapshot_cannot_replace_database_version[child-True] ____
+
+db = <sqlmodel.orm.session.Session object at 0x12f8b7110>, allow_pin = True
+snapshot_kind = 'child'
+
+    @pytest.mark.parametrize("allow_pin", [False, True])
+    @pytest.mark.parametrize("snapshot_kind", ["root", "child"])
+    def test_loaded_dirty_snapshot_cannot_replace_database_version(
+        db: Session, allow_pin: bool, snapshot_kind: str
+    ) -> None:
+        """Saved basis and exact child pins read database bytes despite pending ORM edits."""
+        child = leaf("committed_child", value="committed")
+        root = caller("committed_parent", child_id=child.workflow_id)
+        seed(db, root, child)
+        workflow_id = root.workflow_id if snapshot_kind == "root" else child.workflow_id
+        snapshot = db.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == workflow_id)).one()
+        committed_body = snapshot.body
+        if snapshot_kind == "child":
+            pending = child.model_copy(deep=True)
+            pending.nodes[0].config["code"] = "def main():\n    return {'value': 'uncommitted'}"
+            pending_body = safe_dump(pending.model_dump(mode="json"))
+        else:
+            pending_body = "not_a_workflow: true"
+        snapshot.body = pending_body
+        snapshot.body_hash = hashlib.sha256(pending_body.encode()).hexdigest()
+        prepared, report = assemble(db, root, pin=allow_pin)
+        assert prepared is not None and report.ok
+        assert "committed" in prepared.selected[(child.workflow_id, 1)].nodes[0].config["code"]
+>       assert "uncommitted" not in prepared.selected[(child.workflow_id, 1)].nodes[0].config["code"]
+E       assert 'uncommitted' not in "def main():...ncommitted'}"
+E         
+E         'uncommitted' is contained here:
+E           def main():
+E               return {'value': 'uncommitted'}
+E         ?                       +++++++++++
+
+tests/unit/workflow/test_node_debug_preparation.py:733: AssertionError
+___ test_loaded_dirty_model_facts_use_database_availability[False-provider] ____
+
+db = <sqlmodel.orm.session.Session object at 0x12f8e17c0>, owner = 'provider'
+committed_enabled = False
+
+    @pytest.mark.parametrize("owner", ["provider", "model"])
+    @pytest.mark.parametrize("committed_enabled", [False, True])
+    def test_loaded_dirty_model_facts_use_database_availability(
+        db: Session, owner: str, committed_enabled: bool
+    ) -> None:
+        """Debug provider adapter and assembly both ignore cached pending availability."""
+        root = model_root(provider_ref="acme/model")
+        seed(db, root)
+        provider = Provider(id=1, name="acme", type="OPENAI", enabled=committed_enabled if owner == "provider" else True)
+        model = ModelConfig(id=1, provider_id=1, name="model", model_id="offline-model",
+                            enabled=committed_enabled if owner == "model" else True)
+        db.add(provider)
+        db.add(model)
+        db.commit()
+        loaded_provider = db.get(Provider, 1)
+        loaded_model = db.get(ModelConfig, 1)
+        assert loaded_provider is not None and loaded_model is not None
+        dirty = loaded_provider if owner == "provider" else loaded_model
+        dirty.enabled = not committed_enabled
+        if committed_enabled:
+            admitted_provider, admitted_model = debug.validate_reference_in_session(db, "acme/model")
+            assert admitted_provider.enabled and admitted_model.enabled
+            assert admitted_provider is not loaded_provider and admitted_model is not loaded_model
+        else:
+>           with pytest.raises(ValueError, match="unavailable"):
+E           Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/workflow/test_node_debug_preparation.py:763: Failed
+_____ test_loaded_dirty_model_facts_use_database_availability[False-model] _____
+
+db = <sqlmodel.orm.session.Session object at 0x12f9ca120>, owner = 'model'
+committed_enabled = False
+
+    @pytest.mark.parametrize("owner", ["provider", "model"])
+    @pytest.mark.parametrize("committed_enabled", [False, True])
+    def test_loaded_dirty_model_facts_use_database_availability(
+        db: Session, owner: str, committed_enabled: bool
+    ) -> None:
+        """Debug provider adapter and assembly both ignore cached pending availability."""
+        root = model_root(provider_ref="acme/model")
+        seed(db, root)
+        provider = Provider(id=1, name="acme", type="OPENAI", enabled=committed_enabled if owner == "provider" else True)
+        model = ModelConfig(id=1, provider_id=1, name="model", model_id="offline-model",
+                            enabled=committed_enabled if owner == "model" else True)
+        db.add(provider)
+        db.add(model)
+        db.commit()
+        loaded_provider = db.get(Provider, 1)
+        loaded_model = db.get(ModelConfig, 1)
+        assert loaded_provider is not None and loaded_model is not None
+        dirty = loaded_provider if owner == "provider" else loaded_model
+        dirty.enabled = not committed_enabled
+        if committed_enabled:
+            admitted_provider, admitted_model = debug.validate_reference_in_session(db, "acme/model")
+            assert admitted_provider.enabled and admitted_model.enabled
+            assert admitted_provider is not loaded_provider and admitted_model is not loaded_model
+        else:
+>           with pytest.raises(ValueError, match="unavailable"):
+E           Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/workflow/test_node_debug_preparation.py:763: Failed
+____ test_loaded_dirty_model_facts_use_database_availability[True-provider] ____
+
+db = <sqlmodel.orm.session.Session object at 0x12f96a4e0>, owner = 'provider'
+committed_enabled = True
+
+    @pytest.mark.parametrize("owner", ["provider", "model"])
+    @pytest.mark.parametrize("committed_enabled", [False, True])
+    def test_loaded_dirty_model_facts_use_database_availability(
+        db: Session, owner: str, committed_enabled: bool
+    ) -> None:
+        """Debug provider adapter and assembly both ignore cached pending availability."""
+        root = model_root(provider_ref="acme/model")
+        seed(db, root)
+        provider = Provider(id=1, name="acme", type="OPENAI", enabled=committed_enabled if owner == "provider" else True)
+        model = ModelConfig(id=1, provider_id=1, name="model", model_id="offline-model",
+                            enabled=committed_enabled if owner == "model" else True)
+        db.add(provider)
+        db.add(model)
+        db.commit()
+        loaded_provider = db.get(Provider, 1)
+        loaded_model = db.get(ModelConfig, 1)
+        assert loaded_provider is not None and loaded_model is not None
+        dirty = loaded_provider if owner == "provider" else loaded_model
+        dirty.enabled = not committed_enabled
+        if committed_enabled:
+>           admitted_provider, admitted_model = debug.validate_reference_in_session(db, "acme/model")
+
+tests/unit/workflow/test_node_debug_preparation.py:759: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+session = <sqlmodel.orm.session.Session object at 0x12f96a4e0>
+reference = 'acme/model'
+
+    def validate_reference_in_session(session: Session, reference: str) -> tuple[Provider, ModelConfig]:
+        """Validate configured availability on the caller session with safe errors."""
+        provider, model = _load_model_rows(session, reference)
+        if provider is None or model is None or not provider.enabled or not model.enabled:
+>           raise ValueError("provider reference is unavailable")
+E           ValueError: provider reference is unavailable
+
+app/services/provider_facts.py:51: ValueError
+_____ test_loaded_dirty_model_facts_use_database_availability[True-model] ______
+
+db = <sqlmodel.orm.session.Session object at 0x12f94a8a0>, owner = 'model'
+committed_enabled = True
+
+    @pytest.mark.parametrize("owner", ["provider", "model"])
+    @pytest.mark.parametrize("committed_enabled", [False, True])
+    def test_loaded_dirty_model_facts_use_database_availability(
+        db: Session, owner: str, committed_enabled: bool
+    ) -> None:
+        """Debug provider adapter and assembly both ignore cached pending availability."""
+        root = model_root(provider_ref="acme/model")
+        seed(db, root)
+        provider = Provider(id=1, name="acme", type="OPENAI", enabled=committed_enabled if owner == "provider" else True)
+        model = ModelConfig(id=1, provider_id=1, name="model", model_id="offline-model",
+                            enabled=committed_enabled if owner == "model" else True)
+        db.add(provider)
+        db.add(model)
+        db.commit()
+        loaded_provider = db.get(Provider, 1)
+        loaded_model = db.get(ModelConfig, 1)
+        assert loaded_provider is not None and loaded_model is not None
+        dirty = loaded_provider if owner == "provider" else loaded_model
+        dirty.enabled = not committed_enabled
+        if committed_enabled:
+>           admitted_provider, admitted_model = debug.validate_reference_in_session(db, "acme/model")
+
+tests/unit/workflow/test_node_debug_preparation.py:759: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+session = <sqlmodel.orm.session.Session object at 0x12f94a8a0>
+reference = 'acme/model'
+
+    def validate_reference_in_session(session: Session, reference: str) -> tuple[Provider, ModelConfig]:
+        """Validate configured availability on the caller session with safe errors."""
+        provider, model = _load_model_rows(session, reference)
+        if provider is None or model is None or not provider.enabled or not model.enabled:
+>           raise ValueError("provider reference is unavailable")
+E           ValueError: provider reference is unavailable
+
+app/services/provider_facts.py:51: ValueError
+_______ test_loaded_dirty_mcp_facts_use_database_configuration[disabled] _______
+
+db = <sqlmodel.orm.session.Session object at 0x12f96a3f0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f6122b0>
+case = 'disabled'
+
+    @pytest.mark.parametrize("case", ["disabled", "transport", "url", "headers", "valid"])
+    def test_loaded_dirty_mcp_facts_use_database_configuration(
+        db: Session, monkeypatch: pytest.MonkeyPatch, case: str
+    ) -> None:
+        """Direct resolved admission and root admission reject cached MCP substitutions."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        monkeypatch.delenv("DEBUG_MISSING_TOKEN", raising=False)
+        root = model_root("react", api_key_env="DEBUG_API_KEY")
+        root.nodes[0].inputs["tools"] = ["selected__remote"]
+        seed(db, root)
+        server = debug.McpServerConfig(name="selected", transport="invalid" if case == "transport" else "http",
+            url=None if case == "url" else "https://example.org/mcp", enabled=case != "disabled",
+            headers={"Authorization": "${DEBUG_MISSING_TOKEN}"} if case == "headers" else {}, content_hash="h")
+        db.add(server)
+        db.commit()
+        loaded = db.get(debug.McpServerConfig, "selected")
+        assert loaded is not None
+        loaded.enabled = case != "valid"
+        loaded.transport = "http"
+        loaded.url = "https://example.org/pending"
+        loaded.headers = {}
+        issues = debug._resolved_tool_facts(db, ["selected__remote"], [], path=("definition", "nodes", "0"))
+>       assert bool(issues) is (case != "valid")
+E       AssertionError: assert False is ('disabled' != 'valid')
+E        +  where False = bool([])
+
+tests/unit/workflow/test_node_debug_preparation.py:793: AssertionError
+______ test_loaded_dirty_mcp_facts_use_database_configuration[transport] _______
+
+db = <sqlmodel.orm.session.Session object at 0x12f8e0b90>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f8ea710>
+case = 'transport'
+
+    @pytest.mark.parametrize("case", ["disabled", "transport", "url", "headers", "valid"])
+    def test_loaded_dirty_mcp_facts_use_database_configuration(
+        db: Session, monkeypatch: pytest.MonkeyPatch, case: str
+    ) -> None:
+        """Direct resolved admission and root admission reject cached MCP substitutions."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        monkeypatch.delenv("DEBUG_MISSING_TOKEN", raising=False)
+        root = model_root("react", api_key_env="DEBUG_API_KEY")
+        root.nodes[0].inputs["tools"] = ["selected__remote"]
+        seed(db, root)
+        server = debug.McpServerConfig(name="selected", transport="invalid" if case == "transport" else "http",
+            url=None if case == "url" else "https://example.org/mcp", enabled=case != "disabled",
+            headers={"Authorization": "${DEBUG_MISSING_TOKEN}"} if case == "headers" else {}, content_hash="h")
+        db.add(server)
+        db.commit()
+        loaded = db.get(debug.McpServerConfig, "selected")
+        assert loaded is not None
+        loaded.enabled = case != "valid"
+        loaded.transport = "http"
+        loaded.url = "https://example.org/pending"
+        loaded.headers = {}
+        issues = debug._resolved_tool_facts(db, ["selected__remote"], [], path=("definition", "nodes", "0"))
+>       assert bool(issues) is (case != "valid")
+E       AssertionError: assert False is ('transport' != 'valid')
+E        +  where False = bool([])
+
+tests/unit/workflow/test_node_debug_preparation.py:793: AssertionError
+_________ test_loaded_dirty_mcp_facts_use_database_configuration[url] __________
+
+db = <sqlmodel.orm.session.Session object at 0x12fb065d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f95a0f0>
+case = 'url'
+
+    @pytest.mark.parametrize("case", ["disabled", "transport", "url", "headers", "valid"])
+    def test_loaded_dirty_mcp_facts_use_database_configuration(
+        db: Session, monkeypatch: pytest.MonkeyPatch, case: str
+    ) -> None:
+        """Direct resolved admission and root admission reject cached MCP substitutions."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        monkeypatch.delenv("DEBUG_MISSING_TOKEN", raising=False)
+        root = model_root("react", api_key_env="DEBUG_API_KEY")
+        root.nodes[0].inputs["tools"] = ["selected__remote"]
+        seed(db, root)
+        server = debug.McpServerConfig(name="selected", transport="invalid" if case == "transport" else "http",
+            url=None if case == "url" else "https://example.org/mcp", enabled=case != "disabled",
+            headers={"Authorization": "${DEBUG_MISSING_TOKEN}"} if case == "headers" else {}, content_hash="h")
+        db.add(server)
+        db.commit()
+        loaded = db.get(debug.McpServerConfig, "selected")
+        assert loaded is not None
+        loaded.enabled = case != "valid"
+        loaded.transport = "http"
+        loaded.url = "https://example.org/pending"
+        loaded.headers = {}
+        issues = debug._resolved_tool_facts(db, ["selected__remote"], [], path=("definition", "nodes", "0"))
+>       assert bool(issues) is (case != "valid")
+E       AssertionError: assert False is ('url' != 'valid')
+E        +  where False = bool([])
+
+tests/unit/workflow/test_node_debug_preparation.py:793: AssertionError
+_______ test_loaded_dirty_mcp_facts_use_database_configuration[headers] ________
+
+db = <sqlmodel.orm.session.Session object at 0x12fbcdb80>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f9e90d0>
+case = 'headers'
+
+    @pytest.mark.parametrize("case", ["disabled", "transport", "url", "headers", "valid"])
+    def test_loaded_dirty_mcp_facts_use_database_configuration(
+        db: Session, monkeypatch: pytest.MonkeyPatch, case: str
+    ) -> None:
+        """Direct resolved admission and root admission reject cached MCP substitutions."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        monkeypatch.delenv("DEBUG_MISSING_TOKEN", raising=False)
+        root = model_root("react", api_key_env="DEBUG_API_KEY")
+        root.nodes[0].inputs["tools"] = ["selected__remote"]
+        seed(db, root)
+        server = debug.McpServerConfig(name="selected", transport="invalid" if case == "transport" else "http",
+            url=None if case == "url" else "https://example.org/mcp", enabled=case != "disabled",
+            headers={"Authorization": "${DEBUG_MISSING_TOKEN}"} if case == "headers" else {}, content_hash="h")
+        db.add(server)
+        db.commit()
+        loaded = db.get(debug.McpServerConfig, "selected")
+        assert loaded is not None
+        loaded.enabled = case != "valid"
+        loaded.transport = "http"
+        loaded.url = "https://example.org/pending"
+        loaded.headers = {}
+        issues = debug._resolved_tool_facts(db, ["selected__remote"], [], path=("definition", "nodes", "0"))
+>       assert bool(issues) is (case != "valid")
+E       AssertionError: assert False is ('headers' != 'valid')
+E        +  where False = bool([])
+
+tests/unit/workflow/test_node_debug_preparation.py:793: AssertionError
+________ test_loaded_dirty_mcp_facts_use_database_configuration[valid] _________
+
+db = <sqlmodel.orm.session.Session object at 0x12fb8d220>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f93c2d0>
+case = 'valid'
+
+    @pytest.mark.parametrize("case", ["disabled", "transport", "url", "headers", "valid"])
+    def test_loaded_dirty_mcp_facts_use_database_configuration(
+        db: Session, monkeypatch: pytest.MonkeyPatch, case: str
+    ) -> None:
+        """Direct resolved admission and root admission reject cached MCP substitutions."""
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        monkeypatch.delenv("DEBUG_MISSING_TOKEN", raising=False)
+        root = model_root("react", api_key_env="DEBUG_API_KEY")
+        root.nodes[0].inputs["tools"] = ["selected__remote"]
+        seed(db, root)
+        server = debug.McpServerConfig(name="selected", transport="invalid" if case == "transport" else "http",
+            url=None if case == "url" else "https://example.org/mcp", enabled=case != "disabled",
+            headers={"Authorization": "${DEBUG_MISSING_TOKEN}"} if case == "headers" else {}, content_hash="h")
+        db.add(server)
+        db.commit()
+        loaded = db.get(debug.McpServerConfig, "selected")
+        assert loaded is not None
+        loaded.enabled = case != "valid"
+        loaded.transport = "http"
+        loaded.url = "https://example.org/pending"
+        loaded.headers = {}
+        issues = debug._resolved_tool_facts(db, ["selected__remote"], [], path=("definition", "nodes", "0"))
+>       assert bool(issues) is (case != "valid")
+E       AssertionError: assert True is ('valid' != 'valid')
+E        +  where True = bool([ValidationIssue(code='NODE_POLICY_INVALID', message='workflow validation failed: NODE_POLICY_INVALID', path=('definition', 'nodes', '0', 'config', 'mcp_servers'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)])
+
+tests/unit/workflow/test_node_debug_preparation.py:793: AssertionError
+_ test_fact_reader_preserves_existing_transaction_and_pending_objects[False-implicit] _
+
+db = <sqlmodel.orm.session.Session object at 0x12fb808c0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f7ea970>
+transaction_kind = 'implicit', valid = False
+
+    @pytest.mark.parametrize("transaction_kind", ["implicit", "explicit", "nested"])
+    @pytest.mark.parametrize("valid", [False, True])
+    def test_fact_reader_preserves_existing_transaction_and_pending_objects(
+        db: Session, monkeypatch: pytest.MonkeyPatch, transaction_kind: str, valid: bool
+    ) -> None:
+        """Reader success/errors borrow exactly the active transaction without savepoints."""
+        root = debug_definition()
+        if not valid:
+            root.nodes[0].config["code"] = ""
+        seed(db, root)
+        if transaction_kind == "explicit":
+            db.begin()
+        elif transaction_kind == "nested":
+            db.begin_nested()
+        asset = db.get(WorkflowDefinitionAsset, root.workflow_id)
+        assert asset is not None
+        asset.name = "pending edit"
+        connection = db.connection()
+        outer = db.get_transaction()
+        nested = db.get_nested_transaction()
+        physical_outer = connection.get_transaction()
+        physical_nested = connection.get_nested_transaction()
+        sql: list[str] = []
+        event.listen(db.get_bind(), "before_cursor_execute", lambda _c, _cur, s, _p, _ctx, _many: sql.append(s))
+    
+        def forbidden(*_a: Any, **_kw: Any) -> None:
+            pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+    
+        for owner, names in [
+            (db, ["flush", "commit", "rollback", "close", "expire", "expire_all", "refresh"]),
+            (connection, ["commit", "rollback", "close", "begin", "begin_nested"]),
+            (physical_outer, ["commit", "rollback", "close"]),
+            (physical_nested, ["commit", "rollback", "close"]),
+        ]:
+            if owner is not None:
+                for name in names:
+>                   monkeypatch.setattr(owner, name, forbidden)
+E                   AttributeError: 'RootTransaction' object attribute 'commit' is read-only
+
+tests/unit/workflow/test_node_debug_preparation.py:835: AttributeError
+_ test_fact_reader_preserves_existing_transaction_and_pending_objects[False-explicit] _
+
+db = <sqlmodel.orm.session.Session object at 0x12fa50410>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f92f9a0>
+transaction_kind = 'explicit', valid = False
+
+    @pytest.mark.parametrize("transaction_kind", ["implicit", "explicit", "nested"])
+    @pytest.mark.parametrize("valid", [False, True])
+    def test_fact_reader_preserves_existing_transaction_and_pending_objects(
+        db: Session, monkeypatch: pytest.MonkeyPatch, transaction_kind: str, valid: bool
+    ) -> None:
+        """Reader success/errors borrow exactly the active transaction without savepoints."""
+        root = debug_definition()
+        if not valid:
+            root.nodes[0].config["code"] = ""
+        seed(db, root)
+        if transaction_kind == "explicit":
+            db.begin()
+        elif transaction_kind == "nested":
+            db.begin_nested()
+        asset = db.get(WorkflowDefinitionAsset, root.workflow_id)
+        assert asset is not None
+        asset.name = "pending edit"
+        connection = db.connection()
+        outer = db.get_transaction()
+        nested = db.get_nested_transaction()
+        physical_outer = connection.get_transaction()
+        physical_nested = connection.get_nested_transaction()
+        sql: list[str] = []
+        event.listen(db.get_bind(), "before_cursor_execute", lambda _c, _cur, s, _p, _ctx, _many: sql.append(s))
+    
+        def forbidden(*_a: Any, **_kw: Any) -> None:
+            pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+    
+        for owner, names in [
+            (db, ["flush", "commit", "rollback", "close", "expire", "expire_all", "refresh"]),
+            (connection, ["commit", "rollback", "close", "begin", "begin_nested"]),
+            (physical_outer, ["commit", "rollback", "close"]),
+            (physical_nested, ["commit", "rollback", "close"]),
+        ]:
+            if owner is not None:
+                for name in names:
+>                   monkeypatch.setattr(owner, name, forbidden)
+E                   AttributeError: 'RootTransaction' object attribute 'commit' is read-only
+
+tests/unit/workflow/test_node_debug_preparation.py:835: AttributeError
+_ test_fact_reader_preserves_existing_transaction_and_pending_objects[False-nested] _
+
+db = <sqlmodel.orm.session.Session object at 0x12fa53b60>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12fad7930>
+transaction_kind = 'nested', valid = False
+
+    @pytest.mark.parametrize("transaction_kind", ["implicit", "explicit", "nested"])
+    @pytest.mark.parametrize("valid", [False, True])
+    def test_fact_reader_preserves_existing_transaction_and_pending_objects(
+        db: Session, monkeypatch: pytest.MonkeyPatch, transaction_kind: str, valid: bool
+    ) -> None:
+        """Reader success/errors borrow exactly the active transaction without savepoints."""
+        root = debug_definition()
+        if not valid:
+            root.nodes[0].config["code"] = ""
+        seed(db, root)
+        if transaction_kind == "explicit":
+            db.begin()
+        elif transaction_kind == "nested":
+            db.begin_nested()
+        asset = db.get(WorkflowDefinitionAsset, root.workflow_id)
+        assert asset is not None
+        asset.name = "pending edit"
+        connection = db.connection()
+        outer = db.get_transaction()
+        nested = db.get_nested_transaction()
+        physical_outer = connection.get_transaction()
+        physical_nested = connection.get_nested_transaction()
+        sql: list[str] = []
+        event.listen(db.get_bind(), "before_cursor_execute", lambda _c, _cur, s, _p, _ctx, _many: sql.append(s))
+    
+        def forbidden(*_a: Any, **_kw: Any) -> None:
+            pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+    
+        for owner, names in [
+            (db, ["flush", "commit", "rollback", "close", "expire", "expire_all", "refresh"]),
+            (connection, ["commit", "rollback", "close", "begin", "begin_nested"]),
+            (physical_outer, ["commit", "rollback", "close"]),
+            (physical_nested, ["commit", "rollback", "close"]),
+        ]:
+            if owner is not None:
+                for name in names:
+>                   monkeypatch.setattr(owner, name, forbidden)
+E                   AttributeError: 'RootTransaction' object attribute 'commit' is read-only
+
+tests/unit/workflow/test_node_debug_preparation.py:835: AttributeError
+_ test_fact_reader_preserves_existing_transaction_and_pending_objects[True-implicit] _
+
+db = <sqlmodel.orm.session.Session object at 0x12fb80aa0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12fadf7e0>
+transaction_kind = 'implicit', valid = True
+
+    @pytest.mark.parametrize("transaction_kind", ["implicit", "explicit", "nested"])
+    @pytest.mark.parametrize("valid", [False, True])
+    def test_fact_reader_preserves_existing_transaction_and_pending_objects(
+        db: Session, monkeypatch: pytest.MonkeyPatch, transaction_kind: str, valid: bool
+    ) -> None:
+        """Reader success/errors borrow exactly the active transaction without savepoints."""
+        root = debug_definition()
+        if not valid:
+            root.nodes[0].config["code"] = ""
+        seed(db, root)
+        if transaction_kind == "explicit":
+            db.begin()
+        elif transaction_kind == "nested":
+            db.begin_nested()
+        asset = db.get(WorkflowDefinitionAsset, root.workflow_id)
+        assert asset is not None
+        asset.name = "pending edit"
+        connection = db.connection()
+        outer = db.get_transaction()
+        nested = db.get_nested_transaction()
+        physical_outer = connection.get_transaction()
+        physical_nested = connection.get_nested_transaction()
+        sql: list[str] = []
+        event.listen(db.get_bind(), "before_cursor_execute", lambda _c, _cur, s, _p, _ctx, _many: sql.append(s))
+    
+        def forbidden(*_a: Any, **_kw: Any) -> None:
+            pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+    
+        for owner, names in [
+            (db, ["flush", "commit", "rollback", "close", "expire", "expire_all", "refresh"]),
+            (connection, ["commit", "rollback", "close", "begin", "begin_nested"]),
+            (physical_outer, ["commit", "rollback", "close"]),
+            (physical_nested, ["commit", "rollback", "close"]),
+        ]:
+            if owner is not None:
+                for name in names:
+>                   monkeypatch.setattr(owner, name, forbidden)
+E                   AttributeError: 'RootTransaction' object attribute 'commit' is read-only
+
+tests/unit/workflow/test_node_debug_preparation.py:835: AttributeError
+_ test_fact_reader_preserves_existing_transaction_and_pending_objects[True-explicit] _
+
+db = <sqlmodel.orm.session.Session object at 0x12f8e09b0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12fb3c750>
+transaction_kind = 'explicit', valid = True
+
+    @pytest.mark.parametrize("transaction_kind", ["implicit", "explicit", "nested"])
+    @pytest.mark.parametrize("valid", [False, True])
+    def test_fact_reader_preserves_existing_transaction_and_pending_objects(
+        db: Session, monkeypatch: pytest.MonkeyPatch, transaction_kind: str, valid: bool
+    ) -> None:
+        """Reader success/errors borrow exactly the active transaction without savepoints."""
+        root = debug_definition()
+        if not valid:
+            root.nodes[0].config["code"] = ""
+        seed(db, root)
+        if transaction_kind == "explicit":
+            db.begin()
+        elif transaction_kind == "nested":
+            db.begin_nested()
+        asset = db.get(WorkflowDefinitionAsset, root.workflow_id)
+        assert asset is not None
+        asset.name = "pending edit"
+        connection = db.connection()
+        outer = db.get_transaction()
+        nested = db.get_nested_transaction()
+        physical_outer = connection.get_transaction()
+        physical_nested = connection.get_nested_transaction()
+        sql: list[str] = []
+        event.listen(db.get_bind(), "before_cursor_execute", lambda _c, _cur, s, _p, _ctx, _many: sql.append(s))
+    
+        def forbidden(*_a: Any, **_kw: Any) -> None:
+            pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+    
+        for owner, names in [
+            (db, ["flush", "commit", "rollback", "close", "expire", "expire_all", "refresh"]),
+            (connection, ["commit", "rollback", "close", "begin", "begin_nested"]),
+            (physical_outer, ["commit", "rollback", "close"]),
+            (physical_nested, ["commit", "rollback", "close"]),
+        ]:
+            if owner is not None:
+                for name in names:
+>                   monkeypatch.setattr(owner, name, forbidden)
+E                   AttributeError: 'RootTransaction' object attribute 'commit' is read-only
+
+tests/unit/workflow/test_node_debug_preparation.py:835: AttributeError
+_ test_fact_reader_preserves_existing_transaction_and_pending_objects[True-nested] _
+
+db = <sqlmodel.orm.session.Session object at 0x12fc60500>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12f92de80>
+transaction_kind = 'nested', valid = True
+
+    @pytest.mark.parametrize("transaction_kind", ["implicit", "explicit", "nested"])
+    @pytest.mark.parametrize("valid", [False, True])
+    def test_fact_reader_preserves_existing_transaction_and_pending_objects(
+        db: Session, monkeypatch: pytest.MonkeyPatch, transaction_kind: str, valid: bool
+    ) -> None:
+        """Reader success/errors borrow exactly the active transaction without savepoints."""
+        root = debug_definition()
+        if not valid:
+            root.nodes[0].config["code"] = ""
+        seed(db, root)
+        if transaction_kind == "explicit":
+            db.begin()
+        elif transaction_kind == "nested":
+            db.begin_nested()
+        asset = db.get(WorkflowDefinitionAsset, root.workflow_id)
+        assert asset is not None
+        asset.name = "pending edit"
+        connection = db.connection()
+        outer = db.get_transaction()
+        nested = db.get_nested_transaction()
+        physical_outer = connection.get_transaction()
+        physical_nested = connection.get_nested_transaction()
+        sql: list[str] = []
+        event.listen(db.get_bind(), "before_cursor_execute", lambda _c, _cur, s, _p, _ctx, _many: sql.append(s))
+    
+        def forbidden(*_a: Any, **_kw: Any) -> None:
+            pytest.fail("readonly reader altered caller transaction, connection or pending objects")
+    
+        for owner, names in [
+            (db, ["flush", "commit", "rollback", "close", "expire", "expire_all", "refresh"]),
+            (connection, ["commit", "rollback", "close", "begin", "begin_nested"]),
+            (physical_outer, ["commit", "rollback", "close"]),
+            (physical_nested, ["commit", "rollback", "close"]),
+        ]:
+            if owner is not None:
+                for name in names:
+>                   monkeypatch.setattr(owner, name, forbidden)
+E                   AttributeError: 'RootTransaction' object attribute 'commit' is read-only
+
+tests/unit/workflow/test_node_debug_preparation.py:835: AttributeError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-False-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-False-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-True-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[absent_builtin-True-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-False-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-False-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-True-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[missing__remote-True-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-False-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-False-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-True-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_mixed_tools_admit_each_static_name_at_original_index[disabled__remote-True-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_snapshot_cannot_replace_database_version[root-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_snapshot_cannot_replace_database_version[root-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_snapshot_cannot_replace_database_version[child-False]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_snapshot_cannot_replace_database_version[child-True]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_model_facts_use_database_availability[False-provider]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_model_facts_use_database_availability[False-model]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_model_facts_use_database_availability[True-provider]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_model_facts_use_database_availability[True-model]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_mcp_facts_use_database_configuration[disabled]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_mcp_facts_use_database_configuration[transport]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_mcp_facts_use_database_configuration[url]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_mcp_facts_use_database_configuration[headers]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_loaded_dirty_mcp_facts_use_database_configuration[valid]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_fact_reader_preserves_existing_transaction_and_pending_objects[False-implicit]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_fact_reader_preserves_existing_transaction_and_pending_objects[False-explicit]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_fact_reader_preserves_existing_transaction_and_pending_objects[False-nested]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_fact_reader_preserves_existing_transaction_and_pending_objects[True-implicit]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_fact_reader_preserves_existing_transaction_and_pending_objects[True-explicit]
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_fact_reader_preserves_existing_transaction_and_pending_objects[True-nested]
+ERROR tests/unit/workflow/test_node_debug_preparation.py::test_fact_reader_preserves_existing_transaction_and_pending_objects[False-implicit]
+ERROR tests/unit/workflow/test_node_debug_preparation.py::test_fact_reader_preserves_existing_transaction_and_pending_objects[False-explicit]
+ERROR tests/unit/workflow/test_node_debug_preparation.py::test_fact_reader_preserves_existing_transaction_and_pending_objects[False-nested]
+ERROR tests/unit/workflow/test_node_debug_preparation.py::test_fact_reader_preserves_existing_transaction_and_pending_objects[True-implicit]
+ERROR tests/unit/workflow/test_node_debug_preparation.py::test_fact_reader_preserves_existing_transaction_and_pending_objects[True-explicit]
+ERROR tests/unit/workflow/test_node_debug_preparation.py::test_fact_reader_preserves_existing_transaction_and_pending_objects[True-nested]
+31 failed, 6 passed, 53 deselected, 6 errors in 2.51s

@@ -256,3 +256,35 @@
 - Task 2 `final-unit-03`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', '-q']`; exit=0; [record](task-2/final-unit-03.command.json), [full log](task-2/final-unit-03.log).
 
 - Task 2 `final-integrity-audit`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', '.venv/bin/python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-2/integrity-audit.py.txt', 'final-focused-04', 'final-unit-03', 'final-lint-05', 'final-typecheck-05', 'final-compile-02', 'final-extraction-audit', 'final-coverage-audit']`; exit=0; [record](task-2/final-integrity-audit.command.json), [full log](task-2/final-integrity-audit.log).
+
+- Task 2 fix1 `red-facts`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_preparation.py', '-k', 'mixed_tools or loaded_dirty', '-q']`; exit=1; [record](task-2/fix-round-1/red-facts.command.json), [full log](task-2/fix-round-1/red-facts.log).
+
+- Task 2 fix1 `red-facts-02`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_preparation.py', '-k', 'mixed_tools or loaded_dirty or existing_transaction or existing_fact_transaction', '-q']`; exit=1; [record](task-2/fix-round-1/red-facts-02.command.json), [full log](task-2/fix-round-1/red-facts-02.log).
+
+- Task 2 fix1 `red-facts-03`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_preparation.py', '-k', 'mixed_tools or loaded_dirty or existing_transaction or existing_fact_transaction', '-q']`; exit=1; [record](task-2/fix-round-1/red-facts-03.command.json), [full log](task-2/fix-round-1/red-facts-03.log).
+
+- Task 2 fix1 `green-facts`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_preparation.py', '-k', 'mixed_tools or loaded_dirty or existing_transaction or existing_fact_transaction', '-q']`; exit=0; [record](task-2/fix-round-1/green-facts.command.json), [full log](task-2/fix-round-1/green-facts.log).
+
+- Task 2 fix1 `format`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'ruff', 'format', 'app/services/workflow/node_debug.py', 'tests/unit/workflow/test_node_debug_preparation.py']`; exit=0; [record](task-2/fix-round-1/format.command.json), [full log](task-2/fix-round-1/format.log).
+
+- Task 2 fix1 `preparation`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_preparation.py', '-q']`; exit=0; [record](task-2/fix-round-1/preparation.command.json), [full log](task-2/fix-round-1/preparation.log).
+
+- Task 2 fix1 `format-02`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'ruff', 'format', 'app/services/workflow/node_debug.py', 'tests/unit/workflow/test_node_debug_preparation.py']`; exit=0; [record](task-2/fix-round-1/format-02.command.json), [full log](task-2/fix-round-1/format-02.log).
+
+- Task 2 fix1 `preparation-02`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_preparation.py', '-q']`; exit=0; [record](task-2/fix-round-1/preparation-02.command.json), [full log](task-2/fix-round-1/preparation-02.log).
+
+- Task 2 fix1 `lint`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'lint']`; exit=0; [record](task-2/fix-round-1/lint.command.json), [full log](task-2/fix-round-1/lint.log).
+
+- Task 2 fix1 `typecheck`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'typecheck']`; exit=0; [record](task-2/fix-round-1/typecheck.command.json), [full log](task-2/fix-round-1/typecheck.log).
+
+- Task 2 fix1 `focused`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_node_debug_preparation.py', 'tests/unit/workflow/test_node_debug_validation.py', 'tests/unit/workflow/test_node_debug_models.py', 'tests/unit/workflow/test_api.py', 'tests/unit/workflow/test_api_validation.py', 'tests/unit/workflow/test_http_ssrf.py', 'tests/unit/workflow/test_api_versions.py', 'tests/unit/workflow/test_api_publish.py', 'tests/unit/workflow/test_version_pinning.py', 'tests/unit/agents/test_mcp_manager.py', 'tests/unit/core/test_mcp_client.py', 'tests/unit/llm/test_llm_store.py', 'tests/unit/llm/test_provider_service.py', 'tests/unit/workflow/test_store.py', '--cov=app', '--cov-report=json:docs/changelog/workflow-reimp/evidence/p6-02/task-2/fix-round-1/focused-coverage.json', '-q']`; exit=0; [record](task-2/fix-round-1/focused.command.json), [full log](task-2/fix-round-1/focused.log).
+
+- Task 2 fix1 `compile`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'python', '-m', 'compileall', '-q', 'app']`; exit=0; [record](task-2/fix-round-1/compile.command.json), [full log](task-2/fix-round-1/compile.log).
+
+- Task 2 fix1 `source-audit`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', '.venv/bin/python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-2/fix-round-1/source-audit.py.txt']`; exit=0; [record](task-2/fix-round-1/source-audit.command.json), [full log](task-2/fix-round-1/source-audit.log).
+
+- Task 2 fix1 `coverage-audit`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', '.venv/bin/python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-2/fix-round-1/coverage-audit.py.txt', 'focused-coverage.json']`; exit=0; [record](task-2/fix-round-1/coverage-audit.command.json), [full log](task-2/fix-round-1/coverage-audit.log).
+
+- Task 2 fix1 `unit`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', '-q']`; exit=0; [record](task-2/fix-round-1/unit.command.json), [full log](task-2/fix-round-1/unit.log).
+
+- Task 2 fix1 `integrity-audit`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', '.venv/bin/python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-2/fix-round-1/integrity-audit.py.txt', 'focused', 'unit', 'lint', 'typecheck', 'compile', 'source-audit', 'coverage-audit']`; exit=0; [record](task-2/fix-round-1/integrity-audit.command.json), [full log](task-2/fix-round-1/integrity-audit.log).
