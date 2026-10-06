@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-06）：计划已获用户批准，Task 0 EXP 及 Task 1/2 独立复核闭环；Task 3–7 待实施，完整产品未交付/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
+> **状态（2026-10-06）：计划已获用户批准，Task 0 EXP 及 Task 1–3 独立复核闭环；Task 4–7 待实施，完整产品未交付/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
 
 **Goal:** 在现有 v2 节点面板临时执行所选节点，以合法变量样例保留原表达式，并一次返回脱敏结果和请求内存子流过程，无定义/审计/会话持久化。
 
@@ -151,7 +151,7 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 - `_project_debug_payload(value: Any, *, max_text: int, max_bytes: int) -> tuple[JsonValue | None, list[DebugProjectionIssue], bool]`：bool 表示整体省略，issue 也计字节；采用有界遍历/编码，不先全量 sanitize 巨物再测长度，不调用任意 repr/str。
 - Task 4 才在 `node_debug.py` 新增 `_project_debug_result(outcome: _SingleNodeOutcome, *, prepared: PreparedNodeDebug, recorder: MemoryRunRecorder) -> DebugResult` 组合方法。`debug_projection.py` 只消费纯 payload/共享 DTO，不 import `node_debug.py`、PreparedNodeDebug 或执行器，避免服务与投影循环导入。Task 3 不预先声明或 import 尚不存在的 outcome，不复制 outcome。
 
-- [ ] **Step 1: RED。** 两线程同 key/不同 execution_id、同 run 多轮、不同 run/loop activation、child父链配对；1000 与 1001 activation、UTF-8 字节阈值±1、start/finish更新超限、已拒身份无新增旁路。输入/meta 500、输出/error 10000截断/secret文本与键脱敏，记录不可影响原对象。NaN/循环容器/抛错 __str__/深list/巨大object 明确省略；缺 finish 保留 running，collector异常标 incomplete且有根终态，根 failed partial 只作诊断。
+- [x] **Step 1: RED。** 两线程同 key/不同 execution_id、同 run 多轮、不同 run/loop activation、child父链配对；1000 与 1001 activation、UTF-8 字节阈值±1、start/finish更新超限、已拒身份无新增旁路。输入/meta 500、输出/error 10000截断/secret文本与键脱敏，记录不可影响原对象。NaN/循环容器/抛错 __str__/深list/巨大object 明确省略；缺 finish 保留 running，collector异常标 incomplete且有根终态，根 failed partial 只作诊断。
 
   `test_result_budget_uses_utf8_bytes`：
   ```python
@@ -160,10 +160,12 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
   assert projected is None
   assert any(issue.kind == "payload_omitted" for issue in issues)
   ```
-- [ ] **Step 2: 验证 RED。** `uv run pytest -m unit tests/unit/workflow/test_memory_run_recorder.py tests/unit/workflow/test_debug_projection.py -q`。
-- [ ] **Step 3: GREEN。** 增量字节计账与有界配对；容量满停止接纳，已接纳更新预算不足省略payload保留可容纳身份/真实状态。root outcome 独立有界兜底，process_reasons 去重；outputs/diagnostic 共用独立 result_bytes，超限 null/result_omitted/issue；禁无界错误、meta/tokens/log副本和路径列表。
-- [ ] **Step 4: focused/回归并 refactor。** 新测试、既有 db recorder/SSE 脱敏用例，完整 unit/lint/typecheck。复核不写库、实际byte预算、非JSON安全性、线程配对与collector容错；不得改正式审计截断来迎合新测试。
-- [ ] **Step 5: 提交实际任务文件。** `feat(workflow): collect bounded in-memory debug records`。
+- [x] **Step 2: 验证 RED。** `uv run pytest -m unit tests/unit/workflow/test_memory_run_recorder.py tests/unit/workflow/test_debug_projection.py -q`。
+- [x] **Step 3: GREEN。** 增量字节计账与有界配对；容量满停止接纳，已接纳更新预算不足省略payload保留可容纳身份/真实状态。root outcome 独立有界兜底，process_reasons 去重；outputs/diagnostic 共用独立 result_bytes，超限 null/result_omitted/issue；禁无界错误、meta/tokens/log副本和路径列表。
+- [x] **Step 4: focused/回归并 refactor。** 新测试、既有 db recorder/SSE 脱敏用例，完整 unit/lint/typecheck。复核不写库、实际byte预算、非JSON安全性、线程配对与collector容错；不得改正式审计截断来迎合新测试。
+- [x] **Step 5: 提交实际任务文件。** `feat(workflow): collect bounded in-memory debug records`。
+
+**TC-03 收口边界：** 本节 Step 3 的 root outcome 与 outputs/diagnostic 组合按上方接口由 Task 4 实施，仍待完成；勾选确认本卡 recorder/纯投影部分。独立 SPEC/QUALITY 的 I1 经 `42be9b6` 修复及限定复验关闭，见 [Task 3 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-3-closure.md)。
 
 ## Task 4: 正式 Runnable 的隔离执行（TC-P6-02-04）
 
@@ -262,7 +264,7 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 | EXP-P6-02 | Task 0 | 真实Runnable/SDK/thread/body/child/deadline/reset配方 | CLOSED，独立复核闭环 |
 | TC-P6-02-01 | Task 1 | DTO/合法作用域/绑定/literal/默认与类型 | 已实施/独立复核，见 Task 1 收口记录 |
 | TC-P6-02-02 | Task 2 | readonly装配/pin/hash/base/零隐藏写入 | 已实施/独立复核，见 Task 2 收口记录 |
-| TC-P6-02-03 | Task 3 | 有界recorder/投影/真实身份/非JSON/容错 | 未实施 |
+| TC-P6-02-03 | Task 3 | 有界recorder/投影/真实身份/非JSON/容错 | 已实施/独立复核，见 Task 3 收口记录 |
 | TC-P6-02-04 | Task 4 | 五节点/body/完整子task/安全/tracing/并发/期限 | 未实施，依赖EXP |
 | TC-P6-02-05 | Task 5 | 管理员API/bytes/状态/断线worker/释放 | 未实施 |
 | TC-P6-02-06 | Task 6 | 临时面板/代次/认证不重发/零storage | 未实施 |
@@ -270,4 +272,4 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 
 本计划已作主代理inline自查：spec各节映射到表中任务；内部类型生产/消费名称一致、HTTP细则仍单点引用；五项Review Focus均有归属测试，任务按依赖顺序且有独立拒绝/批准边界。scope与旧pg_engine清表、401重发、nonJSON/UTF-8、body身份、短child deadline风险已明确落实为验收，不靠“自行处理边界”推进。没有运行上述产品命令或关闭任何EXP/TC。
 
-**Execution Gate:** 用户于 2026-10-02 确认本计划，执行授权已生效；当前 Task 0 EXP 已关闭，Task 1/2 已完成实施及独立复核；[Task 2 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-2-closure.md)记录源码、门禁及两个待最终复核的非阻塞 Minor，后续最终复核仍须处理。已选择的执行方法与当前分支继续有效，不重问偏好。计划批准后先Task 0门禁，再逐卡实施；遇到需改变冻结契约的实际反例，报告冲突并仅暂停受影响工作，不以工程自主判断替代用户批准。
+**Execution Gate:** 用户于 2026-10-02 确认本计划，执行授权已生效；当前 Task 0 EXP 已关闭，Task 1–3 已完成实施及独立复核；[Task 3 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-3-closure.md)记录源码、门禁及两个待最终复核的非阻塞 Minor，后续最终复核仍须处理。已选择的执行方法与当前分支继续有效，不重问偏好。计划批准后先Task 0门禁，再逐卡实施；遇到需改变冻结契约的实际反例，报告冲突并仅暂停受影响工作，不以工程自主判断替代用户批准。

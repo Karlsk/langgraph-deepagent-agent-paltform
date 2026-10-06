@@ -1,0 +1,39 @@
+"""Preserve BEFORE sources and exact offline diagnostic invocation."""
+
+import hashlib
+import json
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+from rich.console import Console
+
+root = Path.cwd()
+owned = root / ".superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-3-spec-probe"
+source_dir = owned / "sources"
+source_dir.mkdir(exist_ok=True)
+paths = sorted({path for folder in ("app", "tests") for path in (root / folder).rglob("*.py")} | {
+    root / "pyproject.toml", root / "uv.lock", root / "Makefile", owned / "probe.py", owned / "runner.py",
+    Path("/private/tmp/p6-02-env.sh"), Path("/private/tmp/p6-02-guard/sitecustomize.py")})
+manifest = []
+for path in paths:
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    (source_dir / (digest + ".txt")).write_bytes(data)
+    manifest.append({"path": str(path), "sha256": digest, "bytes": len(data), "snapshot": "sources/" + digest + ".txt"})
+argv = ["env", "P6_ALLOW_PG=0", "PYTHONDONTWRITEBYTECODE=1", "bash", "/private/tmp/p6-02-env.sh",
+        "uv", "run", "python", str(owned / "probe.py")]
+record = {"argv": argv, "cwd": str(root), "candidate_head": "1c7e7be22ac4b998886e74d00e282d094b4708c3",
+          "source_capture": "full bytes BEFORE diagnostic invocation", "sources": manifest,
+          "environment": {"P6_ALLOW_PG": "0", "PYTHONDONTWRITEBYTECODE": "1",
+                          "wrapper": "/private/tmp/p6-02-env.sh", "wrapper_full_source_in_manifest": True},
+          "started_at_utc": datetime.now(timezone.utc).isoformat()}
+(owned / "command.before.json").write_text(json.dumps(record, indent=2) + "\n")
+with (owned / "raw.log").open("x") as output:
+    result = subprocess.run(argv, cwd=root, stdout=output, stderr=subprocess.STDOUT)
+record.update(exit=result.returncode, finished_at_utc=datetime.now(timezone.utc).isoformat(),
+              unchanged_after=all(hashlib.sha256(Path(row["path"]).read_bytes()).hexdigest() == row["sha256"]
+                                  for row in manifest))
+(owned / "command.json").write_text(json.dumps(record, indent=2) + "\n")
+Console().print({"exit": result.returncode, "source_count": len(manifest), "unchanged_after": record["unchanged_after"]})
+raise SystemExit(result.returncode)

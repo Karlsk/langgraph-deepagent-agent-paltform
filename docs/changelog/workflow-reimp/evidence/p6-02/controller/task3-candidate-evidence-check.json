@@ -1,0 +1,53 @@
+{
+  "candidate_head": "1c7e7be22ac4b998886e74d00e282d094b4708c3",
+  "final_gates": 6,
+  "identical_current_subject_dependency_sources": 336,
+  "evidence_script_evolution": [
+    {
+      "label": "cold-import-audit-final",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-3/coverage-audit.py.txt",
+      "captured_sha256": "93b62e148817b87775833ad1ee5e7b2d1e53f6f116612d75048672f2aedf54d0",
+      "current_sha256": "58f44678ce4a27118c93e99b0ca1be54fbacfbf47ccc65bec90b47b3b48aa813"
+    },
+    {
+      "label": "compile-final-2",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-3/coverage-audit.py.txt",
+      "captured_sha256": "93b62e148817b87775833ad1ee5e7b2d1e53f6f116612d75048672f2aedf54d0",
+      "current_sha256": "58f44678ce4a27118c93e99b0ca1be54fbacfbf47ccc65bec90b47b3b48aa813"
+    },
+    {
+      "label": "focused-coverage-final",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-3/coverage-audit.py.txt",
+      "captured_sha256": "93b62e148817b87775833ad1ee5e7b2d1e53f6f116612d75048672f2aedf54d0",
+      "current_sha256": "58f44678ce4a27118c93e99b0ca1be54fbacfbf47ccc65bec90b47b3b48aa813"
+    },
+    {
+      "label": "lint-final-2",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-3/coverage-audit.py.txt",
+      "captured_sha256": "93b62e148817b87775833ad1ee5e7b2d1e53f6f116612d75048672f2aedf54d0",
+      "current_sha256": "58f44678ce4a27118c93e99b0ca1be54fbacfbf47ccc65bec90b47b3b48aa813"
+    },
+    {
+      "label": "typecheck-final-2",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-3/cold-import-audit.py.txt",
+      "captured_sha256": "13332917e35ee5f263e0a1c5d2936194168d00323795725687d0f724a5fc046e",
+      "current_sha256": "cb1fd5fa83382ded8ffb13c072df36b965f346296f5616369d148fb92e265744"
+    },
+    {
+      "label": "unit-final-2",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-3/coverage-audit.py.txt",
+      "captured_sha256": "93b62e148817b87775833ad1ee5e7b2d1e53f6f116612d75048672f2aedf54d0",
+      "current_sha256": "58f44678ce4a27118c93e99b0ca1be54fbacfbf47ccc65bec90b47b3b48aa813"
+    }
+  ],
+  "historical_commands": 26,
+  "historical_source_bytes_verified": 8829,
+  "coverage_independently_verified": {
+    "covered": 242,
+    "denominator": 254,
+    "percent": 95.2755905511811
+  },
+  "raw_coverage_hash_verified": true,
+  "test_suites_rerun": false,
+  "note": "Subject, dependency, environment and runner source bytes equal across final gates/current. Two evidence-only audit scripts evolved; exact BEFORE archives verified, not claimed identical to current."
+}

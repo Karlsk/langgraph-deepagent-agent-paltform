@@ -1,0 +1,14 @@
+{
+  "current_documents": 8,
+  "local_links_verified": 170,
+  "review_relocated_files_verified": 350,
+  "combined_DoD_unchecked": true,
+  "product_tests_rerun": false,
+  "combined_DoD_explicit_checks": {
+    "approval_checked": 2,
+    "product_items_unchecked": 5
+  },
+  "Task3_steps_checked": 5,
+  "Task4_to7_steps_unchecked": true,
+  "frozen_contract_body_unchanged": true
+}

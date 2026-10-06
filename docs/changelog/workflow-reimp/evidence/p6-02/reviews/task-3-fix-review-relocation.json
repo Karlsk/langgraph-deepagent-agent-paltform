@@ -1,0 +1,11 @@
+{
+  "note": "Exact original scoped independent review bytes; one re-review covers the distinct shared I1 from both initial seats. No second duplicate QUALITY re-review required by SDD fix-loop.",
+  "files": [
+    {
+      "original_path": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-3-fix-review.md",
+      "durable_path": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/reviews/task-3-fix-review.md",
+      "bytes": 10709,
+      "sha256": "d3f69a340031d79024389b095fc8b5ba643cfe1c7499de9161f8740b255fbb7c"
+    }
+  ]
+}
