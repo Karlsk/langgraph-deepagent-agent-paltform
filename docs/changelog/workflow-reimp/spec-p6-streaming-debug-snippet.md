@@ -8,7 +8,7 @@
 > 状态：三项经用户选择已立项（2026-09-28）；本文件仍是原候选清单，不等于各项已实施。
 > P6-01 扩展为完整 v2 编辑器与 SSE 两个独立验收单元：
 > [01A 完整 v2 编辑器（已验收）](spec-p6-01a-v2-editor.md) → 01B SSE（[独立 spec](spec-p6-01b-sse.md)与[实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)已获批执行，实施/独立复核/七维技术验证完成；最终收口结论见[报告](evidence/p6-01b/verification-report.md)）；
-> P6-02 的[独立 spec](spec-p6-02-single-node-debug.md)、[书面设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)和定向契约增补已获批准，回写 CONTRACT-v2 v2.6.2（2026-10-02）；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)已另获批准，EXP 已于 2026-10-03 CLOSED；TC-01..03 已实施/独立复核（截至 2026-10-06；[Task 3 收口](evidence/p6-02/controller/task-3-closure.md)），继续 Task 4–7；产品未交付/验收。P6-03 snippet 随后独立推进。裁决见 [P6 进度](p6-progress.md)。
+> P6-02 的[独立 spec](spec-p6-02-single-node-debug.md)、[书面设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)和定向契约增补已获批准，回写 CONTRACT-v2 v2.6.2（2026-10-02）；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)已另获批准，EXP 已于 2026-10-03 CLOSED；TC-01..04 已实施/独立复核（截至 2026-10-06；[Task 4 收口](evidence/p6-02/controller/task-4-closure.md)），继续 Task 5–7；产品未交付/验收。P6-03 snippet 随后独立推进。裁决见 [P6 进度](p6-progress.md)。
 
 ## 1. 阶段定位
 

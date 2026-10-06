@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-06）：计划已获用户批准，Task 0 EXP 及 Task 1–3 独立复核闭环；Task 4–7 待实施，完整产品未交付/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
+> **状态（2026-10-06）：计划已获用户批准，Task 0 EXP 及 Task 1–4 独立复核闭环；Task 5–7 待实施，完整产品未交付/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
 
 **Goal:** 在现有 v2 节点面板临时执行所选节点，以合法变量样例保留原表达式，并一次返回脱敏结果和请求内存子流过程，无定义/审计/会话持久化。
 
@@ -149,7 +149,7 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 
 - `MemoryRunRecorder(*, limits: DebugLimits)` 实现冻结四方法；`snapshot() -> DebugProcessSnapshot` 为有限脱敏副本。节点身份读 _NODE_META/_LOOP_ACTIVATION，只在请求内配对；所有共享 recorder 修改加锁，容量之外不记录无限跳过 ID 集合。
 - `_project_debug_payload(value: Any, *, max_text: int, max_bytes: int) -> tuple[JsonValue | None, list[DebugProjectionIssue], bool]`：bool 表示整体省略，issue 也计字节；采用有界遍历/编码，不先全量 sanitize 巨物再测长度，不调用任意 repr/str。
-- Task 4 才在 `node_debug.py` 新增 `_project_debug_result(outcome: _SingleNodeOutcome, *, prepared: PreparedNodeDebug, recorder: MemoryRunRecorder) -> DebugResult` 组合方法。`debug_projection.py` 只消费纯 payload/共享 DTO，不 import `node_debug.py`、PreparedNodeDebug 或执行器，避免服务与投影循环导入。Task 3 不预先声明或 import 尚不存在的 outcome，不复制 outcome。
+- Task 4 在 `node_debug.py` 的 `_execute_node_debug(execution: NodeDebugExecution, *, deps: NodeDeps, max_nesting_depth: int) -> DebugResult` 中组合 `_SingleNodeOutcome` 与 `MemoryRunRecorder.snapshot()`；实际实现不另增私有 `_project_debug_result` 包装。`debug_projection.py` 只消费纯 payload/共享 DTO，不 import `node_debug.py`、PreparedNodeDebug 或执行器，避免服务与投影循环导入。Task 3 不预先声明或 import 尚不存在的 outcome，不复制 outcome。
 
 - [x] **Step 1: RED。** 两线程同 key/不同 execution_id、同 run 多轮、不同 run/loop activation、child父链配对；1000 与 1001 activation、UTF-8 字节阈值±1、start/finish更新超限、已拒身份无新增旁路。输入/meta 500、输出/error 10000截断/secret文本与键脱敏，记录不可影响原对象。NaN/循环容器/抛错 __str__/深list/巨大object 明确省略；缺 finish 保留 running，collector异常标 incomplete且有根终态，根 failed partial 只作诊断。
 
@@ -165,7 +165,7 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 - [x] **Step 4: focused/回归并 refactor。** 新测试、既有 db recorder/SSE 脱敏用例，完整 unit/lint/typecheck。复核不写库、实际byte预算、非JSON安全性、线程配对与collector容错；不得改正式审计截断来迎合新测试。
 - [x] **Step 5: 提交实际任务文件。** `feat(workflow): collect bounded in-memory debug records`。
 
-**TC-03 收口边界：** 本节 Step 3 的 root outcome 与 outputs/diagnostic 组合按上方接口由 Task 4 实施，仍待完成；勾选确认本卡 recorder/纯投影部分。独立 SPEC/QUALITY 的 I1 经 `42be9b6` 修复及限定复验关闭，见 [Task 3 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-3-closure.md)。
+**TC-03 收口边界：** 本节 Step 3 的 root outcome 与 outputs/diagnostic 组合已由 Task 4 按上述实际宿主接缝完成；勾选确认本卡 recorder/纯投影部分。独立 SPEC/QUALITY 的 I1 经 `42be9b6` 修复及限定复验关闭，见 [Task 3 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-3-closure.md)。
 
 ## Task 4: 正式 Runnable 的隔离执行（TC-P6-02-04）
 
@@ -177,7 +177,7 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 - 宿主 `_prepare_node_debug_execution(prepared: PreparedNodeDebug, request: DebugExecuteRequest, *, secrets_env: Mapping[str,str], created_by: str) -> tuple[NodeDebugExecution | None, ValidationReport]`；重新校验 bindings/context/hash/实际表达式，错误 report 在 worker/run 启动前映射422。`NodeDebugExecution`（宿主 frozen dataclass）含 `prepared: PreparedNodeDebug`、`state: dict[str,Any]`、`run_ctx: RunContext`。`_execute_node_debug(execution: NodeDebugExecution, *, deps: NodeDeps, max_nesting_depth: int) -> DebugResult` 只消费已通过的隔离执行计划，不持 DB session。
 - 生成根身份/trace与 bootstrap 同源；pure预检允许预分配本次身份但不开始run/审计，真实执行使用同一身份。Task 1 业务channel加所需正式静态规则，复用 _normalize_chat_payload/_render_history_text/_state_var_default/_resolved_secrets 的纯逻辑，不能补无关必填 input。只解析实际所需宿主 secret；内存结果不包含解析 secret/原全量草稿。
 
-- [ ] **Step 1: RED。** 五正式类型在假能力下实际 Runnable 执行；根前后继spy=0。selected body index=0/用户index、foreach需item/while无item，NodeMeta同值；literal binding进实际node。subworkflow真实compiled task→task/body/fanout/parallel含两版本，深度根计1、chat/环/缺pin拒绝、子不继承root mocks/history/index。
+- [x] **Step 1: RED。** 五正式类型在假能力下实际 Runnable 执行；根前后继spy=0。selected body index=0/用户index、foreach需item/while无item，NodeMeta同值；literal binding进实际node。subworkflow真实compiled task→task/body/fanout/parallel含两版本，深度根计1、chat/环/缺pin拒绝、子不继承root mocks/history/index。
 
   `test_real_python_single_node` 的 `prepared_python_execution: NodeDebugExecution` fixture 使用 leaf("debug")，经目标分析和纯执行准备、安全配置强制sandboxed后创建；断言实际 Runnable 的响应：
   ```python
@@ -188,10 +188,12 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
   assert result.node_key == "emit"
   assert len(result.nodes) == 1
   ```
-- [ ] **Step 2: 验证 RED。** `uv run pytest -m unit tests/unit/workflow/test_single_node_execution.py tests/unit/workflow/test_single_node_isolation.py -q`；执行器缺失失败。
-- [ ] **Step 3: GREEN。** 复用 EXP 配方新建正式节点；HTTP 私网开关同正式构造路径。局部 registry 明确内存 recorder、无 DB fallback/event sink，使用私有 selected-version 作用域；root不调整图 execute，不提取Answer/整流outputs。显式把本次 `_EVENT_SINK` 和 `_ANSWER_STREAM_POLICY` 置为 None，不能仅依靠 deps.event_sink=None，防止继承调用线程的 SSE ContextVar；finally 恢复进入前原值。成对reset stack/active/context/collector/loop/deadline/callbackpolicy等实际设置token。保留正式输出闸门；deadline事实用私有观察关联（不靠error文本猜TIMEOUT、不新增异常族），短child超期能正确分类。
-- [ ] **Step 4: 验证实际边界。** Event/Barrier控制两个重叠root及成功/异常后nextrequest，真实callback/离线trace/span/token；进入前已有 SSE sink/answer policy 时断言本次零事件且退出后原值恢复。单调假钟证明总600与草稿更短取min、child更短、已开始同步call返回后failed且后续节点零调用。collector投影失败不改业务；沙箱/SSRF/React限制/output mismatch真负例。focused加现有registry/nesting/deadline/loop/callback，完整unit/lint/typecheck。
-- [ ] **Step 5: 提交实际任务文件。** `feat(workflow): execute isolated single-node debug runs`；复核根/子身份、并发/期限reset、deps无隐含DB，复用模板而非execute(pool)。
+- [x] **Step 2: 验证 RED。** `uv run pytest -m unit tests/unit/workflow/test_single_node_execution.py tests/unit/workflow/test_single_node_isolation.py -q`；执行器缺失失败。
+- [x] **Step 3: GREEN。** 复用 EXP 配方新建正式节点；HTTP 私网开关同正式构造路径。局部 registry 明确内存 recorder、无 DB fallback/event sink，使用私有 selected-version 作用域；root不调整图 execute，不提取Answer/整流outputs。显式把本次 `_EVENT_SINK` 和 `_ANSWER_STREAM_POLICY` 置为 None，不能仅依靠 deps.event_sink=None，防止继承调用线程的 SSE ContextVar；finally 恢复进入前原值。成对reset stack/active/context/collector/loop/deadline/callbackpolicy等实际设置token。保留正式输出闸门；deadline事实用私有观察关联（不靠error文本猜TIMEOUT、不新增异常族），短child超期能正确分类。
+- [x] **Step 4: 验证实际边界。** Event/Barrier控制两个重叠root及成功/异常后nextrequest，真实callback/离线trace/span/token；进入前已有 SSE sink/answer policy 时断言本次零事件且退出后原值恢复。单调假钟证明总600与草稿更短取min、child更短、已开始同步call返回后failed且后续节点零调用。collector投影失败不改业务；沙箱/SSRF/React限制/output mismatch真负例。focused加现有registry/nesting/deadline/loop/callback，完整unit/lint/typecheck。
+- [x] **Step 5: 提交实际任务文件。** `feat(workflow): execute isolated single-node debug runs`；复核根/子身份、并发/期限reset、deps无隐含DB，复用模板而非execute(pool)。
+
+**TC-04 收口：** 候选 `e56241f` 的 I1/I2 经 `555ea54` 修复及独立限定复核关闭。仅本卡完成；Task5 的 HTTP、事务释放和 worker 尚待实施，见 [Task 4 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-4-closure.md)。
 
 ## Task 5: API 入站、DI 与断线生命周期（TC-P6-02-05）
 

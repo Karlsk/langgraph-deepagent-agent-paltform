@@ -1,0 +1,121 @@
+{
+  "base": "e56241f9b661ba9b81ecbf97f50fab8e1b01c465",
+  "head": "555ea541a254bbbe6fcc6804734eebc7f48517c3",
+  "historical_commands": 14,
+  "full_manifest_commands": 14,
+  "historical_source_snapshots_verified": 14345,
+  "final_labels": [
+    "focused-final",
+    "unit-final",
+    "lint-final",
+    "typecheck-final",
+    "compile-final",
+    "source-audit-final"
+  ],
+  "common_identical_current_sources": 1025,
+  "evidence_only_evolution": [],
+  "coverage_git_diff_independent": {
+    "covered": 36,
+    "denominator": 39,
+    "percent": 92.3076923076923,
+    "files": [
+      {
+        "path": "app/workflow/rules.py",
+        "covered": 7,
+        "denominator": 7,
+        "worker_denominator": 7,
+        "same_line_selection": true
+      },
+      {
+        "path": "app/workflow/nodes/http_node.py",
+        "covered": 23,
+        "denominator": 26,
+        "worker_denominator": 26,
+        "same_line_selection": true
+      },
+      {
+        "path": "app/services/workflow/node_debug.py",
+        "covered": 6,
+        "denominator": 6,
+        "worker_denominator": 6,
+        "same_line_selection": true
+      }
+    ]
+  },
+  "coverage_json_sha256": "7d998e3a11b2e2bc51bf7e173dacea47f6e119a7999a2d8c22e4278e586fdb60",
+  "raw_logs": [
+    {
+      "command": "compile-final.command.json",
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "environment.command.json",
+      "exit": 0,
+      "log_sha256": "64aa74a79e6f0eb1011adeb5fd5bcc277a9353cb7a3684d87b07ff1cf511b68a"
+    },
+    {
+      "command": "focused-final.command.json",
+      "exit": 0,
+      "log_sha256": "b543e6db9f3e5df60d66b7954ff2c46e489900b60d7242454d2dcf1998d567ea"
+    },
+    {
+      "command": "format.command.json",
+      "exit": 0,
+      "log_sha256": "b1d6f78c9224b9883374a6a0c44483c647a44864497ae71408d46f93f768df82"
+    },
+    {
+      "command": "green-i1-i2.command.json",
+      "exit": 0,
+      "log_sha256": "4a72b7d43be46b8aae185f46ffe101e167c2461c393ab1427716076a4a6a76df"
+    },
+    {
+      "command": "guard.command.json",
+      "exit": 0,
+      "log_sha256": "0f71e9b490dc2eafd2b6693df86968d16e9735bb4ca1fa47c229378404b8929e"
+    },
+    {
+      "command": "lint-final.command.json",
+      "exit": 0,
+      "log_sha256": "d4407b9ac6db35ff6419b5907cf940b68df96b00a09243b4eb7736ac177442cc"
+    },
+    {
+      "command": "packaging-final.command.json",
+      "exit": 0,
+      "log_sha256": "df0bafe28d276d99337472cb4966a6dcdcbb615e6abf6abcdaf8ec378bc17cd2"
+    },
+    {
+      "command": "red-i1.command.json",
+      "exit": 1,
+      "log_sha256": "533aac3405d6a3998140db62518b997cd8446d31609f5638ef6d2a60206a181e"
+    },
+    {
+      "command": "red-i2-corrected-fixture.command.json",
+      "exit": 1,
+      "log_sha256": "5f9180b3b579bfa6720dba7b6fddbb832b66050374dc039919cb570565166a92"
+    },
+    {
+      "command": "red-i2.command.json",
+      "exit": 1,
+      "log_sha256": "9e9cb635b1011afa35e741e6ed705006616ef274e0301327be3c2d1365b43a19"
+    },
+    {
+      "command": "source-audit-final.command.json",
+      "exit": 0,
+      "log_sha256": "80d607f6d23e28a396d63c72b19f6e522143f7065fe5071b4c976e359548246b"
+    },
+    {
+      "command": "typecheck-final.command.json",
+      "exit": 0,
+      "log_sha256": "68199189f2d18e859b61b95710dde85ea799dfdf611fd4932de9c8338064b512"
+    },
+    {
+      "command": "unit-final.command.json",
+      "exit": 0,
+      "log_sha256": "47d3731f1c8784ac838444e1040a586760e2008bc03a87091525ff6c33f25839"
+    }
+  ],
+  "source_only_packaging_records": [],
+  "test_suites_rerun": false,
+  "raw_coverage_sha256": "ba9e8829f7907fae9a47929e0d5f326e2339881775ba60708ce679087b295d12"
+}
