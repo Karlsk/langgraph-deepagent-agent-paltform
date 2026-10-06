@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-06）：计划已获用户批准，Task 0 EXP 及 Task 1–4 独立复核闭环；Task 5–7 待实施，完整产品未交付/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
+> **状态（2026-10-06）：计划已获用户批准，Task 0 EXP 及 Task 1–5 独立复核闭环；Task 6–7 待实施，完整产品未交付/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
 
 **Goal:** 在现有 v2 节点面板临时执行所选节点，以合法变量样例保留原表达式，并一次返回脱敏结果和请求内存子流过程，无定义/审计/会话持久化。
 
@@ -193,15 +193,15 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 - [x] **Step 4: 验证实际边界。** Event/Barrier控制两个重叠root及成功/异常后nextrequest，真实callback/离线trace/span/token；进入前已有 SSE sink/answer policy 时断言本次零事件且退出后原值恢复。单调假钟证明总600与草稿更短取min、child更短、已开始同步call返回后failed且后续节点零调用。collector投影失败不改业务；沙箱/SSRF/React限制/output mismatch真负例。focused加现有registry/nesting/deadline/loop/callback，完整unit/lint/typecheck。
 - [x] **Step 5: 提交实际任务文件。** `feat(workflow): execute isolated single-node debug runs`；复核根/子身份、并发/期限reset、deps无隐含DB，复用模板而非execute(pool)。
 
-**TC-04 收口：** 候选 `e56241f` 的 I1/I2 经 `555ea54` 修复及独立限定复核关闭。仅本卡完成；Task5 的 HTTP、事务释放和 worker 尚待实施，见 [Task 4 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-4-closure.md)。
+**TC-04 收口：** 候选 `e56241f` 的 I1/I2 经 `555ea54` 修复及独立限定复核关闭。本卡收口时 Task5 的 HTTP、事务释放和 worker 尚待实施；现已按TC-05独立闭环，见 [Task 4 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-4-closure.md)。
 
 ## Task 5: API 入站、DI 与断线生命周期（TC-P6-02-05）
 
-**Files:** Modify `app/workflow/api.py`、`app/core/config.py`、`app/services/workflow/node_debug.py`；Create `tests/unit/workflow/{test_api_node_debug.py,test_node_debug_lifecycle.py}`。
+**Files:** Modify `app/api/v1/agent_assets_common.py`（现有宿主DB DI私有factory裁决，接口不变）、`app/workflow/api.py`、`app/core/config.py`、`app/services/workflow/node_debug.py`；Create `tests/unit/workflow/{test_api_node_debug.py,test_node_debug_lifecycle.py}`。
 
 **Interfaces:** 两新 async 路由消费 Task 1 DTO 与 Task 2/4 服务，路径/信封依 spec。`_read_debug_body(request: Request, *, max_bytes: int) -> bytes` 在JSON解码前累计真实bytes，超过即413；不能先由FastAPI完整解析请求体再查限额。host `NodeDebugWorkers.submit(action: Callable[[],DebugResult]) -> asyncio.Task[DebugResult]` 持活跃task至真实结束；`async wait(task: asyncio.Task[DebugResult]) -> DebugResult` shield客户端取消；仅生命周期集合，无查历史方法/缓存。execute 先消费 _prepare_node_debug_execution 的 report，ok 后才 submit；prepare 不提交任何执行任务。
 
-- [ ] **Step 1: RED。** prepare/debug 401/403/429/404/413/422/503均zero node/recorder；每个独立rate key、默认20/min。schema未知键、身份/hash/unpin/缺值、安全/provider问题定位无敏感回显。实际流式请求无Content-Length、虚假短头及UTF-8阈值±1；decode前413。runtime成功/failed/timeout/省略JSON含spec全部字段，200不把failed当success。
+- [x] **Step 1: RED。** prepare/debug 401/403/429/404/413/422/503均zero node/recorder；每个独立rate key、默认20/min。schema未知键、身份/hash/unpin/缺值、安全/provider问题定位无敏感回显。实际流式请求无Content-Length、虚假短头及UTF-8阈值±1；decode前413。runtime成功/failed/timeout/省略JSON含spec全部字段，200不把failed当success。
 
   `test_body_limit_before_json_decode` fixture `oversized_request: Request` 的 receive 分两块返回实际129字节、伪Content-Length=1，断言：
   ```python
@@ -210,10 +210,12 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
   assert rejected.value.status_code == 413
   assert node_calls == 0
   ```
-- [ ] **Step 2: 验证 RED。** `uv run pytest -m unit tests/unit/workflow/test_api_node_debug.py tests/unit/workflow/test_node_debug_lifecycle.py -q`。
-- [ ] **Step 3: GREEN。** 新配置五个正整数量及两限流键；管理员DI、读事务worker，节点执行不持DB session。能力deps从宿主现有注入factories/resolver只读获取，clone新NodeDeps并明确替换recorder/event sink；tracing仍走正式宿主adapter，不import app.main/初始化全局。worker先启动并受跟踪再等待JSON；成功/异常finally删除引用，响应断线不取消底层调用。
-- [ ] **Step 4: transport/回归验证。** 实际ASGI receive/send断线而非仅mock AbortController：开始一次→断开→worker真正完成/失败→集合归零；late无自动重跑。终态交付serializer故障安全500；readonly事实异常503发生启动前。新测试及旧tasks/chat/SSE/auth/validation/publish，完整unit/lint/typecheck。复核无Valkey/DBrecorder/checkpointer旁路、fake能力只调用一次。
-- [ ] **Step 5: 提交实际任务文件。** `feat(api): expose temporary node debug endpoints`。
+- [x] **Step 2: 验证 RED。** `uv run pytest -m unit tests/unit/workflow/test_api_node_debug.py tests/unit/workflow/test_node_debug_lifecycle.py -q`。
+- [x] **Step 3: GREEN。** 新配置五个正整数量及两限流键；管理员DI、读事务worker，节点执行不持DB session。能力deps从宿主现有注入factories/resolver只读获取，clone新NodeDeps并明确替换recorder/event sink；tracing仍走正式宿主adapter，不import app.main/初始化全局。worker先启动并受跟踪再等待JSON；成功/异常finally删除引用，响应断线不取消底层调用。
+- [x] **Step 4: transport/回归验证。** 实际ASGI receive/send断线而非仅mock AbortController：开始一次→断开→worker真正完成/失败→集合归零；late无自动重跑。终态交付serializer故障安全500；readonly事实异常503发生启动前。新测试及旧tasks/chat/SSE/auth/validation/publish，完整unit/lint/typecheck。复核无Valkey/DBrecorder/checkpointer旁路、fake能力只调用一次。
+- [x] **Step 5: 提交实际任务文件。** `feat(api): expose temporary node debug endpoints`。
+
+**TC-05 收口：** `2c12a69` 独立 SPEC/QUALITY均批准；同源码门禁、裁决及三个待最终处理Minor见 [Task 5 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-5-closure.md)。只关闭本卡，Task6/7仍待完成。
 
 ## Task 6: 临时调试面板与请求失效（TC-P6-02-06）
 
@@ -267,11 +269,11 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 | TC-P6-02-01 | Task 1 | DTO/合法作用域/绑定/literal/默认与类型 | 已实施/独立复核，见 Task 1 收口记录 |
 | TC-P6-02-02 | Task 2 | readonly装配/pin/hash/base/零隐藏写入 | 已实施/独立复核，见 Task 2 收口记录 |
 | TC-P6-02-03 | Task 3 | 有界recorder/投影/真实身份/非JSON/容错 | 已实施/独立复核，见 Task 3 收口记录 |
-| TC-P6-02-04 | Task 4 | 五节点/body/完整子task/安全/tracing/并发/期限 | 未实施，依赖EXP |
-| TC-P6-02-05 | Task 5 | 管理员API/bytes/状态/断线worker/释放 | 未实施 |
+| TC-P6-02-04 | Task 4 | 五节点/body/完整子task/安全/tracing/并发/期限 | 已实施/独立复核，见 Task 4 收口记录 |
+| TC-P6-02-05 | Task 5 | 管理员API/bytes/状态/断线worker/释放 | 已实施/独立复核，见 Task 5 收口记录 |
 | TC-P6-02-06 | Task 6 | 临时面板/代次/认证不重发/零storage | 未实施 |
 | TC-P6-02-07 | Task 7 | 实库与mounted联测/强制门禁/coverage/独立复核/七维/收口 | 未实施 |
 
-本计划已作主代理inline自查：spec各节映射到表中任务；内部类型生产/消费名称一致、HTTP细则仍单点引用；五项Review Focus均有归属测试，任务按依赖顺序且有独立拒绝/批准边界。scope与旧pg_engine清表、401重发、nonJSON/UTF-8、body身份、短child deadline风险已明确落实为验收，不靠“自行处理边界”推进。没有运行上述产品命令或关闭任何EXP/TC。
+立项时主代理inline自查（历史记录）：spec各节映射到表中任务；内部类型生产/消费名称一致、HTTP细则仍单点引用；五项Review Focus均有归属测试，任务按依赖顺序且有独立拒绝/批准边界。scope与旧pg_engine清表、401重发、nonJSON/UTF-8、body身份、短child deadline风险已明确落实为验收，不靠“自行处理边界”推进。当时没有运行上述产品命令或关闭任何EXP/TC；当前完成状态以本表及后续Execution Gate为准。
 
-**Execution Gate:** 用户于 2026-10-02 确认本计划，执行授权已生效；当前 Task 0 EXP 已关闭，Task 1–3 已完成实施及独立复核；[Task 3 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-3-closure.md)记录源码、门禁及两个待最终复核的非阻塞 Minor，后续最终复核仍须处理。已选择的执行方法与当前分支继续有效，不重问偏好。计划批准后先Task 0门禁，再逐卡实施；遇到需改变冻结契约的实际反例，报告冲突并仅暂停受影响工作，不以工程自主判断替代用户批准。
+**Execution Gate:** 用户于 2026-10-02 确认本计划，执行授权已生效；当前 Task 0 EXP 已关闭，Task 1–5 已完成实施及独立复核；[Task 5 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-5-closure.md)记录源码、门禁及待最终复核的非阻塞 Minor，后续最终复核仍须处理。已选择的执行方法与当前分支继续有效，不重问偏好。计划批准后先Task 0门禁，再逐卡实施；遇到需改变冻结契约的实际反例，报告冲突并仅暂停受影响工作，不以工程自主判断替代用户批准。

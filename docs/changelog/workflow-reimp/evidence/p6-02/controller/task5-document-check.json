@@ -1,0 +1,17 @@
+{
+  "head": "2c12a69e344b14df06d67deefea0847dbc2d57b3",
+  "doc_views": 8,
+  "local_links_verified": 174,
+  "highest_contract_body_unchanged": true,
+  "task5_steps_checked": 5,
+  "later_steps_unchecked": true,
+  "combined_DoD_unfinished": true,
+  "approval_checkboxes_retained": 2,
+  "review_original_hashes_verified": [
+    "d6809cf5b6dd73d92736fd80adeeba5ba542e9e55cd1824e7ce9391d0d15602d",
+    "fc86c1800114a18f8ee7c30ac6c5b9d7dc6d990fdb7fc76776ae2ea0692c1eb6"
+  ],
+  "current_task4_mapping_corrected": true,
+  "current_candidate_bottom_summary_corrected": true,
+  "sources_or_tests_rerun": false
+}

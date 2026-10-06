@@ -1,6 +1,6 @@
 # P6 立项与实施进度
 
-> 状态：三项已立项；P6-01A 获批范围已完成实施、独立复核和[七维验收](evidence/p6-01a/verification-report.md)。P6-01B 已实现、独立复核并完成七维技术验证，最终收口结论见[验收报告](evidence/p6-01b/verification-report.md)，产品/测试仍为 `b8dee89`。P6-02 [书面 spec](spec-p6-02-single-node-debug.md)、[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)及定向最高契约增补已获用户批准并回写 CONTRACT-v2 v2.6.2；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)已另获用户批准，EXP-P6-02 已于 2026-10-03 CLOSED；P6-02 TC-01..04 已实施/独立复核（截至 2026-10-06），继续 Task 5，产品尚未交付；P6-03 尚未实施。
+> 状态：三项已立项；P6-01A 获批范围已完成实施、独立复核和[七维验收](evidence/p6-01a/verification-report.md)。P6-01B 已实现、独立复核并完成七维技术验证，最终收口结论见[验收报告](evidence/p6-01b/verification-report.md)，产品/测试仍为 `b8dee89`。P6-02 [书面 spec](spec-p6-02-single-node-debug.md)、[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)及定向最高契约增补已获用户批准并回写 CONTRACT-v2 v2.6.2；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)已另获用户批准，EXP-P6-02 已于 2026-10-03 CLOSED；P6-02 TC-01..05 已实施/独立复核（截至 2026-10-06），继续 Task 6，产品尚未交付；P6-03 尚未实施。
 > 开工基准（历史）：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。01A 最终产品及测试修正截至 `aa57009`。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
@@ -43,12 +43,12 @@
 | --- | --- | --- | --- | --- |
 | TC-P6-01A | [01A spec](spec-p6-01a-v2-editor.md)；`agent-web/src/workflow/v2*.ts`、`useWorkflowDesignerV2.ts`、编辑器与 `/workflows/validate` | 完整 v2 无损编辑、六类节点、发布/试运行、无写入预检 | **获批范围已验收**；完成态审计叠层已交付，实时 SSE 由独立 01B 交付 | [七维验收](evidence/p6-01a/verification-report.md)；[跨路径证据](evidence/p6-01a/task-8/README.md) |
 | TC-P6-01B | [获批 spec](spec-p6-01b-sse.md)、[已执行计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)；engine/cache/bridge/chat/task API 与前端过程/画布 | chat 真流式、task 节点进度与轮次、断线补读和一次执行 | 已实现、独立复核、七维技术 PASS；文档最终核对以报告为准 | [验收报告](evidence/p6-01b/verification-report.md)；[整段复核](evidence/p6-01b/reviews/whole-review.md)与[修复复核](evidence/p6-01b/reviews/final-rereview.md) |
-| TC-P6-02 | [获批 spec](spec-p6-02-single-node-debug.md)、[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)、[获批计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)；拟复用正式节点与 RunRecorder | 单节点执行、输入替身、请求内过程与无审计落库 | 书面稿、契约及计划已批准；Task 0 EXP/独立复核及 Task 1–4 已闭环；Task 5–7 待实施，产品未交付/验收 | 本页批准记录；spec §2/§7–9；计划Task 0–7 |
+| TC-P6-02 | [获批 spec](spec-p6-02-single-node-debug.md)、[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)、[获批计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)；拟复用正式节点与 RunRecorder | 单节点执行、输入替身、请求内过程与无审计落库 | 书面稿、契约及计划已批准；Task 0 EXP/独立复核及 Task 1–5 已闭环；Task 6–7 待实施，产品未交付/验收 | 本页批准记录；spec §2/§7–9；计划Task 0–7 |
 | TC-P6-03 | 待独立 spec 确定；现有 `app/workflow/value_resolver.py` | 跨流片段复制及全部引用改写 | 已立项，待前两项完成后设计 | 本页预检；P6 §3.3 |
 
 ## 下一步
 
-01B 已收口，最终结论见报告。P6-02 书面稿及 spec §2 增补已批准回写，独立计划已另获确认；EXP 已关闭，TC-01..04 完成，继续 HTTP 生命周期 Task 5。P6-03 snippet 随后同样独立推进。01A/01B 的完成不提前关闭这两项。
+01B 已收口，最终结论见报告。P6-02 书面稿及 spec §2 增补已批准回写，独立计划已另获确认；EXP 已关闭，TC-01..05 完成，继续前端临时调试 Task 6。P6-03 snippet 随后同样独立推进。01A/01B 的完成不提前关闭这两项。
 
 ## 2026-09-30 实施与验证记录
 
@@ -131,3 +131,7 @@ TC-P6-02-03 已完成，源码 `f0ab3da..42be9b6`；独立 SPEC/QUALITY 的同�
 ## 2026-10-06 Task 4 闭环
 
 TC-P6-02-04 已完成，源码 `fef80f4..555ea54`；独立 SPEC/QUALITY 的 I1 超期异常分类、I2 HTTP 实际字段预检经限定复验关闭。239 focused、3520 unit（418 deselected）、lint/typecheck/compile 同源码通过；修复新增语句36/39。[Task 4 收口](evidence/p6-02/controller/task-4-closure.md)保存正式 Runnable/子流/上下文/离线 tracing、原始失败、警告和裁决成本。HTTP 入口、真实事务释放及 worker 生命周期为 Task 5，UI/实库/最终整段复核/七维验收仍待完成，组合 DoD 未关闭；P6-03 继续独立待办。
+
+## 2026-10-06 Task 5 闭环
+
+TC-P6-02-05 已完成，源码 `1c03035..2c12a69`，独立 SPEC/QUALITY 均批准（0 Critical/Important）。819 focused、3588 unit（418 deselected）、lint/typecheck/compile 同源码通过，新增语句139/142。[Task 5 收口](evidence/p6-02/controller/task-5-closure.md)保存两管理员入口、真实入站bytes、执行前事实/安全准入、Session实际释放、ASGI断线与底层worker一次完成及原始警告。三项 Minor 留最终复核；TC-06 UI、TC-07隔离实库/产品链/整段复核/七维验收待完成，完整产品未交付，P6-03仍待独立澄清与设计。

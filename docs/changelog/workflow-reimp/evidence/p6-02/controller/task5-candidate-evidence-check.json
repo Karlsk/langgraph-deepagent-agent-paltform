@@ -1,0 +1,302 @@
+{
+  "base": "1c030357231ad08b49d0ce0dfe342e6e6b9fbe52",
+  "head": "2c12a69e344b14df06d67deefea0847dbc2d57b3",
+  "historical_commands": 33,
+  "full_manifest_commands": 33,
+  "historical_source_snapshots_verified": 45800,
+  "final_labels": [
+    "unit-final-2",
+    "focused-final-4",
+    "lint-final-2",
+    "typecheck-final",
+    "compile-final",
+    "source-coverage-audit"
+  ],
+  "common_identical_current_sources": 1389,
+  "evidence_only_evolution": [
+    {
+      "label": "focused-final-4",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-5/package.py.txt",
+      "before": "6374175d0ea82f934f1ef5dd425fc46af17f6a97dbac9b7bd09475afb9ff86f5",
+      "current": "53d613f2b7b9df086cce46624f7444c1f0afec71bf85edb96adfe4c60381eba4"
+    },
+    {
+      "label": "typecheck-final",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-5/package.py.txt",
+      "before": "6374175d0ea82f934f1ef5dd425fc46af17f6a97dbac9b7bd09475afb9ff86f5",
+      "current": "53d613f2b7b9df086cce46624f7444c1f0afec71bf85edb96adfe4c60381eba4"
+    },
+    {
+      "label": "compile-final",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-5/package.py.txt",
+      "before": "6374175d0ea82f934f1ef5dd425fc46af17f6a97dbac9b7bd09475afb9ff86f5",
+      "current": "53d613f2b7b9df086cce46624f7444c1f0afec71bf85edb96adfe4c60381eba4"
+    },
+    {
+      "label": "source-coverage-audit",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-5/package.py.txt",
+      "before": "6374175d0ea82f934f1ef5dd425fc46af17f6a97dbac9b7bd09475afb9ff86f5",
+      "current": "53d613f2b7b9df086cce46624f7444c1f0afec71bf85edb96adfe4c60381eba4"
+    }
+  ],
+  "coverage_git_diff_independent": {
+    "covered": 139,
+    "denominator": 142,
+    "percent": 97.88732394366197,
+    "files": [
+      {
+        "path": "app/api/v1/agent_assets_common.py",
+        "covered": 4,
+        "denominator": 4,
+        "worker_denominator": 4,
+        "same_line_selection": true
+      },
+      {
+        "path": "app/core/config.py",
+        "covered": 14,
+        "denominator": 14,
+        "worker_denominator": 14,
+        "same_line_selection": true
+      },
+      {
+        "path": "app/services/workflow/node_debug.py",
+        "covered": 16,
+        "denominator": 16,
+        "worker_denominator": 16,
+        "same_line_selection": true
+      },
+      {
+        "path": "app/workflow/api.py",
+        "covered": 105,
+        "denominator": 108,
+        "worker_denominator": 108,
+        "same_line_selection": true
+      }
+    ]
+  },
+  "coverage_json_sha256": "df18e9354c1a0b2cd79d73d0d2de04db41566e7ee4049c3f8210b713553092b4",
+  "raw_logs": [
+    {
+      "command": "compile-final.command.json",
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "environment-final.command.json",
+      "exit": 0,
+      "log_sha256": "09e0b33f7fe1ab6d0b03d57420d1eed7594a24422c422c2492ff135f7bd0d9d2"
+    },
+    {
+      "command": "focused-expanded.command.json",
+      "exit": 1,
+      "log_sha256": "c4d1bf70614216cc02bc3bfa79be136fc43e71323d505c5c6c701917008010b9"
+    },
+    {
+      "command": "focused-final-2.command.json",
+      "exit": 1,
+      "log_sha256": "d26e631c25593d4b7406ecb6571105535f12f4d159dfd318a335a61b62cf044b"
+    },
+    {
+      "command": "focused-final-3.command.json",
+      "exit": 1,
+      "log_sha256": "2d87e76dd2c90d3e135d1d6b4117e1411cde596a6313f6a8825b21bbe1095ca1"
+    },
+    {
+      "command": "focused-final-4.command.json",
+      "exit": 0,
+      "log_sha256": "bde1c0b8e21f0d80b8cb3e8033bddf0b8a8eccc2362e70f0c0b83a9898863e7c"
+    },
+    {
+      "command": "focused-final.command.json",
+      "exit": 1,
+      "log_sha256": "a084735137e80c57086c764dfee921b502c7a1dcb04f5605244da8c9a5c38738"
+    },
+    {
+      "command": "format-final-2.command.json",
+      "exit": 0,
+      "log_sha256": "dd23dba0a1210ce459fc11ef8e674159e543e8fbfa55f5cc5b1988b9ebb6f456"
+    },
+    {
+      "command": "format-final-3.command.json",
+      "exit": 0,
+      "log_sha256": "18e6d980f3240b191032244b3052f2ba69c5625810c41885654eb7d5488ac1e1"
+    },
+    {
+      "command": "format-final.command.json",
+      "exit": 0,
+      "log_sha256": "be228cc22ccf7a5e14a1482327c7e542160d0dd5947a71e13b821729bde1746f"
+    },
+    {
+      "command": "format-initial.command.json",
+      "exit": 0,
+      "log_sha256": "8e2386a91e134d7c59880fba6492f92667e157bfb1bbece84b5f0b61066c4964"
+    },
+    {
+      "command": "green-initial.command.json",
+      "exit": 0,
+      "log_sha256": "5061c5f3423b60c76ac11597c907a8553452999b20b2ef17a7f4b769ea097046"
+    },
+    {
+      "command": "green-url-and-cold-import.command.json",
+      "exit": 0,
+      "log_sha256": "b3ceb72e848eb62a6ff6f162279a4617fe4481f2bec83e5dcba812eadf221fc1"
+    },
+    {
+      "command": "guard-smoke.command.json",
+      "exit": 0,
+      "log_sha256": "e47808db7502b8a22604967f11e9824bc4dbbfd7cf2d39f85f7acf021c1f4457"
+    },
+    {
+      "command": "lint-final-2.command.json",
+      "exit": 0,
+      "log_sha256": "d4407b9ac6db35ff6419b5907cf940b68df96b00a09243b4eb7736ac177442cc"
+    },
+    {
+      "command": "lint-final.command.json",
+      "exit": 0,
+      "log_sha256": "d4407b9ac6db35ff6419b5907cf940b68df96b00a09243b4eb7736ac177442cc"
+    },
+    {
+      "command": "lint-initial.command.json",
+      "exit": 2,
+      "log_sha256": "794b77503e6d7359613500555fe44321d39ff72a99cc2a37acf18b722068c8d2"
+    },
+    {
+      "command": "mock-http-fixture-check.command.json",
+      "exit": 0,
+      "log_sha256": "9c9842f349996e9137ddd41b95e35ad071cf5f2ac081fc95a56aedd51e45f07d"
+    },
+    {
+      "command": "package-final-2.command.json",
+      "exit": 0,
+      "log_sha256": "19fd9ba8fa9bf3f6f67297961be314f72c2f019b0e12e7f78eeb71172f761d44"
+    },
+    {
+      "command": "package-final.command.json",
+      "exit": 0,
+      "log_sha256": "8c79deff9587de95511e09d645554b2a5d7d047d66c4ae14b75244e0efc16738"
+    },
+    {
+      "command": "red-api-lifecycle-anyio.command.json",
+      "exit": 1,
+      "log_sha256": "3e7ce83b2458cf6b63290db7d0b136994906fdd3055ee9b060eff27383ac1c77"
+    },
+    {
+      "command": "red-api-lifecycle-async.command.json",
+      "exit": 2,
+      "log_sha256": "096f8ace57be72950801ed9206a80fa1e0d6e054e2e3a0468473cc15ff0ea207"
+    },
+    {
+      "command": "red-api-lifecycle.command.json",
+      "exit": 1,
+      "log_sha256": "198cc5574cdc077cbbb7989c23156079629ecfa09c1d9d48d561c843f9897895"
+    },
+    {
+      "command": "red-safe-numeric-locator.command.json",
+      "exit": 1,
+      "log_sha256": "a418458090060e283a1e3fbe03e4d2ed9e3a307bf3252deb8b459ec76c412551"
+    },
+    {
+      "command": "red-url-and-cold-import.command.json",
+      "exit": 1,
+      "log_sha256": "6a4475cabbc5df39710797e333b5fa545f2a243c1950216a022a0d1b6d5af646"
+    },
+    {
+      "command": "sdk-guard.command.json",
+      "exit": 0,
+      "log_sha256": "8e2720a280efec98d57d8b0ad53b15b4879a9de73fd301bb095af91eb346a89a"
+    },
+    {
+      "command": "source-coverage-audit.command.json",
+      "exit": 0,
+      "log_sha256": "85bc287fe7b170187865a5d3cb48ac5978676b21f93f37c0d510ed3c4045a66f"
+    },
+    {
+      "command": "staged-source-whitespace.command.json",
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "staged-whitespace.command.json",
+      "exit": 2,
+      "log_sha256": "13aa47d1cb6c2971a286843edab6a361874a913ec09be80fc151356660c5d03d"
+    },
+    {
+      "command": "typecheck-final.command.json",
+      "exit": 0,
+      "log_sha256": "68199189f2d18e859b61b95710dde85ea799dfdf611fd4932de9c8338064b512"
+    },
+    {
+      "command": "typecheck-initial.command.json",
+      "exit": 0,
+      "log_sha256": "68199189f2d18e859b61b95710dde85ea799dfdf611fd4932de9c8338064b512"
+    },
+    {
+      "command": "unit-final-2.command.json",
+      "exit": 0,
+      "log_sha256": "261b93b35c4e753690beca434e274062749a9434fefe149b2751824dc36c0587"
+    },
+    {
+      "command": "unit-final.command.json",
+      "exit": 0,
+      "log_sha256": "1f3f9aba2431890d78db68cbdc34671f714308f72ccd2d33143d81505f3c4252"
+    }
+  ],
+  "source_only_packaging_records": [],
+  "test_suites_rerun": false,
+  "raw_coverage_sha256": "bf355cf067dd0850f0bc4ec2695fb09c485cc5297ba40dd77ecdde20c5fbc4fc",
+  "all_changed_product_test_sources_verified": [
+    "app/api/v1/agent_assets_common.py",
+    "app/core/config.py",
+    "app/services/workflow/node_debug.py",
+    "app/workflow/api.py",
+    "tests/unit/workflow/test_api_node_debug.py",
+    "tests/unit/workflow/test_node_debug_lifecycle.py"
+  ],
+  "frozen_sources_verified_against_base": [
+    {
+      "file": "app/workflow/ports.py",
+      "sha256": "bfe2712707339166b53592d2442fde4bf275863a81cb27119cfa5c14800e1bd1"
+    },
+    {
+      "file": "app/workflow/models.py",
+      "sha256": "5b2e92533ca93aeb01ecc2c24e97e510eb034997a2d3bd61431e31275cca6d11"
+    },
+    {
+      "file": "app/workflow/dsl.py",
+      "sha256": "e0541e4d8fa919c8da038e9750c2d9c1fe1db87814e0b8e82107aafbd2e7c2ee"
+    },
+    {
+      "file": "app/workflow/registry.py",
+      "sha256": "e61bcf381692efbde97f3d172a67e3ac9f075aba926c9516a046430d63eeae41"
+    },
+    {
+      "file": "app/workflow/graph_builder.py",
+      "sha256": "71f8cc1ffecb52d4e1744f62346013ccb94445491c3cc899c999bac48dfbf1a9"
+    },
+    {
+      "file": "app/workflow/validation.py",
+      "sha256": "f4ff1eef397d02d7baf3cae644e04340ea714c26bb475d9abf90cc0e93a746ab"
+    },
+    {
+      "file": "app/workflow/single_node.py",
+      "sha256": "7e837e74a6f7fdc041a7c2fbf6fca3c455923be867f551df3ea7cd5d46cb890d"
+    },
+    {
+      "file": "app/workflow/nodes/base.py",
+      "sha256": "c0f9539b396fa7c62a7dc100626c06d4a76fb62fe408770e23d61122044d6916"
+    },
+    {
+      "file": "app/workflow/nodes/http_node.py",
+      "sha256": "6442833e5380d56d30aedcb8962469df523528367a82878b10be2d30ed94ef68"
+    },
+    {
+      "file": "app/workflow/nodes/react_node.py",
+      "sha256": "32e64aa6f932957b20866859694c27402ddcffe9e4d170fcd59d5e49664dec82"
+    },
+    {
+      "file": "app/schemas/workflow_debug.py",
+      "sha256": "38f0d7cd359b20e5867ff6e567f736b5a38bdebc4a323a48a71e53f0f7cbd53c"
+    }
+  ]
+}
