@@ -337,3 +337,230 @@ def test_real_nested_registry_retains_child_parent_and_subrun_link() -> None:
     assert child.parent_node_key == parent_node.node_key
     assert parent_node.sub_run_id == child.run_id
     assert all(run.mode == "single_node" for run in snapshot.runs)
+
+
+def _expected_run(run_id: str, *, finished: bool = False) -> dict:
+    return {
+        "run_id": run_id,
+        "workflow_id": "wf",
+        "root_run_id": run_id,
+        "parent_run_id": None,
+        "parent_node_key": None,
+        "kind": "task",
+        "mode": "single_node",
+        "base_version": 1,
+        "status": "success" if finished else "running",
+        "duration_ms": 1.0 if finished else None,
+        "error": None,
+    }
+
+
+def _expected_started_node() -> dict:
+    return {
+        "run_id": "r",
+        "execution_id": "e",
+        "node_key": "same",
+        "node_type": "python",
+        "status": "running",
+        "attempt": 1,
+        "iteration_index": None,
+        "sub_run_id": None,
+        "inputs": {},
+        "outputs": None,
+        "error": None,
+        "duration_ms": None,
+        "tokens": None,
+        "meta": None,
+    }
+
+
+def _encoded_rows(runs: list[dict], nodes: list[dict]) -> int:
+    return sum(len(json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode()) for rows in (runs, nodes, []))
+
+
+def _finish_after(recorder: MemoryRunRecorder, run_id: str, *, milliseconds: int, failed: bool = False) -> None:
+    now = datetime(2026, 10, 6, tzinfo=UTC)
+    recorder.finish_run(
+        run_id,
+        RunResult(
+            workflow_id="wf",
+            run_id=run_id,
+            output={},
+            execution_logs=[],
+            started_at=now,
+            finished_at=now + timedelta(milliseconds=milliseconds),
+            status="failed" if failed else "success",
+            error_message="password=hidden" if failed else None,
+        ),
+    )
+
+
+def _fill_other_runs(recorder: MemoryRunRecorder, count: int) -> None:
+    for index in range(count):
+        run_id = f"occupied{index}"
+        recorder.start_run(RunContext(run_id=run_id, workflow_id="wf", mode="single_node"))
+        _finish_after(recorder, run_id, milliseconds=1)
+
+
+@pytest.mark.parametrize("failed", [False, True])
+@pytest.mark.parametrize("occupied", [0, 8])
+def test_observed_run_finish_survives_exact_start_budget(failed: bool, occupied: int) -> None:
+    """Optional elapsed-time growth cannot leave an admitted true finish running."""
+    others = [_expected_run(f"occupied{i}", finished=True) for i in range(occupied)]
+    budget = _encoded_rows([*others, _expected_run("r")], [])
+    if not occupied:
+        assert budget == 204
+    recorder = MemoryRunRecorder(limits=_limits(size=budget))
+    _fill_other_runs(recorder, occupied)
+    recorder.start_run(RunContext(run_id="r", workflow_id="wf", mode="single_node"))
+    assert recorder.snapshot().runs[-1].status == "running"
+    assert _payload_bytes(recorder) == budget
+    _finish_after(recorder, "r", milliseconds=1000, failed=failed)
+    snapshot = recorder.snapshot()
+    row = snapshot.runs[-1]
+    assert row.status == ("failed" if failed else "success")
+    assert row.run_id == row.root_run_id == "r"
+    assert row.duration_ms is None and row.error is None
+    assert snapshot.process_incomplete and snapshot.process_reasons == ["byte_limit"]
+    assert _payload_bytes(recorder) <= budget
+    assert not recorder._started
+    assert [run.model_dump() for run in snapshot.runs[:-1]] == others
+
+
+@pytest.mark.parametrize("failed", [False, True])
+@pytest.mark.parametrize("occupied", [0, 8])
+def test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata(
+    failed: bool,
+    occupied: int,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A reserved finish fits its actual 20-character attempt without stale metadata."""
+    others = [_expected_run(f"occupied{i}", finished=True) for i in range(occupied)]
+    # The maximum signed 63-bit guarded integer needs 20 JSON characters,
+    # replacing the one-character starting attempt. Reserve those 19 extra bytes.
+    budget = _encoded_rows(others, [_expected_started_node()]) + 19
+    if not occupied:
+        assert budget == 254
+    recorder = MemoryRunRecorder(limits=_limits(size=budget))
+    _fill_other_runs(recorder, occupied)
+    monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 0.0)
+    meta = _start(recorder, "e")
+    assert recorder.snapshot().nodes[0].status == "running"
+    assert _payload_bytes(recorder) == budget - 19
+    meta.attempt = -(2**63 - 1)
+    meta.iteration_index = 9_999_999
+    meta.sub_run_id = "child" * 90
+    meta.meta = {"description": "界" * 501}
+    meta.tokens = {"in": 999_999}
+    monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 1.0)
+    recorder.finish_node("r", "same", {"value": "界" * 1000}, "failed" if failed else None, meta)
+    snapshot = recorder.snapshot()
+    row = snapshot.nodes[0]
+    assert row.status == ("failed" if failed else "success")
+    assert (row.run_id, row.node_key, row.execution_id) == ("r", "same", "e")
+    assert row.attempt == -(2**63 - 1)
+    assert row.inputs == {}  # Replacing this actual empty object with null grows it.
+    assert row.outputs is None and row.error is None and row.meta is None and row.tokens is None
+    assert row.duration_ms is None and row.iteration_index is None and row.sub_run_id is None
+    assert snapshot.process_incomplete and snapshot.process_reasons == ["byte_limit"]
+    assert _payload_bytes(recorder) <= budget
+    assert not recorder._started
+    assert recorder._reserved == 0
+    assert [run.model_dump() for run in snapshot.runs] == others
+
+
+@pytest.mark.parametrize("budget,admitted", [(235, False), (253, False), (254, True)])
+def test_node_admission_reserves_nonnullable_completion_growth(budget: int, admitted: bool) -> None:
+    """Insufficient completion capacity rejects the start before creating pairing state."""
+    recorder = MemoryRunRecorder(limits=_limits(size=budget))
+    _start(recorder, "e")
+    snapshot = recorder.snapshot()
+    assert bool(snapshot.nodes) is admitted
+    assert bool(recorder._started) is admitted
+    assert recorder._reserved == (19 if admitted else 0)
+    assert recorder._used == _payload_bytes(recorder)
+    assert recorder._used + recorder._reserved <= budget
+    if not admitted:
+        assert snapshot.process_reasons == ["byte_limit"]
+
+
+def test_other_admissions_cannot_consume_pending_completion_reservation() -> None:
+    """A second pending node must pay its own completion capacity before admission."""
+    recorder = MemoryRunRecorder(limits=_limits(size=490))
+    _start(recorder, "e")
+    _start(recorder, "f")
+    snapshot = recorder.snapshot()
+    assert [row.execution_id for row in snapshot.nodes] == ["e"]
+    assert recorder._reserved == 19
+    assert len(recorder._started) == 1
+    assert recorder._used + recorder._reserved <= 490
+    assert snapshot.process_reasons == ["byte_limit", "recorder_error"]
+
+
+def test_stored_finish_releases_reservation_and_keeps_small_real_metadata() -> None:
+    """Real cheap nullable values and empty payloads survive; completion capacity is reusable."""
+    recorder = MemoryRunRecorder(limits=_limits(size=490))
+    first = _start(recorder, "e")
+    first.iteration_index = 0
+    first.sub_run_id = "c"
+    recorder.finish_node("r", "same", {}, None, first)
+    assert recorder._reserved == 0
+    second = _start(recorder, "f")
+    recorder.finish_node("r", "same", {}, None, second)
+    snapshot = recorder.snapshot()
+    assert len(snapshot.nodes) == 2
+    assert all(node.status == "success" for node in snapshot.nodes)
+    assert snapshot.nodes[0].iteration_index == 0 and snapshot.nodes[0].sub_run_id == "c"
+    assert snapshot.nodes[0].inputs == snapshot.nodes[0].outputs == {}
+    assert not recorder._started and recorder._reserved == 0
+    assert _payload_bytes(recorder) <= 490
+
+
+def test_nullable_linkage_and_timing_remain_when_shedding_large_output_is_sufficient(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A large diagnostic payload must not gratuitously discard fitting real linkage."""
+    recorder = MemoryRunRecorder(limits=_limits(size=500))
+    monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 0.0)
+    meta = _start(recorder, "e")
+    meta.iteration_index = 999_999
+    meta.sub_run_id = "child-actual"
+    meta.meta = {"note": "a"}
+    meta.tokens = {"in": 1}
+    monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 1.0)
+    recorder.finish_node("r", "same", {"detail": "界" * 120}, None, meta)
+    snapshot = recorder.snapshot()
+    row = snapshot.nodes[0]
+    assert row.status == "success" and row.outputs is None
+    assert row.iteration_index == 999_999 and row.sub_run_id == "child-actual"
+    assert row.duration_ms == 1000.0 and row.tokens == {"in": 1} and row.meta == {"note": "a"}
+    assert snapshot.process_reasons == ["byte_limit"]
+    assert _payload_bytes(recorder) <= 500
+    assert recorder._reserved == 0 and not recorder._started
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_pending_reservation_also_covers_cheap_start_iteration_becoming_truthful_null(
+    failed: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A one-byte start index needs three reserved bytes for later truthful omission."""
+    too_small = MemoryRunRecorder(limits=_limits(size=251))
+    _start(too_small, "e", index=0)
+    assert not too_small.snapshot().nodes and not too_small._started
+    assert too_small._reserved == 0
+    recorder = MemoryRunRecorder(limits=_limits(size=254))
+    monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 0.0)
+    meta = _start(recorder, "e", index=0)
+    assert recorder.snapshot().nodes[0].iteration_index == 0
+    assert _payload_bytes(recorder) == 232 and recorder._reserved == 22
+    meta.attempt = -(2**63 - 1)
+    meta.iteration_index = 999_999_999_999
+    monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 1.0)
+    recorder.finish_node("r", "same", None, "failed" if failed else None, meta)
+    row = recorder.snapshot().nodes[0]
+    assert row.status == ("failed" if failed else "success")
+    assert row.attempt == -(2**63 - 1) and row.iteration_index is None
+    assert recorder.snapshot().process_reasons == ["byte_limit"]
+    assert not recorder._started and recorder._reserved == 0
+    assert _payload_bytes(recorder) <= 254

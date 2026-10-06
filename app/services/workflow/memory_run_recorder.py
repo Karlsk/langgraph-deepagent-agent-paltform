@@ -43,6 +43,13 @@ def _integer(value: int) -> int:
     return value
 
 
+def _completion_reserve(view: DebugNodeView | DebugRunView | None) -> int:
+    """Reserve mandatory attempt growth and a truthful nullable iteration omission."""
+    if isinstance(view, DebugNodeView) and view.status == "running":
+        return 20 - _json_bytes(view.attempt) + max(0, 4 - _json_bytes(view.iteration_index))
+    return 0
+
+
 class MemoryRunRecorder:
     """Collect real starts/finishes, sharing one lock across all graph workers.
 
@@ -64,6 +71,7 @@ class MemoryRunRecorder:
         self._issues: list[DebugProjectionIssue] = []
         self._reasons: list[_Reason] = []
         self._used = 6
+        self._reserved = 0
         self._closed = False
         self._accepted_nodes = 0
 
@@ -81,9 +89,11 @@ class MemoryRunRecorder:
         if reason in ("record_limit", "byte_limit"):
             self._closed = True
 
-    def _payload(self, value: Any, *, max_text: int, path: list[str], issues: list[DebugProjectionIssue]) -> JsonValue:
+    def _payload(
+        self, value: Any, *, max_text: int, path: list[str], issues: list[DebugProjectionIssue], reclaim: int = 0
+    ) -> JsonValue:
         projected, found, omitted = _project_debug_payload(
-            value, max_text=max_text, max_bytes=max(0, self._limit - self._used)
+            value, max_text=max_text, max_bytes=max(0, self._limit - self._used - self._reserved + reclaim)
         )
         if omitted:
             self._reason("byte_limit" if not found or found[0].kind == "payload_omitted" else "recorder_error")
@@ -96,13 +106,13 @@ class MemoryRunRecorder:
             if issue in self._issues:
                 continue
             size = _json_bytes(issue.model_dump()) + bool(self._issues)
-            if self._used + size > self._limit:
+            if self._used + self._reserved + size > self._limit:
                 self._reason("byte_limit")
                 # One aggregate marker replaces all location detail if needed.
                 aggregate = DebugProjectionIssue(kind="payload_omitted", path=[])
                 old_size = sum(_json_bytes(item.model_dump()) for item in self._issues) + max(0, len(self._issues) - 1)
                 new_size = _json_bytes(aggregate.model_dump())
-                if self._used - old_size + new_size <= self._limit:
+                if self._used + self._reserved - old_size + new_size <= self._limit:
                     self._issues = [aggregate]
                     self._used += new_size - old_size
                 return
@@ -113,23 +123,43 @@ class MemoryRunRecorder:
         self, key: tuple[str, ...], view: DebugNodeView | DebugRunView, issues: list[DebugProjectionIssue]
     ) -> bool:
         old_size = self._sizes.get(key, 0)
+        node_key = cast(tuple[str, str, str], key[1:])
+        old_view = self._nodes.get(node_key) if isinstance(view, DebugNodeView) else self._runs.get(key[1])
+        old_reserve = _completion_reserve(old_view)
+        new_reserve = _completion_reserve(view)
         count = len(self._nodes) if isinstance(view, DebugNodeView) else len(self._runs)
         separator = int(not old_size and count > 0)
-        size = _json_bytes(view.model_dump())
-        if self._used - old_size + size + separator > self._limit:
+        available = self._limit - self._used + old_size - self._reserved + old_reserve - new_reserve - separator
+        data = view.model_dump()
+        size = _json_bytes(data)
+        if size > available:
             self._reason("byte_limit")
-            fields = (
-                ("inputs", "outputs", "error", "tokens", "meta") if isinstance(view, DebugNodeView) else ("error",)
+            groups = (
+                (("inputs", "outputs", "error", "tokens", "meta", "duration_ms"), ("iteration_index", "sub_run_id"))
+                if isinstance(view, DebugNodeView)
+                else (("error", "duration_ms"),)
             )
-            view = view.model_copy(update=dict.fromkeys(fields))
-            size = _json_bytes(view.model_dump())
+            # Prefer shedding the largest diagnostic; keep actual linkage and
+            # iteration when that is sufficient. Null must save bytes, never
+            # grow a cheap actual value such as {}, index 0 or a short ID.
+            omitted: dict[str, None] = {}
+            for fields in groups:
+                savings = sorted(((_json_bytes(data[name]) - 4, name) for name in fields), reverse=True)
+                for saved, name in savings:
+                    if size <= available or saved <= 0:
+                        break
+                    omitted[name] = None
+                    size -= saved
+            view = view.model_copy(update=omitted)
             issues = [DebugProjectionIssue(kind="payload_omitted", path=[])]
-        if self._used - old_size + size + separator > self._limit:
-            # A terminal identity may itself no longer fit. Keep no invented
-            # finish; the authoritative root outcome is a Task 4 responsibility.
+        if size > available:
+            # Reject an unadmittable start without retaining its identity.
+            # Accepted finishes fit: their mandatory growth was reserved and
+            # their nullable details can never be larger than the start row.
             self._add_issues(issues)
             return False
         self._used += size + separator - old_size
+        self._reserved += new_reserve - old_reserve
         self._sizes[key] = size
         if isinstance(view, DebugNodeView):
             self._nodes[cast(tuple[str, str, str], key[1:])] = view
@@ -171,7 +201,13 @@ class MemoryRunRecorder:
                     self._reason("recorder_error")
                 return
             issues: list[DebugProjectionIssue] = []
-            error = self._payload(result.error_message, max_text=10_000, path=["runs", "error"], issues=issues)
+            error = self._payload(
+                result.error_message,
+                max_text=10_000,
+                path=["runs", "error"],
+                issues=issues,
+                reclaim=self._sizes[("run", run_id)],
+            )
             duration = result.duration_ms
             if not math.isfinite(duration):
                 raise ValueError("invalid duration")
@@ -234,10 +270,19 @@ class MemoryRunRecorder:
                     self._reason("recorder_error")
                 return
             issues: list[DebugProjectionIssue] = []
-            projected_outputs = self._payload(outputs, max_text=10_000, path=["nodes", "outputs"], issues=issues)
-            projected_error = self._payload(error, max_text=10_000, path=["nodes", "error"], issues=issues)
-            projected_meta = self._payload(meta.meta, max_text=500, path=["nodes", "meta"], issues=issues)
-            projected_tokens = self._payload(meta.tokens, max_text=500, path=["nodes", "tokens"], issues=issues)
+            reclaim = self._sizes[("node", *key)] + _completion_reserve(old)
+            projected_outputs = self._payload(
+                outputs, max_text=10_000, path=["nodes", "outputs"], issues=issues, reclaim=reclaim
+            )
+            projected_error = self._payload(
+                error, max_text=10_000, path=["nodes", "error"], issues=issues, reclaim=reclaim
+            )
+            projected_meta = self._payload(
+                meta.meta, max_text=500, path=["nodes", "meta"], issues=issues, reclaim=reclaim
+            )
+            projected_tokens = self._payload(
+                meta.tokens, max_text=500, path=["nodes", "tokens"], issues=issues, reclaim=reclaim
+            )
             if projected_tokens is not None and (
                 type(projected_tokens) is not dict
                 or any(type(value) is not int for value in projected_tokens.values())
@@ -259,8 +304,8 @@ class MemoryRunRecorder:
                     "meta": projected_meta,
                 }
             )
-            self._store(("node", *key), view, issues)
-            self._started.pop(key)
+            if self._store(("node", *key), view, issues):
+                self._started.pop(key)
 
     def snapshot(self) -> DebugProcessSnapshot:
         """Copy only admitted finite projections while holding the writer lock."""

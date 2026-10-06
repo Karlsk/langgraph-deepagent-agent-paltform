@@ -97,3 +97,51 @@ No known failing required gate remains. Independent Task 3 contract and quality 
 Staged review: only six product/test files plus this task's evidence and commands index are staged; blobs match verified sources (`staged-review.json`). `git diff --cached --check` reports exit 2 solely for exact raw pytest/Rich output whitespace and two historical BEFORE source blobs; preserving bytes is required for evidence provenance. Product/tests/current report/commands-only check passes (exit 0); no output or old source was stripped. See `staged-whitespace-check.log/.json`.
 
 Same-source scope clarification: the certificate asserts final equality for the six changed app/test files, and independently verifies the 45 frozen engine files against BASE. It does not claim every one of the roughly 340 entries in every command manifest equals its present working copy: the evidence-only `coverage-audit.py.txt` was later adjusted to read `coverage-final.json`/`coverage-final.sqlite`. Its earlier full BEFORE source remains intact. No app/test/frozen dependency changed because of that evidence-path correction.
+
+
+## Fix round 1 — I1 accepted terminal transitions
+
+Status: **DONE (implementation fix); independent scoped re-review pending**. FIX_BASE: `1c7e7be22ac4b998886e74d00e282d094b4708c3`. Both independent reviews found the same Important I1: an admitted run/node could stay `running` after its real finish because growing optional duration/metadata consumed the byte budget; the node pairing could nevertheless be removed. This section supersedes the original report's suggestion that a known, well-formed accepted terminal transition may remain running merely because its update does not fit. Task 4's independent root result responsibility is unchanged and is not an excuse for this recorder defect.
+
+Only `app/services/workflow/memory_run_recorder.py` and `tests/unit/workflow/test_memory_run_recorder.py` changed in product/tests this round. Owned evidence is `fix-round-1/`, this appended report, its local workspace copy and additive entries in `../commands.md`. No DTO, Protocol, engine, helper, DB recorder, projection, executor, API, UI or public configuration changed. Every public signature and consumer prerequisite above remains unchanged.
+
+The fix prioritizes actual terminal identity/status/attempt. It reclaims the replaced row's space for bounded finish projection and sheds nullable diagnostics only when null actually saves bytes. Larger diagnostic values go first; real iteration/sub-run linkage survives when that suffices. It keeps cheap `{}`, index `0` and short IDs, rather than growing them to null. Omission sets `byte_limit`/incomplete and retains an issue when its encoding fits; no payload or issue escapes the budget. Pairing is removed only after the terminal row is stored.
+
+The controller approved a private admission reservation for each admitted pending node. `_used` remains exactly the compact UTF-8 encoding of the three arrays; `_reserved` is separate unavailable capacity. Reservation is `20 - encoded_start_attempt_bytes + max(0, 4 - encoded_start_iteration_bytes)`. Twenty characters conservatively cover the existing signed-magnitude 63-bit integer guard. The extra iteration term is required because start index `0` is one byte whereas a later truthful omission `null` is four: a 19-byte attempt-only reservation was insufficient by three bytes. Inputs do not acquire late values, and other nullable completion fields start null. No stale start iteration is substituted for a later value. All admissions, issue writes and projections account for pending reservations; a stored finish releases only its reservation. There is no rejected-ID collection or new public minimum. Cost if this private representation is wrong is localized admission/accounting/retained-detail rework.
+
+Independent exact-boundary assertions cover run success/failed at **204 bytes**, and the same conditions after eight finished runs occupy the budget. A node start with null iteration is **235 actual bytes + 19 reserved = 254**; budgets 235 and 253 reject it before pairing. Start iteration `0` uses **232 actual + 22 reserved = 254**; the former 251-byte floor now rejects, and both terminal outcomes at 254 preserve the maximum actual 20-character attempt while omitting a too-large actual iteration. Late metadata, tokens, error, output and child linkage grow; a separate fitting-detail case verifies actual iteration/linkage/timing remain after dropping a large output. Tests independently serialize rows instead of trusting `_used`; the standalone accounting probe independently checks 245 budgets, 220 admitted true finishes, `_used + _reserved <= max(limit,6)`, and complete pending/reservation release. The existing six-byte mandatory empty-array framing floor at limits 1–5 remains exactly as disclosed above; no optional record, issue, pairing or reservation is admitted there.
+
+### Real RED → GREEN and final gates
+
+Historical failures are preserved byte-for-byte under `fix-round-1/`; no RED result was replaced or suppressed.
+
+| Stage | Actual result |
+| --- | --- |
+| `red` | 13 failed, 26 passed; true terminal loss and missing admission reservation |
+| `green` | 61 passed |
+| `red-retain-details` | 1 failed, 39 passed; unnecessary loss of fitting linkage/timing |
+| `green-retain-details` | 62 passed |
+| `red-cheap-iteration` | 2 failed, 40 passed; 251-byte admission incorrectly accepted |
+| `green-cheap-iteration` | 64 passed; the finish index was increased to force truthful omission, while the original failing admission assertion stayed unchanged |
+| `focused` | 88 passed in 2.45s, including the old DB recorder/SSE redaction regressions |
+| `unit` | 3455 passed, 418 deselected in 126.24s |
+| `lint` | exit 0, all checks passed |
+| `typecheck` | exit 0, 0 errors/warnings/informations |
+| `compile` | exit 0 |
+| `cold-audit` | exit 0; no capability modules, 45 unchanged engine files, DB behavior AST and frozen port signatures unchanged |
+| `reservation-accounting` | exit 0; independently encoded used/reserved accounting and pending release |
+| `coverage-audit` | exit 0; final same-source certificate and exact executable-added-line map |
+
+All app/test/probe invocations used `P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh` through the durable runner. Each command JSON records full BEFORE source bytes, exact argv, baseline, wrapper/guard hashes, environment selection, times and exit; its sibling log is complete raw stdout/stderr. Runner, guard and wrapper bytes are preserved. Source snapshots include app/tests and frozen dependency sources, not enumeration of the docs archive. No real network, LLM or PostgreSQL operation ran. Prior Task 2 SQLite ResourceWarning evidence remains unresolved and unchanged; this round's passing full-unit log has no warning summary, and no warning policy or legacy fixture was modified.
+
+Final same-source certificate scope is the six Task 3 app/test files across focused/unit/lint/typecheck/compile/cold-audit, plus the separate byte audit of all 45 frozen engine files. Evidence-only audit scripts evolved, so the certificate does not claim all 342/343 manifest entries equal their present working copies. Earlier script snapshots remain intact.
+
+### Fix coverage and provenance
+
+Relative to FIX_BASE, **36/36 added executable statements = 100.00%** are covered; no missing added statement is excluded. Exact statement lines, source SHA and denominator are in `fix-round-1/coverage-audit.json`. Final recorder coverage is **178/187 statements (95.19%)**, missing lines `[42, 107, 116, 117, 175, 178, 179, 201, 213]`; SHA-256 `cf50bad8b1751165c685780ca63ff3ccb852e1899e495f39f4693884a48684c9`. Projection remains 75/78, redaction helper 7/7. Old DB recorder remains **133/247 (53.85%)**. Combined four-module focus is **393/519 (75.72%)**, not whole-backend or added-line coverage. Coverage is statement coverage, not a branch completeness claim.
+
+Raw JSON `fix-round-1/coverage-final.json` SHA-256: `cdcbd0257ba47f9a7f49adbc2912ca1658aa3ba38de0b5fbc6542f30edcf833c`. Raw coverage database `fix-round-1/coverage-final.sqlite` SHA-256: `ab9b36be31e5ad6459e59dff8f080195bd4057b96a13e2cf76dc507556ed7cd0`. Both are retained; all earlier candidate coverage is unchanged.
+
+No known failing required gate remains. Malformed unsupported metadata may still cause a bounded recorder error as previously documented; this fix's accepted terminal guarantee applies to well-formed actual completions under the existing private display guards. Missing finishes remain running and incomplete. Independent scoped SPEC/QUALITY re-review has not been performed or marked complete by this implementer. No Task 4 result or product-acceptance claim is made.
+
+Fix staged review: all 396 staged paths before review-metadata additions are owned, and staged blobs match the verified working files. Every one of 5454 archived BEFORE source entries was checked for exact length and SHA; wrapper/guard hashes match durable bytes. `fix-round-1/staged-review.json` records ownership and the complete list. Full staged whitespace check exits 2 for preserved raw output/source evidence; current product/tests/report/commands check exits 0. Raw findings remain in `fix-round-1/staged-whitespace-check.log`; no historical bytes were stripped.

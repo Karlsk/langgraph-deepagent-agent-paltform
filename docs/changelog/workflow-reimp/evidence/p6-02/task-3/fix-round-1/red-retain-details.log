@@ -1,0 +1,30 @@
+.......................................F                                 [100%]
+=================================== FAILURES ===================================
+_ test_nullable_linkage_and_timing_remain_when_shedding_large_output_is_sufficient _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11415ab50>
+
+    def test_nullable_linkage_and_timing_remain_when_shedding_large_output_is_sufficient(
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A large diagnostic payload must not gratuitously discard fitting real linkage."""
+        recorder = MemoryRunRecorder(limits=_limits(size=500))
+        monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 0.0)
+        meta = _start(recorder, "e")
+        meta.iteration_index = 999_999
+        meta.sub_run_id = "child-actual"
+        meta.meta = {"note": "a"}
+        meta.tokens = {"in": 1}
+        monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 1.0)
+        recorder.finish_node("r", "same", {"detail": "界" * 120}, None, meta)
+        snapshot = recorder.snapshot()
+        row = snapshot.nodes[0]
+        assert row.status == "success" and row.outputs is None
+>       assert row.iteration_index == 999_999 and row.sub_run_id == "child-actual"
+E       AssertionError: assert (None == 999999)
+E        +  where None = DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', status='success', attempt=1, iteration_index=None, sub_run_id=None, inputs={}, outputs=None, error=None, duration_ms=None, tokens=None, meta=None).iteration_index
+
+tests/unit/workflow/test_memory_run_recorder.py:507: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_nullable_linkage_and_timing_remain_when_shedding_large_output_is_sufficient
+1 failed, 39 passed in 1.26s

@@ -1,0 +1,44 @@
+........................................FF                               [100%]
+=================================== FAILURES ===================================
+_ test_pending_reservation_also_covers_cheap_start_iteration_becoming_truthful_null[False] _
+
+failed = False
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bcaf980>
+
+    @pytest.mark.parametrize("failed", [False, True])
+    def test_pending_reservation_also_covers_cheap_start_iteration_becoming_truthful_null(
+        failed: bool, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A one-byte start index needs three reserved bytes for later truthful omission."""
+        too_small = MemoryRunRecorder(limits=_limits(size=251))
+        _start(too_small, "e", index=0)
+>       assert not too_small.snapshot().nodes and not too_small._started
+E       AssertionError: assert (not [DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', status='running', attempt=1, iteration_index=0, sub_run_id=None, inputs={}, outputs=None, error=None, duration_ms=None, tokens=None, meta=None)])
+E        +  where [DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', status='running', attempt=1, iteration_index=0, sub_run_id=None, inputs={}, outputs=None, error=None, duration_ms=None, tokens=None, meta=None)] = DebugProcessSnapshot(runs=[], nodes=[DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', ...n_ms=None, tokens=None, meta=None)], process_incomplete=True, process_reasons=['recorder_error'], projection_issues=[]).nodes
+E        +    where DebugProcessSnapshot(runs=[], nodes=[DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', ...n_ms=None, tokens=None, meta=None)], process_incomplete=True, process_reasons=['recorder_error'], projection_issues=[]) = snapshot()
+E        +      where snapshot = <app.services.workflow.memory_run_recorder.MemoryRunRecorder object at 0x10bce6d50>.snapshot
+
+tests/unit/workflow/test_memory_run_recorder.py:549: AssertionError
+_ test_pending_reservation_also_covers_cheap_start_iteration_becoming_truthful_null[True] _
+
+failed = True
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10bfd63f0>
+
+    @pytest.mark.parametrize("failed", [False, True])
+    def test_pending_reservation_also_covers_cheap_start_iteration_becoming_truthful_null(
+        failed: bool, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A one-byte start index needs three reserved bytes for later truthful omission."""
+        too_small = MemoryRunRecorder(limits=_limits(size=251))
+        _start(too_small, "e", index=0)
+>       assert not too_small.snapshot().nodes and not too_small._started
+E       AssertionError: assert (not [DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', status='running', attempt=1, iteration_index=0, sub_run_id=None, inputs={}, outputs=None, error=None, duration_ms=None, tokens=None, meta=None)])
+E        +  where [DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', status='running', attempt=1, iteration_index=0, sub_run_id=None, inputs={}, outputs=None, error=None, duration_ms=None, tokens=None, meta=None)] = DebugProcessSnapshot(runs=[], nodes=[DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', ...n_ms=None, tokens=None, meta=None)], process_incomplete=True, process_reasons=['recorder_error'], projection_issues=[]).nodes
+E        +    where DebugProcessSnapshot(runs=[], nodes=[DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', ...n_ms=None, tokens=None, meta=None)], process_incomplete=True, process_reasons=['recorder_error'], projection_issues=[]) = snapshot()
+E        +      where snapshot = <app.services.workflow.memory_run_recorder.MemoryRunRecorder object at 0x10bce74d0>.snapshot
+
+tests/unit/workflow/test_memory_run_recorder.py:549: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_pending_reservation_also_covers_cheap_start_iteration_becoming_truthful_null[False]
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_pending_reservation_also_covers_cheap_start_iteration_becoming_truthful_null[True]
+2 failed, 40 passed in 1.36s

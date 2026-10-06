@@ -1,0 +1,357 @@
+..........................FFFFFFFFFFFFF                                  [100%]
+=================================== FAILURES ===================================
+________ test_observed_run_finish_survives_exact_start_budget[0-False] _________
+
+failed = False, occupied = 0
+
+    @pytest.mark.parametrize("failed", [False, True])
+    @pytest.mark.parametrize("occupied", [0, 8])
+    def test_observed_run_finish_survives_exact_start_budget(failed: bool, occupied: int) -> None:
+        """Optional elapsed-time growth cannot leave an admitted true finish running."""
+        others = [_expected_run(f"occupied{i}", finished=True) for i in range(occupied)]
+        budget = _encoded_rows([*others, _expected_run("r")], [])
+        if not occupied:
+            assert budget == 204
+        recorder = MemoryRunRecorder(limits=_limits(size=budget))
+        _fill_other_runs(recorder, occupied)
+        recorder.start_run(RunContext(run_id="r", workflow_id="wf", mode="single_node"))
+        assert recorder.snapshot().runs[-1].status == "running"
+        assert _payload_bytes(recorder) == budget
+        _finish_after(recorder, "r", milliseconds=1000, failed=failed)
+        snapshot = recorder.snapshot()
+        row = snapshot.runs[-1]
+>       assert row.status == ("failed" if failed else "success")
+E       AssertionError: assert 'running' == 'success'
+E         
+E         - success
+E         + running
+
+tests/unit/workflow/test_memory_run_recorder.py:395: AssertionError
+_________ test_observed_run_finish_survives_exact_start_budget[0-True] _________
+
+failed = True, occupied = 0
+
+    @pytest.mark.parametrize("failed", [False, True])
+    @pytest.mark.parametrize("occupied", [0, 8])
+    def test_observed_run_finish_survives_exact_start_budget(failed: bool, occupied: int) -> None:
+        """Optional elapsed-time growth cannot leave an admitted true finish running."""
+        others = [_expected_run(f"occupied{i}", finished=True) for i in range(occupied)]
+        budget = _encoded_rows([*others, _expected_run("r")], [])
+        if not occupied:
+            assert budget == 204
+        recorder = MemoryRunRecorder(limits=_limits(size=budget))
+        _fill_other_runs(recorder, occupied)
+        recorder.start_run(RunContext(run_id="r", workflow_id="wf", mode="single_node"))
+        assert recorder.snapshot().runs[-1].status == "running"
+        assert _payload_bytes(recorder) == budget
+        _finish_after(recorder, "r", milliseconds=1000, failed=failed)
+        snapshot = recorder.snapshot()
+        row = snapshot.runs[-1]
+>       assert row.status == ("failed" if failed else "success")
+E       AssertionError: assert 'running' == 'failed'
+E         
+E         - failed
+E         + running
+
+tests/unit/workflow/test_memory_run_recorder.py:395: AssertionError
+________ test_observed_run_finish_survives_exact_start_budget[8-False] _________
+
+failed = False, occupied = 8
+
+    @pytest.mark.parametrize("failed", [False, True])
+    @pytest.mark.parametrize("occupied", [0, 8])
+    def test_observed_run_finish_survives_exact_start_budget(failed: bool, occupied: int) -> None:
+        """Optional elapsed-time growth cannot leave an admitted true finish running."""
+        others = [_expected_run(f"occupied{i}", finished=True) for i in range(occupied)]
+        budget = _encoded_rows([*others, _expected_run("r")], [])
+        if not occupied:
+            assert budget == 204
+        recorder = MemoryRunRecorder(limits=_limits(size=budget))
+        _fill_other_runs(recorder, occupied)
+        recorder.start_run(RunContext(run_id="r", workflow_id="wf", mode="single_node"))
+        assert recorder.snapshot().runs[-1].status == "running"
+        assert _payload_bytes(recorder) == budget
+        _finish_after(recorder, "r", milliseconds=1000, failed=failed)
+        snapshot = recorder.snapshot()
+        row = snapshot.runs[-1]
+>       assert row.status == ("failed" if failed else "success")
+E       AssertionError: assert 'running' == 'success'
+E         
+E         - success
+E         + running
+
+tests/unit/workflow/test_memory_run_recorder.py:395: AssertionError
+_________ test_observed_run_finish_survives_exact_start_budget[8-True] _________
+
+failed = True, occupied = 8
+
+    @pytest.mark.parametrize("failed", [False, True])
+    @pytest.mark.parametrize("occupied", [0, 8])
+    def test_observed_run_finish_survives_exact_start_budget(failed: bool, occupied: int) -> None:
+        """Optional elapsed-time growth cannot leave an admitted true finish running."""
+        others = [_expected_run(f"occupied{i}", finished=True) for i in range(occupied)]
+        budget = _encoded_rows([*others, _expected_run("r")], [])
+        if not occupied:
+            assert budget == 204
+        recorder = MemoryRunRecorder(limits=_limits(size=budget))
+        _fill_other_runs(recorder, occupied)
+        recorder.start_run(RunContext(run_id="r", workflow_id="wf", mode="single_node"))
+        assert recorder.snapshot().runs[-1].status == "running"
+        assert _payload_bytes(recorder) == budget
+        _finish_after(recorder, "r", milliseconds=1000, failed=failed)
+        snapshot = recorder.snapshot()
+        row = snapshot.runs[-1]
+>       assert row.status == ("failed" if failed else "success")
+E       AssertionError: assert 'running' == 'failed'
+E         
+E         - failed
+E         + running
+
+tests/unit/workflow/test_memory_run_recorder.py:395: AssertionError
+_ test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata[0-False] _
+
+failed = False, occupied = 0
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x107f60050>
+
+    @pytest.mark.parametrize("failed", [False, True])
+    @pytest.mark.parametrize("occupied", [0, 8])
+    def test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata(
+        failed: bool, occupied: int, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A reserved finish fits its actual 20-character attempt without stale metadata."""
+        others = [_expected_run(f"occupied{i}", finished=True) for i in range(occupied)]
+        # The maximum signed 63-bit guarded integer needs 20 JSON characters,
+        # replacing the one-character starting attempt. Reserve those 19 extra bytes.
+        budget = _encoded_rows(others, [_expected_started_node()]) + 19
+        if not occupied:
+            assert budget == 254
+        recorder = MemoryRunRecorder(limits=_limits(size=budget))
+        _fill_other_runs(recorder, occupied)
+        monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 0.0)
+        meta = _start(recorder, "e")
+        assert recorder.snapshot().nodes[0].status == "running"
+        assert _payload_bytes(recorder) == budget - 19
+        meta.attempt = -(2**63 - 1)
+        meta.iteration_index = 9_999_999
+        meta.sub_run_id = "child" * 90
+        meta.meta = {"description": "界" * 501}
+        meta.tokens = {"in": 999_999}
+        monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 1.0)
+        recorder.finish_node("r", "same", {"value": "界" * 1000}, "failed" if failed else None, meta)
+        snapshot = recorder.snapshot()
+        row = snapshot.nodes[0]
+>       assert row.status == ("failed" if failed else "success")
+E       AssertionError: assert 'running' == 'success'
+E         
+E         - success
+E         + running
+
+tests/unit/workflow/test_memory_run_recorder.py:431: AssertionError
+_ test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata[0-True] _
+
+failed = True, occupied = 0
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10dce3020>
+
+    @pytest.mark.parametrize("failed", [False, True])
+    @pytest.mark.parametrize("occupied", [0, 8])
+    def test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata(
+        failed: bool, occupied: int, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A reserved finish fits its actual 20-character attempt without stale metadata."""
+        others = [_expected_run(f"occupied{i}", finished=True) for i in range(occupied)]
+        # The maximum signed 63-bit guarded integer needs 20 JSON characters,
+        # replacing the one-character starting attempt. Reserve those 19 extra bytes.
+        budget = _encoded_rows(others, [_expected_started_node()]) + 19
+        if not occupied:
+            assert budget == 254
+        recorder = MemoryRunRecorder(limits=_limits(size=budget))
+        _fill_other_runs(recorder, occupied)
+        monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 0.0)
+        meta = _start(recorder, "e")
+        assert recorder.snapshot().nodes[0].status == "running"
+        assert _payload_bytes(recorder) == budget - 19
+        meta.attempt = -(2**63 - 1)
+        meta.iteration_index = 9_999_999
+        meta.sub_run_id = "child" * 90
+        meta.meta = {"description": "界" * 501}
+        meta.tokens = {"in": 999_999}
+        monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 1.0)
+        recorder.finish_node("r", "same", {"value": "界" * 1000}, "failed" if failed else None, meta)
+        snapshot = recorder.snapshot()
+        row = snapshot.nodes[0]
+>       assert row.status == ("failed" if failed else "success")
+E       AssertionError: assert 'running' == 'failed'
+E         
+E         - failed
+E         + running
+
+tests/unit/workflow/test_memory_run_recorder.py:431: AssertionError
+_ test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata[8-False] _
+
+failed = False, occupied = 8
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10dce39b0>
+
+    @pytest.mark.parametrize("failed", [False, True])
+    @pytest.mark.parametrize("occupied", [0, 8])
+    def test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata(
+        failed: bool, occupied: int, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A reserved finish fits its actual 20-character attempt without stale metadata."""
+        others = [_expected_run(f"occupied{i}", finished=True) for i in range(occupied)]
+        # The maximum signed 63-bit guarded integer needs 20 JSON characters,
+        # replacing the one-character starting attempt. Reserve those 19 extra bytes.
+        budget = _encoded_rows(others, [_expected_started_node()]) + 19
+        if not occupied:
+            assert budget == 254
+        recorder = MemoryRunRecorder(limits=_limits(size=budget))
+        _fill_other_runs(recorder, occupied)
+        monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 0.0)
+        meta = _start(recorder, "e")
+        assert recorder.snapshot().nodes[0].status == "running"
+        assert _payload_bytes(recorder) == budget - 19
+        meta.attempt = -(2**63 - 1)
+        meta.iteration_index = 9_999_999
+        meta.sub_run_id = "child" * 90
+        meta.meta = {"description": "界" * 501}
+        meta.tokens = {"in": 999_999}
+        monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 1.0)
+        recorder.finish_node("r", "same", {"value": "界" * 1000}, "failed" if failed else None, meta)
+        snapshot = recorder.snapshot()
+        row = snapshot.nodes[0]
+>       assert row.status == ("failed" if failed else "success")
+E       AssertionError: assert 'running' == 'success'
+E         
+E         - success
+E         + running
+
+tests/unit/workflow/test_memory_run_recorder.py:431: AssertionError
+_ test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata[8-True] _
+
+failed = True, occupied = 8
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10e31c150>
+
+    @pytest.mark.parametrize("failed", [False, True])
+    @pytest.mark.parametrize("occupied", [0, 8])
+    def test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata(
+        failed: bool, occupied: int, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A reserved finish fits its actual 20-character attempt without stale metadata."""
+        others = [_expected_run(f"occupied{i}", finished=True) for i in range(occupied)]
+        # The maximum signed 63-bit guarded integer needs 20 JSON characters,
+        # replacing the one-character starting attempt. Reserve those 19 extra bytes.
+        budget = _encoded_rows(others, [_expected_started_node()]) + 19
+        if not occupied:
+            assert budget == 254
+        recorder = MemoryRunRecorder(limits=_limits(size=budget))
+        _fill_other_runs(recorder, occupied)
+        monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 0.0)
+        meta = _start(recorder, "e")
+        assert recorder.snapshot().nodes[0].status == "running"
+        assert _payload_bytes(recorder) == budget - 19
+        meta.attempt = -(2**63 - 1)
+        meta.iteration_index = 9_999_999
+        meta.sub_run_id = "child" * 90
+        meta.meta = {"description": "界" * 501}
+        meta.tokens = {"in": 999_999}
+        monkeypatch.setattr("app.services.workflow.memory_run_recorder.monotonic", lambda: 1.0)
+        recorder.finish_node("r", "same", {"value": "界" * 1000}, "failed" if failed else None, meta)
+        snapshot = recorder.snapshot()
+        row = snapshot.nodes[0]
+>       assert row.status == ("failed" if failed else "success")
+E       AssertionError: assert 'running' == 'failed'
+E         
+E         - failed
+E         + running
+
+tests/unit/workflow/test_memory_run_recorder.py:431: AssertionError
+____ test_node_admission_reserves_nonnullable_completion_growth[235-False] _____
+
+budget = 235, admitted = False
+
+    @pytest.mark.parametrize("budget,admitted", [(235, False), (253, False), (254, True)])
+    def test_node_admission_reserves_nonnullable_completion_growth(budget: int, admitted: bool) -> None:
+        """Insufficient completion capacity rejects the start before creating pairing state."""
+        recorder = MemoryRunRecorder(limits=_limits(size=budget))
+        _start(recorder, "e")
+        snapshot = recorder.snapshot()
+>       assert bool(snapshot.nodes) is admitted
+E       AssertionError: assert True is False
+E        +  where True = bool([DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', status='running', attempt=1, iteration_index=None, sub_run_id=None, inputs={}, outputs=None, error=None, duration_ms=None, tokens=None, meta=None)])
+E        +    where [DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', status='running', attempt=1, iteration_index=None, sub_run_id=None, inputs={}, outputs=None, error=None, duration_ms=None, tokens=None, meta=None)] = DebugProcessSnapshot(runs=[], nodes=[DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', ...n_ms=None, tokens=None, meta=None)], process_incomplete=True, process_reasons=['recorder_error'], projection_issues=[]).nodes
+
+tests/unit/workflow/test_memory_run_recorder.py:450: AssertionError
+____ test_node_admission_reserves_nonnullable_completion_growth[253-False] _____
+
+budget = 253, admitted = False
+
+    @pytest.mark.parametrize("budget,admitted", [(235, False), (253, False), (254, True)])
+    def test_node_admission_reserves_nonnullable_completion_growth(budget: int, admitted: bool) -> None:
+        """Insufficient completion capacity rejects the start before creating pairing state."""
+        recorder = MemoryRunRecorder(limits=_limits(size=budget))
+        _start(recorder, "e")
+        snapshot = recorder.snapshot()
+>       assert bool(snapshot.nodes) is admitted
+E       AssertionError: assert True is False
+E        +  where True = bool([DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', status='running', attempt=1, iteration_index=None, sub_run_id=None, inputs={}, outputs=None, error=None, duration_ms=None, tokens=None, meta=None)])
+E        +    where [DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', status='running', attempt=1, iteration_index=None, sub_run_id=None, inputs={}, outputs=None, error=None, duration_ms=None, tokens=None, meta=None)] = DebugProcessSnapshot(runs=[], nodes=[DebugNodeView(run_id='r', execution_id='e', node_key='same', node_type='python', ...n_ms=None, tokens=None, meta=None)], process_incomplete=True, process_reasons=['recorder_error'], projection_issues=[]).nodes
+
+tests/unit/workflow/test_memory_run_recorder.py:450: AssertionError
+_____ test_node_admission_reserves_nonnullable_completion_growth[254-True] _____
+
+budget = 254, admitted = True
+
+    @pytest.mark.parametrize("budget,admitted", [(235, False), (253, False), (254, True)])
+    def test_node_admission_reserves_nonnullable_completion_growth(budget: int, admitted: bool) -> None:
+        """Insufficient completion capacity rejects the start before creating pairing state."""
+        recorder = MemoryRunRecorder(limits=_limits(size=budget))
+        _start(recorder, "e")
+        snapshot = recorder.snapshot()
+        assert bool(snapshot.nodes) is admitted
+        assert bool(recorder._started) is admitted
+>       assert recorder._reserved == (19 if admitted else 0)
+E       AttributeError: 'MemoryRunRecorder' object has no attribute '_reserved'
+
+tests/unit/workflow/test_memory_run_recorder.py:452: AttributeError
+_____ test_other_admissions_cannot_consume_pending_completion_reservation ______
+
+    def test_other_admissions_cannot_consume_pending_completion_reservation() -> None:
+        """A second pending node must pay its own completion capacity before admission."""
+        recorder = MemoryRunRecorder(limits=_limits(size=490))
+        _start(recorder, "e")
+        _start(recorder, "f")
+        snapshot = recorder.snapshot()
+>       assert [row.execution_id for row in snapshot.nodes] == ["e"]
+E       AssertionError: assert ['e', 'f'] == ['e']
+E         
+E         Left contains one more item: 'f'
+E         Use -v to get more diff
+
+tests/unit/workflow/test_memory_run_recorder.py:465: AssertionError
+____ test_stored_finish_releases_reservation_and_keeps_small_real_metadata _____
+
+    def test_stored_finish_releases_reservation_and_keeps_small_real_metadata() -> None:
+        """Real cheap nullable values and empty payloads survive; completion capacity is reusable."""
+        recorder = MemoryRunRecorder(limits=_limits(size=490))
+        first = _start(recorder, "e")
+        first.iteration_index = 0
+        first.sub_run_id = "c"
+        recorder.finish_node("r", "same", {}, None, first)
+>       assert recorder._reserved == 0
+E       AttributeError: 'MemoryRunRecorder' object has no attribute '_reserved'
+
+tests/unit/workflow/test_memory_run_recorder.py:479: AttributeError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_observed_run_finish_survives_exact_start_budget[0-False]
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_observed_run_finish_survives_exact_start_budget[0-True]
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_observed_run_finish_survives_exact_start_budget[8-False]
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_observed_run_finish_survives_exact_start_budget[8-True]
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata[0-False]
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata[0-True]
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata[8-False]
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_observed_node_finish_prioritizes_actual_attempt_and_status_over_grown_optional_metadata[8-True]
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_node_admission_reserves_nonnullable_completion_growth[235-False]
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_node_admission_reserves_nonnullable_completion_growth[253-False]
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_node_admission_reserves_nonnullable_completion_growth[254-True]
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_other_admissions_cannot_consume_pending_completion_reservation
+FAILED tests/unit/workflow/test_memory_run_recorder.py::test_stored_finish_releases_reservation_and_keeps_small_real_metadata
+13 failed, 26 passed in 1.67s

@@ -1,0 +1,53 @@
+"""Independently encode actual rows/reserves and verify every admitted completion."""
+import json
+from rich.console import Console
+from app.schemas.workflow_debug import DebugLimits
+from app.services.workflow.memory_run_recorder import MemoryRunRecorder
+from app.workflow._audit import _NODE_META
+from app.workflow.ports import NodeMeta
+
+
+def cost(value):
+    return len(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode())
+
+
+def check(recorder, budget):
+    snapshot = recorder.snapshot()
+    actual = sum(cost([row.model_dump() for row in rows])
+                 for rows in (snapshot.runs, snapshot.nodes, snapshot.projection_issues))
+    reserve = sum(20 - cost(node.attempt) + max(0, 4 - cost(node.iteration_index))
+                  for node in snapshot.nodes if node.status == 'running')
+    assert recorder._used == actual
+    assert recorder._reserved == reserve
+    assert actual + reserve <= max(6, budget), (budget, actual, reserve)
+    return snapshot
+
+
+admitted = 0
+budgets = [1, 2, 5, 6, 204, 232, 235, 251, 253, 254, *range(7, 4000, 17)]
+for budget in budgets:
+    recorder = MemoryRunRecorder(limits=DebugLimits(timeout_seconds=600, request_bytes=2_097_152,
+                                                  process_nodes=1000, process_bytes=budget, result_bytes=2_097_152))
+    for i, initial_index in enumerate((None, 0, 99, 999999)):
+        meta = NodeMeta(execution_id='e'+str(i), iteration_index=initial_index)
+        token = _NODE_META.set(meta)
+        try:
+            recorder.start_node('r', 'same', 'python', {})
+            before = check(recorder, budget)
+            accepted = any(node.execution_id == meta.execution_id for node in before.nodes)
+            meta.attempt = -(2**63 - 1)
+            meta.iteration_index = 999_999_999_999
+            meta.sub_run_id = 'child' * 90
+            meta.meta = {'text': '界' * 501}
+            recorder.finish_node('r', 'same', {'text': '界' * 1000}, 'failed' if i % 2 else None, meta)
+            after = check(recorder, budget)
+            if accepted:
+                admitted += 1
+                row = next(node for node in after.nodes if node.execution_id == meta.execution_id)
+                assert row.status == ('failed' if i % 2 else 'success')
+                assert row.attempt == -(2**63 - 1)
+            assert not recorder._started and recorder._reserved == 0
+        finally:
+            _NODE_META.reset(token)
+Console().print({'budget_samples': len(budgets), 'admitted_true_finishes': admitted,
+                 'actual_plus_reserved_invariant': True, 'pending_release': True})

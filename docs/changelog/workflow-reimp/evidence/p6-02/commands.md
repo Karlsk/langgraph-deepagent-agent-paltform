@@ -340,3 +340,35 @@
 - Task 3 `unit-final-2`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', '-q']`; exit=0; [record](task-3/unit-final-2.command.json), [full log](task-3/unit-final-2.log).
 
 - Task 3 `coverage-audit`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-3/coverage-audit.py.txt']`; exit=0; [record](task-3/coverage-audit.command.json), [full log](task-3/coverage-audit.log).
+
+- Task 3 fix 1 `red`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_memory_run_recorder.py', '-q']`; exit=1; [record](task-3/fix-round-1/red.command.json), [full log](task-3/fix-round-1/red.log).
+
+- Task 3 fix 1 `green`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_memory_run_recorder.py', 'tests/unit/workflow/test_debug_projection.py', '-q']`; exit=0; [record](task-3/fix-round-1/green.command.json), [full log](task-3/fix-round-1/green.log).
+
+- Task 3 fix 1 `red-retain-details`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_memory_run_recorder.py', '-q']`; exit=1; [record](task-3/fix-round-1/red-retain-details.command.json), [full log](task-3/fix-round-1/red-retain-details.log).
+
+- Task 3 fix 1 `green-retain-details`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_memory_run_recorder.py', 'tests/unit/workflow/test_debug_projection.py', '-q']`; exit=0; [record](task-3/fix-round-1/green-retain-details.command.json), [full log](task-3/fix-round-1/green-retain-details.log).
+
+- Task 3 fix 1 `format`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'ruff', 'format', 'app/services/workflow/memory_run_recorder.py', 'tests/unit/workflow/test_memory_run_recorder.py']`; exit=0; [record](task-3/fix-round-1/format.command.json), [full log](task-3/fix-round-1/format.log).
+
+- Task 3 fix 1 `red-cheap-iteration`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_memory_run_recorder.py', '-q']`; exit=1; [record](task-3/fix-round-1/red-cheap-iteration.command.json), [full log](task-3/fix-round-1/red-cheap-iteration.log).
+
+- Task 3 fix 1 `green-cheap-iteration`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_memory_run_recorder.py', 'tests/unit/workflow/test_debug_projection.py', '-q']`; exit=0; [record](task-3/fix-round-1/green-cheap-iteration.command.json), [full log](task-3/fix-round-1/green-cheap-iteration.log).
+
+- Task 3 fix 1 `format-final`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'ruff', 'format', 'app/services/workflow/memory_run_recorder.py', 'tests/unit/workflow/test_memory_run_recorder.py']`; exit=0; [record](task-3/fix-round-1/format-final.command.json), [full log](task-3/fix-round-1/format-final.log).
+
+- Task 3 fix 1 `lint`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'lint']`; exit=0; [record](task-3/fix-round-1/lint.command.json), [full log](task-3/fix-round-1/lint.log).
+
+- Task 3 fix 1 `typecheck`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'typecheck']`; exit=0; [record](task-3/fix-round-1/typecheck.command.json), [full log](task-3/fix-round-1/typecheck.log).
+
+- Task 3 fix 1 `compile`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'python', '-m', 'compileall', '-q', 'app']`; exit=0; [record](task-3/fix-round-1/compile.command.json), [full log](task-3/fix-round-1/compile.log).
+
+- Task 3 fix 1 `cold-audit`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-3/fix-round-1/cold-import-audit.py.txt']`; exit=0; [record](task-3/fix-round-1/cold-audit.command.json), [full log](task-3/fix-round-1/cold-audit.log).
+
+- Task 3 fix 1 `focused`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'env', 'COVERAGE_FILE=/private/tmp/p6-02-task3-fix1.coverage', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_memory_run_recorder.py', 'tests/unit/workflow/test_debug_projection.py', 'tests/unit/workflow/test_db_run_recorder.py', 'tests/unit/workflow/test_sse_run_events.py', '--cov=app.services.workflow.memory_run_recorder', '--cov=app.services.workflow.debug_projection', '--cov=app.services.workflow._audit_redaction', '--cov=app.services.workflow.db_run_recorder', '--cov-report=term-missing', '--cov-report=json:docs/changelog/workflow-reimp/evidence/p6-02/task-3/fix-round-1/coverage-final.json', '-q']`; exit=0; [record](task-3/fix-round-1/focused.command.json), [full log](task-3/fix-round-1/focused.log).
+
+- Task 3 fix 1 `reservation-accounting`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-3/fix-round-1/reservation-accounting.py.txt']`; exit=0; [record](task-3/fix-round-1/reservation-accounting.command.json), [full log](task-3/fix-round-1/reservation-accounting.log).
+
+- Task 3 fix 1 `unit`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', '-q']`; exit=0; [record](task-3/fix-round-1/unit.command.json), [full log](task-3/fix-round-1/unit.log).
+
+- Task 3 fix 1 `coverage-audit`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-3/fix-round-1/coverage-audit.py.txt']`; exit=0; [record](task-3/fix-round-1/coverage-audit.command.json), [full log](task-3/fix-round-1/coverage-audit.log).
