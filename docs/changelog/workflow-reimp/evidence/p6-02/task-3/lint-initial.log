@@ -1,0 +1,230 @@
+uv run ruff check .
+app/services/workflow/memory_run_recorder.py:55:9: D107 Missing docstring in `__init__`
+   |
+53 |     """
+54 |
+55 |     def __init__(self, *, limits: DebugLimits) -> None:
+   |         ^^^^^^^^ D107
+56 |         self._limit = limits.process_bytes
+57 |         self._node_limit = limits.process_nodes
+   |
+
+tests/unit/workflow/test_debug_projection.py:35:5: D103 Missing docstring in public function
+   |
+35 | def test_result_budget_uses_utf8_bytes() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+36 |     projected, issues, omitted = _project_debug_payload(["界"] * 1_000, max_text=10_000, max_bytes=128)
+37 |     assert omitted is True
+   |
+
+tests/unit/workflow/test_debug_projection.py:44:5: D103 Missing docstring in public function
+   |
+43 | @pytest.mark.parametrize("offset,omitted", [(-1, True), (0, False), (1, False)])
+44 | def test_exact_compact_utf8_threshold(offset: int, omitted: bool) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+45 |     # JSON string is 5 UTF-8 bytes; empty issues array costs 2.
+46 |     value, issues, actual = _project_debug_payload("界", max_text=500, max_bytes=7 + offset)
+   |
+
+tests/unit/workflow/test_debug_projection.py:54:5: D103 Missing docstring in public function
+   |
+53 | @pytest.mark.parametrize("max_text", [500, 10_000])
+54 | def test_formal_text_and_secret_key_rules_and_isolation(max_text: int) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+55 |     original = {
+56 |         "message": "x" * (max_text + 1),
+   |
+
+tests/unit/workflow/test_debug_projection.py:82:5: D103 Missing docstring in public function
+   |
+80 |     ],
+81 | )
+82 | def test_non_json_never_formats_unknown_objects(factory: Any) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+83 |     value = factory()
+84 |     projected, issues, omitted = _project_debug_payload(value, max_text=500, max_bytes=512)
+   |
+
+tests/unit/workflow/test_debug_projection.py:89:5: D103 Missing docstring in public function
+   |
+89 | def test_cyclic_and_extremely_deep_values_are_explicitly_omitted() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+90 |     cyclic: list = []
+91 |     cyclic.append(cyclic)
+   |
+
+tests/unit/workflow/test_debug_projection.py:101:5: D103 Missing docstring in public function
+    |
+101 | def test_huge_container_or_string_does_not_reach_unsafe_tail(monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+102 |     original = [0] * 100_000 + [_Hostile()]
+103 |     for value in (original, {str(i): i for i in range(100_000)}, "password='" + "x" * 1_000_000):
+    |
+
+tests/unit/workflow/test_debug_projection.py:109:5: D103 Missing docstring in public function
+    |
+109 | def test_issues_and_dynamic_keys_cannot_be_a_size_or_secret_bypass() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+110 |     value = {"password=do-not-leak": "x" * 501, "safe": ["x" * 501] * 100}
+111 |     projected, issues, omitted = _project_debug_payload(value, max_text=500, max_bytes=128)
+    |
+
+tests/unit/workflow/test_debug_projection.py:118:5: D103 Missing docstring in public function
+    |
+117 | @pytest.mark.parametrize("budget", [1, 2, 3, 4, 8, 32])
+118 | def test_tiny_budget_retains_no_payload_or_unbounded_markers(budget: int) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+119 |     value, issues, omitted = _project_debug_payload(["x"] * 1000, max_text=500, max_bytes=budget)
+120 |     assert omitted and value is None
+    |
+
+tests/unit/workflow/test_debug_projection.py:124:5: D103 Missing docstring in public function
+    |
+124 | def test_shared_container_is_not_a_cycle_and_primitive_types_stay_json() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+125 |     shared = {"ok": [None, True, 1, 1.5]}
+126 |     value, issues, omitted = _project_debug_payload([shared, shared], max_text=500, max_bytes=1000)
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:72:5: D103 Missing docstring in public function
+   |
+72 | def test_parallel_same_key_and_reverse_finishes_keep_actual_ids() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+73 |     recorder = MemoryRunRecorder(limits=_limits())
+74 |     gate = Barrier(2)
+   |
+
+tests/unit/workflow/test_memory_run_recorder.py:89:5: D103 Missing docstring in public function
+   |
+89 | def test_repeated_keys_runs_loop_activations_and_child_parent_chain() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+90 |     recorder = MemoryRunRecorder(limits=_limits())
+91 |     for run, parent in (("r", None), ("child", "r")):
+   |
+
+tests/unit/workflow/test_memory_run_recorder.py:122:5: D103 Missing docstring in public function
+    |
+122 | def test_1000_activations_admitted_1001_stops_admission_and_no_skipped_set_growth() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+123 |     recorder = MemoryRunRecorder(limits=_limits())
+124 |     for i in range(1000):
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:139:5: D103 Missing docstring in public function
+    |
+139 | def test_start_and_finish_payloads_errors_tokens_and_meta_share_budget() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+140 |     recorder = MemoryRunRecorder(limits=_limits(size=1000))
+141 |     meta = _start(recorder, "e", inputs={"text": "界" * 1000})
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:153:5: D103 Missing docstring in public function
+    |
+153 | def test_formal_limits_and_snapshot_isolation() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+154 |     recorder = MemoryRunRecorder(limits=_limits())
+155 |     original = {"text": "x" * 501, "password": "hidden"}
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:169:36: S105 Possible hardcoded password assigned to: "password"
+    |
+167 |     meta.meta["text"] = "changed"
+168 |     assert recorder.snapshot().nodes[0].inputs["text"] != "changed"
+169 |     assert original["password"] == "hidden"
+    |                                    ^^^^^^^^ S105
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:172:5: D103 Missing docstring in public function
+    |
+172 | def test_missing_finish_stays_running_and_does_not_fabricate_nodes() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+173 |     recorder = MemoryRunRecorder(limits=_limits())
+174 |     _start(recorder, "e")
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:181:5: D103 Missing docstring in public function
+    |
+181 | def test_collector_projection_failure_marks_incomplete_without_changing_root_status(
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+182 |     monkeypatch: pytest.MonkeyPatch,
+183 | ) -> None:
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:203:5: D103 Missing docstring in public function
+    |
+202 | @pytest.mark.parametrize("size", [1, 2, 5, 6, 64, 300])
+203 | def test_tiny_budgets_omit_records_and_never_fabricate_terminal(size: int) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+204 |     recorder = MemoryRunRecorder(limits=_limits(size=size))
+205 |     recorder.start_run(RunContext(run_id="r", workflow_id="wf", mode="single_node"))
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:215:5: D103 Missing docstring in public function
+    |
+215 | def test_missing_finish_alone_is_explicitly_incomplete() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+216 |     recorder = MemoryRunRecorder(limits=_limits())
+217 |     _start(recorder, "e")
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:224:5: D103 Missing docstring in public function
+    |
+223 | @pytest.mark.parametrize("tokens", [{"api_token": 9}, {"in": "bad"}, {"in": float("nan")}])
+224 | def test_invalid_token_projection_omits_tokens_without_losing_actual_finish(tokens: Any) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+225 |     recorder = MemoryRunRecorder(limits=_limits())
+226 |     meta = _start(recorder, "e")
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:238:5: D103 Missing docstring in public function
+    |
+237 | @pytest.mark.parametrize("offset,admitted", [(-1, False), (0, True), (1, True)])
+238 | def test_process_run_admission_exact_utf8_boundary(offset: int, admitted: bool) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+239 |     expected = {
+240 |         "run_id": "r",
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:259:5: D103 Missing docstring in public function
+    |
+259 | def test_finish_does_not_take_another_same_key_activation_or_request() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+260 |     first = MemoryRunRecorder(limits=_limits())
+261 |     second = MemoryRunRecorder(limits=_limits())
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:271:5: D103 Missing docstring in public function
+    |
+271 | def test_unsafe_identity_or_missing_start_context_never_creates_guessed_record() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+272 |     recorder = MemoryRunRecorder(limits=_limits())
+273 |     recorder.start_node("r", "same", "python", {})
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:281:5: D103 Missing docstring in public function
+    |
+281 | def test_duplicate_start_does_not_overwrite_or_restart_timing() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+282 |     recorder = MemoryRunRecorder(limits=_limits())
+283 |     meta = _start(recorder, "e", inputs={"first": True})
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:291:5: D103 Missing docstring in public function
+    |
+290 | @pytest.mark.parametrize("parallel", [False, True])
+291 | def test_real_registry_loop_and_send_use_the_same_actual_audit_identity(parallel: bool) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+292 |     recorder = MemoryRunRecorder(limits=_limits())
+293 |     registry = WorkflowRegistry(recorder=recorder)
+    |
+
+tests/unit/workflow/test_memory_run_recorder.py:306:5: D103 Missing docstring in public function
+    |
+306 | def test_real_nested_registry_retains_child_parent_and_subrun_link() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+307 |     recorder = MemoryRunRecorder(limits=_limits())
+308 |     registry = WorkflowRegistry(recorder=recorder)
+    |
+
+Found 27 errors.
+make: *** [lint] Error 1

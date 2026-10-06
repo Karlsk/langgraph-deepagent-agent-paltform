@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import ast
 import json
-import re
 from collections.abc import Callable
 from contextvars import ContextVar
 from datetime import UTC, datetime
@@ -16,25 +15,18 @@ from pydantic import ValidationError
 from sqlmodel import Session, select
 
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
+from app.services.workflow._audit_redaction import (
+    _REDACTED as _REDACTED,
+    _SECRET_KEY_RE as _SECRET_KEY_RE,
+    _SECRET_TEXT_RE as _SECRET_TEXT_RE,
+    _mask_text as _mask_text,
+)
 from app.workflow._audit import _LOOP_ACTIVATION
-from app.workflow.logging_conf import SECRET_KEY_PATTERNS, redact
+from app.workflow.logging_conf import redact
 from app.workflow.nodes.llm_node import LLMConfig
 from app.workflow.nodes.react_node import ReactConfig
 from app.workflow.ports import NodeMeta, RunContext
 from app.workflow.registry import RunResult
-
-_REDACTED = "***REDACTED***"
-_SECRET_KEY_RE = re.compile("|".join(re.escape(part) for part in SECRET_KEY_PATTERNS), re.IGNORECASE)
-_SECRET_TEXT_RE = re.compile(
-    r'(?P<key>["\']?(?:api_key|apikey|token|secret|password|authorization|cookie)["\']?\s*[:=]\s*)'
-    r'(?P<value>"[^"]*"|\'[^\']*\'|(?:Basic|Bearer)\s+\S+|\S+)',
-    re.IGNORECASE,
-)
-
-
-def _mask_text(value: str) -> str:
-    """Mask credential assignments in free text as well as JSON fragments."""
-    return _SECRET_TEXT_RE.sub(r"\g<key>***", value)
 
 
 def _mask_snapshot_text(value: str) -> str:

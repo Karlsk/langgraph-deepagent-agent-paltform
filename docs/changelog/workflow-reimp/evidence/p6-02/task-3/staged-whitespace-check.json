@@ -1,0 +1,5 @@
+{
+  "full_exit": 2,
+  "product_tests_current_report_exit": 0,
+  "reason": "Exact historical raw pytest/Rich logs and BEFORE source bytes intentionally preserved; no current source whitespace failure."
+}

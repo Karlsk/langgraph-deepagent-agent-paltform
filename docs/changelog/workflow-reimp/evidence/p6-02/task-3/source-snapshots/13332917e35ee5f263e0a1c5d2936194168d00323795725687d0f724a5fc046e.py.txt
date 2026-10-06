@@ -1,0 +1,50 @@
+"""Cold capability/import and frozen engine/DB sanitizer compatibility audit."""
+import ast
+import importlib
+import inspect
+import subprocess
+import sys
+from pathlib import Path
+from rich.console import Console
+
+baseline = 'f0ab3da02b71b2ded34cb36e34494c167e5096ec'
+for name in ('app.services.workflow._audit_redaction', 'app.services.workflow.debug_projection',
+             'app.services.workflow.memory_run_recorder'):
+    importlib.import_module(name)
+for forbidden in ('app.main', 'app.workflow.api', 'app.core.config', 'app.services.llm',
+                  'app.services.database', 'app.services.workflow.db_run_recorder',
+                  'app.services.workflow.node_debug', 'app.workflow.nodes.llm_node',
+                  'app.workflow.nodes.react_node'):
+    assert forbidden not in sys.modules, forbidden
+
+engine_paths = subprocess.check_output(['git', 'ls-files', 'app/workflow'], text=True).splitlines()
+for name in engine_paths:
+    assert Path(name).read_bytes() == subprocess.check_output(['git', 'show', baseline + ':' + name]), name
+
+name = 'app/services/workflow/db_run_recorder.py'
+before = ast.parse(subprocess.check_output(['git', 'show', baseline + ':' + name], text=True))
+after = ast.parse(Path(name).read_text())
+before_functions = {node.name: ast.dump(node, include_attributes=False) for node in before.body
+                    if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
+after_functions = {node.name: ast.dump(node, include_attributes=False) for node in after.body
+                   if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
+assert all(after_functions[key] == value for key, value in before_functions.items() if key != '_mask_text')
+helper = ast.parse(Path('app/services/workflow/_audit_redaction.py').read_text())
+assert next(ast.dump(node, include_attributes=False) for node in helper.body
+            if isinstance(node, ast.FunctionDef) and node.name == '_mask_text') == before_functions['_mask_text']
+for identifier in ('_REDACTED', '_SECRET_KEY_RE', '_SECRET_TEXT_RE'):
+    def assignment(tree):
+        return next(ast.dump(node, include_attributes=False) for node in tree.body
+                    if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == identifier
+                                                           for target in node.targets))
+    assert assignment(before) == assignment(helper), identifier
+
+ports = importlib.import_module('app.workflow.ports')
+recorder = importlib.import_module('app.services.workflow.memory_run_recorder').MemoryRunRecorder
+for method in ('start_run', 'finish_run', 'start_node', 'finish_node'):
+    expected = inspect.signature(getattr(ports.RunRecorder, method))
+    actual = inspect.signature(getattr(recorder, method))
+    assert [(p.name, p.kind, p.default) for p in expected.parameters.values()] == [
+        (p.name, p.kind, p.default) for p in actual.parameters.values()]
+Console().print({'cold_import_no_capability_modules': True, 'unchanged_engine_files': len(engine_paths),
+                 'db_recorder_behavior_ast_unchanged': True, 'frozen_port_parameters': True})

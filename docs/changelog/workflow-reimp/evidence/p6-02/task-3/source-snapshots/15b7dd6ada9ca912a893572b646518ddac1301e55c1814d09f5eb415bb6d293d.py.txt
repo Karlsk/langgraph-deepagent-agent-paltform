@@ -1,0 +1,27 @@
+"""Request-local bounded implementation of the workflow audit port."""
+
+from app.schemas.workflow_debug import DebugLimits, DebugProcessSnapshot
+from app.workflow.models import RunResult
+from app.workflow.ports import NodeMeta, RunContext
+
+
+class MemoryRunRecorder:
+    def __init__(self, *, limits: DebugLimits) -> None:
+        raise NotImplementedError
+
+    def start_run(self, ctx: RunContext) -> None:
+        raise NotImplementedError
+
+    def finish_run(self, run_id: str, result: RunResult) -> None:
+        raise NotImplementedError
+
+    def start_node(self, run_id: str, node_key: str, node_type: str, inputs: dict) -> None:
+        raise NotImplementedError
+
+    def finish_node(
+        self, run_id: str, node_key: str, outputs: dict | None, error: str | None, meta: NodeMeta
+    ) -> None:
+        raise NotImplementedError
+
+    def snapshot(self) -> DebugProcessSnapshot:
+        raise NotImplementedError

@@ -1,0 +1,14 @@
+........................................................................ [100%]
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.13.11-final-0 _______________
+
+Name                                           Stmts   Miss  Cover   Missing
+----------------------------------------------------------------------------
+app/services/workflow/_audit_redaction.py          7      0   100%
+app/services/workflow/db_run_recorder.py         247    114    54%   42-120, 146-147, 149, 154-156, 159-169, 186-192, 194, 196, 198, 248-250, 266-268, 286-288, 290, 293-294, 314-317, 327
+app/services/workflow/debug_projection.py         78      3    96%   72, 91, 94
+app/services/workflow/memory_run_recorder.py     167      9    95%   42, 97, 106-107, 145, 148-149, 171, 177
+----------------------------------------------------------------------------
+TOTAL                                            499    126    75%
+Coverage JSON written to file docs/changelog/workflow-reimp/evidence/p6-02/task-3/coverage.json
+72 passed in 4.40s

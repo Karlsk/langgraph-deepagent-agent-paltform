@@ -1,0 +1,29 @@
+uv run pyright
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/workflow/debug_projection.py
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/workflow/debug_projection.py:69:52 - error: Argument of type "Any | None" cannot be assigned to parameter "x" of type "_SupportsFloatOrIndex" in function "isfinite"
+    Type "Any | None" is not assignable to type "_SupportsFloatOrIndex"
+      Type "None" is not assignable to type "_SupportsFloatOrIndex"
+        "None" is incompatible with protocol "SupportsFloat"
+          "__float__" is not present
+        "None" is incompatible with protocol "SupportsIndex"
+          "__index__" is not present (reportArgumentType)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/workflow/debug_projection.py:71:37 - error: "bit_length" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/workflow/debug_projection.py:110:43 - error: Argument of type "str" cannot be assigned to parameter "kind" of type "Literal['text_truncated', 'payload_omitted', 'non_json_value']" in function "__init__"
+    Type "str" is not assignable to type "Literal['text_truncated', 'payload_omitted', 'non_json_value']"
+      "str" is not assignable to type "Literal['text_truncated']"
+      "str" is not assignable to type "Literal['payload_omitted']"
+      "str" is not assignable to type "Literal['non_json_value']" (reportArgumentType)
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/workflow/memory_run_recorder.py
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/workflow/memory_run_recorder.py:193:70 - error: Argument of type "str | None" cannot be assigned to parameter "value" of type "str" in function "_identity"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/workflow/memory_run_recorder.py:210:24 - error: Argument of type "JsonValue" cannot be assigned to parameter "inputs" of type "dict[str, JsonValue] | None" in function "__init__"
+    Type "JsonValue" is not assignable to type "dict[str, JsonValue] | None"
+      Type "float" is not assignable to type "dict[str, JsonValue] | None"
+        "float" is not assignable to "dict[str, JsonValue]"
+        "float" is not assignable to "None" (reportArgumentType)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/services/workflow/memory_run_recorder.py:228:27 - error: Argument of type "str | None" cannot be assigned to parameter "value" of type "str" in function "_identity"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+6 errors, 0 warnings, 0 informations
+make: *** [typecheck] Error 1
