@@ -2,23 +2,27 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { Component } from 'vue'
+import { useRoute } from 'vue-router'
 import { richWorkflow } from '../fixtures/workflow-v2'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
+import { debugDraft, deferred, preparedFixture } from '../fixtures/node-debug'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
-const api = vi.hoisted(() => ({ listWorkflows: vi.fn().mockResolvedValue([]), listWorkflowVersions: vi.fn().mockResolvedValue({ items: [], total: 0 }), getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn(), streamTask: vi.fn() }))
+const api = vi.hoisted(() => ({ prepareNodeDebug: vi.fn(), executeNodeDebug: vi.fn(), listWorkflows: vi.fn().mockResolvedValue([]), listWorkflowVersions: vi.fn().mockResolvedValue({ items: [], total: 0 }), getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn(), streamTask: vi.fn() }))
 const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' } }))
 const guard = vi.hoisted(() => ({ leave: null as null | (() => Promise<boolean>) }))
 const confirm = vi.hoisted(() => vi.fn())
 vi.mock('@/api/workflow', () => api)
-vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), onBeforeRouteLeave: (fn: () => Promise<boolean>) => { guard.leave = fn }, onBeforeRouteUpdate: vi.fn() }))
+vi.mock('@/api/provider', () => ({ listProviders: vi.fn().mockResolvedValue([]), listAllProviderModels: vi.fn().mockResolvedValue([]) }))
+vi.mock('vue-router', async () => { const { reactive } = await import('vue'); const activeRoute = reactive(route); return { useRoute: () => activeRoute, useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), onBeforeRouteLeave: (fn: () => Promise<boolean>) => { guard.leave = fn }, onBeforeRouteUpdate: vi.fn() } })
 vi.mock('element-plus', () => ({ ElMessage: vi.fn(), ElMessageBox: { confirm } }))
-vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: { props: ['nodes', 'edges', 'readonly'], emits: ['select-node', 'select-edge', 'connect'], template: '<div data-testid="canvas"><button data-testid="select-fetch" @click="$emit(\'select-node\', \'fetch\')">fetch</button><button data-testid="select-pane" @click="$emit(\'select-node\', null)">pane</button><span v-for="node in nodes" :key="node.id">{{node.id}}</span></div>' } }))
+vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: { props: ['nodes', 'edges', 'readonly'], emits: ['select-node', 'select-edge', 'connect', 'update:edges'], template: '<div data-testid="canvas"><button data-testid="select-fetch" @click="$emit(\'select-node\', \'fetch\')">fetch</button><button data-testid="select-pane" @click="$emit(\'select-node\', null)">pane</button><span v-for="node in nodes" :key="node.id">{{node.id}}</span></div>' } }))
 
 beforeEach(() => {
   vi.clearAllMocks()
   guard.leave = null
+  Object.assign(useRoute(), { name: 'workflow-design', params: { workflowId: 'rich' } })
   api.getWorkflow.mockResolvedValue(cloneWorkflow(richWorkflow))
   api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true })
   api.validateWorkflow.mockResolvedValue({ definition: cloneWorkflow(richWorkflow), catalog: {}, warnings: [] })
@@ -409,4 +413,91 @@ it.each([0, 1])('allows actual UI selection of overlapping edge %s and edits onl
   await wrapper.get('[data-testid="save-button"]').trigger('click')
   await flushPromises()
   expect(api.validateWorkflow.mock.calls[0][0].edges).toEqual(richWorkflow.edges.map((edge, i) => i === index ? { ...edge, label: 'edited through list' } : edge))
+})
+
+
+describe('P6 temporary debug designer wiring', () => {
+  async function openDebug() {
+    api.getWorkflow.mockResolvedValueOnce(debugDraft())
+    api.prepareNodeDebug.mockResolvedValue(preparedFixture())
+    const wrapper = mount(WorkflowDesignerView as Component, { global: { stubs: { ElForm: { template: '<div><slot /></div>' }, ElFormItem: { template: '<div><slot /></div>' }, ElSelect: { template: '<div><slot /></div>' }, ElOptionGroup: { template: '<div><slot /></div>' }, ElOption: true, ElInputNumber: true, ElDialog: { template: '<div><slot /><slot name="footer" /></div>' } } } })
+    await flushPromises()
+    await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+    await wrapper.get('[data-testid="open-node-debug"]').trigger('click')
+    return wrapper
+  }
+  it('prepares unsaved draft with unrelated bad config, never PUT/preflight or overwrites canvas pins', async () => {
+    const w = await openDebug()
+    await w.get('[data-testid="node-name"]').setValue('unsaved name')
+    await w.get('[data-testid="debug-prepare"]').trigger('click'); await flushPromises()
+    expect(api.prepareNodeDebug).toHaveBeenCalledWith('rich', 'fetch', expect.objectContaining({ nodes: expect.arrayContaining([expect.objectContaining({ name: 'unsaved name' })]) }), expect.any(AbortSignal))
+    await w.get('[data-testid="debug-binding-0"]').setValue('{"text":"sample"}')
+    expect(w.find('[data-testid="debug-execute"]').exists()).toBe(true)
+    expect(JSON.parse((w.get('[data-testid="node-json"]').element as HTMLTextAreaElement).value).config.sandboxed).toBeUndefined()
+    expect(api.saveWorkflow).not.toHaveBeenCalled(); expect(api.validateWorkflow).not.toHaveBeenCalled()
+    w.unmount()
+  })
+  it.each(['node-json', 'node-key', 'node-name', 'inputs-payload'])('synchronously invalidates pending prepare on raw/staged %s input', async selector => {
+    const w = await openDebug()
+    const pending = deferred<ReturnType<typeof preparedFixture>>()
+    api.prepareNodeDebug.mockReturnValueOnce(pending.promise)
+    await w.get('[data-testid="debug-prepare"]').trigger('click')
+    const signal = api.prepareNodeDebug.mock.calls.at(-1)![3] as AbortSignal
+    const input = w.get(`[data-testid="${selector}"]`)
+    ;(input.element as HTMLInputElement).value = '{unfinished'
+    input.element.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(signal.aborted).toBe(true)
+    pending.resolve(preparedFixture()); await flushPromises()
+    expect(w.find('[data-testid="debug-execute"]').exists()).toBe(false)
+    w.unmount()
+  })
+  it('invalidates on node/edge switch and close, unmount aborts receipt only', async () => {
+    const w = await openDebug(); const pending = deferred<ReturnType<typeof preparedFixture>>()
+    api.prepareNodeDebug.mockReturnValueOnce(pending.promise)
+    await w.get('[data-testid="debug-prepare"]').trigger('click')
+    const signal = api.prepareNodeDebug.mock.calls.at(-1)![3] as AbortSignal
+    w.getComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-0')
+    expect(signal.aborted).toBe(true)
+    pending.resolve(preparedFixture()); await flushPromises(); expect(w.find('[data-testid="debug-execute"]').exists()).toBe(false)
+    w.unmount()
+  })
+  it.each(['workflow', 'node', 'close', 'unmount', 'meta', 'document', 'edge'])('invalidates synchronously on %s transition before late delivery', async transition => {
+    const w = await openDebug(); const pending = deferred<ReturnType<typeof preparedFixture>>()
+    api.prepareNodeDebug.mockReturnValueOnce(pending.promise)
+    await w.get('[data-testid="debug-prepare"]').trigger('click')
+    const signal = api.prepareNodeDebug.mock.calls.at(-1)![3] as AbortSignal
+    if (transition === 'workflow') Object.assign(useRoute(), { params: { workflowId: 'other' } })
+    else if (transition === 'node') w.getComponent(WorkflowCanvas).vm.$emit('select-node', 'body_a')
+    else if (transition === 'close') w.get('[data-testid="debug-close"]').element.dispatchEvent(new Event('click', { bubbles: true }))
+    else if (transition === 'unmount') w.unmount()
+    else if (transition === 'meta') {
+      const input = w.get('[data-testid="meta-config"]'); (input.element as HTMLTextAreaElement).value = '{bad'
+      input.element.dispatchEvent(new Event('input', { bubbles: true }))
+    } else if (transition === 'document') {
+      w.getComponent(WorkflowCanvas).vm.$emit('select-node', null)
+      await flushPromises(); await w.get('[data-testid="workflow-json"]').setValue('{invalid')
+    } else w.getComponent(WorkflowCanvas).vm.$emit('update:edges', [])
+    expect(signal.aborted).toBe(true)
+    pending.resolve(preparedFixture()); await flushPromises()
+    if (transition !== 'unmount') { expect(w.find('[data-testid="debug-execute"]').exists()).toBe(false); w.unmount() }
+  })
+  it('keeps selected node, prepared snapshot and sample when clicking backend binding issue', async () => {
+    const w = await openDebug()
+    await w.get('[data-testid="debug-prepare"]').trigger('click'); await flushPromises()
+    api.executeNodeDebug.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [{ field: 'bindings/0/value', code: 'DEBUG_INPUT_INVALID', message: '修正样例' }] } } } } })
+    await w.get('[data-testid="debug-binding-0"]').setValue('{"text":"keep"}')
+    await w.get('[data-testid="debug-execute"]').trigger('click'); await flushPromises()
+    await w.get('[data-testid="debug-errors"] button').trigger('click')
+    expect(w.find('[data-testid="node-json"]').exists()).toBe(true)
+    expect(w.find('[data-testid="debug-execute"]').exists()).toBe(true)
+    expect((w.get('[data-testid="debug-binding-0"]').element as HTMLTextAreaElement).value).toBe('{"text":"keep"}')
+    w.unmount()
+  })
+  it('new workflow explains create-first and does not call prepare', async () => {
+    Object.assign(useRoute(), { name: 'workflow-new-design' })
+    const w = mount(WorkflowDesignerView as Component); await flushPromises()
+    expect(w.text()).toContain('先创建')
+    expect(api.prepareNodeDebug).not.toHaveBeenCalled()
+    w.unmount(); Object.assign(useRoute(), { name: 'workflow-design' })
+  })
 })

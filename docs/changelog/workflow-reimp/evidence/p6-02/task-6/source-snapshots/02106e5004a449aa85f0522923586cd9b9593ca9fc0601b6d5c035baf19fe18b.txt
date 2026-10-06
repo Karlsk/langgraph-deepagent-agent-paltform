@@ -1,0 +1,126 @@
+# 条件分支示例（schema_version 2 / kind=task）：LLM 判定 → 条件树分流 → 各分支投影出唯一产物。
+# 所需环境变量：OPENAI_API_KEY（notify 节点走 mock 分支，零网络）。
+# v2 变化（CONTRACT v2 §4.1 / §4.8）：条件边不再是 "path == '字面量'" 字符串，
+# 而是结构化 ConditionTree（op/left/right，left 用 {ref: [...]} 引用上游 outputs，
+# 求值绝不 eval）；llm 的 system_prompt 迁到 inputs，user_prompt 用 ${} 模板；
+# v1 的隐式 state.messages 通道删除——llm 消息由 inputs.system_prompt/user_prompt 构造（V-13）。
+# 出边全不命中时按 no_match_policy 处理（默认 raise → ConditionNotMatchedError，S7）。
+#
+# V-23 同名投影（CONTRACT v2.2.1）：流级 outputs 的每个 key 必须在**终端节点**的
+# outputs 契约中唯一命中。notify(http) 与 summarize(llm) 都产出 response，直接投影
+# 会重复命中 → OUTPUT_KEY_UNPROJECTED；所以两条分支各自接一个 python 终端节点，
+# 把 json 黑盒 / llm 文本投影成互不重名的 ticket / summary。
+# HTTP 响应默认是 json 黑盒（§3.4 规则5），拆字段只能像 pick_ticket 这样经 python 节点。
+schema_version: "2"
+workflow_id: condition_branch_demo
+kind: task
+name: 条件分支示例
+description: "LLM 判定复核标记，按结果分流到 HTTP 建单或 LLM 摘要，各自投影出唯一产物"
+status: draft
+entry_point: check
+inputs:
+  - key: query
+    type: str
+    description: 待判定的用户输入
+outputs:
+  - key: ticket
+    type: str
+    required: false
+    description: 需要复核分支的产物（工单号，由 pick_ticket 从 HTTP 黑盒投影）
+  - key: summary
+    type: str
+    required: false
+    description: 无需复核分支的产物（一句话摘要，由 pick_summary 投影）
+nodes:
+  - key: check
+    type: llm
+    name: 复核判定
+    inputs:
+      system_prompt: >-
+        判断输入是否需要人工复核：涉及金额、法律、医疗或投诉时需要。
+        只输出一个单词：需要复核输出 NEED_REVIEW，否则输出 OK。
+        不要输出任何其他文字、标点或解释。
+      user_prompt: "${input.query}"
+    config:
+      llm_type: openai
+      model_name: gpt-4o-mini
+      temperature: 0.0
+  - key: notify
+    type: http
+    name: 创建工单
+    inputs:
+      url: "https://example.com/api/notify"
+      method: POST
+      body:
+        query: "${input.query}"
+    config:
+      mock_enabled: true
+      mock_responses:
+        "POST https://example.com/api/notify": '{"result": {"ticket": "DEMO-1"}}'
+  - key: pick_ticket
+    type: python
+    name: 投影工单号
+    inputs:
+      response: {ref: [nodes, notify, outputs, response]}
+    config:
+      code: |
+        def main(response):
+            result = response.get("result") if isinstance(response, dict) else None
+            return {"ticket": str((result or {}).get("ticket", ""))}
+    outputs:
+      - key: ticket
+        type: str
+        description: 工单号
+  - key: summarize
+    type: llm
+    name: 摘要
+    inputs:
+      system_prompt: "You are a concise assistant. Summarize the input in one sentence."
+      user_prompt: "${input.query}"
+    config:
+      llm_type: openai
+      model_name: gpt-4o-mini
+      temperature: 0.0
+  - key: pick_summary
+    type: python
+    name: 投影摘要
+    inputs:
+      response: {ref: [nodes, summarize, outputs, response]}
+    config:
+      code: |
+        def main(response):
+            return {"summary": response.strip()}
+    outputs:
+      - key: summary
+        type: str
+        description: 一句话摘要
+edges:
+  - source: check
+    target: notify
+    label: ok
+    condition:
+      op: eq
+      left: {ref: [nodes, check, outputs, response]}
+      right: "OK"
+  - source: check
+    target: summarize
+    label: need_review
+    condition:
+      op: eq
+      left: {ref: [nodes, check, outputs, response]}
+      right: "NEED_REVIEW"
+  - source: notify
+    target: pick_ticket
+  - source: pick_ticket
+    target: END
+  - source: summarize
+    target: pick_summary
+  - source: pick_summary
+    target: END
+ui_layout:
+  nodes:
+    check: {x: 0, y: 0}
+    notify: {x: 200, y: 0}
+    pick_ticket: {x: 400, y: 0}
+    summarize: {x: 200, y: 150}
+    pick_summary: {x: 400, y: 150}

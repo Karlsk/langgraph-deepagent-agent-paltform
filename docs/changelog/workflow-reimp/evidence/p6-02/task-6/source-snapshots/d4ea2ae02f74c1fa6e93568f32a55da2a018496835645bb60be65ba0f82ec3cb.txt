@@ -1,0 +1,51 @@
+"""Immutable BEFORE source bytes and exact command evidence. No application imports."""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from rich.console import Console
+
+root = Path(__file__).resolve().parents[6]
+base = Path(__file__).resolve().parent
+label, mode, *command = sys.argv[1:]
+record_path = base / (label + '.command.json')
+log_path = base / (label + '.log')
+if record_path.exists() or log_path.exists():
+    raise SystemExit('evidence label already exists')
+paths = set()
+def private_runtime(path):
+    name = path.relative_to(root).as_posix()
+    return name == 'app/sdn/config/sdn_alert_inspection.yaml' or (name.startswith('app/workflow/config/user/') and name.endswith('.yaml'))
+
+for folder in ['app', 'tests', 'agent-web/src', 'agent-web/tests']:
+    paths.update(p for p in (root / folder).rglob('*') if p.is_file() and '__pycache__' not in p.parts and not private_runtime(p))
+for p in (root / 'agent-web/node_modules').rglob('*'):
+    if p.is_file() and not any(part in {'.tmp', '.vite', '.cache'} for part in p.relative_to(root / 'agent-web/node_modules').parts):
+        paths.add(p)
+for glob in ['agent-web/*.json', 'agent-web/*config*', '*.toml', '*.lock', 'Makefile']:
+    paths.update(p for p in root.glob(glob) if p.is_file())
+paths.update(base.glob('*.txt'))
+paths.update([Path('/private/tmp/p6-02-env.sh'), Path('/private/tmp/p6-02-guard/sitecustomize.py')])
+manifest = []
+for path in sorted(paths):
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    snap = base / 'source-snapshots' / (digest + '.txt')
+    snap.parent.mkdir(exist_ok=True)
+    if not snap.exists():
+        snap.write_bytes(data)
+    manifest.append({'path': str(path), 'sha256': digest, 'bytes': len(data), 'snapshot': str(snap.relative_to(base))})
+web_env = {**os.environ, 'NODE_OPTIONS': '--require=' + str(base / 'frontend-guard.cjs.txt'), 'npm_config_offline': 'true', 'npm_config_audit': 'false', 'npm_config_fund': 'false'}
+argv = ['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', *command] if mode == 'backend' else command
+cwd = root / 'agent-web' if mode == 'web' else root
+record = {'argv': argv, 'cwd': str(cwd), 'started_at_utc': datetime.now(timezone.utc).isoformat(), 'base': 'b818c42cda9cabfe6c5b592835de1515134e2b95', 'sources': manifest, 'environment': {k: os.environ.get(k) for k in ['PATH', 'NODE_OPTIONS', 'APP_ENV', 'UV_NO_SYNC', 'UV_OFFLINE', 'P6_ALLOW_PG']}, 'backend_wrapper': 'environment.sh.txt', 'backend_guard': 'network-guard.py.txt', 'frontend_environment_overrides': {k: web_env[k] for k in ['NODE_OPTIONS', 'npm_config_offline', 'npm_config_audit', 'npm_config_fund']} if mode == 'web' else None}
+record_path.write_text(json.dumps(record, indent=2) + '\n')
+with log_path.open('x') as out:
+    result = subprocess.run(argv, cwd=cwd, stdout=out, stderr=subprocess.STDOUT, env=web_env if mode == 'web' else None)
+record.update(exit=result.returncode, finished_at_utc=datetime.now(timezone.utc).isoformat(), source_changes_during_command=[m['path'] for m in manifest if hashlib.sha256(Path(m['path']).read_bytes()).hexdigest() != m['sha256']])
+record_path.write_text(json.dumps(record, indent=2) + '\n')
+Console().print({'label': label, 'exit': result.returncode, 'sources': len(manifest)})
+sys.exit(result.returncode)

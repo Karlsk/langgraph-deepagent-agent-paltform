@@ -1,0 +1,26 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/components/node-debug-panel.spec.ts tests/views/workflow-designer-v2.spec.ts --maxWorkers=2
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:48242) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/components/node-debug-panel.spec.ts (14 tests) 135ms
+ ✓ tests/views/workflow-designer-v2.spec.ts (50 tests) 10216ms
+   ✓ adds all six types and connects duplicate edges through the active designer  369ms
+   ✓ preflight LOOP_BODY_FANOUT rejects save and retains explicit loop DSL for correction  584ms
+   ✓ shows normalized child pin as an unsaved preview without changing the source config  319ms
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged node-name input  588ms
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged inputs-payload input  449ms
+   ✓ P6 temporary debug designer wiring > invalidates on node/edge switch and close, unmount aborts receipt only  329ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on workflow transition before late delivery  533ms
+   ✓ P6 temporary debug designer wiring > keeps selected node, prepared snapshot and sample when clicking backend binding issue  315ms
+   ✓ P6 temporary debug designer wiring > new workflow explains create-first and does not call prepare  622ms
+
+ Test Files  2 passed (2)
+      Tests  64 passed (64)
+   Start at  20:40:06
+   Duration  11.70s (transform 768ms, setup 0ms, collect 1.38s, tests 10.35s, environment 387ms, prepare 120ms)
+

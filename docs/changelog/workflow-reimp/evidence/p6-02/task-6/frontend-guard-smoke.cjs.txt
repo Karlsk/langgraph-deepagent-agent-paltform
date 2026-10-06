@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict')
+const net = require('node:net')
+const dns = require('node:dns')
+const http = require('node:http')
+const https = require('node:https')
+const tls = require('node:tls')
+for (const fn of [() => net.connect(443, 'example.invalid'), () => dns.lookup('example.invalid'), () => http.get('http://example.invalid'), () => https.get('https://example.invalid'), () => tls.connect(443)]) assert.throws(fn, /P6_FRONTEND_NETWORK_BLOCKED/)
+assert.throws(() => net.connect(3000, 'localhost'), /P6_FRONTEND_NETWORK_BLOCKED/)
+dns.lookup('localhost', { all: true }, (error, addresses) => { assert.equal(error, null); assert.deepEqual(addresses, [{ address: '127.0.0.1', family: 4 }]) })
+Promise.all([
+  assert.rejects(fetch('https://example.invalid'), /P6_FRONTEND_NETWORK_BLOCKED/),
+  assert.rejects(dns.promises.lookup('example.invalid'), /P6_FRONTEND_NETWORK_BLOCKED/),
+  dns.promises.lookup('localhost').then(address => assert.deepEqual(address, { address: '127.0.0.1', family: 4 })),
+  dns.promises.lookup('localhost', { all: true }).then(addresses => assert.deepEqual(addresses, [{ address: '127.0.0.1', family: 4 }])),
+]).then(() => process.stdout.write('network guard blocked external DNS/socket/http/https/tls/fetch and loopback connect; localhost is static in both resolver APIs\n'))

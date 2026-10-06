@@ -1,0 +1,1 @@
+network guard blocked external DNS/socket/http/https/tls/fetch and loopback connect; localhost is static in both resolver APIs

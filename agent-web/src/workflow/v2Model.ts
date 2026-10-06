@@ -5,7 +5,7 @@ export interface FieldDefDTO {
   key: string
   type: FieldTypeDTO
   required: boolean
-  default: unknown | null
+  default?: unknown | null
   description: string
   fields?: FieldDefDTO[] | null
 }

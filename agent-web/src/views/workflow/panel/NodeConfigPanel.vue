@@ -10,7 +10,7 @@ import SubWorkflowNodeForm from './SubWorkflowNodeForm.vue'
 import LoopNodeForm from './LoopNodeForm.vue'
 import FieldDefEditor from './FieldDefEditor.vue'
 const props = withDefaults(defineProps<{ node: NodeV2DTO | null; readonly?: boolean; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null; keyDraft?: string | null; issues?: LocatedV2Issue[]; previewNode?: NodeV2DTO }>(), { readonly: false, catalog: null, keyDraft: null, issues: () => [] })
-const emit = defineEmits<{ 'update:node': [patch: Partial<NodeV2DTO>]; 'remove-node': [key: string]; 'draft-validity': [invalid: boolean]; 'draft-change': [] }>()
+const emit = defineEmits<{ 'update:node': [patch: Partial<NodeV2DTO>]; 'remove-node': [key: string]; 'draft-validity': [invalid: boolean]; 'draft-change': []; debug: [] }>()
 const forms = { llm: LlmNodeForm, http: HttpNodeForm, python: PythonNodeForm, react: ReactNodeForm, subworkflow: SubWorkflowNodeForm, loop: LoopNodeForm }
 const form = computed(() => forms[props.node?.type as keyof typeof forms])
 const errors = ref<Record<string, boolean>>({})
@@ -21,6 +21,7 @@ function patch(value: Partial<NodeV2DTO>): void { if (!props.readonly) { emit('d
   <div class="node-config-panel">
     <p v-if="!node" class="node-config-panel__empty">请选择一个节点进行配置</p>
     <template v-else>
+      <button data-testid="open-node-debug" class="app-btn app-btn--secondary" :disabled="readonly" @click="emit('debug')">临时调试</button>
       <div v-if="issues.length" data-testid="node-issues" role="alert"><p v-for="issue in issues" :key="issue.field">{{ issue.code }} · {{ issue.field }}: {{ issue.message }}</p></div>
       <p v-if="node.type === 'subworkflow' && previewNode" data-testid="subworkflow-pin-preview">预检自动钉选预览：{{ previewNode.config.workflow_id }} @ {{ previewNode.config.version }}；尚未保存，PUT 将重新校验。</p>
       <label>节点 key <input data-testid="node-key" :value="keyDraft ?? node.key" :disabled="readonly || Object.values(errors).some(Boolean)" @change="patch({ key: ($event.target as HTMLInputElement).value })" /></label>

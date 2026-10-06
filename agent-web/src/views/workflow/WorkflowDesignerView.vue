@@ -10,6 +10,7 @@ import WorkflowRunOverlay from './canvas/WorkflowRunOverlay.vue'
 import WorkflowActionsV2 from './WorkflowActionsV2.vue'
 import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
+import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
 import NodePalette from './canvas/NodePalette.vue'
 import ConditionEdgeDialog from './canvas/ConditionEdgeDialog.vue'
 import { DEFAULT_CONFIGS, DEFAULT_INPUTS, DEFAULT_OUTPUTS, nextNodeName } from './canvas/nodeCatalog'
@@ -63,6 +64,23 @@ const selectedEdge = computed(() => {
 })
 const selectedNodeText = ref('')
 const previewVisible = ref(false)
+const debugVisible = ref(false)
+const debugPanel = ref<InstanceType<typeof NodeDebugPanel> | null>(null)
+function invalidateDebug(): void { debugPanel.value?.invalidate() }
+function closeDebug(): void { invalidateDebug(); debugVisible.value = false }
+function onDraftChange(): void { invalidateDebug(); invalidateCatalog() }
+function onDraftInputCapture(event: Event): void {
+  const target = event.target
+  if (!(target instanceof Element) || target.closest('[data-node-debug]')) return
+  // Capture precedes child handlers, including staged/invalid text that never updates the DSL.
+  invalidateDebug()
+  if (event.type === 'input' && target.getAttribute('data-testid') === 'node-key') nodeKeyDraft.value = (target as HTMLInputElement).value
+}
+watch(definition, invalidateDebug, { deep: true, flush: 'sync' })
+watch(selectedNodeId, closeDebug, { flush: 'sync' })
+watch(() => [route.name, route.params.workflowId], closeDebug, { flush: 'sync' })
+watch(canEdit, invalidateDebug, { flush: 'sync' })
+onBeforeUnmount(closeDebug)
 
 watch(definition, (value) => { if (!jsonInvalid.value) jsonText.value = value ? JSON.stringify(value, null, 2) : '' }, { immediate: true })
 watch(selectedNode, (value) => {
@@ -170,6 +188,7 @@ function removeEdge(): void {
   selectedEdgeId.value = null
 }
 function onDraftValidity(invalid: boolean): void {
+  invalidateDebug()
   nodeFormInvalid.value = invalid
   if (invalid) invalidateCatalog()
 }
@@ -233,7 +252,7 @@ onMounted(() => { void refreshCapabilities() })
 </script>
 
 <template>
-  <div class="workflow-designer-view">
+  <div class="workflow-designer-view" @input.capture="onDraftInputCapture" @change.capture="onDraftInputCapture">
     <div class="designer-toolbar">
       <label>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
       <label>入口节点
@@ -259,6 +278,7 @@ onMounted(() => { void refreshCapabilities() })
         {{ issue.field }}: {{ issue.message }}
       </button>
     </div>
+    <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
     <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" @loaded="completedInstances = $event" @select-node="onSelectNode" />
     <div class="designer-body">
@@ -285,7 +305,8 @@ onMounted(() => { void refreshCapabilities() })
         </nav>
         <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
         <WorkflowMetaPanelV2 v-if="definition" v-show="!selectedNode && !selectedEdge" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="metaInvalid = $event; $event && invalidateCatalog()" />
-        <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="fieldIssues.filter(issue => issue.nodeKey === selectedNode?.key)" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="invalidateCatalog" />
+        <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="fieldIssues.filter(issue => issue.nodeKey === selectedNode?.key)" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="debugVisible = true" />
+        <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null || edgeDialogOpen" @close="closeDebug" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
         <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
         <textarea v-if="selectedNode" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onNodeInput" />

@@ -1,0 +1,290 @@
+:root {
+  --color-primary-50: #f1f0ff;
+  --color-primary-500: #635bff;
+  --color-primary-600: #5248e8;
+  --color-primary-rgb: 99, 91, 255;
+  --color-accent-500: #36d6b0;
+  --color-success-600: #168b69;
+  --color-success-rgb: 22, 139, 105;
+  --color-warning-600: #b86808;
+  --color-warning-rgb: 184, 104, 8;
+  --color-danger-600: #c93d55;
+  --color-danger-rgb: 201, 61, 85;
+  --color-bg-canvas: #f8f8fc;
+  --color-bg-subtle: #f1f1f6;
+  --color-bg-surface: #ffffff;
+  --color-bg-dark: #0b0f16;
+  --color-bg-dark-raised: #161b26;
+  --color-text-on-dark: #f1f1f6;
+  --color-text-on-dark-muted: #9a9ab0;
+  --color-text-primary: #24242e;
+  --color-text-secondary: #666674;
+  --color-text-tertiary: #90909d;
+  --color-border-default: #e4e4ec;
+  --color-border-strong: #d2d2df;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --shadow-sm: 0 1px 2px rgba(23, 23, 37, 0.05);
+  --shadow-md: 0 8px 24px rgba(23, 23, 37, 0.1);
+  --shadow-lg: 0 20px 48px rgba(23, 23, 37, 0.16);
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 240ms;
+  --ease-standard: cubic-bezier(.2, .8, .2, 1);
+
+  --el-color-primary: var(--color-primary-500);
+  --el-color-primary-light-3: color-mix(in srgb, var(--color-primary-500) 70%, var(--color-bg-surface));
+  --el-color-primary-light-5: color-mix(in srgb, var(--color-primary-500) 50%, var(--color-bg-surface));
+  --el-color-primary-light-7: color-mix(in srgb, var(--color-primary-500) 30%, var(--color-bg-surface));
+  --el-color-primary-light-8: color-mix(in srgb, var(--color-primary-500) 20%, var(--color-bg-surface));
+  --el-color-primary-light-9: color-mix(in srgb, var(--color-primary-500) 10%, var(--color-bg-surface));
+  --el-color-primary-dark-2: color-mix(in srgb, var(--color-primary-500) 80%, var(--color-text-primary));
+  --el-color-primary-rgb: var(--color-primary-rgb);
+  --el-color-success: var(--color-success-600);
+  --el-color-success-light-3: color-mix(in srgb, var(--color-success-600) 70%, var(--color-bg-surface));
+  --el-color-success-light-5: color-mix(in srgb, var(--color-success-600) 50%, var(--color-bg-surface));
+  --el-color-success-light-7: color-mix(in srgb, var(--color-success-600) 30%, var(--color-bg-surface));
+  --el-color-success-light-8: color-mix(in srgb, var(--color-success-600) 20%, var(--color-bg-surface));
+  --el-color-success-light-9: color-mix(in srgb, var(--color-success-600) 10%, var(--color-bg-surface));
+  --el-color-success-dark-2: color-mix(in srgb, var(--color-success-600) 80%, var(--color-text-primary));
+  --el-color-success-rgb: var(--color-success-rgb);
+  --el-color-warning: var(--color-warning-600);
+  --el-color-warning-light-3: color-mix(in srgb, var(--color-warning-600) 70%, var(--color-bg-surface));
+  --el-color-warning-light-5: color-mix(in srgb, var(--color-warning-600) 50%, var(--color-bg-surface));
+  --el-color-warning-light-7: color-mix(in srgb, var(--color-warning-600) 30%, var(--color-bg-surface));
+  --el-color-warning-light-8: color-mix(in srgb, var(--color-warning-600) 20%, var(--color-bg-surface));
+  --el-color-warning-light-9: color-mix(in srgb, var(--color-warning-600) 10%, var(--color-bg-surface));
+  --el-color-warning-dark-2: color-mix(in srgb, var(--color-warning-600) 80%, var(--color-text-primary));
+  --el-color-warning-rgb: var(--color-warning-rgb);
+  --el-color-danger: var(--color-danger-600);
+  --el-color-danger-light-3: color-mix(in srgb, var(--color-danger-600) 70%, var(--color-bg-surface));
+  --el-color-danger-light-5: color-mix(in srgb, var(--color-danger-600) 50%, var(--color-bg-surface));
+  --el-color-danger-light-7: color-mix(in srgb, var(--color-danger-600) 30%, var(--color-bg-surface));
+  --el-color-danger-light-8: color-mix(in srgb, var(--color-danger-600) 20%, var(--color-bg-surface));
+  --el-color-danger-light-9: color-mix(in srgb, var(--color-danger-600) 10%, var(--color-bg-surface));
+  --el-color-danger-dark-2: color-mix(in srgb, var(--color-danger-600) 80%, var(--color-text-primary));
+  --el-color-danger-rgb: var(--color-danger-rgb);
+  --el-border-color: var(--color-border-default);
+  --el-border-color-light: var(--color-border-default);
+  --el-bg-color: var(--color-bg-surface);
+  --el-fill-color-light: var(--color-bg-subtle);
+  --el-text-color-primary: var(--color-text-primary);
+  --el-text-color-regular: var(--color-text-secondary);
+  --el-text-color-secondary: var(--color-text-tertiary);
+
+  /* ---------------------------------------------------------------- */
+  /* 画布语义 token（spec-08；复用 A-palette，不引入新色值）                */
+  /* ---------------------------------------------------------------- */
+  --color-node-llm: var(--color-primary-500);
+  --color-node-http: var(--color-accent-500);
+  --color-node-python: var(--color-danger-600);
+  --color-node-subworkflow: var(--color-success-600);
+  --color-edge-default: var(--color-border-default);
+  --color-edge-conditional: var(--color-warning-600);
+  --color-canvas-bg: var(--color-bg-canvas);
+
+  --app-font-display: 'Sora', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC',
+    'Microsoft YaHei', sans-serif;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+  font-family:
+    'Noto Sans SC',
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------------------------------------------------------- */
+/* 卡片基础样式                                                       */
+/* ---------------------------------------------------------------- */
+.content-card {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+}
+
+.app-content-card.el-card {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.app-content-card .el-card__body {
+  padding: 24px;
+}
+
+/* ---------------------------------------------------------------- */
+/* 页面占位骨架通用样式                                                */
+/* ---------------------------------------------------------------- */
+.page-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page-view__header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.page-view__header > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.page-view__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.page-view__eyebrow {
+  margin: 0;
+  color: var(--el-color-primary);
+  font-family: var(--app-font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.page-view__title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-family: var(--app-font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.page-view__desc {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.page-view__body {
+  min-height: 320px;
+}
+
+/* ---------------------------------------------------------------- */
+/* 按钮规范（作用于 el-button，统一圆角与动效）                          */
+/* ---------------------------------------------------------------- */
+.el-button.app-btn {
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  transition: all var(--duration-base) var(--ease-standard);
+}
+
+.el-button.app-btn--primary {
+  border: none;
+  background: linear-gradient(
+    135deg,
+    var(--color-primary-500),
+    var(--color-accent-500)
+  );
+  color: var(--color-bg-surface);
+}
+
+.el-button.app-btn--primary:hover,
+.el-button.app-btn--primary:focus {
+  border: none;
+  background: linear-gradient(
+    135deg,
+    var(--color-primary-500),
+    var(--color-accent-500)
+  );
+  color: var(--color-bg-surface);
+  filter: brightness(1.08);
+}
+
+.el-button.app-btn--secondary {
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+.el-button.app-btn--secondary:hover,
+.el-button.app-btn--secondary:focus {
+  border-color: var(--color-primary-500);
+  background: var(--color-bg-surface);
+  color: var(--color-primary-500);
+}
+
+.el-button.app-btn--danger {
+  border-color: var(--color-danger-600);
+  background: var(--color-danger-600);
+  color: var(--color-bg-surface);
+}
+
+.el-button.app-btn--danger:hover,
+.el-button.app-btn--danger:focus {
+  border-color: var(--color-danger-600);
+  background: var(--color-danger-600);
+  color: var(--color-bg-surface);
+  filter: brightness(1.08);
+}
+
+@media (max-width: 768px) {
+  .page-view__header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-view__actions {
+    margin-left: 0;
+  }
+
+  /* 窄屏下让 el-dialog 占满视口并保留安全边距，避免「确定」按钮贴边 */
+  :where(.el-dialog) {
+    --el-dialog-width: 95vw;
+    margin: 6vh auto 0;
+  }
+
+  :where(.el-dialog__body) {
+    padding: 16px 16px 8px;
+  }
+
+  /* footer 按钮在窄屏下换行展示，保证不被裁切 */
+  :where(.el-dialog__footer) {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+}
+
+:where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

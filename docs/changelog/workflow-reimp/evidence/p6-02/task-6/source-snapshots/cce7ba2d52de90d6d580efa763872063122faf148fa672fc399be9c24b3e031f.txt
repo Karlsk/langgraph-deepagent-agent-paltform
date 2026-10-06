@@ -1,0 +1,44 @@
+# HTTP 节点示例（schema_version 2 / kind=task）：mock_enabled 显式开关，零网络（S9）。
+# 所需环境变量：无（mock 分支不发起真实请求；生产请关闭 mock 并配置真实端点）。
+# v2 变化（CONTRACT v2 §4.8）：url/method/headers/body/params 全部迁到 inputs（值语法），
+# config 只留传输行为；v1 的 response_path 删除——响应默认为 json 黑盒，
+# 需要拆字段请接 python 节点投影（§3.4 黑盒规则）。
+schema_version: "2"
+workflow_id: demo_http
+kind: task
+name: HTTP 节点示例
+description: "HTTP 节点：POST 查询条目，mock 分支返回固定响应"
+status: draft
+entry_point: fetch
+inputs:
+  - key: query
+    type: str
+    description: 查询字符串
+outputs:
+  - key: response
+    type: json
+    description: HTTP 响应体（默认黑盒，拆字段须经 python 节点投影）
+  - key: status_code
+    type: int
+    description: HTTP 状态码
+nodes:
+  - key: fetch
+    type: http
+    name: 拉取条目
+    inputs:
+      url: "https://example.com/api/items"
+      method: POST
+      body:
+        query: "${input.query}"
+    config:
+      timeout: 30
+      mock_enabled: true
+      # mock_responses 键格式："{method} {url}"（或仅 url 作为回退）
+      mock_responses:
+        "POST https://example.com/api/items": '{"data": {"items": ["alpha", "beta"]}}'
+edges:
+  - source: fetch
+    target: END
+ui_layout:
+  nodes:
+    fetch: {x: 0, y: 0}

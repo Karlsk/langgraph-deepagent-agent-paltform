@@ -10,6 +10,7 @@
  *   schema 对齐）；
  * - task 端点可能长时间运行，timeout 透传 600s（10 分钟）。
  */
+import type { DebugExecuteRequest, DebugPrepareResponse, DebugResult } from '@/workflow/v2NodeDebug'
 import { del, get, post, put } from '@/utils/request'
 import { sseFetch } from '@/utils/sse'
 import type { StreamEvent } from '@/types'
@@ -223,4 +224,14 @@ export interface WorkflowVersionSummary {
 }
 export function listWorkflowVersions(id: string, page = 1, pageSize = 20): Promise<import('@/types').PageResult<WorkflowVersionSummary>> {
   return get(`/workflows/${encodeURIComponent(id)}/versions`, { params: { page, pageSize } })
+}
+
+
+/** Temporary snapshots never go through the definition save/preflight endpoints. */
+export function prepareNodeDebug(id: string, key: string, definition: WorkflowDefinitionV2DTO, signal?: AbortSignal): Promise<DebugPrepareResponse> {
+  return post(`/workflows/${encodeURIComponent(id)}/nodes/${encodeURIComponent(key)}/debug/prepare`, { definition }, { signal, allowAuthReplay: false })
+}
+
+export function executeNodeDebug(id: string, key: string, request: DebugExecuteRequest, timeoutSeconds: number, signal?: AbortSignal): Promise<DebugResult> {
+  return post(`/workflows/${encodeURIComponent(id)}/nodes/${encodeURIComponent(key)}/debug`, request, { timeout: (timeoutSeconds + 15) * 1000, signal, allowAuthReplay: false })
 }

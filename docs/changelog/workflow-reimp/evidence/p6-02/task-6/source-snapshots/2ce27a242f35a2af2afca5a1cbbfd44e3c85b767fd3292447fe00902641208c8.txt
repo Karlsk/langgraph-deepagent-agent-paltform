@@ -1,0 +1,5 @@
+import { ref } from 'vue'
+
+export function useNodeDebug() {
+  return { phase: ref('idle'), prepared: ref(null), result: ref(null), fieldIssues: ref([]), prepare: async (_definition: unknown, _key: string) => {}, execute: async (_bindings: unknown[], _context: unknown) => {}, invalidate: () => {} }
+}

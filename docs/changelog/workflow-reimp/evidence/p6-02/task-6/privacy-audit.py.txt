@@ -1,0 +1,35 @@
+"""Root-authorized omission of Task6-owned copies of ignored runtime YAML. No input files touched."""
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+from rich.console import Console
+
+base = Path(__file__).resolve().parent
+root = base.parents[5]
+records = {p.name: json.loads(p.read_text()) for p in base.glob('*.command.json')}
+def private(name):
+    return name.endswith('/app/sdn/config/sdn_alert_inspection.yaml') or '/app/workflow/config/user/' in name and name.endswith('.yaml')
+public_hashes = {entry['sha256'] for record in records.values() for entry in record['sources'] if not private(entry['path'])}
+rows = []
+removed = set()
+for name, record in records.items():
+    for entry in record['sources']:
+        if not private(entry['path']):
+            continue
+        original = Path(entry['path'])
+        assert hashlib.sha256(original.read_bytes()).hexdigest() == entry['sha256']
+        assert subprocess.run(['git', 'check-ignore', '-q', str(original)], cwd=root).returncode == 0
+        tracked = subprocess.check_output(['git', 'ls-files', '--', str(original)], cwd=root, text=True).strip()
+        assert not tracked
+        shared = entry['sha256'] in public_hashes
+        snapshot = base / entry['snapshot']
+        if not shared and snapshot.exists():
+            assert snapshot.parent == base / 'source-snapshots'
+            assert hashlib.sha256(snapshot.read_bytes()).hexdigest() == entry['sha256']
+            snapshot.unlink()
+            removed.add(entry['sha256'])
+        rows.append({'command_record': name, 'path': str(original), 'snapshot': entry['snapshot'], 'sha256': entry['sha256'], 'bytes': entry['bytes'], 'classification': 'excluded_runtime_artifact', 'reason': 'Ignored runtime definition/mirror is not Task6 source and must not enter distributed Git evidence.', 'shared_with_controlled_source': shared, 'copy_removed': not shared, 'original_unchanged': True})
+report = {'authorization': 'root message 2026-10-06: approved confidentiality exception; original command records/logs untouched; only Task6-owned private snapshots removed.', 'omissions': rows, 'removed_unique_blobs': len(removed), 'historical_source_completeness': 'Controlled product/test/dependency/tool source bytes complete; declared ignored-runtime copies omitted. Raw manifests intentionally retain actual paths/hashes; omitted references are not claimed readable.'}
+(base / 'privacy-omissions.json').write_text(json.dumps(report, indent=2) + '\n')
+Console().print({'declared_omissions': len(rows), 'removed_unique_blobs': len(removed), 'shared_rows': sum(r['shared_with_controlled_source'] for r in rows)})

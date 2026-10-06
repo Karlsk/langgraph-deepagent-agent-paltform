@@ -439,3 +439,50 @@ describe('401 会话过期处理（Phase 1 G1: refresh interceptor）', () => {
     expect(routerMock.replace).not.toHaveBeenCalled()
   })
 })
+
+it('P6 debug execute opts out of auth refresh and replay without touching global auth', async () => {
+  const config = { url: '/workflows/rich/nodes/fetch/debug', allowAuthReplay: false }
+  const error = makeAxiosError(axiosResponse({ code: 401, message: 'expired', data: null }, 401), 'expired', config)
+  stubAdapterReject(error)
+  await expect(post(config.url, {}, config)).rejects.toBe(error)
+  expect(refreshUserTokenMock).not.toHaveBeenCalled()
+  expect(fakeInstance.request).not.toHaveBeenCalled()
+  expect(clearAuthMock).not.toHaveBeenCalled()
+  expect(routerMock.replace).not.toHaveBeenCalled()
+})
+
+it('P6 aborted errors never notify, including defensive envelopes and delayed 422 hints', async () => {
+  vi.useFakeTimers()
+  const controller = new AbortController()
+  const config = { signal: controller.signal, allowAuthReplay: false }
+  const error = makeAxiosError(axiosResponse({ code: 422, message: 'already exists', data: null }, 422), 'duplicate', config)
+  stubAdapterReject(error)
+  await expect(post('/debug', {}, config)).rejects.toBe(error)
+  vi.mocked(ElMessage.error).mockClear()
+  controller.abort()
+  await vi.runAllTimersAsync()
+  expect(ElMessage.error).not.toHaveBeenCalled()
+  await expect(post('/debug', {}, config)).rejects.toBe(error)
+  expect(ElMessage.error).not.toHaveBeenCalled()
+  await expect(onFulfilled({ ...axiosResponse({ code: 500, message: 'late', data: null }), config })).rejects.toBeDefined()
+  expect(ElMessage.error).not.toHaveBeenCalled()
+  vi.useRealTimers()
+})
+
+it('aborting while router import or refresh is awaited suppresses subsequent request side effects', async () => {
+  const first = new AbortController()
+  const firstError = makeAxiosError(axiosResponse(null, 401), 'expired', { signal: first.signal, url: '/protected' })
+  const imported = Promise.resolve(onRejected(firstError))
+  first.abort()
+  await expect(imported).rejects.toBe(firstError)
+  expect(refreshUserTokenMock).not.toHaveBeenCalled(); expect(clearAuthMock).not.toHaveBeenCalled(); expect(routerMock.replace).not.toHaveBeenCalled(); expect(ElMessage.error).not.toHaveBeenCalled()
+  const second = new AbortController()
+  let resolveRefresh!: (token: string | null) => void
+  refreshUserTokenMock.mockImplementation(() => new Promise<string | null>(resolve => { resolveRefresh = resolve }))
+  const secondError = makeAxiosError(axiosResponse(null, 401), 'expired', { signal: second.signal, url: '/protected' })
+  const refreshing = Promise.resolve(onRejected(secondError))
+  await vi.waitFor(() => expect(refreshUserTokenMock).toHaveBeenCalledOnce())
+  second.abort(); resolveRefresh('new-token')
+  await expect(refreshing).rejects.toBe(secondError)
+  expect(fakeInstance.request).not.toHaveBeenCalled(); expect(clearAuthMock).not.toHaveBeenCalled(); expect(routerMock.replace).not.toHaveBeenCalled(); expect(ElMessage.error).not.toHaveBeenCalled()
+})

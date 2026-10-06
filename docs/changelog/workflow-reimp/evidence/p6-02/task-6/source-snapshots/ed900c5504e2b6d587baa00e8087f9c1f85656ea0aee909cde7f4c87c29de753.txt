@@ -1,0 +1,8 @@
+const assert = require('node:assert/strict')
+const net = require('node:net')
+const dns = require('node:dns')
+const http = require('node:http')
+const https = require('node:https')
+const tls = require('node:tls')
+for (const fn of [() => net.connect(443, 'example.invalid'), () => dns.lookup('example.invalid'), () => http.get('http://example.invalid'), () => https.get('https://example.invalid'), () => tls.connect(443)]) assert.throws(fn, /P6_FRONTEND_NETWORK_BLOCKED/)
+fetch('https://example.invalid').then(() => process.exit(1), e => { assert.match(e.message, /P6_FRONTEND_NETWORK_BLOCKED/); process.stdout.write('network guard blocked DNS/socket/http/https/tls/fetch\n') })

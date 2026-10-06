@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   deleteWorkflow,
+  prepareNodeDebug,
+  executeNodeDebug,
   runTask,
   streamTask,
   fetchTaskStreamUpdates,
@@ -184,4 +186,18 @@ describe('P5 editor endpoint shapes', () => {
     await getWorkflowRunTree('flow/id', 'root')
     expect(requestMock.get).toHaveBeenCalledWith('/workflows/flow%2Fid/runs', { params: { root_run_id: 'root' } })
   })
+})
+
+
+it('executeNodeDebug uses explicit timeout and no auth replay', async () => {
+  const request = { definition: richWorkflow, definition_hash: '0'.repeat(64), bindings: [], context: {} }
+  await executeNodeDebug('demo', 'emit', request, 600)
+  expect(requestMock.post).toHaveBeenCalledTimes(1)
+  expect(requestMock.post).toHaveBeenCalledWith('/workflows/demo/nodes/emit/debug', request,
+    expect.objectContaining({ timeout: 615000, allowAuthReplay: false }))
+})
+it('prepare sends full unsaved draft and cancellation signal through the shared client', async () => {
+  const controller = new AbortController()
+  await prepareNodeDebug('id/test', 'node/key', richWorkflow, controller.signal)
+  expect(requestMock.post).toHaveBeenCalledWith('/workflows/id%2Ftest/nodes/node%2Fkey/debug/prepare', { definition: richWorkflow }, expect.objectContaining({ signal: controller.signal, allowAuthReplay: false }))
 })

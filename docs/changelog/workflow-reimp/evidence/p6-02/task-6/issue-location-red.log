@@ -1,0 +1,566 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/components/node-debug-panel.spec.ts tests/views/workflow-designer-v2.spec.ts --maxWorkers=2
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:47717) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/components/node-debug-panel.spec.ts (14 tests | 2 failed) 170ms
+   ✓ mounted temporary debug panel through actual Axios > renders uses/types/default-null, deduplicates parent binding and renders safe output/duration 39ms
+   ✓ mounted temporary debug panel through actual Axios > rejects invalid JSON/object shape before execute, then shows backend 422 exact locator 31ms
+   ✓ mounted temporary debug panel through actual Axios > distinguishes explicit null sample from omitted optional default 8ms
+   ✓ mounted temporary debug panel through actual Axios > shows diagnostic partials, incomplete process, running records and projection omissions without fake success 9ms
+   ✓ mounted temporary debug panel through actual Axios > shows child runs linked by actual parent and preserves duplicate node activations 7ms
+   ✓ mounted temporary debug panel through actual Axios > provides only relevant simulated loop/history inputs and validates them before request 17ms
+   ✓ mounted temporary debug panel through actual Axios > does not prepare unsupported loop and shows scope guidance 2ms
+   ✓ mounted temporary debug panel through actual Axios > does not prepare unsupported future_plugin and shows scope guidance 2ms
+   ✓ mounted temporary debug panel through actual Axios > blocks unavailable permissions/drafts {"canEdit":false} 2ms
+   ✓ mounted temporary debug panel through actual Axios > blocks unavailable permissions/drafts {"draftInvalid":true} 1ms
+   ✓ mounted temporary debug panel through actual Axios > clears prepared samples on draft change and ignores late execution after close 13ms
+   ✓ mounted temporary debug panel through actual Axios > distinguishes undelivered response from a failed business outcome 9ms
+   × backend binding locator focuses the submitted sample after omitted defaults, without emitting a Designer selection 13ms
+     → expected [ [ { …(4) } ] ] to be undefined
+   × backend context locator focuses simulation input and only definition issues emit Designer location 14ms
+     → expected <textarea …(2)></textarea> to be <body><div data-v-app>…(1)</div></body> // Object.is equality
+ ❯ tests/views/workflow-designer-v2.spec.ts (50 tests | 1 failed) 9175ms
+   ✓ active v2 designer > saves metadata panel edits through the v2 validation path 73ms
+   ✓ active v2 designer > retains invalid config draft while blocking save, selection and navigation 30ms
+   ✓ active v2 designer > blocks invalid max_cycles and nested field default drafts 41ms
+   ✓ active v2 designer > keeps a renamed nested invalid default blocking save until corrected 45ms
+   ✓ active v2 designer > shows malformed secret data and backend DSL shape issue without crashing or PUT 36ms
+   ✓ active v2 designer > rejects plaintext and extra secret keys at preview without PUT 59ms
+   ✓ active v2 designer > shows a v2 graph and a JSON document editor, then previews before saving 55ms
+   ✓ active v2 designer > blocks an old DSL definition and never offers an unsafe save 34ms
+   ✓ active v2 designer > keeps status and version server controlled when editing the JSON document 88ms
+   ✓ active v2 designer > renames a node key and rewrites a self-template in the same node JSON edit 61ms
+   ✓ active v2 designer > keeps invalid node text on attempted selection and prompts before leaving 77ms
+   ✓ active v2 designer > opens the specific edge JSON when a preview issue targets an edge 78ms
+   ✓ wires the selected v2 node panel, explicit preview, draft invalidation and full JSON preservation 89ms
+   ✓ retains an invalid input draft through other edits and blocks key rename, JSON replacement and leaving 108ms
+   ✓ keeps malformed complete-node JSON as a local draft instead of crashing the form 107ms
+   ✓ Task 5 review: rejected key drafts > retains 'invalid syntax' for correction and blocks stale-key saves 104ms
+   ✓ Task 5 review: rejected key drafts > retains 'duplicate key' for correction and blocks stale-key saves 98ms
+   ✓ Task 5 review: rejected key drafts > retains 'atomic ref rewrite failure' for correction and blocks stale-key saves 119ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'node outputs null' as an editable invalid draft without rendering it 126ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'node object fields object' as an editable invalid draft without rendering it 120ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow inputs null' as an editable invalid draft without rendering it 122ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow outputs null' as an editable invalid draft without rendering it 220ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow object fields object' as an editable invalid draft without rendering it  350ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'nested fields null entry' as an editable invalid draft without rendering it  318ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'state null entry' as an editable invalid draft without rendering it 249ms
+   ✓ also retains a null state declaration typed through the metadata JSON editor 209ms
+   ✓ adds all six types and connects duplicate edges through the active designer  334ms
+   ✓ edits exactly one duplicate edge by UI id preserving sibling condition and order 148ms
+   ✓ surfaces subworkflow mapping errors at the selected node 221ms
+   ✓ preflight LOOP_BODY_FANOUT rejects save and retains explicit loop DSL for correction 242ms
+   ✓ preflight LOOP_NESTING_FORBIDDEN rejects save and retains explicit loop DSL for correction 229ms
+   ✓ shows normalized child pin as an unsaved preview without changing the source config 208ms
+   ✓ does not save the old edge behind an open condition draft and warns before leaving 221ms
+   ✓ allows actual UI selection of overlapping edge 0 and edits only that edge 280ms
+   ✓ allows actual UI selection of overlapping edge 1 and edits only that edge 263ms
+   ✓ P6 temporary debug designer wiring > prepares unsaved draft with unrelated bad config, never PUT/preflight or overwrites canvas pins  334ms
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged node-json input 211ms
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged node-key input 184ms
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged node-name input 200ms
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged inputs-payload input  421ms
+   ✓ P6 temporary debug designer wiring > invalidates on node/edge switch and close, unmount aborts receipt only 265ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on workflow transition before late delivery  417ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on node transition before late delivery 226ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on close transition before late delivery 201ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on unmount transition before late delivery 203ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on meta transition before late delivery 223ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on document transition before late delivery 213ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on edge transition before late delivery 232ms
+   × P6 temporary debug designer wiring > keeps selected node, prepared snapshot and sample when clicking backend binding issue 207ms
+     → expected false to be true // Object.is equality
+   ✓ P6 temporary debug designer wiring > new workflow explains create-first and does not call prepare  470ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/components/node-debug-panel.spec.ts > backend binding locator focuses the submitted sample after omitted defaults, without emitting a Designer selection
+AssertionError: expected [ [ { …(4) } ] ] to be undefined
+
+- Expected: 
+undefined
+
++ Received: 
+[
+  [
+    {
+      "code": "DEBUG_INPUT_INVALID",
+      "field": "bindings/0/value/text",
+      "message": "sample rejected",
+      "panel": "workflow",
+    },
+  ],
+]
+
+ ❯ tests/components/node-debug-panel.spec.ts:109:30
+    107|   await w.get('[data-testid="debug-execute"]').trigger('click'); await…
+    108|   await w.get('[data-testid="debug-errors"] button').trigger('click')
+    109|   expect(w.emitted('issue')).toBeUndefined()
+       |                              ^
+    110|   expect(w.get('[data-testid="debug-binding-1"]').element).toBe(docume…
+    111|   expect((w.get('[data-testid="debug-binding-1"]').element as HTMLText…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/components/node-debug-panel.spec.ts > backend context locator focuses simulation input and only definition issues emit Designer location
+AssertionError: expected <textarea …(2)></textarea> to be <body><div data-v-app>…(1)</div></body> // Object.is equality
+
+- Expected
++ Received
+
+- <body>
+-   <div
+-     data-v-app=""
+-   >
+-     <section
+-       aria-label="临时单节点调试"
+-       class="node-debug-panel"
+-       data-node-debug=""
+-       data-testid="node-debug-panel"
+-       data-v-8e4b9b8e=""
+-     >
+-       <header
+-         data-v-8e4b9b8e=""
+-       >
+-         <h3
+-           data-v-8e4b9b8e=""
+-         >
+-           临时调试 · fetch
+-         </h3>
+-         <button
+-           class="app-btn app-btn--secondary"
+-           data-testid="debug-close"
+-           data-v-8e4b9b8e=""
+-         >
+-           关闭
+-         </button>
+-       </header>
+-       <p
+-         data-v-8e4b9b8e=""
+-       >
+-         仅本次内存记录。不会保存草稿；实际模型、HTTP、工具调用及部署 tracing 仍生效。
+-       </p>
+-       <p
+-         data-v-8e4b9b8e=""
+-       >
+-         关闭或修改草稿只停止接收，不代表服务端已取消；不会自动重试或补读结果。
+-       </p>
+-       <!--v-if-->
+-       <!--v-if-->
+-       <!--v-if-->
+-       <button
+-         class="app-btn app-btn--secondary"
+-         data-testid="debug-prepare"
+-         data-v-8e4b9b8e=""
+-       >
+-         准备输入
+-       </button>
+-       <div
+-         data-testid="debug-errors"
+-         data-v-8e4b9b8e=""
+-         role="alert"
+-       >
+-         
+-         
+-         
+-         <button
+-           class="node-debug-panel__issue"
+-           data-v-8e4b9b8e=""
+-         >
+-           DEBUG_INPUT_INVALID · context/iteration_item: bad item
+-         </button>
+-         <button
+-           class="node-debug-panel__issue"
+-           data-v-8e4b9b8e=""
+-         >
+-           REF_INVALID · definition/nodes/0/inputs/payload: bad ref
+-         </button>
+-         
+-       </div>
+-       
+-       <p
+-         data-v-8e4b9b8e=""
+-       >
+-         基于保存版本 7 的临时快照 · 等待预算 30 秒 + 15 秒交付余量
+-       </p>
+-       <details
+-         data-v-8e4b9b8e=""
+-       >
+-         <summary
+-           data-v-8e4b9b8e=""
+-         >
+-           本次规范化草稿与 pin（未保存）
+-         </summary>
+-         <pre
+-           data-v-8e4b9b8e=""
+-         >
+-           {
+-   "schema_version": "2",
+-   "workflow_id": "rich",
+-   "kind": "task",
+-   "name": "Rich",
+-   "description": "description",
+-   "status": "published",
+-   "version": 7,
+-   "entry_point": "fetch",
+-   "inputs": [
+-     {
+-       "key": "query",
+-       "type": "object",
+-       "required": true,
+-       "default": {
+-         "text": "a"
+-       },
+-       "description": "query",
+-       "fields": [
+-         {
+-           "key": "text",
+-           "type": "str",
+-           "required": true,
+-           "default": null,
+-           "description": ""
+-         }
+-       ]
+-     }
+-   ],
+-   "outputs": [
+-     {
+-       "key": "answer",
+-       "type": "str",
+-       "required": true,
+-       "default": null,
+-       "description": ""
+-     }
+-   ],
+-   "features": {
+-     "memory": {
+-       "enabled": false,
+-       "strategy": "window",
+-       "window": 3
+-     },
+-     "streaming": true,
+-     "timeout": 30,
+-     "allow_private_networks": false
+-   },
+-   "config": {
+-     "region": "test"
+-   },
+-   "secrets": {
+-     "token": {
+-       "env": "API_TOKEN",
+-       "provider": null
+-     }
+-   },
+-   "state": {
+-     "rows": {
+-       "type": "list",
+-       "default": [],
+-       "reducer": "add"
+-     }
+-   },
+-   "max_cycles": 8,
+-   "nodes": [
+-     {
+-       "key": "fetch",
+-       "type": "python",
+-       "name": "Shared",
+-       "inputs": {
+-         "payload": {
+-           "ref": [
+-             "input",
+-             "query"
+-           ]
+-         }
+-       },
+-       "config": {
+-         "code": "def main(payload):\n    return {\"answer\": payload[\"text\"]}",
+-         "sandboxed": true
+-       },
+-       "outputs": [
+-         {
+-           "key": "answer",
+-           "type": "str",
+-           "required": true,
+-           "default": null,
+-           "description": ""
+-         }
+-       ],
+-       "is_answer": false
+-     },
+-     {
+-       "key": "loop_a",
+-       "type": "loop",
+-       "name": "Shared",
+-       "inputs": {},
+-       "config": {
+-         "items": {
+-           "ref": [
+-             "nodes",
+-             "fetch",
+-             "outputs",
+-             "answer"
+-           ]
+-         },
+-         "body": [
+-           "body_a"
+-         ],
+-         "parallel": false
+-       },
+-       "outputs": [],
+-       "is_answer": false
+-     },
+-     {
+-       "key": "body_a",
+-       "type": "llm",
+-       "name": "Body",
+-       "inputs": {
+-         "prompt": "${nodes.fetch.outputs.answer}"
+-       },
+-       "config": {},
+-       "outputs": [],
+-       "is_answer": false
+-     }
+-   ],
+-   "edges": [
+-     {
+-       "source": "fetch",
+-       "target": "loop_a",
+-       "condition": {
+-         "op": "eq",
+-         "left": {
+-           "ref": [
+-             "nodes",
+-             "fetch",
+-             "outputs",
+-             "answer"
+-           ]
+-         },
+-         "right": "yes"
+-       },
+-       "label": "yes"
+-     },
+-     {
+-       "source": "fetch",
+-       "target": "loop_a",
+-       "condition": {
+-         "op": "ne",
+-         "left": {
+-           "ref": [
+-             "nodes",
+-             "fetch",
+-             "outputs",
+-             "answer"
+-           ]
+-         },
+-         "right": "yes"
+-       },
+-       "label": "no"
+-     },
+-     {
+-       "source": "loop_a",
+-       "target": "END",
+-       "condition": null,
+-       "label": "end"
+-     }
+-   ],
+-   "ui_layout": {
+-     "nodes": {
+-       "fetch": {
+-         "x": 10,
+-         "y": 20
+-       },
+-       "loop_a": {
+-         "x": 30,
+-         "y": 40
+-       },
+-       "body_a": {
+-         "x": 50,
+-         "y": 60
+-       }
+-     },
+-     "zoom": 0.8
+-   }
+- }
+-         </pre>
+-       </details>
+-       
+-       <p
+-         data-v-8e4b9b8e=""
+-       >
+-         SUBWORKFLOW_VERSION_PINNED · definition/nodes/0/config/version: 临时 pin
+-       </p>
+-       
+-       <ul
+-         aria-label="原引用及使用位置"
+-         data-v-8e4b9b8e=""
+-       >
+-         
+-         <li
+-           data-v-8e4b9b8e=""
+-         >
+-           input/query · object · 必填 · binding 
+-           <span
+-             data-v-8e4b9b8e=""
+-           >
+-             无默认值
+-           </span>
+-           
+-           <span
+-             data-v-8e4b9b8e=""
+-           >
+-             使用于 nodes/0/inputs/payload
+-           </span>
+-           
+-           <pre
+-             data-v-8e4b9b8e=""
+-           >
+-             [
+-   {
+-     "key": "text",
+-     "type": "str",
+-     "required": true,
+-     "description": ""
+-   }
+- ]
+-           </pre>
+-         </li>
+-         <li
+-           data-v-8e4b9b8e=""
+-         >
+-           input/query/text · str · 必填 · binding 
+-           <span
+-             data-v-8e4b9b8e=""
+-           >
+-             无默认值
+-           </span>
+-           
+-           <span
+-             data-v-8e4b9b8e=""
+-           >
+-             使用于 nodes/0/inputs/other
+-           </span>
+-           
+-           <!--v-if-->
+-         </li>
+-         <li
+-           data-v-8e4b9b8e=""
+-         >
+-           input/optional · json · 可选 · binding 
+-           <span
+-             data-v-8e4b9b8e=""
+-           >
+-             默认值：null
+-           </span>
+-           
+-           <span
+-             data-v-8e4b9b8e=""
+-           >
+-             使用于 nodes/0/inputs/optional
+-           </span>
+-           
+-           <!--v-if-->
+-         </li>
+-         
+-       </ul>
+-       
+-       <label
+-         data-v-8e4b9b8e=""
+-       >
+-         input/query · object 样例（JSON；字符串需双引号；留空表示不提交） 
+-         <textarea
+-           data-testid="debug-binding-0"
+-           data-v-8e4b9b8e=""
+-           spellcheck="false"
+-         />
+-       </label>
+-       <label
+-         data-v-8e4b9b8e=""
+-       >
+-         input/optional · json 样例（JSON；字符串需双引号；留空表示不提交） 
+-         <textarea
+-           data-testid="debug-binding-1"
+-           data-v-8e4b9b8e=""
+-           spellcheck="false"
+-         />
+-       </label>
+-       
+-       
+-       <p
+-         data-v-8e4b9b8e=""
+-       >
+-         模拟 loop_a / foreach 游标，不执行 loop 调度
+-       </p>
+-       <label
+-         data-v-8e4b9b8e=""
+-       >
+-         iteration_index
+-         <input
+-           data-testid="debug-index"
+-           data-v-8e4b9b8e=""
+-         />
+-       </label>
+-       <label
+-         data-v-8e4b9b8e=""
+-       >
+-         iteration_item（JSON）
+  <textarea
+    data-testid="debug-item"
+    data-v-8e4b9b8e=""
+  />
+-       </label>
+-       
+-       <!--v-if-->
+-       <button
+-         class="app-btn app-btn--primary"
+-         data-testid="debug-execute"
+-         data-v-8e4b9b8e=""
+-       >
+-         执行本次样例
+-       </button>
+-       
+-       <!--v-if-->
+-       <!--v-if-->
+-     </section>
+-   </div>
+- </body>
+
+ ❯ tests/components/node-debug-panel.spec.ts:121:55
+    119|   await execute(w)
+    120|   await w.findAll('[data-testid="debug-errors"] button')[0].trigger('c…
+    121|   expect(w.get('[data-testid="debug-item"]').element).toBe(document.ac…
+       |                                                       ^
+    122|   await w.findAll('[data-testid="debug-errors"] button')[1].trigger('c…
+    123|   expect(w.emitted('issue')?.[0]?.[0]).toMatchObject({ nodeKey: 'fetch…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > keeps selected node, prepared snapshot and sample when clicking backend binding issue
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/views/workflow-designer-v2.spec.ts:491:58
+    489|     await w.get('[data-testid="debug-execute"]').trigger('click'); awa…
+    490|     await w.get('[data-testid="debug-errors"] button').trigger('click')
+    491|     expect(w.find('[data-testid="node-json"]').exists()).toBe(true)
+       |                                                          ^
+    492|     expect(w.find('[data-testid="debug-execute"]').exists()).toBe(true)
+    493|     expect((w.get('[data-testid="debug-binding-0"]').element as HTMLTe…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  3 failed | 61 passed (64)
+   Start at  20:39:07
+   Duration  10.56s (transform 1.07s, setup 0ms, collect 1.52s, tests 9.34s, environment 342ms, prepare 100ms)
+

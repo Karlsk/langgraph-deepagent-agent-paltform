@@ -1,0 +1,343 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { ElMessageBox } from 'element-plus'
+import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
+import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
+import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
+import type { CanvasExecution } from '@/workflow/v2RunOverlay'
+import WorkflowRunOverlay from './canvas/WorkflowRunOverlay.vue'
+import WorkflowActionsV2 from './WorkflowActionsV2.vue'
+import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
+import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
+import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
+import NodePalette from './canvas/NodePalette.vue'
+import ConditionEdgeDialog from './canvas/ConditionEdgeDialog.vue'
+import { DEFAULT_CONFIGS, DEFAULT_INPUTS, DEFAULT_OUTPUTS, nextNodeName } from './canvas/nodeCatalog'
+import type { WorkflowNodeType } from '@/api/workflow'
+import { cloneV2Value, type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+
+const route = useRoute()
+const router = useRouter()
+const routeReady = ref(false)
+let routeLoadGeneration = 0
+const designer = useWorkflowDesignerV2()
+const { definition, nodes, edges, selectedNodeId, isDirty, isSaving: saving, isLoading, fieldIssues, canSave,
+  catalog, previewDefinition, previewWarnings, isValidating, preflight, loadCatalog, invalidateCatalog,
+  startNew, load, save, replaceDefinition, updateDefinition, updateNodes, updateEdges, updateNodeJson } = designer
+const completedInstances = ref<CanvasExecution[]>([])
+const completedRunId = ref<string | null>(null)
+const liveInstances = ref<CanvasExecution[]>([])
+const liveRunId = ref<string | null>(null)
+const liveVersion = ref<number | null>(null)
+const liveActive = ref(false)
+function clearLive(): void { liveInstances.value = []; liveRunId.value = null; liveVersion.value = null; liveActive.value = false }
+function updateLive(state: { instances: CanvasExecution[]; runId: string | null; workflowVersion: number | null; active: boolean }): void {
+  if (state.runId && state.runId !== completedRunId.value) {
+    completedRunId.value = null
+    completedInstances.value = []
+  }
+  liveInstances.value = state.instances
+  liveRunId.value = state.runId
+  liveVersion.value = state.workflowVersion
+  liveActive.value = state.active
+}
+watch(completedRunId, () => { completedInstances.value = [] })
+watch([() => definition.value?.workflow_id, () => definition.value?.version, isDirty], () => { completedRunId.value = null; completedInstances.value = [] })
+const actionsBusy = ref(false)
+const isSaving = computed(() => saving.value || isLoading.value || actionsBusy.value)
+const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
+const isNewMode = computed(() => route.name === 'workflow-new-design')
+const jsonText = ref('')
+const jsonInvalid = ref(false)
+const nodeJsonInvalid = ref(false)
+const metaInvalid = ref(false)
+const nodeFormInvalid = ref(false)
+const nodeKeyDraft = ref<string | null>(null)
+const edgeDialogOpen = ref(false)
+const topologyReadonly = computed(() => !canEdit.value || !definition.value || isSaving.value || nodeFormInvalid.value || nodeJsonInvalid.value || jsonInvalid.value || metaInvalid.value || nodeKeyDraft.value !== null)
+const selectedEdgeId = ref<string | null>(null)
+const selectedNode = computed(() => definition.value?.nodes.find((node) => node.key === selectedNodeId.value) ?? null)
+const selectedEdge = computed(() => {
+  const index = selectedEdgeId.value?.match(/^v2-edge-(\d+)$/)?.[1]
+  return index === undefined ? null : definition.value?.edges[Number(index)] ?? null
+})
+const selectedNodeText = ref('')
+const previewVisible = ref(false)
+const debugVisible = ref(false)
+const debugPanel = ref<InstanceType<typeof NodeDebugPanel> | null>(null)
+function invalidateDebug(): void { debugPanel.value?.invalidate() }
+function closeDebug(): void { invalidateDebug(); debugVisible.value = false }
+function onDraftChange(): void { invalidateDebug(); invalidateCatalog() }
+function onDraftInputCapture(event: Event): void {
+  const target = event.target
+  if (!(target instanceof Element) || target.closest('[data-node-debug]')) return
+  // Capture precedes child handlers, including staged/invalid text that never updates the DSL.
+  invalidateDebug()
+  if (event.type === 'input' && target.getAttribute('data-testid') === 'node-key') nodeKeyDraft.value = (target as HTMLInputElement).value
+}
+watch(definition, invalidateDebug, { deep: true, flush: 'sync' })
+watch(selectedNodeId, closeDebug, { flush: 'sync' })
+watch(() => [route.name, route.params.workflowId], closeDebug, { flush: 'sync' })
+watch(canEdit, invalidateDebug, { flush: 'sync' })
+onBeforeUnmount(closeDebug)
+
+watch(definition, (value) => { if (!jsonInvalid.value) jsonText.value = value ? JSON.stringify(value, null, 2) : '' }, { immediate: true })
+watch(selectedNode, (value) => {
+  if (!nodeJsonInvalid.value) selectedNodeText.value = value ? JSON.stringify(value, null, 2) : ''
+}, { immediate: true })
+
+function onDocumentInput(event: Event): void {
+  if (!canEdit.value || isSaving.value) return
+  if (metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) {
+    (event.target as HTMLTextAreaElement).value = jsonText.value
+    return
+  }
+  invalidateCatalog()
+  jsonText.value = (event.target as HTMLTextAreaElement).value
+  try {
+    replaceDefinition(JSON.parse(jsonText.value))
+    jsonInvalid.value = fieldIssues.value.some((issue) => issue.field === 'schema_version')
+  } catch {
+    jsonInvalid.value = true
+  }
+}
+
+function onNodeInput(event: Event): void {
+  if (!canEdit.value || isSaving.value) return
+  if (nodeFormInvalid.value || nodeKeyDraft.value !== null) { (event.target as HTMLTextAreaElement).value = selectedNodeText.value; return }
+  invalidateCatalog()
+  selectedNodeText.value = (event.target as HTMLTextAreaElement).value
+  if (!definition.value || !selectedNodeId.value) return
+  try {
+    const edited = JSON.parse(selectedNodeText.value) as WorkflowDefinitionV2DTO['nodes'][number]
+    nodeJsonInvalid.value = !updateNodeJson(selectedNodeId.value, edited)
+  } catch { nodeJsonInvalid.value = true }
+}
+
+function onWorkflowIdInput(event: Event): void {
+  if (!definition.value || !isNewMode.value || !canEdit.value || isSaving.value || nodeKeyDraft.value !== null) return
+  replaceDefinition({ ...definition.value, workflow_id: (event.target as HTMLInputElement).value })
+}
+
+function onEntryPointChange(event: Event): void {
+  if (!definition.value || !canEdit.value || isSaving.value || nodeKeyDraft.value !== null) return
+  replaceDefinition({ ...definition.value, entry_point: (event.target as HTMLSelectElement).value })
+}
+
+function onMetaPatch(patch: Partial<WorkflowDefinitionV2DTO>): void {
+  if (!definition.value || !canEdit.value || isSaving.value || jsonInvalid.value || nodeJsonInvalid.value || nodeKeyDraft.value !== null) return
+  updateDefinition({ ...definition.value, ...patch })
+}
+
+function onSelectNode(id: string | null): void {
+  if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
+  nodeJsonInvalid.value = false
+  selectedEdgeId.value = null
+  selectedNodeId.value = id
+}
+
+function onIssueClick(nodeKey?: string, edgeId?: string): void {
+  if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
+  if (edgeId) {
+    selectedNodeId.value = null
+    selectedEdgeId.value = edgeId
+  } else {
+    onSelectNode(nodeKey ?? null)
+  }
+}
+
+function onNodePatch(patch: Partial<NodeV2DTO>): void {
+  if (!selectedNode.value || !canEdit.value || isSaving.value || nodeJsonInvalid.value || jsonInvalid.value) return
+  if (nodeKeyDraft.value !== null && patch.key === undefined) return
+  const updated = updateNodeJson(selectedNode.value.key, { ...selectedNode.value, ...patch })
+  if (patch.key !== undefined) nodeKeyDraft.value = updated ? null : patch.key
+}
+function onRemoveNode(key: string): void {
+  if (nodeFormInvalid.value || nodeJsonInvalid.value || !canEdit.value || isSaving.value || nodeKeyDraft.value !== null) return
+  updateNodes(nodes.value.filter(node => node.id !== key))
+  selectedNodeId.value = null
+}
+function onAddNode(payload: { type: WorkflowNodeType; position: { x: number; y: number } }): void {
+  if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
+  const key = nextNodeName(payload.type, definition.value.nodes.map(n => n.key))
+  const node: NodeV2DTO = { key, type: payload.type, name: key, inputs: cloneV2Value(DEFAULT_INPUTS[payload.type]), config: cloneV2Value(DEFAULT_CONFIGS[payload.type]), outputs: cloneV2Value(DEFAULT_OUTPUTS[payload.type]), is_answer: false }
+  const position = { x: 100 + definition.value.nodes.length % 4 * 200, y: 100 + Math.floor(definition.value.nodes.length / 4) * 180 }
+  replaceDefinition({ ...definition.value, nodes: [...definition.value.nodes, node], entry_point: definition.value.entry_point || key, ui_layout: { ...definition.value.ui_layout, nodes: { ...definition.value.ui_layout.nodes, [key]: position } } })
+}
+function onConnect(edge: { source: string; target: string }): void {
+  if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
+  if (!definition.value.nodes.some(n => n.key === edge.source) || (edge.target !== 'END' && !definition.value.nodes.some(n => n.key === edge.target))) return
+  replaceDefinition({ ...definition.value, edges: [...definition.value.edges, { ...edge, condition: null, label: null }] })
+}
+function onSelectEdge(id: string): void {
+  if (edgeDialogOpen.value || topologyReadonly.value) return
+  selectedNodeId.value = null
+  selectedEdgeId.value = id
+  edgeDialogOpen.value = true
+}
+function onEdgeConfirm(patch: Pick<EdgeV2DTO, 'target' | 'condition' | 'label'>): void {
+  if (topologyReadonly.value || !definition.value || !selectedEdgeId.value) return
+  const index = Number(selectedEdgeId.value.replace('v2-edge-', ''))
+  replaceDefinition({ ...definition.value, edges: definition.value.edges.map((edge, i) => i === index ? { ...edge, ...patch } : edge) })
+}
+function removeEdge(): void {
+  if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
+  const index = Number(selectedEdgeId.value?.replace('v2-edge-', ''))
+  replaceDefinition({ ...definition.value, edges: definition.value.edges.filter((_, i) => i !== index) })
+  selectedEdgeId.value = null
+}
+function onDraftValidity(invalid: boolean): void {
+  invalidateDebug()
+  nodeFormInvalid.value = invalid
+  if (invalid) invalidateCatalog()
+}
+async function onPreflight(): Promise<void> {
+  if (edgeDialogOpen.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
+  await preflight()
+}
+async function onSave(): Promise<void> {
+  if (edgeDialogOpen.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
+  const saved = await save()
+  if (saved && !isDirty.value && isNewMode.value && definition.value?.workflow_id) {
+    await router.replace({ name: 'workflow-design', params: { workflowId: definition.value.workflow_id } })
+  }
+}
+
+async function confirmDiscard(): Promise<boolean> {
+  if (saving.value) return false
+  if (!edgeDialogOpen.value && !isDirty.value && !jsonInvalid.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value && nodeKeyDraft.value === null) return true
+  try {
+    await ElMessageBox.confirm('有未保存的修改，确定要离开吗？', '未保存提示', {
+      confirmButtonText: '确定离开', cancelButtonText: '取消', type: 'warning',
+    })
+    return true
+  } catch { return false }
+}
+
+onBeforeRouteLeave(confirmDiscard)
+onBeforeRouteUpdate(confirmDiscard)
+
+function resetRouteDraft(): void {
+  clearLive()
+  jsonInvalid.value = false
+  nodeJsonInvalid.value = false
+  metaInvalid.value = false
+  nodeFormInvalid.value = false
+  nodeKeyDraft.value = null
+  edgeDialogOpen.value = false
+  selectedEdgeId.value = null
+  previewVisible.value = false
+  completedRunId.value = null
+  completedInstances.value = []
+}
+
+watch(() => [route.name, route.params.workflowId] as const, ([name, workflowId]) => {
+  const current = ++routeLoadGeneration
+  routeReady.value = false
+  resetRouteDraft()
+  if (name === 'workflow-new-design') startNew()
+  else if (typeof workflowId === 'string') void load(workflowId, true).then(() => {
+    if (current === routeLoadGeneration) routeReady.value = true
+  })
+}, { immediate: true })
+
+function onBeforeUnload(event: BeforeUnloadEvent): void {
+  if (edgeDialogOpen.value || isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) event.preventDefault()
+}
+
+onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
+onMounted(() => { void refreshCapabilities() })
+</script>
+
+<template>
+  <div class="workflow-designer-view" @input.capture="onDraftInputCapture" @change.capture="onDraftInputCapture">
+    <div class="designer-toolbar">
+      <label>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
+      <label>入口节点
+        <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
+          <option value="">选择入口节点</option>
+          <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ node.key }}</option>
+        </select>
+      </label>
+      <span v-if="definition" class="designer-toolbar__version">{{ definition.status }} · v{{ definition.version }}</span>
+      <div class="designer-toolbar__actions">
+        <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="previewVisible = !previewVisible">预览</button>
+        <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
+        <button v-if="!isNewMode" data-testid="catalog-button" class="designer-toolbar__btn" :disabled="edgeDialogOpen || isDirty || isSaving || isValidating || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="loadCatalog">读取已保存目录</button>
+        <span data-testid="catalog-status">{{ catalog ? '权威目录' : '暂定候选' }}</span>
+        <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn" :disabled="isSaving || !canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
+        <span v-if="isDirty || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" class="designer-toolbar__dirty">未保存</span>
+      </div>
+    </div>
+    <div v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid" data-testid="field-errors" class="designer-field-errors">
+      <div v-if="jsonInvalid">JSON 解析失败、嵌套结构不可编辑或不是完整 v2 定义；请修正原文。</div>
+      <div v-if="nodeJsonInvalid">节点 JSON 结构无效或 key 无法原子改写；请修正原文</div>
+      <button v-for="(issue, index) in fieldIssues" :key="index" class="designer-field-errors__item" @click="onIssueClick(issue.nodeKey, issue.edgeId)">
+        {{ issue.field }}: {{ issue.message }}
+      </button>
+    </div>
+    <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
+    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+    <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" @loaded="completedInstances = $event" @select-node="onSelectNode" />
+    <div class="designer-body">
+      <NodePalette :readonly="topologyReadonly || edgeDialogOpen" @add-node="onAddNode" />
+      <WorkflowCanvas :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
+      <section class="designer-json-panel">
+        <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
+          <strong>边 · 按声明顺序</strong>
+          <ol>
+            <li v-for="(edge, index) in edges" :key="edge.id">
+              <button
+                :data-testid="`edge-select-${edge.id}`"
+                class="app-btn app-btn--secondary"
+                :disabled="topologyReadonly || edgeDialogOpen"
+                :aria-current="selectedEdgeId === edge.id ? 'true' : undefined"
+                @click="onSelectEdge(edge.id)"
+              >
+                {{ index + 1 }} · {{ edge.source }} → {{ edge.target }}
+                · {{ edge.data?.edge.condition?.op ?? '无条件' }}
+                <span v-if="edge.data?.edge.label != null"> · {{ edge.data.edge.label }}</span>
+              </button>
+            </li>
+          </ol>
+        </nav>
+        <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
+        <WorkflowMetaPanelV2 v-if="definition" v-show="!selectedNode && !selectedEdge" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="metaInvalid = $event; $event && invalidateCatalog()" />
+        <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="fieldIssues.filter(issue => issue.nodeKey === selectedNode?.key)" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="debugVisible = true" />
+        <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null || edgeDialogOpen" @close="closeDebug" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+        <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
+        <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
+        <textarea v-if="selectedNode" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onNodeInput" />
+        <div v-else-if="selectedEdge"><pre data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre><button class="app-btn app-btn--secondary" :disabled="topologyReadonly" @click="edgeDialogOpen = true">编辑边</button><button class="app-btn app-btn--danger" :disabled="topologyReadonly" @click="removeEdge">删除边</button></div>
+        <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onDocumentInput" />
+      </section>
+    </div>
+    <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :node-names="definition?.nodes.map(n => n.key) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
+    <div v-if="previewVisible" class="designer-preview" data-testid="workflow-preview"><pre>{{ jsonText }}</pre></div>
+  </div>
+</template>
+
+<style scoped>
+.workflow-designer-view { display: flex; flex-direction: column; height: 100%; background: var(--color-bg-surface); }
+.designer-toolbar { display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--color-border-default); }
+.designer-toolbar label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }
+.designer-toolbar input, .designer-toolbar select { padding: 4px 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
+.designer-toolbar__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.designer-toolbar__btn { padding: 4px 12px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); cursor: pointer; }
+.designer-toolbar__btn:disabled { opacity: .5; cursor: not-allowed; }
+.designer-toolbar__version { font-size: 12px; color: var(--color-text-secondary); }
+.designer-toolbar__dirty { color: var(--color-warning-600); font-size: 12px; }
+.designer-field-errors { padding: 6px 16px; background: var(--el-color-danger-light-9); color: var(--color-danger-600); }
+.designer-field-errors__item { display: block; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
+.designer-body { display: flex; flex: 1; min-height: 0; }
+.designer-json-panel { width: 420px; overflow-y: auto; display: flex; flex-direction: column; padding: 12px; border-left: 1px solid var(--color-border-default); }
+.designer-edge-list { max-height: 200px; overflow-y: auto; font-size: 12px; margin-bottom: 12px; }
+.designer-edge-list ol { list-style: none; padding: 0; }
+.designer-edge-list button { width: 100%; text-align: left; margin-bottom: 4px; }
+.designer-json-panel h2 { margin: 0; font-size: 14px; }
+.designer-json-panel p { font-size: 12px; color: var(--color-text-secondary); }
+.designer-json-panel textarea { flex: 1; min-height: 200px; resize: horizontal; font-family: monospace; font-size: 12px; }
+.designer-preview { max-height: 240px; overflow: auto; border-top: 1px solid var(--color-border-default); font-size: 12px; }
+</style>

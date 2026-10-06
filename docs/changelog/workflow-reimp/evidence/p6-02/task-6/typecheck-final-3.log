@@ -1,0 +1,5 @@
+
+> agent-web@0.1.0 type-check
+> vue-tsc -b --force
+
+src/views/workflow/panel/NodeDebugPanel.vue(151,66): error TS2589: Type instantiation is excessively deep and possibly infinite.

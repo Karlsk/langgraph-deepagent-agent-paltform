@@ -1,0 +1,14 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/components/node-debug-panel.spec.ts --maxWorkers=2
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ✓ tests/components/node-debug-panel.spec.ts (14 tests) 296ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  20:44:25
+   Duration  2.42s (transform 856ms, setup 0ms, collect 1.10s, tests 296ms, environment 484ms, prepare 122ms)
+

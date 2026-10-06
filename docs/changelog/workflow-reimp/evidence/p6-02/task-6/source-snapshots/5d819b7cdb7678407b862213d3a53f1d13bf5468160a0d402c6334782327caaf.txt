@@ -1,0 +1,187 @@
+/**
+ * src/api/workflow.ts API 模块契约测试：
+ * - mock `@/utils/request` 的 get/post/put/del，断言 5 个 workflow 接口
+ *   的 URL / params / payload / timeout 形态与返回类型；
+ * - 不发起真实网络请求（vi.mock 在模块加载时替换依赖）。
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  deleteWorkflow,
+  runTask,
+  streamTask,
+  fetchTaskStreamUpdates,
+  publishWorkflow,
+  getWorkflowRunTree,
+  getWorkflow,
+  getWorkflowCapabilities,
+  listWorkflows,
+  listWorkflowVersions,
+  saveWorkflow,
+  validateWorkflow,
+  type EdgeDTO,
+  type NodeDTO,
+  type StateFieldDTO,
+  type UiLayoutDTO,
+  type WorkflowCapabilities,
+  type WorkflowDefinitionDTO,
+  type WorkflowTaskResult,
+  type WorkflowSummary,
+} from '@/api/workflow'
+import { richWorkflow } from '../fixtures/workflow-v2'
+
+const requestMock = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  put: vi.fn(),
+  del: vi.fn(),
+}))
+const sseMock = vi.hoisted(() => vi.fn())
+
+vi.mock('@/utils/request', () => requestMock)
+vi.mock('@/utils/sse', () => ({ sseFetch: sseMock }))
+
+beforeEach(() => {
+  vi.clearAllMocks()
+})
+
+function summaryFixture(overrides: Partial<WorkflowSummary> = {}): WorkflowSummary {
+  return {
+    workflow_id: 'demo-flow',
+    node_count: 3,
+    entry_point: 'start',
+    description: 'Demo workflow',
+    ...overrides,
+  }
+}
+
+function definitionFixture(overrides: Partial<WorkflowDefinitionDTO> = {}): WorkflowDefinitionDTO {
+  return {
+    workflow_id: 'demo-flow',
+    entry_point: 'start',
+    nodes: [{ name: 'start', type: 'llm', config: { prompt: 'hello' } } satisfies NodeDTO],
+    edges: [{ source: 'start', target: 'end' } satisfies EdgeDTO],
+    state_schema: { messages: { type: 'list', reducer: 'add' } satisfies StateFieldDTO },
+    ui_layout: { nodes: { start: { x: 0, y: 0 } } } satisfies UiLayoutDTO,
+    ...overrides,
+  }
+}
+
+describe('@/api/workflow 列表与详情', () => {
+  it('listWorkflows: GET /workflows → 返回解包后数组', async () => {
+    const rows = [summaryFixture(), summaryFixture({ workflow_id: 'another-flow' })]
+    requestMock.get.mockResolvedValueOnce(rows)
+
+    await expect(listWorkflows()).resolves.toEqual(rows)
+    expect(requestMock.get).toHaveBeenCalledWith('/workflows')
+  })
+
+  it('getWorkflow: 默认 format=json → GET /workflows/{id}', async () => {
+    const def = definitionFixture()
+    requestMock.get.mockResolvedValueOnce(def)
+
+    await expect(getWorkflow('demo-flow')).resolves.toEqual(def)
+    expect(requestMock.get).toHaveBeenCalledWith('/workflows/demo-flow', {
+      params: { format: 'json' },
+    })
+  })
+
+  it('getWorkflow: format=yaml → params 携带 format=yaml', async () => {
+    const yamlPayload = { yaml_text: 'workflow_id: demo-flow\n' }
+    requestMock.get.mockResolvedValueOnce(yamlPayload)
+
+    await expect(getWorkflow('demo-flow', 'yaml')).resolves.toEqual(yamlPayload)
+    expect(requestMock.get).toHaveBeenCalledWith('/workflows/demo-flow', {
+      params: { format: 'yaml' },
+    })
+  })
+})
+
+describe('@/api/workflow 写路径（spec-16 预留）', () => {
+  it('validateWorkflow: POST /workflows/validate sends the complete v2 document', async () => {
+    const preview = { definition: richWorkflow, catalog: {}, warnings: [] }
+    requestMock.post.mockResolvedValueOnce(preview)
+    await expect(validateWorkflow(richWorkflow)).resolves.toBe(preview)
+    expect(requestMock.post).toHaveBeenCalledWith('/workflows/validate', richWorkflow)
+  })
+  it('saveWorkflow: PUT /workflows/{id} 全量 body', async () => {
+    const def = definitionFixture()
+    requestMock.put.mockResolvedValueOnce(def)
+
+    await expect(saveWorkflow('demo-flow', def)).resolves.toEqual(def)
+    expect(requestMock.put).toHaveBeenCalledWith('/workflows/demo-flow', def)
+  })
+
+  it('deleteWorkflow: DEL /workflows/{id}', async () => {
+    requestMock.del.mockResolvedValueOnce(null)
+
+    await expect(deleteWorkflow('demo-flow')).resolves.toBeNull()
+    expect(requestMock.del).toHaveBeenCalledWith('/workflows/demo-flow')
+  })
+})
+
+describe('@/api/workflow 执行', () => {
+  it('streams task through shared SSE and replays through authorized updates route', async () => {
+    sseMock.mockImplementation(async options => options.onEvent('{"type":"task_init","task_id":"t1","seq":0}'))
+    const frames: unknown[] = []
+    const abort = new AbortController()
+    await streamTask('with space', { key: 1 }, event => frames.push(event), abort.signal)
+    expect(sseMock).toHaveBeenCalledWith(expect.objectContaining({ url: '/api/v1/workflows/with%20space/tasks/stream', body: { key: 1 }, signal: abort.signal }))
+    expect(frames).toEqual([{ type: 'task_init', task_id: 't1', seq: 0 }])
+    requestMock.get.mockResolvedValueOnce({ events: [] })
+    await fetchTaskStreamUpdates('with space', 't1', 11)
+    expect(requestMock.get).toHaveBeenCalledWith('/workflows/with%20space/tasks/updates', { params: { task_id: 't1', cursor: 11 } })
+  })
+  it('runTask: POST /workflows/{id}/tasks 携带 input + timeout 600s', async () => {
+    const result: WorkflowTaskResult = { outputs: { answer: 'hi' }, run_id: 'run-1', workflow_version: 4, duration_ms: 120 }
+    requestMock.post.mockResolvedValueOnce(result)
+
+    const input = { messages: ['hello'] }
+    await expect(runTask('demo-flow', input)).resolves.toEqual(result)
+    expect(requestMock.post).toHaveBeenCalledWith(
+      '/workflows/demo-flow/tasks',
+      input,
+      { timeout: 600000 },
+    )
+  })
+})
+
+describe('@/api/workflow 能力查询（spec-19）', () => {
+  it('getWorkflowCapabilities: GET /workflows/capabilities → 返回 { can_edit: boolean }', async () => {
+    const caps: WorkflowCapabilities = { can_edit: true }
+    requestMock.get.mockResolvedValueOnce(caps)
+
+    await expect(getWorkflowCapabilities()).resolves.toEqual(caps)
+    expect(requestMock.get).toHaveBeenCalledWith('/workflows/capabilities')
+  })
+})
+
+it('GET catalog returns the typed server directory', async () => {
+  const { getWorkflowCatalog } = await import('@/api/workflow')
+  await getWorkflowCatalog('my flow')
+  expect(requestMock.get).toHaveBeenCalledWith('/workflows/my%20flow/catalog')
+})
+
+it('reads immutable version summaries using encoded id and stable page parameters', async () => {
+  const result = { items: [{ version: 2, kind: 'task', status: 'draft', created_at: '2026-09-28', comment: null }], total: 1, page: 2, pageSize: 20 }
+  requestMock.get.mockResolvedValueOnce(result)
+  expect(await listWorkflowVersions('id/test', 2)).toEqual(result)
+  expect(requestMock.get).toHaveBeenCalledWith('/workflows/id%2Ftest/versions', { params: { page: 2, pageSize: 20 } })
+})
+
+
+describe('P5 editor endpoint shapes', () => {
+  it('publishes optional comment and preserves no_change response', async () => {
+    const response = { version: 9, published_at: 'now', no_change: true }
+    requestMock.post.mockResolvedValue(response)
+    await expect(publishWorkflow('flow/id')).resolves.toEqual(response)
+    expect(requestMock.post).toHaveBeenLastCalledWith('/workflows/flow%2Fid/publish', undefined)
+    await publishWorkflow('flow/id', 'comment')
+    expect(requestMock.post).toHaveBeenLastCalledWith('/workflows/flow%2Fid/publish', { comment: 'comment' })
+  })
+  it('loads audit tree through the shared authenticated request layer', async () => {
+    requestMock.get.mockResolvedValue([])
+    await getWorkflowRunTree('flow/id', 'root')
+    expect(requestMock.get).toHaveBeenCalledWith('/workflows/flow%2Fid/runs', { params: { root_run_id: 'root' } })
+  })
+})

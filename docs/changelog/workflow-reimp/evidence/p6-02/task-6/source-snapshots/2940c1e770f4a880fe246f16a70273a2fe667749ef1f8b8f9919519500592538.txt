@@ -1,0 +1,46 @@
+"""Intersect actual BASE diff lines with V8/Istanbul executable statement start lines."""
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+from rich.console import Console
+
+root = Path(__file__).resolve().parents[6]
+base = Path(__file__).resolve().parent
+baseline = 'b818c42cda9cabfe6c5b592835de1515134e2b95'
+coverage = json.loads((base / 'coverage-final-4/coverage-final.json').read_text())
+files = ['agent-web/src/api/workflow.ts', 'agent-web/src/utils/request.ts', 'agent-web/src/composables/useNodeDebug.ts', 'agent-web/src/workflow/v2NodeDebug.ts', 'agent-web/src/workflow/v2Model.ts', 'agent-web/src/views/workflow/WorkflowDesignerView.vue', 'agent-web/src/views/workflow/panel/NodeConfigPanel.vue', 'agent-web/src/views/workflow/panel/NodeDebugPanel.vue']
+rows = []
+for name in files:
+    path = root / name
+    known = subprocess.run(['git', 'cat-file', '-e', f'{baseline}:{name}'], cwd=root, capture_output=True).returncode == 0
+    if known:
+        diff = subprocess.check_output(['git', 'diff', '--unified=0', baseline, '--', name], cwd=root, text=True)
+        added = set()
+        line = 0
+        for text in diff.splitlines():
+            match = re.match(r'@@ .* \+(\d+)(?:,\d+)? @@', text)
+            if match:
+                line = int(match[1])
+            elif text.startswith('+') and not text.startswith('+++'):
+                added.add(line)
+                line += 1
+            elif not text.startswith(('-', '\\')):
+                line += 1
+    else:
+        added = set(range(1, len(path.read_text().splitlines()) + 1))
+    data = coverage.get(str(path), {'statementMap': {}, 's': {}})
+    hits = {}
+    for key, statement in data['statementMap'].items():
+        line = statement['start']['line']
+        hits[line] = max(hits.get(line, 0), data['s'][key])
+    executable = sorted(added & hits.keys())
+    missing = [line for line in executable if not hits[line]]
+    rows.append({'file': name, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'added_lines': sorted(added), 'executable_added_lines': executable, 'denominator': len(executable), 'covered': len(executable) - len(missing), 'missing': missing, 'coverage_percent': round(100 * (len(executable) - len(missing)) / len(executable), 2) if executable else None})
+total = sum(row['denominator'] for row in rows)
+covered = sum(row['covered'] for row in rows)
+report = {'base': baseline, 'method': 'Added BASE diff lines intersect actual V8/Istanbul statementMap start.line; max count for multiple mapped statements at same source line. Type-only declarations have denominator zero. No source-text executable heuristic.', 'frontend': {'files': rows, 'denominator': total, 'covered': covered, 'coverage_percent': round(100 * covered / total, 2), 'overall': json.loads((base / 'coverage-final-4/coverage-summary.json').read_text())['total']}, 'backend': {'added_executable_lines': 0, 'coverage_percent': None, 'reason': 'Task 6 changes no backend product code; backend unit regression reported separately.'}}
+(base / 'coverage-audit-final.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+Console().print({'added_executable': total, 'covered': covered, 'percent': report['frontend']['coverage_percent'], 'missing': {r['file']: r['missing'] for r in rows if r['missing']}})
+assert all(row['coverage_percent'] is None or row['coverage_percent'] >= 80 for row in rows)

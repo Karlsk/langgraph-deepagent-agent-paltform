@@ -1,0 +1,24 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/composables/use-node-debug.spec.ts tests/components/node-debug-panel.spec.ts tests/request.spec.ts tests/api/workflow.spec.ts tests/views/workflow-designer-v2.spec.ts --maxWorkers=2
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:43242) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/components/node-debug-panel.spec.ts (12 tests) 193ms
+ ✓ tests/composables/use-node-debug.spec.ts (19 tests) 50ms
+ ✓ tests/request.spec.ts (19 tests) 73ms
+ ✓ tests/api/workflow.spec.ts (15 tests) 8ms
+ ✓ tests/views/workflow-designer-v2.spec.ts (49 tests) 8858ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow object fields object' as an editable invalid draft without rendering it  510ms
+   ✓ adds all six types and connects duplicate edges through the active designer  487ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on workflow transition before late delivery  374ms
+   ✓ P6 temporary debug designer wiring > new workflow explains create-first and does not call prepare  381ms
+
+ Test Files  5 passed (5)
+      Tests  114 passed (114)
+   Start at  20:29:26
+   Duration  10.65s (transform 1.40s, setup 0ms, collect 2.21s, tests 9.18s, environment 675ms, prepare 293ms)
+

@@ -4,6 +4,13 @@ import type { ApiResponse } from '@/types'
 import { clearAuth, getUserToken } from '@/utils/authStorage'
 import { refreshUserToken, resetAuthState } from '@/composables/useAuth'
 
+declare module 'axios' {
+  interface AxiosRequestConfig { allowAuthReplay?: boolean }
+}
+
+/** Signals also guard work queued by an interceptor after Axios delivered a response. */
+function stale(config?: AxiosRequestConfig): boolean { return config?.signal?.aborted === true }
+
 /**
  * 统一 axios 实例：后端 API 前缀为 /api/v1（开发态经 Vite 代理转发，无 rewrite）。
  */
@@ -86,6 +93,7 @@ function isRefreshEndpointPath(path: unknown): boolean {
 
 request.interceptors.response.use(
   (response) => {
+    if (stale(response.config)) return Promise.reject(new Error('request invalidated'))
     const body: unknown = response.data
     if (isEnvelope(body)) {
       // 统一信封：code 与 HTTP status 一致；2xx（含创建类端点的 201）视为成功，自动解包 data
@@ -102,12 +110,18 @@ request.interceptors.response.use(
   },
   async (error: unknown) => {
     if (axios.isAxiosError(error)) {
+      if (stale(error.config) || error.code === 'ERR_CANCELED') return Promise.reject(error)
       const status = error.response?.status
       const originalConfig = error.config as
         | (AxiosRequestConfig & { _retried?: boolean })
         | undefined
 
       if (status === 401) {
+        // Debug never invokes refreshUserToken: that function itself writes global auth state.
+        if (originalConfig?.allowAuthReplay === false) {
+          ElMessage.error('认证已过期，请重新登录后重新准备调试，由你再次发起执行')
+          return Promise.reject(error)
+        }
         // refresh 端点自身 401：直接走清空 + 跳 login，**不**触发递归 refresh。
         const requestUrl = originalConfig?.url ?? ''
         if (isRefreshEndpointPath(requestUrl)) {
@@ -115,6 +129,7 @@ request.interceptors.response.use(
           resetAuthState()
           void (async (): Promise<void> => {
             const { default: router } = await import('@/router')
+            if (stale(originalConfig)) return
             if (router.currentRoute.value.name === 'login') return
             const redirect = router.currentRoute.value.fullPath
             await router.replace({ name: 'login', query: { redirect, reason: 'expired' } })
@@ -126,6 +141,7 @@ request.interceptors.response.use(
         // 当前已在登录页（如密码错误）：不刷新、不清 token、不跳路由，
         // 仅 ElMessage 弹错后 reject，把控制权交回调用方。
         const { default: router } = await import('@/router')
+        if (stale(originalConfig)) return Promise.reject(error)
         if (router.currentRoute.value.name === 'login') {
           ElMessage.error(
             (error.response?.data as { message?: string; detail?: string } | undefined)?.message ??
@@ -140,6 +156,7 @@ request.interceptors.response.use(
         if (originalConfig && !originalConfig._retried) {
           originalConfig._retried = true
           const newToken = await refreshUserToken()
+          if (stale(originalConfig)) return Promise.reject(error)
           if (newToken) {
             const headers = (originalConfig.headers ?? {}) as unknown as {
               set?: (k: string, v: string) => void
@@ -160,6 +177,7 @@ request.interceptors.response.use(
         resetAuthState()
         void (async (): Promise<void> => {
           const { default: router } = await import('@/router')
+          if (stale(originalConfig)) return
           if (router.currentRoute.value.name === 'login') {
             // 当前已在登录页（如密码错误）：不跳不丢 token，仅弹错。
             return
@@ -184,6 +202,7 @@ request.interceptors.response.use(
       // （"provider 'x' already exists" / "model 'x' already exists ..."）。
       if (status === 422 && DUPLICATE_NAME_HINT_RE.test(message)) {
         setTimeout(() => {
+          if (stale(originalConfig)) return
           ElMessage.error('如名称已被软删占用，可前往「模型管理 → 回收站」永久清理后重建。')
         }, 200)
       }

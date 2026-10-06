@@ -1,0 +1,353 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/composables/use-node-debug.spec.ts tests/components/node-debug-panel.spec.ts tests/request.spec.ts tests/api/workflow.spec.ts tests/views/workflow-designer-v2.spec.ts --maxWorkers=2
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:42485) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/components/node-debug-panel.spec.ts (12 tests) 194ms
+ ✓ tests/composables/use-node-debug.spec.ts (19 tests) 47ms
+ ✓ tests/request.spec.ts (19 tests) 79ms
+ ✓ tests/api/workflow.spec.ts (15 tests) 19ms
+stderr | tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > invalidates synchronously on node transition before late delivery
+[Vue warn]: Failed to resolve component: el-option
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-option-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-form-item
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-form
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-option
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-option-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-form-item
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-form
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > invalidates synchronously on node transition before late delivery
+AggregateError: 
+    at internalConnectMultiple (node:net:1201:49)
+    at internalConnectMultiple (node:net:1277:5)
+    at internalConnectMultiple (node:net:1277:5)
+    at defaultTriggerAsyncIdScope (node:internal/async_hooks:473:12)
+    at GetAddrInfoReqWrap.emitLookup [as callback] (node:net:1619:7)
+    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:133:8) {
+  code: 'EPERM',
+  [errors]: [
+    Error: connect EPERM ::1:3000 - Local (:::0)
+        at internalConnectMultiple (node:net:1273:16)
+        at defaultTriggerAsyncIdScope (node:internal/async_hooks:473:12)
+        at GetAddrInfoReqWrap.emitLookup [as callback] (node:net:1619:7)
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:133:8) {
+      errno: -1,
+      code: 'EPERM',
+      syscall: 'connect',
+      address: '::1',
+      port: 3000
+    },
+    Error: connect EPERM 127.0.0.1:3000 - Local (0.0.0.0:0)
+        at internalConnectMultiple (node:net:1273:16)
+        at internalConnectMultiple (node:net:1277:5)
+        at defaultTriggerAsyncIdScope (node:internal/async_hooks:473:12)
+        at GetAddrInfoReqWrap.emitLookup [as callback] (node:net:1619:7)
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:133:8) {
+      errno: -1,
+      code: 'EPERM',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3000
+    }
+  ]
+}
+
+stderr | tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > invalidates synchronously on node transition before late delivery
+[Vue warn]: Failed to resolve component: el-option
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-option-group
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-select
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-form-item
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-input-number
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-form
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <LlmNodeForm key="body_a" node-key="body_a" config= {}  ... > 
+  at <NodeConfigPanel key="body_a" node= {
+  key: 'body_a',
+  type: 'llm',
+  name: 'Body',
+  inputs: { prompt: '${nodes.fetch.outputs.answer}' },
+  config: {},
+  outputs: [],
+  is_answer: false
+} issues= []  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > invalidates synchronously on node transition before late delivery
+AggregateError: 
+    at internalConnectMultiple (node:net:1201:49)
+    at internalConnectMultiple (node:net:1277:5)
+    at internalConnectMultiple (node:net:1277:5)
+    at defaultTriggerAsyncIdScope (node:internal/async_hooks:473:12)
+    at GetAddrInfoReqWrap.emitLookup [as callback] (node:net:1619:7)
+    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:133:8) {
+  code: 'EPERM',
+  [errors]: [
+    Error: connect EPERM ::1:3000 - Local (:::0)
+        at internalConnectMultiple (node:net:1273:16)
+        at defaultTriggerAsyncIdScope (node:internal/async_hooks:473:12)
+        at GetAddrInfoReqWrap.emitLookup [as callback] (node:net:1619:7)
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:133:8) {
+      errno: -1,
+      code: 'EPERM',
+      syscall: 'connect',
+      address: '::1',
+      port: 3000
+    },
+    Error: connect EPERM 127.0.0.1:3000 - Local (0.0.0.0:0)
+        at internalConnectMultiple (node:net:1273:16)
+        at internalConnectMultiple (node:net:1277:5)
+        at defaultTriggerAsyncIdScope (node:internal/async_hooks:473:12)
+        at GetAddrInfoReqWrap.emitLookup [as callback] (node:net:1619:7)
+        at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:133:8) {
+      errno: -1,
+      code: 'EPERM',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3000
+    }
+  ]
+}
+
+stderr | tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > invalidates synchronously on edge transition before late delivery
+[Vue warn]: Component emitted event "update:edges" but it is neither declared in the emits option nor as an "onUpdate:edges" prop.
+
+ ✓ tests/views/workflow-designer-v2.spec.ts (49 tests) 7825ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on workflow transition before late delivery  348ms
+   ✓ P6 temporary debug designer wiring > new workflow explains create-first and does not call prepare  418ms
+
+ Test Files  5 passed (5)
+      Tests  114 passed (114)
+   Start at  20:26:27
+   Duration  9.37s (transform 926ms, setup 0ms, collect 1.76s, tests 8.16s, environment 590ms, prepare 338ms)
+
