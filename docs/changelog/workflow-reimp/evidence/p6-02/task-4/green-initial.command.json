@@ -1,0 +1,2081 @@
+{
+  "argv": [
+    "env",
+    "P6_ALLOW_PG=0",
+    "bash",
+    "/private/tmp/p6-02-env.sh",
+    "uv",
+    "run",
+    "pytest",
+    "-m",
+    "unit",
+    "tests/unit/workflow/test_single_node_execution.py",
+    "tests/unit/workflow/test_single_node_isolation.py",
+    "-q"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "started_at_utc": "2026-10-06T07:07:41.724288+00:00",
+  "baseline": "fef80f4035d7920081523b45604ec2c93458e7c8",
+  "sources": [
+    {
+      "path": ".venv/lib/python3.13/site-packages/langchain_community/tools/ddg_search/tool.py",
+      "sha256": "bc8e18074f0dec483abd1f2f8efe64ce5b34f40ebc4be964ba105668a59b234c",
+      "bytes": 7886,
+      "snapshot": "source-snapshots/bc8e18074f0dec483abd1f2f8efe64ce5b34f40ebc4be964ba105668a59b234c.py.txt"
+    },
+    {
+      "path": "Makefile",
+      "sha256": "477e8df56b121c2f159f01dfd964515fee3ee77759cf2e005ffbaa60cb6873cc",
+      "bytes": 10781,
+      "snapshot": "source-snapshots/477e8df56b121c2f159f01dfd964515fee3ee77759cf2e005ffbaa60cb6873cc.py.txt"
+    },
+    {
+      "path": "app/api/error_handlers.py",
+      "sha256": "5d2c12b2313e7f6b848e72e8d29c45c932da9a3a33af37257739df296c2f843d",
+      "bytes": 4943,
+      "snapshot": "source-snapshots/5d2c12b2313e7f6b848e72e8d29c45c932da9a3a33af37257739df296c2f843d.py.txt"
+    },
+    {
+      "path": "app/api/v1/agent_assets_common.py",
+      "sha256": "9a3a3c9e67ac367d220089e4f37eaaf53924dabc58284d9574a054d7593802f5",
+      "bytes": 7271,
+      "snapshot": "source-snapshots/9a3a3c9e67ac367d220089e4f37eaaf53924dabc58284d9574a054d7593802f5.py.txt"
+    },
+    {
+      "path": "app/api/v1/api.py",
+      "sha256": "2baa5f8554284a69adc99d36cce673210276d213fe801a2e313a49166278fd9d",
+      "bytes": 2078,
+      "snapshot": "source-snapshots/2baa5f8554284a69adc99d36cce673210276d213fe801a2e313a49166278fd9d.py.txt"
+    },
+    {
+      "path": "app/api/v1/apps.py",
+      "sha256": "31439a07ed392d6b36a26bb64fddcd2bda8f6423cccb40544b9a84e50bccb510",
+      "bytes": 17324,
+      "snapshot": "source-snapshots/31439a07ed392d6b36a26bb64fddcd2bda8f6423cccb40544b9a84e50bccb510.py.txt"
+    },
+    {
+      "path": "app/api/v1/auth.py",
+      "sha256": "e39f07732ec5ca06bd770676cc7dcd61c8c05c35b8554829125159ba60969daf",
+      "bytes": 13453,
+      "snapshot": "source-snapshots/e39f07732ec5ca06bd770676cc7dcd61c8c05c35b8554829125159ba60969daf.py.txt"
+    },
+    {
+      "path": "app/api/v1/bundle.py",
+      "sha256": "60a8fb351f2a0919fa10efa45daefa686e8e2e2731a44e1716a835ae9166a834",
+      "bytes": 6375,
+      "snapshot": "source-snapshots/60a8fb351f2a0919fa10efa45daefa686e8e2e2731a44e1716a835ae9166a834.py.txt"
+    },
+    {
+      "path": "app/api/v1/chat.py",
+      "sha256": "2c9e22153527b83781eebf9afb7c06781401d0b7b1532721e9e224e30621ff5a",
+      "bytes": 10498,
+      "snapshot": "source-snapshots/2c9e22153527b83781eebf9afb7c06781401d0b7b1532721e9e224e30621ff5a.py.txt"
+    },
+    {
+      "path": "app/api/v1/mcp_servers.py",
+      "sha256": "114139ede79d767de1c6fa96a51922889d84ca38c78675293317f983a3b4dac7",
+      "bytes": 26643,
+      "snapshot": "source-snapshots/114139ede79d767de1c6fa96a51922889d84ca38c78675293317f983a3b4dac7.py.txt"
+    },
+    {
+      "path": "app/api/v1/permission_groups.py",
+      "sha256": "e1c640498607f0ac424d9c98cd79a57e47a0efd805511fefc2d6f6ecbf2a26b7",
+      "bytes": 10011,
+      "snapshot": "source-snapshots/e1c640498607f0ac424d9c98cd79a57e47a0efd805511fefc2d6f6ecbf2a26b7.py.txt"
+    },
+    {
+      "path": "app/api/v1/providers.py",
+      "sha256": "bc1d31730306eb1e8c74a76b7f62df4ae81b0cb3d2589b4111cea4a554c3fe33",
+      "bytes": 47617,
+      "snapshot": "source-snapshots/bc1d31730306eb1e8c74a76b7f62df4ae81b0cb3d2589b4111cea4a554c3fe33.py.txt"
+    },
+    {
+      "path": "app/api/v1/sessions.py",
+      "sha256": "bd83fe4d0b443a161cf8d5be63359537a2164ac076d1efdbf51a5978ad017636",
+      "bytes": 8793,
+      "snapshot": "source-snapshots/bd83fe4d0b443a161cf8d5be63359537a2164ac076d1efdbf51a5978ad017636.py.txt"
+    },
+    {
+      "path": "app/api/v1/skills.py",
+      "sha256": "0f957aa71e0624ac790ae343c2d69eb420ea299a891270ed0c30cc9e80756b14",
+      "bytes": 18913,
+      "snapshot": "source-snapshots/0f957aa71e0624ac790ae343c2d69eb420ea299a891270ed0c30cc9e80756b14.py.txt"
+    },
+    {
+      "path": "app/api/v1/subagents.py",
+      "sha256": "2d68c753fa726ef97d7f195176355eb73b687329741ee22c596aa5b7df2ae2b3",
+      "bytes": 17368,
+      "snapshot": "source-snapshots/2d68c753fa726ef97d7f195176355eb73b687329741ee22c596aa5b7df2ae2b3.py.txt"
+    },
+    {
+      "path": "app/core/cache.py",
+      "sha256": "09bea08936a00b77130a585fe72726e447e6a0e8c1ec8ef2e5190cfc5cd455c2",
+      "bytes": 13894,
+      "snapshot": "source-snapshots/09bea08936a00b77130a585fe72726e447e6a0e8c1ec8ef2e5190cfc5cd455c2.py.txt"
+    },
+    {
+      "path": "app/core/config.py",
+      "sha256": "cdcb201bcccfb90cba62cf8952cbb3b3cbaab23a5f30909765ba99afd9d05832",
+      "bytes": 19062,
+      "snapshot": "source-snapshots/cdcb201bcccfb90cba62cf8952cbb3b3cbaab23a5f30909765ba99afd9d05832.py.txt"
+    },
+    {
+      "path": "app/core/langgraph/builtin_tool_names.py",
+      "sha256": "20872405968d7c9fd1bcbaf0ddd1c880902e5853558f154c90ba98cd39fd1416",
+      "bytes": 235,
+      "snapshot": "source-snapshots/20872405968d7c9fd1bcbaf0ddd1c880902e5853558f154c90ba98cd39fd1416.py.txt"
+    },
+    {
+      "path": "app/core/langgraph/pool.py",
+      "sha256": "90cccf44d8d533a1fd81006941ff5374ceca7ba73e5daa180557ebbbb82b2610",
+      "bytes": 3098,
+      "snapshot": "source-snapshots/90cccf44d8d533a1fd81006941ff5374ceca7ba73e5daa180557ebbbb82b2610.py.txt"
+    },
+    {
+      "path": "app/core/langgraph/tools/__init__.py",
+      "sha256": "00b4cb4003ff9123c6026e3aa8a93e4de391bc46daaa9ddab2115f938241d128",
+      "bytes": 450,
+      "snapshot": "source-snapshots/00b4cb4003ff9123c6026e3aa8a93e4de391bc46daaa9ddab2115f938241d128.py.txt"
+    },
+    {
+      "path": "app/core/langgraph/tools/ask_human.py",
+      "sha256": "e18eff1a4c8da928e0c97a54286f8f7dbf3121546936cd1f3fc9ab2154dea1b7",
+      "bytes": 883,
+      "snapshot": "source-snapshots/e18eff1a4c8da928e0c97a54286f8f7dbf3121546936cd1f3fc9ab2154dea1b7.py.txt"
+    },
+    {
+      "path": "app/core/langgraph/tools/duckduckgo_search.py",
+      "sha256": "353759b58205504182d7d8ead8d3cd398bea8e9accf41632270d800aea6642aa",
+      "bytes": 471,
+      "snapshot": "source-snapshots/353759b58205504182d7d8ead8d3cd398bea8e9accf41632270d800aea6642aa.py.txt"
+    },
+    {
+      "path": "app/core/limiter.py",
+      "sha256": "eb4c35864c718c3e3581af5b9deb6343ffb25b6ff685eb0b61888ecb017462f6",
+      "bytes": 1125,
+      "snapshot": "source-snapshots/eb4c35864c718c3e3581af5b9deb6343ffb25b6ff685eb0b61888ecb017462f6.py.txt"
+    },
+    {
+      "path": "app/core/logging.py",
+      "sha256": "24c53da3511ae4747da3ccda096b1be5231ec1fef27bd051240b122ed2185804",
+      "bytes": 8322,
+      "snapshot": "source-snapshots/24c53da3511ae4747da3ccda096b1be5231ec1fef27bd051240b122ed2185804.py.txt"
+    },
+    {
+      "path": "app/core/mcp_client.py",
+      "sha256": "7b98735819e6bf2929e8060e002a22395f80f38ed3e5374d2ad7fcaeb2c7569b",
+      "bytes": 41097,
+      "snapshot": "source-snapshots/7b98735819e6bf2929e8060e002a22395f80f38ed3e5374d2ad7fcaeb2c7569b.py.txt"
+    },
+    {
+      "path": "app/core/metrics.py",
+      "sha256": "0fa7d9b312dd6aab49f0d33b5c7e05c39955af56397cce58a07a3e20a77823ad",
+      "bytes": 3768,
+      "snapshot": "source-snapshots/0fa7d9b312dd6aab49f0d33b5c7e05c39955af56397cce58a07a3e20a77823ad.py.txt"
+    },
+    {
+      "path": "app/core/middleware.py",
+      "sha256": "54fd50c8304f85952c1de9c73b9d96a916d46679afcbe54cbee63a606f78eb2c",
+      "bytes": 7673,
+      "snapshot": "source-snapshots/54fd50c8304f85952c1de9c73b9d96a916d46679afcbe54cbee63a606f78eb2c.py.txt"
+    },
+    {
+      "path": "app/core/observability.py",
+      "sha256": "3c91b7680c66d9b64bcbe16353abe03906321162a9b2d03a9e49d83dc5eabf35",
+      "bytes": 1779,
+      "snapshot": "source-snapshots/3c91b7680c66d9b64bcbe16353abe03906321162a9b2d03a9e49d83dc5eabf35.py.txt"
+    },
+    {
+      "path": "app/core/prompts/__init__.py",
+      "sha256": "79bcb4bbf7bd42b39d5a735c64b74a08513750bff93b60e00e4a702ffa2e57ba",
+      "bytes": 2100,
+      "snapshot": "source-snapshots/79bcb4bbf7bd42b39d5a735c64b74a08513750bff93b60e00e4a702ffa2e57ba.py.txt"
+    },
+    {
+      "path": "app/core/workflow_tracing.py",
+      "sha256": "e9e9916daa5f2076eadb216adc4158f1d45e1f2af615f90d7ea63d411f5729a1",
+      "bytes": 5526,
+      "snapshot": "source-snapshots/e9e9916daa5f2076eadb216adc4158f1d45e1f2af615f90d7ea63d411f5729a1.py.txt"
+    },
+    {
+      "path": "app/main.py",
+      "sha256": "85bd4d43c09cd3a53749ad31cdd9fe4c477511e9f061afd13c6838b0a6c89506",
+      "bytes": 10852,
+      "snapshot": "source-snapshots/85bd4d43c09cd3a53749ad31cdd9fe4c477511e9f061afd13c6838b0a6c89506.py.txt"
+    },
+    {
+      "path": "app/models/agent_assets.py",
+      "sha256": "7b65b11182f550e9ff30f979a3646c20dc4fb1badd3512058b8fe07f5a72e0d2",
+      "bytes": 10852,
+      "snapshot": "source-snapshots/7b65b11182f550e9ff30f979a3646c20dc4fb1badd3512058b8fe07f5a72e0d2.py.txt"
+    },
+    {
+      "path": "app/models/base.py",
+      "sha256": "8ee79035415efb91ef43d903048d6e8a4fbe687fdc61365efbe6496085d9f32c",
+      "bytes": 273,
+      "snapshot": "source-snapshots/8ee79035415efb91ef43d903048d6e8a4fbe687fdc61365efbe6496085d9f32c.py.txt"
+    },
+    {
+      "path": "app/models/database.py",
+      "sha256": "69ff61f2070818af36d5055399a170407b9000fbcd7d0cbe0107addca5c211d8",
+      "bytes": 103,
+      "snapshot": "source-snapshots/69ff61f2070818af36d5055399a170407b9000fbcd7d0cbe0107addca5c211d8.py.txt"
+    },
+    {
+      "path": "app/models/provider.py",
+      "sha256": "1ecd38cefb168376dfeb9eee7ee24ae1a8d2f3241a4fabbb6f103a5e3837314f",
+      "bytes": 5650,
+      "snapshot": "source-snapshots/1ecd38cefb168376dfeb9eee7ee24ae1a8d2f3241a4fabbb6f103a5e3837314f.py.txt"
+    },
+    {
+      "path": "app/models/refresh_token.py",
+      "sha256": "e7fc8f423ccb13a1d94ee1851f5dbadb42122b54e56ec92a7cc4be5c6b4db974",
+      "bytes": 1647,
+      "snapshot": "source-snapshots/e7fc8f423ccb13a1d94ee1851f5dbadb42122b54e56ec92a7cc4be5c6b4db974.py.txt"
+    },
+    {
+      "path": "app/models/session.py",
+      "sha256": "dca65d392d23586df2a03f26d1507f507f0dd48b7de7e8bee461259b94e6fe4f",
+      "bytes": 1514,
+      "snapshot": "source-snapshots/dca65d392d23586df2a03f26d1507f507f0dd48b7de7e8bee461259b94e6fe4f.py.txt"
+    },
+    {
+      "path": "app/models/subagent_trace.py",
+      "sha256": "0b8954d7337d8fbb88115c6c3a357889de6ed5c4ebade54574d683425f2d9f24",
+      "bytes": 2872,
+      "snapshot": "source-snapshots/0b8954d7337d8fbb88115c6c3a357889de6ed5c4ebade54574d683425f2d9f24.py.txt"
+    },
+    {
+      "path": "app/models/thread.py",
+      "sha256": "920792d2c3ad3d5514051e22a0ed8f687a0b425b50348639e46b9c186ae1cbcd",
+      "bytes": 529,
+      "snapshot": "source-snapshots/920792d2c3ad3d5514051e22a0ed8f687a0b425b50348639e46b9c186ae1cbcd.py.txt"
+    },
+    {
+      "path": "app/models/user.py",
+      "sha256": "044069793262c4305dc6f228236eb9e4470efecc246b2d0aa3dcb419e44620bd",
+      "bytes": 1439,
+      "snapshot": "source-snapshots/044069793262c4305dc6f228236eb9e4470efecc246b2d0aa3dcb419e44620bd.py.txt"
+    },
+    {
+      "path": "app/models/workflow_definition.py",
+      "sha256": "eac2f8ff0ed6ce5f3112dc65a8c0470e4d22c657cde6cdfdc0c5234182cc9a18",
+      "bytes": 8838,
+      "snapshot": "source-snapshots/eac2f8ff0ed6ce5f3112dc65a8c0470e4d22c657cde6cdfdc0c5234182cc9a18.py.txt"
+    },
+    {
+      "path": "app/models/workflow_run.py",
+      "sha256": "5ded8c891d8729ad834b5c8286300f68c648b6cb97cda494dd18bec4efbc07d8",
+      "bytes": 6445,
+      "snapshot": "source-snapshots/5ded8c891d8729ad834b5c8286300f68c648b6cb97cda494dd18bec4efbc07d8.py.txt"
+    },
+    {
+      "path": "app/schemas/__init__.py",
+      "sha256": "6d57e0da6397ecf6614382c00e929b790fc3f0da32c3f3d70b6c63662b3bc340",
+      "bytes": 319,
+      "snapshot": "source-snapshots/6d57e0da6397ecf6614382c00e929b790fc3f0da32c3f3d70b6c63662b3bc340.py.txt"
+    },
+    {
+      "path": "app/schemas/agent_apps.py",
+      "sha256": "920498ebe65d7f174254ac3f54b45dc2c044a6198d4096dd769f1c23384824d7",
+      "bytes": 38017,
+      "snapshot": "source-snapshots/920498ebe65d7f174254ac3f54b45dc2c044a6198d4096dd769f1c23384824d7.py.txt"
+    },
+    {
+      "path": "app/schemas/auth.py",
+      "sha256": "3a63859142bd16a1b66c5b82b93826369bd076d82f9ffa9c8b83afef8b05d29e",
+      "bytes": 6172,
+      "snapshot": "source-snapshots/3a63859142bd16a1b66c5b82b93826369bd076d82f9ffa9c8b83afef8b05d29e.py.txt"
+    },
+    {
+      "path": "app/schemas/base.py",
+      "sha256": "860da719670ee897906e7f31f93367afb0a0892f1dab5fa8b3750a63d24516bf",
+      "bytes": 2525,
+      "snapshot": "source-snapshots/860da719670ee897906e7f31f93367afb0a0892f1dab5fa8b3750a63d24516bf.py.txt"
+    },
+    {
+      "path": "app/schemas/bundle.py",
+      "sha256": "0dd5e91d5c15e765d26ab7220322b738e9fed8c1ce8afdbc5a8a827eea0c1858",
+      "bytes": 5593,
+      "snapshot": "source-snapshots/0dd5e91d5c15e765d26ab7220322b738e9fed8c1ce8afdbc5a8a827eea0c1858.py.txt"
+    },
+    {
+      "path": "app/schemas/chat.py",
+      "sha256": "0fd50b3dbbb0b5f7d0806d52838857e3bbfbaff7e16017e9a99ae9fad74c0d3a",
+      "bytes": 12612,
+      "snapshot": "source-snapshots/0fd50b3dbbb0b5f7d0806d52838857e3bbfbaff7e16017e9a99ae9fad74c0d3a.py.txt"
+    },
+    {
+      "path": "app/schemas/providers.py",
+      "sha256": "3a6e949e55f3289a346eeefc59395351729b9dca5c0453a051c3f3171a309ceb",
+      "bytes": 12023,
+      "snapshot": "source-snapshots/3a6e949e55f3289a346eeefc59395351729b9dca5c0453a051c3f3171a309ceb.py.txt"
+    },
+    {
+      "path": "app/schemas/session.py",
+      "sha256": "b1ff70833c4f467d35b1b0c9fe5dcbd326aeac6eb5fc4cc66f46a1ca152a3e48",
+      "bytes": 1135,
+      "snapshot": "source-snapshots/b1ff70833c4f467d35b1b0c9fe5dcbd326aeac6eb5fc4cc66f46a1ca152a3e48.py.txt"
+    },
+    {
+      "path": "app/schemas/workflow_debug.py",
+      "sha256": "38f0d7cd359b20e5867ff6e567f736b5a38bdebc4a323a48a71e53f0f7cbd53c",
+      "bytes": 8156,
+      "snapshot": "source-snapshots/38f0d7cd359b20e5867ff6e567f736b5a38bdebc4a323a48a71e53f0f7cbd53c.py.txt"
+    },
+    {
+      "path": "app/sdn/__init__.py",
+      "sha256": "2122f9962a4b0f074c02989cde21992c099893d1977d1d811ddf2b5d4b33d361",
+      "bytes": 80,
+      "snapshot": "source-snapshots/2122f9962a4b0f074c02989cde21992c099893d1977d1d811ddf2b5d4b33d361.py.txt"
+    },
+    {
+      "path": "app/sdn/__main__.py",
+      "sha256": "51e8fb5c1122b9c15823384f71e88ad92d9693d9000acd504c4547504623346a",
+      "bytes": 1990,
+      "snapshot": "source-snapshots/51e8fb5c1122b9c15823384f71e88ad92d9693d9000acd504c4547504623346a.py.txt"
+    },
+    {
+      "path": "app/services/__init__.py",
+      "sha256": "d276c73de1733daefc117bd52088255808998f855e84bcdc02c84281718d4acb",
+      "bytes": 1006,
+      "snapshot": "source-snapshots/d276c73de1733daefc117bd52088255808998f855e84bcdc02c84281718d4acb.py.txt"
+    },
+    {
+      "path": "app/services/agents/__init__.py",
+      "sha256": "fdbf7ce91f081a1b81e780a65900e4d4f84eecb206a66342c62bbc5c2c43118f",
+      "bytes": 75,
+      "snapshot": "source-snapshots/fdbf7ce91f081a1b81e780a65900e4d4f84eecb206a66342c62bbc5c2c43118f.py.txt"
+    },
+    {
+      "path": "app/services/agents/agent_apps_service.py",
+      "sha256": "e5fdca4e09c0a44803f99833829eee80a0d7d97df56a4418f5ea89a7ba64ad55",
+      "bytes": 22803,
+      "snapshot": "source-snapshots/e5fdca4e09c0a44803f99833829eee80a0d7d97df56a4418f5ea89a7ba64ad55.py.txt"
+    },
+    {
+      "path": "app/services/agents/agents_service.py",
+      "sha256": "8afbf0129497fc66389c535da9bc59858c4dc1be5a63ce5f8a90419a6065ae2e",
+      "bytes": 3059,
+      "snapshot": "source-snapshots/8afbf0129497fc66389c535da9bc59858c4dc1be5a63ce5f8a90419a6065ae2e.py.txt"
+    },
+    {
+      "path": "app/services/agents/assembly.py",
+      "sha256": "af9e832922bd0b3321fa7bc2ff61b0851082e7d8238bbf0bbe9630a5bfea50a1",
+      "bytes": 35490,
+      "snapshot": "source-snapshots/af9e832922bd0b3321fa7bc2ff61b0851082e7d8238bbf0bbe9630a5bfea50a1.py.txt"
+    },
+    {
+      "path": "app/services/agents/bootstrap.py",
+      "sha256": "a13433a8ba29d82ee4989ca08169b4da3b345d86e303423d68940e4918150c18",
+      "bytes": 14064,
+      "snapshot": "source-snapshots/a13433a8ba29d82ee4989ca08169b4da3b345d86e303423d68940e4918150c18.py.txt"
+    },
+    {
+      "path": "app/services/agents/chat_service.py",
+      "sha256": "f7214a7586827e7ae098e64bdac429fbf917afe0de0ec3d0317fbf90bb609af3",
+      "bytes": 28253,
+      "snapshot": "source-snapshots/f7214a7586827e7ae098e64bdac429fbf917afe0de0ec3d0317fbf90bb609af3.py.txt"
+    },
+    {
+      "path": "app/services/agents/chatflow_graph.py",
+      "sha256": "a7b1a054e84e62a415186a2b53702df0e2273ed14a1e0a5ebfe2231a111e8a7e",
+      "bytes": 5932,
+      "snapshot": "source-snapshots/a7b1a054e84e62a415186a2b53702df0e2273ed14a1e0a5ebfe2231a111e8a7e.py.txt"
+    },
+    {
+      "path": "app/services/agents/context_store.py",
+      "sha256": "ad66c7c56b20fe0d9bdf3eb6b8bcdf8dd0bf3f22cc8406913987a7d652f898b8",
+      "bytes": 4717,
+      "snapshot": "source-snapshots/ad66c7c56b20fe0d9bdf3eb6b8bcdf8dd0bf3f22cc8406913987a7d652f898b8.py.txt"
+    },
+    {
+      "path": "app/services/agents/mcp_manager.py",
+      "sha256": "773001d29d954e4ae711246819906e155a4c1f008501b728b47d080d49c670a9",
+      "bytes": 6831,
+      "snapshot": "source-snapshots/773001d29d954e4ae711246819906e155a4c1f008501b728b47d080d49c670a9.py.txt"
+    },
+    {
+      "path": "app/services/agents/mcp_stdio_registry.py",
+      "sha256": "2925a4e882ef19d1b7a8849a00de12dc514866021ed31c93a965e4240ff8253e",
+      "bytes": 12990,
+      "snapshot": "source-snapshots/2925a4e882ef19d1b7a8849a00de12dc514866021ed31c93a965e4240ff8253e.py.txt"
+    },
+    {
+      "path": "app/services/agents/run_tracer.py",
+      "sha256": "570b0b9a792c1a0405ebfb10ddaec33a1ef6d46b9946f4248368c8bcd8d17e3e",
+      "bytes": 13180,
+      "snapshot": "source-snapshots/570b0b9a792c1a0405ebfb10ddaec33a1ef6d46b9946f4248368c8bcd8d17e3e.py.txt"
+    },
+    {
+      "path": "app/services/agents/runtime.py",
+      "sha256": "a8b25551f7e7aa490f2446b61c72ec078c8a67a8da13e600cdb0a165917b984e",
+      "bytes": 62683,
+      "snapshot": "source-snapshots/a8b25551f7e7aa490f2446b61c72ec078c8a67a8da13e600cdb0a165917b984e.py.txt"
+    },
+    {
+      "path": "app/services/agents/session_naming.py",
+      "sha256": "36bd4ec33d541981cbc445f520636de991900f08d401892ece5f5f46db838c4c",
+      "bytes": 4464,
+      "snapshot": "source-snapshots/36bd4ec33d541981cbc445f520636de991900f08d401892ece5f5f46db838c4c.py.txt"
+    },
+    {
+      "path": "app/services/agents/sessions_service.py",
+      "sha256": "56a1a9123dfef25760169a85ffcd21ac4f83828e71d02d3c8c094ca53ffefbd3",
+      "bytes": 7703,
+      "snapshot": "source-snapshots/56a1a9123dfef25760169a85ffcd21ac4f83828e71d02d3c8c094ca53ffefbd3.py.txt"
+    },
+    {
+      "path": "app/services/agents/skills_store.py",
+      "sha256": "81074eb2e4a151c2cacd5ac71d261e3c36f5c4e70dc1c5874e86d888899bdcd9",
+      "bytes": 46739,
+      "snapshot": "source-snapshots/81074eb2e4a151c2cacd5ac71d261e3c36f5c4e70dc1c5874e86d888899bdcd9.py.txt"
+    },
+    {
+      "path": "app/services/agents/stream_bridge.py",
+      "sha256": "e6aa0da9290f8b3be860c040bd782cd98adbe732aef269669aefcb94dde0f142",
+      "bytes": 8174,
+      "snapshot": "source-snapshots/e6aa0da9290f8b3be860c040bd782cd98adbe732aef269669aefcb94dde0f142.py.txt"
+    },
+    {
+      "path": "app/services/agents/task_buffer.py",
+      "sha256": "af34299f1516da5fe37cf94fb12e311fa6d1ae0fdb7bd1bab9b9eb0a8e4afd35",
+      "bytes": 14321,
+      "snapshot": "source-snapshots/af34299f1516da5fe37cf94fb12e311fa6d1ae0fdb7bd1bab9b9eb0a8e4afd35.py.txt"
+    },
+    {
+      "path": "app/services/agents/test_runner.py",
+      "sha256": "0d760494bab46ef01cdb27d8559ee4d8a32ad549861f9c2b3cd5c139d3b24c99",
+      "bytes": 10614,
+      "snapshot": "source-snapshots/0d760494bab46ef01cdb27d8559ee4d8a32ad549861f9c2b3cd5c139d3b24c99.py.txt"
+    },
+    {
+      "path": "app/services/agents/turn_guard.py",
+      "sha256": "2fca42312ec93bbffa5f71837121389987179d5ada3868c084c130faacbdca7b",
+      "bytes": 3780,
+      "snapshot": "source-snapshots/2fca42312ec93bbffa5f71837121389987179d5ada3868c084c130faacbdca7b.py.txt"
+    },
+    {
+      "path": "app/services/agents/workflow_bridge.py",
+      "sha256": "e201b51c32529f0bab74380f38a798e4ec6f6d8f731db17474da65cde356d1c1",
+      "bytes": 12622,
+      "snapshot": "source-snapshots/e201b51c32529f0bab74380f38a798e4ec6f6d8f731db17474da65cde356d1c1.py.txt"
+    },
+    {
+      "path": "app/services/bundle.py",
+      "sha256": "6d38673dad7207e4613fc7ccedba9edc0fd73e50f172c2729b3a1c5d5278e0f6",
+      "bytes": 22085,
+      "snapshot": "source-snapshots/6d38673dad7207e4613fc7ccedba9edc0fd73e50f172c2729b3a1c5d5278e0f6.py.txt"
+    },
+    {
+      "path": "app/services/database.py",
+      "sha256": "6e88f9277a172f515d692f77954464b9c9c41115b475b9ba682383bdf2fa752a",
+      "bytes": 4988,
+      "snapshot": "source-snapshots/6e88f9277a172f515d692f77954464b9c9c41115b475b9ba682383bdf2fa752a.py.txt"
+    },
+    {
+      "path": "app/services/db_service.py",
+      "sha256": "60fe00968c969df44f62d4c1bc73758f8e1245326c6c19c55e53a4d4df3d9426",
+      "bytes": 2474,
+      "snapshot": "source-snapshots/60fe00968c969df44f62d4c1bc73758f8e1245326c6c19c55e53a4d4df3d9426.py.txt"
+    },
+    {
+      "path": "app/services/llm/__init__.py",
+      "sha256": "7e5a868192362e220c7cf09e0b18343245c15cb2a7a6c920d772165cc612c0a1",
+      "bytes": 249,
+      "snapshot": "source-snapshots/7e5a868192362e220c7cf09e0b18343245c15cb2a7a6c920d772165cc612c0a1.py.txt"
+    },
+    {
+      "path": "app/services/llm/discovery.py",
+      "sha256": "7748a42d4bc0e14ec05f144b83f21995005bfd10b13b2352d64de9e7b747895a",
+      "bytes": 2603,
+      "snapshot": "source-snapshots/7748a42d4bc0e14ec05f144b83f21995005bfd10b13b2352d64de9e7b747895a.py.txt"
+    },
+    {
+      "path": "app/services/llm/llm_store.py",
+      "sha256": "ee6f80fdacd2a6cab70d203b985b99ca5000f1f5363127aaffc26b85a6899f05",
+      "bytes": 8877,
+      "snapshot": "source-snapshots/ee6f80fdacd2a6cab70d203b985b99ca5000f1f5363127aaffc26b85a6899f05.py.txt"
+    },
+    {
+      "path": "app/services/llm/provider_service.py",
+      "sha256": "936722afbcc2c2faf88836faea3a509e923e30ee6807020bd3c33ed7ad4942ae",
+      "bytes": 4083,
+      "snapshot": "source-snapshots/936722afbcc2c2faf88836faea3a509e923e30ee6807020bd3c33ed7ad4942ae.py.txt"
+    },
+    {
+      "path": "app/services/llm/registry.py",
+      "sha256": "15c726e05210b05b5cd89cfa86d2f5b94a2ed06bdf21a37d6c647d0567f3c8fa",
+      "bytes": 3395,
+      "snapshot": "source-snapshots/15c726e05210b05b5cd89cfa86d2f5b94a2ed06bdf21a37d6c647d0567f3c8fa.py.txt"
+    },
+    {
+      "path": "app/services/llm/service.py",
+      "sha256": "c948280b7b65b3b92cf675db63064547cb2f31257dec1f5c0151ca5ec0acb652",
+      "bytes": 13502,
+      "snapshot": "source-snapshots/c948280b7b65b3b92cf675db63064547cb2f31257dec1f5c0151ca5ec0acb652.py.txt"
+    },
+    {
+      "path": "app/services/memory.py",
+      "sha256": "29c6548de0b87bcc6343f9fffb6d58c90fe296a167e82d0956948882c99223f9",
+      "bytes": 4410,
+      "snapshot": "source-snapshots/29c6548de0b87bcc6343f9fffb6d58c90fe296a167e82d0956948882c99223f9.py.txt"
+    },
+    {
+      "path": "app/services/provider_facts.py",
+      "sha256": "6cad1347301ee98bca5e11530865fc6a91d34c4e26680080aa54dad267ff9c84",
+      "bytes": 2053,
+      "snapshot": "source-snapshots/6cad1347301ee98bca5e11530865fc6a91d34c4e26680080aa54dad267ff9c84.py.txt"
+    },
+    {
+      "path": "app/services/refresh_token_store.py",
+      "sha256": "4f0c69379585280ed05d96624f410796ac993715e4aaa75d4b720ecbefe64326",
+      "bytes": 6441,
+      "snapshot": "source-snapshots/4f0c69379585280ed05d96624f410796ac993715e4aaa75d4b720ecbefe64326.py.txt"
+    },
+    {
+      "path": "app/services/workflow/__init__.py",
+      "sha256": "5bfe731f4879da139c3269c5d3a08daaf045e220b7a436e5ae6ddff9739ce911",
+      "bytes": 43,
+      "snapshot": "source-snapshots/5bfe731f4879da139c3269c5d3a08daaf045e220b7a436e5ae6ddff9739ce911.py.txt"
+    },
+    {
+      "path": "app/services/workflow/_audit_redaction.py",
+      "sha256": "3d7da29286c58231f89646bd1a6e6b27b2bf8522046971db1356eb9cf4371a0c",
+      "bytes": 656,
+      "snapshot": "source-snapshots/3d7da29286c58231f89646bd1a6e6b27b2bf8522046971db1356eb9cf4371a0c.py.txt"
+    },
+    {
+      "path": "app/services/workflow/db_run_recorder.py",
+      "sha256": "cc056b21a31f12dbb9295c9ea3029ed78a9e29d21575af16cd29f1c0e25ebc63",
+      "bytes": 15758,
+      "snapshot": "source-snapshots/cc056b21a31f12dbb9295c9ea3029ed78a9e29d21575af16cd29f1c0e25ebc63.py.txt"
+    },
+    {
+      "path": "app/services/workflow/debug_projection.py",
+      "sha256": "31dd41ff2ae584155cb810d547b995bb547e6fef54bf53885af069305118f721",
+      "bytes": 4923,
+      "snapshot": "source-snapshots/31dd41ff2ae584155cb810d547b995bb547e6fef54bf53885af069305118f721.py.txt"
+    },
+    {
+      "path": "app/services/workflow/memory_run_recorder.py",
+      "sha256": "cf50bad8b1751165c685780ca63ff3ccb852e1899e495f39f4693884a48684c9",
+      "bytes": 14730,
+      "snapshot": "source-snapshots/cf50bad8b1751165c685780ca63ff3ccb852e1899e495f39f4693884a48684c9.py.txt"
+    },
+    {
+      "path": "app/services/workflow/node_admission.py",
+      "sha256": "a2466d8c2bdb941f63fcaa7c7e7d58eda668ff58c401fa80d0a412a9a44e581f",
+      "bytes": 5922,
+      "snapshot": "source-snapshots/a2466d8c2bdb941f63fcaa7c7e7d58eda668ff58c401fa80d0a412a9a44e581f.py.txt"
+    },
+    {
+      "path": "app/services/workflow/node_debug.py",
+      "sha256": "96f4abceade22f0527f9f5cf284f77369f116cb72d049f5e421cad04de652584",
+      "bytes": 26856,
+      "snapshot": "source-snapshots/96f4abceade22f0527f9f5cf284f77369f116cb72d049f5e421cad04de652584.py.txt"
+    },
+    {
+      "path": "app/services/workflow/run_retention.py",
+      "sha256": "a1e0695aee382f6d46181c395cac546b0c6890368301e82e74409cac59ad6073",
+      "bytes": 4371,
+      "snapshot": "source-snapshots/a1e0695aee382f6d46181c395cac546b0c6890368301e82e74409cac59ad6073.py.txt"
+    },
+    {
+      "path": "app/utils/__init__.py",
+      "sha256": "3dbc0f26ca20ba85f8e54215d1703386228c8a257e47f314ddc5d8ddec2e0a05",
+      "bytes": 274,
+      "snapshot": "source-snapshots/3dbc0f26ca20ba85f8e54215d1703386228c8a257e47f314ddc5d8ddec2e0a05.py.txt"
+    },
+    {
+      "path": "app/utils/auth.py",
+      "sha256": "9ada676b0a7e471085541bff82d2fffe1322cb8fc5f99b72cebe75ba02d46f8c",
+      "bytes": 4032,
+      "snapshot": "source-snapshots/9ada676b0a7e471085541bff82d2fffe1322cb8fc5f99b72cebe75ba02d46f8c.py.txt"
+    },
+    {
+      "path": "app/utils/graph.py",
+      "sha256": "755dccb25ae4f83140996438f7e0487ac73e03ae35bd3d4c2379e5fc87f37c59",
+      "bytes": 4892,
+      "snapshot": "source-snapshots/755dccb25ae4f83140996438f7e0487ac73e03ae35bd3d4c2379e5fc87f37c59.py.txt"
+    },
+    {
+      "path": "app/utils/sanitization.py",
+      "sha256": "3313eeec889cd2b2f1d3ce9cd85ee34f5df3c503e1b3406a26a22857d5141bc6",
+      "bytes": 3344,
+      "snapshot": "source-snapshots/3313eeec889cd2b2f1d3ce9cd85ee34f5df3c503e1b3406a26a22857d5141bc6.py.txt"
+    },
+    {
+      "path": "app/workflow/__init__.py",
+      "sha256": "e60c2bd20be602b45d9dcecdaf5688d65b047eb0c03ee01b9d22c770fee4be02",
+      "bytes": 202,
+      "snapshot": "source-snapshots/e60c2bd20be602b45d9dcecdaf5688d65b047eb0c03ee01b9d22c770fee4be02.py.txt"
+    },
+    {
+      "path": "app/workflow/__main__.py",
+      "sha256": "56331d2c096ea39c43b942f96434e2533c76e9e21abaaa883926cef37658bb89",
+      "bytes": 128,
+      "snapshot": "source-snapshots/56331d2c096ea39c43b942f96434e2533c76e9e21abaaa883926cef37658bb89.py.txt"
+    },
+    {
+      "path": "app/workflow/_audit.py",
+      "sha256": "4eb9279bf7c19b81f85c010309dfa098e70ce4f81d33f01b887dc85b27fc99c0",
+      "bytes": 7192,
+      "snapshot": "source-snapshots/4eb9279bf7c19b81f85c010309dfa098e70ce4f81d33f01b887dc85b27fc99c0.py.txt"
+    },
+    {
+      "path": "app/workflow/_callbacks.py",
+      "sha256": "6e6b87561b677dcad1ef4840bfc46d0f97b0ae196828cf809a71ad8422b2be10",
+      "bytes": 977,
+      "snapshot": "source-snapshots/6e6b87561b677dcad1ef4840bfc46d0f97b0ae196828cf809a71ad8422b2be10.py.txt"
+    },
+    {
+      "path": "app/workflow/_events.py",
+      "sha256": "20e5ad90fb667d8acf796a8e226df7099ea0e00bff624c2b29f87c6b621a1f07",
+      "bytes": 3240,
+      "snapshot": "source-snapshots/20e5ad90fb667d8acf796a8e226df7099ea0e00bff624c2b29f87c6b621a1f07.py.txt"
+    },
+    {
+      "path": "app/workflow/answer_stream.py",
+      "sha256": "64218ed920187e81ba9c76a0fff44c795713341a63309e3a87ed08784a332142",
+      "bytes": 2393,
+      "snapshot": "source-snapshots/64218ed920187e81ba9c76a0fff44c795713341a63309e3a87ed08784a332142.py.txt"
+    },
+    {
+      "path": "app/workflow/api.py",
+      "sha256": "485535b2298f5ed825daceec321d6bb8b81593a3b725a432ec74a4935a49ab95",
+      "bytes": 63025,
+      "snapshot": "source-snapshots/485535b2298f5ed825daceec321d6bb8b81593a3b725a432ec74a4935a49ab95.py.txt"
+    },
+    {
+      "path": "app/workflow/auth.py",
+      "sha256": "7961b3a86a2fb597a6c87c8b02ee5913aabe43d80ff5497c802bbfe5fcb03c6e",
+      "bytes": 816,
+      "snapshot": "source-snapshots/7961b3a86a2fb597a6c87c8b02ee5913aabe43d80ff5497c802bbfe5fcb03c6e.py.txt"
+    },
+    {
+      "path": "app/workflow/catalog.py",
+      "sha256": "9f81824926ef27d2919173b3afcc37ed42727e4f1d9d61f8aa6cf0e7c9956a68",
+      "bytes": 6305,
+      "snapshot": "source-snapshots/9f81824926ef27d2919173b3afcc37ed42727e4f1d9d61f8aa6cf0e7c9956a68.py.txt"
+    },
+    {
+      "path": "app/workflow/cli.py",
+      "sha256": "bd2c2e992555945199b43473f3997bd6afda90f5492414df67f97e648933c54c",
+      "bytes": 7217,
+      "snapshot": "source-snapshots/bd2c2e992555945199b43473f3997bd6afda90f5492414df67f97e648933c54c.py.txt"
+    },
+    {
+      "path": "app/workflow/conditions.py",
+      "sha256": "440f9e35e46985d43bbbb79ae341a8acd45d0a48bc87ba73cd483675208d3dab",
+      "bytes": 5348,
+      "snapshot": "source-snapshots/440f9e35e46985d43bbbb79ae341a8acd45d0a48bc87ba73cd483675208d3dab.py.txt"
+    },
+    {
+      "path": "app/workflow/dsl.py",
+      "sha256": "e0541e4d8fa919c8da038e9750c2d9c1fe1db87814e0b8e82107aafbd2e7c2ee",
+      "bytes": 7996,
+      "snapshot": "source-snapshots/e0541e4d8fa919c8da038e9750c2d9c1fe1db87814e0b8e82107aafbd2e7c2ee.py.txt"
+    },
+    {
+      "path": "app/workflow/graph_builder.py",
+      "sha256": "cfc78aa8a51f3e7e47602c1916288c7099ea9707906da136c1eade59ad1a8f72",
+      "bytes": 33645,
+      "snapshot": "source-snapshots/cfc78aa8a51f3e7e47602c1916288c7099ea9707906da136c1eade59ad1a8f72.py.txt"
+    },
+    {
+      "path": "app/workflow/logging_conf.py",
+      "sha256": "53792263452afbd82d74727b7e3cab074a70a0b6300834ac58aa6b0699c3494b",
+      "bytes": 5805,
+      "snapshot": "source-snapshots/53792263452afbd82d74727b7e3cab074a70a0b6300834ac58aa6b0699c3494b.py.txt"
+    },
+    {
+      "path": "app/workflow/loop_config.py",
+      "sha256": "55b40a881548541361cb4c092d9c65485eab861548f6068e7d1c824505fc080e",
+      "bytes": 2010,
+      "snapshot": "source-snapshots/55b40a881548541361cb4c092d9c65485eab861548f6068e7d1c824505fc080e.py.txt"
+    },
+    {
+      "path": "app/workflow/models.py",
+      "sha256": "5b2e92533ca93aeb01ecc2c24e97e510eb034997a2d3bd61431e31275cca6d11",
+      "bytes": 3907,
+      "snapshot": "source-snapshots/5b2e92533ca93aeb01ecc2c24e97e510eb034997a2d3bd61431e31275cca6d11.py.txt"
+    },
+    {
+      "path": "app/workflow/nodes/__init__.py",
+      "sha256": "e9e9dae578bfcc3f403773a988e90438ac055ca659ac9c071eddecd4a26718ce",
+      "bytes": 859,
+      "snapshot": "source-snapshots/e9e9dae578bfcc3f403773a988e90438ac055ca659ac9c071eddecd4a26718ce.py.txt"
+    },
+    {
+      "path": "app/workflow/nodes/base.py",
+      "sha256": "b39f0bfbd2ff8b403b5063efd25e8377a5f230d66f3d0cbb8528a7ceabca06f2",
+      "bytes": 11502,
+      "snapshot": "source-snapshots/b39f0bfbd2ff8b403b5063efd25e8377a5f230d66f3d0cbb8528a7ceabca06f2.py.txt"
+    },
+    {
+      "path": "app/workflow/nodes/factory.py",
+      "sha256": "666d65b38806aded09c4319b732f6f882c06a768ca5316f288b8c2d82235b609",
+      "bytes": 4141,
+      "snapshot": "source-snapshots/666d65b38806aded09c4319b732f6f882c06a768ca5316f288b8c2d82235b609.py.txt"
+    },
+    {
+      "path": "app/workflow/nodes/http_node.py",
+      "sha256": "7b2b671209d4f0f50e15e2f5312d7108c158421d06bd6c695f3668c45d43001d",
+      "bytes": 13410,
+      "snapshot": "source-snapshots/7b2b671209d4f0f50e15e2f5312d7108c158421d06bd6c695f3668c45d43001d.py.txt"
+    },
+    {
+      "path": "app/workflow/nodes/llm_node.py",
+      "sha256": "043504f82c5195ee01b9a81559188dbfe563c350d697ba7e9f79ede0b1b6d89e",
+      "bytes": 19304,
+      "snapshot": "source-snapshots/043504f82c5195ee01b9a81559188dbfe563c350d697ba7e9f79ede0b1b6d89e.py.txt"
+    },
+    {
+      "path": "app/workflow/nodes/loop_node.py",
+      "sha256": "f866552aa17e6314f2a2dbc6271ae557d68a2a16a17515ecdbc60aa9450f175f",
+      "bytes": 21751,
+      "snapshot": "source-snapshots/f866552aa17e6314f2a2dbc6271ae557d68a2a16a17515ecdbc60aa9450f175f.py.txt"
+    },
+    {
+      "path": "app/workflow/nodes/python_node.py",
+      "sha256": "068216d4eb75abdb90212195a5697711568e0a9a256dae89aa66211d85f568d5",
+      "bytes": 6269,
+      "snapshot": "source-snapshots/068216d4eb75abdb90212195a5697711568e0a9a256dae89aa66211d85f568d5.py.txt"
+    },
+    {
+      "path": "app/workflow/nodes/react_node.py",
+      "sha256": "bc0a4ebf5799d6b4b3e16699be808ae285cdfef6880fb5ab925eb43f86691b8f",
+      "bytes": 9732,
+      "snapshot": "source-snapshots/bc0a4ebf5799d6b4b3e16699be808ae285cdfef6880fb5ab925eb43f86691b8f.py.txt"
+    },
+    {
+      "path": "app/workflow/nodes/subworkflow_node.py",
+      "sha256": "8baf1158ce5b2c7a6e3c66bf3edefad45f9a304fe17de79a7eabc548cab517bf",
+      "bytes": 6035,
+      "snapshot": "source-snapshots/8baf1158ce5b2c7a6e3c66bf3edefad45f9a304fe17de79a7eabc548cab517bf.py.txt"
+    },
+    {
+      "path": "app/workflow/outputs_contract.py",
+      "sha256": "cc7789e098e6609ddef53431ded3cf96913f562bd6030631d01b96d9fe8b1726",
+      "bytes": 7427,
+      "snapshot": "source-snapshots/cc7789e098e6609ddef53431ded3cf96913f562bd6030631d01b96d9fe8b1726.py.txt"
+    },
+    {
+      "path": "app/workflow/ports.py",
+      "sha256": "bfe2712707339166b53592d2442fde4bf275863a81cb27119cfa5c14800e1bd1",
+      "bytes": 6104,
+      "snapshot": "source-snapshots/bfe2712707339166b53592d2442fde4bf275863a81cb27119cfa5c14800e1bd1.py.txt"
+    },
+    {
+      "path": "app/workflow/registry.py",
+      "sha256": "e2c1307879c651062b8dd3755cdb95834715ff33aa713f45eb70d10df691c9c8",
+      "bytes": 33608,
+      "snapshot": "source-snapshots/e2c1307879c651062b8dd3755cdb95834715ff33aa713f45eb70d10df691c9c8.py.txt"
+    },
+    {
+      "path": "app/workflow/rules.py",
+      "sha256": "8083ed7cc053b5ecda4b62c2c9bc6d5ff265018c8e6a0cc79a6b252ee549c88e",
+      "bytes": 7910,
+      "snapshot": "source-snapshots/8083ed7cc053b5ecda4b62c2c9bc6d5ff265018c8e6a0cc79a6b252ee549c88e.py.txt"
+    },
+    {
+      "path": "app/workflow/sandbox.py",
+      "sha256": "56fede0e4ba5493f69f831172e935d710fbf88b0816003325a698d2cb8a5895e",
+      "bytes": 10447,
+      "snapshot": "source-snapshots/56fede0e4ba5493f69f831172e935d710fbf88b0816003325a698d2cb8a5895e.py.txt"
+    },
+    {
+      "path": "app/workflow/sandbox_worker.py",
+      "sha256": "ab38ea71b9e258ac162ef2fa10c254d847f72ba78aef014439cac11d2a5e17ba",
+      "bytes": 8498,
+      "snapshot": "source-snapshots/ab38ea71b9e258ac162ef2fa10c254d847f72ba78aef014439cac11d2a5e17ba.py.txt"
+    },
+    {
+      "path": "app/workflow/security.py",
+      "sha256": "598fd0bd1512e222f3649fff640d5d3e69b24b9b76fdc92ac0fc2a307f8a17e9",
+      "bytes": 3249,
+      "snapshot": "source-snapshots/598fd0bd1512e222f3649fff640d5d3e69b24b9b76fdc92ac0fc2a307f8a17e9.py.txt"
+    },
+    {
+      "path": "app/workflow/single_node.py",
+      "sha256": "ee6410eaf8bdd8a37ee854e484bfbee5c471789bdb574aaed17a312fda2221de",
+      "bytes": 6359,
+      "snapshot": "source-snapshots/ee6410eaf8bdd8a37ee854e484bfbee5c471789bdb574aaed17a312fda2221de.py.txt"
+    },
+    {
+      "path": "app/workflow/state.py",
+      "sha256": "f851b50369394425c4281e45dc999bdb7f881d2a5dfa457fee3ed8c70f840b5b",
+      "bytes": 6272,
+      "snapshot": "source-snapshots/f851b50369394425c4281e45dc999bdb7f881d2a5dfa457fee3ed8c70f840b5b.py.txt"
+    },
+    {
+      "path": "app/workflow/store.py",
+      "sha256": "cb727f2dbb126d31c9b39be1a455bff8a3b2f7b92d03acabc5f64f593b194327",
+      "bytes": 43166,
+      "snapshot": "source-snapshots/cb727f2dbb126d31c9b39be1a455bff8a3b2f7b92d03acabc5f64f593b194327.py.txt"
+    },
+    {
+      "path": "app/workflow/topology.py",
+      "sha256": "0d04ec6a71ee0896a26b9b5af9086466f56de2647a04634fd63c013f20c19080",
+      "bytes": 27620,
+      "snapshot": "source-snapshots/0d04ec6a71ee0896a26b9b5af9086466f56de2647a04634fd63c013f20c19080.py.txt"
+    },
+    {
+      "path": "app/workflow/validation.py",
+      "sha256": "f4ff1eef397d02d7baf3cae644e04340ea714c26bb475d9abf90cc0e93a746ab",
+      "bytes": 90896,
+      "snapshot": "source-snapshots/f4ff1eef397d02d7baf3cae644e04340ea714c26bb475d9abf90cc0e93a746ab.py.txt"
+    },
+    {
+      "path": "app/workflow/value_resolver.py",
+      "sha256": "2edb78cb874ccbce46cf74dcc538ccbf9238fd0a087fc8f2cc6d0867007fd5af",
+      "bytes": 5619,
+      "snapshot": "source-snapshots/2edb78cb874ccbce46cf74dcc538ccbf9238fd0a087fc8f2cc6d0867007fd5af.py.txt"
+    },
+    {
+      "path": "app/workflow/var_pool.py",
+      "sha256": "34b5afe1f217c4c402aebd9f7fecba0f41b68a10cc54465aa783c39763f852eb",
+      "bytes": 8586,
+      "snapshot": "source-snapshots/34b5afe1f217c4c402aebd9f7fecba0f41b68a10cc54465aa783c39763f852eb.py.txt"
+    },
+    {
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-4/guard-smoke.py.txt",
+      "sha256": "899ed691607ffda1951d6331ea49173485c5d4fa2c5310120215e3f74b695f02",
+      "bytes": 581,
+      "snapshot": "source-snapshots/899ed691607ffda1951d6331ea49173485c5d4fa2c5310120215e3f74b695f02.py.txt"
+    },
+    {
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-4/network-guard.py.txt",
+      "sha256": "1cdd60b0516b260a713f8adaab2784c50cb67da1852b4ba263c23373efe999fe",
+      "bytes": 1895,
+      "snapshot": "source-snapshots/1cdd60b0516b260a713f8adaab2784c50cb67da1852b4ba263c23373efe999fe.py.txt"
+    },
+    {
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-4/runner.py.txt",
+      "sha256": "7a811ea3c70be2e390a7386767adc29033eb5ed57565d615d6398128c10dfa8e",
+      "bytes": 2849,
+      "snapshot": "source-snapshots/7a811ea3c70be2e390a7386767adc29033eb5ed57565d615d6398128c10dfa8e.py.txt"
+    },
+    {
+      "path": "pyproject.toml",
+      "sha256": "1bbffe05e89d3043922ee63bed7d729197f63781c5aefcdad06d745de7f34a8f",
+      "bytes": 4320,
+      "snapshot": "source-snapshots/1bbffe05e89d3043922ee63bed7d729197f63781c5aefcdad06d745de7f34a8f.py.txt"
+    },
+    {
+      "path": "tests/__init__.py",
+      "sha256": "658b3b1f44a370fc4f3f37ff19b0c2ef4039e6558175871f4b9576d5b7e30fa8",
+      "bytes": 37,
+      "snapshot": "source-snapshots/658b3b1f44a370fc4f3f37ff19b0c2ef4039e6558175871f4b9576d5b7e30fa8.py.txt"
+    },
+    {
+      "path": "tests/conftest.py",
+      "sha256": "42fd2c6e4bd0c6a63617370605292b2ff281b60ae40fee14f653e830f12d4392",
+      "bytes": 2660,
+      "snapshot": "source-snapshots/42fd2c6e4bd0c6a63617370605292b2ff281b60ae40fee14f653e830f12d4392.py.txt"
+    },
+    {
+      "path": "tests/integration/__init__.py",
+      "sha256": "3fe1c58e7592e18f18ab37d5d77f466b35decdbed2c37d4ac6dea177434e2e6f",
+      "bytes": 78,
+      "snapshot": "source-snapshots/3fe1c58e7592e18f18ab37d5d77f466b35decdbed2c37d4ac6dea177434e2e6f.py.txt"
+    },
+    {
+      "path": "tests/integration/agents/__init__.py",
+      "sha256": "43f96c3314610b8b70a8ee54c223aeb591ce0261793e01233a632bdb7aff8df3",
+      "bytes": 45,
+      "snapshot": "source-snapshots/43f96c3314610b8b70a8ee54c223aeb591ce0261793e01233a632bdb7aff8df3.py.txt"
+    },
+    {
+      "path": "tests/integration/agents/conftest.py",
+      "sha256": "57bc51ca7f1e794cc02eee3cfe743d1f8b7cc6be9328e780fd1b4eac0a81a127",
+      "bytes": 15172,
+      "snapshot": "source-snapshots/57bc51ca7f1e794cc02eee3cfe743d1f8b7cc6be9328e780fd1b4eac0a81a127.py.txt"
+    },
+    {
+      "path": "tests/integration/agents/test_agent_workspace.py",
+      "sha256": "f002fe7b84d4837f45c9ceb09679ade3856f8cca3c3db619c225989c354df08f",
+      "bytes": 7668,
+      "snapshot": "source-snapshots/f002fe7b84d4837f45c9ceb09679ade3856f8cca3c3db619c225989c354df08f.py.txt"
+    },
+    {
+      "path": "tests/integration/agents/test_catalog_publish.py",
+      "sha256": "b58c49743f29077e10f7987a351050986d7aa903f6b89799aab499f447f9dffc",
+      "bytes": 8460,
+      "snapshot": "source-snapshots/b58c49743f29077e10f7987a351050986d7aa903f6b89799aab499f447f9dffc.py.txt"
+    },
+    {
+      "path": "tests/integration/agents/test_chat_flow.py",
+      "sha256": "32374f50df9fc898886f2f4661bca769199db9aea1524727389669d520e6a597",
+      "bytes": 13288,
+      "snapshot": "source-snapshots/32374f50df9fc898886f2f4661bca769199db9aea1524727389669d520e6a597.py.txt"
+    },
+    {
+      "path": "tests/integration/agents/test_chat_turn_isolation.py",
+      "sha256": "9a2fdecc6c3aaa2090de7fa63969ee28ad1c1309de8c699d96f71846c88684e9",
+      "bytes": 16258,
+      "snapshot": "source-snapshots/9a2fdecc6c3aaa2090de7fa63969ee28ad1c1309de8c699d96f71846c88684e9.py.txt"
+    },
+    {
+      "path": "tests/integration/agents/test_chat_workflow_sse_checkpoint.py",
+      "sha256": "744c84d99e5b8630f2b1a7386396efd5cc013d0b75929693136260ae7dbec699",
+      "bytes": 6439,
+      "snapshot": "source-snapshots/744c84d99e5b8630f2b1a7386396efd5cc013d0b75929693136260ae7dbec699.py.txt"
+    },
+    {
+      "path": "tests/integration/agents/test_envelope_smoke.py",
+      "sha256": "537803ebf2844db351937174255fc8188a9b651e17e7eeb28bcdac3c26727e00",
+      "bytes": 5871,
+      "snapshot": "source-snapshots/537803ebf2844db351937174255fc8188a9b651e17e7eeb28bcdac3c26727e00.py.txt"
+    },
+    {
+      "path": "tests/integration/agents/test_hil_reassembly.py",
+      "sha256": "04e180823932721ee86a3e4c18fd8b34435d2f5832112b1a367592dfe87226ab",
+      "bytes": 5545,
+      "snapshot": "source-snapshots/04e180823932721ee86a3e4c18fd8b34435d2f5832112b1a367592dfe87226ab.py.txt"
+    },
+    {
+      "path": "tests/integration/agents/test_lifespan_smoke.py",
+      "sha256": "5d3dd1803eee78c9aba3ca21c7577b6e5e60fdd6d942c56eba10249077847984",
+      "bytes": 6635,
+      "snapshot": "source-snapshots/5d3dd1803eee78c9aba3ca21c7577b6e5e60fdd6d942c56eba10249077847984.py.txt"
+    },
+    {
+      "path": "tests/integration/agents/test_runtime_cache.py",
+      "sha256": "ab9a8705e329b2babc5bd1698f212996b076edbf03815df259f2351cf38d8226",
+      "bytes": 5386,
+      "snapshot": "source-snapshots/ab9a8705e329b2babc5bd1698f212996b076edbf03815df259f2351cf38d8226.py.txt"
+    },
+    {
+      "path": "tests/integration/agents/test_subagent_runner.py",
+      "sha256": "b59c17f6209673cb29d42a7de8fbb8c219e30d48e1706e50aeb537ea3ab15566",
+      "bytes": 12364,
+      "snapshot": "source-snapshots/b59c17f6209673cb29d42a7de8fbb8c219e30d48e1706e50aeb537ea3ab15566.py.txt"
+    },
+    {
+      "path": "tests/integration/api/__init__.py",
+      "sha256": "04f5e124b83b7d542be7321f5d4b677ceecf7f4f1bb66597df5f59fd57e362d1",
+      "bytes": 377,
+      "snapshot": "source-snapshots/04f5e124b83b7d542be7321f5d4b677ceecf7f4f1bb66597df5f59fd57e362d1.py.txt"
+    },
+    {
+      "path": "tests/integration/api/conftest.py",
+      "sha256": "889674ee3b45d4e4ad6c895122a714fe37e819aef1308a5fc5d8cfe39c412179",
+      "bytes": 7930,
+      "snapshot": "source-snapshots/889674ee3b45d4e4ad6c895122a714fe37e819aef1308a5fc5d8cfe39c412179.py.txt"
+    },
+    {
+      "path": "tests/integration/api/test_auth_refresh.py",
+      "sha256": "e3f892a5769b0660a292d98270132cf6398bd8b9fcf3801fb358056ffb2d51a9",
+      "bytes": 5681,
+      "snapshot": "source-snapshots/e3f892a5769b0660a292d98270132cf6398bd8b9fcf3801fb358056ffb2d51a9.py.txt"
+    },
+    {
+      "path": "tests/integration/api/test_chat_flow.py",
+      "sha256": "7be1a282bf52826942d2cac9749abd146d33bc0324704d301d0f691f884d3acd",
+      "bytes": 15463,
+      "snapshot": "source-snapshots/7be1a282bf52826942d2cac9749abd146d33bc0324704d301d0f691f884d3acd.py.txt"
+    },
+    {
+      "path": "tests/integration/api/test_providers_hard_delete.py",
+      "sha256": "0414b92707ac8a46c46795c7d2c86281e0f35e192e914970b1af42e3b3c729a6",
+      "bytes": 16587,
+      "snapshot": "source-snapshots/0414b92707ac8a46c46795c7d2c86281e0f35e192e914970b1af42e3b3c729a6.py.txt"
+    },
+    {
+      "path": "tests/integration/api/test_session_crud.py",
+      "sha256": "7f10e9b5f0af774a5b9cfb50271dd29e318539978ee988901aaf5549fc943446",
+      "bytes": 8597,
+      "snapshot": "source-snapshots/7f10e9b5f0af774a5b9cfb50271dd29e318539978ee988901aaf5549fc943446.py.txt"
+    },
+    {
+      "path": "tests/integration/api/test_session_export.py",
+      "sha256": "d787a61013c595a6defce867b8e47629743efcf9a8a6bcc74a5181335429e6cc",
+      "bytes": 7985,
+      "snapshot": "source-snapshots/d787a61013c595a6defce867b8e47629743efcf9a8a6bcc74a5181335429e6cc.py.txt"
+    },
+    {
+      "path": "tests/integration/sdn/__init__.py",
+      "sha256": "f5f5754416d75518661e4e5ea221f1ee6ce491221ccdef970ab842f4360fe99c",
+      "bytes": 83,
+      "snapshot": "source-snapshots/f5f5754416d75518661e4e5ea221f1ee6ce491221ccdef970ab842f4360fe99c.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/__init__.py",
+      "sha256": "6efddf3232d667c662b8de5c9be7b4dc1b7c6ec59ab47c87c93d2a972a94eee0",
+      "bytes": 67,
+      "snapshot": "source-snapshots/6efddf3232d667c662b8de5c9be7b4dc1b7c6ec59ab47c87c93d2a972a94eee0.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/conftest.py",
+      "sha256": "0c132ed57af31a325a2a4e6570188339ee8dd68311063258ed222516e718b4ab",
+      "bytes": 2288,
+      "snapshot": "source-snapshots/0c132ed57af31a325a2a4e6570188339ee8dd68311063258ed222516e718b4ab.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/legacy_fixtures.py",
+      "sha256": "efec555f90885fd1bca93793781244fdcb02cb5c47c14cd2c24032b65eacaadd",
+      "bytes": 1273,
+      "snapshot": "source-snapshots/efec555f90885fd1bca93793781244fdcb02cb5c47c14cd2c24032b65eacaadd.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_examples.py",
+      "sha256": "a7d359897e5e15be603eecdffa894e2e75b2a05bd8bcee5110bacfd8d08e8843",
+      "bytes": 5348,
+      "snapshot": "source-snapshots/a7d359897e5e15be603eecdffa894e2e75b2a05bd8bcee5110bacfd8d08e8843.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_fix01_persistence.py",
+      "sha256": "7f1b996e8ca8f27bcb72d76a2b9c14a50c11753993b930d90fd29868e4b9f85c",
+      "bytes": 23057,
+      "snapshot": "source-snapshots/7f1b996e8ca8f27bcb72d76a2b9c14a50c11753993b930d90fd29868e4b9f85c.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_history_reset.py",
+      "sha256": "46b54aed3cd3b616b08b4e17242d5d2b288cf7edbbff7065dfc2ba613177ff92",
+      "bytes": 22451,
+      "snapshot": "source-snapshots/46b54aed3cd3b616b08b4e17242d5d2b288cf7edbbff7065dfc2ba613177ff92.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_loop_audit.py",
+      "sha256": "dd073ef5a10e743b707b3665f0f16fffae9ea56824a422e1def84579d477f2c5",
+      "bytes": 15956,
+      "snapshot": "source-snapshots/dd073ef5a10e743b707b3665f0f16fffae9ea56824a422e1def84579d477f2c5.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p3_chat_audit.py",
+      "sha256": "258b7222d978cabec0175f91d6ce88e1d192e99b4479ec1661a6990714eb0146",
+      "bytes": 4952,
+      "snapshot": "source-snapshots/258b7222d978cabec0175f91d6ce88e1d192e99b4479ec1661a6990714eb0146.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p3_langfuse_offline.py",
+      "sha256": "70cde9e9496b7b62130d4620c25031d7a903c6e57bebf1fe9611649788024884",
+      "bytes": 22549,
+      "snapshot": "source-snapshots/70cde9e9496b7b62130d4620c25031d7a903c6e57bebf1fe9611649788024884.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p3_meta_migration.py",
+      "sha256": "fb97829f5e41df50aaf7cfc74580b497a7cf1d986247146184153d3fc24a08f9",
+      "bytes": 5669,
+      "snapshot": "source-snapshots/fb97829f5e41df50aaf7cfc74580b497a7cf1d986247146184153d3fc24a08f9.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p3_registry_audit.py",
+      "sha256": "b563875a9776f36a48b4c1c5038672aa17a65da1e2fec113963c851e092e3fa8",
+      "bytes": 2750,
+      "snapshot": "source-snapshots/b563875a9776f36a48b4c1c5038672aa17a65da1e2fec113963c851e092e3fa8.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p3_retention.py",
+      "sha256": "f2f8d89456d8f903dc4d0f593d751e18477b5536394f6dc3bfdbb03be6dc34c6",
+      "bytes": 13717,
+      "snapshot": "source-snapshots/f2f8d89456d8f903dc4d0f593d751e18477b5536394f6dc3bfdbb03be6dc34c6.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p3_runs_api.py",
+      "sha256": "3775e7aa562057d27b939711d67ede0500c4caa906ab98b5e5b73727085c5df6",
+      "bytes": 2816,
+      "snapshot": "source-snapshots/3775e7aa562057d27b939711d67ede0500c4caa906ab98b5e5b73727085c5df6.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p4_contract_acceptance.py",
+      "sha256": "412e92eac541e9070a3cf18ba546e637ccba12dc9b39acad81d33c612151d900",
+      "bytes": 13609,
+      "snapshot": "source-snapshots/412e92eac541e9070a3cf18ba546e637ccba12dc9b39acad81d33c612151d900.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p4_deadline_audit.py",
+      "sha256": "d3b32e779557aa358c94bededb8051df70d79abcdd6d504784bdc3f623277e67",
+      "bytes": 8791,
+      "snapshot": "source-snapshots/d3b32e779557aa358c94bededb8051df70d79abcdd6d504784bdc3f623277e67.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p4_reference_migration.py",
+      "sha256": "fcd3d34bd766f51178aaf87d29b5b25cc8aca2cfc7e8b36577871c9d58c135dc",
+      "bytes": 6251,
+      "snapshot": "source-snapshots/fcd3d34bd766f51178aaf87d29b5b25cc8aca2cfc7e8b36577871c9d58c135dc.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p4_save_contract.py",
+      "sha256": "7eb87466ca96d22ecb2cbd570b9151619dae769ac20931a9f7958ad850a31b4a",
+      "bytes": 21058,
+      "snapshot": "source-snapshots/7eb87466ca96d22ecb2cbd570b9151619dae769ac20931a9f7958ad850a31b4a.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p5_agent_app_pin.py",
+      "sha256": "5242f9fd76e70026ed9ddbc59e0ce714156940b7aac8797c8160bc887f752395",
+      "bytes": 10193,
+      "snapshot": "source-snapshots/5242f9fd76e70026ed9ddbc59e0ce714156940b7aac8797c8160bc887f752395.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p6_definition_preview.py",
+      "sha256": "394248f4db4e96c8336e32171a707ea1864925614eaa6745de66386db3510172",
+      "bytes": 15292,
+      "snapshot": "source-snapshots/394248f4db4e96c8336e32171a707ea1864925614eaa6745de66386db3510172.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p6_sse_product_chain.py",
+      "sha256": "03bd035930d96d3531e4a8b6d042646a5422a945b4819d6ab91ae2a5d9134b37",
+      "bytes": 6945,
+      "snapshot": "source-snapshots/03bd035930d96d3531e4a8b6d042646a5422a945b4819d6ab91ae2a5d9134b37.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_p6_task_stream.py",
+      "sha256": "37a25d38e425a116c8e61fbabcc5205f44b28b93a10a42b1644bffae34d7872d",
+      "bytes": 5747,
+      "snapshot": "source-snapshots/37a25d38e425a116c8e61fbabcc5205f44b28b93a10a42b1644bffae34d7872d.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_python_sandbox_pipeline.py",
+      "sha256": "26ff5ee8ba68551c1101304ade47011230e41029ab5d2d08167844f7f9f576b9",
+      "bytes": 10127,
+      "snapshot": "source-snapshots/26ff5ee8ba68551c1101304ade47011230e41029ab5d2d08167844f7f9f576b9.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_run_recorder.py",
+      "sha256": "cb38e8bcb9cad45b576f3922f2fdc7faa8f6f3b1d44fcf89fb4f0c703f03fda3",
+      "bytes": 20320,
+      "snapshot": "source-snapshots/cb38e8bcb9cad45b576f3922f2fdc7faa8f6f3b1d44fcf89fb4f0c703f03fda3.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_sandbox_execution.py",
+      "sha256": "c4b0959af3cbbf4a7e0f470d349f9c6a44581b104a158c71a112bf531032e7d2",
+      "bytes": 8835,
+      "snapshot": "source-snapshots/c4b0959af3cbbf4a7e0f470d349f9c6a44581b104a158c71a112bf531032e7d2.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_save_workflow.py",
+      "sha256": "1cffe7ac6b360f3dcc29c92402e81a202a8b754e44f671b6a633d20da5114fa3",
+      "bytes": 9543,
+      "snapshot": "source-snapshots/1cffe7ac6b360f3dcc29c92402e81a202a8b754e44f671b6a633d20da5114fa3.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_store_roundtrip.py",
+      "sha256": "a3b8cb4631343c9eeaf64f3e32658875dc3d81ea07493950b2312f3146cea51b",
+      "bytes": 13394,
+      "snapshot": "source-snapshots/a3b8cb4631343c9eeaf64f3e32658875dc3d81ea07493950b2312f3146cea51b.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_sync_api.py",
+      "sha256": "3d6215b7245f1636237043da0b3a27a01af3b58d2beea3d2903307bf804c6bd7",
+      "bytes": 20550,
+      "snapshot": "source-snapshots/3d6215b7245f1636237043da0b3a27a01af3b58d2beea3d2903307bf804c6bd7.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_task_no_memory.py",
+      "sha256": "3914e85cc52dffc2cfa17d01b1661c44735a2a9b20a902039be31ae59be9839b",
+      "bytes": 3391,
+      "snapshot": "source-snapshots/3914e85cc52dffc2cfa17d01b1661c44735a2a9b20a902039be31ae59be9839b.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_version_pinning.py",
+      "sha256": "7c647d3fa8db12971ca18f36ef4f46d8199ca293adc040d1b3d23eb91d4d5961",
+      "bytes": 16510,
+      "snapshot": "source-snapshots/7c647d3fa8db12971ca18f36ef4f46d8199ca293adc040d1b3d23eb91d4d5961.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_workflow_reference.py",
+      "sha256": "122b4945117b1110fdeb040d0f7b237e578b1b5b162ea0e2a9251c0071c24dcb",
+      "bytes": 4163,
+      "snapshot": "source-snapshots/122b4945117b1110fdeb040d0f7b237e578b1b5b162ea0e2a9251c0071c24dcb.py.txt"
+    },
+    {
+      "path": "tests/integration/workflow/test_workflow_timestamp_migration.py",
+      "sha256": "55e0fdd2e37dbe491c9a545e8497eef84a46883ab5408993020be12ad0222a93",
+      "bytes": 11026,
+      "snapshot": "source-snapshots/55e0fdd2e37dbe491c9a545e8497eef84a46883ab5408993020be12ad0222a93.py.txt"
+    },
+    {
+      "path": "tests/unit/__init__.py",
+      "sha256": "b1d9867deef68c9ef3c16475b5fffd7b5341adc10bd5f65bf4f798cee214947b",
+      "bytes": 66,
+      "snapshot": "source-snapshots/b1d9867deef68c9ef3c16475b5fffd7b5341adc10bd5f65bf4f798cee214947b.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/__init__.py",
+      "sha256": "3ec626b95284bb9f6c798f4e79e5c3c164c1ca31f2887fce526ff5e63a7a115f",
+      "bytes": 61,
+      "snapshot": "source-snapshots/3ec626b95284bb9f6c798f4e79e5c3c164c1ca31f2887fce526ff5e63a7a115f.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_agent_app_workflow_fields.py",
+      "sha256": "62cac37d411c674fe083ae650b1e1e6417591541e5c4a6b90397414b02bc9f9a",
+      "bytes": 3779,
+      "snapshot": "source-snapshots/62cac37d411c674fe083ae650b1e1e6417591541e5c4a6b90397414b02bc9f9a.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_agent_app_workflow_pin_read.py",
+      "sha256": "5b40b1524915f6bb1084b183e13a49da489149c8b10fc68a00df9fc42761ab89",
+      "bytes": 3117,
+      "snapshot": "source-snapshots/5b40b1524915f6bb1084b183e13a49da489149c8b10fc68a00df9fc42761ab89.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_assembly.py",
+      "sha256": "af907c10456c9ee0da067d7c629a9825925069e31916a0cd0fc3373b077b78dc",
+      "bytes": 36018,
+      "snapshot": "source-snapshots/af907c10456c9ee0da067d7c629a9825925069e31916a0cd0fc3373b077b78dc.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_chat_workflow_sse.py",
+      "sha256": "e0badfb112a9decf7aa5d96a9cdb5bd725dd030cc1b1061b7b64b07cc0d8376f",
+      "bytes": 16065,
+      "snapshot": "source-snapshots/e0badfb112a9decf7aa5d96a9cdb5bd725dd030cc1b1061b7b64b07cc0d8376f.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_chatflow_answer.py",
+      "sha256": "cf0d88daa8f7f0fa52d5c4818a93db6f04bdf50cec1d82ab34ab0bf985e0a1fe",
+      "bytes": 3017,
+      "snapshot": "source-snapshots/cf0d88daa8f7f0fa52d5c4818a93db6f04bdf50cec1d82ab34ab0bf985e0a1fe.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_chatflow_memory.py",
+      "sha256": "9096f831eb9e4fdc6ecf6c6e1b5e264765d9619cd562d43608587b78091f0f54",
+      "bytes": 5993,
+      "snapshot": "source-snapshots/9096f831eb9e4fdc6ecf6c6e1b5e264765d9619cd562d43608587b78091f0f54.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_mcp_manager.py",
+      "sha256": "5d938ed5f93c28c88a3723fc7a46421300ec8c40735cd1023e79bac80a7f1d9e",
+      "bytes": 18907,
+      "snapshot": "source-snapshots/5d938ed5f93c28c88a3723fc7a46421300ec8c40735cd1023e79bac80a7f1d9e.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_mcp_stdio_registry.py",
+      "sha256": "9a300e07e5bcf5003314b01948db82e6c17356d9a3848ffde4d796bda4733278",
+      "bytes": 13744,
+      "snapshot": "source-snapshots/9a300e07e5bcf5003314b01948db82e6c17356d9a3848ffde4d796bda4733278.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_models_agent_assets.py",
+      "sha256": "d7239e95c59f32043c160e6923ff554d26074d1e40cd38d6b116c9d6e9052722",
+      "bytes": 6542,
+      "snapshot": "source-snapshots/d7239e95c59f32043c160e6923ff554d26074d1e40cd38d6b116c9d6e9052722.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_publish_workflow_app.py",
+      "sha256": "6210339aebbba4f0e79e4faf9cec77b9aeb376585406296841250f0f35b6a399",
+      "bytes": 22998,
+      "snapshot": "source-snapshots/6210339aebbba4f0e79e4faf9cec77b9aeb376585406296841250f0f35b6a399.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_run_tracer.py",
+      "sha256": "bfaeaf73bae69b4aeb38421a5808f5493ec758a36e3a7d85a9ad70b8e8f7722d",
+      "bytes": 11775,
+      "snapshot": "source-snapshots/bfaeaf73bae69b4aeb38421a5808f5493ec758a36e3a7d85a9ad70b8e8f7722d.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_runner.py",
+      "sha256": "e2da289c31b165c671293d123400788c2ceffc3171300ba3590f7844812c9f9a",
+      "bytes": 26443,
+      "snapshot": "source-snapshots/e2da289c31b165c671293d123400788c2ceffc3171300ba3590f7844812c9f9a.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_runtime.py",
+      "sha256": "c29caf52d8698573086c5819b815f2f03bdbc610220b4be24dadd5ecfe58ba64",
+      "bytes": 55723,
+      "snapshot": "source-snapshots/c29caf52d8698573086c5819b815f2f03bdbc610220b4be24dadd5ecfe58ba64.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_runtime_g4.py",
+      "sha256": "ec9cfbc85d494c5b7dcf11e17b83631226f2f1db78df7d957dda92f65ddec5c1",
+      "bytes": 22321,
+      "snapshot": "source-snapshots/ec9cfbc85d494c5b7dcf11e17b83631226f2f1db78df7d957dda92f65ddec5c1.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_schemas_agent_apps.py",
+      "sha256": "4894d90d3e3d07ab4693fd0b40918bdb4e77cfc0af6ae238d1b528918edb055c",
+      "bytes": 13376,
+      "snapshot": "source-snapshots/4894d90d3e3d07ab4693fd0b40918bdb4e77cfc0af6ae238d1b528918edb055c.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_skills_frontmatter.py",
+      "sha256": "fe580a79fe142b2e6055c5474f847bf5831011cf5150b287edc6dc4fe28851b9",
+      "bytes": 11027,
+      "snapshot": "source-snapshots/fe580a79fe142b2e6055c5474f847bf5831011cf5150b287edc6dc4fe28851b9.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_skills_store.py",
+      "sha256": "986343d01dab5fc48fa45001cddcaca2105fe57e6fa61d29d3d57e2d5af17915",
+      "bytes": 37923,
+      "snapshot": "source-snapshots/986343d01dab5fc48fa45001cddcaca2105fe57e6fa61d29d3d57e2d5af17915.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_skills_workspace_sync.py",
+      "sha256": "6ef8e1dd03fe6480dc3b13f87b9ed3bfa945d2572a11e42524ee0d5cb75f605f",
+      "bytes": 11104,
+      "snapshot": "source-snapshots/6ef8e1dd03fe6480dc3b13f87b9ed3bfa945d2572a11e42524ee0d5cb75f605f.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_stream_bridge.py",
+      "sha256": "76f0cc36fb33be67e43897d297c6959b6791f98d51dfe0e6f476b833e30450fa",
+      "bytes": 11088,
+      "snapshot": "source-snapshots/76f0cc36fb33be67e43897d297c6959b6791f98d51dfe0e6f476b833e30450fa.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_task_buffer_replay.py",
+      "sha256": "39e3048bfc63c7102554425acf210d9258d4e62a0fc7e4fb5bd7898ac424dad0",
+      "bytes": 17620,
+      "snapshot": "source-snapshots/39e3048bfc63c7102554425acf210d9258d4e62a0fc7e4fb5bd7898ac424dad0.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_turn_guard.py",
+      "sha256": "2f9887c2b4f43ccf6ee4c5fd7f0d036533a38aeb7161e1ecec7dcf758b357cba",
+      "bytes": 2520,
+      "snapshot": "source-snapshots/2f9887c2b4f43ccf6ee4c5fd7f0d036533a38aeb7161e1ecec7dcf758b357cba.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_workflow_bridge.py",
+      "sha256": "a628d6f08e2d9ee56044e5d7adc0bba874c726468bb04648cd72f5ca3f22d8dc",
+      "bytes": 16053,
+      "snapshot": "source-snapshots/a628d6f08e2d9ee56044e5d7adc0bba874c726468bb04648cd72f5ca3f22d8dc.py.txt"
+    },
+    {
+      "path": "tests/unit/agents/test_workflow_runtime.py",
+      "sha256": "85037e1053604a04cd79a736d918bfeea60055caeba1f7be4c7dbb7b51d04867",
+      "bytes": 17793,
+      "snapshot": "source-snapshots/85037e1053604a04cd79a736d918bfeea60055caeba1f7be4c7dbb7b51d04867.py.txt"
+    },
+    {
+      "path": "tests/unit/api/__init__.py",
+      "sha256": "43714987db199ebc16ecca1953a0aa94410404d2d626e33c759f1a5c7a47b5ac",
+      "bytes": 63,
+      "snapshot": "source-snapshots/43714987db199ebc16ecca1953a0aa94410404d2d626e33c759f1a5c7a47b5ac.py.txt"
+    },
+    {
+      "path": "tests/unit/api/test_agent_apps_api.py",
+      "sha256": "fea8871296f297b0e5a596416621b6df86a16fc3e9a9351994b4427fbee0ef02",
+      "bytes": 72412,
+      "snapshot": "source-snapshots/fea8871296f297b0e5a596416621b6df86a16fc3e9a9351994b4427fbee0ef02.py.txt"
+    },
+    {
+      "path": "tests/unit/api/test_auth.py",
+      "sha256": "cd4857bc7117f7ab630a75ecfbb9111c513500abce86519e8dcdee3e1eb50f36",
+      "bytes": 10233,
+      "snapshot": "source-snapshots/cd4857bc7117f7ab630a75ecfbb9111c513500abce86519e8dcdee3e1eb50f36.py.txt"
+    },
+    {
+      "path": "tests/unit/api/test_auth_session_agent_app.py",
+      "sha256": "03f86b612bf99fc6aa1664b2eb19ede50703771ff002b86e3356d2687ce874bd",
+      "bytes": 708,
+      "snapshot": "source-snapshots/03f86b612bf99fc6aa1664b2eb19ede50703771ff002b86e3356d2687ce874bd.py.txt"
+    },
+    {
+      "path": "tests/unit/api/test_chat.py",
+      "sha256": "85544904a45c3dcc1b47a2808627eebd4374ddef6be8875cd5e78546abf54b95",
+      "bytes": 16952,
+      "snapshot": "source-snapshots/85544904a45c3dcc1b47a2808627eebd4374ddef6be8875cd5e78546abf54b95.py.txt"
+    },
+    {
+      "path": "tests/unit/api/test_chat_schemas.py",
+      "sha256": "3bfd18fc6bd4a327960e227f8612b548250038910a7881ac55906e6a88a86b22",
+      "bytes": 9660,
+      "snapshot": "source-snapshots/3bfd18fc6bd4a327960e227f8612b548250038910a7881ac55906e6a88a86b22.py.txt"
+    },
+    {
+      "path": "tests/unit/api/test_envelope.py",
+      "sha256": "29a906670e37eef3b1a8145f896e3811acc4cdf38cc20658ac658647744501fe",
+      "bytes": 9912,
+      "snapshot": "source-snapshots/29a906670e37eef3b1a8145f896e3811acc4cdf38cc20658ac658647744501fe.py.txt"
+    },
+    {
+      "path": "tests/unit/api/test_providers_api.py",
+      "sha256": "c412ea8463a6cde45032548b1414bb273539a9b7aca329194ec1a831afc3242f",
+      "bytes": 46652,
+      "snapshot": "source-snapshots/c412ea8463a6cde45032548b1414bb273539a9b7aca329194ec1a831afc3242f.py.txt"
+    },
+    {
+      "path": "tests/unit/api/test_sessions.py",
+      "sha256": "ab1aaba6ae5f66c254a99b1ae5e2d68df67405363c35a9f421c7e20e41e4355a",
+      "bytes": 16532,
+      "snapshot": "source-snapshots/ab1aaba6ae5f66c254a99b1ae5e2d68df67405363c35a9f421c7e20e41e4355a.py.txt"
+    },
+    {
+      "path": "tests/unit/core/__init__.py",
+      "sha256": "28ed0d89774269d39f1cfe7f66f052ef138f81439d7da9461245107505aa2323",
+      "bytes": 50,
+      "snapshot": "source-snapshots/28ed0d89774269d39f1cfe7f66f052ef138f81439d7da9461245107505aa2323.py.txt"
+    },
+    {
+      "path": "tests/unit/core/test_config.py",
+      "sha256": "8207c312ece2084bcb5f5ca803d5b367035b6d742a596c581ca562e19067c65a",
+      "bytes": 3944,
+      "snapshot": "source-snapshots/8207c312ece2084bcb5f5ca803d5b367035b6d742a596c581ca562e19067c65a.py.txt"
+    },
+    {
+      "path": "tests/unit/core/test_mcp_client.py",
+      "sha256": "b4fcd4c97e6171db2a7f08862f2099416c88a3e6d9d61b56761823293127f479",
+      "bytes": 34557,
+      "snapshot": "source-snapshots/b4fcd4c97e6171db2a7f08862f2099416c88a3e6d9d61b56761823293127f479.py.txt"
+    },
+    {
+      "path": "tests/unit/db/__init__.py",
+      "sha256": "fde0e6b4da9c63b0b53c5a10a56a78138e3c378d55d8db38c62603b319bb5eef",
+      "bytes": 60,
+      "snapshot": "source-snapshots/fde0e6b4da9c63b0b53c5a10a56a78138e3c378d55d8db38c62603b319bb5eef.py.txt"
+    },
+    {
+      "path": "tests/unit/db/test_agent_workspace_migration.py",
+      "sha256": "40425d5d7aa56ccf9463687bcb60471ea89aa22ddf46241dd8bad435000df2f1",
+      "bytes": 6840,
+      "snapshot": "source-snapshots/40425d5d7aa56ccf9463687bcb60471ea89aa22ddf46241dd8bad435000df2f1.py.txt"
+    },
+    {
+      "path": "tests/unit/db/test_g3_session_migration.py",
+      "sha256": "9b251243aa8601b9610a0e42caa1e062260b2215dfd83370a13529951d685e6f",
+      "bytes": 7112,
+      "snapshot": "source-snapshots/9b251243aa8601b9610a0e42caa1e062260b2215dfd83370a13529951d685e6f.py.txt"
+    },
+    {
+      "path": "tests/unit/db/test_provider_migration.py",
+      "sha256": "6bdd81776f16ffcf3bcb7cad626ad6cb689c400db2bdff004a708ce57f1ef6d6",
+      "bytes": 7900,
+      "snapshot": "source-snapshots/6bdd81776f16ffcf3bcb7cad626ad6cb689c400db2bdff004a708ce57f1ef6d6.py.txt"
+    },
+    {
+      "path": "tests/unit/db/test_workflow_db_migration.py",
+      "sha256": "35cf7aace43dbdeefa4a9a7461f7ae59407d8495d3be1a7bd1bf5e7a7661364e",
+      "bytes": 8883,
+      "snapshot": "source-snapshots/35cf7aace43dbdeefa4a9a7461f7ae59407d8495d3be1a7bd1bf5e7a7661364e.py.txt"
+    },
+    {
+      "path": "tests/unit/llm/__init__.py",
+      "sha256": "e67ba2eff3fb2e86d87f217f834bf2455a40360da94332ccc3b1c703dff986d8",
+      "bytes": 33,
+      "snapshot": "source-snapshots/e67ba2eff3fb2e86d87f217f834bf2455a40360da94332ccc3b1c703dff986d8.py.txt"
+    },
+    {
+      "path": "tests/unit/llm/test_discovery.py",
+      "sha256": "85f07478c20a51e10e6e92b90d7f00714a1198d730b0bf699433c83e419c0906",
+      "bytes": 8432,
+      "snapshot": "source-snapshots/85f07478c20a51e10e6e92b90d7f00714a1198d730b0bf699433c83e419c0906.py.txt"
+    },
+    {
+      "path": "tests/unit/llm/test_llm_store.py",
+      "sha256": "2799de32db8d554cedd29e5e04709321b482d9e82b3c1b6a12b876a4f9329164",
+      "bytes": 11772,
+      "snapshot": "source-snapshots/2799de32db8d554cedd29e5e04709321b482d9e82b3c1b6a12b876a4f9329164.py.txt"
+    },
+    {
+      "path": "tests/unit/llm/test_provider_service.py",
+      "sha256": "243023ad406e37847b753acbc84950e79f77dc4faf77657f4fa37a3abdd9e34f",
+      "bytes": 7082,
+      "snapshot": "source-snapshots/243023ad406e37847b753acbc84950e79f77dc4faf77657f4fa37a3abdd9e34f.py.txt"
+    },
+    {
+      "path": "tests/unit/llm/test_registry.py",
+      "sha256": "21c377b252bbe0d33923cbe1bf22a0cc588945fa767adf98aa7feffa7d5ac92f",
+      "bytes": 2661,
+      "snapshot": "source-snapshots/21c377b252bbe0d33923cbe1bf22a0cc588945fa767adf98aa7feffa7d5ac92f.py.txt"
+    },
+    {
+      "path": "tests/unit/llm/test_service.py",
+      "sha256": "7f394207d53bbc73e864abd54e3b2dfe1224c39db3a9146b7bf25b274f75c980",
+      "bytes": 6511,
+      "snapshot": "source-snapshots/7f394207d53bbc73e864abd54e3b2dfe1224c39db3a9146b7bf25b274f75c980.py.txt"
+    },
+    {
+      "path": "tests/unit/models/__init__.py",
+      "sha256": "adcdc5b4e521a25f56fdfe832b9c90699ee9f5b1c8de1926412868ea66018967",
+      "bytes": 70,
+      "snapshot": "source-snapshots/adcdc5b4e521a25f56fdfe832b9c90699ee9f5b1c8de1926412868ea66018967.py.txt"
+    },
+    {
+      "path": "tests/unit/models/test_g3_models.py",
+      "sha256": "e720dae8796f14b3fe82832c4c5e51d4e56ce568758e475c294b327f2be757df",
+      "bytes": 2714,
+      "snapshot": "source-snapshots/e720dae8796f14b3fe82832c4c5e51d4e56ce568758e475c294b327f2be757df.py.txt"
+    },
+    {
+      "path": "tests/unit/models/test_g4_models.py",
+      "sha256": "4f662e1749a0b179a500dffc85539cdfe25f9715c620b7e44b103af0b178371a",
+      "bytes": 2438,
+      "snapshot": "source-snapshots/4f662e1749a0b179a500dffc85539cdfe25f9715c620b7e44b103af0b178371a.py.txt"
+    },
+    {
+      "path": "tests/unit/models/test_refresh_token.py",
+      "sha256": "04f5bdf4eeddef07df47a76b09c415d6b9af64f9396cfaf62145693d1452b65d",
+      "bytes": 3573,
+      "snapshot": "source-snapshots/04f5bdf4eeddef07df47a76b09c415d6b9af64f9396cfaf62145693d1452b65d.py.txt"
+    },
+    {
+      "path": "tests/unit/scripts/__init__.py",
+      "sha256": "ae889167f9302056c832db1f44a8b2a4682e45562615493780590a062f636cfd",
+      "bytes": 51,
+      "snapshot": "source-snapshots/ae889167f9302056c832db1f44a8b2a4682e45562615493780590a062f636cfd.py.txt"
+    },
+    {
+      "path": "tests/unit/scripts/test_migrate_workspace.py",
+      "sha256": "8ffbb42c99f8aa2808135bbe2d151cf9524e5deb9cd85258329313d3021df76f",
+      "bytes": 9131,
+      "snapshot": "source-snapshots/8ffbb42c99f8aa2808135bbe2d151cf9524e5deb9cd85258329313d3021df76f.py.txt"
+    },
+    {
+      "path": "tests/unit/sdn/__init__.py",
+      "sha256": "1cdacc885b013982f48ba5dc198c8ef6c35bced7af1ed38eb2c2d58ae09c0bc0",
+      "bytes": 78,
+      "snapshot": "source-snapshots/1cdacc885b013982f48ba5dc198c8ef6c35bced7af1ed38eb2c2d58ae09c0bc0.py.txt"
+    },
+    {
+      "path": "tests/unit/sdn/test_sdn_logic.py",
+      "sha256": "c4ccb78b80af19f4d5c0f84a7df95d1ceaed120fa62aa72536ea3526c65cdd4f",
+      "bytes": 7976,
+      "snapshot": "source-snapshots/c4ccb78b80af19f4d5c0f84a7df95d1ceaed120fa62aa72536ea3526c65cdd4f.py.txt"
+    },
+    {
+      "path": "tests/unit/services/__init__.py",
+      "sha256": "e3ea8f78db66134c41e576fdcb66a0ebe31a3660ceb93c42ee66398c1cf15741",
+      "bytes": 74,
+      "snapshot": "source-snapshots/e3ea8f78db66134c41e576fdcb66a0ebe31a3660ceb93c42ee66398c1cf15741.py.txt"
+    },
+    {
+      "path": "tests/unit/services/test_agent_apps_service.py",
+      "sha256": "12827b8ef9c878c27bfb9ba84ff3a10e3d46d6406200e88469964b842cc2844e",
+      "bytes": 18496,
+      "snapshot": "source-snapshots/12827b8ef9c878c27bfb9ba84ff3a10e3d46d6406200e88469964b842cc2844e.py.txt"
+    },
+    {
+      "path": "tests/unit/services/test_agents_service.py",
+      "sha256": "8b8168e1851bb39077ba223950609a33f0378007552ed84016692b5e46075f5c",
+      "bytes": 3804,
+      "snapshot": "source-snapshots/8b8168e1851bb39077ba223950609a33f0378007552ed84016692b5e46075f5c.py.txt"
+    },
+    {
+      "path": "tests/unit/services/test_chat_service.py",
+      "sha256": "9e66638cf75dbb2cf23bcdde427eb4001ec246223bc432ac447da0424cac03ac",
+      "bytes": 31861,
+      "snapshot": "source-snapshots/9e66638cf75dbb2cf23bcdde427eb4001ec246223bc432ac447da0424cac03ac.py.txt"
+    },
+    {
+      "path": "tests/unit/services/test_context_compression.py",
+      "sha256": "8f3483d50248bf1b843c39ae1aaa9fc8185229ddd839814715afd6763456e069",
+      "bytes": 6055,
+      "snapshot": "source-snapshots/8f3483d50248bf1b843c39ae1aaa9fc8185229ddd839814715afd6763456e069.py.txt"
+    },
+    {
+      "path": "tests/unit/services/test_context_store.py",
+      "sha256": "4d2a88186d238e8d578eddf2d4883e428e09f523122cfd0da822dbc495648f88",
+      "bytes": 5130,
+      "snapshot": "source-snapshots/4d2a88186d238e8d578eddf2d4883e428e09f523122cfd0da822dbc495648f88.py.txt"
+    },
+    {
+      "path": "tests/unit/services/test_db_service.py",
+      "sha256": "61cceaff150340ea3da2426dc93ec7e2c49496b6f9bb4c03c9b9b39faadf4553",
+      "bytes": 3274,
+      "snapshot": "source-snapshots/61cceaff150340ea3da2426dc93ec7e2c49496b6f9bb4c03c9b9b39faadf4553.py.txt"
+    },
+    {
+      "path": "tests/unit/services/test_memory_config.py",
+      "sha256": "2ff751e6598aab3130fa0bc61532333f266e4bfd5cb7b38580809f653a4c3484",
+      "bytes": 5479,
+      "snapshot": "source-snapshots/2ff751e6598aab3130fa0bc61532333f266e4bfd5cb7b38580809f653a4c3484.py.txt"
+    },
+    {
+      "path": "tests/unit/services/test_refresh_token_store.py",
+      "sha256": "e4c5f5f0a74a190c225d8588c86a35e600d25e1c89e506d68e06a4fc0918ebd5",
+      "bytes": 6886,
+      "snapshot": "source-snapshots/e4c5f5f0a74a190c225d8588c86a35e600d25e1c89e506d68e06a4fc0918ebd5.py.txt"
+    },
+    {
+      "path": "tests/unit/services/test_runtime_context_record.py",
+      "sha256": "55940b4e12e305472fa136d1d61cfebfb29d8671aa706173e69a1e0645071ecc",
+      "bytes": 12461,
+      "snapshot": "source-snapshots/55940b4e12e305472fa136d1d61cfebfb29d8671aa706173e69a1e0645071ecc.py.txt"
+    },
+    {
+      "path": "tests/unit/services/test_session_naming.py",
+      "sha256": "1c43f4d0bfc5019f50b78d6405e9ff533823be60ba4ed764b783e53e1248913b",
+      "bytes": 9394,
+      "snapshot": "source-snapshots/1c43f4d0bfc5019f50b78d6405e9ff533823be60ba4ed764b783e53e1248913b.py.txt"
+    },
+    {
+      "path": "tests/unit/services/test_sessions_service.py",
+      "sha256": "5bcd4719ff8e63b8fe01b2697e89909cb4a4aa31d96f6e1c76a4bd1b0d8b44f9",
+      "bytes": 16256,
+      "snapshot": "source-snapshots/5bcd4719ff8e63b8fe01b2697e89909cb4a4aa31d96f6e1c76a4bd1b0d8b44f9.py.txt"
+    },
+    {
+      "path": "tests/unit/test_bundle.py",
+      "sha256": "b0da742809021e9cad401fd19cc4cd9d6dfbe96df4b18e42b4fd71e8ebd70e43",
+      "bytes": 17189,
+      "snapshot": "source-snapshots/b0da742809021e9cad401fd19cc4cd9d6dfbe96df4b18e42b4fd71e8ebd70e43.py.txt"
+    },
+    {
+      "path": "tests/unit/test_metrics_agents.py",
+      "sha256": "03695e9a5a40e57bbcb9f65a97e518f53100cd847a97ec0afd7435672c684aab",
+      "bytes": 1521,
+      "snapshot": "source-snapshots/03695e9a5a40e57bbcb9f65a97e518f53100cd847a97ec0afd7435672c684aab.py.txt"
+    },
+    {
+      "path": "tests/unit/utils/__init__.py",
+      "sha256": "73a7e1cdcf0ed44d0e4685e7b785c3e2e3ca46b1aacb5c2a77482ffee4e07474",
+      "bytes": 63,
+      "snapshot": "source-snapshots/73a7e1cdcf0ed44d0e4685e7b785c3e2e3ca46b1aacb5c2a77482ffee4e07474.py.txt"
+    },
+    {
+      "path": "tests/unit/utils/test_auth.py",
+      "sha256": "06a781c388a4a7ce0755f507d497c48083aef226ac3c0e28832eb5114b629d84",
+      "bytes": 3942,
+      "snapshot": "source-snapshots/06a781c388a4a7ce0755f507d497c48083aef226ac3c0e28832eb5114b629d84.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/__init__.py",
+      "sha256": "aa356b5f4642864fdcb72fad7e94066d14cf5c02f43b41f91ae90a07a0b5aab8",
+      "bytes": 60,
+      "snapshot": "source-snapshots/aa356b5f4642864fdcb72fad7e94066d14cf5c02f43b41f91ae90a07a0b5aab8.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/nodes/__init__.py",
+      "sha256": "fcb5b3cfcbe692b8d08880759afc492fc8534a0f76fe50fbf5086f9e39d40abd",
+      "bytes": 66,
+      "snapshot": "source-snapshots/fcb5b3cfcbe692b8d08880759afc492fc8534a0f76fe50fbf5086f9e39d40abd.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/nodes/test_base.py",
+      "sha256": "de53ccf716eebacb2198b7f7a023cd8b1ad7fb94e1d7435f631ce31603c1d43f",
+      "bytes": 11770,
+      "snapshot": "source-snapshots/de53ccf716eebacb2198b7f7a023cd8b1ad7fb94e1d7435f631ce31603c1d43f.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/nodes/test_factory.py",
+      "sha256": "7cbe1864541131cc888a7bd4301d9e9ee02774b6785aa86add1599af5aa628f8",
+      "bytes": 10457,
+      "snapshot": "source-snapshots/7cbe1864541131cc888a7bd4301d9e9ee02774b6785aa86add1599af5aa628f8.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/nodes/test_http_node.py",
+      "sha256": "bcbd6991ef3ecc0c7b5791213fa870b5bf29e1e9b2dfae10fcf4429f8e8dd617",
+      "bytes": 28786,
+      "snapshot": "source-snapshots/bcbd6991ef3ecc0c7b5791213fa870b5bf29e1e9b2dfae10fcf4429f8e8dd617.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/nodes/test_llm_node.py",
+      "sha256": "6d62aa9d5928a5e702591a0e43e9ef9f1df0ed15cf90aba6e0bb6299deb50911",
+      "bytes": 24381,
+      "snapshot": "source-snapshots/6d62aa9d5928a5e702591a0e43e9ef9f1df0ed15cf90aba6e0bb6299deb50911.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/nodes/test_llm_node_callbacks.py",
+      "sha256": "86c3794fea6c8bc9484801aaa7128fab6b9ecfb90517762ee3098ad49d47159a",
+      "bytes": 3501,
+      "snapshot": "source-snapshots/86c3794fea6c8bc9484801aaa7128fab6b9ecfb90517762ee3098ad49d47159a.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/nodes/test_python_node.py",
+      "sha256": "b399af5f945c973f49c73dbb1d94711229e4ebda84463fc4c94d96251b951255",
+      "bytes": 12135,
+      "snapshot": "source-snapshots/b399af5f945c973f49c73dbb1d94711229e4ebda84463fc4c94d96251b951255.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/nodes/test_react_node.py",
+      "sha256": "a6e2eb9e19d0576411cfedf0a9ee4233c14f9421e87bbe5bc5548c0898b8955b",
+      "bytes": 20205,
+      "snapshot": "source-snapshots/a6e2eb9e19d0576411cfedf0a9ee4233c14f9421e87bbe5bc5548c0898b8955b.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/nodes/test_subworkflow_node.py",
+      "sha256": "d6908b0814de66d58f5eaeaf92bae6920e32b54475d7e9b55181763bda55d2f7",
+      "bytes": 18721,
+      "snapshot": "source-snapshots/d6908b0814de66d58f5eaeaf92bae6920e32b54475d7e9b55181763bda55d2f7.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/p4_fixtures.py",
+      "sha256": "d963904c9eacf04cc64ae77bf3d31f360fd6a35366750a4507e7677a5eab9179",
+      "bytes": 2429,
+      "snapshot": "source-snapshots/d963904c9eacf04cc64ae77bf3d31f360fd6a35366750a4507e7677a5eab9179.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/p6_debug_fixtures.py",
+      "sha256": "6e4a68f661a4748347a29a70c803c88a60d6b381506d24cc92de604816a55ac1",
+      "bytes": 1747,
+      "snapshot": "source-snapshots/6e4a68f661a4748347a29a70c803c88a60d6b381506d24cc92de604816a55ac1.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_answer_stream_policy.py",
+      "sha256": "029d108b63d21a0e885a06db81ec2ba08c1aa490ee6d3338cb0bafa533b05fc8",
+      "bytes": 18092,
+      "snapshot": "source-snapshots/029d108b63d21a0e885a06db81ec2ba08c1aa490ee6d3338cb0bafa533b05fc8.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_api.py",
+      "sha256": "98698dc0dfcd40f95d73893a28d3cec553a676cdbdcce637e81a4bab8118bb25",
+      "bytes": 93526,
+      "snapshot": "source-snapshots/98698dc0dfcd40f95d73893a28d3cec553a676cdbdcce637e81a4bab8118bb25.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_api_auth.py",
+      "sha256": "3d811c24b512ecd406298ca6151b8791d543791a2a066168c24bc62318974bd0",
+      "bytes": 14902,
+      "snapshot": "source-snapshots/3d811c24b512ecd406298ca6151b8791d543791a2a066168c24bc62318974bd0.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_api_execute_split.py",
+      "sha256": "966df5490b0075a809db134f28dd083a6239fb246c5e135f964886226e2a44a1",
+      "bytes": 4717,
+      "snapshot": "source-snapshots/966df5490b0075a809db134f28dd083a6239fb246c5e135f964886226e2a44a1.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_api_publish.py",
+      "sha256": "68b7894f2cf1067bd98539c7e9ba56a1a6a793ef56b36bfae8f844bc652d5606",
+      "bytes": 10202,
+      "snapshot": "source-snapshots/68b7894f2cf1067bd98539c7e9ba56a1a6a793ef56b36bfae8f844bc652d5606.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_api_runs_p3.py",
+      "sha256": "fcab17a381ba2aa4cd0bfe0c7b53fc8fe5b196cb3ef76214c4530f75db2c3826",
+      "bytes": 14007,
+      "snapshot": "source-snapshots/fcab17a381ba2aa4cd0bfe0c7b53fc8fe5b196cb3ef76214c4530f75db2c3826.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_api_task_stream.py",
+      "sha256": "36355e95902730cc8f12c1b92755fcaff7d8adb8e673d1facbcb96fa1e05a1b6",
+      "bytes": 13594,
+      "snapshot": "source-snapshots/36355e95902730cc8f12c1b92755fcaff7d8adb8e673d1facbcb96fa1e05a1b6.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_api_tasks.py",
+      "sha256": "d07fd1fd19c1d691c7111aef21debd62954b0b5f790dbef01b340b824deb183e",
+      "bytes": 5203,
+      "snapshot": "source-snapshots/d07fd1fd19c1d691c7111aef21debd62954b0b5f790dbef01b340b824deb183e.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_api_validation.py",
+      "sha256": "caaae62021f6ea3df909b725b0610da59d51cf34cff1c6f54fccea7fb49f99a1",
+      "bytes": 14621,
+      "snapshot": "source-snapshots/caaae62021f6ea3df909b725b0610da59d51cf34cff1c6f54fccea7fb49f99a1.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_api_versions.py",
+      "sha256": "1610eecf4ad30db58af5eacdbf976ad7555691dd690cabdccc1478132e69eb3d",
+      "bytes": 3890,
+      "snapshot": "source-snapshots/1610eecf4ad30db58af5eacdbf976ad7555691dd690cabdccc1478132e69eb3d.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_catalog.py",
+      "sha256": "58d558becd3bcad4618dfd054ed6ff988177467c62823f6bb4d050c3054ed02b",
+      "bytes": 14157,
+      "snapshot": "source-snapshots/58d558becd3bcad4618dfd054ed6ff988177467c62823f6bb4d050c3054ed02b.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_chat_answer.py",
+      "sha256": "0740418dc94af6aaca5922015e950d49717d768c4a9e82c7bc0fb10b1ab154e0",
+      "bytes": 13747,
+      "snapshot": "source-snapshots/0740418dc94af6aaca5922015e950d49717d768c4a9e82c7bc0fb10b1ab154e0.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_chat_catalog.py",
+      "sha256": "271e4f1d0bbd3084b77e9484d354b80fd3fc44b225ee645d7df2fa1fb7b8ccab",
+      "bytes": 1903,
+      "snapshot": "source-snapshots/271e4f1d0bbd3084b77e9484d354b80fd3fc44b225ee645d7df2fa1fb7b8ccab.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_chat_state.py",
+      "sha256": "12402c76c6b93128f6d2e83676551f80eb66ab9c655fcd3a124268d0ce665456",
+      "bytes": 4347,
+      "snapshot": "source-snapshots/12402c76c6b93128f6d2e83676551f80eb66ab9c655fcd3a124268d0ce665456.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_cli.py",
+      "sha256": "1f951edd27f264c522b49f3e928f538a3d9dcbd6a5fde875a1576ad08cb1c2aa",
+      "bytes": 6649,
+      "snapshot": "source-snapshots/1f951edd27f264c522b49f3e928f538a3d9dcbd6a5fde875a1576ad08cb1c2aa.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_condition_tree.py",
+      "sha256": "2886e821785091f558d99a3a8cfc454cc2098e1881a658b7475f85c60c843163",
+      "bytes": 8294,
+      "snapshot": "source-snapshots/2886e821785091f558d99a3a8cfc454cc2098e1881a658b7475f85c60c843163.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_db_run_recorder.py",
+      "sha256": "8a4a646b108fb72f55b865f5bed363f35c4f09f2852e171a4e1e227673c7d4b1",
+      "bytes": 7242,
+      "snapshot": "source-snapshots/8a4a646b108fb72f55b865f5bed363f35c4f09f2852e171a4e1e227673c7d4b1.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_debug_projection.py",
+      "sha256": "7cfbb005ff65b686c7aacf6e315a05b1a1f7b85d488dde44e5dda6fa66ff7948",
+      "bytes": 5484,
+      "snapshot": "source-snapshots/7cfbb005ff65b686c7aacf6e315a05b1a1f7b85d488dde44e5dda6fa66ff7948.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_dsl.py",
+      "sha256": "d8e0fea3b3c15a2ed25a71b7dd51a2bb52427f10b88e7f271697b95392b704d8",
+      "bytes": 7668,
+      "snapshot": "source-snapshots/d8e0fea3b3c15a2ed25a71b7dd51a2bb52427f10b88e7f271697b95392b704d8.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_fanout.py",
+      "sha256": "3db05ec5f2a7b56fcc1efa26dff65aa004bd50c29e9a83b4ff01ea79e560993e",
+      "bytes": 23393,
+      "snapshot": "source-snapshots/3db05ec5f2a7b56fcc1efa26dff65aa004bd50c29e9a83b4ff01ea79e560993e.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_final_fix01.py",
+      "sha256": "b2d4f947920dabeb1e6d18cac3b2adba9c52e025d5a9bc4df21c5dc64810fe28",
+      "bytes": 14060,
+      "snapshot": "source-snapshots/b2d4f947920dabeb1e6d18cac3b2adba9c52e025d5a9bc4df21c5dc64810fe28.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_fix01_experiments.py",
+      "sha256": "4296423f0bc7b4f31530b6513a7120336fd7e9c3017301fede63e36b8eb2eca4",
+      "bytes": 26958,
+      "snapshot": "source-snapshots/4296423f0bc7b4f31530b6513a7120336fd7e9c3017301fede63e36b8eb2eca4.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_graph_builder.py",
+      "sha256": "a1be28c4e4ab560870a0cc3cf72afb32d68998fa4191162a3596e12d957e214e",
+      "bytes": 42130,
+      "snapshot": "source-snapshots/a1be28c4e4ab560870a0cc3cf72afb32d68998fa4191162a3596e12d957e214e.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_http_ssrf.py",
+      "sha256": "2936f1949e6c2cacb1040424cf32cf9c39f0746b16167edf94ae47505cd425df",
+      "bytes": 15390,
+      "snapshot": "source-snapshots/2936f1949e6c2cacb1040424cf32cf9c39f0746b16167edf94ae47505cd425df.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_logging_conf.py",
+      "sha256": "4b54f2b82f91c984d3eb48e710aa9df3a96990a9b881e33cb25ab8b0b669daba",
+      "bytes": 5551,
+      "snapshot": "source-snapshots/4b54f2b82f91c984d3eb48e710aa9df3a96990a9b881e33cb25ab8b0b669daba.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_loop_node.py",
+      "sha256": "4bbdc926db6c3864da6d76641d25aacde42b347463a821f4755ffa445db7da59",
+      "bytes": 36492,
+      "snapshot": "source-snapshots/4bbdc926db6c3864da6d76641d25aacde42b347463a821f4755ffa445db7da59.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_loop_parallel.py",
+      "sha256": "976f437f042750720a2324ef3e288acac3d4bc4b1c902e33303649a2ff895ad4",
+      "bytes": 32774,
+      "snapshot": "source-snapshots/976f437f042750720a2324ef3e288acac3d4bc4b1c902e33303649a2ff895ad4.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_memory_run_recorder.py",
+      "sha256": "c65e7edba53d70aeb82a5f96c9d1cbeb846327e7ba6573035d1bb852e2f29d7f",
+      "bytes": 25528,
+      "snapshot": "source-snapshots/c65e7edba53d70aeb82a5f96c9d1cbeb846327e7ba6573035d1bb852e2f29d7f.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_models.py",
+      "sha256": "d01fa39c930cd5202c7cdef87ed90b111ea9e6ab5fd9e2ded16947725655f9d5",
+      "bytes": 3171,
+      "snapshot": "source-snapshots/d01fa39c930cd5202c7cdef87ed90b111ea9e6ab5fd9e2ded16947725655f9d5.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_node_debug_models.py",
+      "sha256": "37be4bf5538d8147ae83bba7b2754e8ccc25d9ccc18d77a83805fdffa2d70dcd",
+      "bytes": 7387,
+      "snapshot": "source-snapshots/37be4bf5538d8147ae83bba7b2754e8ccc25d9ccc18d77a83805fdffa2d70dcd.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_node_debug_preparation.py",
+      "sha256": "c1af6ff44a0533067684c8ff4a2d530100655a46efb6c5efd4f426c2abb7afc1",
+      "bytes": 41239,
+      "snapshot": "source-snapshots/c1af6ff44a0533067684c8ff4a2d530100655a46efb6c5efd4f426c2abb7afc1.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_node_debug_validation.py",
+      "sha256": "33d09b2ebbfb01597b19b0570eaef1539e2a81f4f79fb60ecd8440709004c621",
+      "bytes": 35095,
+      "snapshot": "source-snapshots/33d09b2ebbfb01597b19b0570eaef1539e2a81f4f79fb60ecd8440709004c621.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_outputs_contract.py",
+      "sha256": "f5450bf38139c4432f132fb69fbf7976696fa6c892c513d75f912295f20bee9e",
+      "bytes": 5252,
+      "snapshot": "source-snapshots/f5450bf38139c4432f132fb69fbf7976696fa6c892c513d75f912295f20bee9e.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_p3_loop_audit.py",
+      "sha256": "b8a159108a8377fba75a89250c04ff083e00d75e696b22c8c9e257a6f4f45c8a",
+      "bytes": 6334,
+      "snapshot": "source-snapshots/b8a159108a8377fba75a89250c04ff083e00d75e696b22c8c9e257a6f4f45c8a.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_p4_signature_contract.py",
+      "sha256": "5f4e830f413b3440d1da0998fb66856abbdda7e472040a783aa931b334aa58ca",
+      "bytes": 16151,
+      "snapshot": "source-snapshots/5f4e830f413b3440d1da0998fb66856abbdda7e472040a783aa931b334aa58ca.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_p6_debug_exploration.py",
+      "sha256": "3edab7f350adf9906b45c19a8d2955bee1ad59b41421a38cbd1c8f374a7c9317",
+      "bytes": 38327,
+      "snapshot": "source-snapshots/3edab7f350adf9906b45c19a8d2955bee1ad59b41421a38cbd1c8f374a7c9317.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_package_import.py",
+      "sha256": "0d0d7846eb19aadbe4845cfd8f4a4ff63ab63dc7325c00410f169efc8ceabecb",
+      "bytes": 1739,
+      "snapshot": "source-snapshots/0d0d7846eb19aadbe4845cfd8f4a4ff63ab63dc7325c00410f169efc8ceabecb.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_ports_p3.py",
+      "sha256": "2517dde0635e74d18049a7999766a82debd60498222d565a89297fd607936cbd",
+      "bytes": 707,
+      "snapshot": "source-snapshots/2517dde0635e74d18049a7999766a82debd60498222d565a89297fd607936cbd.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_publish_gate.py",
+      "sha256": "4636a176b6df5b81fc01310ca957e6591f9932835911989caf192d6346dd2fa3",
+      "bytes": 17254,
+      "snapshot": "source-snapshots/4636a176b6df5b81fc01310ca957e6591f9932835911989caf192d6346dd2fa3.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_registry.py",
+      "sha256": "5de47a4b1942b79ebb418c424fb27b63ee0d6f480c4169d01bc7af67f7b76e40",
+      "bytes": 27497,
+      "snapshot": "source-snapshots/5de47a4b1942b79ebb418c424fb27b63ee0d6f480c4169d01bc7af67f7b76e40.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_registry_concurrency.py",
+      "sha256": "bd6afab8b09d5097f7cdf3292bc3235f89e80a2c647178383fb4d1b32013727a",
+      "bytes": 2188,
+      "snapshot": "source-snapshots/bd6afab8b09d5097f7cdf3292bc3235f89e80a2c647178383fb4d1b32013727a.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_registry_nesting.py",
+      "sha256": "a10bc5e9fb6158681747f0a0aa4bc735580b477d527c2f3e95177d898bdbfd44",
+      "bytes": 14466,
+      "snapshot": "source-snapshots/a10bc5e9fb6158681747f0a0aa4bc735580b477d527c2f3e95177d898bdbfd44.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_registry_recorder.py",
+      "sha256": "5709038e4b2980d0f0684e6f7a1c1cf0bb542f16b29b318e1028e36086bbb35c",
+      "bytes": 11800,
+      "snapshot": "source-snapshots/5709038e4b2980d0f0684e6f7a1c1cf0bb542f16b29b318e1028e36086bbb35c.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_rules.py",
+      "sha256": "5e9876e3aab392bef2c959006e580407af272656722a0c0631d219473c73eb2e",
+      "bytes": 6021,
+      "snapshot": "source-snapshots/5e9876e3aab392bef2c959006e580407af272656722a0c0631d219473c73eb2e.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_run_retention.py",
+      "sha256": "d1c8965ac2bff0e4dc9576dfe86c2c3b75ec6147eac197a99cea4b43a7c1b5d9",
+      "bytes": 2802,
+      "snapshot": "source-snapshots/d1c8965ac2bff0e4dc9576dfe86c2c3b75ec6147eac197a99cea4b43a7c1b5d9.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_samples.py",
+      "sha256": "4915e0866689c0e77034242901b9b1c10d3c0995ce3fdb1501cf8beeee29aa12",
+      "bytes": 13036,
+      "snapshot": "source-snapshots/4915e0866689c0e77034242901b9b1c10d3c0995ce3fdb1501cf8beeee29aa12.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_samples_refs.py",
+      "sha256": "f3434c0fa963c1d6a8a302da2ef438e401c2420908f3ca64afe396ff6fe0be69",
+      "bytes": 9481,
+      "snapshot": "source-snapshots/f3434c0fa963c1d6a8a302da2ef438e401c2420908f3ca64afe396ff6fe0be69.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_sandbox.py",
+      "sha256": "5ae969b04ce58ddb9168e262227584c2136bb8fdf5f57078907815f0ae10b667",
+      "bytes": 29201,
+      "snapshot": "source-snapshots/5ae969b04ce58ddb9168e262227584c2136bb8fdf5f57078907815f0ae10b667.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_server_bootstrap.py",
+      "sha256": "48c27ce026fdc9219cc613bbc00e2a80ab43a50413b978683894bf4d4cebbb6f",
+      "bytes": 8227,
+      "snapshot": "source-snapshots/48c27ce026fdc9219cc613bbc00e2a80ab43a50413b978683894bf4d4cebbb6f.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_single_node_execution.py",
+      "sha256": "193aef5688adab8c1aedf97fe07545bda40d63cebfeb778a74cf6c2e06a667d4",
+      "bytes": 10313,
+      "snapshot": "source-snapshots/193aef5688adab8c1aedf97fe07545bda40d63cebfeb778a74cf6c2e06a667d4.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_single_node_isolation.py",
+      "sha256": "aad676417083f24b0d4645fd4ffd3f13e05394b0e192fbd70647c65ba27bc3fd",
+      "bytes": 1458,
+      "snapshot": "source-snapshots/aad676417083f24b0d4645fd4ffd3f13e05394b0e192fbd70647c65ba27bc3fd.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_sse_run_events.py",
+      "sha256": "392cce7c8ba56e0a94f052d17dd03d8b314b81214d77e960dcf8cba9b3b4f9c2",
+      "bytes": 12828,
+      "snapshot": "source-snapshots/392cce7c8ba56e0a94f052d17dd03d8b314b81214d77e960dcf8cba9b3b4f9c2.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_state.py",
+      "sha256": "b1bdcbbab5ebbcb80771ec4827e311e15b1f8df1bbda297edcb0e96c2724661b",
+      "bytes": 2830,
+      "snapshot": "source-snapshots/b1bdcbbab5ebbcb80771ec4827e311e15b1f8df1bbda297edcb0e96c2724661b.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_store.py",
+      "sha256": "68667a03120b37dd1b3612968174f1207c55528b4ba26c97a10a155bd6a25995",
+      "bytes": 9824,
+      "snapshot": "source-snapshots/68667a03120b37dd1b3612968174f1207c55528b4ba26c97a10a155bd6a25995.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_subworkflow_deadlines.py",
+      "sha256": "65937e15774ad7047439d98c1f858bfceb1530c1d96871d5fa25010f0d813f6d",
+      "bytes": 18095,
+      "snapshot": "source-snapshots/65937e15774ad7047439d98c1f858bfceb1530c1d96871d5fa25010f0d813f6d.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_subworkflow_validation.py",
+      "sha256": "5464d5e030b01542292c02c361ead51216b375d55f11b8b625ff66096bdca43e",
+      "bytes": 13067,
+      "snapshot": "source-snapshots/5464d5e030b01542292c02c361ead51216b375d55f11b8b625ff66096bdca43e.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_sync.py",
+      "sha256": "b99015517674581f92a89ee55e7325ad7a3a1058f39deefa1b7303a8343f7fde",
+      "bytes": 11286,
+      "snapshot": "source-snapshots/b99015517674581f92a89ee55e7325ad7a3a1058f39deefa1b7303a8343f7fde.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_topology.py",
+      "sha256": "10f82deb6ed2cb431acf958c76eaa3f0f26e7f729ca5a87f0a17ce685bd099d8",
+      "bytes": 25972,
+      "snapshot": "source-snapshots/10f82deb6ed2cb431acf958c76eaa3f0f26e7f729ca5a87f0a17ce685bd099d8.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_validation.py",
+      "sha256": "880e7d0e4b4d6badce684bd0487df21aada9000702200571fce90b4a91f2fe9d",
+      "bytes": 27340,
+      "snapshot": "source-snapshots/880e7d0e4b4d6badce684bd0487df21aada9000702200571fce90b4a91f2fe9d.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_validation_refs.py",
+      "sha256": "06aced2fc59b1d860724c72c8a02753c2683c96ee03990cbb4af5c908de6dd22",
+      "bytes": 55791,
+      "snapshot": "source-snapshots/06aced2fc59b1d860724c72c8a02753c2683c96ee03990cbb4af5c908de6dd22.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_value_resolver.py",
+      "sha256": "51877e166bcdb812dcb70f825602fab02699fb699b2e1499e6c56849cc5f6c46",
+      "bytes": 7533,
+      "snapshot": "source-snapshots/51877e166bcdb812dcb70f825602fab02699fb699b2e1499e6c56849cc5f6c46.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_var_pool.py",
+      "sha256": "abb93ff1387736dbe053b4cce0ff430d8b812f6f7650da32d05a2208d4c020e7",
+      "bytes": 15481,
+      "snapshot": "source-snapshots/abb93ff1387736dbe053b4cce0ff430d8b812f6f7650da32d05a2208d4c020e7.py.txt"
+    },
+    {
+      "path": "tests/unit/workflow/test_version_pinning.py",
+      "sha256": "bbf1d937810b94813b27aec4163d8c300e457df8b9e6a950ae004ccdf9cc57d0",
+      "bytes": 20042,
+      "snapshot": "source-snapshots/bbf1d937810b94813b27aec4163d8c300e457df8b9e6a950ae004ccdf9cc57d0.py.txt"
+    }
+  ],
+  "environment": {
+    "P6_ALLOW_PG": "0",
+    "wrapper": "/private/tmp/p6-02-env.sh"
+  },
+  "wrapper_sha256": "c06ee5ebb1d0e2c14aa094c76d37035a3110c573a07ca0e025f3a207186f7a20",
+  "guard_sha256": "1cdd60b0516b260a713f8adaab2784c50cb67da1852b4ba263c23373efe999fe",
+  "exit": 1,
+  "finished_at_utc": "2026-10-06T07:07:49.291435+00:00"
+}

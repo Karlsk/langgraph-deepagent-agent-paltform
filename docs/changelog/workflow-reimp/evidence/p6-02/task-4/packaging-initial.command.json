@@ -1,0 +1,10 @@
+{
+  "argv": [
+    ".venv/bin/python",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-4/packaging.py.txt"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "exit": 1,
+  "before_source": "packaging-before.py.txt",
+  "cause": "green-start-budget preceded coverage filename change in audit.py.txt; actual product/test/dependency bytes unchanged; final six gate manifests identical"
+}

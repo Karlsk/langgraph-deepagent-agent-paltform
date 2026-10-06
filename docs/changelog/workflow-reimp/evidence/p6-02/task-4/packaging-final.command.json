@@ -1,0 +1,12 @@
+{
+  "argv": [
+    ".venv/bin/python",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-4/packaging.py.txt"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "exit": 0,
+  "source": "packaging.py.txt",
+  "source_sha256": "2252710308273ae646723eeeb1656df0772962bc0c60aee94f482203f35aa3f9",
+  "environment": "source-only, no app import or external I/O",
+  "proof": "final-proof.json"
+}

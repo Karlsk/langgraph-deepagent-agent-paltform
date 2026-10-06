@@ -9,15 +9,17 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
-from typing import Any
+from copy import deepcopy
+from typing import Any, cast
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, JsonValue, ValidationError
 from sqlalchemy import func, text
 from sqlmodel import Session, select
 
+from app.core.workflow_tracing import _workflow_trace
 from app.core.langgraph.builtin_tool_names import BUILTIN_TOOL_NAMES
 from app.core.mcp_client import MCPServerSpec, build_connection
 from app.models.agent_assets import McpServerConfig
@@ -25,11 +27,16 @@ from app.models.provider import ModelConfig, Provider
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.schemas.workflow_debug import (
     DebugLimits,
+    DebugExecuteRequest,
+    DebugResult,
+    DebugProcessSnapshot,
     DebugPrepareResponse,
     DebugRequirement,
     DebugWarning,
     _DebugLoopContext,
 )
+from app.services.workflow.debug_projection import _project_debug_payload
+from app.services.workflow.memory_run_recorder import MemoryRunRecorder
 from app.services.provider_facts import validate_reference_in_session as _validate_reference_in_session
 from app.services.workflow.node_admission import (
     _enforce_python_node_policy,
@@ -39,15 +46,19 @@ from app.services.workflow.node_admission import (
     _validate_http_node_url,
 )
 from app.workflow.dsl import Node, WorkflowDefinition
-from app.workflow.graph_builder import _resolved_secrets
+from app.workflow.graph_builder import _initial_system, _resolved_secrets
+from app.workflow.ports import NodeDeps, RunContext
+from app.workflow.single_node import _execute_single_node
+from app.workflow.outputs_contract import _state_var_default
+from app.workflow.var_pool import VarPool
 from app.workflow.loop_config import LoopConfig
 from app.workflow.models import ConfigError, InvalidRefError, WorkflowNotFoundError, WorkflowValidationError
 from app.workflow.nodes.http_node import HTTPConfig
-from app.workflow.nodes.llm_node import LLMConfig, MESSAGE_TYPES, resolve_api_key
+from app.workflow.nodes.llm_node import LLMConfig, MESSAGE_TYPES, build_chat_messages, resolve_api_key
 from app.workflow.nodes.python_node import PythonConfig
 from app.workflow.nodes.react_node import ReactConfig
 from app.workflow.store import _load_version_definition, _validate_workflow_id
-from app.workflow.value_resolver import extract_ref_paths
+from app.workflow.value_resolver import extract_ref_paths, resolve_value
 from app.workflow.validation import (
     Severity,
     ValidationContext,
@@ -59,6 +70,7 @@ from app.workflow.validation import (
     _debug_definition_issues,
     _debug_related_node_keys,
     _subworkflow_config,
+    _validate_debug_values,
 )
 
 _CONFIG_MODELS: dict[str, type[BaseModel]] = {
@@ -457,4 +469,144 @@ def _debug_prepare_response(prepared: PreparedNodeDebug, report: ValidationRepor
         loop_context=_DebugLoopContext.model_validate(asdict(target.loop_context)) if target.loop_context else None,
         warnings=warnings,
         limits=prepared.limits.model_copy(deep=True),
+    )
+
+
+@dataclass(frozen=True)
+class NodeDebugExecution:
+    """Detached, prevalidated invocation; contains no DB session or live capability."""
+
+    prepared: PreparedNodeDebug
+    state: dict[str, Any]
+    run_ctx: RunContext
+
+
+def _prepare_node_debug_execution(
+    prepared: PreparedNodeDebug,
+    request: DebugExecuteRequest,
+    *,
+    secrets_env: Mapping[str, str],
+    created_by: str,
+) -> tuple[NodeDebugExecution | None, ValidationReport]:
+    """Resolve real expressions with real preallocated identities before any run starts."""
+    target = prepared.target
+    try:
+        if (
+            request.definition_hash != prepared.definition_hash
+            or _debug_definition_hash(request.definition) != prepared.definition_hash
+            or _debug_definition_hash(target.definition) != prepared.definition_hash
+        ):
+            raise ValueError("draft changed")
+    except ValueError:
+        return None, ValidationReport(issues=[_located_issue("DEBUG_DEFINITION_MISMATCH", ("definition_hash",))])
+    state, report = _validate_debug_values(
+        target, [(tuple(b.path), b.value) for b in request.bindings], request.context.model_dump(exclude_unset=True)
+    )
+    if not report.ok:
+        return None, report
+    system = _initial_system()
+    state["sys"] = {**system, **state["sys"]}
+    for name, var in target.definition.state.items():
+        state.setdefault(f"state__{name}", _state_var_default(var))
+    needed = {item.path[1] for item in target.requirements if item.source == "host"}
+    secrets_definition = target.definition.model_copy(
+        update={"secrets": {name: ref for name, ref in target.definition.secrets.items() if name in needed}}
+    )
+    try:
+        state["secrets"] = _resolved_secrets(secrets_definition, secrets_env)
+    except ConfigError:
+        return None, ValidationReport(issues=[_located_issue("NODE_POLICY_INVALID", ("definition", "secrets"))])
+    node = target.node
+    index = next(i for i, candidate in enumerate(target.definition.nodes) if candidate.key == node.key)
+    expressions = node.config["inputs_mapping"] if node.type == "subworkflow" else node.inputs
+    location = (
+        ("definition", "nodes", str(index), "config", "inputs_mapping")
+        if node.type == "subworkflow"
+        else ("definition", "nodes", str(index), "inputs")
+    )
+    pool = VarPool(state)
+    resolved: dict[str, Any] = {}
+    for key, expression in expressions.items():
+        try:
+            resolved[key] = resolve_value(expression, pool)
+        except Exception:  # noqa: BLE001 — malformed actual expression is an admission issue
+            report.issues.append(_located_issue("DEBUG_INPUT_INVALID", location))
+    if node.type in {"llm", "react"}:
+        try:
+            build_chat_messages(node.inputs, pool, key=node.key, label=node.type)
+        except (ValueError, WorkflowValidationError):
+            report.issues.append(_located_issue("DEBUG_INPUT_INVALID", location))
+    if not report.ok:
+        return None, report
+    # Retained only as pure admission facts. Never feed resolved data back into a resolver.
+    state["_debug_resolved_inputs"] = resolved
+    ctx = RunContext(
+        run_id=system["run_id"],
+        workflow_id=target.definition.workflow_id,
+        workflow_version=target.definition.version,
+        kind=target.definition.kind,
+        mode="single_node",
+        root_run_id=system["run_id"],
+        trace_id=system["trace_id"],
+        created_by=created_by,
+        input_data=deepcopy(state["input"]),
+    )
+    return NodeDebugExecution(prepared, state, ctx), report
+
+
+def _execute_node_debug(execution: NodeDebugExecution, *, deps: NodeDeps, max_nesting_depth: int) -> DebugResult:
+    """Combine authoritative business outcome and independently bounded process display."""
+    prepared = execution.prepared
+    target = prepared.target
+    recorder = MemoryRunRecorder(limits=prepared.limits)
+    local_deps = NodeDeps(
+        chat_model_factory=deps.chat_model_factory,
+        tool_resolver=deps.tool_resolver,
+        callbacks=deps.callbacks,
+        neo4j=deps.neo4j,
+        recorder=recorder,
+    )
+    with _workflow_trace(target.definition.workflow_id, execution.run_ctx) as traced:
+        outcome = _execute_single_node(
+            target,
+            execution.state,
+            deps=local_deps,
+            selected=prepared.selected,
+            run_ctx=traced,
+            timeout_seconds=prepared.limits.timeout_seconds,
+            max_nesting_depth=max_nesting_depth,
+        )
+    try:
+        process = recorder.snapshot()
+    except Exception:  # noqa: BLE001 — display failure does not replace the authoritative terminal
+        process = DebugProcessSnapshot(process_incomplete=True, process_reasons=["recorder_error"])
+    result = outcome.result
+    payload, issues, omitted = _project_debug_payload(
+        {
+            "outputs": result.output if result.status == "success" else None,
+            "diagnostic_outputs": outcome.diagnostic_outputs,
+        },
+        max_text=10000,
+        max_bytes=prepared.limits.result_bytes,
+    )
+    error, error_issues, _ = _project_debug_payload(result.error_message, max_text=10000, max_bytes=65536)
+    display = payload if isinstance(payload, dict) else {}
+    return DebugResult(
+        **process.model_dump(exclude={"projection_issues"}),
+        projection_issues=[*process.projection_issues, *issues, *error_issues],
+        run_id=result.run_id,
+        workflow_id=result.workflow_id,
+        node_key=target.node.key,
+        node_type=target.node.type,
+        base_version=target.definition.version,
+        definition_hash=prepared.definition_hash,
+        status=result.status,
+        failure_reason=outcome.failure_reason,
+        outputs=cast(dict[str, JsonValue], display["outputs"]) if isinstance(display.get("outputs"), dict) else None,
+        diagnostic_outputs=cast(dict[str, JsonValue], display["diagnostic_outputs"])
+        if isinstance(display.get("diagnostic_outputs"), dict)
+        else None,
+        error=error if isinstance(error, str) else None,
+        duration_ms=result.duration_ms,
+        result_omitted=omitted,
     )

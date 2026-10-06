@@ -31,6 +31,7 @@ import structlog
 from langgraph.prebuilt import create_react_agent
 from pydantic import Field
 
+from app.workflow._callbacks import _invocation_config
 from app.workflow.dsl import FieldDef, FieldType
 from app.workflow.models import ConfigError, ExecutionLog, WorkflowValidationError
 from app.workflow.nodes.base import BaseNode
@@ -131,9 +132,10 @@ class ReactNode(BaseNode):
             agent = create_react_agent(
                 model=self._build_model(),
                 tools=self._resolve_tools(tool_names),
-                recursion_limit=self._react_config.max_iterations * _SUPERSTEPS_PER_ITERATION,
             )
-            result = agent.invoke({"messages": messages})
+            config = _invocation_config(self.deps.callbacks if self.deps else None)
+            config["recursion_limit"] = self._react_config.max_iterations * _SUPERSTEPS_PER_ITERATION
+            result = agent.invoke({"messages": messages}, config=config)
             transcript = _serialize_transcript(result.get("messages", []) if isinstance(result, Mapping) else [])
             output = {
                 "result": transcript[-1]["content"] if transcript else "",

@@ -1,0 +1,31 @@
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+_______________ test_child_loop_no_sink_never_stringifies_output _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10c88eea0>
+
+    def test_child_loop_no_sink_never_stringifies_output(monkeypatch: pytest.MonkeyPatch) -> None:
+        child = WorkflowDefinition(workflow_id="child", entry_point="loop",
+            outputs=[FieldDef(key="collected", type=FieldType.list)],
+            nodes=[Node(key="loop", type="loop", config={"items": [1], "body": ["emit"]}), debug_python()],
+            edges=[Edge(source="loop", target="END")])
+        execution = prepare(caller("draft"), selected={("child", 1): child})
+        monkeypatch.setattr("app.workflow.nodes.python_node.run_sandboxed", lambda *a, **kw: {"value": UnsafeString()})
+        UnsafeString.calls = 0
+        result = _execute_node_debug(execution, deps=NodeDeps(), max_nesting_depth=3)
+        assert result.status == "success"
+        assert result.outputs is None and result.result_omitted
+>       assert UnsafeString.calls == 0
+E       assert 1 == 0
+E        +  where 1 = UnsafeString.calls
+
+tests/unit/workflow/test_single_node_isolation.py:57: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow._events:_events.py:50 {"exception_type": "AssertionError", "event": "workflow_event_sanitization_failed", "logger": "app.workflow._events", "level": "error", "timestamp": "2026-10-06T07:08:38.895551Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/_events.py\", line 48, in _sanitize_event_data\n    raise RuntimeError(\"workflow event sanitization failed\") from None\nRuntimeError: workflow event sanitization failed", "module": "_events", "func_name": "_sanitize_event_data", "filename": "_events.py", "lineno": 50, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/_events.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/_events.py", line 48, in _sanitize_event_data
+    raise RuntimeError("workflow event sanitization failed") from None
+RuntimeError: workflow event sanitization failed
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_single_node_isolation.py::test_child_loop_no_sink_never_stringifies_output
+1 failed, 1 passed in 2.21s

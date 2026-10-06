@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from time import monotonic as _monotonic
+from threading import Event
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -16,6 +17,9 @@ from app.workflow.models import NestedWorkflowError, WorkflowRuleError
 
 MAX_DEPTH = 3
 _DEADLINE: ContextVar[float | None] = ContextVar("workflow_subworkflow_deadline", default=None)
+
+
+_DEADLINE_OBSERVED: ContextVar[Event | None] = ContextVar("workflow_deadline_observed", default=None)
 
 
 @contextmanager
@@ -36,6 +40,9 @@ def _check_deadline() -> None:
     """Reject further work/publication; synchronous work is never interrupted."""
     deadline = _DEADLINE.get()
     if deadline is not None and _monotonic() >= deadline:
+        observed = _DEADLINE_OBSERVED.get()
+        if observed is not None:
+            observed.set()
         raise NestedWorkflowError("subworkflow execution deadline exceeded")
 
 

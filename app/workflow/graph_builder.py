@@ -39,7 +39,7 @@ from langgraph.graph import END, StateGraph
 import structlog
 
 from app.workflow.conditions import evaluate_condition
-from app.workflow.dsl import ConditionOp, ConditionTree, Edge, WorkflowDefinition
+from app.workflow.dsl import ConditionOp, ConditionTree, Edge, Node, WorkflowDefinition
 from app.workflow.models import (
     ConditionNotMatchedError,
     ConfigError,
@@ -298,12 +298,8 @@ class GraphBuilder:
         owners = _output_projection(defn, topology)
         parallel_bodies = parallel_body_members(defn)
         for node_def in defn.nodes:
-            ctor_kwargs: dict[str, Any] = {}
-            if node_def.type == "http":
-                ctor_kwargs["allow_private_networks"] = defn.features.allow_private_networks
             try:
-                node = create_node(node_def, deps=self._deps, **ctor_kwargs)
-                node._audit_inputs = deepcopy(node_def.inputs)
+                node = _create_runtime_node(node_def, defn, self._deps)
                 if isinstance(node, LoopNode):
                     node.validate_config()  # items / while 二选一（§5.1）+ 并行守卫
                 nodes_map[node_def.key] = node
@@ -684,6 +680,19 @@ def _dispatch_cycles(defn: WorkflowDefinition) -> list[list[str]]:
     return [sorted(members) for members in analyze_topology(defn).cycle_entries]
 
 
+def _create_runtime_node(node_def: Node, defn: WorkflowDefinition, deps: NodeDeps | None) -> BaseNode:
+    """Shared formal construction, including workflow HTTP policy and audit inputs."""
+    kwargs = {"allow_private_networks": defn.features.allow_private_networks} if node_def.type == "http" else {}
+    node = create_node(node_def, deps=deps, **kwargs)
+    node._audit_inputs = deepcopy(node_def.inputs)
+    return node
+
+
+def _initial_system() -> dict[str, Any]:
+    """Allocate the same real identities for full and target-only bootstrap."""
+    return {"trace_id": uuid4().hex, "run_id": uuid4().hex, "started_at": datetime.now(timezone.utc).isoformat()}
+
+
 def _resolved_secrets(defn: WorkflowDefinition, secrets_env: Mapping[str, str]) -> dict[str, str]:
     """Resolve every declared secret ref through the host-injected env (V-04).
 
@@ -725,11 +734,7 @@ def build_initial_state(
     else:
         input_data = _normalize_task_inputs(defn, payload)
     state: dict[str, Any] = {
-        "sys": {
-            "trace_id": uuid4().hex,
-            "run_id": uuid4().hex,
-            "started_at": datetime.now(timezone.utc).isoformat(),
-        },
+        "sys": _initial_system(),
         "input": input_data,
         "config": deepcopy(defn.config),
         "secrets": _resolved_secrets(defn, secrets_env),

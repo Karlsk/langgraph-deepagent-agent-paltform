@@ -1,0 +1,36 @@
+.......F.........                                                        [100%]
+=================================== FAILURES ===================================
+________________________ test_formal_other_types[http] _________________________
+
+kind = 'http'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x120177360>
+
+    @pytest.mark.parametrize("kind", ["llm", "http", "react"])
+    def test_formal_other_types(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
+        if kind == "http":
+            node = Node(key="target", type=kind, inputs={"url": "https://example.invalid"},
+                        config={"mock_enabled": True, "mock_responses": {"default": {"ok": True}}})
+            deps = NodeDeps()
+        else:
+            node = Node(key="target", type=kind, config={"provider_ref": "offline/model"},
+                        inputs={"user_prompt": "hello", **({"tools": ["search"]} if kind == "react" else {})})
+            deps = NodeDeps(chat_model_factory=lambda *args: FakeListChatModel(responses=["answer"]))
+            if kind == "react":
+                patch_agent(monkeypatch)
+                deps, _ = make_deps()
+        definition = WorkflowDefinition(workflow_id="draft", entry_point="target", nodes=[node])
+        result = _execute_node_debug(prepare(definition), deps=deps, max_nesting_depth=3)
+>       assert result.status == "success", result.error
+E       AssertionError: ValidationError: 1 validation error for HTTPConfig
+E         mock_responses.default
+E           Input should be a valid string [type=string_type, input_value={'ok': True}, input_type=dict]
+E             For further information visit https://errors.pydantic.dev/2.11/v/string_type
+E       assert 'failed' == 'success'
+E         
+E         - success
+E         + failed
+
+tests/unit/workflow/test_single_node_execution.py:123: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_single_node_execution.py::test_formal_other_types[http]
+1 failed, 16 passed in 4.53s

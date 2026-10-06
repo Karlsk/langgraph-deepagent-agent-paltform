@@ -1,0 +1,89 @@
+................F....F..........                                         [100%]
+=================================== FAILURES ===================================
+_______________ test_actual_react_graph_with_fake_model_and_tool _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x114221d60>
+
+    def test_actual_react_graph_with_fake_model_and_tool(monkeypatch: pytest.MonkeyPatch) -> None:
+        definition = WorkflowDefinition(workflow_id="draft", entry_point="agent", nodes=[Node(
+            key="agent", type="react", config={"provider_ref": "offline/model", "max_iterations": 3},
+            inputs={"user_prompt": "hello", "tools": ["search"]})])
+        calls: list[str] = []
+        tool = StructuredTool.from_function(lambda query: calls.append(query) or "found", name="search", description="Offline search",
+                                           args_schema=SearchArgs)
+        result = _execute_node_debug(prepare(definition), deps=NodeDeps(chat_model_factory=lambda *a: ToolChat(),
+                                       tool_resolver=lambda *a: [tool]), max_nesting_depth=3)
+>       assert result.status == "success", result.error
+E       AssertionError: TypeError: create_react_agent() got unexpected keyword arguments: {'recursion_limit': 6}
+E       assert 'failed' == 'success'
+E         
+E         - success
+E         + failed
+
+tests/unit/workflow/test_single_node_execution.py:215: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.react_node:react_node.py:146 {"node": "agent", "error": "create_react_agent() got unexpected keyword arguments: {'recursion_limit': 6}", "event": "react_node_execution_failed", "logger": "app.workflow.nodes.react_node", "level": "error", "timestamp": "2026-10-06T07:11:37.012471Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py\", line 131, in execute\n    agent = create_react_agent(\n        model=self._build_model(),\n        tools=self._resolve_tools(tool_names),\n        recursion_limit=self._react_config.max_iterations * _SUPERSTEPS_PER_ITERATION,\n    )\n  File \"/Users/gaorenjie/miniconda3/lib/python3.13/warnings.py\", line 637, in wrapper\n    return arg(*args, **kwargs)\n  File \"/Users...(truncated)", "lineno": 146, "filename": "react_node.py", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py", "module": "react_node", "func_name": "execute", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py", line 131, in execute
+    agent = create_react_agent(
+        model=self._build_model(),
+        tools=self._resolve_tools(tool_names),
+        recursion_limit=self._react_config.max_iterations * _SUPERSTEPS_PER_ITERATION,
+    )
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/warnings.py", line 637, in wrapper
+    return arg(*args, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/prebuilt/chat_agent_executor.py", line 529, in create_react_agent
+    raise TypeError(
+        f"create_react_agent() got unexpected keyword arguments: {deprecated_kwargs}"
+    )
+TypeError: create_react_agent() got unexpected keyword arguments: {'recursion_limit': 6}
+_________________ test_pure_prepare_rejects_before_run[actual] _________________
+
+mutation = 'actual'
+
+    @pytest.mark.parametrize("mutation", ["hash", "definition", "missing", "context", "actual", "secret"])
+    def test_pure_prepare_rejects_before_run(mutation: str) -> None:
+        definition = debug_definition({"ref": ["input", "value"]}, fields=[FieldDef(key="value")])
+        execution = prepare(definition, bindings=[{"path": ["input", "value"], "value": "good"}])
+        request = DebugExecuteRequest(definition=execution.prepared.target.definition.model_copy(deep=True),
+                                      definition_hash=execution.prepared.definition_hash,
+                                      bindings=[{"path": ["input", "value"], "value": "good"}])
+        prepared = execution.prepared
+        if mutation == "hash":
+            request.definition_hash = "0" * 64
+        elif mutation == "definition":
+            request.definition.name = "changed"
+        elif mutation == "missing":
+            request.bindings = []
+        elif mutation == "context":
+            request.context = DebugContext(history=[])
+        elif mutation == "actual":
+            # A valid config ref returning a null cannot be interpolated as text.
+            definition = debug_definition("prefix ${config.x}")
+            definition.config = {"x": None}
+            target, report = _analyze_debug_target(definition, node_key="emit", ctx=ValidationContext(), allow_pin=False)
+            assert report.ok and target is not None
+            prepared = replace(prepared, target=target, definition_hash=_debug_definition_hash(target.definition))
+            request = DebugExecuteRequest(definition=target.definition, definition_hash=prepared.definition_hash)
+        elif mutation == "secret":
+            definition = debug_definition({"ref": ["secrets", "needed"]})
+            definition.secrets = {"needed": SecretRef(env="ABSENT_DEBUG_SECRET")}
+            target, report = _analyze_debug_target(definition, node_key="emit", ctx=ValidationContext(), allow_pin=False)
+            assert report.ok and target is not None
+            prepared = replace(prepared, target=target, definition_hash=_debug_definition_hash(target.definition))
+            request = DebugExecuteRequest(definition=target.definition, definition_hash=prepared.definition_hash)
+        actual, report = _prepare_node_debug_execution(prepared, request, secrets_env={}, created_by="tester")
+>       assert actual is None and not report.ok
+E       AssertionError: assert (NodeDebugExecution(prepared=PreparedNodeDebug(target=_DebugTarget(definition=WorkflowDefinition(schema_version='2', wo...sion_id=None, trace_id='d1c289c86e774c11ae89360906e01fb3', definition_snapshot='', created_by='tester', input_data={})) is None)
+
+tests/unit/workflow/test_single_node_execution.py:273: AssertionError
+=============================== warnings summary ===============================
+tests/unit/workflow/test_single_node_execution.py::test_actual_react_graph_with_fake_model_and_tool
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py:131: LangGraphDeprecatedSinceV10: create_react_agent has been moved to `langchain.agents`. Please update your import to `from langchain.agents import create_agent`. Deprecated in LangGraph V1.0 to be removed in V2.0.
+    agent = create_react_agent(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_single_node_execution.py::test_actual_react_graph_with_fake_model_and_tool
+FAILED tests/unit/workflow/test_single_node_execution.py::test_pure_prepare_rejects_before_run[actual]
+2 failed, 30 passed, 1 warning in 4.60s

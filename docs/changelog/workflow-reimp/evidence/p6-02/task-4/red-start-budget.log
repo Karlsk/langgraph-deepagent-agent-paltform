@@ -1,0 +1,28 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________ test_root_start_projection_consumes_total_deadline ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x118eff820>
+
+    def test_root_start_projection_consumes_total_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+        """A slow real start recorder cannot renew the execution budget afterward."""
+        clock = [10.0]
+        monkeypatch.setattr(rules, "_monotonic", lambda: clock[0])
+        original = MemoryRunRecorder.start_run
+        def slow_start(self: Any, ctx: RunContext) -> None:
+            original(self, ctx)
+            clock[0] = 12.0
+        monkeypatch.setattr(MemoryRunRecorder, "start_run", slow_start)
+        executions: list = []
+        monkeypatch.setattr("app.workflow.nodes.python_node.run_sandboxed", lambda *a, **kw: executions.append(True) or {"value": "v1"})
+        result = _execute_node_debug(prepare(leaf("draft"), timeout=2), deps=NodeDeps(), max_nesting_depth=3)
+>       assert result.status == "failed" and result.failure_reason == "TIMEOUT"
+E       AssertionError: assert ('success' == 'failed'
+E         
+E         - failed
+E         + success)
+
+tests/unit/workflow/test_single_node_isolation.py:267: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_single_node_isolation.py::test_root_start_projection_consumes_total_deadline
+1 failed, 5 deselected in 1.63s

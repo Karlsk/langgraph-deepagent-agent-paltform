@@ -1,0 +1,37 @@
+import asyncio
+import socket
+import httpx
+import openai
+from rich import print
+
+checks = []
+def denied(label, action):
+    try:
+        action()
+    except RuntimeError as exc:
+        assert str(exc).startswith('verification_guard_blocked_')
+        checks.append(label)
+    else:
+        raise AssertionError(label)
+with socket.socket() as sock:
+    denied('socket connect_ex', lambda: sock.connect_ex(('203.0.113.1', 443)))
+denied('httpx real transport', lambda: httpx.get('https://denied.invalid', timeout=1))
+try:
+    openai.OpenAI(api_key='offline-fixture-key', max_retries=0).chat.completions.create(model='offline', messages=[{'role':'user','content':'probe'}])
+except openai.APIConnectionError as exc:
+    assert isinstance(exc.__cause__, RuntimeError)
+    assert str(exc.__cause__).startswith('verification_guard_blocked_')
+    checks.append('OpenAI real SDK transport')
+else:
+    raise AssertionError('SDK network allowed')
+async def check_async():
+    async with httpx.AsyncClient() as client:
+        try:
+            await client.get('https://denied.invalid', timeout=1)
+        except RuntimeError as exc:
+            assert str(exc).startswith('verification_guard_blocked_')
+            checks.append('async httpx real transport')
+        else:
+            raise AssertionError('async network allowed')
+asyncio.run(check_async())
+print({'guard_checks': checks, 'status': 'PASS'})

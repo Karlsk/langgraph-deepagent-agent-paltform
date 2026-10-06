@@ -1,0 +1,48 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_actual_react_graph_with_fake_model_and_tool _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a9ff820>
+
+    def test_actual_react_graph_with_fake_model_and_tool(monkeypatch: pytest.MonkeyPatch) -> None:
+        definition = WorkflowDefinition(workflow_id="draft", entry_point="agent", nodes=[Node(
+            key="agent", type="react", config={"provider_ref": "offline/model", "max_iterations": 3},
+            inputs={"user_prompt": "hello", "tools": ["search"]})])
+        calls: list[str] = []
+        tool = StructuredTool.from_function(lambda query: calls.append(query) or "found", name="search", description="Offline search",
+                                           args_schema=SearchArgs)
+        result = _execute_node_debug(prepare(definition), deps=NodeDeps(chat_model_factory=lambda *a: ToolChat(),
+                                       tool_resolver=lambda *a: [tool]), max_nesting_depth=3)
+>       assert result.status == "success", result.error
+E       AssertionError: TypeError: create_react_agent() got unexpected keyword arguments: {'recursion_limit': 6}
+E       assert 'failed' == 'success'
+E         
+E         - success
+E         + failed
+
+tests/unit/workflow/test_single_node_execution.py:213: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.nodes.react_node:react_node.py:146 {"node": "agent", "error": "create_react_agent() got unexpected keyword arguments: {'recursion_limit': 6}", "event": "react_node_execution_failed", "logger": "app.workflow.nodes.react_node", "level": "error", "timestamp": "2026-10-06T07:10:40.668766Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py\", line 131, in execute\n    agent = create_react_agent(\n        model=self._build_model(),\n        tools=self._resolve_tools(tool_names),\n        recursion_limit=self._react_config.max_iterations * _SUPERSTEPS_PER_ITERATION,\n    )\n  File \"/Users/gaorenjie/miniconda3/lib/python3.13/warnings.py\", line 637, in wrapper\n    return arg(*args, **kwargs)\n  File \"/Users...(truncated)", "filename": "react_node.py", "module": "react_node", "func_name": "execute", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py", "lineno": 146, "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py", line 131, in execute
+    agent = create_react_agent(
+        model=self._build_model(),
+        tools=self._resolve_tools(tool_names),
+        recursion_limit=self._react_config.max_iterations * _SUPERSTEPS_PER_ITERATION,
+    )
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/warnings.py", line 637, in wrapper
+    return arg(*args, **kwargs)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/prebuilt/chat_agent_executor.py", line 529, in create_react_agent
+    raise TypeError(
+        f"create_react_agent() got unexpected keyword arguments: {deprecated_kwargs}"
+    )
+TypeError: create_react_agent() got unexpected keyword arguments: {'recursion_limit': 6}
+=============================== warnings summary ===============================
+tests/unit/workflow/test_single_node_execution.py::test_actual_react_graph_with_fake_model_and_tool
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py:131: LangGraphDeprecatedSinceV10: create_react_agent has been moved to `langchain.agents`. Please update your import to `from langchain.agents import create_agent`. Deprecated in LangGraph V1.0 to be removed in V2.0.
+    agent = create_react_agent(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_single_node_execution.py::test_actual_react_graph_with_fake_model_and_tool
+1 failed, 16 deselected, 1 warning in 1.78s

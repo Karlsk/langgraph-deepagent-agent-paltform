@@ -76,12 +76,14 @@ class FakeAgent:
     def __init__(self, replies: list[Any] | None = None, error: Exception | None = None) -> None:
         """Configure the appended replies or the exception to raise on invoke."""
         self.calls: list[dict[str, Any]] = []
+        self.configs: list[Any] = []
         self._replies = [AIMessage(content="final answer")] if replies is None else replies
         self._error = error
 
-    def invoke(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def invoke(self, payload: dict[str, Any], config: Any = None) -> dict[str, Any]:
         """Record the payload and echo it back plus the canned replies."""
         self.calls.append(payload)
+        self.configs.append(config)
         if self._error is not None:
             raise self._error
         return {"messages": [*payload.get("messages", []), *self._replies]}
@@ -384,7 +386,7 @@ class TestExecute:
     def test_recursion_limit_is_double_max_iterations(self, monkeypatch: pytest.MonkeyPatch) -> None:
         captured = patch_agent(monkeypatch)
         run_node(make_node(config={"max_iterations": 3}))
-        assert captured["recursion_limit"] == 6
+        assert captured["agent"].configs[0]["recursion_limit"] == 6
 
     def test_model_comes_from_injected_factory(self, monkeypatch: pytest.MonkeyPatch) -> None:
         captured = patch_agent(monkeypatch)

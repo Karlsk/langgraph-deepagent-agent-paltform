@@ -22,7 +22,7 @@ from uuid import uuid4
 from langchain_core.runnables import Runnable, RunnableLambda
 
 from app.workflow._audit import _NODE_META, _RUN_CONTEXT, _record_best_effort
-from app.workflow._events import _emit_with_fallback, _sanitize_event_data
+from app.workflow._events import _EVENT_SINK, _emit_with_fallback, _sanitize_event_data
 from app.workflow.dsl import FieldDef, FieldType
 from app.workflow.models import ContractMismatchError, ExecutionLog
 from app.workflow.ports import NodeDeps, NodeMeta, RunEvent
@@ -157,28 +157,31 @@ class BaseNode(ABC):
                     if started and ctx is not None:
                         if recorder is not None:
                             _record_best_effort(recorder.finish_node, ctx.run_id, self.key, out, error, meta)
-                        _emit_with_fallback(
-                            RunEvent(
-                                type="node_finished",
-                                run_id=ctx.run_id,
-                                node_key=self.key,
-                                node_type=self.node_type,
-                                outputs=_sanitize_event_data(out) if out is not None else None,
-                                iteration_index=meta.iteration_index,
-                                duration_ms=(datetime.now(timezone.utc) - started_at).total_seconds() * 1000,
-                                status="failed" if error is not None else "success",
-                                execution_id=meta.execution_id,
-                                workflow_id=ctx.workflow_id,
-                                workflow_version=ctx.workflow_version,
-                                root_run_id=ctx.root_run_id,
-                                parent_run_id=ctx.parent_run_id,
-                                parent_node_key=ctx.parent_node_key,
-                                sub_run_id=meta.sub_run_id,
-                                attempt=meta.attempt,
-                                error=_sanitize_event_data(error) if error is not None else None,
-                            ),
-                            self.deps.event_sink if self.deps is not None else None,
-                        )
+                        if _EVENT_SINK.get() is not None or (
+                            self.deps is not None and self.deps.event_sink is not None
+                        ):
+                            _emit_with_fallback(
+                                RunEvent(
+                                    type="node_finished",
+                                    run_id=ctx.run_id,
+                                    node_key=self.key,
+                                    node_type=self.node_type,
+                                    outputs=_sanitize_event_data(out) if out is not None else None,
+                                    iteration_index=meta.iteration_index,
+                                    duration_ms=(datetime.now(timezone.utc) - started_at).total_seconds() * 1000,
+                                    status="failed" if error is not None else "success",
+                                    execution_id=meta.execution_id,
+                                    workflow_id=ctx.workflow_id,
+                                    workflow_version=ctx.workflow_version,
+                                    root_run_id=ctx.root_run_id,
+                                    parent_run_id=ctx.parent_run_id,
+                                    parent_node_key=ctx.parent_node_key,
+                                    sub_run_id=meta.sub_run_id,
+                                    attempt=meta.attempt,
+                                    error=_sanitize_event_data(error) if error is not None else None,
+                                ),
+                                self.deps.event_sink if self.deps is not None else None,
+                            )
                 finally:
                     _NODE_META.reset(token)
 

@@ -1,0 +1,70 @@
+{
+  "gates": {
+    "focused-final-3": {
+      "exit": 0,
+      "same_current_sources": 1025,
+      "source_changes_during_command": []
+    },
+    "unit-final-2": {
+      "exit": 0,
+      "same_current_sources": 1025,
+      "source_changes_during_command": []
+    },
+    "lint-final": {
+      "exit": 0,
+      "same_current_sources": 1025,
+      "source_changes_during_command": []
+    },
+    "typecheck-final": {
+      "exit": 0,
+      "same_current_sources": 1025,
+      "source_changes_during_command": []
+    },
+    "compile-final": {
+      "exit": 0,
+      "same_current_sources": 1025,
+      "source_changes_during_command": []
+    },
+    "source-audit-final": {
+      "exit": 0,
+      "same_current_sources": 1025,
+      "source_changes_during_command": []
+    }
+  },
+  "coverage_files": {
+    "unit-initial.coverage": {
+      "sha256": "a0e0c36428f3c4e618ee6c1410c794cccd3b55aa4a855a412e05ddfe2f1f2be7",
+      "bytes": 94208
+    },
+    "unit-coverage.json": {
+      "sha256": "a149e52b3b9a142df299f699a6f951e4e76a08f764e8275efd19c9a5c0a1316f",
+      "bytes": 860624
+    },
+    "unit-final-2.coverage": {
+      "sha256": "a0e0c36428f3c4e618ee6c1410c794cccd3b55aa4a855a412e05ddfe2f1f2be7",
+      "bytes": 94208
+    },
+    "unit-final-2-coverage.json": {
+      "sha256": "f284d5df891eecd83d73ded30217a0d18822eb234524f1f420eb57010f013a98",
+      "bytes": 860624
+    },
+    "source-coverage-audit.json": {
+      "sha256": "028ca4663e951ccbd39d0245d2c05b5a380f61edeabbd06275bf580b37d06aa1",
+      "bytes": 11108
+    }
+  },
+  "owned_product_test_files": {
+    "app/services/workflow/node_debug.py": "1eb7948f47edfea6186f5557888da7ccc4e1bdac1b9bdf2289529735628fecdd",
+    "app/workflow/single_node.py": "7e837e74a6f7fdc041a7c2fbf6fca3c455923be867f551df3ea7cd5d46cb890d",
+    "app/workflow/_audit.py": "e8ef0060ef5539df72acb4fc9762bd8f2652bd163d048da2098f1d67c10828e3",
+    "app/workflow/graph_builder.py": "71f8cc1ffecb52d4e1744f62346013ccb94445491c3cc899c999bac48dfbf1a9",
+    "app/workflow/nodes/base.py": "c0f9539b396fa7c62a7dc100626c06d4a76fb62fe408770e23d61122044d6916",
+    "app/workflow/nodes/react_node.py": "32e64aa6f932957b20866859694c27402ddcffe9e4d170fcd59d5e49664dec82",
+    "app/workflow/registry.py": "e61bcf381692efbde97f3d172a67e3ac9f075aba926c9516a046430d63eeae41",
+    "app/workflow/rules.py": "8083ed7cc053b5ecda4b62c2c9bc6d5ff265018c8e6a0cc79a6b252ee549c88e",
+    "tests/unit/workflow/nodes/test_react_node.py": "5f273c6c97177b97d986f7b59d341984aed613a8851a4cbeb024b54e52a5b046",
+    "tests/unit/workflow/test_single_node_execution.py": "76ed3c6e53f3ce963739be188e377565cc8ababc23b78ec5a982ea529638eeec",
+    "tests/unit/workflow/test_single_node_isolation.py": "517da6ff1ed137c045d85c41fe5c2db586ccfa4c339fca917ca5efc1cfce5fbe"
+  },
+  "post_gate_evolution": "evidence/report packaging only"
+}

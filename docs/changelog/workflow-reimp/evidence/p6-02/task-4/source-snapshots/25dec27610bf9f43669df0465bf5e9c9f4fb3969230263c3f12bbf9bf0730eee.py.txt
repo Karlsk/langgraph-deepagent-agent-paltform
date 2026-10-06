@@ -1,0 +1,57 @@
+"""Request isolation and disabled event boundary regressions."""
+
+from typing import Any
+
+import pytest
+
+from app.workflow._audit import _RUN_CONTEXT
+from app.workflow._events import _EVENT_SINK
+from app.workflow.dsl import FieldDef, FieldType, Node, Edge, WorkflowDefinition
+from app.services.workflow.node_debug import _execute_node_debug
+from tests.unit.workflow.test_single_node_execution import prepare
+from tests.unit.workflow.p4_fixtures import caller
+from tests.unit.workflow.p6_debug_fixtures import debug_python
+from app.workflow.nodes.factory import create_node
+from app.workflow.ports import NodeDeps, RunContext
+
+pytestmark = pytest.mark.unit
+
+
+class UnsafeString:
+    calls = 0
+
+    def __str__(self) -> str:
+        type(self).calls += 1
+        raise AssertionError("display must not stringify arbitrary output")
+
+
+def test_no_sink_does_not_traverse_actual_runnable_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Removing the no-sink guard invokes unsafe __str__ in the real template."""
+    node = create_node(Node(key="fetch", type="http", inputs={"url": "https://example.invalid"},
+                            outputs=[FieldDef(key="response", type=FieldType.json)]), deps=NodeDeps())
+    raw: dict[str, Any] = {"response": UnsafeString()}
+    monkeypatch.setattr(node, "execute", lambda pool: raw)
+    UnsafeString.calls = 0
+    context_token = _RUN_CONTEXT.set(RunContext(run_id="root", workflow_id="draft"))
+    sink_token = _EVENT_SINK.set(None)
+    try:
+        result = node.build_runnable().invoke({})
+        assert "response" in result["nodes__fetch__outputs"]
+        assert UnsafeString.calls == 0
+    finally:
+        _EVENT_SINK.reset(sink_token)
+        _RUN_CONTEXT.reset(context_token)
+
+
+def test_child_loop_no_sink_never_stringifies_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    child = WorkflowDefinition(workflow_id="child", entry_point="loop",
+        outputs=[FieldDef(key="collected", type=FieldType.list)],
+        nodes=[Node(key="loop", type="loop", config={"items": [1], "body": ["emit"]}), debug_python()],
+        edges=[Edge(source="loop", target="END")])
+    execution = prepare(caller("draft"), selected={("child", 1): child})
+    monkeypatch.setattr("app.workflow.nodes.python_node.run_sandboxed", lambda *a, **kw: {"value": UnsafeString()})
+    UnsafeString.calls = 0
+    result = _execute_node_debug(execution, deps=NodeDeps(), max_nesting_depth=3)
+    assert result.status == "success"
+    assert result.outputs is None and result.result_omitted
+    assert UnsafeString.calls == 0

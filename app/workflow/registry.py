@@ -289,7 +289,7 @@ class WorkflowRegistry:
         context_token: Token[RunContext | None] | None = None
         loop_audit = _LoopAudit(self._deps.event_sink)
         loop_token = _LOOP_AUDIT.set(loop_audit)
-        collector = RunLogCollector(run_id)
+        collector = None if ctx.mode == "single_node" else RunLogCollector(run_id)
         collector_token = set_run_collector(collector)
         answer_collector = _AnswerCollector()
         answer_token = _ANSWER_COLLECTOR.set(answer_collector)
@@ -380,7 +380,7 @@ class WorkflowRegistry:
             workflow_id=workflow_id,
             run_id=run_id,
             output=output,
-            execution_logs=collector.collect(),
+            execution_logs=collector.collect() if collector is not None else [],
             started_at=started_at,
             finished_at=finished_at,
             status=status,
@@ -676,7 +676,11 @@ class WorkflowRegistry:
             kind=definition.kind,
             root_run_id=base.root_run_id or base.run_id,
             trace_id=base.trace_id or uuid.uuid4().hex,
-            definition_snapshot=yaml.safe_dump(definition.model_dump(mode="json"), allow_unicode=True, sort_keys=True),
+            definition_snapshot=(
+                ""
+                if base.mode == "single_node"
+                else yaml.safe_dump(definition.model_dump(mode="json"), allow_unicode=True, sort_keys=True)
+            ),
         )
 
 

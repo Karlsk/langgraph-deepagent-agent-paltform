@@ -372,3 +372,77 @@
 - Task 3 fix 1 `unit`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', '-q']`; exit=0; [record](task-3/fix-round-1/unit.command.json), [full log](task-3/fix-round-1/unit.log).
 
 - Task 3 fix 1 `coverage-audit`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-3/fix-round-1/coverage-audit.py.txt']`; exit=0; [record](task-3/fix-round-1/coverage-audit.command.json), [full log](task-3/fix-round-1/coverage-audit.log).
+
+- Task 4 `guard-smoke`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-4/guard-smoke.py.txt']`; exit=0; [record](task-4/guard-smoke.command.json), [full log](task-4/guard-smoke.log).
+
+- Task 4 `red-missing-executor`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py', '-q']`; exit=2; [record](task-4/red-missing-executor.command.json), [full log](task-4/red-missing-executor.log).
+
+- Task 4 `red-no-sink`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_isolation.py', '-q']`; exit=1; [record](task-4/red-no-sink.command.json), [full log](task-4/red-no-sink.log).
+
+- Task 4 `red-execution-matrix`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py', '-q']`; exit=2; [record](task-4/red-execution-matrix.command.json), [full log](task-4/red-execution-matrix.log).
+
+- Task 4 `green-initial`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py', '-q']`; exit=1; [record](task-4/green-initial.command.json), [full log](task-4/green-initial.log).
+
+- Task 4 `red-loop-no-sink`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_isolation.py', '-q']`; exit=1; [record](task-4/red-loop-no-sink.command.json), [full log](task-4/red-loop-no-sink.log).
+
+- Task 4 `focused-boundaries`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py', '-q']`; exit=0; [record](task-4/focused-boundaries.command.json), [full log](task-4/focused-boundaries.log).
+
+- Task 4 `real-react-capability`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', '-k', 'actual_react', '-q']`; exit=1; [record](task-4/real-react-capability.command.json), [full log](task-4/real-react-capability.log).
+
+- Task 4 `focused-expanded`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py', '-q']`; exit=1; [record](task-4/focused-expanded.command.json), [full log](task-4/focused-expanded.log).
+
+- Task 4 `red-actual-messages`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', '-k', 'pure_prepare and actual', '-q']`; exit=1; [record](task-4/red-actual-messages.command.json), [full log](task-4/red-actual-messages.log).
+
+- Task 4 `lint-initial`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'lint']`; exit=2; [record](task-4/lint-initial.command.json), [full log](task-4/lint-initial.log).
+
+- Task 4 `typecheck-initial`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'typecheck']`; exit=2; [record](task-4/typecheck-initial.command.json), [full log](task-4/typecheck-initial.log).
+
+- Task 4 `green-react-and-preparse`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py', 'tests/unit/workflow/nodes/test_react_node.py', '-q']`; exit=0; [record](task-4/green-react-and-preparse.command.json), [full log](task-4/green-react-and-preparse.log).
+
+- Task 4 `boundary-matrix-2`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py', '-q']`; exit=0; [record](task-4/boundary-matrix-2.command.json), [full log](task-4/boundary-matrix-2.log).
+
+- Task 4 `boundary-matrix-3`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py', '-q']`; exit=0; [record](task-4/boundary-matrix-3.command.json), [full log](task-4/boundary-matrix-3.log).
+
+- Task 4 `format`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'ruff', 'format', 'app/workflow/single_node.py', 'app/workflow/graph_builder.py', 'app/workflow/rules.py', 'app/workflow/registry.py', 'app/workflow/_audit.py', 'app/workflow/nodes/base.py', 'app/workflow/nodes/react_node.py', 'app/services/workflow/node_debug.py', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py', 'tests/unit/workflow/nodes/test_react_node.py']`; exit=0; [record](task-4/format.command.json), [full log](task-4/format.log).
+
+- Task 4 `lint-2`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'lint']`; exit=0; [record](task-4/lint-2.command.json), [full log](task-4/lint-2.log).
+
+- Task 4 `typecheck-2`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'typecheck']`; exit=2; [record](task-4/typecheck-2.command.json), [full log](task-4/typecheck-2.log).
+
+- Task 4 `format-2`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'ruff', 'format', 'app/workflow/single_node.py', 'tests/unit/workflow/test_single_node_execution.py']`; exit=0; [record](task-4/format-2.command.json), [full log](task-4/format-2.log).
+
+- Task 4 `typecheck-3`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'typecheck']`; exit=0; [record](task-4/typecheck-3.command.json), [full log](task-4/typecheck-3.log).
+
+- Task 4 `guard-full`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-4/guard-smoke-full.py.txt']`; exit=0; [record](task-4/guard-full.command.json), [full log](task-4/guard-full.log).
+
+- Task 4 `sdk-guard-full`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-4/sdk-smoke-full.py.txt']`; exit=0; [record](task-4/sdk-guard-full.command.json), [full log](task-4/sdk-guard-full.log).
+
+- Task 4 `focused-final`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py', 'tests/unit/workflow/test_registry.py', 'tests/unit/workflow/test_registry_nesting.py', 'tests/unit/workflow/test_registry_recorder.py', 'tests/unit/workflow/test_p4_runtime_versions.py', 'tests/unit/workflow/test_loop_parallel.py', 'tests/unit/workflow/test_loop_serial.py', 'tests/unit/workflow/test_p6_debug_exploration.py', 'tests/unit/workflow/test_sse_run_events.py', 'tests/unit/workflow/nodes/test_react_node.py', '-q']`; exit=4; [record](task-4/focused-final.command.json), [full log](task-4/focused-final.log).
+
+- Task 4 `focused-final-2`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py', 'tests/unit/workflow/test_registry.py', 'tests/unit/workflow/test_registry_nesting.py', 'tests/unit/workflow/test_registry_recorder.py', 'tests/unit/workflow/test_registry_concurrency.py', 'tests/unit/workflow/test_subworkflow_deadlines.py', 'tests/unit/workflow/test_loop_parallel.py', 'tests/unit/workflow/test_p6_debug_exploration.py', 'tests/unit/workflow/test_sse_run_events.py', 'tests/unit/workflow/nodes/test_react_node.py', 'tests/unit/workflow/nodes/test_llm_node_callbacks.py', '-q']`; exit=0; [record](task-4/focused-final-2.command.json), [full log](task-4/focused-final-2.log).
+
+- Task 4 `environment-final`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-4/environment.py.txt']`; exit=0; [record](task-4/environment-final.command.json), [full log](task-4/environment-final.log).
+
+- Task 4 `unit-final`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', '-q', '--cov=app', '--cov-report=json:docs/changelog/workflow-reimp/evidence/p6-02/task-4/unit-coverage.json', '--cov-report=term']`; exit=0; [record](task-4/unit-final.command.json), [full log](task-4/unit-final.log).
+
+- Task 4 `source-audit-initial`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-4/audit.py.txt']`; exit=0; [record](task-4/source-audit-initial.command.json), [full log](task-4/source-audit-initial.log).
+
+- Task 4 `red-start-budget`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_isolation.py', '-k', 'root_start_projection', '-q']`; exit=1; [record](task-4/red-start-budget.command.json), [full log](task-4/red-start-budget.log).
+
+- Task 4 `format-final`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'ruff', 'format', 'app/workflow/single_node.py', 'tests/unit/workflow/test_single_node_isolation.py']`; exit=0; [record](task-4/format-final.command.json), [full log](task-4/format-final.log).
+
+- Task 4 `green-start-budget`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_isolation.py', '-k', 'root_start_projection', '-q']`; exit=0; [record](task-4/green-start-budget.command.json), [full log](task-4/green-start-budget.log).
+
+- Task 4 `lint-final`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'lint']`; exit=0; [record](task-4/lint-final.command.json), [full log](task-4/lint-final.log).
+
+- Task 4 `compile-final`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'python', '-m', 'compileall', '-q', 'app']`; exit=0; [record](task-4/compile-final.command.json), [full log](task-4/compile-final.log).
+
+- Task 4 `typecheck-final`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'make', 'typecheck']`; exit=0; [record](task-4/typecheck-final.command.json), [full log](task-4/typecheck-final.log).
+
+- Task 4 `focused-final-3`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', 'tests/unit/workflow/test_single_node_execution.py', 'tests/unit/workflow/test_single_node_isolation.py', 'tests/unit/workflow/test_registry.py', 'tests/unit/workflow/test_registry_nesting.py', 'tests/unit/workflow/test_registry_recorder.py', 'tests/unit/workflow/test_registry_concurrency.py', 'tests/unit/workflow/test_subworkflow_deadlines.py', 'tests/unit/workflow/test_loop_parallel.py', 'tests/unit/workflow/test_p6_debug_exploration.py', 'tests/unit/workflow/test_sse_run_events.py', 'tests/unit/workflow/nodes/test_react_node.py', 'tests/unit/workflow/nodes/test_llm_node_callbacks.py', '-q']`; exit=0; [record](task-4/focused-final-3.command.json), [full log](task-4/focused-final-3.log).
+
+- Task 4 `unit-final-2`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', 'uv', 'run', 'pytest', '-m', 'unit', '--cov=app', '--cov-report=json:docs/changelog/workflow-reimp/evidence/p6-02/task-4/unit-final-2-coverage.json', '--cov-report=term', '-q']`; exit=0; [record](task-4/unit-final-2.command.json), [full log](task-4/unit-final-2.log).
+
+- Task 4 `source-audit-final`: `['env', 'P6_ALLOW_PG=0', 'bash', '/private/tmp/p6-02-env.sh', '.venv/bin/python', 'docs/changelog/workflow-reimp/evidence/p6-02/task-4/audit.py.txt']`; exit=0; [record](task-4/source-audit-final.command.json), [full log](task-4/source-audit-final.log).
+
+- Task 4 source-only packaging: `.venv/bin/python docs/changelog/workflow-reimp/evidence/p6-02/task-4/packaging.py.txt`; initial exit=1 (earlier evidence-helper filename differed), corrected final exit=0; [initial record](task-4/packaging-initial.command.json), [initial full error](task-4/packaging-initial.log), [final record](task-4/packaging-final.command.json), [final verification](task-4/final-proof.json). No app import, no network or PG.

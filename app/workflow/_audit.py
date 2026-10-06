@@ -15,7 +15,7 @@ from typing import Any
 
 import structlog
 
-from app.workflow._events import _emit_with_fallback, _sanitize_event_data
+from app.workflow._events import _EVENT_SINK, _emit_with_fallback, _sanitize_event_data
 from app.workflow.ports import EventSink, NodeMeta, RunContext, RunEvent, RunRecorder
 
 logger = structlog.get_logger(__name__)
@@ -148,7 +148,7 @@ class _LoopAudit:
         finally:
             _LOOP_ACTIVATION.reset(token)
         ctx = _RUN_CONTEXT.get()
-        if ctx is not None:
+        if ctx is not None and (_EVENT_SINK.get() is not None or self._sink is not None):
             _emit_with_fallback(
                 RunEvent(
                     type="node_finished",

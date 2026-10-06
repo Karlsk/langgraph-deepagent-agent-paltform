@@ -1,0 +1,217 @@
+uv run ruff check .
+tests/unit/workflow/test_single_node_execution.py:40:5: D103 Missing docstring in public function
+   |
+39 | @pytest.fixture
+40 | def prepared_python_execution() -> NodeDebugExecution:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+41 |     definition = leaf("debug")
+42 |     _enforce_python_node_policy(definition.nodes[0])
+   |
+
+tests/unit/workflow/test_single_node_execution.py:55:5: D103 Missing docstring in public function
+   |
+55 | def test_real_python_single_node(prepared_python_execution: NodeDebugExecution) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+56 |     result = _execute_node_debug(prepared_python_execution, deps=NodeDeps(), max_nesting_depth=3)
+57 |     assert result.status == "success"
+   |
+
+tests/unit/workflow/test_single_node_execution.py:64:5: D103 Missing docstring in public function
+   |
+64 | def prepare(definition: WorkflowDefinition, *, key: str | None = None,
+   |     ^^^^^^^ D103
+65 |             selected: dict[tuple[str, int], WorkflowDefinition] | None = None,
+66 |             bindings: list | None = None, context: dict | None = None,
+   |
+
+tests/unit/workflow/test_single_node_execution.py:94:5: D103 Missing docstring in public function
+   |
+92 | @pytest.mark.parametrize("mode", ["foreach", "while"])
+93 | @pytest.mark.parametrize("index", [0, 7])
+94 | def test_body_index_matches_actual_metadata(mode: str, index: int) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+95 |     definition = debug_body({"ref": ["sys", "iteration_index"]}, mode=mode)
+96 |     execution = prepare(definition, key="emit", context={"iteration_index": index})
+   |
+
+tests/unit/workflow/test_single_node_execution.py:102:5: D103 Missing docstring in public function
+    |
+102 | def test_literal_binding_and_root_neighbors_do_not_run() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+103 |     definition = debug_definition({"ref": ["nodes", "before", "outputs", "value"]})
+104 |     definition.nodes.insert(0, debug_python("before"))
+    |
+
+tests/unit/workflow/test_single_node_execution.py:116:5: D103 Missing docstring in public function
+    |
+115 | @pytest.mark.parametrize("kind", ["llm", "http", "react"])
+116 | def test_formal_other_types(kind: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^ D103
+117 |     if kind == "http":
+118 |         node = Node(key="target", type=kind, inputs={"url": "https://example.invalid"},
+    |
+
+tests/unit/workflow/test_single_node_execution.py:135:5: D103 Missing docstring in public function
+    |
+135 | def test_real_compiled_nested_tasks() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+136 |     grandchild = leaf("grandchild", version=3)
+137 |     child = caller("child", child_id="grandchild", pin=3, version=2)
+    |
+
+tests/unit/workflow/test_single_node_execution.py:148:5: D103 Missing docstring in public function
+    |
+148 | def test_real_output_mismatch_retains_diagnostic(monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+149 |     definition = leaf("debug")
+150 |     monkeypatch.setattr("app.workflow.nodes.python_node.run_sandboxed", lambda *a, **kw: {"value": 42})
+    |
+
+tests/unit/workflow/test_single_node_execution.py:157:5: D103 Missing docstring in public function
+    |
+156 | @pytest.mark.parametrize("child_timeout", [False, True])
+157 | def test_factual_deadline_and_no_later_child_node(monkeypatch: pytest.MonkeyPatch, child_timeout: bool) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+158 |     clock = [10.0]
+159 |     calls = []
+    |
+
+tests/unit/workflow/test_single_node_execution.py:180:5: D103 Missing docstring in public function
+    |
+180 | def test_timeout_words_are_not_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+181 |     def fail(*a: Any, **kw: Any) -> dict:
+182 |         raise RuntimeError("subworkflow execution deadline exceeded TIMEOUT")
+    |
+
+tests/unit/workflow/test_single_node_execution.py:188:5: D103 Missing docstring in public function
+    |
+188 | def test_result_budget_and_process_budget_keep_real_terminal() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+189 |     execution = prepare(leaf("draft"))
+190 |     execution = replace(execution, prepared=replace(execution.prepared,
+    |
+
+tests/unit/workflow/test_single_node_execution.py:197:5: D103 Missing docstring in public function
+    |
+197 | def test_generated_identity_and_actual_expression_preflight() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+198 |     definition = debug_definition({"ref": ["sys", "run_id"]})
+199 |     execution = prepare(definition)
+    |
+
+tests/unit/workflow/test_single_node_execution.py:206:5: D103 Missing docstring in public function
+    |
+206 | def test_actual_react_graph_with_fake_model_and_tool(monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+207 |     definition = WorkflowDefinition(workflow_id="draft", entry_point="agent", nodes=[Node(
+208 |         key="agent", type="react", config={"provider_ref": "offline/model", "max_iterations": 3},
+    |
+
+tests/unit/workflow/test_single_node_execution.py:242:5: D103 Missing docstring in public function
+    |
+241 | @pytest.mark.parametrize("mutation", ["hash", "definition", "missing", "context", "actual", "secret"])
+242 | def test_pure_prepare_rejects_before_run(mutation: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+243 |     definition = debug_definition({"ref": ["input", "value"]}, fields=[FieldDef(key="value")])
+244 |     execution = prepare(definition, bindings=[{"path": ["input", "value"], "value": "good"}])
+    |
+
+tests/unit/workflow/test_single_node_execution.py:278:5: D103 Missing docstring in public function
+    |
+278 | def test_resolves_only_required_secrets_and_keeps_literal_tools() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+279 |     definition = debug_definition({"ref": ["sys", "trace_id"]})
+280 |     definition.secrets = {"unused": SecretRef(env="ABSENT_DEBUG_SECRET")}
+    |
+
+tests/unit/workflow/test_single_node_execution.py:292:5: D103 Missing docstring in public function
+    |
+291 | @pytest.mark.parametrize("parallel", [False, True])
+292 | def test_compiled_child_loops_with_two_versions_and_no_parent_state(parallel: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+293 |     leaves = [leaf("leaf", version=v, value=f"v{v}") for v in (1, 2)]
+294 |     child = WorkflowDefinition(workflow_id="child", version=2, entry_point="loop",
+    |
+
+tests/unit/workflow/test_single_node_execution.py:330:5: D103 Missing docstring in public function
+    |
+330 | def test_snapshot_failure_does_not_change_business_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+331 |     def broken(self: Any) -> Any:
+332 |         raise RuntimeError("collector failed")
+    |
+
+tests/unit/workflow/test_single_node_isolation.py:14:33: F401 [*] `app.workflow._audit._LOOP_ACTIVATION` imported but unused
+   |
+13 | from app.workflow import rules
+14 | from app.workflow._audit import _LOOP_ACTIVATION
+   |                                 ^^^^^^^^^^^^^^^^ F401
+15 | from app.workflow.answer_stream import _ANSWER_STREAM_POLICY
+16 | from app.workflow.registry import _RUN_STACK
+   |
+   = help: Remove unused import: `app.workflow._audit._LOOP_ACTIVATION`
+
+tests/unit/workflow/test_single_node_isolation.py:38:9: D105 Missing docstring in magic method
+   |
+36 |     calls = 0
+37 |
+38 |     def __str__(self) -> str:
+   |         ^^^^^^^ D105
+39 |         type(self).calls += 1
+40 |         raise AssertionError("display must not stringify arbitrary output")
+   |
+
+tests/unit/workflow/test_single_node_isolation.py:61:5: D103 Missing docstring in public function
+   |
+61 | def test_child_loop_no_sink_never_stringifies_output(monkeypatch: pytest.MonkeyPatch) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+62 |     child = WorkflowDefinition(workflow_id="child", entry_point="loop",
+63 |         outputs=[FieldDef(key="collected", type=FieldType.list)],
+   |
+
+tests/unit/workflow/test_single_node_isolation.py:107:9: D107 Missing docstring in `__init__`
+    |
+106 | class Sink:
+107 |     def __init__(self) -> None:
+    |         ^^^^^^^^ D107
+108 |         self.events: list = []
+    |
+
+tests/unit/workflow/test_single_node_isolation.py:114:5: D103 Missing docstring in public function
+    |
+114 | def llm_execution(label: str = "sample") -> Any:
+    |     ^^^^^^^^^^^^^ D103
+115 |     return prepare(WorkflowDefinition(workflow_id="draft", entry_point="chat",
+116 |         nodes=[Node(key="chat", type="llm", inputs={"user_prompt": label},
+    |
+
+tests/unit/workflow/test_single_node_isolation.py:120:5: D103 Missing docstring in public function
+    |
+120 | def test_overlapping_real_sdk_roots_and_all_tokens_restore(offline_sdk: SDK) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+121 |     barrier = Barrier(2)
+122 |     calls: list = []
+    |
+
+tests/unit/workflow/test_single_node_isolation.py:120:60: F811 Redefinition of unused `offline_sdk` from line 17
+    |
+120 | def test_overlapping_real_sdk_roots_and_all_tokens_restore(offline_sdk: SDK) -> None:
+    |                                                            ^^^^^^^^^^^ F811
+121 |     barrier = Barrier(2)
+122 |     calls: list = []
+    |
+    = help: Remove definition: `offline_sdk`
+
+tests/unit/workflow/test_single_node_isolation.py:160:5: D103 Missing docstring in public function
+    |
+159 | @pytest.mark.parametrize("fail", [False, True])
+160 | def test_waits_for_sync_return_then_restores_next_request(monkeypatch: pytest.MonkeyPatch, fail: bool) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+161 |     entered, release = Event(), Event()
+162 |     clock = [10.0]
+    |
+
+Found 25 errors.
+[*] 1 fixable with the `--fix` option.
+make: *** [lint] Error 1
