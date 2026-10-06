@@ -1,0 +1,11 @@
+"""Read safe execution environment and installed versions without initializing app."""
+import importlib.metadata
+import os
+import sys
+from rich.console import Console
+
+Console().print({'python': sys.version, 'environment': {name: os.environ.get(name) for name in (
+    'APP_ENV', 'LANGFUSE_TRACING_ENABLED', 'UV_NO_SYNC', 'UV_OFFLINE', 'UV_CACHE_DIR', 'P6_ALLOW_PG', 'TIKTOKEN_CACHE_DIR', 'PYTHONPATH')}})
+Console().print({name: importlib.metadata.version(name) for name in (
+    'langgraph', 'langchain', 'langchain-core', 'langfuse', 'fastapi', 'starlette', 'slowapi', 'pydantic',
+    'sqlalchemy', 'sqlmodel', 'httpx', 'anyio', 'pytest', 'pytest-cov', 'coverage', 'tenacity')})

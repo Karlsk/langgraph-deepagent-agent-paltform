@@ -1,0 +1,45 @@
+.............................................................F.......... [  8%]
+........................................................................ [ 17%]
+........................................................................ [ 26%]
+........................................................................ [ 35%]
+........................................................................ [ 43%]
+........................................................................ [ 52%]
+........................................................................ [ 61%]
+........................................................................ [ 70%]
+........................................................................ [ 79%]
+........................................................................ [ 87%]
+........................................................................ [ 96%]
+...........................                                              [100%]
+=================================== FAILURES ===================================
+__________________ test_mock_http_retains_formal_policy_skip ___________________
+
+client = <starlette.testclient.TestClient object at 0x148484160>
+
+    def test_mock_http_retains_formal_policy_skip(client: TestClient) -> None:
+        """Explicit mock mode never performs URL/DNS network admission or real HTTP."""
+        payload = draft()
+        payload["definition"]["nodes"][0] = {
+            "key": "emit",
+            "type": "http",
+            "inputs": {"url": "file:///mock"},
+            "config": {"mock_enabled": True, "mock_responses": {"GET file:///mock": {"ok": True}}},
+        }
+        prepared = client.post(URL + "/prepare", json=payload)
+>       assert prepared.status_code == 200, prepared.text
+E       AssertionError: {"code":422,"message":"workflow debug validation failed","data":{"metadata":{"issues":[{"field":"definition/nodes/0/config","code":"NODE_POLICY_INVALID","message":"workflow debug validation failed: NODE_POLICY_INVALID"}]}}}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/unit/workflow/test_api_node_debug.py:569: AssertionError
+=============================== warnings summary ===============================
+tests/unit/workflow/test_single_node_execution.py::test_actual_react_graph_with_fake_model_and_tool
+tests/unit/workflow/test_single_node_execution.py::test_real_react_budget_bounds_tool_calls_and_inherits_callbacks[1]
+tests/unit/workflow/test_single_node_execution.py::test_real_react_budget_bounds_tool_calls_and_inherits_callbacks[2]
+tests/unit/workflow/test_single_node_execution.py::test_real_react_budget_bounds_tool_calls_and_inherits_callbacks[3]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py:132: LangGraphDeprecatedSinceV10: create_react_agent has been moved to `langchain.agents`. Please update your import to `from langchain.agents import create_agent`. Deprecated in LangGraph V1.0 to be removed in V2.0.
+    agent = create_react_agent(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_api_node_debug.py::test_mock_http_retains_formal_policy_skip
+1 failed, 818 passed, 4 warnings in 31.08s

@@ -1,0 +1,15 @@
+"""Task 2 negative network guard readiness; no external connection succeeds."""
+import socket
+from rich.console import Console
+
+blocked = []
+for label, operation in [('dns', lambda: socket.getaddrinfo('example.invalid', 443)),
+                         ('socket', lambda: socket.create_connection(('203.0.113.1', 443), timeout=0.1))]:
+    try:
+        operation()
+    except RuntimeError:
+        blocked.append(label)
+    else:
+        raise AssertionError('network guard allowed external operation')
+assert blocked == ['dns', 'socket']
+Console().print({'guard_blocked': blocked})

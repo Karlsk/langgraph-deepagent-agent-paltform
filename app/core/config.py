@@ -129,6 +129,12 @@ def parse_http_date_from_env(env_key: str) -> datetime | None:
 class Settings:
     """Application settings without using pydantic."""
 
+    WORKFLOW_NODE_DEBUG_MAX_TIMEOUT_SECONDS: int
+    WORKFLOW_NODE_DEBUG_MAX_REQUEST_BYTES: int
+    WORKFLOW_NODE_DEBUG_MAX_PROCESS_NODES: int
+    WORKFLOW_NODE_DEBUG_MAX_PROCESS_BYTES: int
+    WORKFLOW_NODE_DEBUG_MAX_RESULT_BYTES: int
+
     def __init__(self):
         """Initialize application settings from environment variables.
 
@@ -206,6 +212,22 @@ class Settings:
                 raise ValueError("nonpositive nesting depth")
         except ValueError as exc:
             raise ValueError("WORKFLOW_SUBWORKFLOW_MAX_DEPTH must be a positive integer") from exc
+        # Temporary node debug limits are independent from persisted audit retention.
+        for name, default in (
+            ("TIMEOUT_SECONDS", 600),
+            ("REQUEST_BYTES", 2097152),
+            ("PROCESS_NODES", 1000),
+            ("PROCESS_BYTES", 2097152),
+            ("RESULT_BYTES", 2097152),
+        ):
+            key = "WORKFLOW_NODE_DEBUG_MAX_" + name
+            try:
+                value = int(os.getenv(key, str(default)))
+                if value <= 0:
+                    raise ValueError("nonpositive debug limit")
+            except ValueError as exc:
+                raise ValueError(f"{key} must be a positive integer") from exc
+            setattr(self, key, value)
         # Old flat run lists remain available for one version cycle; no rolling sunset.
         self.WORKFLOW_RUNS_SUNSET_AT = parse_http_date_from_env("WORKFLOW_RUNS_SUNSET_AT")
         self.WORKFLOW_EXECUTE_SUNSET_AT = parse_http_date_from_env("WORKFLOW_EXECUTE_SUNSET_AT")
@@ -323,6 +345,8 @@ class Settings:
             "workflows_detail": ["20 per minute"],
             "workflows_save": ["20 per minute"],
             "workflows_validate": ["20 per minute"],
+            "workflows_node_debug_prepare": ["20 per minute"],
+            "workflows_node_debug": ["20 per minute"],
             "workflows_sync": ["20 per minute"],
             "workflows_delete": ["20 per minute"],
             "subagent": ["60 per minute"],

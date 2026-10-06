@@ -1,0 +1,15 @@
+{'numerator': 139, 'denominator': 142, 'percent': 97.88732394366197}
+{
+    'whole_app_statement_coverage': {
+        'covered_lines': 13694,
+        'num_statements': 15336,
+        'percent_covered': 89.29316640584246,
+        'percent_covered_display': '89',
+        'missing_lines': 1642,
+        'excluded_lines': 77,
+        'percent_statements_covered': 89.29316640584246,
+        'percent_statements_covered_display': '89'
+    },
+    'frozen_files': 11,
+    'signature_changes': []
+}

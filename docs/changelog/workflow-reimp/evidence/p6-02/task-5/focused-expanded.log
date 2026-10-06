@@ -1,0 +1,31 @@
+................................................F.......                 [100%]
+=================================== FAILURES ===================================
+____________ test_react_literal_tool_sample_is_never_resolved_twice ____________
+
+client = <starlette.testclient.TestClient object at 0x11e1b18c0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11f3c65f0>
+
+    def test_react_literal_tool_sample_is_never_resolved_twice(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("P6_DEBUG_TEST_KEY", "unused")
+        payload = draft()
+        payload["definition"]["inputs"] = [{"key": "tools", "type": "list"}]
+        payload["definition"]["config"] = {"tool": "ask_human"}
+        payload["definition"]["nodes"][0] = {"key": "emit", "type": "react", "config": {"model_name": "fake", "api_key_env": "P6_DEBUG_TEST_KEY"}, "inputs": {"user_prompt": "hi", "tools": {"ref": ["input", "tools"]}}}
+        prepared = client.post(URL + "/prepare", json=payload)
+        assert prepared.status_code == 200, prepared.text
+        body = execute_body(prepared.json()["data"])
+        body["bindings"] = [{"path": ["input", "tools"], "value": ["${config.tool}"]}]
+        result = client.post(URL, json=body)
+        assert result.status_code == 422, result.text
+>       assert result.json()["data"]["metadata"]["issues"][0]["field"] == "definition/nodes/0/inputs/tools/0"
+E       AssertionError: assert 'definition/n...nputs/tools/*' == 'definition/n...nputs/tools/0'
+E         
+E         - definition/nodes/0/inputs/tools/0
+E         ?                                 ^
+E         + definition/nodes/0/inputs/tools/*
+E         ?                                 ^
+
+tests/unit/workflow/test_api_node_debug.py:346: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_api_node_debug.py::test_react_literal_tool_sample_is_never_resolved_twice
+1 failed, 55 passed in 4.18s

@@ -1,0 +1,252 @@
+uv run ruff check .
+app/services/workflow/node_debug.py:624:9: D107 Missing docstring in `__init__`
+    |
+622 |     """Own only live executions; a disconnected waiter cannot cancel their threads."""
+623 |
+624 |     def __init__(self) -> None:
+    |         ^^^^^^^^ D107
+625 |         self._active: set[asyncio.Task[DebugResult]] = set()
+    |
+
+tests/unit/workflow/test_api_node_debug.py:3:8: F401 [*] `json` imported but unused
+  |
+1 | """Real HTTP admission and detached execution for temporary node debug."""
+2 |
+3 | import json
+  |        ^^^^ F401
+4 | import time
+5 | from collections.abc import Iterator
+  |
+  = help: Remove unused import: `json`
+
+tests/unit/workflow/test_api_node_debug.py:36:5: D103 Missing docstring in public function
+   |
+35 | @pytest.fixture()
+36 | def anyio_backend() -> str:
+   |     ^^^^^^^^^^^^^ D103
+37 |     return "asyncio"
+   |
+
+tests/unit/workflow/test_api_node_debug.py:69:73: S106 Possible hardcoded password assigned to argument: "hashed_password"
+   |
+68 |     async def user() -> User:
+69 |         return User(username="debug_admin", email="debug@example.test", hashed_password="unused")
+   |                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^ S106
+70 |
+71 |     def sandbox(_code: str, _state: dict, *, inputs: dict, **_kw: Any) -> dict:
+   |
+
+tests/unit/workflow/test_api_node_debug.py:91:5: D103 Missing docstring in public function
+   |
+91 | def draft() -> dict[str, Any]:
+   |     ^^^^^ D103
+92 |     return DebugPrepareRequest(definition=debug_definition()).model_dump(mode="json")
+   |
+
+tests/unit/workflow/test_api_node_debug.py:95:5: D103 Missing docstring in public function
+   |
+95 | def prepare(client: TestClient) -> dict[str, Any]:
+   |     ^^^^^^^ D103
+96 |     response = client.post(URL + "/prepare", json=draft())
+97 |     assert response.status_code == 200, response.text
+   |
+
+tests/unit/workflow/test_api_node_debug.py:101:5: D103 Missing docstring in public function
+    |
+101 | def execute_body(prepared: dict[str, Any]) -> dict[str, Any]:
+    |     ^^^^^^^^^^^^ D103
+102 |     return {"definition": prepared["definition"], "definition_hash": prepared["definition_hash"]}
+    |
+
+tests/unit/workflow/test_api_node_debug.py:105:5: D103 Missing docstring in public function
+    |
+105 | def test_prepare_and_execute_real_runnable_release_transaction(client: TestClient) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+106 |     prepared = prepare(client)
+107 |     assert client.app.state.calls == []
+    |
+
+tests/unit/workflow/test_api_node_debug.py:133:5: D103 Missing docstring in public function
+    |
+131 | @pytest.mark.parametrize("suffix", ["", "/prepare"])
+132 | @pytest.mark.parametrize("status", [401, 403])
+133 | def test_auth_rejection_never_assembles_or_executes(client: TestClient, suffix: str, status: int) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+134 |     async def unauthorized() -> User:
+135 |         if status == 401:
+    |
+
+tests/unit/workflow/test_api_node_debug.py:137:69: S106 Possible hardcoded password assigned to argument: "hashed_password"
+    |
+135 |         if status == 401:
+136 |             raise HTTPException(401, "authentication required")
+137 |         return User(username="reader", email="reader@example.test", hashed_password="unused")
+    |                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^ S106
+138 |
+139 |     client.app.dependency_overrides[get_current_user] = unauthorized
+    |
+
+tests/unit/workflow/test_api_node_debug.py:146:5: D103 Missing docstring in public function
+    |
+145 | @pytest.mark.parametrize("suffix", ["", "/prepare"])
+146 | def test_rate_keys_independent_twenty(client: TestClient, monkeypatch: pytest.MonkeyPatch, suffix: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+147 |     monkeypatch.setattr(limiter, "enabled", True)
+148 |     limiter.reset()
+    |
+
+tests/unit/workflow/test_api_node_debug.py:161:5: D103 Missing docstring in public function
+    |
+160 | @pytest.mark.parametrize("change", ["hash", "id", "version", "unknown", "missing", "policy", "provider", "unpin"])
+161 | def test_safe_preexecution_rejections(client: TestClient, change: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+162 |     body = execute_body(prepare(client))
+163 |     node = body["definition"]["nodes"][0]
+    |
+
+tests/unit/workflow/test_api_node_debug.py:194:5: D103 Missing docstring in public function
+    |
+193 | @pytest.mark.parametrize("suffix", ["", "/prepare"])
+194 | def test_not_found_and_unavailable(client: TestClient, monkeypatch: pytest.MonkeyPatch, suffix: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+195 |     body = execute_body(prepare(client)) if not suffix else draft()
+196 |     response = client.post(URL.replace("/emit/", "/absent/") + suffix, json=body)
+    |
+
+tests/unit/workflow/test_api_node_debug.py:212:5: D103 Missing docstring in public function
+    |
+211 | @pytest.fixture()
+212 | def oversized_request() -> Request:
+    |     ^^^^^^^^^^^^^^^^^ D103
+213 |     chunks = iter([b"x" * 64, b"x" * 65])
+    |
+
+tests/unit/workflow/test_api_node_debug.py:223:11: D103 Missing docstring in public function
+    |
+222 | @pytest.mark.anyio
+223 | async def test_body_limit_before_json_decode(oversized_request: Request) -> None:
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+224 |     node_calls = 0
+225 |     reader = getattr(api, "_read_debug_body", None)
+    |
+
+tests/unit/workflow/test_api_node_debug.py:236:11: D103 Missing docstring in public function
+    |
+234 | @pytest.mark.parametrize("headers", [[], [(b"content-length", b"1")]])
+235 | @pytest.mark.anyio
+236 | async def test_utf8_actual_byte_boundary(size: int, headers: list) -> None:
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+237 |     payload = "中".encode() * (size // 3) + b" " * (size % 3)
+    |
+
+tests/unit/workflow/test_api_node_debug.py:257:5: D103 Missing docstring in public function
+    |
+255 | )
+256 | @pytest.mark.parametrize("value", ["0", "-1", "bad"])
+257 | def test_positive_deployment_limits(monkeypatch: pytest.MonkeyPatch, name: str, value: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+258 |     monkeypatch.setenv("WORKFLOW_NODE_DEBUG_MAX_" + name, value)
+259 |     with pytest.raises(ValueError, match="WORKFLOW_NODE_DEBUG_MAX_"):
+    |
+
+tests/unit/workflow/test_api_node_debug.py:264:5: D103 Missing docstring in public function
+    |
+263 | @pytest.mark.parametrize("mode", ["failed", "timeout", "omitted", "non_json"])
+264 | def test_terminal_wire_state(client: TestClient, monkeypatch: pytest.MonkeyPatch, mode: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^ D103
+265 |     if mode == "omitted":
+266 |         monkeypatch.setattr(api.settings, "WORKFLOW_NODE_DEBUG_MAX_RESULT_BYTES", 100)
+    |
+
+tests/unit/workflow/test_api_node_debug.py:293:5: D103 Missing docstring in public function
+    |
+293 | def test_delivery_serializer_failure_is_safe_and_never_reexecutes(
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+294 |     client: TestClient, monkeypatch: pytest.MonkeyPatch
+295 | ) -> None:
+    |
+
+tests/unit/workflow/test_api_node_debug.py:309:5: D103 Missing docstring in public function
+    |
+308 | @pytest.mark.parametrize("suffix", ["", "/prepare"])
+309 | def test_http_oversize_before_decoding(client: TestClient, monkeypatch: pytest.MonkeyPatch, suffix: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+310 |     monkeypatch.setattr(api.settings, "WORKFLOW_NODE_DEBUG_MAX_REQUEST_BYTES", 128)
+311 |     response = client.post(URL + suffix, content=iter([b"x" * 64, b"x" * 65]), headers={"content-length": "1"})
+    |
+
+tests/unit/workflow/test_api_node_debug.py:316:5: D103 Missing docstring in public function
+    |
+316 | def test_deleted_root_is_rechecked_with_same_hash(client: TestClient) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+317 |     body = execute_body(prepare(client))
+318 |     with Session(client.app.state.test_engine) as db:
+    |
+
+tests/unit/workflow/test_api_node_debug.py:327:5: D103 Missing docstring in public function
+    |
+327 | def test_provider_facts_fresh_and_existing_factory_used_once(client: TestClient) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+328 |     with Session(client.app.state.test_engine) as db:
+329 |         provider = Provider(name="offline", type="OPENAI", auth_config={"api_key": "unused"})
+    |
+
+tests/unit/workflow/test_api_node_debug.py:366:5: D103 Missing docstring in public function
+    |
+366 | def test_react_literal_tool_sample_is_never_resolved_twice(
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+367 |     client: TestClient, monkeypatch: pytest.MonkeyPatch
+368 | ) -> None:
+    |
+
+tests/unit/workflow/test_api_node_debug.py:390:11: D103 Missing docstring in public function
+    |
+389 | @pytest.mark.anyio
+390 | async def test_dependency_clone_explicitly_excludes_persistence(client: TestClient) -> None:
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+391 |     original = client.app.state.workflow_registry._deps
+392 |     sentinels = [object(), object(), object()]
+    |
+
+tests/unit/workflow/test_node_debug_lifecycle.py:19:5: D103 Missing docstring in public function
+   |
+18 | @pytest.fixture()
+19 | def anyio_backend() -> str:
+   |     ^^^^^^^^^^^^^ D103
+20 |     return "asyncio"
+   |
+
+tests/unit/workflow/test_node_debug_lifecycle.py:25:11: D103 Missing docstring in public function
+   |
+23 | @pytest.mark.parametrize("failed", [False, True])
+24 | @pytest.mark.anyio
+25 | async def test_waiter_cancellation_keeps_real_worker_tracked(failed: bool) -> None:
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+26 |     worker_type = getattr(debug, "NodeDebugWorkers", None)
+27 |     assert worker_type is not None, "independent execution lifecycle is missing"
+   |
+
+tests/unit/workflow/test_node_debug_lifecycle.py:64:11: D103 Missing docstring in public function
+   |
+62 | @pytest.mark.parametrize("failed", [False, True])
+63 | @pytest.mark.parametrize("cancel_request", [False, True])
+64 | async def test_asgi_disconnect_completes_once_and_releases(
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+65 |     client: TestClient,
+66 |     monkeypatch: pytest.MonkeyPatch,
+   |
+
+tests/unit/workflow/test_node_debug_lifecycle.py:65:5: F811 Redefinition of unused `client` from line 13
+   |
+63 | @pytest.mark.parametrize("cancel_request", [False, True])
+64 | async def test_asgi_disconnect_completes_once_and_releases(
+65 |     client: TestClient,
+   |     ^^^^^^ F811
+66 |     monkeypatch: pytest.MonkeyPatch,
+67 |     failed: bool,
+   |
+   = help: Remove definition: `client`
+
+Found 28 errors.
+[*] 1 fixable with the `--fix` option.
+make: *** [lint] Error 1

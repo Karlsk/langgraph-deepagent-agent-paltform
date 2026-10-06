@@ -1,0 +1,52 @@
+"""Execution lifetime survives transport cancellation until the real thread ends."""
+
+import asyncio
+import threading
+from typing import Any
+
+import pytest
+
+from app.services.workflow import node_debug as debug
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.fixture()
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@pytest.mark.parametrize("failed", [False, True])
+@pytest.mark.anyio
+async def test_waiter_cancellation_keeps_real_worker_tracked(failed: bool) -> None:
+    worker_type = getattr(debug, "NodeDebugWorkers", None)
+    assert worker_type is not None, "independent execution lifecycle is missing"
+    workers = worker_type()
+    started, finish = threading.Event(), threading.Event()
+    calls = []
+    def action() -> Any:
+        calls.append("started")
+        started.set()
+        assert finish.wait(5)
+        if failed:
+            raise RuntimeError("private failure")
+        return "complete"
+    task = workers.submit(action)
+    waiter = asyncio.create_task(workers.wait(task))
+    try:
+        assert await asyncio.to_thread(started.wait, 5)
+        waiter.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await waiter
+        assert not task.done() and len(workers._active) == 1
+        finish.set()
+        if failed:
+            with pytest.raises(RuntimeError):
+                await workers.wait(task)
+        else:
+            assert await workers.wait(task) == "complete"
+        await asyncio.sleep(0)
+        assert calls == ["started"] and not workers._active
+    finally:
+        finish.set()
+        await asyncio.gather(task, return_exceptions=True)

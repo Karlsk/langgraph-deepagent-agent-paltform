@@ -11,7 +11,8 @@ failures return 500 after ``logger.exception``.
 
 import hashlib
 import json
-from collections.abc import Generator, Sequence
+from collections.abc import Callable, Generator, Sequence
+from functools import partial
 from typing import Any, TypeVar
 
 from fastapi import HTTPException, Request
@@ -32,6 +33,11 @@ _ModelT = TypeVar("_ModelT", bound=PydanticBaseModel)
 # ---------------------------------------------------------------------------
 # DB session dependency
 # ---------------------------------------------------------------------------
+
+
+def _db_session_factory() -> Callable[[], DBSession]:
+    """Borrow the initialized host engine; callers own fresh sessions and transactions."""
+    return partial(DBSession, database_service.engine, autoflush=False)
 
 
 def get_db_session() -> Generator[DBSession, Any, None]:

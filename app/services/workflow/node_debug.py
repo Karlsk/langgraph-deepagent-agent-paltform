@@ -6,10 +6,11 @@ constructs capabilities, or publishes definitions to the process registry.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import os
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from copy import deepcopy
@@ -615,3 +616,28 @@ def _execute_node_debug(execution: NodeDebugExecution, *, deps: NodeDeps, max_ne
         duration_ms=result.duration_ms,
         result_omitted=omitted,
     )
+
+
+class NodeDebugWorkers:
+    """Own only live executions; a disconnected waiter cannot cancel their threads."""
+
+    def __init__(self) -> None:
+        """Create an empty live-task owner without a result cache."""
+        self._active: set[asyncio.Task[DebugResult]] = set()
+
+    def submit(self, action: Callable[[], DebugResult]) -> asyncio.Task[DebugResult]:
+        """Start once and retain the task until its synchronous invocation really ends."""
+        task = asyncio.create_task(asyncio.to_thread(action))
+        self._active.add(task)
+        task.add_done_callback(self._finished)
+        return task
+
+    def _finished(self, task: asyncio.Task[DebugResult]) -> None:
+        self._active.discard(task)
+        if not task.cancelled():
+            # A vanished HTTP waiter must not leave an unobserved exception.
+            task.exception()
+
+    async def wait(self, task: asyncio.Task[DebugResult]) -> DebugResult:
+        """Wait without propagating response-task cancellation into execution."""
+        return await asyncio.shield(task)

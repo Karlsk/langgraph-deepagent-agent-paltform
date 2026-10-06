@@ -14,17 +14,19 @@ no module-level cache or mutable globals.
 
 from __future__ import annotations
 
+import os
 import re
 import uuid
 import asyncio
 import json
 from copy import deepcopy
 from email.utils import format_datetime
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Any, Literal
+from functools import partial
 
 import structlog
-from fastapi import APIRouter, Body, Depends, Query, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
@@ -36,7 +38,7 @@ from sqlmodel.sql.expression import SelectOfScalar
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from yaml import safe_dump as yaml_safe_dump
 
-from app.api.v1.agent_assets_common import get_db_session
+from app.api.v1.agent_assets_common import _db_session_factory, get_db_session
 from app.api.v1.auth import get_current_user
 from app.core.config import settings
 from app.core.cache import InMemoryCacheService, ValkeyCacheService
@@ -47,6 +49,17 @@ from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVers
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 from app.schemas.base import ApiResponse as HostApiResponse
 from app.schemas.base import PageResult
+from app.schemas.workflow_debug import DebugExecuteRequest, DebugLimits, DebugPrepareRequest
+from app.services.workflow.node_debug import (
+    NodeDebugExecution,
+    NodeDebugWorkers,
+    PreparedNodeDebug,
+    _assemble_node_debug,
+    _debug_prepare_response,
+    _execute_node_debug,
+    _prepare_node_debug_execution,
+    _resolved_tool_facts,
+)
 from app.services.agents.workflow_bridge import (
     _execute_current_workflow_details,
     _execute_prepared_workflow,
@@ -77,7 +90,8 @@ from app.workflow.models import (
     WorkflowValidationError,
 )
 from app.workflow.outputs_contract import FieldError, _normalize_task_inputs, validate_inputs
-from app.workflow.ports import RunContext
+from app.workflow.ports import NodeDeps, RunContext
+from app.workflow.nodes.http_node import HTTPConfig
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.store import (
     _DeleteResult,
@@ -1447,3 +1461,248 @@ async def delete_workflow_endpoint(
     if removed.mirror_warning:
         metadata["warnings"] = [{"code": removed.mirror_warning, "workflow_id": workflow_id}]
     return _project_to_host_envelope(ApiResponse(success=True, data=None, metadata=metadata), 200)
+
+
+async def get_node_debug_session_factory() -> Callable[[], DBSession]:
+    """Supply fresh owned sessions without touching global startup or provider catalogs."""
+    return _db_session_factory()
+
+
+async def get_node_debug_deps(request: Request) -> NodeDeps:
+    """Read the existing host capabilities; never inherit persistence or SSE sinks."""
+    registry = getattr(request.app.state, "workflow_registry", None)
+    if registry is None:
+        raise HTTPException(503, "workflow debug capabilities unavailable")
+    deps = registry._deps
+    return NodeDeps(
+        chat_model_factory=deps.chat_model_factory,
+        tool_resolver=deps.tool_resolver,
+        callbacks=list(deps.callbacks) if deps.callbacks is not None else None,
+        neo4j=deps.neo4j,
+        workflow_runner=None,
+        recorder=None,
+        event_sink=None,
+    )
+
+
+async def get_node_debug_workers(request: Request) -> NodeDebugWorkers:
+    """Keep live tasks on the hosting app; no results, lookup API or task history."""
+    workers = getattr(request.app.state, "node_debug_workers", None)
+    if workers is None:
+        workers = NodeDebugWorkers()
+        request.app.state.node_debug_workers = workers
+    return workers
+
+
+async def _read_debug_body(request: Request, *, max_bytes: int) -> bytes:
+    """Count actual streamed bytes, stopping before decoding an oversized document."""
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > max_bytes:
+            raise HTTPException(413, "workflow debug request exceeds byte limit")
+        body.extend(chunk)
+    return bytes(body)
+
+
+def _node_debug_limits() -> DebugLimits:
+    return DebugLimits(
+        timeout_seconds=settings.WORKFLOW_NODE_DEBUG_MAX_TIMEOUT_SECONDS,
+        request_bytes=settings.WORKFLOW_NODE_DEBUG_MAX_REQUEST_BYTES,
+        process_nodes=settings.WORKFLOW_NODE_DEBUG_MAX_PROCESS_NODES,
+        process_bytes=settings.WORKFLOW_NODE_DEBUG_MAX_PROCESS_BYTES,
+        result_bytes=settings.WORKFLOW_NODE_DEBUG_MAX_RESULT_BYTES,
+    )
+
+
+def _debug_rejection(report: ValidationReport, definition: dsl.WorkflowDefinition | None = None) -> JSONResponse:
+    """Allow only declared DTO paths and safe DSL locators, with fixed messages."""
+    issues = []
+    allowed = {
+        "bindings",
+        "context",
+        "definition_hash",
+        "path",
+        "value",
+        "iteration_index",
+        "iteration_item",
+        "history",
+        "role",
+        "content",
+    }
+    for issue in report.to_http_422():
+        parts = issue["field"].split("/")
+        if parts[0] == "definition":
+            field = "definition/" + _safe_issue_locator("/".join(parts[1:]), definition)
+        else:
+            safe = []
+            for part in parts:
+                if part not in allowed and not (part.isdecimal() and safe and safe[-1] in {"bindings", "history"}):
+                    break
+                safe.append(part)
+            field = "/".join(safe) or "document"
+        issues.append(
+            {"field": field, "code": issue["code"], "message": f"workflow debug validation failed: {issue['code']}"}
+        )
+    return _project_to_host_envelope(
+        ApiResponse(success=False, error="workflow debug validation failed", metadata={"issues": issues}), 422
+    )
+
+
+def _assemble_debug_request(
+    session_factory: Callable[[], DBSession],
+    body: DebugPrepareRequest,
+    *,
+    workflow_id: str,
+    node_key: str,
+    limits: DebugLimits,
+    created_by: str,
+) -> tuple[PreparedNodeDebug | None, NodeDebugExecution | None, ValidationReport]:
+    """Own the complete fact transaction in one worker and release before execution."""
+    with session_factory() as db:
+        prepared, report = _assemble_node_debug(
+            db,
+            body.definition,
+            workflow_id=workflow_id,
+            node_key=node_key,
+            allow_pin=not isinstance(body, DebugExecuteRequest),
+            limits=limits,
+            max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH,
+        )
+        if prepared is None or not report.ok or not isinstance(body, DebugExecuteRequest):
+            return prepared, None, report
+        execution, report = _prepare_node_debug_execution(
+            prepared, body, secrets_env=os.environ, created_by=created_by
+        )
+        if execution is not None and report.ok and prepared.target.node.type == "react":
+            node = prepared.target.node
+            index = next(i for i, item in enumerate(prepared.target.definition.nodes) if item.key == node.key)
+            report.issues.extend(
+                _resolved_tool_facts(
+                    db,
+                    execution.state["_debug_resolved_inputs"].get("tools"),
+                    node.config.get("mcp_servers", []),
+                    path=("definition", "nodes", str(index)),
+                )
+            )
+        if execution is not None and report.ok and prepared.target.node.type == "http":
+            node = prepared.target.node
+            if not HTTPConfig.model_validate(node.config).mock_enabled:
+                try:
+                    validate_http_url(
+                        execution.state["_debug_resolved_inputs"]["url"],
+                        allow_private_networks=prepared.target.definition.features.allow_private_networks,
+                    )
+                except WorkflowValidationError:
+                    index = next(i for i, item in enumerate(prepared.target.definition.nodes) if item.key == node.key)
+                    report.issues.append(
+                        ValidationIssue(
+                            code="NODE_POLICY_INVALID",
+                            message="invalid HTTP URL policy",
+                            path=("definition", "nodes", str(index), "inputs", "url"),
+                        )
+                    )
+        return prepared, execution, report
+
+
+async def _node_debug_request(
+    request: Request,
+    workflow_id: str,
+    node_key: str,
+    user: User,
+    session_factory: Callable[[], DBSession],
+    *,
+    execute: bool,
+    deps: NodeDeps | None = None,
+    workers: NodeDebugWorkers | None = None,
+) -> JSONResponse:
+    limits = _node_debug_limits()
+    try:
+        raw = await _read_debug_body(request, max_bytes=limits.request_bytes)
+    except HTTPException as exc:
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error="workflow debug request exceeds byte limit"), exc.status_code
+        )
+    try:
+        model = DebugExecuteRequest if execute else DebugPrepareRequest
+        body = model.model_validate_json(raw)
+    except ValidationError as exc:
+        report = ValidationReport(
+            issues=[
+                ValidationIssue(
+                    code="DSL_SHAPE_INVALID", message="invalid debug request", path=tuple(str(x) for x in item["loc"])
+                )
+                for item in exc.errors(include_input=False, include_context=False)
+            ]
+        )
+        return _debug_rejection(report)
+    try:
+        prepared, execution, report = await run_in_threadpool(
+            _assemble_debug_request,
+            session_factory,
+            body,
+            workflow_id=workflow_id,
+            node_key=node_key,
+            limits=limits,
+            created_by=user.username or str(user.id),
+        )
+    except WorkflowNotFoundError:
+        return _project_to_host_envelope(ApiResponse(success=False, error="workflow or debug node not found"), 404)
+    except Exception:  # noqa: BLE001 — all fact/assembly failures precede execution
+        logger.exception("workflow_node_debug_preparation_failed")
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error="workflow debug preparation unavailable"), 503
+        )
+    if not report.ok:
+        return _debug_rejection(report, body.definition)
+    try:
+        if execute:
+            if execution is None or deps is None or workers is None:
+                raise RuntimeError("debug execution dependencies missing")
+            task = workers.submit(
+                partial(
+                    _execute_node_debug,
+                    execution,
+                    deps=deps,
+                    max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH,
+                )
+            )
+            result = await workers.wait(task)
+        else:
+            if prepared is None:
+                raise RuntimeError("debug preparation result missing")
+            result = _debug_prepare_response(prepared, report)
+        # Serialize the complete DTO: its codec preserves FieldDef absence/null.
+        return JSONResponse({"code": 200, "message": "success", "data": result.model_dump(mode="json")})
+    except Exception:  # noqa: BLE001 — terminal protocol failure must remain a safe 500
+        logger.exception("workflow_node_debug_response_failed")
+        return _project_to_host_envelope(ApiResponse(success=False, error="workflow debug response unavailable"), 500)
+
+
+@router.post("/workflows/{workflow_id}/nodes/{node_key}/debug/prepare")
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_node_debug_prepare"][0])
+async def prepare_node_debug(
+    request: Request,
+    workflow_id: str,
+    node_key: str,
+    user: User = Depends(require_workflow_admin),
+    session_factory: Callable[[], DBSession] = Depends(get_node_debug_session_factory),
+) -> JSONResponse:
+    """Prepare an isolated temporary draft without starting any node or recorder."""
+    return await _node_debug_request(request, workflow_id, node_key, user, session_factory, execute=False)
+
+
+@router.post("/workflows/{workflow_id}/nodes/{node_key}/debug")
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_node_debug"][0])
+async def execute_node_debug(
+    request: Request,
+    workflow_id: str,
+    node_key: str,
+    user: User = Depends(require_workflow_admin),
+    session_factory: Callable[[], DBSession] = Depends(get_node_debug_session_factory),
+    deps: NodeDeps = Depends(get_node_debug_deps),
+    workers: NodeDebugWorkers = Depends(get_node_debug_workers),
+) -> JSONResponse:
+    """Run exactly one prevalidated node and deliver its temporary terminal result."""
+    return await _node_debug_request(
+        request, workflow_id, node_key, user, session_factory, execute=True, deps=deps, workers=workers
+    )
