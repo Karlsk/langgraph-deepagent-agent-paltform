@@ -1,0 +1,17 @@
+"""Run real cold probes while modeling a checkout without the private wrapper."""
+import subprocess
+import pytest
+
+original = subprocess.Popen
+
+def without_private_wrapper(args, *positional, **kwargs):
+    if isinstance(args, (list, tuple)) and '/private/tmp/p6-02-env.sh' in args:
+        raise FileNotFoundError('portable checkout has no private verification wrapper')
+    return original(args, *positional, **kwargs)
+
+subprocess.Popen = without_private_wrapper
+raise SystemExit(pytest.main([
+    '-m', 'unit', '-q',
+    'tests/unit/workflow/test_node_debug_preparation.py::test_cold_preparation_import_constructs_no_model_or_tool',
+    'tests/unit/workflow/test_node_debug_preparation.py::test_legacy_package_exports_are_lazy_and_keep_identity',
+]))

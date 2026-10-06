@@ -1,0 +1,80 @@
+..........................                                               [100%]/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-2/warning-origin-probe.py.txt:9: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x124cc35b0>
+  gc.collect()
+Object allocated at (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 390
+    return _ConnectionRecord(self)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 675
+    self.__connect()
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 897
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", lineno 646
+    return dialect.connect(*cargs, **cparams)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", lineno 625
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-2/warning-origin-probe.py.txt:9: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x124ab3100>
+  gc.collect()
+Object allocated at (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 390
+    return _ConnectionRecord(self)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 675
+    self.__connect()
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 897
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", lineno 646
+    return dialect.connect(*cargs, **cparams)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", lineno 625
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-2/warning-origin-probe.py.txt:9: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x124c3f880>
+  gc.collect()
+Object allocated at (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 390
+    return _ConnectionRecord(self)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 675
+    self.__connect()
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 897
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", lineno 646
+    return dialect.connect(*cargs, **cparams)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", lineno 625
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-2/warning-origin-probe.py.txt:9: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x124cc0400>
+  gc.collect()
+Object allocated at (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 390
+    return _ConnectionRecord(self)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 675
+    self.__connect()
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 897
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", lineno 646
+    return dialect.connect(*cargs, **cparams)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", lineno 625
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-2/warning-origin-probe.py.txt:9: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x124cc17b0>
+  gc.collect()
+Object allocated at (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 390
+    return _ConnectionRecord(self)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 675
+    self.__connect()
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 897
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", lineno 646
+    return dialect.connect(*cargs, **cparams)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", lineno 625
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-2/warning-origin-probe.py.txt:9: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x124cc27a0>
+  gc.collect()
+Object allocated at (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 390
+    return _ConnectionRecord(self)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 675
+    self.__connect()
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/pool/base.py", lineno 897
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/create.py", lineno 646
+    return dialect.connect(*cargs, **cparams)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py", lineno 625
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+
+26 passed in 14.22s

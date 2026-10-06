@@ -1,0 +1,27 @@
+..........................................F....                          [100%]
+=================================== FAILURES ===================================
+_ test_dynamic_tools_defer_original_expression_but_resolved_samples_are_literal _
+
+db = <sqlmodel.orm.session.Session object at 0x10fd47460>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11c622cb0>
+
+    def test_dynamic_tools_defer_original_expression_but_resolved_samples_are_literal(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("DEBUG_API_KEY", "sk-host-value")
+        root = model_root("react", api_key_env="DEBUG_API_KEY")
+        root.inputs = [FieldDef(key="names", type=FieldType.list)]
+        root.nodes[0].inputs["tools"] = {"ref": ["input", "names"]}
+        seed(db, root)
+        prepared, report = assemble(db, root)
+        assert report.ok and prepared is not None
+        assert any(item.path == ("input", "names") for item in prepared.target.requirements)
+        good = debug._resolved_tool_facts(db, ["ask_human"], [], path=("definition", "nodes", "0"))
+        assert good == []
+        for value in (["ask_human", "absent"], ["${input.names}"], {"ref": ["input", "names"]}, []):
+            bad = debug._resolved_tool_facts(db, value, [], path=("definition", "nodes", "0"))
+>           assert bad and bad[0].code == "NODE_POLICY_INVALID"
+E           assert ([])
+
+tests/unit/workflow/test_node_debug_preparation.py:355: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_node_debug_preparation.py::test_dynamic_tools_defer_original_expression_but_resolved_samples_are_literal
+1 failed, 46 passed in 2.81s

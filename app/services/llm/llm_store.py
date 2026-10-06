@@ -24,31 +24,13 @@ from sqlmodel import Session, col, select
 from app.core.config import settings
 from app.core.logging import logger
 from app.models.provider import DEFAULT_MODEL_REF, ModelConfig, Provider, ProviderHealth
+from app.services.provider_facts import _load_model_rows, parse_model_ref as parse_model_ref
 
 # Every effective field (including auth_config secrets) feeds the content
 # hash so key rotation / endpoint changes always drift the compile
 # fingerprint.
 _PROVIDER_HASH_FIELDS = ("type", "base_url", "auth_config", "enabled")
 _MODEL_HASH_FIELDS = ("name", "model_id", "context_size", "extra_params", "enabled")
-
-
-def parse_model_ref(reference: str) -> tuple[str, str]:
-    """Split a ``provider/model`` reference into its two name segments.
-
-    Args:
-        reference: Model reference string.
-
-    Returns:
-        Tuple of (provider name, model name).
-
-    Raises:
-        ValueError: When the reference lacks exactly one non-empty segment
-            on each side of the first slash.
-    """
-    provider_name, sep, model_name = reference.partition("/")
-    if not sep or not provider_name or not model_name:
-        raise ValueError(f"invalid model reference '{reference}': expected '<provider>/<model>'")
-    return provider_name, model_name
 
 
 def compute_model_config_hash(provider: Provider, model: ModelConfig) -> str:
@@ -150,22 +132,7 @@ def load_model_config(session: Session, reference: str | None) -> tuple[Provider
             reference (registry-style listing).
     """
     ref = reference or DEFAULT_MODEL_REF
-    provider_name, model_name = parse_model_ref(ref)
-
-    provider = session.exec(
-        select(Provider).where(col(Provider.name) == provider_name, col(Provider.deleted) == False)  # noqa: E712
-    ).first()
-    model = (
-        session.exec(
-            select(ModelConfig).where(
-                col(ModelConfig.provider_id) == provider.id,
-                col(ModelConfig.name) == model_name,
-                col(ModelConfig.deleted) == False,  # noqa: E712
-            )
-        ).first()
-        if provider is not None
-        else None
-    )
+    provider, model = _load_model_rows(session, ref)
     if provider is None or model is None or not provider.enabled or not model.enabled:
         available = _available_refs(session)
         raise ValueError(f"model config '{ref}' not found or disabled. available models: {available}")

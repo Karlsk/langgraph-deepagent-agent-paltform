@@ -7,8 +7,10 @@ for confirmation before proceeding with a sensitive action.
 from langchain_core.tools import tool
 from langgraph.types import interrupt
 
+from app.core.langgraph.builtin_tool_names import ASK_HUMAN_NAME
 
-@tool
+
+@tool(ASK_HUMAN_NAME)
 def ask_human(question: str) -> str:
     """Pause execution and ask the human a question before proceeding.
 

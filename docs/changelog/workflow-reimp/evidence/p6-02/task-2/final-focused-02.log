@@ -1,0 +1,36 @@
+........................................................................ [ 13%]
+........................................................................ [ 27%]
+........................................................................ [ 40%]
+........................................................................ [ 54%]
+........................................................................ [ 67%]
+........................................................................ [ 81%]
+........................................................................ [ 94%]
+............................/Users/gaorenjie/miniconda3/lib/python3.13/collections/__init__.py:450: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x12d4bd4e0>
+  @classmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/gaorenjie/miniconda3/lib/python3.13/collections/__init__.py:450: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x12d5e64d0>
+  @classmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/gaorenjie/miniconda3/lib/python3.13/collections/__init__.py:450: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x12d2d0400>
+  @classmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/gaorenjie/miniconda3/lib/python3.13/collections/__init__.py:450: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x12cf4b100>
+  @classmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/gaorenjie/miniconda3/lib/python3.13/collections/__init__.py:450: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x12d4f56c0>
+  @classmethod
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+                                             [100%]
+=============================== warnings summary ===============================
+tests/unit/llm/test_llm_store.py::test_load_model_config_disabled_pair_raises_and_lists_enabled_only
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/reflection.py:87: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x12dc4c4f0>
+    info_cache = kw.get("info_cache", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.13.11-final-0 _______________
+
+Coverage JSON written to file docs/changelog/workflow-reimp/evidence/p6-02/task-2/final-focused-02-coverage.json
+532 passed, 1 warning in 25.09s

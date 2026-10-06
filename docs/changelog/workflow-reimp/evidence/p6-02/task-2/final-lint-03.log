@@ -1,0 +1,11 @@
+uv run ruff check .
+tests/unit/workflow/test_node_debug_preparation.py:671:9: B018 Found useless expression. Either assign it to a variable or remove it.
+    |
+669 |     assert db_service.__name__ == "app.services.db_service"
+670 |     with pytest.raises(AttributeError, match="not_an_export"):
+671 |         services.not_an_export
+    |         ^^^^^^^^^^^^^^^^^^^^^^ B018
+    |
+
+Found 1 error.
+make: *** [lint] Error 1

@@ -1,0 +1,38 @@
+"""Read-only preparation of temporary node debug snapshots."""
+
+from dataclasses import dataclass
+
+from sqlmodel import Session
+
+from app.schemas.workflow_debug import DebugLimits, DebugPrepareResponse
+from app.workflow.dsl import WorkflowDefinition
+from app.workflow.validation import ValidationReport, _DebugTarget
+
+
+@dataclass(frozen=True)
+class PreparedNodeDebug:
+    target: _DebugTarget
+    selected: dict[tuple[str, int], WorkflowDefinition]
+    definition_hash: str
+    limits: DebugLimits
+
+
+def _assemble_node_debug(
+    session: Session,
+    definition: WorkflowDefinition,
+    *,
+    workflow_id: str,
+    node_key: str,
+    allow_pin: bool,
+    limits: DebugLimits,
+    max_nesting_depth: int,
+) -> tuple[PreparedNodeDebug | None, ValidationReport]:
+    return None, ValidationReport()
+
+
+def _debug_definition_hash(definition: WorkflowDefinition) -> str:
+    return ""
+
+
+def _debug_prepare_response(prepared: PreparedNodeDebug, report: ValidationReport) -> DebugPrepareResponse:
+    raise NotImplementedError

@@ -43,7 +43,6 @@ from app.core.cache import InMemoryCacheService, ValkeyCacheService
 from app.core.limiter import limiter
 from app.models.session import Session as SessionRow
 from app.models.user import User
-from app.models.provider import ModelConfig, Provider
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 from app.schemas.base import ApiResponse as HostApiResponse
@@ -59,6 +58,13 @@ from app.services.agents.workflow_bridge import (
 from app.services.agents.stream_bridge import RunEventBridge
 from app.services.agents import task_buffer
 from app.services.llm.provider_service import validate_reference, validate_reference_in_session
+from app.services.workflow.node_admission import (
+    _enforce_python_node_policy as _enforce_python_node_policy,
+    _validate_http_node_url as _shared_validate_http_node_url,
+    _safe_shape_locator as _safe_shape_locator,
+    _safe_issue_locator as _safe_issue_locator,
+    _provider_facts_report,
+)
 from app.workflow import dsl
 from app.workflow._events import use_run_event_sink
 from app.workflow.auth import require_workflow_admin
@@ -73,8 +79,6 @@ from app.workflow.models import (
 from app.workflow.outputs_contract import FieldError, _normalize_task_inputs, validate_inputs
 from app.workflow.ports import RunContext
 from app.workflow.registry import WorkflowRegistry
-from app.workflow.sandbox import validate_code_ast
-from app.workflow.security import validate_http_url
 from app.workflow.store import (
     _DeleteResult,
     _SaveResult,
@@ -92,8 +96,9 @@ from app.workflow.store import (
     load_definition,
     sync_workflow_mirrors,
 )
+from app.workflow.security import validate_http_url
 from app.workflow.rules import MAX_DEPTH
-from app.workflow.validation import INPUT_PARAM_TYPES, ValidationIssue, ValidationReport
+from app.workflow.validation import ValidationIssue, ValidationReport
 
 logger = structlog.get_logger(__name__)
 
@@ -214,7 +219,6 @@ _UNSUPPORTED_SCHEMA_HINT = (
 # Unified value syntax (CONTRACT §4.3): ``${...}`` marks a template whose host is
 # only known once the run renders it, so a registration-time SSRF check has
 # nothing to resolve.
-_TEMPLATE_RE = re.compile(r"\$\{")
 
 
 def _validation_error_summary(exc: ValidationError) -> str:
@@ -250,89 +254,6 @@ def _parse_dsl_payload(payload: dict[str, Any], workflow_id: str) -> dsl.Workflo
 def _request_issue(code: str, path: tuple[str, ...], message: str) -> ValidationReport:
     """Build a safe field locator without putting submitted values in messages."""
     return ValidationReport(issues=[ValidationIssue(code=code, path=path, message=message)])
-
-
-_SAFE_DSL_LOCATORS = frozenset(
-    {
-        "schema_version",
-        "workflow_id",
-        "kind",
-        "name",
-        "description",
-        "status",
-        "entry_point",
-        "version",
-        "inputs",
-        "outputs",
-        "features",
-        "config",
-        "secrets",
-        "state",
-        "max_cycles",
-        "nodes",
-        "edges",
-        "ui_layout",
-        "key",
-        "type",
-        "required",
-        "default",
-        "fields",
-        "source",
-        "target",
-        "condition",
-        "label",
-        "code",
-        "entry",
-        "provider_ref",
-        "url",
-        "body",
-        "while",
-        "max_iterations",
-        "is_answer",
-        "left",
-        "right",
-        "items",
-        "exit_when",
-        "inputs_mapping",
-    }
-)
-
-
-def _safe_shape_locator(loc: tuple[str | int, ...]) -> str:
-    """Expose only known DSL field names and list indices, never arbitrary keys."""
-    parts = [str(part) for part in loc if isinstance(part, int) or part in _SAFE_DSL_LOCATORS]
-    return "/".join(parts)
-
-
-def _safe_issue_locator(field: str, definition: dsl.WorkflowDefinition | None = None) -> str:
-    """Keep DSL structure, replacing submitted map keys and descendants with `*`."""
-    parts: list[str] = []
-    for segment in field.split("/"):
-        if not segment:
-            break
-        if parts and parts[-1] in {"secrets", "state", "ui_layout", "inputs_mapping"}:
-            parts.append("*")
-            break
-        if len(parts) == 3 and parts[0] == "nodes" and parts[2] == "inputs":
-            index = int(parts[1]) if parts[1].isdecimal() else -1
-            registered = (
-                INPUT_PARAM_TYPES.get(definition.nodes[index].type, {})
-                if definition is not None and 0 <= index < len(definition.nodes)
-                else {}
-            )
-            if segment not in registered:
-                parts.append("*")
-                break
-            parts.append(segment)
-            continue
-        if segment.isdecimal() and parts and parts[-1] in {"nodes", "edges", "outputs", "fields"}:
-            parts.append(segment)
-        elif segment in _SAFE_DSL_LOCATORS:
-            parts.append(segment)
-        else:
-            parts.append("*")
-            break
-    return "/".join(parts) or "document"
 
 
 def _validate_request_definition(
@@ -406,43 +327,9 @@ def _request_rejection(report: ValidationReport, definition: dsl.WorkflowDefinit
     )
 
 
-def _enforce_python_node_policy(node: dsl.Node) -> None:
-    """S18: admit a python node over HTTP only as sandboxed, statically-checked code.
-
-    Mutates ``node.config`` to force ``sandboxed=true`` so both the registry
-    entry and the persisted definition carry it — the flag is a security
-    property, not a user preference, so the request body never decides it.
-
-    Raises:
-        ValueError: If the node uses ``entry`` mode or has no usable ``code``.
-        WorkflowValidationError: If the code fails the sandbox AST pre-check.
-    """
-    config = node.config
-    if "entry" in config:
-        msg = f"node '{node.key}': python 'entry' mode cannot be registered over HTTP; use 'code'"
-        raise ValueError(msg)
-    code = config.get("code")
-    if not isinstance(code, str) or not code.strip():
-        msg = f"node '{node.key}': python node requires a non-empty 'code' string"
-        raise ValueError(msg)
-    validate_code_ast(code)
-    config["sandboxed"] = True
-
-
 def _validate_http_node_url(node: dsl.Node, *, allow_private_networks: bool) -> None:
-    """Run the spec-20 SSRF check on the node's ``url`` input.
-
-    Skipped for mock nodes (they never send a request) and for values that are
-    not literal strings — an unresolved ``${...}`` template or a ``{ref: [...]}``
-    has no host yet. Skipping opens no hole: the execution-time check on the
-    *rendered* URL applies to literal and template URLs alike.
-    """
-    if node.config.get("mock_enabled", False):
-        return
-    url = node.inputs.get("url")
-    if not isinstance(url, str) or not url or _TEMPLATE_RE.search(url):
-        return
-    validate_http_url(url, allow_private_networks=allow_private_networks)
+    """Retain the old API validator seam while sharing the security policy."""
+    _shared_validate_http_node_url(node, allow_private_networks=allow_private_networks, validator=validate_http_url)
 
 
 def _guard_dsl_nodes(definition: dsl.WorkflowDefinition) -> None:
@@ -486,23 +373,8 @@ def _validate_provider_refs(definition: dsl.WorkflowDefinition) -> None:
 
 
 def _provider_ref_report(db: DBSession, definition: dsl.WorkflowDefinition, *, lock: bool) -> ValidationReport:
-    """Validate provider facts on the request session; lock selected rows for PUT."""
-    for index, node in enumerate(definition.nodes):
-        if node.type not in {"llm", "react"} or not node.config.get("provider_ref"):
-            continue
-        reference = str(node.config["provider_ref"])
-        try:
-            provider, model = validate_reference_in_session(db, reference)
-            if lock and db.get_bind().dialect.name == "postgresql":
-                db.exec(select(Provider).where(Provider.id == provider.id).with_for_update(read=True)).one_or_none()
-                db.exec(select(ModelConfig).where(ModelConfig.id == model.id).with_for_update(read=True)).one_or_none()
-                db.expire_all()
-                validate_reference_in_session(db, reference)
-        except ValueError:
-            return _request_issue(
-                "NODE_POLICY_INVALID", ("nodes", str(index), "config", "provider_ref"), "provider_ref invalid"
-            )
-    return ValidationReport()
+    """Preserve the request validator seam and existing PUT row-lock behavior."""
+    return _provider_facts_report(db, definition, lock=lock, validator=validate_reference_in_session)
 
 
 def _preview_with_provider_facts(

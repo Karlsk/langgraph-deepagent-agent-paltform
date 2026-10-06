@@ -1829,27 +1829,12 @@ def _debug_requirements(definition: WorkflowDefinition, sites: Sequence[_RefSite
     )
 
 
-def _analyze_debug_target(
-    definition: WorkflowDefinition,
-    *,
-    node_key: str,
-    ctx: ValidationContext,
-    allow_pin: bool,
-) -> tuple[_DebugTarget | None, ValidationReport]:
-    """Validate just target values against unchanged original declaration/scope facts."""
-    preflight = _debug_definition_issues(definition)
-    if preflight:
-        return None, ValidationReport(issues=preflight)
+def _debug_related_node_keys(definition: WorkflowDefinition, *, node_key: str) -> tuple[list[RefPath], frozenset[str]]:
+    """Discover exact selected/source declarations using the original ref-site visitor."""
     index = next((i for i, node in enumerate(definition.nodes) if node.key == node_key), None)
     if index is None:
-        return None, ValidationReport(
-            issues=[ValidationIssue(code="REF_NOT_FOUND", path=("definition", "nodes"), message="所选节点不存在")]
-        )
+        return [], frozenset()
     node = definition.nodes[index]
-    if node.type not in {"python", "http", "llm", "react", "subworkflow"}:
-        return None, ValidationReport(
-            issues=[_debug_issue("DEBUG_NODE_UNSUPPORTED", ("definition", "nodes", str(index), "type"))]
-        )
     # Collect references without requiring selected child facts yet. The same
     # site visitor revisits mapping values with their child's type contract below.
     preliminary: list[_RefSite | ValidationIssue] = []
@@ -1873,6 +1858,31 @@ def _analyze_debug_target(
             if item.key in terminals
             and (item.type == "subworkflow" or any(field.key in output_keys for field in effective_outputs(item)))
         )
+    return refs, frozenset(needed)
+
+
+def _analyze_debug_target(
+    definition: WorkflowDefinition,
+    *,
+    node_key: str,
+    ctx: ValidationContext,
+    allow_pin: bool,
+) -> tuple[_DebugTarget | None, ValidationReport]:
+    """Validate just target values against unchanged original declaration/scope facts."""
+    preflight = _debug_definition_issues(definition)
+    if preflight:
+        return None, ValidationReport(issues=preflight)
+    index = next((i for i, node in enumerate(definition.nodes) if node.key == node_key), None)
+    if index is None:
+        return None, ValidationReport(
+            issues=[ValidationIssue(code="REF_NOT_FOUND", path=("definition", "nodes"), message="所选节点不存在")]
+        )
+    node = definition.nodes[index]
+    if node.type not in {"python", "http", "llm", "react", "subworkflow"}:
+        return None, ValidationReport(
+            issues=[_debug_issue("DEBUG_NODE_UNSUPPORTED", ("definition", "nodes", str(index), "type"))]
+        )
+    refs, needed = _debug_related_node_keys(definition, node_key=node_key)
     prepared, issues = _prepare_subworkflows(
         definition,
         ctx,
@@ -1895,7 +1905,7 @@ def _analyze_debug_target(
         ref[0] in {"nodes", "output"} or ref[:2] in {("sys", "iteration_index"), ("sys", "iteration_item")}
         for ref in refs
     )
-    facts = _analyze_topology(prepared, _debug_components(prepared, needed)) if needs_topology else None
+    facts = _analyze_topology(prepared, _debug_components(prepared, set(needed))) if needs_topology else None
     if facts is not None:
         issues.extend(ValidationIssue(code=item.code, message=item.message, path=item.path) for item in facts.issues)
         scope = _RefScope.build(prepared, facts=facts)

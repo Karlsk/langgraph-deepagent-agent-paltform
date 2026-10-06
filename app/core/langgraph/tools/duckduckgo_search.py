@@ -7,4 +7,6 @@ gracefully.
 
 from langchain_community.tools import DuckDuckGoSearchResults
 
-duckduckgo_search_tool = DuckDuckGoSearchResults(num_results=10, handle_tool_error=True)
+from app.core.langgraph.builtin_tool_names import DUCKDUCKGO_SEARCH_NAME
+
+duckduckgo_search_tool = DuckDuckGoSearchResults(name=DUCKDUCKGO_SEARCH_NAME, num_results=10, handle_tool_error=True)
