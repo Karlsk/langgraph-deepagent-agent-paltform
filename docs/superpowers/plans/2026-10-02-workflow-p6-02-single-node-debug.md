@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-05）：计划已获用户批准，Task 0 EXP 及 Task 1 独立复核闭环；Task 2–7 待实施，完整产品未交付/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
+> **状态（2026-10-06）：计划已获用户批准，Task 0 EXP 及 Task 1/2 独立复核闭环；Task 3–7 待实施，完整产品未交付/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
 
 **Goal:** 在现有 v2 节点面板临时执行所选节点，以合法变量样例保留原表达式，并一次返回脱敏结果和请求内存子流过程，无定义/审计/会话持久化。
 
@@ -126,7 +126,7 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 - `_assemble_node_debug(session: Session, definition: WorkflowDefinition, *, workflow_id: str, node_key: str, allow_pin: bool, limits: DebugLimits, max_nesting_depth: int) -> tuple[PreparedNodeDebug | None, ValidationReport]`；readonly/no_autoflush、一致事实。prepare allow_pin=True，execute False。
 - `_debug_definition_hash(definition: WorkflowDefinition) -> str` 按 spec UTF-8/sorted mapping/compact/finite JSON；`_debug_prepare_response(prepared: PreparedNodeDebug, report: ValidationReport) -> DebugPrepareResponse` 映射 Task 1 描述，不返回 secret 值。
 
-- [ ] **Step 1: RED。** 根不存在/key不存在、ID/version身份非法、old base 合法；未 pin prepare 选最高已提交并同步有效 outputs，execute 未 pin 422。同 ID 两版本、prepare 后 PUT、相关 child 损坏与无关 child 损坏区别，canonical hash 键序不敏感/数组序敏感/不含替身。spy 断言 zero create_node/model/tool、零 commit/flush/DB审计/镜像/cache、全局 registry 不变；保留原输入对象未改。
+- [x] **Step 1: RED。** 根不存在/key不存在、ID/version身份非法、old base 合法；未 pin prepare 选最高已提交并同步有效 outputs，execute 未 pin 422。同 ID 两版本、prepare 后 PUT、相关 child 损坏与无关 child 损坏区别，canonical hash 键序不敏感/数组序敏感/不含替身。spy 断言 zero create_node/model/tool、零 commit/flush/DB审计/镜像/cache、全局 registry 不变；保留原输入对象未改。
 
   `test_hash_canonicalizes_mapping_not_arrays` 复用现有 `p4_fixtures.leaf`：
   ```python
@@ -136,10 +136,10 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
   left.config, right.config = {"items": [1, 2]}, {"items": [2, 1]}
   assert _debug_definition_hash(left) != _debug_definition_hash(right)
   ```
-- [ ] **Step 2: 验证 RED。** `uv run pytest -m unit tests/unit/workflow/test_node_debug_preparation.py -q`；装配/投影缺失失败。
-- [ ] **Step 3: GREEN。** 读取当前 root 存在性、依据快照、必要 source 契约和实际 child 完整闭包；只对本次执行节点装配能力事实/安全。source 节点只作契约/作用域证据，不执行或实例化；execute 不自动 pin。复用原快照读取/节点 policy/provider 校验规则，不调用 _refresh_current_definition/_preview_definition 整流路径。读事务不跨 Task 4 执行。
-- [ ] **Step 4: focused/回归并 refactor。** preparation 与现有 API validation/publish/version/policy 用例，完整 unit/lint/typecheck；复核无隐藏写入与敏感定位，错 pin 不回退最新。实库证明留 Task 7。
-- [ ] **Step 5: 提交实际任务文件。** `feat(workflow): prepare read-only node debug snapshots`。
+- [x] **Step 2: 验证 RED。** `uv run pytest -m unit tests/unit/workflow/test_node_debug_preparation.py -q`；装配/投影缺失失败。
+- [x] **Step 3: GREEN。** 读取当前 root 存在性、依据快照、必要 source 契约和实际 child 完整闭包；只对本次执行节点装配能力事实/安全。source 节点只作契约/作用域证据，不执行或实例化；execute 不自动 pin。复用原快照读取/节点 policy/provider 校验规则，不调用 _refresh_current_definition/_preview_definition 整流路径。读事务不跨 Task 4 执行。
+- [x] **Step 4: focused/回归并 refactor。** preparation 与现有 API validation/publish/version/policy 用例，完整 unit/lint/typecheck；复核无隐藏写入与敏感定位，错 pin 不回退最新。实库证明留 Task 7。
+- [x] **Step 5: 提交实际任务文件。** `feat(workflow): prepare read-only node debug snapshots`。
 
 ## Task 3: 有界内存 RunRecorder 与投影（TC-P6-02-03）
 
@@ -261,7 +261,7 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 | --- | --- | --- | --- |
 | EXP-P6-02 | Task 0 | 真实Runnable/SDK/thread/body/child/deadline/reset配方 | CLOSED，独立复核闭环 |
 | TC-P6-02-01 | Task 1 | DTO/合法作用域/绑定/literal/默认与类型 | 已实施/独立复核，见 Task 1 收口记录 |
-| TC-P6-02-02 | Task 2 | readonly装配/pin/hash/base/零隐藏写入 | 未实施 |
+| TC-P6-02-02 | Task 2 | readonly装配/pin/hash/base/零隐藏写入 | 已实施/独立复核，见 Task 2 收口记录 |
 | TC-P6-02-03 | Task 3 | 有界recorder/投影/真实身份/非JSON/容错 | 未实施 |
 | TC-P6-02-04 | Task 4 | 五节点/body/完整子task/安全/tracing/并发/期限 | 未实施，依赖EXP |
 | TC-P6-02-05 | Task 5 | 管理员API/bytes/状态/断线worker/释放 | 未实施 |
@@ -270,4 +270,4 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 
 本计划已作主代理inline自查：spec各节映射到表中任务；内部类型生产/消费名称一致、HTTP细则仍单点引用；五项Review Focus均有归属测试，任务按依赖顺序且有独立拒绝/批准边界。scope与旧pg_engine清表、401重发、nonJSON/UTF-8、body身份、短child deadline风险已明确落实为验收，不靠“自行处理边界”推进。没有运行上述产品命令或关闭任何EXP/TC。
 
-**Execution Gate:** 用户于 2026-10-02 确认本计划，执行授权已生效；当前 Task 0 EXP 已关闭，Task 1 已完成实施及独立复核；[Task 1 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-1-closure.md)记录源码、门禁及一个非阻塞 Minor，后续最终复核仍须处理。已选择的执行方法与当前分支继续有效，不重问偏好。计划批准后先Task 0门禁，再逐卡实施；遇到需改变冻结契约的实际反例，报告冲突并仅暂停受影响工作，不以工程自主判断替代用户批准。
+**Execution Gate:** 用户于 2026-10-02 确认本计划，执行授权已生效；当前 Task 0 EXP 已关闭，Task 1/2 已完成实施及独立复核；[Task 2 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-2-closure.md)记录源码、门禁及两个待最终复核的非阻塞 Minor，后续最终复核仍须处理。已选择的执行方法与当前分支继续有效，不重问偏好。计划批准后先Task 0门禁，再逐卡实施；遇到需改变冻结契约的实际反例，报告冲突并仅暂停受影响工作，不以工程自主判断替代用户批准。

@@ -8,7 +8,7 @@
 > 状态：三项经用户选择已立项（2026-09-28）；本文件仍是原候选清单，不等于各项已实施。
 > P6-01 扩展为完整 v2 编辑器与 SSE 两个独立验收单元：
 > [01A 完整 v2 编辑器（已验收）](spec-p6-01a-v2-editor.md) → 01B SSE（[独立 spec](spec-p6-01b-sse.md)与[实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)已获批执行，实施/独立复核/七维技术验证完成；最终收口结论见[报告](evidence/p6-01b/verification-report.md)）；
-> P6-02 的[独立 spec](spec-p6-02-single-node-debug.md)、[书面设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)和定向契约增补已获批准，回写 CONTRACT-v2 v2.6.2（2026-10-02）；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)已另获批准，EXP 已于 2026-10-03 CLOSED；TC-01 已于 2026-10-05 实施/独立复核（[收口](evidence/p6-02/controller/task-1-closure.md)），继续 Task 2–7；产品未交付/验收。P6-03 snippet 随后独立推进。裁决见 [P6 进度](p6-progress.md)。
+> P6-02 的[独立 spec](spec-p6-02-single-node-debug.md)、[书面设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)和定向契约增补已获批准，回写 CONTRACT-v2 v2.6.2（2026-10-02）；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)已另获批准，EXP 已于 2026-10-03 CLOSED；TC-01/02 已实施/独立复核（截至 2026-10-06；[Task 2 收口](evidence/p6-02/controller/task-2-closure.md)），继续 Task 3–7；产品未交付/验收。P6-03 snippet 随后独立推进。裁决见 [P6 进度](p6-progress.md)。
 
 ## 1. 阶段定位
 
@@ -106,4 +106,4 @@ class EventSink(Protocol):       # ports.py 扩展
 - 若 EXP-SEND（spec-p2 TC-P2-11）结论为"Send 与 checkpointer 组合受限"，
   for-each 并行会在 P2 降级为串行 map——该降级不影响本阶段任何候选项
 
-P6-02/03 仍未实施。02 书面稿及定向增补已获批，独立计划已获批、EXP CLOSED、Task 1 开始；03 仍待独立澄清、冻结 spec 与批准计划。01B 保留历史广泛集成 exit 1 与最终受影响实库补证的适用性说明、SQLite warning 归因限制；无真实生产 Valkey/模型平台的性能或可见性结论。
+P6-02 的 TC-01/02 已实施及独立复核，TC-03..07 与完整产品验收待完成；P6-03 仍未实施。02 书面稿及定向增补已获批，独立计划已获批、EXP CLOSED；03 仍待独立澄清、冻结 spec 与批准计划。01B 保留历史广泛集成 exit 1 与最终受影响实库补证的适用性说明、SQLite warning 归因限制；无真实生产 Valkey/模型平台的性能或可见性结论。

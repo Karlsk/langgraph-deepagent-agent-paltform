@@ -1,0 +1,8 @@
+{
+  "reviewed_head": "cc2c70ff60e9032083d32229011f1355840da030",
+  "probe_exit": 0,
+  "source_bytes_verified": 344,
+  "raw_log_sha_verified": true,
+  "relocation_files_verified": 349,
+  "no_product_test_execution": true
+}

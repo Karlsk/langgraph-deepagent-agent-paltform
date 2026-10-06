@@ -1,0 +1,14 @@
+{
+  "probe_exit": 0,
+  "source_count": 344,
+  "snapshot_mismatches": [],
+  "raw_log_sha256": "b0a1dbd185909de8a69d1b95f67ec40a9bd5047e15163a4707efd0dba6573c9a",
+  "final_sources_identical": true,
+  "coverage": {
+    "covered": 334,
+    "denominator": 355,
+    "percent": 94.08450704225352
+  },
+  "report_sha256": "46f83ff75bc4b9523193fcdabd5ef51e8152aa5cd06421b08b525fe7c5695a52",
+  "report_bytes": 14844
+}

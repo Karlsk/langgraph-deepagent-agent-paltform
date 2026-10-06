@@ -274,3 +274,5 @@ body 外传 iteration 上下文、无需 item 的 body 传 item、task 传 histo
 截至 2026-10-03：书面稿/契约增补与独立计划均获批准；[EXP-P6-02](p6-02-exploration.md) 完成离线探针及独立复核，门禁 CLOSED。TC-01..07 仍未交付，从 Task 1 开始实施。组合 DoD 第一项保持未勾选，不能以 EXP 代替全部产品任务；尚未创建调试产品代码、迁移或端点。
 
 2026-10-05 更新：TC-P6-02-01 DTO/纯目标校验/字面绑定经 `ca162cb` 修复与限定复验关闭 I1–I5；[Task 1 收口](evidence/p6-02/controller/task-1-closure.md)保留门禁、原始复核及非阻塞 Minor。TC-02..07、整段复核和七维验收仍待完成；本文组合 DoD 不提前勾选。
+
+2026-10-06 更新：TC-P6-02-02 只读装配/pin/hash/准备响应已实施及独立复核，`303c5f2` 限定复验关闭 I1 混合静态工具遗漏和 I2 caller identity-map 事实污染；[Task 2 收口](evidence/p6-02/controller/task-2-closure.md)保存真实 RED/GREEN、603 focused/3391 unit、同源码门禁及 97.06% 修复新增行覆盖率。TC-03..07、整段复核和七维验收仍待完成，两个非阻塞 Minor 留最终处理；本次未交付调试 HTTP 入口或实库验证，组合 DoD 保持未勾选。

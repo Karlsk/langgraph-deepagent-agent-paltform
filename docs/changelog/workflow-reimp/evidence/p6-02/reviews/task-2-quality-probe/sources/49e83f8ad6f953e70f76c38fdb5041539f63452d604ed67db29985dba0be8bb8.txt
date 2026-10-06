@@ -1,0 +1,117 @@
+"""AST-only frozen interfaces and shared policy extraction audit; no app imports."""
+import ast
+import copy
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+from rich.console import Console
+
+BASE = '04fe845e58f56ea9eaebd1b5b11af98f8e71dd18'
+OUT = Path('docs/changelog/workflow-reimp/evidence/p6-02/task-2')
+
+def old(path):
+    return subprocess.check_output(['git', 'show', BASE + ':' + path], text=True)
+
+def module(path, baseline=False):
+    return ast.parse(old(path) if baseline else Path(path).read_text())
+
+def function(tree, name):
+    return next(n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name)
+
+def dump(node):
+    return ast.dump(node, include_attributes=False)
+
+def signatures(tree):
+    found = {}
+    for n in tree.body:
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and not n.name.startswith('_'):
+            found[n.name] = (dump(n.args), dump(n.returns) if n.returns else None)
+        if isinstance(n, ast.ClassDef) and not n.name.startswith('_'):
+            for method in n.body:
+                if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)) and (not method.name.startswith('_') or method.name == '__init__'):
+                    found[n.name + '.' + method.name] = (dump(method.args), dump(method.returns) if method.returns else None)
+    return found
+
+checks = {}
+count = 0
+for path in Path('app/workflow').rglob('*.py'):
+    try:
+        before = signatures(module(str(path), True))
+    except subprocess.CalledProcessError:
+        continue
+    after = signatures(module(str(path)))
+    assert all(after.get(key) == sig for key, sig in before.items()), str(path)
+    count += len(before)
+checks['existing_engine_public_signatures_unchanged'] = count
+for path in ['app/workflow/dsl.py', 'app/workflow/models.py', 'app/workflow/ports.py', 'app/workflow/registry.py', 'app/workflow/graph_builder.py', 'app/workflow/store.py', 'app/services/llm/provider_service.py', 'tests/unit/llm/test_llm_store.py']:
+    assert old(path).encode() == Path(path).read_bytes(), path
+checks['untouched_frozen_and_legacy_files'] = True
+api_old = module('app/workflow/api.py', True)
+admission = module('app/services/workflow/node_admission.py')
+for name in ['_enforce_python_node_policy', '_safe_shape_locator', '_safe_issue_locator']:
+    assert dump(function(api_old, name)) == dump(function(admission, name)), name
+checks['python_policy_and_safe_locators_exact_ast'] = True
+http = copy.deepcopy(function(admission, '_validate_http_node_url'))
+http.args.kwonlyargs.pop()
+http.args.kw_defaults.pop()
+for node in ast.walk(http):
+    if isinstance(node, ast.Name) and node.id == 'validator':
+        node.id = 'validate_http_url'
+assert dump(http) == dump(function(api_old, '_validate_http_node_url'))
+checks['http_policy_same_ast_except_injected_validator'] = True
+old_provider = function(api_old, '_provider_ref_report')
+new_provider = copy.deepcopy(function(admission, '_provider_facts_report'))
+for node in ast.walk(new_provider):
+    if isinstance(node, ast.Name) and node.id == 'validator':
+        node.id = 'validate_reference_in_session'
+old_lock = next(n for n in ast.walk(old_provider) if isinstance(n, ast.If) and isinstance(n.test, ast.BoolOp))
+new_lock = next(n for n in ast.walk(new_provider) if isinstance(n, ast.If) and isinstance(n.test, ast.BoolOp))
+assert dump(old_lock) == dump(new_lock)
+checks['provider_lock_refresh_branch_exact_ast'] = True
+llm_old = module('app/services/llm/llm_store.py', True)
+provider_facts = module('app/services/provider_facts.py')
+assert dump(function(llm_old, 'parse_model_ref')) == dump(function(provider_facts, 'parse_model_ref'))
+lookup_old = function(llm_old, 'load_model_config')
+lookup_new = function(provider_facts, '_load_model_rows')
+for name in ['provider', 'model']:
+    def assignment(fn):
+        return next(n for n in fn.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in n.targets))
+    assert dump(assignment(lookup_old)) == dump(assignment(lookup_new))
+assert dump(function(llm_old, '_available_refs')) == dump(function(module('app/services/llm/llm_store.py'), '_available_refs'))
+checks['provider_parser_lookup_and_legacy_listing_exact_ast'] = True
+old_analyzer = function(module('app/workflow/validation.py', True), '_analyze_debug_target')
+new_discovery = function(module('app/workflow/validation.py'), '_debug_related_node_keys')
+def discovery_body(fn):
+    start = next(i for i,n in enumerate(fn.body) if isinstance(n,ast.AnnAssign) and isinstance(n.target,ast.Name) and n.target.id == 'preliminary')
+    stop = next(i for i,n in enumerate(fn.body[start:], start) if (isinstance(n,ast.Assign) and isinstance(n.value,ast.Call) and isinstance(n.value.func,ast.Name) and n.value.func.id == '_prepare_subworkflows') or isinstance(n,ast.Return))
+    return [dump(n) for n in fn.body[start:stop]]
+assert discovery_body(old_analyzer) == discovery_body(new_discovery)
+checks['related_source_discovery_exact_ast'] = True
+ask_old = function(module('app/core/langgraph/tools/ask_human.py', True), 'ask_human')
+ask_new = function(module('app/core/langgraph/tools/ask_human.py'), 'ask_human')
+assert [dump(n) for n in ask_old.body] == [dump(n) for n in ask_new.body]
+assert dump(ask_old.args) == dump(ask_new.args) and dump(ask_old.returns) == dump(ask_new.returns)
+def assigned_call(tree):
+    return next(n.value for n in tree.body if isinstance(n,ast.Assign) and isinstance(n.value,ast.Call))
+ddg_old = assigned_call(module('app/core/langgraph/tools/duckduckgo_search.py', True))
+ddg_new = assigned_call(module('app/core/langgraph/tools/duckduckgo_search.py'))
+assert [dump(k) for k in ddg_old.keywords] == [dump(k) for k in ddg_new.keywords if k.arg != 'name']
+installed = module('.venv/lib/python3.13/site-packages/langchain_community/tools/ddg_search/tool.py')
+ddg = next(n for n in installed.body if isinstance(n,ast.ClassDef) and n.name == 'DuckDuckGoSearchResults')
+name = next(n.value.value for n in ddg.body if isinstance(n,ast.AnnAssign) and isinstance(n.target,ast.Name) and n.target.id == 'name')
+assert name == 'duckduckgo_results_json'
+checks['builtin_signatures_bodies_constructor_options_and_installed_default'] = True
+for path in ['app/workflow/validation.py', 'app/services/workflow/node_debug.py', 'app/services/workflow/node_admission.py', 'app/services/provider_facts.py']:
+    tree = module(path)
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom) and path == 'app/workflow/validation.py':
+            assert not (n.module or '').startswith(('app.services', 'app.schemas', 'app.core'))
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            assert not any(isinstance(x, (ast.Import, ast.ImportFrom)) for statement in n.body for x in ast.walk(statement)), path
+checks['dependency_direction_and_top_level_imports'] = True
+paths = ['app/services/__init__.py', 'app/services/llm/llm_store.py', 'app/services/provider_facts.py', 'app/services/workflow/node_admission.py', 'app/services/workflow/node_debug.py', 'app/workflow/api.py', 'app/workflow/validation.py', 'app/core/langgraph/builtin_tool_names.py', 'app/core/langgraph/tools/ask_human.py', 'app/core/langgraph/tools/duckduckgo_search.py', 'tests/unit/workflow/test_node_debug_preparation.py']
+record = {'baseline':BASE, 'checks':checks, 'sources':{p:{'sha256':hashlib.sha256(Path(p).read_bytes()).hexdigest(), 'bytes':Path(p).stat().st_size} for p in paths}}
+record['script_sha256'] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+(OUT/'interface-and-extraction-audit.json').write_text(json.dumps(record,indent=2)+'\n')
+Console().print(checks)

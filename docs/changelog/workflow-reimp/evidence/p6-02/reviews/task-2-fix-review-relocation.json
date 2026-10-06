@@ -1,0 +1,19 @@
+{
+  "note": "Original report preserved byte for byte. Readable report only relocates one report-file link; no verdict changes. No new probe/test execution by reviewer.",
+  "files": [
+    {
+      "original_path": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-2-fix-review.md",
+      "durable_path": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/reviews/task-2-fix-review-original.md",
+      "bytes": 9605,
+      "sha256": "0d2957142aef700fe06aa2b09a773ef0ecaef9f0ac886c721fc4ca839d1b8905",
+      "exact_original_bytes": true
+    },
+    {
+      "original_path": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-2-fix-review.md",
+      "durable_path": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/reviews/task-2-fix-review.md",
+      "bytes": 9596,
+      "sha256": "a140303cf21409ce3a3c4236d70d1da57891fce47f6ec62fb475a564fa1110a8",
+      "exact_original_bytes": false
+    }
+  ]
+}
