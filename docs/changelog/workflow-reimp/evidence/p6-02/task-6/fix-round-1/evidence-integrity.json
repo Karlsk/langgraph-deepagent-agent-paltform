@@ -1,0 +1,56 @@
+{
+  "all_command_records": 44,
+  "snapshot_references": 729719,
+  "verified_unique_blobs": 16191,
+  "declared_historical_privacy_omissions": 228,
+  "unexpected_missing": [],
+  "corrupt": [],
+  "final_source_checks": {
+    "i2-green-focused": {
+      "exit": 0,
+      "source_changes_during_command": [],
+      "product_mismatches": []
+    },
+    "typecheck-final": {
+      "exit": 0,
+      "source_changes_during_command": [],
+      "product_mismatches": []
+    },
+    "frontend-full-final": {
+      "exit": 0,
+      "source_changes_during_command": [],
+      "product_mismatches": []
+    },
+    "build-final": {
+      "exit": 0,
+      "source_changes_during_command": [],
+      "product_mismatches": []
+    }
+  },
+  "backend_separate_applicability": {
+    "unit-final": {
+      "original_exit": 0,
+      "source_count": 373,
+      "current_input_mismatches": [],
+      "same_environment": true,
+      "effective_environment": "Same byte-preserved backend wrapper/guard; UV_NO_SYNC=1 UV_OFFLINE=1 APP_ENV=test P6_ALLOW_PG=0; no dependency installations or backend modifications."
+    },
+    "lint-final": {
+      "original_exit": 0,
+      "source_count": 361,
+      "current_input_mismatches": [],
+      "same_environment": true,
+      "effective_environment": "Same byte-preserved backend wrapper/guard; UV_NO_SYNC=1 UV_OFFLINE=1 APP_ENV=test P6_ALLOW_PG=0; no dependency installations or backend modifications."
+    },
+    "backend-typecheck-final": {
+      "original_exit": 0,
+      "source_count": 361,
+      "current_input_mismatches": [],
+      "same_environment": true,
+      "effective_environment": "Same byte-preserved backend wrapper/guard; UV_NO_SYNC=1 UV_OFFLINE=1 APP_ENV=test P6_ALLOW_PG=0; no dependency installations or backend modifications."
+    }
+  },
+  "final_whole_task6_coverage": "coverage-task6-final.json",
+  "fix_added_coverage": "coverage-fix-final.json",
+  "shared_snapshot_store": "../source-snapshots; immutable digest files reused only after reading current BEFORE bytes; no prior record/log/coverage replaced."
+}

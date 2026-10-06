@@ -113,3 +113,53 @@ Below are actual child argv; each record includes absolute cwd, effective wrappe
 | backend-typecheck-final | 0 | 7.53s | `env P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh make typecheck` |
 | coverage-audit-final-4 | 0 | 0.43s | `.venv/bin/python docs/changelog/workflow-reimp/evidence/p6-02/task-6/coverage-final-audit.py.txt` |
 | evidence-integrity | 0 | 9.81s | `.venv/bin/python docs/changelog/workflow-reimp/evidence/p6-02/task-6/evidence-integrity.py.txt` |
+
+## Fix round 1 — I1 / I2 (current authoritative candidate)
+
+Status: **DONE_WITH_CONCERNS**, pending root's scoped independent re-review. Fix BASE `7536374d2a64cf2093cd5755f66dd1612b6fd351`. Earlier sections/records describe the previous candidate; final frontend verification for the current source is the `fix-round-1/` group below. No whole-P6 completion claim.
+
+Re-read task-6-brief.md, global-context.md and the complete original Important findings in task-6-fix-findings.md. Applied receiving-code-review and TDD: verified event ancestry and NodeConfigPanel's change-only commit before writing regressions. I1 was the same finding from two independent seats, counted once. Only WorkflowDesignerView.vue and its mounted test file changed; no additional product file or public interface needed modification.
+
+**I1.** The previous root capture treated WorkflowActionsV2's publishing comment as a DSL edit. Added `data-workflow-draft` to the workflow-ID/entry-point labels and JSON/form editor section; capture only invalidates inside those declared editor regions, continuing to exclude the debug panel itself. Non-DSL publishing controls remain outside. Existing synchronous deep watches and staged/raw editor invalidations remain intact. Mounted regressions send actual input and change to the real publish-comment element in ready/running/finished: samples and preparation remain, in-flight signal stays active and its current result arrives, finished output remains, with no extra prepare/execute/PUT.
+
+**I2.** Key input now synchronously sets nodeKeyDraft to null when input equals the selected committed key. It still marks a different or invalid unsubmitted value as staged and invalidates preparation. Two mounted cases cover debug never opened / initially open: focus, input fetchx, input fetch, blur, then a selection event in the same JavaScript turn without change or an intervening Vue flush. Selection succeeds; subsequent prepare and save succeed with a legitimate unsaved name. No setValue helper is used for the key sequence. Existing save/dirty rules remain intact.
+
+**Observed RED/GREEN.** `i1-red` recorded three real aborted-signal failures plus one test harness pollution failure: ready branch had queued an unused execute mock, consumed by a later 422 test. Corrected the mock queue to enqueue only when execution occurs, preserving the original log. `i1-red-isolated`: 3 failed / 50 passed, all true I1 behavior; `i1-green`: 53 passed. `i2-red`: 2 failed / 53 passed, both real retained-key-lock behavior; `i2-green-focused`: 5 files / 122 passed (all debug/request/API/Designer related suites). No unhandled rejection or network access was needed for these regressions.
+
+**Final gates.** `frontend-full-final`: 92 files / 965 tests passed with coverage. `typecheck-final`: npm run type-check -- --force, exit 0. `build-final`: npm run build, exit 0. Guard smoke ran first, exit 0; same strict Node preload rejects external DNS and transports, permits only static localhost lookup, propagates to Vitest workers. Each final command has BEFORE source bytes, exact argv/cwd/environment/start/exit/raw log, and no source drift. The collector excluded ignored runtime YAML from its first fix-round snapshot, retaining new untracked tests/harness source. Existing digest blobs are reused only after reading current bytes; no older raw evidence, manifests or coverage was overwritten.
+
+**Backend separate applicability.** Original `unit-final` (3588 passed), `lint-final`, `backend-typecheck-final` remain applicable. `fix-round-1/evidence-integrity.json` rechecks app/tests/pyproject/uv.lock/Makefile/actual wrapper/actual guard bytes and invocation environment separately for each gate: no mismatch, all original exits 0. No backend or dependency changes/installation occurred; effective wrapper remains UV_NO_SYNC=1 / UV_OFFLINE=1 / APP_ENV=test / P6_ALLOW_PG=0. Therefore no duplicate backend unit/lint/type run was performed, per root authorization.
+
+**Coverage.** `fix-round-1/coverage-final/coverage-final.json` is the actual current full-suite report. `coverage-fix-final.json` intersects added BASE753 lines with actual executable statement-map start lines; `coverage-task6-final.json` independently intersects original Task6 BASEb818 lines on the same current source/coverage. Type-only files have zero denominator (N/A), not artificially successful executable coverage. No overall average masks per-file checks.
+
+| Frontend source | Fix added covered/executable | Whole Task6 covered/executable | Current SHA-256 | Whole missing |
+|---|---:|---:|---|---|
+| `agent-web/src/api/workflow.ts` | 0/0 | 6/6 | `138288d34d2969b8eb86bbb4a2b01d2cd64606a30d2c8b9c6e96c4a62566af75` | [] |
+| `agent-web/src/utils/request.ts` | 0/0 | 12/12 | `0184f47a9db8bde80990af26eaa44f39203af5eb9a2c5ae27b7cee0df6c8c08a` | [] |
+| `agent-web/src/composables/useNodeDebug.ts` | 0/0 | 80/80 | `fd6f0b130b1d655aa2cb396ad0eae9b3b60dcca2a41f4f4aa6ba7be0a2c2f3b2` | [] |
+| `agent-web/src/workflow/v2NodeDebug.ts` | 0/0 | 0/0 | `50a67a8e7a284f4c35d5c0fa65360b2d5ae99a5632de5f5a619b786e2263b760` | [] |
+| `agent-web/src/workflow/v2Model.ts` | 0/0 | 0/0 | `65b20d2b2649317069c5d237d7c21fc433e0919f80c8a67bfe0955bbb9454957` | [] |
+| `agent-web/src/views/workflow/WorkflowDesignerView.vue` | 8/8 | 28/28 | `138f62f8cf9880f8256a0ae87d7fa35fd7fb56790812470c0303df2deb37bc8b` | [] |
+| `agent-web/src/views/workflow/panel/NodeConfigPanel.vue` | 0/0 | 2/2 | `b877b1b53bfa3f535c73f898b79d3d9a488fd4aee8db8dacf7552f2957f41e81` | [] |
+| `agent-web/src/views/workflow/panel/NodeDebugPanel.vue` | 0/0 | 179/179 | `cd5d187c145fbd0c90d59166c3fe59a60d6d1557a58a3dda6623602efe68136b` | [] |
+
+Fix executable coverage **8/8 = 100.0%**; final whole Task6 **307/307 = 100.0%**. All executable changed files meet 80%; missing none. Backend added executable code remains 0 / N/A, independently reported. Full frontend lines 90.46%, functions 77.69%, branches 88.52% are separate context.
+
+**Evidence and concerns.** Combined integrity verified 16191 unique immutable blobs across 729719 references; no corrupt or unexpected missing source. The only historical exceptions remain the 228 explicit privacy omissions, already mapped to exact command/path/digest. No new runtime-private copies were made. Existing Node localstorage warning, router-view and el-pagination Vue stub warnings, Vite chunk-size warning, and backend SQLite warnings retain their previous ownership; no warning filtering or unrelated repair. Root owns scoped I1/I2 review and Task7 obligations.
+
+Fix-round command wall total (child+post-source hash, excluding collection before start): 128.79s. Model token/dollar cost unavailable, not estimated. No real LLM calls, PG, push, merge or deploy.
+
+| Fix label | Exit | Wall | Actual argv |
+|---|---:|---:|---|
+| `guard-smoke` | 0 | 0.10s | `node ../docs/changelog/workflow-reimp/evidence/p6-02/task-6/fix-round-1/frontend-guard-smoke.cjs.txt` |
+| `i1-red` | 1 | 8.25s | `npm test -- tests/views/workflow-designer-v2.spec.ts --maxWorkers=2` |
+| `i1-red-isolated` | 1 | 8.14s | `npm test -- tests/views/workflow-designer-v2.spec.ts --maxWorkers=2` |
+| `i1-green` | 0 | 8.05s | `npm test -- tests/views/workflow-designer-v2.spec.ts --maxWorkers=2` |
+| `i2-red` | 1 | 9.22s | `npm test -- tests/views/workflow-designer-v2.spec.ts --maxWorkers=2` |
+| `i2-green-focused` | 0 | 8.91s | `npm test -- tests/views/workflow-designer-v2.spec.ts tests/components/node-debug-panel.spec.ts tests/composables/use-node-debug.spec.ts tests/request.spec.ts tests/api/workflow.spec.ts --maxWorkers=2` |
+| `typecheck-final` | 0 | 7.20s | `npm run type-check -- --force` |
+| `frontend-full-final` | 0 | 31.80s | `npm test -- --maxWorkers=2 --coverage --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=text --coverage.reportsDirectory=../docs/changelog/workflow-reimp/evidence/p6-02/task-6/fix-round-1/coverage-final` |
+| `build-final` | 0 | 5.72s | `npm run build` |
+| `coverage-fix` | 0 | 0.35s | `.venv/bin/python docs/changelog/workflow-reimp/evidence/p6-02/task-6/fix-round-1/coverage-audit.py.txt 7536374d2a64cf2093cd5755f66dd1612b6fd351 coverage-fix-final.json` |
+| `coverage-whole-task6` | 0 | 0.30s | `.venv/bin/python docs/changelog/workflow-reimp/evidence/p6-02/task-6/fix-round-1/coverage-audit.py.txt b818c42cda9cabfe6c5b592835de1515134e2b95 coverage-task6-final.json` |
+| `evidence-integrity` | 0 | 40.75s | `.venv/bin/python docs/changelog/workflow-reimp/evidence/p6-02/task-6/fix-round-1/evidence-integrity.py.txt` |

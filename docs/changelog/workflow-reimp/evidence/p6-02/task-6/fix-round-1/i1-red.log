@@ -1,0 +1,1094 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/views/workflow-designer-v2.spec.ts --maxWorkers=2
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:62419) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/views/workflow-designer-v2.spec.ts (53 tests | 4 failed) 6556ms
+   ✓ active v2 designer > saves metadata panel edits through the v2 validation path 45ms
+   ✓ active v2 designer > retains invalid config draft while blocking save, selection and navigation 17ms
+   ✓ active v2 designer > blocks invalid max_cycles and nested field default drafts 25ms
+   ✓ active v2 designer > keeps a renamed nested invalid default blocking save until corrected 35ms
+   ✓ active v2 designer > shows malformed secret data and backend DSL shape issue without crashing or PUT 25ms
+   ✓ active v2 designer > rejects plaintext and extra secret keys at preview without PUT 38ms
+   ✓ active v2 designer > shows a v2 graph and a JSON document editor, then previews before saving 42ms
+   ✓ active v2 designer > blocks an old DSL definition and never offers an unsafe save 27ms
+   ✓ active v2 designer > keeps status and version server controlled when editing the JSON document 52ms
+   ✓ active v2 designer > renames a node key and rewrites a self-template in the same node JSON edit 74ms
+   ✓ active v2 designer > keeps invalid node text on attempted selection and prompts before leaving 44ms
+   ✓ active v2 designer > opens the specific edge JSON when a preview issue targets an edge 54ms
+   ✓ wires the selected v2 node panel, explicit preview, draft invalidation and full JSON preservation 91ms
+   ✓ retains an invalid input draft through other edits and blocks key rename, JSON replacement and leaving 79ms
+   ✓ keeps malformed complete-node JSON as a local draft instead of crashing the form 63ms
+   ✓ Task 5 review: rejected key drafts > retains 'invalid syntax' for correction and blocks stale-key saves 80ms
+   ✓ Task 5 review: rejected key drafts > retains 'duplicate key' for correction and blocks stale-key saves 72ms
+   ✓ Task 5 review: rejected key drafts > retains 'atomic ref rewrite failure' for correction and blocks stale-key saves 87ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'node outputs null' as an editable invalid draft without rendering it 85ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'node object fields object' as an editable invalid draft without rendering it 92ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow inputs null' as an editable invalid draft without rendering it 86ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow outputs null' as an editable invalid draft without rendering it 106ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow object fields object' as an editable invalid draft without rendering it 93ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'nested fields null entry' as an editable invalid draft without rendering it 100ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'state null entry' as an editable invalid draft without rendering it 103ms
+   ✓ also retains a null state declaration typed through the metadata JSON editor 99ms
+   ✓ adds all six types and connects duplicate edges through the active designer 121ms
+   ✓ edits exactly one duplicate edge by UI id preserving sibling condition and order 122ms
+   ✓ surfaces subworkflow mapping errors at the selected node 138ms
+   ✓ preflight LOOP_BODY_FANOUT rejects save and retains explicit loop DSL for correction 160ms
+   ✓ preflight LOOP_NESTING_FORBIDDEN rejects save and retains explicit loop DSL for correction 116ms
+   ✓ shows normalized child pin as an unsaved preview without changing the source config 125ms
+   ✓ does not save the old edge behind an open condition draft and warns before leaving 127ms
+   ✓ allows actual UI selection of overlapping edge 0 and edits only that edge 137ms
+   ✓ allows actual UI selection of overlapping edge 1 and edits only that edge 151ms
+   ✓ P6 temporary debug designer wiring > prepares unsaved draft with unrelated bad config, never PUT/preflight or overwrites canvas pins 161ms
+   × P6 temporary debug designer wiring > preserves ready debug state across unrelated publishing-comment input/change 216ms
+     → expected true to be false // Object.is equality
+   × P6 temporary debug designer wiring > preserves running debug state across unrelated publishing-comment input/change 153ms
+     → expected true to be false // Object.is equality
+   × P6 temporary debug designer wiring > preserves finished debug state across unrelated publishing-comment input/change 152ms
+     → expected true to be false // Object.is equality
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged node-json input 163ms
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged node-key input 160ms
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged node-name input 161ms
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged inputs-payload input 170ms
+   ✓ P6 temporary debug designer wiring > invalidates on node/edge switch and close, unmount aborts receipt only 165ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on workflow transition before late delivery  344ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on node transition before late delivery 242ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on close transition before late delivery 178ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on unmount transition before late delivery 165ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on meta transition before late delivery  355ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on document transition before late delivery 178ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on edge transition before late delivery 151ms
+   × P6 temporary debug designer wiring > keeps selected node, prepared snapshot and sample when clicking backend binding issue 165ms
+     → Unable to get [data-testid="debug-errors"] button within: <div data-v-27942077="" class="workflow-designer-view">
+  <div data-v-27942077="" class="designer-toolbar"><label data-v-27942077="">工作流 ID <input data-v-27942077="" data-testid="workflow-id-input" disabled="" value="rich"></label><label data-v-27942077="">入口节点 <select data-v-27942077="" data-testid="entry-point-select" value="fetch">
+        <option data-v-27942077="" value="">选择入口节点</option>
+        <option data-v-27942077="" value="fetch">fetch</option>
+        <option data-v-27942077="" value="loop_a">loop_a</option>
+        <option data-v-27942077="" value="body_a">body_a</option>
+      </select></label><span data-v-27942077="" class="designer-toolbar__version">published · v7</span>
+    <div data-v-27942077="" class="designer-toolbar__actions"><button data-v-27942077="" data-testid="yaml-preview-button" class="designer-toolbar__btn">预览</button><button data-v-27942077="" data-testid="preflight-button" class="designer-toolbar__btn">预检（不保存）</button><button data-v-27942077="" data-testid="catalog-button" class="designer-toolbar__btn">读取已保存目录</button><span data-v-27942077="" data-testid="catalog-status">暂定候选</span><button data-v-27942077="" data-testid="save-button" class="designer-toolbar__btn">保存</button>
+      <!--v-if-->
+    </div>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <section data-v-6f9d25c4="" data-v-27942077="" class="workflow-actions" aria-label="工作流发布与运行">
+    <div data-v-6f9d25c4="" class="workflow-actions__buttons"><input data-v-6f9d25c4="" data-testid="publish-comment" maxlength="512" placeholder="发布备注（可选）"><button data-v-6f9d25c4="" class="app-btn app-btn--primary" data-testid="publish-workflow">发布已保存版本</button><button data-v-6f9d25c4="" class="app-btn app-btn--secondary" data-testid="version-history">版本历史</button><button data-v-6f9d25c4="" class="app-btn app-btn--secondary" data-testid="open-task">Task 试运行</button></div>
+    <!--v-if-->
+    <!--v-if-->
+    <!--v-if-->
+    <!--v-if-->
+    <!--v-if-->
+  </section>
+  <!--v-if-->
+  <div data-v-27942077="" class="designer-body">
+    <div data-v-d3a8f6a4="" data-v-27942077="" class="node-palette">
+      <div data-v-d3a8f6a4="" class="node-palette__title">节点类型</div><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--llm"><span data-v-d3a8f6a4="" class="node-palette__icon">🤖</span><span data-v-d3a8f6a4="" class="node-palette__label">LLM 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--http"><span data-v-d3a8f6a4="" class="node-palette__icon">🌐</span><span data-v-d3a8f6a4="" class="node-palette__label">HTTP 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--python"><span data-v-d3a8f6a4="" class="node-palette__icon">🐍</span><span data-v-d3a8f6a4="" class="node-palette__label">Python 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--subworkflow"><span data-v-d3a8f6a4="" class="node-palette__icon">🧩</span><span data-v-d3a8f6a4="" class="node-palette__label">子工作流节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--react"><span data-v-d3a8f6a4="" class="node-palette__icon">🔄</span><span data-v-d3a8f6a4="" class="node-palette__label">React Agent 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--loop"><span data-v-d3a8f6a4="" class="node-palette__icon">↻</span><span data-v-d3a8f6a4="" class="node-palette__label">Loop 节点</span></button>
+    </div>
+    <div data-v-27942077="" data-testid="canvas" executions=""><button data-testid="select-fetch">fetch</button><button data-testid="select-pane">pane</button><span>fetch</span><span>loop_a</span><span>body_a</span><span>END</span></div>
+    <section data-v-27942077="" class="designer-json-panel">
+      <nav data-v-27942077="" class="designer-edge-list" aria-label="按声明顺序选择边"><strong data-v-27942077="">边 · 按声明顺序</strong>
+        <ol data-v-27942077="">
+          <li data-v-27942077=""><button data-v-27942077="" data-testid="edge-select-v2-edge-0" class="app-btn app-btn--secondary">1 · fetch → loop_a · eq <span data-v-27942077=""> · yes</span></button></li>
+          <li data-v-27942077=""><button data-v-27942077="" data-testid="edge-select-v2-edge-1" class="app-btn app-btn--secondary">2 · fetch → loop_a · ne <span data-v-27942077=""> · no</span></button></li>
+          <li data-v-27942077=""><button data-v-27942077="" data-testid="edge-select-v2-edge-2" class="app-btn app-btn--secondary">3 · loop_a → END · 无条件 <span data-v-27942077=""> · end</span></button></li>
+        </ol>
+      </nav>
+      <h2 data-v-27942077="">节点 fetch</h2>
+      <section data-v-ce31c05e="" data-v-27942077="" class="workflow-meta" data-testid="workflow-meta-v2" style="display: none;">
+        <h2 data-v-ce31c05e="">工作流设置</h2>
+        <div data-v-ce31c05e="" class="workflow-meta__row"><span data-v-ce31c05e="">状态：published</span><span data-v-ce31c05e="" data-testid="meta-version">版本：7</span></div><label data-v-ce31c05e="">类型 <select data-v-ce31c05e="" data-testid="meta-kind" value="task">
+            <option data-v-ce31c05e="" value="task">task</option>
+            <option data-v-ce31c05e="" value="chat">chat</option>
+          </select></label><label data-v-ce31c05e="">名称 <input data-v-ce31c05e="" value="Rich"></label><label data-v-ce31c05e="">说明 <textarea data-v-ce31c05e="" value="description"></textarea></label>
+        <h3 data-v-ce31c05e="">输入字段</h3>
+        <!--v-if-->
+        <div data-v-6c8c1f30="" data-v-ce31c05e="" class="field-def-editor">
+          <div data-v-6c8c1f30="" class="field-def-editor__row"><label data-v-6c8c1f30="">字段 <input data-v-6c8c1f30="" data-testid="field-query-key" value="query"></label><label data-v-6c8c1f30="">类型 <select data-v-6c8c1f30="" data-testid="field-query-type" value="object">
+                <option data-v-6c8c1f30="" value="str">str</option>
+                <option data-v-6c8c1f30="" value="int">int</option>
+                <option data-v-6c8c1f30="" value="float">float</option>
+                <option data-v-6c8c1f30="" value="bool">bool</option>
+                <option data-v-6c8c1f30="" value="json">json</option>
+                <option data-v-6c8c1f30="" value="list">list</option>
+                <option data-v-6c8c1f30="" value="object">object</option>
+              </select></label><label data-v-6c8c1f30="">必填 <input data-v-6c8c1f30="" data-testid="field-query-required" type="checkbox" checked=""></label><label data-v-6c8c1f30="">默认值 JSON <textarea data-v-6c8c1f30="" data-testid="field-query-default" value="{&quot;text&quot;:&quot;a&quot;}"></textarea></label><label data-v-6c8c1f30="">说明 <input data-v-6c8c1f30="" value="query"></label>
+            <!--v-if--><button data-v-6c8c1f30="" class="app-btn app-btn--danger" type="button">删除字段</button>
+            <div data-v-6c8c1f30="" class="field-def-editor__children">
+              <div data-v-6c8c1f30="" class="field-def-editor">
+                <div data-v-6c8c1f30="" class="field-def-editor__row"><label data-v-6c8c1f30="">字段 <input data-v-6c8c1f30="" data-testid="field-query-text-key" value="text"></label><label data-v-6c8c1f30="">类型 <select data-v-6c8c1f30="" data-testid="field-query-text-type" value="str">
+                      <option data-v-6c8c1f30="" value="str">str</option>
+                      <option data-v-6c8c1f30="" value="int">int</option>
+                      <option data-v-6c8c1f30="" value="float">float</option>
+                      <option data-v-6c8c1f30="" value="bool">bool</option>
+                      <option data-v-6c8c1f30="" value="json">json</option>
+                      <option data-v-6c8c1f30="" value="list">list</option>
+                      <option data-v-6c8c1f30="" value="object">object</option>
+                    </select></label><label data-v-6c8c1f30="">必填 <input data-v-6c8c1f30="" data-testid="field-query-text-required" type="checkbox" checked=""></label><label data-v-6c8c1f30="">默认值 JSON <textarea data-v-6c8c1f30="" data-testid="field-query-text-default" value="null"></textarea></label><label data-v-6c8c1f30="">说明 <input data-v-6c8c1f30="" value=""></label>
+                  <!--v-if--><button data-v-6c8c1f30="" class="app-btn app-btn--danger" type="button">删除字段</button>
+                  <!--v-if-->
+                </div><button data-v-6c8c1f30="" class="app-btn app-btn--secondary" type="button">添加字段</button>
+              </div><button data-v-6c8c1f30="" data-testid="field-query-add-child" class="app-btn app-btn--secondary" type="button">添加子字段</button>
+            </div>
+          </div><button data-v-6c8c1f30="" class="app-btn app-btn--secondary" type="button">添加字段</button>
+        </div>
+        <h3 data-v-ce31c05e="">输出字段</h3>
+        <!--v-if-->
+        <!--v-if-->
+        <div data-v-6c8c1f30="" data-v-ce31c05e="" class="field-def-editor">
+          <div data-v-6c8c1f30="" class="field-def-editor__row"><label data-v-6c8c1f30="">字段 <input data-v-6c8c1f30="" data-testid="field-answer-key" value="answer"></label><label data-v-6c8c1f30="">类型 <select data-v-6c8c1f30="" data-testid="field-answer-type" value="str">
+                <option data-v-6c8c1f30="" value="str">str</option>
+                <option data-v-6c8c1f30="" value="int">int</option>
+                <option data-v-6c8c1f30="" value="float">float</option>
+                <option data-v-6c8c1f30="" value="bool">bool</option>
+                <option data-v-6c8c1f30="" value="json">json</option>
+                <option data-v-6c8c1f30="" value="list">list</option>
+                <option data-v-6c8c1f30="" value="object">object</option>
+              </select></label><label data-v-6c8c1f30="">必填 <input data-v-6c8c1f30="" data-testid="field-answer-required" type="checkbox" checked=""></label><label data-v-6c8c1f30="">默认值 JSON <textarea data-v-6c8c1f30="" data-testid="field-answer-default" value="null"></textarea></label><label data-v-6c8c1f30="">说明 <input data-v-6c8c1f30="" value=""></label>
+            <!--v-if--><button data-v-6c8c1f30="" class="app-btn app-btn--danger" type="button">删除字段</button>
+            <!--v-if-->
+          </div><button data-v-6c8c1f30="" class="app-btn app-btn--secondary" type="button">添加字段</button>
+        </div>
+        <h3 data-v-ce31c05e="">功能</h3><label data-v-ce31c05e="">Memory <input data-v-ce31c05e="" data-testid="meta-memory-enabled" type="checkbox"></label><label data-v-ce31c05e="">Memory strategy <select data-v-ce31c05e="" value="window">
+            <option data-v-ce31c05e="" value="full">full</option>
+            <option data-v-ce31c05e="" value="window">window</option>
+          </select></label><label data-v-ce31c05e="">Memory window <input data-v-ce31c05e="" type="number" min="1" value="3"></label><label data-v-ce31c05e="">Streaming <input data-v-ce31c05e="" type="checkbox" checked=""></label><label data-v-ce31c05e="">Timeout (seconds) <input data-v-ce31c05e="" type="number" min="1" value="30"></label><label data-v-ce31c05e="">允许私有网络 <input data-v-ce31c05e="" type="checkbox"></label>
+        <h3 data-v-ce31c05e="">Config JSON</h3><textarea data-v-ce31c05e="" data-testid="meta-config" value="{
+  &quot;region&quot;: &quot;test&quot;
+}"></textarea>
+        <!--v-if-->
+        <h3 data-v-ce31c05e="">State JSON</h3>
+        <p data-v-ce31c05e="">State 变量声明；assign/dispatch 节点将在 P8 提供。</p><textarea data-v-ce31c05e="" data-testid="meta-state" value="{
+  &quot;rows&quot;: {
+    &quot;type&quot;: &quot;list&quot;,
+    &quot;default&quot;: [],
+    &quot;reducer&quot;: &quot;add&quot;
+  }
+}"></textarea>
+        <!--v-if--><label data-v-ce31c05e="">最大循环次数 <input data-v-ce31c05e="" data-testid="meta-max-cycles" type="text" inputmode="numeric" value="8"></label>
+        <!--v-if-->
+        <h3 data-v-ce31c05e="">Secrets 引用</h3>
+        <p data-v-ce31c05e="">仅配置环境变量名或 provider 引用。</p>
+        <div data-v-ce31c05e="" class="workflow-meta__row"><span data-v-ce31c05e="">token: env API_TOKEN</span><button data-v-ce31c05e="" type="button" class="app-btn app-btn--danger">删除</button></div>
+        <div data-v-ce31c05e="" class="workflow-meta__row"><input data-v-ce31c05e="" data-testid="meta-secret-name" placeholder="名称"><select data-v-ce31c05e="" data-testid="meta-secret-source">
+            <option data-v-ce31c05e="" value="env">env</option>
+            <option data-v-ce31c05e="" value="provider">provider</option>
+          </select><input data-v-ce31c05e="" data-testid="meta-secret-ref" placeholder="引用名称"><button data-v-ce31c05e="" data-testid="meta-secret-add" type="button" class="app-btn app-btn--secondary">添加引用</button></div>
+      </section>
+      <div data-v-d02efcd7="" data-v-27942077="" class="node-config-panel"><button data-v-d02efcd7="" data-testid="open-node-debug" class="app-btn app-btn--secondary">临时调试</button>
+        <!--v-if-->
+        <!--v-if--><label data-v-d02efcd7="">节点 key <input data-v-d02efcd7="" data-testid="node-key" value="fetch"></label>
+        <!--v-if--><label data-v-d02efcd7="">显示名称 <input data-v-d02efcd7="" data-testid="node-name" value="Shared"></label>
+        <!--v-if-->
+        <div data-v-d02efcd7="" class="python-node-form" node-key="fetch">
+          <p>同步 def main(...) 的形参必须与 inputs 一致，返回 dict；outputs 必须显式声明。沙箱可用 json / datetime / functools 等白名单 import，拒绝 os / socket、文件与网络访问；有超时与内存限制，服务端 422 为最终校验。</p>
+          <div>
+            <fieldset data-v-3295811e="" class="node-value-fields-v2">
+              <legend data-v-3295811e="">inputs · JSON 值（字符串加双引号）</legend>
+              <div data-v-3295811e=""><label data-v-3295811e="">payload
+                  <!--v-if--><textarea data-v-3295811e="" data-testid="inputs-payload" spellcheck="false" value="{
+  &quot;ref&quot;: [
+    &quot;input&quot;,
+    &quot;query&quot;
+  ]
+}"></textarea>
+                </label>
+                <!--v-if--><button data-v-3295811e="" type="button" class="app-btn app-btn--secondary">清除 payload</button>
+              </div>
+              <div data-v-3295811e=""><input data-v-3295811e="" data-testid="inputs-new-key" aria-label="输入参数名"><button data-v-3295811e="" data-testid="inputs-add" type="button" class="app-btn app-btn--secondary">添加输入</button></div><label data-v-3295811e="">插入到 <select data-v-3295811e="" data-testid="variable-target">
+                  <option data-v-3295811e="" value="">选择输入字段</option>
+                  <option data-v-3295811e="" value="payload">payload</option>
+                </select></label>
+              <!--v-if-->
+              <div data-v-ca36316c="" data-v-3295811e="" class="variable-picker-v2">
+                <p data-v-ca36316c="">暂定变量候选（当前草稿，尚未预检）；引用可见性与类型仍由后端校验。</p><select data-v-ca36316c="" data-testid="variable-path" disabled="" aria-label="变量路径">
+                  <option data-v-ca36316c="" value="">选择变量</option>
+                  <option data-v-ca36316c="" value="[&quot;sys&quot;,&quot;trace_id&quot;]">sys.trace_id · str </option>
+                  <option data-v-ca36316c="" value="[&quot;sys&quot;,&quot;run_id&quot;]">sys.run_id · str </option>
+                  <option data-v-ca36316c="" value="[&quot;sys&quot;,&quot;started_at&quot;]">sys.started_at · str </option>
+                  <option data-v-ca36316c="" value="[&quot;sys&quot;,&quot;iteration_index&quot;]">sys.iteration_index · int 仅 loop 内</option>
+                  <option data-v-ca36316c="" value="[&quot;sys&quot;,&quot;iteration_item&quot;]">sys.iteration_item · json 仅 loop 内</option>
+                  <option data-v-ca36316c="" value="[&quot;input&quot;,&quot;query&quot;]">input.query · object query</option>
+                  <option data-v-ca36316c="" value="[&quot;input&quot;,&quot;query&quot;,&quot;text&quot;]">input.query.text · str </option>
+                  <option data-v-ca36316c="" value="[&quot;config&quot;,&quot;region&quot;]">config.region · json </option>
+                  <option data-v-ca36316c="" value="[&quot;state&quot;,&quot;rows&quot;]">state.rows · list reducer=add</option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;fetch&quot;,&quot;outputs&quot;,&quot;answer&quot;]">nodes.fetch.outputs.answer · str </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;fetch&quot;,&quot;meta&quot;,&quot;finished_at&quot;]">nodes.fetch.meta.finished_at · str </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;loop_a&quot;,&quot;outputs&quot;,&quot;collected&quot;]">nodes.loop_a.outputs.collected · list </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;loop_a&quot;,&quot;meta&quot;,&quot;finished_at&quot;]">nodes.loop_a.meta.finished_at · str </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;outputs&quot;,&quot;response&quot;]">nodes.body_a.outputs.response · str </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;outputs&quot;,&quot;model&quot;]">nodes.body_a.outputs.model · str </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;outputs&quot;,&quot;tokens&quot;]">nodes.body_a.outputs.tokens · object </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;outputs&quot;,&quot;tokens&quot;,&quot;in&quot;]">nodes.body_a.outputs.tokens.in · int </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;outputs&quot;,&quot;tokens&quot;,&quot;out&quot;]">nodes.body_a.outputs.tokens.out · int </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;outputs&quot;,&quot;tokens&quot;,&quot;total&quot;]">nodes.body_a.outputs.tokens.total · int </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;meta&quot;,&quot;finished_at&quot;]">nodes.body_a.meta.finished_at · str </option>
+                </select><button data-v-ca36316c="" data-testid="insert-ref" class="app-btn app-btn--secondary" type="button" disabled="">插入 ref</button><button data-v-ca36316c="" data-testid="insert-template" class="app-btn app-btn--secondary" type="button" disabled="">插入模板</button>
+              </div>
+            </fieldset>
+            <fieldset data-v-3295811e="" class="node-value-fields-v2">
+              <legend data-v-3295811e="">config · JSON 值（字符串加双引号）</legend>
+              <div data-v-3295811e=""><label data-v-3295811e="">code
+                  <!--v-if--><textarea data-v-3295811e="" data-testid="config-code" spellcheck="false" value="&quot;def main(payload):\n    return {\&quot;answer\&quot;: payload[\&quot;text\&quot;]}&quot;"></textarea>
+                </label>
+                <!--v-if--><button data-v-3295811e="" type="button" class="app-btn app-btn--secondary">清除 code</button>
+              </div>
+              <div data-v-3295811e=""><label data-v-3295811e="">sandboxed <span data-v-3295811e="">未设置</span><textarea data-v-3295811e="" data-testid="config-sandboxed" spellcheck="false" value="false"></textarea></label>
+                <!--v-if--><button data-v-3295811e="" type="button" class="app-btn app-btn--secondary">清除 sandboxed</button>
+              </div>
+              <!--v-if-->
+              <!--v-if-->
+            </fieldset>
+          </div>
+        </div>
+        <h3 data-v-d02efcd7="">outputs · 类型化输出契约</h3>
+        <div data-v-6c8c1f30="" data-v-d02efcd7="" class="field-def-editor">
+          <div data-v-6c8c1f30="" class="field-def-editor__row"><label data-v-6c8c1f30="">字段 <input data-v-6c8c1f30="" data-testid="field-node-output-answer-key" value="answer"></label><label data-v-6c8c1f30="">类型 <select data-v-6c8c1f30="" data-testid="field-node-output-answer-type" value="str">
+                <option data-v-6c8c1f30="" value="str">str</option>
+                <option data-v-6c8c1f30="" value="int">int</option>
+                <option data-v-6c8c1f30="" value="float">float</option>
+                <option data-v-6c8c1f30="" value="bool">bool</option>
+                <option data-v-6c8c1f30="" value="json">json</option>
+                <option data-v-6c8c1f30="" value="list">list</option>
+                <option data-v-6c8c1f30="" value="object">object</option>
+              </select></label><label data-v-6c8c1f30="">必填 <input data-v-6c8c1f30="" data-testid="field-node-output-answer-required" type="checkbox" checked=""></label><label data-v-6c8c1f30="">默认值 JSON <textarea data-v-6c8c1f30="" data-testid="field-node-output-answer-default" value="null"></textarea></label><label data-v-6c8c1f30="">说明 <input data-v-6c8c1f30="" value=""></label>
+            <!--v-if--><button data-v-6c8c1f30="" class="app-btn app-btn--danger" type="button">删除字段</button>
+            <!--v-if-->
+          </div><button data-v-6c8c1f30="" class="app-btn app-btn--secondary" type="button">添加字段</button>
+        </div><button data-v-d02efcd7="" class="app-btn app-btn--danger node-config-panel__delete-btn" type="button">删除节点</button>
+      </div>
+      <section data-v-8e4b9b8e="" data-v-27942077="" data-node-debug="" data-testid="node-debug-panel" class="node-debug-panel" aria-label="临时单节点调试">
+        <header data-v-8e4b9b8e="">
+          <h3 data-v-8e4b9b8e="">临时调试 · fetch</h3><button data-v-8e4b9b8e="" data-testid="debug-close" class="app-btn app-btn--secondary">关闭</button>
+        </header>
+        <p data-v-8e4b9b8e="">仅本次内存记录。不会保存草稿；实际模型、HTTP、工具调用及部署 tracing 仍生效。</p>
+        <p data-v-8e4b9b8e="">关闭或修改草稿只停止接收，不代表服务端已取消；不会自动重试或补读结果。</p>
+        <!--v-if-->
+        <!--v-if-->
+        <!--v-if--><button data-v-8e4b9b8e="" data-testid="debug-prepare" class="app-btn app-btn--secondary">准备输入</button>
+        <!--v-if-->
+        <p data-v-8e4b9b8e="">基于保存版本 7 的临时快照 · 等待预算 30 秒 + 15 秒交付余量</p>
+        <details data-v-8e4b9b8e="">
+          <summary data-v-8e4b9b8e="">本次规范化草稿与 pin（未保存）</summary><pre data-v-8e4b9b8e="">{
+  "schema_version": "2",
+  "workflow_id": "rich",
+  "kind": "task",
+  "name": "Rich",
+  "description": "description",
+  "status": "published",
+  "version": 7,
+  "entry_point": "fetch",
+  "inputs": [
+    {
+      "key": "query",
+      "type": "object",
+      "required": true,
+      "default": {
+        "text": "a"
+      },
+      "description": "query",
+      "fields": [
+        {
+          "key": "text",
+          "type": "str",
+          "required": true,
+          "default": null,
+          "description": ""
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "key": "answer",
+      "type": "str",
+      "required": true,
+      "default": null,
+      "description": ""
+    }
+  ],
+  "features": {
+    "memory": {
+      "enabled": false,
+      "strategy": "window",
+      "window": 3
+    },
+    "streaming": true,
+    "timeout": 30,
+    "allow_private_networks": false
+  },
+  "config": {
+    "region": "test"
+  },
+  "secrets": {
+    "token": {
+      "env": "API_TOKEN",
+      "provider": null
+    }
+  },
+  "state": {
+    "rows": {
+      "type": "list",
+      "default": [],
+      "reducer": "add"
+    }
+  },
+  "max_cycles": 8,
+  "nodes": [
+    {
+      "key": "fetch",
+      "type": "python",
+      "name": "Shared",
+      "inputs": {
+        "payload": {
+          "ref": [
+            "input",
+            "query"
+          ]
+        }
+      },
+      "config": {
+        "code": "def main(payload):\n    return {\"answer\": payload[\"text\"]}",
+        "sandboxed": true
+      },
+      "outputs": [
+        {
+          "key": "answer",
+          "type": "str",
+          "required": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "is_answer": false
+    },
+    {
+      "key": "loop_a",
+      "type": "loop",
+      "name": "Shared",
+      "inputs": {},
+      "config": {
+        "items": {
+          "ref": [
+            "nodes",
+            "fetch",
+            "outputs",
+            "answer"
+          ]
+        },
+        "body": [
+          "body_a"
+        ],
+        "parallel": false
+      },
+      "outputs": [],
+      "is_answer": false
+    },
+    {
+      "key": "body_a",
+      "type": "llm",
+      "name": "Body",
+      "inputs": {
+        "prompt": "${nodes.fetch.outputs.answer}"
+      },
+      "config": {},
+      "outputs": [],
+      "is_answer": false
+    }
+  ],
+  "edges": [
+    {
+      "source": "fetch",
+      "target": "loop_a",
+      "condition": {
+        "op": "eq",
+        "left": {
+          "ref": [
+            "nodes",
+            "fetch",
+            "outputs",
+            "answer"
+          ]
+        },
+        "right": "yes"
+      },
+      "label": "yes"
+    },
+    {
+      "source": "fetch",
+      "target": "loop_a",
+      "condition": {
+        "op": "ne",
+        "left": {
+          "ref": [
+            "nodes",
+            "fetch",
+            "outputs",
+            "answer"
+          ]
+        },
+        "right": "yes"
+      },
+      "label": "no"
+    },
+    {
+      "source": "loop_a",
+      "target": "END",
+      "condition": null,
+      "label": "end"
+    }
+  ],
+  "ui_layout": {
+    "nodes": {
+      "fetch": {
+        "x": 10,
+        "y": 20
+      },
+      "loop_a": {
+        "x": 30,
+        "y": 40
+      },
+      "body_a": {
+        "x": 50,
+        "y": 60
+      }
+    },
+    "zoom": 0.8
+  }
+}</pre>
+        </details>
+        <p data-v-8e4b9b8e="">SUBWORKFLOW_VERSION_PINNED · definition/nodes/0/config/version: 临时 pin</p>
+        <ul data-v-8e4b9b8e="" aria-label="原引用及使用位置">
+          <li data-v-8e4b9b8e="">input/query · object · 必填 · binding <span data-v-8e4b9b8e="">无默认值</span><span data-v-8e4b9b8e="">使用于 nodes/0/inputs/payload</span><pre data-v-8e4b9b8e="">[
+  {
+    "key": "text",
+    "type": "str",
+    "required": true,
+    "description": ""
+  }
+]</pre>
+          </li>
+          <li data-v-8e4b9b8e="">input/query/text · str · 必填 · binding <span data-v-8e4b9b8e="">无默认值</span><span data-v-8e4b9b8e="">使用于 nodes/0/inputs/other</span>
+            <!--v-if-->
+          </li>
+          <li data-v-8e4b9b8e="">input/optional · json · 可选 · binding <span data-v-8e4b9b8e="">默认值：null</span><span data-v-8e4b9b8e="">使用于 nodes/0/inputs/optional</span>
+            <!--v-if-->
+          </li>
+        </ul><label data-v-8e4b9b8e="">input/query · object 样例（JSON；字符串需双引号；留空表示不提交） <textarea data-v-8e4b9b8e="" data-testid="debug-binding-0" spellcheck="false"></textarea></label><label data-v-8e4b9b8e="">input/optional · json 样例（JSON；字符串需双引号；留空表示不提交） <textarea data-v-8e4b9b8e="" data-testid="debug-binding-1" spellcheck="false"></textarea></label>
+        <!--v-if-->
+        <!--v-if--><button data-v-8e4b9b8e="" data-testid="debug-execute" class="app-btn app-btn--primary">执行本次样例</button>
+        <!--v-if-->
+        <div data-v-8e4b9b8e="" data-testid="debug-result">
+          <h4 data-v-8e4b9b8e="">成功 · 42 ms · </h4>
+          <p data-v-8e4b9b8e=""></p>
+          <!--v-if--><pre data-v-8e4b9b8e="">{
+  "answer": "&lt;script&gt;alert(1)&lt;/script&gt;"
+}</pre>
+          <!--v-if-->
+          <!--v-if-->
+          <h4 data-v-8e4b9b8e="">本次过程 · 按实际运行关联</h4>
+          <details data-v-8e4b9b8e="" data-testid="debug-run">
+            <summary data-v-8e4b9b8e="">rich @ 7 · success · 42 ms · r1</summary>
+            <!--v-if-->
+            <p data-v-8e4b9b8e=""></p>
+            <details data-v-8e4b9b8e="" data-testid="debug-node">
+              <summary data-v-8e4b9b8e="">fetch · success · 42 ms · attempt 1 · iteration · e1</summary>
+              <!--v-if-->
+              <!--v-if--><pre data-v-8e4b9b8e="">{
+  "run_id": "r1",
+  "execution_id": "e1",
+  "node_key": "fetch",
+  "node_type": "python",
+  "status": "success",
+  "attempt": 1,
+  "iteration_index": null,
+  "sub_run_id": null,
+  "inputs": {
+    "payload": {
+      "text": "hi"
+    }
+  },
+  "outputs": {
+    "answer": "hi"
+  },
+  "error": null,
+  "duration_ms": 42,
+  "tokens": null,
+  "meta": {}
+}</pre>
+            </details>
+          </details>
+        </div>
+      </section>
+      <!--v-if-->
+      <p data-v-27942077="">完整 DSL v2 JSON；状态和版本由服务器管理。</p><textarea data-v-27942077="" data-testid="node-json" spellcheck="false" value="{
+  &quot;key&quot;: &quot;fetch&quot;,
+  &quot;type&quot;: &quot;python&quot;,
+  &quot;name&quot;: &quot;Shared&quot;,
+  &quot;inputs&quot;: {
+    &quot;payload&quot;: {
+      &quot;ref&quot;: [
+        &quot;input&quot;,
+        &quot;query&quot;
+      ]
+    }
+  },
+  &quot;config&quot;: {
+    &quot;code&quot;: &quot;def main(payload):\n    return {\&quot;answer\&quot;: payload[\&quot;text\&quot;]}&quot;
+  },
+  &quot;outputs&quot;: [
+    {
+      &quot;key&quot;: &quot;answer&quot;,
+      &quot;type&quot;: &quot;str&quot;,
+      &quot;required&quot;: true,
+      &quot;default&quot;: null,
+      &quot;description&quot;: &quot;&quot;
+    }
+  ],
+  &quot;is_answer&quot;: false
+}"></textarea>
+    </section>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+</div>
+   ✓ P6 temporary debug designer wiring > new workflow explains create-first and does not call prepare  361ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > preserves ready debug state across unrelated publishing-comment input/change
+ FAIL  tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > preserves running debug state across unrelated publishing-comment input/change
+ FAIL  tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > preserves finished debug state across unrelated publishing-comment input/change
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/views/workflow-designer-v2.spec.ts:454:28
+    452|     ;(comment.element as HTMLInputElement).value = 'release notes'
+    453|     comment.element.dispatchEvent(new Event('input', { bubbles: true }…
+    454|     expect(signal.aborted).toBe(false)
+       |                            ^
+    455|     comment.element.dispatchEvent(new Event('change', { bubbles: true …
+    456|     expect(signal.aborted).toBe(false)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > keeps selected node, prepared snapshot and sample when clicking backend binding issue
+Error: Unable to get [data-testid="debug-errors"] button within: <div data-v-27942077="" class="workflow-designer-view">
+  <div data-v-27942077="" class="designer-toolbar"><label data-v-27942077="">工作流 ID <input data-v-27942077="" data-testid="workflow-id-input" disabled="" value="rich"></label><label data-v-27942077="">入口节点 <select data-v-27942077="" data-testid="entry-point-select" value="fetch">
+        <option data-v-27942077="" value="">选择入口节点</option>
+        <option data-v-27942077="" value="fetch">fetch</option>
+        <option data-v-27942077="" value="loop_a">loop_a</option>
+        <option data-v-27942077="" value="body_a">body_a</option>
+      </select></label><span data-v-27942077="" class="designer-toolbar__version">published · v7</span>
+    <div data-v-27942077="" class="designer-toolbar__actions"><button data-v-27942077="" data-testid="yaml-preview-button" class="designer-toolbar__btn">预览</button><button data-v-27942077="" data-testid="preflight-button" class="designer-toolbar__btn">预检（不保存）</button><button data-v-27942077="" data-testid="catalog-button" class="designer-toolbar__btn">读取已保存目录</button><span data-v-27942077="" data-testid="catalog-status">暂定候选</span><button data-v-27942077="" data-testid="save-button" class="designer-toolbar__btn">保存</button>
+      <!--v-if-->
+    </div>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <section data-v-6f9d25c4="" data-v-27942077="" class="workflow-actions" aria-label="工作流发布与运行">
+    <div data-v-6f9d25c4="" class="workflow-actions__buttons"><input data-v-6f9d25c4="" data-testid="publish-comment" maxlength="512" placeholder="发布备注（可选）"><button data-v-6f9d25c4="" class="app-btn app-btn--primary" data-testid="publish-workflow">发布已保存版本</button><button data-v-6f9d25c4="" class="app-btn app-btn--secondary" data-testid="version-history">版本历史</button><button data-v-6f9d25c4="" class="app-btn app-btn--secondary" data-testid="open-task">Task 试运行</button></div>
+    <!--v-if-->
+    <!--v-if-->
+    <!--v-if-->
+    <!--v-if-->
+    <!--v-if-->
+  </section>
+  <!--v-if-->
+  <div data-v-27942077="" class="designer-body">
+    <div data-v-d3a8f6a4="" data-v-27942077="" class="node-palette">
+      <div data-v-d3a8f6a4="" class="node-palette__title">节点类型</div><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--llm"><span data-v-d3a8f6a4="" class="node-palette__icon">🤖</span><span data-v-d3a8f6a4="" class="node-palette__label">LLM 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--http"><span data-v-d3a8f6a4="" class="node-palette__icon">🌐</span><span data-v-d3a8f6a4="" class="node-palette__label">HTTP 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--python"><span data-v-d3a8f6a4="" class="node-palette__icon">🐍</span><span data-v-d3a8f6a4="" class="node-palette__label">Python 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--subworkflow"><span data-v-d3a8f6a4="" class="node-palette__icon">🧩</span><span data-v-d3a8f6a4="" class="node-palette__label">子工作流节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--react"><span data-v-d3a8f6a4="" class="node-palette__icon">🔄</span><span data-v-d3a8f6a4="" class="node-palette__label">React Agent 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--loop"><span data-v-d3a8f6a4="" class="node-palette__icon">↻</span><span data-v-d3a8f6a4="" class="node-palette__label">Loop 节点</span></button>
+    </div>
+    <div data-v-27942077="" data-testid="canvas" executions=""><button data-testid="select-fetch">fetch</button><button data-testid="select-pane">pane</button><span>fetch</span><span>loop_a</span><span>body_a</span><span>END</span></div>
+    <section data-v-27942077="" class="designer-json-panel">
+      <nav data-v-27942077="" class="designer-edge-list" aria-label="按声明顺序选择边"><strong data-v-27942077="">边 · 按声明顺序</strong>
+        <ol data-v-27942077="">
+          <li data-v-27942077=""><button data-v-27942077="" data-testid="edge-select-v2-edge-0" class="app-btn app-btn--secondary">1 · fetch → loop_a · eq <span data-v-27942077=""> · yes</span></button></li>
+          <li data-v-27942077=""><button data-v-27942077="" data-testid="edge-select-v2-edge-1" class="app-btn app-btn--secondary">2 · fetch → loop_a · ne <span data-v-27942077=""> · no</span></button></li>
+          <li data-v-27942077=""><button data-v-27942077="" data-testid="edge-select-v2-edge-2" class="app-btn app-btn--secondary">3 · loop_a → END · 无条件 <span data-v-27942077=""> · end</span></button></li>
+        </ol>
+      </nav>
+      <h2 data-v-27942077="">节点 fetch</h2>
+      <section data-v-ce31c05e="" data-v-27942077="" class="workflow-meta" data-testid="workflow-meta-v2" style="display: none;">
+        <h2 data-v-ce31c05e="">工作流设置</h2>
+        <div data-v-ce31c05e="" class="workflow-meta__row"><span data-v-ce31c05e="">状态：published</span><span data-v-ce31c05e="" data-testid="meta-version">版本：7</span></div><label data-v-ce31c05e="">类型 <select data-v-ce31c05e="" data-testid="meta-kind" value="task">
+            <option data-v-ce31c05e="" value="task">task</option>
+            <option data-v-ce31c05e="" value="chat">chat</option>
+          </select></label><label data-v-ce31c05e="">名称 <input data-v-ce31c05e="" value="Rich"></label><label data-v-ce31c05e="">说明 <textarea data-v-ce31c05e="" value="description"></textarea></label>
+        <h3 data-v-ce31c05e="">输入字段</h3>
+        <!--v-if-->
+        <div data-v-6c8c1f30="" data-v-ce31c05e="" class="field-def-editor">
+          <div data-v-6c8c1f30="" class="field-def-editor__row"><label data-v-6c8c1f30="">字段 <input data-v-6c8c1f30="" data-testid="field-query-key" value="query"></label><label data-v-6c8c1f30="">类型 <select data-v-6c8c1f30="" data-testid="field-query-type" value="object">
+                <option data-v-6c8c1f30="" value="str">str</option>
+                <option data-v-6c8c1f30="" value="int">int</option>
+                <option data-v-6c8c1f30="" value="float">float</option>
+                <option data-v-6c8c1f30="" value="bool">bool</option>
+                <option data-v-6c8c1f30="" value="json">json</option>
+                <option data-v-6c8c1f30="" value="list">list</option>
+                <option data-v-6c8c1f30="" value="object">object</option>
+              </select></label><label data-v-6c8c1f30="">必填 <input data-v-6c8c1f30="" data-testid="field-query-required" type="checkbox" checked=""></label><label data-v-6c8c1f30="">默认值 JSON <textarea data-v-6c8c1f30="" data-testid="field-query-default" value="{&quot;text&quot;:&quot;a&quot;}"></textarea></label><label data-v-6c8c1f30="">说明 <input data-v-6c8c1f30="" value="query"></label>
+            <!--v-if--><button data-v-6c8c1f30="" class="app-btn app-btn--danger" type="button">删除字段</button>
+            <div data-v-6c8c1f30="" class="field-def-editor__children">
+              <div data-v-6c8c1f30="" class="field-def-editor">
+                <div data-v-6c8c1f30="" class="field-def-editor__row"><label data-v-6c8c1f30="">字段 <input data-v-6c8c1f30="" data-testid="field-query-text-key" value="text"></label><label data-v-6c8c1f30="">类型 <select data-v-6c8c1f30="" data-testid="field-query-text-type" value="str">
+                      <option data-v-6c8c1f30="" value="str">str</option>
+                      <option data-v-6c8c1f30="" value="int">int</option>
+                      <option data-v-6c8c1f30="" value="float">float</option>
+                      <option data-v-6c8c1f30="" value="bool">bool</option>
+                      <option data-v-6c8c1f30="" value="json">json</option>
+                      <option data-v-6c8c1f30="" value="list">list</option>
+                      <option data-v-6c8c1f30="" value="object">object</option>
+                    </select></label><label data-v-6c8c1f30="">必填 <input data-v-6c8c1f30="" data-testid="field-query-text-required" type="checkbox" checked=""></label><label data-v-6c8c1f30="">默认值 JSON <textarea data-v-6c8c1f30="" data-testid="field-query-text-default" value="null"></textarea></label><label data-v-6c8c1f30="">说明 <input data-v-6c8c1f30="" value=""></label>
+                  <!--v-if--><button data-v-6c8c1f30="" class="app-btn app-btn--danger" type="button">删除字段</button>
+                  <!--v-if-->
+                </div><button data-v-6c8c1f30="" class="app-btn app-btn--secondary" type="button">添加字段</button>
+              </div><button data-v-6c8c1f30="" data-testid="field-query-add-child" class="app-btn app-btn--secondary" type="button">添加子字段</button>
+            </div>
+          </div><button data-v-6c8c1f30="" class="app-btn app-btn--secondary" type="button">添加字段</button>
+        </div>
+        <h3 data-v-ce31c05e="">输出字段</h3>
+        <!--v-if-->
+        <!--v-if-->
+        <div data-v-6c8c1f30="" data-v-ce31c05e="" class="field-def-editor">
+          <div data-v-6c8c1f30="" class="field-def-editor__row"><label data-v-6c8c1f30="">字段 <input data-v-6c8c1f30="" data-testid="field-answer-key" value="answer"></label><label data-v-6c8c1f30="">类型 <select data-v-6c8c1f30="" data-testid="field-answer-type" value="str">
+                <option data-v-6c8c1f30="" value="str">str</option>
+                <option data-v-6c8c1f30="" value="int">int</option>
+                <option data-v-6c8c1f30="" value="float">float</option>
+                <option data-v-6c8c1f30="" value="bool">bool</option>
+                <option data-v-6c8c1f30="" value="json">json</option>
+                <option data-v-6c8c1f30="" value="list">list</option>
+                <option data-v-6c8c1f30="" value="object">object</option>
+              </select></label><label data-v-6c8c1f30="">必填 <input data-v-6c8c1f30="" data-testid="field-answer-required" type="checkbox" checked=""></label><label data-v-6c8c1f30="">默认值 JSON <textarea data-v-6c8c1f30="" data-testid="field-answer-default" value="null"></textarea></label><label data-v-6c8c1f30="">说明 <input data-v-6c8c1f30="" value=""></label>
+            <!--v-if--><button data-v-6c8c1f30="" class="app-btn app-btn--danger" type="button">删除字段</button>
+            <!--v-if-->
+          </div><button data-v-6c8c1f30="" class="app-btn app-btn--secondary" type="button">添加字段</button>
+        </div>
+        <h3 data-v-ce31c05e="">功能</h3><label data-v-ce31c05e="">Memory <input data-v-ce31c05e="" data-testid="meta-memory-enabled" type="checkbox"></label><label data-v-ce31c05e="">Memory strategy <select data-v-ce31c05e="" value="window">
+            <option data-v-ce31c05e="" value="full">full</option>
+            <option data-v-ce31c05e="" value="window">window</option>
+          </select></label><label data-v-ce31c05e="">Memory window <input data-v-ce31c05e="" type="number" min="1" value="3"></label><label data-v-ce31c05e="">Streaming <input data-v-ce31c05e="" type="checkbox" checked=""></label><label data-v-ce31c05e="">Timeout (seconds) <input data-v-ce31c05e="" type="number" min="1" value="30"></label><label data-v-ce31c05e="">允许私有网络 <input data-v-ce31c05e="" type="checkbox"></label>
+        <h3 data-v-ce31c05e="">Config JSON</h3><textarea data-v-ce31c05e="" data-testid="meta-config" value="{
+  &quot;region&quot;: &quot;test&quot;
+}"></textarea>
+        <!--v-if-->
+        <h3 data-v-ce31c05e="">State JSON</h3>
+        <p data-v-ce31c05e="">State 变量声明；assign/dispatch 节点将在 P8 提供。</p><textarea data-v-ce31c05e="" data-testid="meta-state" value="{
+  &quot;rows&quot;: {
+    &quot;type&quot;: &quot;list&quot;,
+    &quot;default&quot;: [],
+    &quot;reducer&quot;: &quot;add&quot;
+  }
+}"></textarea>
+        <!--v-if--><label data-v-ce31c05e="">最大循环次数 <input data-v-ce31c05e="" data-testid="meta-max-cycles" type="text" inputmode="numeric" value="8"></label>
+        <!--v-if-->
+        <h3 data-v-ce31c05e="">Secrets 引用</h3>
+        <p data-v-ce31c05e="">仅配置环境变量名或 provider 引用。</p>
+        <div data-v-ce31c05e="" class="workflow-meta__row"><span data-v-ce31c05e="">token: env API_TOKEN</span><button data-v-ce31c05e="" type="button" class="app-btn app-btn--danger">删除</button></div>
+        <div data-v-ce31c05e="" class="workflow-meta__row"><input data-v-ce31c05e="" data-testid="meta-secret-name" placeholder="名称"><select data-v-ce31c05e="" data-testid="meta-secret-source">
+            <option data-v-ce31c05e="" value="env">env</option>
+            <option data-v-ce31c05e="" value="provider">provider</option>
+          </select><input data-v-ce31c05e="" data-testid="meta-secret-ref" placeholder="引用名称"><button data-v-ce31c05e="" data-testid="meta-secret-add" type="button" class="app-btn app-btn--secondary">添加引用</button></div>
+      </section>
+      <div data-v-d02efcd7="" data-v-27942077="" class="node-config-panel"><button data-v-d02efcd7="" data-testid="open-node-debug" class="app-btn app-btn--secondary">临时调试</button>
+        <!--v-if-->
+        <!--v-if--><label data-v-d02efcd7="">节点 key <input data-v-d02efcd7="" data-testid="node-key" value="fetch"></label>
+        <!--v-if--><label data-v-d02efcd7="">显示名称 <input data-v-d02efcd7="" data-testid="node-name" value="Shared"></label>
+        <!--v-if-->
+        <div data-v-d02efcd7="" class="python-node-form" node-key="fetch">
+          <p>同步 def main(...) 的形参必须与 inputs 一致，返回 dict；outputs 必须显式声明。沙箱可用 json / datetime / functools 等白名单 import，拒绝 os / socket、文件与网络访问；有超时与内存限制，服务端 422 为最终校验。</p>
+          <div>
+            <fieldset data-v-3295811e="" class="node-value-fields-v2">
+              <legend data-v-3295811e="">inputs · JSON 值（字符串加双引号）</legend>
+              <div data-v-3295811e=""><label data-v-3295811e="">payload
+                  <!--v-if--><textarea data-v-3295811e="" data-testid="inputs-payload" spellcheck="false" value="{
+  &quot;ref&quot;: [
+    &quot;input&quot;,
+    &quot;query&quot;
+  ]
+}"></textarea>
+                </label>
+                <!--v-if--><button data-v-3295811e="" type="button" class="app-btn app-btn--secondary">清除 payload</button>
+              </div>
+              <div data-v-3295811e=""><input data-v-3295811e="" data-testid="inputs-new-key" aria-label="输入参数名"><button data-v-3295811e="" data-testid="inputs-add" type="button" class="app-btn app-btn--secondary">添加输入</button></div><label data-v-3295811e="">插入到 <select data-v-3295811e="" data-testid="variable-target">
+                  <option data-v-3295811e="" value="">选择输入字段</option>
+                  <option data-v-3295811e="" value="payload">payload</option>
+                </select></label>
+              <!--v-if-->
+              <div data-v-ca36316c="" data-v-3295811e="" class="variable-picker-v2">
+                <p data-v-ca36316c="">暂定变量候选（当前草稿，尚未预检）；引用可见性与类型仍由后端校验。</p><select data-v-ca36316c="" data-testid="variable-path" disabled="" aria-label="变量路径">
+                  <option data-v-ca36316c="" value="">选择变量</option>
+                  <option data-v-ca36316c="" value="[&quot;sys&quot;,&quot;trace_id&quot;]">sys.trace_id · str </option>
+                  <option data-v-ca36316c="" value="[&quot;sys&quot;,&quot;run_id&quot;]">sys.run_id · str </option>
+                  <option data-v-ca36316c="" value="[&quot;sys&quot;,&quot;started_at&quot;]">sys.started_at · str </option>
+                  <option data-v-ca36316c="" value="[&quot;sys&quot;,&quot;iteration_index&quot;]">sys.iteration_index · int 仅 loop 内</option>
+                  <option data-v-ca36316c="" value="[&quot;sys&quot;,&quot;iteration_item&quot;]">sys.iteration_item · json 仅 loop 内</option>
+                  <option data-v-ca36316c="" value="[&quot;input&quot;,&quot;query&quot;]">input.query · object query</option>
+                  <option data-v-ca36316c="" value="[&quot;input&quot;,&quot;query&quot;,&quot;text&quot;]">input.query.text · str </option>
+                  <option data-v-ca36316c="" value="[&quot;config&quot;,&quot;region&quot;]">config.region · json </option>
+                  <option data-v-ca36316c="" value="[&quot;state&quot;,&quot;rows&quot;]">state.rows · list reducer=add</option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;fetch&quot;,&quot;outputs&quot;,&quot;answer&quot;]">nodes.fetch.outputs.answer · str </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;fetch&quot;,&quot;meta&quot;,&quot;finished_at&quot;]">nodes.fetch.meta.finished_at · str </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;loop_a&quot;,&quot;outputs&quot;,&quot;collected&quot;]">nodes.loop_a.outputs.collected · list </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;loop_a&quot;,&quot;meta&quot;,&quot;finished_at&quot;]">nodes.loop_a.meta.finished_at · str </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;outputs&quot;,&quot;response&quot;]">nodes.body_a.outputs.response · str </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;outputs&quot;,&quot;model&quot;]">nodes.body_a.outputs.model · str </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;outputs&quot;,&quot;tokens&quot;]">nodes.body_a.outputs.tokens · object </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;outputs&quot;,&quot;tokens&quot;,&quot;in&quot;]">nodes.body_a.outputs.tokens.in · int </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;outputs&quot;,&quot;tokens&quot;,&quot;out&quot;]">nodes.body_a.outputs.tokens.out · int </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;outputs&quot;,&quot;tokens&quot;,&quot;total&quot;]">nodes.body_a.outputs.tokens.total · int </option>
+                  <option data-v-ca36316c="" value="[&quot;nodes&quot;,&quot;body_a&quot;,&quot;meta&quot;,&quot;finished_at&quot;]">nodes.body_a.meta.finished_at · str </option>
+                </select><button data-v-ca36316c="" data-testid="insert-ref" class="app-btn app-btn--secondary" type="button" disabled="">插入 ref</button><button data-v-ca36316c="" data-testid="insert-template" class="app-btn app-btn--secondary" type="button" disabled="">插入模板</button>
+              </div>
+            </fieldset>
+            <fieldset data-v-3295811e="" class="node-value-fields-v2">
+              <legend data-v-3295811e="">config · JSON 值（字符串加双引号）</legend>
+              <div data-v-3295811e=""><label data-v-3295811e="">code
+                  <!--v-if--><textarea data-v-3295811e="" data-testid="config-code" spellcheck="false" value="&quot;def main(payload):\n    return {\&quot;answer\&quot;: payload[\&quot;text\&quot;]}&quot;"></textarea>
+                </label>
+                <!--v-if--><button data-v-3295811e="" type="button" class="app-btn app-btn--secondary">清除 code</button>
+              </div>
+              <div data-v-3295811e=""><label data-v-3295811e="">sandboxed <span data-v-3295811e="">未设置</span><textarea data-v-3295811e="" data-testid="config-sandboxed" spellcheck="false" value="false"></textarea></label>
+                <!--v-if--><button data-v-3295811e="" type="button" class="app-btn app-btn--secondary">清除 sandboxed</button>
+              </div>
+              <!--v-if-->
+              <!--v-if-->
+            </fieldset>
+          </div>
+        </div>
+        <h3 data-v-d02efcd7="">outputs · 类型化输出契约</h3>
+        <div data-v-6c8c1f30="" data-v-d02efcd7="" class="field-def-editor">
+          <div data-v-6c8c1f30="" class="field-def-editor__row"><label data-v-6c8c1f30="">字段 <input data-v-6c8c1f30="" data-testid="field-node-output-answer-key" value="answer"></label><label data-v-6c8c1f30="">类型 <select data-v-6c8c1f30="" data-testid="field-node-output-answer-type" value="str">
+                <option data-v-6c8c1f30="" value="str">str</option>
+                <option data-v-6c8c1f30="" value="int">int</option>
+                <option data-v-6c8c1f30="" value="float">float</option>
+                <option data-v-6c8c1f30="" value="bool">bool</option>
+                <option data-v-6c8c1f30="" value="json">json</option>
+                <option data-v-6c8c1f30="" value="list">list</option>
+                <option data-v-6c8c1f30="" value="object">object</option>
+              </select></label><label data-v-6c8c1f30="">必填 <input data-v-6c8c1f30="" data-testid="field-node-output-answer-required" type="checkbox" checked=""></label><label data-v-6c8c1f30="">默认值 JSON <textarea data-v-6c8c1f30="" data-testid="field-node-output-answer-default" value="null"></textarea></label><label data-v-6c8c1f30="">说明 <input data-v-6c8c1f30="" value=""></label>
+            <!--v-if--><button data-v-6c8c1f30="" class="app-btn app-btn--danger" type="button">删除字段</button>
+            <!--v-if-->
+          </div><button data-v-6c8c1f30="" class="app-btn app-btn--secondary" type="button">添加字段</button>
+        </div><button data-v-d02efcd7="" class="app-btn app-btn--danger node-config-panel__delete-btn" type="button">删除节点</button>
+      </div>
+      <section data-v-8e4b9b8e="" data-v-27942077="" data-node-debug="" data-testid="node-debug-panel" class="node-debug-panel" aria-label="临时单节点调试">
+        <header data-v-8e4b9b8e="">
+          <h3 data-v-8e4b9b8e="">临时调试 · fetch</h3><button data-v-8e4b9b8e="" data-testid="debug-close" class="app-btn app-btn--secondary">关闭</button>
+        </header>
+        <p data-v-8e4b9b8e="">仅本次内存记录。不会保存草稿；实际模型、HTTP、工具调用及部署 tracing 仍生效。</p>
+        <p data-v-8e4b9b8e="">关闭或修改草稿只停止接收，不代表服务端已取消；不会自动重试或补读结果。</p>
+        <!--v-if-->
+        <!--v-if-->
+        <!--v-if--><button data-v-8e4b9b8e="" data-testid="debug-prepare" class="app-btn app-btn--secondary">准备输入</button>
+        <!--v-if-->
+        <p data-v-8e4b9b8e="">基于保存版本 7 的临时快照 · 等待预算 30 秒 + 15 秒交付余量</p>
+        <details data-v-8e4b9b8e="">
+          <summary data-v-8e4b9b8e="">本次规范化草稿与 pin（未保存）</summary><pre data-v-8e4b9b8e="">{
+  "schema_version": "2",
+  "workflow_id": "rich",
+  "kind": "task",
+  "name": "Rich",
+  "description": "description",
+  "status": "published",
+  "version": 7,
+  "entry_point": "fetch",
+  "inputs": [
+    {
+      "key": "query",
+      "type": "object",
+      "required": true,
+      "default": {
+        "text": "a"
+      },
+      "description": "query",
+      "fields": [
+        {
+          "key": "text",
+          "type": "str",
+          "required": true,
+          "default": null,
+          "description": ""
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "key": "answer",
+      "type": "str",
+      "required": true,
+      "default": null,
+      "description": ""
+    }
+  ],
+  "features": {
+    "memory": {
+      "enabled": false,
+      "strategy": "window",
+      "window": 3
+    },
+    "streaming": true,
+    "timeout": 30,
+    "allow_private_networks": false
+  },
+  "config": {
+    "region": "test"
+  },
+  "secrets": {
+    "token": {
+      "env": "API_TOKEN",
+      "provider": null
+    }
+  },
+  "state": {
+    "rows": {
+      "type": "list",
+      "default": [],
+      "reducer": "add"
+    }
+  },
+  "max_cycles": 8,
+  "nodes": [
+    {
+      "key": "fetch",
+      "type": "python",
+      "name": "Shared",
+      "inputs": {
+        "payload": {
+          "ref": [
+            "input",
+            "query"
+          ]
+        }
+      },
+      "config": {
+        "code": "def main(payload):\n    return {\"answer\": payload[\"text\"]}",
+        "sandboxed": true
+      },
+      "outputs": [
+        {
+          "key": "answer",
+          "type": "str",
+          "required": true,
+          "default": null,
+          "description": ""
+        }
+      ],
+      "is_answer": false
+    },
+    {
+      "key": "loop_a",
+      "type": "loop",
+      "name": "Shared",
+      "inputs": {},
+      "config": {
+        "items": {
+          "ref": [
+            "nodes",
+            "fetch",
+            "outputs",
+            "answer"
+          ]
+        },
+        "body": [
+          "body_a"
+        ],
+        "parallel": false
+      },
+      "outputs": [],
+      "is_answer": false
+    },
+    {
+      "key": "body_a",
+      "type": "llm",
+      "name": "Body",
+      "inputs": {
+        "prompt": "${nodes.fetch.outputs.answer}"
+      },
+      "config": {},
+      "outputs": [],
+      "is_answer": false
+    }
+  ],
+  "edges": [
+    {
+      "source": "fetch",
+      "target": "loop_a",
+      "condition": {
+        "op": "eq",
+        "left": {
+          "ref": [
+            "nodes",
+            "fetch",
+            "outputs",
+            "answer"
+          ]
+        },
+        "right": "yes"
+      },
+      "label": "yes"
+    },
+    {
+      "source": "fetch",
+      "target": "loop_a",
+      "condition": {
+        "op": "ne",
+        "left": {
+          "ref": [
+            "nodes",
+            "fetch",
+            "outputs",
+            "answer"
+          ]
+        },
+        "right": "yes"
+      },
+      "label": "no"
+    },
+    {
+      "source": "loop_a",
+      "target": "END",
+      "condition": null,
+      "label": "end"
+    }
+  ],
+  "ui_layout": {
+    "nodes": {
+      "fetch": {
+        "x": 10,
+        "y": 20
+      },
+      "loop_a": {
+        "x": 30,
+        "y": 40
+      },
+      "body_a": {
+        "x": 50,
+        "y": 60
+      }
+    },
+    "zoom": 0.8
+  }
+}</pre>
+        </details>
+        <p data-v-8e4b9b8e="">SUBWORKFLOW_VERSION_PINNED · definition/nodes/0/config/version: 临时 pin</p>
+        <ul data-v-8e4b9b8e="" aria-label="原引用及使用位置">
+          <li data-v-8e4b9b8e="">input/query · object · 必填 · binding <span data-v-8e4b9b8e="">无默认值</span><span data-v-8e4b9b8e="">使用于 nodes/0/inputs/payload</span><pre data-v-8e4b9b8e="">[
+  {
+    "key": "text",
+    "type": "str",
+    "required": true,
+    "description": ""
+  }
+]</pre>
+          </li>
+          <li data-v-8e4b9b8e="">input/query/text · str · 必填 · binding <span data-v-8e4b9b8e="">无默认值</span><span data-v-8e4b9b8e="">使用于 nodes/0/inputs/other</span>
+            <!--v-if-->
+          </li>
+          <li data-v-8e4b9b8e="">input/optional · json · 可选 · binding <span data-v-8e4b9b8e="">默认值：null</span><span data-v-8e4b9b8e="">使用于 nodes/0/inputs/optional</span>
+            <!--v-if-->
+          </li>
+        </ul><label data-v-8e4b9b8e="">input/query · object 样例（JSON；字符串需双引号；留空表示不提交） <textarea data-v-8e4b9b8e="" data-testid="debug-binding-0" spellcheck="false"></textarea></label><label data-v-8e4b9b8e="">input/optional · json 样例（JSON；字符串需双引号；留空表示不提交） <textarea data-v-8e4b9b8e="" data-testid="debug-binding-1" spellcheck="false"></textarea></label>
+        <!--v-if-->
+        <!--v-if--><button data-v-8e4b9b8e="" data-testid="debug-execute" class="app-btn app-btn--primary">执行本次样例</button>
+        <!--v-if-->
+        <div data-v-8e4b9b8e="" data-testid="debug-result">
+          <h4 data-v-8e4b9b8e="">成功 · 42 ms · </h4>
+          <p data-v-8e4b9b8e=""></p>
+          <!--v-if--><pre data-v-8e4b9b8e="">{
+  "answer": "&lt;script&gt;alert(1)&lt;/script&gt;"
+}</pre>
+          <!--v-if-->
+          <!--v-if-->
+          <h4 data-v-8e4b9b8e="">本次过程 · 按实际运行关联</h4>
+          <details data-v-8e4b9b8e="" data-testid="debug-run">
+            <summary data-v-8e4b9b8e="">rich @ 7 · success · 42 ms · r1</summary>
+            <!--v-if-->
+            <p data-v-8e4b9b8e=""></p>
+            <details data-v-8e4b9b8e="" data-testid="debug-node">
+              <summary data-v-8e4b9b8e="">fetch · success · 42 ms · attempt 1 · iteration · e1</summary>
+              <!--v-if-->
+              <!--v-if--><pre data-v-8e4b9b8e="">{
+  "run_id": "r1",
+  "execution_id": "e1",
+  "node_key": "fetch",
+  "node_type": "python",
+  "status": "success",
+  "attempt": 1,
+  "iteration_index": null,
+  "sub_run_id": null,
+  "inputs": {
+    "payload": {
+      "text": "hi"
+    }
+  },
+  "outputs": {
+    "answer": "hi"
+  },
+  "error": null,
+  "duration_ms": 42,
+  "tokens": null,
+  "meta": {}
+}</pre>
+            </details>
+          </details>
+        </div>
+      </section>
+      <!--v-if-->
+      <p data-v-27942077="">完整 DSL v2 JSON；状态和版本由服务器管理。</p><textarea data-v-27942077="" data-testid="node-json" spellcheck="false" value="{
+  &quot;key&quot;: &quot;fetch&quot;,
+  &quot;type&quot;: &quot;python&quot;,
+  &quot;name&quot;: &quot;Shared&quot;,
+  &quot;inputs&quot;: {
+    &quot;payload&quot;: {
+      &quot;ref&quot;: [
+        &quot;input&quot;,
+        &quot;query&quot;
+      ]
+    }
+  },
+  &quot;config&quot;: {
+    &quot;code&quot;: &quot;def main(payload):\n    return {\&quot;answer\&quot;: payload[\&quot;text\&quot;]}&quot;
+  },
+  &quot;outputs&quot;: [
+    {
+      &quot;key&quot;: &quot;answer&quot;,
+      &quot;type&quot;: &quot;str&quot;,
+      &quot;required&quot;: true,
+      &quot;default&quot;: null,
+      &quot;description&quot;: &quot;&quot;
+    }
+  ],
+  &quot;is_answer&quot;: false
+}"></textarea>
+    </section>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+</div>
+ ❯ VueWrapper.get node_modules/@vue/test-utils/dist/vue-test-utils.cjs.js:7182:15
+    7180|             return result;
+    7181|         }
+    7182|         throw new Error(`Unable to get ${selector} within: ${this.html…
+       |               ^
+    7183|     }
+    7184|     getComponent(selector) {
+ ❯ tests/views/workflow-designer-v2.spec.ts:517:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 49 passed (53)
+   Start at  21:27:01
+   Duration  7.60s (transform 535ms, setup 0ms, collect 696ms, tests 6.56s, environment 117ms, prepare 38ms)
+

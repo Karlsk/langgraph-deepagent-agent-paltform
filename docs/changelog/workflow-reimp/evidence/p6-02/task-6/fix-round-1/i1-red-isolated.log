@@ -1,0 +1,96 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/views/workflow-designer-v2.spec.ts --maxWorkers=2
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:62664) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/views/workflow-designer-v2.spec.ts (53 tests | 3 failed) 6577ms
+   ✓ active v2 designer > saves metadata panel edits through the v2 validation path 65ms
+   ✓ active v2 designer > retains invalid config draft while blocking save, selection and navigation 16ms
+   ✓ active v2 designer > blocks invalid max_cycles and nested field default drafts 22ms
+   ✓ active v2 designer > keeps a renamed nested invalid default blocking save until corrected 31ms
+   ✓ active v2 designer > shows malformed secret data and backend DSL shape issue without crashing or PUT 24ms
+   ✓ active v2 designer > rejects plaintext and extra secret keys at preview without PUT 34ms
+   ✓ active v2 designer > shows a v2 graph and a JSON document editor, then previews before saving 41ms
+   ✓ active v2 designer > blocks an old DSL definition and never offers an unsafe save 26ms
+   ✓ active v2 designer > keeps status and version server controlled when editing the JSON document 59ms
+   ✓ active v2 designer > renames a node key and rewrites a self-template in the same node JSON edit 42ms
+   ✓ active v2 designer > keeps invalid node text on attempted selection and prompts before leaving 56ms
+   ✓ active v2 designer > opens the specific edge JSON when a preview issue targets an edge 51ms
+   ✓ wires the selected v2 node panel, explicit preview, draft invalidation and full JSON preservation 63ms
+   ✓ retains an invalid input draft through other edits and blocks key rename, JSON replacement and leaving 73ms
+   ✓ keeps malformed complete-node JSON as a local draft instead of crashing the form 63ms
+   ✓ Task 5 review: rejected key drafts > retains 'invalid syntax' for correction and blocks stale-key saves 65ms
+   ✓ Task 5 review: rejected key drafts > retains 'duplicate key' for correction and blocks stale-key saves 82ms
+   ✓ Task 5 review: rejected key drafts > retains 'atomic ref rewrite failure' for correction and blocks stale-key saves 106ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'node outputs null' as an editable invalid draft without rendering it 83ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'node object fields object' as an editable invalid draft without rendering it 101ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow inputs null' as an editable invalid draft without rendering it 92ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow outputs null' as an editable invalid draft without rendering it 87ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'workflow object fields object' as an editable invalid draft without rendering it 90ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'nested fields null entry' as an editable invalid draft without rendering it 95ms
+   ✓ Task 5 review: unsafe nested JSON shapes > retains 'state null entry' as an editable invalid draft without rendering it 100ms
+   ✓ also retains a null state declaration typed through the metadata JSON editor 112ms
+   ✓ adds all six types and connects duplicate edges through the active designer 122ms
+   ✓ edits exactly one duplicate edge by UI id preserving sibling condition and order 147ms
+   ✓ surfaces subworkflow mapping errors at the selected node 134ms
+   ✓ preflight LOOP_BODY_FANOUT rejects save and retains explicit loop DSL for correction 125ms
+   ✓ preflight LOOP_NESTING_FORBIDDEN rejects save and retains explicit loop DSL for correction 124ms
+   ✓ shows normalized child pin as an unsaved preview without changing the source config 143ms
+   ✓ does not save the old edge behind an open condition draft and warns before leaving 129ms
+   ✓ allows actual UI selection of overlapping edge 0 and edits only that edge 135ms
+   ✓ allows actual UI selection of overlapping edge 1 and edits only that edge 151ms
+   ✓ P6 temporary debug designer wiring > prepares unsaved draft with unrelated bad config, never PUT/preflight or overwrites canvas pins 163ms
+   × P6 temporary debug designer wiring > preserves ready debug state across unrelated publishing-comment input/change 177ms
+     → expected true to be false // Object.is equality
+   × P6 temporary debug designer wiring > preserves running debug state across unrelated publishing-comment input/change 156ms
+     → expected true to be false // Object.is equality
+   × P6 temporary debug designer wiring > preserves finished debug state across unrelated publishing-comment input/change 152ms
+     → expected true to be false // Object.is equality
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged node-json input 164ms
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged node-key input 156ms
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged node-name input 163ms
+   ✓ P6 temporary debug designer wiring > synchronously invalidates pending prepare on raw/staged inputs-payload input 161ms
+   ✓ P6 temporary debug designer wiring > invalidates on node/edge switch and close, unmount aborts receipt only 171ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on workflow transition before late delivery  374ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on node transition before late delivery 171ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on close transition before late delivery 194ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on unmount transition before late delivery 206ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on meta transition before late delivery 178ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on document transition before late delivery  390ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on edge transition before late delivery 237ms
+   ✓ P6 temporary debug designer wiring > keeps selected node, prepared snapshot and sample when clicking backend binding issue 149ms
+   ✓ P6 temporary debug designer wiring > new workflow explains create-first and does not call prepare  324ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > preserves ready debug state across unrelated publishing-comment input/change
+ FAIL  tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > preserves running debug state across unrelated publishing-comment input/change
+ FAIL  tests/views/workflow-designer-v2.spec.ts > P6 temporary debug designer wiring > preserves finished debug state across unrelated publishing-comment input/change
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/views/workflow-designer-v2.spec.ts:454:28
+    452|     ;(comment.element as HTMLInputElement).value = 'release notes'
+    453|     comment.element.dispatchEvent(new Event('input', { bubbles: true }…
+    454|     expect(signal.aborted).toBe(false)
+       |                            ^
+    455|     comment.element.dispatchEvent(new Event('change', { bubbles: true …
+    456|     expect(signal.aborted).toBe(false)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 50 passed (53)
+   Start at  21:27:45
+   Duration  7.53s (transform 499ms, setup 0ms, collect 637ms, tests 6.58s, environment 107ms, prepare 33ms)
+

@@ -71,10 +71,13 @@ function closeDebug(): void { invalidateDebug(); debugVisible.value = false }
 function onDraftChange(): void { invalidateDebug(); invalidateCatalog() }
 function onDraftInputCapture(event: Event): void {
   const target = event.target
-  if (!(target instanceof Element) || target.closest('[data-node-debug]')) return
+  if (!(target instanceof Element) || !target.closest('[data-workflow-draft]') || target.closest('[data-node-debug]')) return
   // Capture precedes child handlers, including staged/invalid text that never updates the DSL.
   invalidateDebug()
-  if (event.type === 'input' && target.getAttribute('data-testid') === 'node-key') nodeKeyDraft.value = (target as HTMLInputElement).value
+  if (event.type === 'input' && target.getAttribute('data-testid') === 'node-key') {
+    const value = (target as HTMLInputElement).value
+    nodeKeyDraft.value = value === selectedNode.value?.key ? null : value
+  }
 }
 watch(definition, invalidateDebug, { deep: true, flush: 'sync' })
 watch(selectedNodeId, closeDebug, { flush: 'sync' })
@@ -254,8 +257,8 @@ onMounted(() => { void refreshCapabilities() })
 <template>
   <div class="workflow-designer-view" @input.capture="onDraftInputCapture" @change.capture="onDraftInputCapture">
     <div class="designer-toolbar">
-      <label>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
-      <label>入口节点
+      <label data-workflow-draft>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
+      <label data-workflow-draft>入口节点
         <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
           <option value="">选择入口节点</option>
           <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ node.key }}</option>
@@ -284,7 +287,7 @@ onMounted(() => { void refreshCapabilities() })
     <div class="designer-body">
       <NodePalette :readonly="topologyReadonly || edgeDialogOpen" @add-node="onAddNode" />
       <WorkflowCanvas :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
-      <section class="designer-json-panel">
+      <section class="designer-json-panel" data-workflow-draft>
         <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
           <strong>边 · 按声明顺序</strong>
           <ol>

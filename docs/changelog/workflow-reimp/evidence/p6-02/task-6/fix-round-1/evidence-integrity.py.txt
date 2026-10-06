@@ -1,0 +1,38 @@
+import hashlib,json,os
+from pathlib import Path
+from rich.console import Console
+root=Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+base=root/'docs/changelog/workflow-reimp/evidence/p6-02/task-6';fix=base/'fix-round-1'
+original={p.name[:-13]:json.loads(p.read_text()) for p in base.glob('*.command.json')}
+current={p.name[:-13]:json.loads(p.read_text()) for p in fix.glob('*.command.json')}
+om=json.loads((base/'privacy-omissions.json').read_text())['omissions'];allowed={(x['command_record'],x['path'],x['sha256']) for x in om}
+cache={};bad=[];missing=[];refs=0
+for folder,records in [(base,original),(fix,current)]:
+ for name,d in records.items():
+  for s in d['sources']:
+   refs+=1;p=(folder/s['snapshot']).resolve()
+   if not p.exists():
+    if folder!=base or (name+'.command.json',s['path'],s['sha256']) not in allowed:missing.append([str(folder),name,s['path']])
+   else:
+    if p not in cache:cache[p]=hashlib.sha256(p.read_bytes()).hexdigest()
+    if cache[p]!=s['sha256']:bad.append([name,s['path']])
+product_rows=json.loads((fix/'coverage-task6-final.json').read_text())['frontend']['files']
+checks={}
+for name in ['i2-green-focused','typecheck-final','frontend-full-final','build-final']:
+ d=current[name];lookup={s['path']:s for s in d['sources']}
+ checks[name]={'exit':d['exit'],'source_changes_during_command':d['source_changes_during_command'],'product_mismatches':[r['file'] for r in product_rows if lookup[str(root/r['file'])]['sha256']!=r['sha256']]}
+backend={}
+for name in ['unit-final','lint-final','backend-typecheck-final']:
+ d=original[name];mismatch=[];count=0
+ for s in d['sources']:
+  p=Path(s['path']);r=p.relative_to(root).as_posix() if p.is_relative_to(root) else str(p)
+  if r.startswith(('app/','tests/')) or r in ['pyproject.toml','uv.lock','Makefile','/private/tmp/p6-02-env.sh','/private/tmp/p6-02-guard/sitecustomize.py']:
+   count+=1
+   if hashlib.sha256(p.read_bytes()).hexdigest()!=s['sha256']:mismatch.append(r)
+ backend[name]={'original_exit':d['exit'],'source_count':count,'current_input_mismatches':mismatch,'same_environment':current['frontend-full-final']['environment']==d['environment'],'effective_environment':'Same byte-preserved backend wrapper/guard; UV_NO_SYNC=1 UV_OFFLINE=1 APP_ENV=test P6_ALLOW_PG=0; no dependency installations or backend modifications.'}
+out={'all_command_records':len(original)+len(current),'snapshot_references':refs,'verified_unique_blobs':len(cache),'declared_historical_privacy_omissions':len(om),'unexpected_missing':missing,'corrupt':bad,'final_source_checks':checks,'backend_separate_applicability':backend,'final_whole_task6_coverage':'coverage-task6-final.json','fix_added_coverage':'coverage-fix-final.json','shared_snapshot_store':'../source-snapshots; immutable digest files reused only after reading current BEFORE bytes; no prior record/log/coverage replaced.'}
+(fix/'evidence-integrity.json').write_text(json.dumps(out,indent=2)+'\n')
+Console().print(out)
+assert not bad and not missing
+assert all(v['exit']==0 and not v['source_changes_during_command'] and not v['product_mismatches'] for v in checks.values())
+assert all(v['original_exit']==0 and not v['current_input_mismatches'] and v['same_environment'] for v in backend.values())

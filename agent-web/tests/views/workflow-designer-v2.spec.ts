@@ -6,7 +6,7 @@ import { useRoute } from 'vue-router'
 import { richWorkflow } from '../fixtures/workflow-v2'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
-import { debugDraft, deferred, preparedFixture } from '../fixtures/node-debug'
+import { debugDraft, deferred, preparedFixture, resultFixture } from '../fixtures/node-debug'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
 const api = vi.hoisted(() => ({ prepareNodeDebug: vi.fn(), executeNodeDebug: vi.fn(), listWorkflows: vi.fn().mockResolvedValue([]), listWorkflowVersions: vi.fn().mockResolvedValue({ items: [], total: 0 }), getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn(), streamTask: vi.fn() }))
@@ -417,13 +417,13 @@ it.each([0, 1])('allows actual UI selection of overlapping edge %s and edits onl
 
 
 describe('P6 temporary debug designer wiring', () => {
-  async function openDebug() {
+  async function openDebug(showDebug = true) {
     api.getWorkflow.mockResolvedValueOnce(debugDraft())
     api.prepareNodeDebug.mockResolvedValue(preparedFixture())
     const wrapper = mount(WorkflowDesignerView as Component, { global: { stubs: { ElForm: { template: '<div><slot /></div>' }, ElFormItem: { template: '<div><slot /></div>' }, ElSelect: { template: '<div><slot /></div>' }, ElOptionGroup: { template: '<div><slot /></div>' }, ElOption: true, ElInputNumber: true, ElDialog: { template: '<div><slot /><slot name="footer" /></div>' } } } })
     await flushPromises()
     await wrapper.get('[data-testid="select-fetch"]').trigger('click')
-    await wrapper.get('[data-testid="open-node-debug"]').trigger('click')
+    if (showDebug) await wrapper.get('[data-testid="open-node-debug"]').trigger('click')
     return wrapper
   }
   it('prepares unsaved draft with unrelated bad config, never PUT/preflight or overwrites canvas pins', async () => {
@@ -435,6 +435,62 @@ describe('P6 temporary debug designer wiring', () => {
     expect(w.find('[data-testid="debug-execute"]').exists()).toBe(true)
     expect(JSON.parse((w.get('[data-testid="node-json"]').element as HTMLTextAreaElement).value).config.sandboxed).toBeUndefined()
     expect(api.saveWorkflow).not.toHaveBeenCalled(); expect(api.validateWorkflow).not.toHaveBeenCalled()
+    w.unmount()
+  })
+  it.each(['ready', 'running', 'finished'])('preserves %s debug state across unrelated publishing-comment input/change', async phase => {
+    const w = await openDebug()
+    await w.get('[data-testid="debug-prepare"]').trigger('click'); await flushPromises()
+    await w.get('[data-testid="debug-binding-0"]').setValue('{"text":"keep sample"}')
+    const pending = deferred<ReturnType<typeof resultFixture>>()
+    if (phase !== 'ready') {
+      api.executeNodeDebug.mockReturnValueOnce(pending.promise)
+      await w.get('[data-testid="debug-execute"]').trigger('click')
+      if (phase === 'finished') { pending.resolve(resultFixture()); await flushPromises() }
+    }
+    const signal = (phase === 'ready' ? api.prepareNodeDebug.mock.calls.at(-1)![3] : api.executeNodeDebug.mock.calls.at(-1)![4]) as AbortSignal
+    const comment = w.get('[data-testid="publish-comment"]')
+    ;(comment.element as HTMLInputElement).value = 'release notes'
+    comment.element.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(signal.aborted).toBe(false)
+    comment.element.dispatchEvent(new Event('change', { bubbles: true }))
+    expect(signal.aborted).toBe(false)
+    await flushPromises()
+    expect((w.get('[data-testid="debug-binding-0"]').element as HTMLTextAreaElement).value).toBe('{"text":"keep sample"}')
+    expect(w.find('[data-testid="debug-execute"]').exists()).toBe(true)
+    if (phase === 'running') { pending.resolve(resultFixture()); await flushPromises() }
+    if (phase !== 'ready') expect(w.get('[data-testid="debug-result"]').text()).toContain('42')
+    expect(api.prepareNodeDebug).toHaveBeenCalledTimes(1)
+    expect(api.executeNodeDebug).toHaveBeenCalledTimes(phase === 'ready' ? 0 : 1)
+    expect(api.saveWorkflow).not.toHaveBeenCalled()
+    w.unmount()
+  })
+  it.each([false, true])('restores key with input then blur without change, debug initially open=%s', async showDebug => {
+    const w = await openDebug(showDebug)
+    await w.get('[data-testid="node-name"]').setValue('legitimate unsaved name')
+    const key = w.get('[data-testid="node-key"]')
+    const input = key.element as HTMLInputElement
+    input.dispatchEvent(new Event('focus'))
+    input.value = 'fetchx'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    expect(w.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+    expect(w.get('[data-testid="preflight-button"]').attributes('disabled')).toBeDefined()
+    input.value = 'fetch'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('blur'))
+    // Selection runs in the same turn as input: no change event or Vue flush clears the marker.
+    w.getComponent(WorkflowCanvas).vm.$emit('select-node', null)
+    await flushPromises()
+    expect(w.find('[data-testid="node-key"]').exists()).toBe(false)
+    expect(w.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+    expect(w.get('[data-testid="preflight-button"]').attributes('disabled')).toBeUndefined()
+    await w.get('[data-testid="select-fetch"]').trigger('click')
+    await w.get('[data-testid="open-node-debug"]').trigger('click')
+    expect(w.get('[data-testid="debug-prepare"]').attributes('disabled')).toBeUndefined()
+    await w.get('[data-testid="debug-prepare"]').trigger('click'); await flushPromises()
+    expect(api.prepareNodeDebug).toHaveBeenCalledWith('rich', 'fetch', expect.objectContaining({ nodes: expect.arrayContaining([expect.objectContaining({ key: 'fetch', name: 'legitimate unsaved name' })]) }), expect.any(AbortSignal))
+    await w.get('[data-testid="save-button"]').trigger('click'); await flushPromises()
+    expect(api.saveWorkflow).toHaveBeenCalledWith('rich', expect.objectContaining({ nodes: expect.arrayContaining([expect.objectContaining({ key: 'fetch', name: 'legitimate unsaved name' })]) }))
     w.unmount()
   })
   it.each(['node-json', 'node-key', 'node-name', 'inputs-payload'])('synchronously invalidates pending prepare on raw/staged %s input', async selector => {

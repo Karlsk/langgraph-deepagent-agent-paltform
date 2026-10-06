@@ -1,0 +1,18 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/views/workflow-designer-v2.spec.ts --maxWorkers=2
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:62833) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/views/workflow-designer-v2.spec.ts (53 tests) 6441ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on workflow transition before late delivery  375ms
+   ✓ P6 temporary debug designer wiring > new workflow explains create-first and does not call prepare  334ms
+
+ Test Files  1 passed (1)
+      Tests  53 passed (53)
+   Start at  21:28:19
+   Duration  7.40s (transform 484ms, setup 0ms, collect 640ms, tests 6.44s, environment 107ms, prepare 35ms)
+
