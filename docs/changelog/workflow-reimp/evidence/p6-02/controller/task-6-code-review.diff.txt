@@ -1,0 +1,2879 @@
+# Complete product/test review view b818c42cda9cabfe6c5b592835de1515134e2b95..7536374d2a64cf2093cd5755f66dd1612b6fd351
+
+7536374d feat(web): add temporary node debug panel
+
+ agent-web/src/api/workflow.ts                      |  11 ++
+ agent-web/src/composables/useNodeDebug.ts          |  84 +++++++++
+ agent-web/src/utils/request.ts                     |  19 ++
+ .../src/views/workflow/WorkflowDesignerView.vue    |  25 ++-
+ .../src/views/workflow/panel/NodeConfigPanel.vue   |   3 +-
+ .../src/views/workflow/panel/NodeDebugPanel.vue    | 198 +++++++++++++++++++++
+ agent-web/src/workflow/v2Model.ts                  |   2 +-
+ agent-web/src/workflow/v2NodeDebug.ts              |  48 +++++
+ agent-web/tests/api/workflow.spec.ts               |  16 ++
+ .../tests/components/node-debug-panel.spec.ts      | 126 +++++++++++++
+ agent-web/tests/composables/use-node-debug.spec.ts | 116 ++++++++++++
+ agent-web/tests/fixtures/node-debug.ts             |  39 ++++
+ agent-web/tests/request.spec.ts                    |  49 ++++-
+ agent-web/tests/views/workflow-designer-v2.spec.ts |  97 +++++++++-
+ 14 files changed, 825 insertions(+), 8 deletions(-)
+
+diff --git a/agent-web/src/api/workflow.ts b/agent-web/src/api/workflow.ts
+index 76e484b7..4a29bb50 100644
+--- a/agent-web/src/api/workflow.ts
++++ b/agent-web/src/api/workflow.ts
+@@ -1,226 +1,237 @@
+ /**
+  * Workflow API 模块：对接后端 workflow 资源（GET /workflows 列表、GET /workflows/{id}
+  * 详情、PUT /workflows/{id} 全量注册、DELETE /workflows/{id} 删除、
+  * POST /workflows/{id}/tasks 执行及发布、版本历史）。
+  *
+  * 约定：
+  * - 响应信封 {code, message, data} 已由 request.ts 拦截器解包，本模块函数
+  *   返回值即 data 载荷；
+  * - 行字段一律 snake_case（与后端 WorkflowDefinition / ExecutionLog Pydantic
+  *   schema 对齐）；
+  * - task 端点可能长时间运行，timeout 透传 600s（10 分钟）。
+  */
++import type { DebugExecuteRequest, DebugPrepareResponse, DebugResult } from '@/workflow/v2NodeDebug'
+ import { del, get, post, put } from '@/utils/request'
+ import { sseFetch } from '@/utils/sse'
+ import type { StreamEvent } from '@/types'
+ import type { VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+ 
+ export interface WorkflowSummary {
+   workflow_id: string
+   node_count: number
+   entry_point: string
+   description?: string
+   kind?: 'task' | 'chat'
+   version?: number
+   status?: 'draft' | 'published'
+ }
+ 
+ export interface StateFieldDTO {
+   type: string
+   default?: unknown
+   description?: string
+   reducer?: 'add' | 'last' | null
+ }
+ 
+ /** S18 节点类型白名单的前端镜像（安全边界在后端，此处仅用于编排体验与预校验）。 */
+ export type WorkflowNodeType = 'llm' | 'http' | 'python' | 'subworkflow' | 'react' | 'loop'
+ 
+ export interface NodeDTO {
+   name: string
+   type: WorkflowNodeType
+   config: Record<string, unknown>
+ }
+ 
+ export interface EdgeDTO {
+   source: string
+   target: string
+   condition?: string | null
+ }
+ 
+ export interface UiLayoutDTO {
+   nodes?: Record<string, { x: number; y: number }>
+ }
+ 
+ export interface WorkflowDefinitionDTO {
+   workflow_id: string
+   entry_point: string
+   nodes: NodeDTO[]
+   edges: EdgeDTO[]
+   state_schema: Record<string, StateFieldDTO>
+   ui_layout?: UiLayoutDTO
+ }
+ 
+ export interface ExecutionLogView {
+   node_name: string
+   node_type: string
+   timestamp: string
+   input_data: unknown
+   output_data: unknown
+   execution_time_ms: number
+   error: string | null
+ }
+ 
+ export interface WorkflowCapabilities {
+   can_edit: boolean
+ }
+ 
+ export function listWorkflows(): Promise<WorkflowSummary[]> {
+   return get<WorkflowSummary[]>('/workflows')
+ }
+ 
+ export function getWorkflow(
+   id: string,
+   format: 'json' | 'yaml' = 'json',
+ ): Promise<WorkflowDefinitionDTO | WorkflowDefinitionV2DTO | { yaml_text: string }> {
+   return get<WorkflowDefinitionDTO | WorkflowDefinitionV2DTO | { yaml_text: string }>('/workflows/' + id, {
+     params: { format },
+   })
+ }
+ 
+ export function getWorkflowCapabilities(): Promise<WorkflowCapabilities> {
+   return get<WorkflowCapabilities>('/workflows/capabilities')
+ }
+ 
+ export function saveWorkflow(
+   id: string,
+   definition: WorkflowDefinitionDTO | WorkflowDefinitionV2DTO,
+ ): Promise<WorkflowDefinitionDTO | WorkflowDefinitionV2DTO> {
+   return put<WorkflowDefinitionDTO | WorkflowDefinitionV2DTO>('/workflows/' + id, definition)
+ }
+ 
+ export interface WorkflowValidationPreview {
+   definition: WorkflowDefinitionV2DTO
+   catalog: VariableCatalogDTO
+   warnings: unknown[]
+ }
+ 
+ export function validateWorkflow(definition: WorkflowDefinitionV2DTO): Promise<WorkflowValidationPreview> {
+   return post<WorkflowValidationPreview>('/workflows/validate', definition)
+ }
+ 
+ export function deleteWorkflow(id: string): Promise<{ result: null; metadata: Record<string, unknown> }> {
+   return del<{ result: null; metadata: Record<string, unknown> }>('/workflows/' + id)
+ }
+ 
+ export interface WorkflowTaskResult {
+   outputs: Record<string, unknown>
+   run_id: string
+   workflow_version: number
+   duration_ms: number
+ }
+ 
+ export function runTask(id: string, inputs: Record<string, unknown>): Promise<WorkflowTaskResult> {
+   return post(`/workflows/${encodeURIComponent(id)}/tasks`, inputs, { timeout: 600000 })
+ }
+ 
+ export interface TaskStreamUpdatesResponse {
+   events: StreamEvent[]
+   status: 'running' | 'done' | 'error'
+   next_cursor: number
+   replay_state: 'pending' | 'complete' | 'incomplete'
+   replay_incomplete: boolean
+   run_id: string | null
+ }
+ 
+ export function streamTask(
+   id: string, inputs: Record<string, unknown>, onFrame: (event: StreamEvent) => void,
+   signal?: AbortSignal,
+ ): Promise<void> {
+   return sseFetch({
+     url: `/api/v1/workflows/${encodeURIComponent(id)}/tasks/stream`, body: inputs, signal,
+     onEvent: data => onFrame(JSON.parse(data) as StreamEvent),
+   })
+ }
+ 
+ export function fetchTaskStreamUpdates(id: string, taskId: string, cursor: number): Promise<TaskStreamUpdatesResponse> {
+   return get<TaskStreamUpdatesResponse>(`/workflows/${encodeURIComponent(id)}/tasks/updates`, {
+     params: { task_id: taskId, cursor },
+   })
+ }
+ 
+ export interface WorkflowPublishResult { version: number; published_at: string; no_change?: boolean }
+ export function publishWorkflow(id: string, comment?: string): Promise<WorkflowPublishResult> {
+   return post(`/workflows/${encodeURIComponent(id)}/publish`, comment === undefined ? undefined : { comment })
+ }
+ 
+ export interface WorkflowRunTreeRow {
+   run_id: string
+   workflow_id: string
+   workflow_version: number
+   parent_run_id: string | null
+   parent_node_key: string | null
+   status: 'running' | 'success' | 'failed'
+ }
+ export function getWorkflowRunTree(id: string, rootRunId: string): Promise<WorkflowRunTreeRow[]> {
+   return get(`/workflows/${encodeURIComponent(id)}/runs`, { params: { root_run_id: rootRunId } })
+ }
+ 
+ export interface WorkflowRunSummary {
+   id: number
+   workflow_id: string
+   run_id: string
+   status: 'success' | 'failed'
+   duration_ms: number
+   node_count: number
+   error_message: string | null
+   created_by: string | null
+   created_at: string
+ }
+ 
+ export interface WorkflowNodeAudit {
+   id: number
+   run_id: string
+   node_key: string
+   node_type: string
+   status: 'running' | 'success' | 'failed'
+   iteration_index: number | null
+   sub_run_id: string | null
+ }
+ 
+ export interface WorkflowRunDetail extends WorkflowRunSummary {
+   nodes?: WorkflowNodeAudit[]
+   input_data: Record<string, unknown>
+   output_data: Record<string, unknown>
+   execution_logs: ExecutionLogView[]
+ }
+ 
+ export function listWorkflowRuns(
+   workflowId: string,
+   query: { page?: number; pageSize?: number } = {},
+ ): Promise<import('@/types').PageResult<WorkflowRunSummary>> {
+   return get<import('@/types').PageResult<WorkflowRunSummary>>(
+     `/workflows/${encodeURIComponent(workflowId)}/runs`,
+     { params: { page: query.page, pageSize: query.pageSize } },
+   )
+ }
+ 
+ export function getWorkflowRun(workflowId: string, runId: string): Promise<WorkflowRunDetail> {
+   return get<WorkflowRunDetail>(
+     `/workflows/${encodeURIComponent(workflowId)}/runs/${encodeURIComponent(runId)}`,
+   )
+ }
+ 
+ export function getWorkflowCatalog(id: string): Promise<VariableCatalogDTO> {
+   return get<VariableCatalogDTO>(`/workflows/${encodeURIComponent(id)}/catalog`)
+ }
+ 
+ export interface WorkflowVersionSummary {
+   version: number
+   kind: 'task' | 'chat'
+   status: 'draft' | 'published'
+   created_at: string
+   comment: string | null
+ }
+ export function listWorkflowVersions(id: string, page = 1, pageSize = 20): Promise<import('@/types').PageResult<WorkflowVersionSummary>> {
+   return get(`/workflows/${encodeURIComponent(id)}/versions`, { params: { page, pageSize } })
+ }
++
++
++/** Temporary snapshots never go through the definition save/preflight endpoints. */
++export function prepareNodeDebug(id: string, key: string, definition: WorkflowDefinitionV2DTO, signal?: AbortSignal): Promise<DebugPrepareResponse> {
++  return post(`/workflows/${encodeURIComponent(id)}/nodes/${encodeURIComponent(key)}/debug/prepare`, { definition }, { signal, allowAuthReplay: false })
++}
++
++export function executeNodeDebug(id: string, key: string, request: DebugExecuteRequest, timeoutSeconds: number, signal?: AbortSignal): Promise<DebugResult> {
++  return post(`/workflows/${encodeURIComponent(id)}/nodes/${encodeURIComponent(key)}/debug`, request, { timeout: (timeoutSeconds + 15) * 1000, signal, allowAuthReplay: false })
++}
+diff --git a/agent-web/src/composables/useNodeDebug.ts b/agent-web/src/composables/useNodeDebug.ts
+new file mode 100644
+index 00000000..af9858a9
+--- /dev/null
++++ b/agent-web/src/composables/useNodeDebug.ts
+@@ -0,0 +1,84 @@
++import { onScopeDispose, ref, shallowRef } from 'vue'
++import { executeNodeDebug, prepareNodeDebug } from '@/api/workflow'
++import { cloneV2Value, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
++import type { DebugBinding, DebugContext, DebugPrepareResponse, DebugResult } from '@/workflow/v2NodeDebug'
++import { issuesFromV2Error, mapV2Issues, type LocatedV2Issue } from '@/workflow/v2Issues'
++
++/** One panel owns one generation and its entire temporary snapshot. No persistent state. */
++export function useNodeDebug() {
++  const phase = ref<'idle' | 'preparing' | 'ready' | 'running' | 'finished' | 'not_received'>('idle')
++  const prepared = shallowRef<DebugPrepareResponse | null>(null)
++  const result = shallowRef<DebugResult | null>(null)
++  const fieldIssues = ref<LocatedV2Issue[]>([])
++  let generation = 0
++  let controller: AbortController | null = null
++
++  function invalidate(): void {
++    generation++
++    controller?.abort()
++    controller = null
++    prepared.value = null
++    result.value = null
++    fieldIssues.value = []
++    phase.value = 'idle'
++  }
++  function issues(error: unknown, definition: WorkflowDefinitionV2DTO): void {
++    fieldIssues.value = issuesFromV2Error(error, definition).map(issue => {
++      if (!issue.field.startsWith('definition/')) return issue
++      const [located] = mapV2Issues([{ ...issue, field: issue.field.slice('definition/'.length) }], definition)
++      return { ...located, field: issue.field }
++    })
++  }
++  async function prepare(definition: WorkflowDefinitionV2DTO, key: string): Promise<void> {
++    if (phase.value === 'preparing' || phase.value === 'running') return
++    invalidate()
++    const current = generation
++    controller = new AbortController()
++    const signal = controller.signal
++    const snapshot = cloneV2Value(definition)
++    phase.value = 'preparing'
++    try {
++      const data = await prepareNodeDebug(snapshot.workflow_id, key, snapshot, signal)
++      if (current !== generation || signal.aborted) return
++      prepared.value = cloneV2Value(data)
++      phase.value = 'ready'
++    } catch (error) {
++      if (current !== generation || signal.aborted) return
++      issues(error, snapshot)
++      phase.value = 'idle'
++    }
++  }
++  async function execute(bindings: DebugBinding[], context: DebugContext): Promise<void> {
++    if (!prepared.value || phase.value === 'running' || phase.value === 'preparing') return
++    const current = generation
++    controller?.abort()
++    controller = new AbortController()
++    const signal = controller.signal
++    const snapshot = cloneV2Value(prepared.value)
++    phase.value = 'running'
++    result.value = null
++    fieldIssues.value = []
++    try {
++      const data = await executeNodeDebug(snapshot.definition.workflow_id, snapshot.node_key, {
++        definition: snapshot.definition, definition_hash: snapshot.definition_hash, bindings: cloneV2Value(bindings), context: cloneV2Value(context),
++      }, snapshot.limits.timeout_seconds, signal)
++      if (current !== generation || signal.aborted) return
++      result.value = data
++      phase.value = 'finished'
++    } catch (error) {
++      if (current !== generation || signal.aborted) return
++      const status = (error as { response?: { status?: number } })?.response?.status
++      if (status === 401 || status === 403 || status === 404) {
++        prepared.value = null
++        phase.value = 'idle'
++      } else if ((status && status >= 400 && status < 500) || status === 503) {
++        phase.value = 'ready'
++      } else {
++        phase.value = 'not_received'
++      }
++      issues(error, snapshot.definition)
++    }
++  }
++  onScopeDispose(invalidate)
++  return { phase, prepared, result, fieldIssues, prepare, execute, invalidate }
++}
+diff --git a/agent-web/src/utils/request.ts b/agent-web/src/utils/request.ts
+index 36e0b551..d90bfaea 100644
+--- a/agent-web/src/utils/request.ts
++++ b/agent-web/src/utils/request.ts
+@@ -1,238 +1,257 @@
+ import axios, { type AxiosRequestConfig } from 'axios'
+ import { ElMessage } from 'element-plus'
+ import type { ApiResponse } from '@/types'
+ import { clearAuth, getUserToken } from '@/utils/authStorage'
+ import { refreshUserToken, resetAuthState } from '@/composables/useAuth'
+ 
++declare module 'axios' {
++  interface AxiosRequestConfig { allowAuthReplay?: boolean }
++}
++
++/** Signals also guard work queued by an interceptor after Axios delivered a response. */
++function stale(config?: AxiosRequestConfig): boolean { return config?.signal?.aborted === true }
++
+ /**
+  * 统一 axios 实例：后端 API 前缀为 /api/v1（开发态经 Vite 代理转发，无 rewrite）。
+  */
+ const request = axios.create({
+   baseURL: '/api/v1',
+   timeout: 15000,
+ })
+ 
+ request.interceptors.request.use((config) => {
+   // 用户 token 注入：受保护资源端点（/providers、/skills 等）均需用户 token，
+   // 由后端 get_current_user 依赖读取；未登录态不写入 Authorization，
+   // 让 /auth/login 与 /auth/register 走 OAuth2 form 流程。
+   const token = getUserToken()
+   if (token) {
+     // AxiosHeaders 或普通对象都允许；缺失时 fallback 为空对象（兼容测试场景
+     // 与真实 axios 自动注入空 headers 两种情形），运行期以 set() 为主，
+     // 缺失时 fallback 为赋值；最后把 headers 写回 config，
+     // 便于下游适配器（mock 或真实 axios）观察到注入结果。
+     const headers = (config.headers ?? {}) as unknown as {
+       set?: (k: string, v: string) => void
+       [k: string]: unknown
+     }
+     if (typeof headers.set === 'function') {
+       headers.set('Authorization', `Bearer ${token}`)
+     } else {
+       headers['Authorization'] = `Bearer ${token}`
+     }
+     if (config.headers === undefined || config.headers === null) {
+       config.headers = headers as never
+     }
+   }
+   return config
+ })
+ 
+ /**
+  * 判断响应体是否为后端统一信封 { code, message, data }。
+  * 豁免端点（/health、SSE 流等）仍返回裸响应，需与之区分。
+  * 要求三字段齐全（data 键必须存在，值可为 null）：避免将形状碰撞的
+  * 裸响应（如 { code, message } 且无 data 键）误判为信封而解包出 undefined，
+  * 与后端 ApiResponse 三字段契约对齐。
+  */
+ function isEnvelope(body: unknown): body is ApiResponse<unknown> {
+   return (
+     typeof body === 'object' &&
+     body !== null &&
+     typeof (body as ApiResponse<unknown>).code === 'number' &&
+     typeof (body as ApiResponse<unknown>).message === 'string' &&
+     'data' in (body as Record<string, unknown>)
+   )
+ }
+ 
+ /** 从任意响应体中提取可读错误文案（信封 message 优先，回退旧 FastAPI detail 形态）。 */
+ function extractErrorMessage(body: unknown, fallback: string): string {
+   if (isEnvelope(body)) {
+     return body.message || fallback
+   }
+   // 过渡兼容：FastAPI 默认错误形态 { detail }（detail 可能是字符串或 422 错误列表）
+   if (typeof body === 'object' && body !== null && 'detail' in body) {
+     const detail = (body as { detail: unknown }).detail
+     if (typeof detail === 'string' && detail.length > 0) {
+       return detail
+     }
+   }
+   return fallback
+ }
+ 
+ /** 同名冲突错误文案判定：命中时在 422 主提示后追加回收站清理引导 */
+ const DUPLICATE_NAME_HINT_RE = /已存在|already exists|exists|taken|唯一/
+ 
+ /**
+  * Phase 1 G1：判断一个 401 响应是否来自 ``/auth/refresh`` 自身。
+  * refresh 端点自身 401（INVALID_REFRESH_TOKEN / REFRESH_TOKEN_REPLAY）不应
+  * 触发递归 refresh；直接走"清空 + 跳 login"路径。
+  */
+ function isRefreshEndpointPath(path: unknown): boolean {
+   if (typeof path !== 'string') return false
+   // 兼容绝对 / 相对路径；``/api/v1`` 前缀由 baseURL 注入，运行时不一定存在。
+   return /(^|\/)auth\/refresh(\?|$)/.test(path)
+ }
+ 
+ request.interceptors.response.use(
+   (response) => {
++    if (stale(response.config)) return Promise.reject(new Error('request invalidated'))
+     const body: unknown = response.data
+     if (isEnvelope(body)) {
+       // 统一信封：code 与 HTTP status 一致；2xx（含创建类端点的 201）视为成功，自动解包 data
+       if (body.code >= 200 && body.code < 300) {
+         // 拦截器已解包为业务数据（非 AxiosResponse），返回类型经 get/post/put/del 泛型收敛
+         return body.data as unknown as typeof response
+       }
+       // 防御分支：非 2xx code 正常不会进入成功回调（HTTP 非 2xx 会被 axios reject）
+       ElMessage.error(body.message || '请求失败')
+       return Promise.reject(new Error(body.message || '请求失败'))
+     }
+     // 豁免端点（如 /health）仍返回裸响应，原样透传
+     return body as unknown as typeof response
+   },
+   async (error: unknown) => {
+     if (axios.isAxiosError(error)) {
++      if (stale(error.config) || error.code === 'ERR_CANCELED') return Promise.reject(error)
+       const status = error.response?.status
+       const originalConfig = error.config as
+         | (AxiosRequestConfig & { _retried?: boolean })
+         | undefined
+ 
+       if (status === 401) {
++        // Debug never invokes refreshUserToken: that function itself writes global auth state.
++        if (originalConfig?.allowAuthReplay === false) {
++          ElMessage.error('认证已过期，请重新登录后重新准备调试，由你再次发起执行')
++          return Promise.reject(error)
++        }
+         // refresh 端点自身 401：直接走清空 + 跳 login，**不**触发递归 refresh。
+         const requestUrl = originalConfig?.url ?? ''
+         if (isRefreshEndpointPath(requestUrl)) {
+           clearAuth()
+           resetAuthState()
+           void (async (): Promise<void> => {
+             const { default: router } = await import('@/router')
++            if (stale(originalConfig)) return
+             if (router.currentRoute.value.name === 'login') return
+             const redirect = router.currentRoute.value.fullPath
+             await router.replace({ name: 'login', query: { redirect, reason: 'expired' } })
+           })()
+           ElMessage.error('会话已失效，请重新登录')
+           return Promise.reject(error)
+         }
+ 
+         // 当前已在登录页（如密码错误）：不刷新、不清 token、不跳路由，
+         // 仅 ElMessage 弹错后 reject，把控制权交回调用方。
+         const { default: router } = await import('@/router')
++        if (stale(originalConfig)) return Promise.reject(error)
+         if (router.currentRoute.value.name === 'login') {
+           ElMessage.error(
+             (error.response?.data as { message?: string; detail?: string } | undefined)?.message ??
+               (error.response?.data as { detail?: string } | undefined)?.detail ??
+               error.message ??
+               '请求失败',
+           )
+           return Promise.reject(error)
+         }
+ 
+         // 其它受保护端点 401：尝试 refresh + 重发原请求。
+         if (originalConfig && !originalConfig._retried) {
+           originalConfig._retried = true
+           const newToken = await refreshUserToken()
++          if (stale(originalConfig)) return Promise.reject(error)
+           if (newToken) {
+             const headers = (originalConfig.headers ?? {}) as unknown as {
+               set?: (k: string, v: string) => void
+               [k: string]: unknown
+             }
+             if (typeof headers.set === 'function') {
+               headers.set('Authorization', `Bearer ${newToken}`)
+             } else {
+               headers['Authorization'] = `Bearer ${newToken}`
+             }
+             originalConfig.headers = headers as never
+             return axios.request(originalConfig)
+           }
+         }
+ 
+         // refresh 失败或已是第二次 401：清空 + 跳 login。
+         clearAuth()
+         resetAuthState()
+         void (async (): Promise<void> => {
+           const { default: router } = await import('@/router')
++          if (stale(originalConfig)) return
+           if (router.currentRoute.value.name === 'login') {
+             // 当前已在登录页（如密码错误）：不跳不丢 token，仅弹错。
+             return
+           }
+           const redirect = router.currentRoute.value.fullPath
+           await router.replace({
+             name: 'login',
+             query: { redirect, reason: 'expired' },
+           })
+         })()
+         ElMessage.error('会话已失效，请重新登录')
+         return Promise.reject(error)
+       }
+       // 错误体兼容两种形态：新统一信封 { code, message, data } 与旧 FastAPI { detail }
+       const message = extractErrorMessage(
+         error.response?.data,
+         error.message || '请求失败',
+       )
+       ElMessage.error(message)
+       // 同名重建引导：422 唯一索引冲突（provider/model 等）时追加回收站提示，
+       // 延迟弹出避免与主错误消息重叠。关键字匹配后端稳定错误文案
+       // （"provider 'x' already exists" / "model 'x' already exists ..."）。
+       if (status === 422 && DUPLICATE_NAME_HINT_RE.test(message)) {
+         setTimeout(() => {
++          if (stale(originalConfig)) return
+           ElMessage.error('如名称已被软删占用，可前往「模型管理 → 回收站」永久清理后重建。')
+         }, 200)
+       }
+     } else {
+       ElMessage.error('请求失败')
+     }
+     return Promise.reject(error)
+   },
+ )
+ 
+ /** GET 请求，返回解包后的业务数据 */
+ export function get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+   // 响应拦截器已把信封解包为 data，此处修正 axios 默认的 AxiosResponse 返回类型
+   return request.get(url, config) as unknown as Promise<T>
+ }
+ 
+ /** POST 请求，返回解包后的业务数据 */
+ export function post<T>(
+   url: string,
+   data?: unknown,
+   config?: AxiosRequestConfig,
+ ): Promise<T> {
+   return request.post(url, data, config) as unknown as Promise<T>
+ }
+ 
+ /** PUT 请求，返回解包后的业务数据 */
+ export function put<T>(
+   url: string,
+   data?: unknown,
+   config?: AxiosRequestConfig,
+ ): Promise<T> {
+   return request.put(url, data, config) as unknown as Promise<T>
+ }
+ 
+ /** PATCH 请求（部分更新），返回解包后的业务数据。沿用与 POST 同形态：响应拦截器已统一解包。provider.ts 用于 /providers/{name} 与 /providers/{name}/models/{model} 的局部更新。 */
+ export function patch<T>(
+   url: string,
+   data?: unknown,
+   config?: AxiosRequestConfig,
+ ): Promise<T> {
+   return request.patch(url, data, config) as unknown as Promise<T>
+ }
+ 
+ /** DELETE 请求（后端 data 恒为 null，通常以 void 承接） */
+ export function del<T = void>(
+   url: string,
+   config?: AxiosRequestConfig,
+ ): Promise<T> {
+   return request.delete(url, config) as unknown as Promise<T>
+ }
+ 
+ export default request
+diff --git a/agent-web/src/views/workflow/WorkflowDesignerView.vue b/agent-web/src/views/workflow/WorkflowDesignerView.vue
+index 55af2ca0..a0965ac4 100644
+--- a/agent-web/src/views/workflow/WorkflowDesignerView.vue
++++ b/agent-web/src/views/workflow/WorkflowDesignerView.vue
+@@ -1,322 +1,343 @@
+ <script setup lang="ts">
+ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+ import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+ import { ElMessageBox } from 'element-plus'
+ import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
+ import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
+ import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
+ import type { CanvasExecution } from '@/workflow/v2RunOverlay'
+ import WorkflowRunOverlay from './canvas/WorkflowRunOverlay.vue'
+ import WorkflowActionsV2 from './WorkflowActionsV2.vue'
+ import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
+ import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
++import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
+ import NodePalette from './canvas/NodePalette.vue'
+ import ConditionEdgeDialog from './canvas/ConditionEdgeDialog.vue'
+ import { DEFAULT_CONFIGS, DEFAULT_INPUTS, DEFAULT_OUTPUTS, nextNodeName } from './canvas/nodeCatalog'
+ import type { WorkflowNodeType } from '@/api/workflow'
+ import { cloneV2Value, type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+ 
+ const route = useRoute()
+ const router = useRouter()
+ const routeReady = ref(false)
+ let routeLoadGeneration = 0
+ const designer = useWorkflowDesignerV2()
+ const { definition, nodes, edges, selectedNodeId, isDirty, isSaving: saving, isLoading, fieldIssues, canSave,
+   catalog, previewDefinition, previewWarnings, isValidating, preflight, loadCatalog, invalidateCatalog,
+   startNew, load, save, replaceDefinition, updateDefinition, updateNodes, updateEdges, updateNodeJson } = designer
+ const completedInstances = ref<CanvasExecution[]>([])
+ const completedRunId = ref<string | null>(null)
+ const liveInstances = ref<CanvasExecution[]>([])
+ const liveRunId = ref<string | null>(null)
+ const liveVersion = ref<number | null>(null)
+ const liveActive = ref(false)
+ function clearLive(): void { liveInstances.value = []; liveRunId.value = null; liveVersion.value = null; liveActive.value = false }
+ function updateLive(state: { instances: CanvasExecution[]; runId: string | null; workflowVersion: number | null; active: boolean }): void {
+   if (state.runId && state.runId !== completedRunId.value) {
+     completedRunId.value = null
+     completedInstances.value = []
+   }
+   liveInstances.value = state.instances
+   liveRunId.value = state.runId
+   liveVersion.value = state.workflowVersion
+   liveActive.value = state.active
+ }
+ watch(completedRunId, () => { completedInstances.value = [] })
+ watch([() => definition.value?.workflow_id, () => definition.value?.version, isDirty], () => { completedRunId.value = null; completedInstances.value = [] })
+ const actionsBusy = ref(false)
+ const isSaving = computed(() => saving.value || isLoading.value || actionsBusy.value)
+ const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
+ const isNewMode = computed(() => route.name === 'workflow-new-design')
+ const jsonText = ref('')
+ const jsonInvalid = ref(false)
+ const nodeJsonInvalid = ref(false)
+ const metaInvalid = ref(false)
+ const nodeFormInvalid = ref(false)
+ const nodeKeyDraft = ref<string | null>(null)
+ const edgeDialogOpen = ref(false)
+ const topologyReadonly = computed(() => !canEdit.value || !definition.value || isSaving.value || nodeFormInvalid.value || nodeJsonInvalid.value || jsonInvalid.value || metaInvalid.value || nodeKeyDraft.value !== null)
+ const selectedEdgeId = ref<string | null>(null)
+ const selectedNode = computed(() => definition.value?.nodes.find((node) => node.key === selectedNodeId.value) ?? null)
+ const selectedEdge = computed(() => {
+   const index = selectedEdgeId.value?.match(/^v2-edge-(\d+)$/)?.[1]
+   return index === undefined ? null : definition.value?.edges[Number(index)] ?? null
+ })
+ const selectedNodeText = ref('')
+ const previewVisible = ref(false)
++const debugVisible = ref(false)
++const debugPanel = ref<InstanceType<typeof NodeDebugPanel> | null>(null)
++function invalidateDebug(): void { debugPanel.value?.invalidate() }
++function closeDebug(): void { invalidateDebug(); debugVisible.value = false }
++function onDraftChange(): void { invalidateDebug(); invalidateCatalog() }
++function onDraftInputCapture(event: Event): void {
++  const target = event.target
++  if (!(target instanceof Element) || target.closest('[data-node-debug]')) return
++  // Capture precedes child handlers, including staged/invalid text that never updates the DSL.
++  invalidateDebug()
++  if (event.type === 'input' && target.getAttribute('data-testid') === 'node-key') nodeKeyDraft.value = (target as HTMLInputElement).value
++}
++watch(definition, invalidateDebug, { deep: true, flush: 'sync' })
++watch(selectedNodeId, closeDebug, { flush: 'sync' })
++watch(() => [route.name, route.params.workflowId], closeDebug, { flush: 'sync' })
++watch(canEdit, invalidateDebug, { flush: 'sync' })
++onBeforeUnmount(closeDebug)
+ 
+ watch(definition, (value) => { if (!jsonInvalid.value) jsonText.value = value ? JSON.stringify(value, null, 2) : '' }, { immediate: true })
+ watch(selectedNode, (value) => {
+   if (!nodeJsonInvalid.value) selectedNodeText.value = value ? JSON.stringify(value, null, 2) : ''
+ }, { immediate: true })
+ 
+ function onDocumentInput(event: Event): void {
+   if (!canEdit.value || isSaving.value) return
+   if (metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) {
+     (event.target as HTMLTextAreaElement).value = jsonText.value
+     return
+   }
+   invalidateCatalog()
+   jsonText.value = (event.target as HTMLTextAreaElement).value
+   try {
+     replaceDefinition(JSON.parse(jsonText.value))
+     jsonInvalid.value = fieldIssues.value.some((issue) => issue.field === 'schema_version')
+   } catch {
+     jsonInvalid.value = true
+   }
+ }
+ 
+ function onNodeInput(event: Event): void {
+   if (!canEdit.value || isSaving.value) return
+   if (nodeFormInvalid.value || nodeKeyDraft.value !== null) { (event.target as HTMLTextAreaElement).value = selectedNodeText.value; return }
+   invalidateCatalog()
+   selectedNodeText.value = (event.target as HTMLTextAreaElement).value
+   if (!definition.value || !selectedNodeId.value) return
+   try {
+     const edited = JSON.parse(selectedNodeText.value) as WorkflowDefinitionV2DTO['nodes'][number]
+     nodeJsonInvalid.value = !updateNodeJson(selectedNodeId.value, edited)
+   } catch { nodeJsonInvalid.value = true }
+ }
+ 
+ function onWorkflowIdInput(event: Event): void {
+   if (!definition.value || !isNewMode.value || !canEdit.value || isSaving.value || nodeKeyDraft.value !== null) return
+   replaceDefinition({ ...definition.value, workflow_id: (event.target as HTMLInputElement).value })
+ }
+ 
+ function onEntryPointChange(event: Event): void {
+   if (!definition.value || !canEdit.value || isSaving.value || nodeKeyDraft.value !== null) return
+   replaceDefinition({ ...definition.value, entry_point: (event.target as HTMLSelectElement).value })
+ }
+ 
+ function onMetaPatch(patch: Partial<WorkflowDefinitionV2DTO>): void {
+   if (!definition.value || !canEdit.value || isSaving.value || jsonInvalid.value || nodeJsonInvalid.value || nodeKeyDraft.value !== null) return
+   updateDefinition({ ...definition.value, ...patch })
+ }
+ 
+ function onSelectNode(id: string | null): void {
+   if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
+   nodeJsonInvalid.value = false
+   selectedEdgeId.value = null
+   selectedNodeId.value = id
+ }
+ 
+ function onIssueClick(nodeKey?: string, edgeId?: string): void {
+   if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
+   if (edgeId) {
+     selectedNodeId.value = null
+     selectedEdgeId.value = edgeId
+   } else {
+     onSelectNode(nodeKey ?? null)
+   }
+ }
+ 
+ function onNodePatch(patch: Partial<NodeV2DTO>): void {
+   if (!selectedNode.value || !canEdit.value || isSaving.value || nodeJsonInvalid.value || jsonInvalid.value) return
+   if (nodeKeyDraft.value !== null && patch.key === undefined) return
+   const updated = updateNodeJson(selectedNode.value.key, { ...selectedNode.value, ...patch })
+   if (patch.key !== undefined) nodeKeyDraft.value = updated ? null : patch.key
+ }
+ function onRemoveNode(key: string): void {
+   if (nodeFormInvalid.value || nodeJsonInvalid.value || !canEdit.value || isSaving.value || nodeKeyDraft.value !== null) return
+   updateNodes(nodes.value.filter(node => node.id !== key))
+   selectedNodeId.value = null
+ }
+ function onAddNode(payload: { type: WorkflowNodeType; position: { x: number; y: number } }): void {
+   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
+   const key = nextNodeName(payload.type, definition.value.nodes.map(n => n.key))
+   const node: NodeV2DTO = { key, type: payload.type, name: key, inputs: cloneV2Value(DEFAULT_INPUTS[payload.type]), config: cloneV2Value(DEFAULT_CONFIGS[payload.type]), outputs: cloneV2Value(DEFAULT_OUTPUTS[payload.type]), is_answer: false }
+   const position = { x: 100 + definition.value.nodes.length % 4 * 200, y: 100 + Math.floor(definition.value.nodes.length / 4) * 180 }
+   replaceDefinition({ ...definition.value, nodes: [...definition.value.nodes, node], entry_point: definition.value.entry_point || key, ui_layout: { ...definition.value.ui_layout, nodes: { ...definition.value.ui_layout.nodes, [key]: position } } })
+ }
+ function onConnect(edge: { source: string; target: string }): void {
+   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
+   if (!definition.value.nodes.some(n => n.key === edge.source) || (edge.target !== 'END' && !definition.value.nodes.some(n => n.key === edge.target))) return
+   replaceDefinition({ ...definition.value, edges: [...definition.value.edges, { ...edge, condition: null, label: null }] })
+ }
+ function onSelectEdge(id: string): void {
+   if (edgeDialogOpen.value || topologyReadonly.value) return
+   selectedNodeId.value = null
+   selectedEdgeId.value = id
+   edgeDialogOpen.value = true
+ }
+ function onEdgeConfirm(patch: Pick<EdgeV2DTO, 'target' | 'condition' | 'label'>): void {
+   if (topologyReadonly.value || !definition.value || !selectedEdgeId.value) return
+   const index = Number(selectedEdgeId.value.replace('v2-edge-', ''))
+   replaceDefinition({ ...definition.value, edges: definition.value.edges.map((edge, i) => i === index ? { ...edge, ...patch } : edge) })
+ }
+ function removeEdge(): void {
+   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
+   const index = Number(selectedEdgeId.value?.replace('v2-edge-', ''))
+   replaceDefinition({ ...definition.value, edges: definition.value.edges.filter((_, i) => i !== index) })
+   selectedEdgeId.value = null
+ }
+ function onDraftValidity(invalid: boolean): void {
++  invalidateDebug()
+   nodeFormInvalid.value = invalid
+   if (invalid) invalidateCatalog()
+ }
+ async function onPreflight(): Promise<void> {
+   if (edgeDialogOpen.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
+   await preflight()
+ }
+ async function onSave(): Promise<void> {
+   if (edgeDialogOpen.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
+   const saved = await save()
+   if (saved && !isDirty.value && isNewMode.value && definition.value?.workflow_id) {
+     await router.replace({ name: 'workflow-design', params: { workflowId: definition.value.workflow_id } })
+   }
+ }
+ 
+ async function confirmDiscard(): Promise<boolean> {
+   if (saving.value) return false
+   if (!edgeDialogOpen.value && !isDirty.value && !jsonInvalid.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value && nodeKeyDraft.value === null) return true
+   try {
+     await ElMessageBox.confirm('有未保存的修改，确定要离开吗？', '未保存提示', {
+       confirmButtonText: '确定离开', cancelButtonText: '取消', type: 'warning',
+     })
+     return true
+   } catch { return false }
+ }
+ 
+ onBeforeRouteLeave(confirmDiscard)
+ onBeforeRouteUpdate(confirmDiscard)
+ 
+ function resetRouteDraft(): void {
+   clearLive()
+   jsonInvalid.value = false
+   nodeJsonInvalid.value = false
+   metaInvalid.value = false
+   nodeFormInvalid.value = false
+   nodeKeyDraft.value = null
+   edgeDialogOpen.value = false
+   selectedEdgeId.value = null
+   previewVisible.value = false
+   completedRunId.value = null
+   completedInstances.value = []
+ }
+ 
+ watch(() => [route.name, route.params.workflowId] as const, ([name, workflowId]) => {
+   const current = ++routeLoadGeneration
+   routeReady.value = false
+   resetRouteDraft()
+   if (name === 'workflow-new-design') startNew()
+   else if (typeof workflowId === 'string') void load(workflowId, true).then(() => {
+     if (current === routeLoadGeneration) routeReady.value = true
+   })
+ }, { immediate: true })
+ 
+ function onBeforeUnload(event: BeforeUnloadEvent): void {
+   if (edgeDialogOpen.value || isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) event.preventDefault()
+ }
+ 
+ onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
+ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
+ onMounted(() => { void refreshCapabilities() })
+ </script>
+ 
+ <template>
+-  <div class="workflow-designer-view">
++  <div class="workflow-designer-view" @input.capture="onDraftInputCapture" @change.capture="onDraftInputCapture">
+     <div class="designer-toolbar">
+       <label>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
+       <label>入口节点
+         <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
+           <option value="">选择入口节点</option>
+           <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ node.key }}</option>
+         </select>
+       </label>
+       <span v-if="definition" class="designer-toolbar__version">{{ definition.status }} · v{{ definition.version }}</span>
+       <div class="designer-toolbar__actions">
+         <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="previewVisible = !previewVisible">预览</button>
+         <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
+         <button v-if="!isNewMode" data-testid="catalog-button" class="designer-toolbar__btn" :disabled="edgeDialogOpen || isDirty || isSaving || isValidating || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="loadCatalog">读取已保存目录</button>
+         <span data-testid="catalog-status">{{ catalog ? '权威目录' : '暂定候选' }}</span>
+         <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn" :disabled="isSaving || !canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
+         <span v-if="isDirty || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" class="designer-toolbar__dirty">未保存</span>
+       </div>
+     </div>
+     <div v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid" data-testid="field-errors" class="designer-field-errors">
+       <div v-if="jsonInvalid">JSON 解析失败、嵌套结构不可编辑或不是完整 v2 定义；请修正原文。</div>
+       <div v-if="nodeJsonInvalid">节点 JSON 结构无效或 key 无法原子改写；请修正原文</div>
+       <button v-for="(issue, index) in fieldIssues" :key="index" class="designer-field-errors__item" @click="onIssueClick(issue.nodeKey, issue.edgeId)">
+         {{ issue.field }}: {{ issue.message }}
+       </button>
+     </div>
++    <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
+     <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" @loaded="completedInstances = $event" @select-node="onSelectNode" />
+     <div class="designer-body">
+       <NodePalette :readonly="topologyReadonly || edgeDialogOpen" @add-node="onAddNode" />
+       <WorkflowCanvas :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
+       <section class="designer-json-panel">
+         <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
+           <strong>边 · 按声明顺序</strong>
+           <ol>
+             <li v-for="(edge, index) in edges" :key="edge.id">
+               <button
+                 :data-testid="`edge-select-${edge.id}`"
+                 class="app-btn app-btn--secondary"
+                 :disabled="topologyReadonly || edgeDialogOpen"
+                 :aria-current="selectedEdgeId === edge.id ? 'true' : undefined"
+                 @click="onSelectEdge(edge.id)"
+               >
+                 {{ index + 1 }} · {{ edge.source }} → {{ edge.target }}
+                 · {{ edge.data?.edge.condition?.op ?? '无条件' }}
+                 <span v-if="edge.data?.edge.label != null"> · {{ edge.data.edge.label }}</span>
+               </button>
+             </li>
+           </ol>
+         </nav>
+         <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
+         <WorkflowMetaPanelV2 v-if="definition" v-show="!selectedNode && !selectedEdge" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="metaInvalid = $event; $event && invalidateCatalog()" />
+-        <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="fieldIssues.filter(issue => issue.nodeKey === selectedNode?.key)" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="invalidateCatalog" />
++        <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="fieldIssues.filter(issue => issue.nodeKey === selectedNode?.key)" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="debugVisible = true" />
++        <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null || edgeDialogOpen" @close="closeDebug" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+         <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
+         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
+         <textarea v-if="selectedNode" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onNodeInput" />
+         <div v-else-if="selectedEdge"><pre data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre><button class="app-btn app-btn--secondary" :disabled="topologyReadonly" @click="edgeDialogOpen = true">编辑边</button><button class="app-btn app-btn--danger" :disabled="topologyReadonly" @click="removeEdge">删除边</button></div>
+         <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onDocumentInput" />
+       </section>
+     </div>
+     <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :node-names="definition?.nodes.map(n => n.key) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
+     <div v-if="previewVisible" class="designer-preview" data-testid="workflow-preview"><pre>{{ jsonText }}</pre></div>
+   </div>
+ </template>
+ 
+ <style scoped>
+ .workflow-designer-view { display: flex; flex-direction: column; height: 100%; background: var(--color-bg-surface); }
+ .designer-toolbar { display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--color-border-default); }
+ .designer-toolbar label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }
+ .designer-toolbar input, .designer-toolbar select { padding: 4px 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
+ .designer-toolbar__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+ .designer-toolbar__btn { padding: 4px 12px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); cursor: pointer; }
+ .designer-toolbar__btn:disabled { opacity: .5; cursor: not-allowed; }
+ .designer-toolbar__version { font-size: 12px; color: var(--color-text-secondary); }
+ .designer-toolbar__dirty { color: var(--color-warning-600); font-size: 12px; }
+ .designer-field-errors { padding: 6px 16px; background: var(--el-color-danger-light-9); color: var(--color-danger-600); }
+ .designer-field-errors__item { display: block; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
+ .designer-body { display: flex; flex: 1; min-height: 0; }
+ .designer-json-panel { width: 420px; overflow-y: auto; display: flex; flex-direction: column; padding: 12px; border-left: 1px solid var(--color-border-default); }
+ .designer-edge-list { max-height: 200px; overflow-y: auto; font-size: 12px; margin-bottom: 12px; }
+ .designer-edge-list ol { list-style: none; padding: 0; }
+ .designer-edge-list button { width: 100%; text-align: left; margin-bottom: 4px; }
+ .designer-json-panel h2 { margin: 0; font-size: 14px; }
+ .designer-json-panel p { font-size: 12px; color: var(--color-text-secondary); }
+ .designer-json-panel textarea { flex: 1; min-height: 200px; resize: horizontal; font-family: monospace; font-size: 12px; }
+ .designer-preview { max-height: 240px; overflow: auto; border-top: 1px solid var(--color-border-default); font-size: 12px; }
+ </style>
+diff --git a/agent-web/src/views/workflow/panel/NodeConfigPanel.vue b/agent-web/src/views/workflow/panel/NodeConfigPanel.vue
+index a10073f1..bfb208d5 100644
+--- a/agent-web/src/views/workflow/panel/NodeConfigPanel.vue
++++ b/agent-web/src/views/workflow/panel/NodeConfigPanel.vue
+@@ -1,42 +1,43 @@
+ <script setup lang="ts">
+ import type { LocatedV2Issue } from '@/workflow/v2Issues'
+ import { computed, ref } from 'vue'
+ import type { NodeV2DTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+ import LlmNodeForm from './LlmNodeForm.vue'
+ import HttpNodeForm from './HttpNodeForm.vue'
+ import PythonNodeForm from './PythonNodeForm.vue'
+ import ReactNodeForm from './ReactNodeForm.vue'
+ import SubWorkflowNodeForm from './SubWorkflowNodeForm.vue'
+ import LoopNodeForm from './LoopNodeForm.vue'
+ import FieldDefEditor from './FieldDefEditor.vue'
+ const props = withDefaults(defineProps<{ node: NodeV2DTO | null; readonly?: boolean; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null; keyDraft?: string | null; issues?: LocatedV2Issue[]; previewNode?: NodeV2DTO }>(), { readonly: false, catalog: null, keyDraft: null, issues: () => [] })
+-const emit = defineEmits<{ 'update:node': [patch: Partial<NodeV2DTO>]; 'remove-node': [key: string]; 'draft-validity': [invalid: boolean]; 'draft-change': [] }>()
++const emit = defineEmits<{ 'update:node': [patch: Partial<NodeV2DTO>]; 'remove-node': [key: string]; 'draft-validity': [invalid: boolean]; 'draft-change': []; debug: [] }>()
+ const forms = { llm: LlmNodeForm, http: HttpNodeForm, python: PythonNodeForm, react: ReactNodeForm, subworkflow: SubWorkflowNodeForm, loop: LoopNodeForm }
+ const form = computed(() => forms[props.node?.type as keyof typeof forms])
+ const errors = ref<Record<string, boolean>>({})
+ function validity(section: string, invalid: boolean): void { errors.value[section] = invalid; emit('draft-validity', Object.values(errors.value).some(Boolean)) }
+ function patch(value: Partial<NodeV2DTO>): void { if (!props.readonly) { emit('draft-change'); emit('update:node', value) } }
+ </script>
+ <template>
+   <div class="node-config-panel">
+     <p v-if="!node" class="node-config-panel__empty">请选择一个节点进行配置</p>
+     <template v-else>
++      <button data-testid="open-node-debug" class="app-btn app-btn--secondary" :disabled="readonly" @click="emit('debug')">临时调试</button>
+       <div v-if="issues.length" data-testid="node-issues" role="alert"><p v-for="issue in issues" :key="issue.field">{{ issue.code }} · {{ issue.field }}: {{ issue.message }}</p></div>
+       <p v-if="node.type === 'subworkflow' && previewNode" data-testid="subworkflow-pin-preview">预检自动钉选预览：{{ previewNode.config.workflow_id }} @ {{ previewNode.config.version }}；尚未保存，PUT 将重新校验。</p>
+       <label>节点 key <input data-testid="node-key" :value="keyDraft ?? node.key" :disabled="readonly || Object.values(errors).some(Boolean)" @change="patch({ key: ($event.target as HTMLInputElement).value })" /></label>
+       <p v-if="keyDraft !== null" data-testid="node-key-error" role="alert">节点 key 无效、重复或引用无法原子改写；请修正 key，或恢复原 key。</p>
+       <label>显示名称 <input data-testid="node-name" :value="node.name" :disabled="readonly || keyDraft !== null" @change="patch({ name: ($event.target as HTMLInputElement).value })" /></label>
+       <label v-if="node.type === 'llm' || node.type === 'react'">Answer <input data-testid="node-is-answer" type="checkbox" :checked="node.is_answer" :disabled="readonly || keyDraft !== null" @change="patch({ is_answer: ($event.target as HTMLInputElement).checked })" /></label>
+       <component :is="form" v-if="form" :key="node.key" :node-key="node.key" :config="node.config" :inputs="node.inputs" :definition="definition" :catalog="catalog" :readonly="readonly || keyDraft !== null" @update:config="patch({ config: $event })" @update:inputs="patch({ inputs: $event })" @draft-validity="validity('ports', $event)" @draft-change="emit('draft-change')" />
+       <p v-else>此类型使用下方通用 JSON 编辑；是否可运行以服务端校验为准。</p>
+       <h3>outputs · 类型化输出契约</h3>
+       <FieldDefEditor :model-value="node.outputs" path="node-output-" :readonly="readonly || keyDraft !== null" @update:model-value="patch({ outputs: $event })" @draft-validity="validity('outputs', $event)" />
+       <button v-if="!readonly && keyDraft === null" class="app-btn app-btn--danger node-config-panel__delete-btn" type="button" @click="emit('remove-node', node.key)">删除节点</button>
+     </template>
+   </div>
+ </template>
+ <style scoped>
+ .node-config-panel { display: flex; flex-direction: column; gap: 8px; }
+ .node-config-panel label { display: flex; flex-direction: column; font-size: 12px; }
+ .node-config-panel h3 { font-size: 13px; }
+ </style>
+diff --git a/agent-web/src/views/workflow/panel/NodeDebugPanel.vue b/agent-web/src/views/workflow/panel/NodeDebugPanel.vue
+new file mode 100644
+index 00000000..c18b2072
+--- /dev/null
++++ b/agent-web/src/views/workflow/panel/NodeDebugPanel.vue
+@@ -0,0 +1,198 @@
++<script setup lang="ts">
++import { computed, ref, watch } from 'vue'
++import { useNodeDebug } from '@/composables/useNodeDebug'
++import type { FieldDefDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
++import type { DebugBinding, DebugContext, DebugJson, DebugRequirement } from '@/workflow/v2NodeDebug'
++import type { LocatedV2Issue } from '@/workflow/v2Issues'
++
++const props = defineProps<{ definition: WorkflowDefinitionV2DTO; nodeKey: string; canEdit: boolean; draftInvalid: boolean }>()
++const emit = defineEmits<{ close: []; issue: [issue: LocatedV2Issue] }>()
++const { phase, prepared, result, fieldIssues, prepare, execute, invalidate } = useNodeDebug()
++const panelElement = ref<HTMLElement | null>(null)
++const submittedPaths = ref<string[]>([])
++const samples = ref<Record<string, string>>({})
++const indexText = ref('0')
++const itemText = ref('')
++const historyText = ref('[]')
++const localIssues = ref<{ field: string; message: string }[]>([])
++const nodeType = computed(() => props.definition.nodes.find(node => node.key === props.nodeKey)?.type)
++const supported = computed(() => ['llm', 'http', 'python', 'react', 'subworkflow'].includes(nodeType.value ?? ''))
++const busy = computed(() => phase.value === 'preparing' || phase.value === 'running')
++const blocked = computed(() => !props.canEdit || props.draftInvalid || !supported.value)
++const bindingRequirements = computed(() => {
++  const unique = new Map<string, DebugRequirement>()
++  for (const requirement of prepared.value?.requirements ?? []) {
++    if (requirement.source !== 'binding' || !requirement.binding_path) continue
++    const key = JSON.stringify(requirement.binding_path)
++    // The exact shortest path supplies the parent object's type/fields contract.
++    if (!unique.has(key) || JSON.stringify(requirement.path) === key) unique.set(key, requirement)
++  }
++  return [...unique.values()]
++})
++const needsHistory = computed(() => prepared.value?.requirements.some(r => r.source === 'context' && r.path[0] === 'sys' && ['history', 'history_text'].includes(r.path[1])))
++const orphanNodes = computed(() => result.value?.nodes.filter(node => !result.value?.runs.some(run => run.run_id === node.run_id)) ?? [])
++const projectionLabels = { text_truncated: '文本已截断', payload_omitted: '载荷已省略', non_json_value: '非 JSON 值已省略' }
++function reset(): void {
++  invalidate()
++  samples.value = {}
++  submittedPaths.value = []
++  indexText.value = '0'
++  itemText.value = ''
++  historyText.value = '[]'
++  localIssues.value = []
++}
++watch([() => props.definition, () => props.nodeKey, () => props.canEdit, () => props.draftInvalid], reset, { deep: true, flush: 'sync' })
++function close(): void { reset(); emit('close') }
++async function onPrepare(): Promise<void> {
++  if (blocked.value || busy.value) return
++  samples.value = {}; submittedPaths.value = []; localIssues.value = []; indexText.value = '0'; itemText.value = ''; historyText.value = '[]'
++  await prepare(props.definition, props.nodeKey)
++}
++function finite(value: unknown): value is DebugJson {
++  if (typeof value === 'number') return Number.isFinite(value)
++  if (Array.isArray(value)) return value.every(finite)
++  if (value !== null && typeof value === 'object') return Object.values(value).every(finite)
++  return value === null || ['string', 'boolean'].includes(typeof value)
++}
++function matches(value: DebugJson, type: string, fields: FieldDefDTO[] | null | undefined): boolean {
++  if (type === 'json') return true
++  if (type === 'str') return typeof value === 'string'
++  if (type === 'bool') return typeof value === 'boolean'
++  if (type === 'int') return typeof value === 'number' && Number.isInteger(value)
++  if (type === 'float') return typeof value === 'number'
++  if (type === 'list') return Array.isArray(value)
++  if (type !== 'object' || !value || typeof value !== 'object' || Array.isArray(value)) return false
++  if (!fields) return true
++  return Object.keys(value).every(key => fields.some(field => field.key === key)) && fields.every(field =>
++    Object.hasOwn(value, field.key) ? matches(value[field.key], field.type, field.fields) : !field.required)
++}
++function parse(text: string, field: string): DebugJson | undefined {
++  try {
++    const value: unknown = JSON.parse(text)
++    if (finite(value)) return value
++  } catch { /* Report only a safe locator; never echo entered data. */ }
++  localIssues.value.push({ field, message: '请输入合法、有限的 JSON 值' })
++  return undefined
++}
++async function onExecute(): Promise<void> {
++  if (blocked.value || busy.value || !prepared.value) return
++  localIssues.value = []
++  const bindings: DebugBinding[] = []
++  for (const [index, requirement] of bindingRequirements.value.entries()) {
++    const text = samples.value[JSON.stringify(requirement.binding_path)] ?? ''
++    const field = `bindings/${index}/value`
++    if (!text.trim()) {
++      if (requirement.required) localIssues.value.push({ field, message: '必须显式填写样例；默认值不替代必填值' })
++      continue
++    }
++    const value = parse(text, field)
++    if (value === undefined) continue
++    if (!matches(value, requirement.type, requirement.fields)) {
++      localIssues.value.push({ field, message: `样例不符合 ${requirement.type} 声明（null 仅适用于 json）` })
++      continue
++    }
++    bindings.push({ path: requirement.binding_path!, value })
++  }
++  const context: DebugContext = {}
++  if (prepared.value.loop_context) {
++    const index = Number(indexText.value)
++    if (!indexText.value.trim() || !Number.isInteger(index) || index < 0) localIssues.value.push({ field: 'context/iteration_index', message: '游标必须是非负整数' })
++    else context.iteration_index = index
++    if (prepared.value.loop_context.item_required) {
++      const value = parse(itemText.value, 'context/iteration_item')
++      if (value !== undefined) context.iteration_item = value
++    }
++  }
++  if (needsHistory.value) {
++    const value = parse(historyText.value, 'context/history')
++    if (Array.isArray(value) && value.every(message => message !== null && typeof message === 'object' && !Array.isArray(message) && (message.role === 'user' || message.role === 'assistant') && typeof message.content === 'string' && Object.keys(message).every(key => ['role', 'content'].includes(key)))) context.history = value as DebugContext['history']
++    else localIssues.value.push({ field: 'context/history', message: '历史必须为 user/assistant 的 role、content 消息列表' })
++  }
++  if (localIssues.value.length) return
++  submittedPaths.value = bindings.map(binding => JSON.stringify(binding.path))
++  await execute(bindings, context)
++}
++function locateIssue(issue: LocatedV2Issue): void {
++  if (issue.field.startsWith('definition/')) { emit('issue', issue); return }
++  const bindingIndex = /^bindings\/(\d+)(?:\/|$)/.exec(issue.field)?.[1]
++  let target: string | undefined
++  if (bindingIndex !== undefined) {
++    const path = submittedPaths.value[Number(bindingIndex)]
++    const index = bindingRequirements.value.findIndex(requirement => JSON.stringify(requirement.binding_path) === path)
++    if (index >= 0) target = `debug-binding-${index}`
++  } else {
++    const contextTargets: Record<string, string> = { iteration_index: 'debug-index', iteration_item: 'debug-item', history: 'debug-history' }
++    if (issue.field.startsWith('context/')) target = contextTargets[issue.field.split('/')[1]]
++  }
++  if (target) panelElement.value?.querySelector<HTMLElement>(`[data-testid="${target}"]`)?.focus()
++}
++defineExpose({ invalidate: reset })
++</script>
++<template>
++  <section ref="panelElement" data-node-debug data-testid="node-debug-panel" class="node-debug-panel" aria-label="临时单节点调试">
++    <header><h3>临时调试 · {{ nodeKey }}</h3><button data-testid="debug-close" class="app-btn app-btn--secondary" @click="close">关闭</button></header>
++    <p>仅本次内存记录。不会保存草稿；实际模型、HTTP、工具调用及部署 tracing 仍生效。</p>
++    <p>关闭或修改草稿只停止接收，不代表服务端已取消；不会自动重试或补读结果。</p>
++    <p v-if="!canEdit">仅编辑管理员可调试。</p>
++    <p v-if="nodeType === 'loop'">loop 容器请使用完整 task 试运行；可以选择 body 内节点调试。</p>
++    <p v-else-if="!supported">此节点类型不支持临时调试。</p>
++    <p v-if="draftInvalid">请先修正当前未提交的草稿输入。</p>
++    <button data-testid="debug-prepare" class="app-btn app-btn--secondary" :disabled="blocked || busy" @click="onPrepare">{{ phase === 'preparing' ? '准备中…' : '准备输入' }}</button>
++    <div v-if="localIssues.length || fieldIssues.length" data-testid="debug-errors" role="alert">
++      <p v-for="issue in localIssues" :key="issue.field">{{ issue.field }}: {{ issue.message }}</p>
++      <button v-for="(issue, i) in fieldIssues" :key="i" class="node-debug-panel__issue" @click="locateIssue(issue)">{{ issue.code }} · {{ issue.field }}: {{ issue.message }}</button>
++    </div>
++    <template v-if="prepared">
++      <p>基于保存版本 {{ prepared.base_version }} 的临时快照 · 等待预算 {{ prepared.limits.timeout_seconds }} 秒 + 15 秒交付余量</p>
++      <details><summary>本次规范化草稿与 pin（未保存）</summary><pre>{{ JSON.stringify(prepared.definition, null, 2) }}</pre></details>
++      <p v-for="warning in prepared.warnings" :key="warning.field">{{ warning.code }} · {{ warning.field }}: {{ warning.message }}</p>
++      <ul aria-label="原引用及使用位置"><li v-for="(requirement, i) in prepared.requirements" :key="i">
++        {{ requirement.path.join('/') }} · {{ requirement.type }} · {{ requirement.required ? '必填' : '可选' }} · {{ requirement.source }}
++        <span>{{ requirement.has_default ? `默认值：${JSON.stringify(requirement.default)}` : '无默认值' }}</span>
++        <span v-for="use in requirement.uses" :key="use.join('/')">使用于 {{ use.join('/') }}</span>
++        <pre v-if="requirement.fields">{{ JSON.stringify(requirement.fields, null, 2) }}</pre>
++      </li></ul>
++      <label v-for="(requirement, i) in bindingRequirements" :key="JSON.stringify(requirement.binding_path)">
++        {{ requirement.binding_path?.join('/') }} · {{ requirement.type }} 样例（JSON；字符串需双引号；留空表示不提交）
++        <textarea :data-testid="`debug-binding-${i}`" v-model="samples[JSON.stringify(requirement.binding_path)]" :disabled="busy || blocked" spellcheck="false" />
++      </label>
++      <template v-if="prepared.loop_context">
++        <p>模拟 {{ prepared.loop_context.loop_key }} / {{ prepared.loop_context.mode }} 游标，不执行 loop 调度</p>
++        <label>iteration_index<input data-testid="debug-index" v-model="indexText" :disabled="busy || blocked" /></label>
++        <label v-if="prepared.loop_context.item_required">iteration_item（JSON）<textarea data-testid="debug-item" v-model="itemText" :disabled="busy || blocked" /></label>
++      </template>
++      <label v-if="needsHistory">模拟历史（JSON，仅 user/assistant，不读取真实会话）<textarea data-testid="debug-history" v-model="historyText" :disabled="busy || blocked" /></label>
++      <button data-testid="debug-execute" class="app-btn app-btn--primary" :disabled="busy || blocked" @click="onExecute">{{ phase === 'running' ? '执行中…' : '执行本次样例' }}</button>
++    </template>
++    <p v-if="phase === 'not_received'" role="alert">结果未收到，无法判定业务终态；不代表服务端已取消。再次执行将发起新的调用。</p>
++    <div v-if="result" data-testid="debug-result">
++      <h4>{{ result.status === 'success' ? '成功' : '失败' }} · {{ result.duration_ms }} ms · {{ result.failure_reason }}</h4>
++      <p>{{ result.error }}</p>
++      <p v-if="result.result_omitted">输出已省略（展示容量限制）</p>
++      <pre v-if="result.status === 'success' && result.outputs !== null">{{ JSON.stringify(result.outputs, null, 2) }}</pre>
++      <template v-if="result.status === 'failed' && result.diagnostic_outputs !== null"><h4>诊断部分输出（非成功结果）</h4><pre>{{ JSON.stringify(result.diagnostic_outputs, null, 2) }}</pre></template>
++      <p v-if="result.process_incomplete">过程不完整：{{ result.process_reasons.join(' / ') }}</p>
++      <p v-for="(issue, i) in result.projection_issues" :key="i">{{ projectionLabels[issue.kind] }} · {{ issue.path.join('/') }}</p>
++      <h4>本次过程 · 按实际运行关联</h4>
++      <details v-for="run in result.runs" :key="run.run_id" data-testid="debug-run">
++        <summary>{{ run.workflow_id }} @ {{ run.base_version }} · {{ run.status }} · {{ run.duration_ms }} ms · {{ run.run_id }}</summary>
++        <p v-if="run.parent_run_id">父运行 / 调用节点：{{ run.parent_run_id }} / {{ run.parent_node_key }}</p><p>{{ run.error }}</p>
++        <details v-for="node in result.nodes.filter(n => n.run_id === run.run_id)" :key="node.execution_id" data-testid="debug-node">
++          <summary>{{ node.node_key }} · {{ node.status }} · {{ node.duration_ms }} ms · attempt {{ node.attempt }} · iteration {{ node.iteration_index }} · {{ node.execution_id }}</summary>
++          <p v-if="node.sub_run_id">子运行：{{ node.sub_run_id }}</p><p v-if="node.status === 'failed'">诊断记录（非成功结果）</p><pre>{{ JSON.stringify(node, null, 2) }}</pre>
++        </details>
++      </details>
++      <details v-for="node in orphanNodes" :key="node.execution_id" data-testid="debug-node"><summary>{{ node.node_key }} · {{ node.status }} · 运行记录缺失 {{ node.run_id }}</summary><pre>{{ JSON.stringify(node, null, 2) }}</pre></details>
++    </div>
++  </section>
++</template>
++<style scoped>
++.node-debug-panel { display: flex; flex-direction: column; gap: 8px; margin-block: 12px; padding: 12px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-subtle); font-size: 12px; }
++.node-debug-panel header { display: flex; align-items: center; justify-content: space-between; }
++.node-debug-panel h3, .node-debug-panel h4, .node-debug-panel p { margin: 4px 0; }
++.node-debug-panel label, .node-debug-panel li span { display: block; }
++.node-debug-panel textarea { width: 100%; box-sizing: border-box; min-height: 64px; }
++.node-debug-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; }
++.node-debug-panel details { padding-left: 8px; border-left: 1px solid var(--color-border-default); }
++.node-debug-panel__issue { display: block; border: 0; background: none; color: var(--color-danger-600); text-align: left; cursor: pointer; }
++</style>
+diff --git a/agent-web/src/workflow/v2Model.ts b/agent-web/src/workflow/v2Model.ts
+index dfa8599c..a0c4a9da 100644
+--- a/agent-web/src/workflow/v2Model.ts
++++ b/agent-web/src/workflow/v2Model.ts
+@@ -1,89 +1,89 @@
+ /** DSL v2 wire shapes. Keep the document intact; canvas projections are disposable. */
+ export type FieldTypeDTO = 'str' | 'int' | 'float' | 'bool' | 'json' | 'list' | 'object'
+ 
+ export interface FieldDefDTO {
+   key: string
+   type: FieldTypeDTO
+   required: boolean
+-  default: unknown | null
++  default?: unknown | null
+   description: string
+   fields?: FieldDefDTO[] | null
+ }
+ 
+ export interface SecretRefDTO { env?: string | null; provider?: string | null }
+ export interface StateVarDTO { type: FieldTypeDTO; default: unknown | null; reducer: 'add' | 'last' }
+ export interface MemoryConfigDTO { enabled: boolean; strategy: 'full' | 'window'; window: number | null }
+ export interface FeaturesConfigDTO {
+   memory: MemoryConfigDTO | null
+   streaming: boolean
+   timeout: number
+   allow_private_networks: boolean
+ }
+ 
+ export type ConditionOpDTO = 'eq' | 'ne' | 'contains' | 'not_contains' | 'gt' | 'ge' | 'lt' | 'le' | 'is_empty' | 'not_empty' | 'truthy' | 'in' | 'not_in'
+ export interface ConditionTreeDTO { op: ConditionOpDTO; left: unknown; right: unknown | null }
+ export interface EdgeV2DTO { source: string; target: string; condition: ConditionTreeDTO | null; label: string | null }
+ export interface NodeV2DTO {
+   key: string
+   type: string
+   name: string
+   inputs: Record<string, unknown>
+   config: Record<string, unknown>
+   outputs: FieldDefDTO[]
+   is_answer: boolean
+ }
+ export interface WorkflowDefinitionV2DTO {
+   schema_version: '2'
+   workflow_id: string
+   kind: 'chat' | 'task'
+   name: string
+   description: string
+   status: 'draft' | 'published'
+   entry_point: string
+   version: number
+   inputs: FieldDefDTO[]
+   outputs: FieldDefDTO[]
+   features: FeaturesConfigDTO
+   config: Record<string, unknown>
+   secrets: Record<string, SecretRefDTO>
+   state: Record<string, StateVarDTO>
+   max_cycles: number
+   nodes: NodeV2DTO[]
+   edges: EdgeV2DTO[]
+   ui_layout: Record<string, unknown> & { nodes?: Record<string, { x: number; y: number; [key: string]: unknown }> }
+ }
+ 
+ export interface CatalogEntryDTO { path: string[]; type: string; description: string }
+ export interface NodeCatalogDTO {
+   key: string
+   kind: string
+   outputs: CatalogEntryDTO[]
+   meta: CatalogEntryDTO[]
+   scope: 'global' | 'loop_body'
+   loop_key: string | null
+ }
+ export interface VariableCatalogDTO {
+   sys: CatalogEntryDTO[]
+   input: CatalogEntryDTO[]
+   config: CatalogEntryDTO[]
+   state: CatalogEntryDTO[]
+   nodes: Record<string, NodeCatalogDTO>
+ }
+ 
+ export function cloneV2Value<T>(value: T): T {
+   if (value === undefined) return value
+   return JSON.parse(JSON.stringify(value)) as T
+ }
+ 
+ export function cloneWorkflow(definition: WorkflowDefinitionV2DTO): WorkflowDefinitionV2DTO {
+   return cloneV2Value(definition)
+ }
+ 
+ export function createBlankWorkflow(id: string, kind: 'chat' | 'task'): WorkflowDefinitionV2DTO {
+   return {
+     schema_version: '2', workflow_id: id, kind, name: '', description: '', status: 'draft',
+     entry_point: '', version: 1, inputs: [], outputs: [],
+     features: { memory: null, streaming: false, timeout: 600, allow_private_networks: true },
+     config: {}, secrets: {}, state: {}, max_cycles: 25, nodes: [], edges: [], ui_layout: {},
+   }
+ }
+diff --git a/agent-web/src/workflow/v2NodeDebug.ts b/agent-web/src/workflow/v2NodeDebug.ts
+new file mode 100644
+index 00000000..87701ef0
+--- /dev/null
++++ b/agent-web/src/workflow/v2NodeDebug.ts
+@@ -0,0 +1,48 @@
++import type { FieldDefDTO, WorkflowDefinitionV2DTO } from './v2Model'
++
++export type DebugJson = null | boolean | number | string | DebugJson[] | { [key: string]: DebugJson }
++export interface DebugBinding { path: string[]; value: DebugJson }
++export interface DebugContext {
++  iteration_index?: number
++  iteration_item?: DebugJson
++  history?: { role: 'user' | 'assistant'; content: string }[]
++}
++export interface DebugExecuteRequest { definition: WorkflowDefinitionV2DTO; definition_hash: string; bindings: DebugBinding[]; context: DebugContext }
++export interface DebugRequirement {
++  path: string[]
++  binding_path: string[] | null
++  type: string
++  fields: FieldDefDTO[] | null
++  required: boolean
++  source: 'binding' | 'definition' | 'host' | 'generated' | 'context'
++  uses: string[][]
++  has_default: boolean
++  default: DebugJson
++}
++export interface DebugPrepareResponse {
++  definition: WorkflowDefinitionV2DTO
++  definition_hash: string
++  base_version: number
++  node_key: string
++  node_type: string
++  requirements: DebugRequirement[]
++  loop_context: { loop_key: string; mode: 'foreach' | 'while'; index_default: 0; item_required: boolean } | null
++  warnings: { code: string; field: string; message: string }[]
++  limits: { timeout_seconds: number; request_bytes: number; process_nodes: number; process_bytes: number; result_bytes: number }
++}
++export interface DebugRunView {
++  run_id: string; workflow_id: string; root_run_id: string; parent_run_id: string | null; parent_node_key: string | null
++  kind: 'task' | 'chat'; mode: 'single_node'; base_version: number; status: 'running' | 'success' | 'failed'; duration_ms: number | null; error: string | null
++}
++export interface DebugNodeView {
++  run_id: string; execution_id: string; node_key: string; node_type: string; status: 'running' | 'success' | 'failed'
++  attempt: number; iteration_index: number | null; sub_run_id: string | null; inputs: Record<string, DebugJson> | null
++  outputs: Record<string, DebugJson> | null; error: string | null; duration_ms: number | null; tokens: Record<string, number> | null; meta: Record<string, DebugJson> | null
++}
++export interface DebugResult {
++  run_id: string; workflow_id: string; node_key: string; node_type: string; mode: 'single_node'; definition_source: 'temporary_draft'
++  base_version: number; definition_hash: string; status: 'success' | 'failed'; failure_reason: 'EXECUTION_FAILED' | 'TIMEOUT' | null
++  outputs: Record<string, DebugJson> | null; diagnostic_outputs: Record<string, DebugJson> | null; error: string | null; duration_ms: number
++  runs: DebugRunView[]; nodes: DebugNodeView[]; process_incomplete: boolean; process_reasons: ('record_limit' | 'byte_limit' | 'recorder_error')[]
++  result_omitted: boolean; projection_issues: { kind: 'text_truncated' | 'payload_omitted' | 'non_json_value'; path: string[] }[]
++}
+diff --git a/agent-web/tests/api/workflow.spec.ts b/agent-web/tests/api/workflow.spec.ts
+index b267940f..9ef650fe 100644
+--- a/agent-web/tests/api/workflow.spec.ts
++++ b/agent-web/tests/api/workflow.spec.ts
+@@ -1,187 +1,203 @@
+ /**
+  * src/api/workflow.ts API 模块契约测试：
+  * - mock `@/utils/request` 的 get/post/put/del，断言 5 个 workflow 接口
+  *   的 URL / params / payload / timeout 形态与返回类型；
+  * - 不发起真实网络请求（vi.mock 在模块加载时替换依赖）。
+  */
+ import { beforeEach, describe, expect, it, vi } from 'vitest'
+ 
+ import {
+   deleteWorkflow,
++  prepareNodeDebug,
++  executeNodeDebug,
+   runTask,
+   streamTask,
+   fetchTaskStreamUpdates,
+   publishWorkflow,
+   getWorkflowRunTree,
+   getWorkflow,
+   getWorkflowCapabilities,
+   listWorkflows,
+   listWorkflowVersions,
+   saveWorkflow,
+   validateWorkflow,
+   type EdgeDTO,
+   type NodeDTO,
+   type StateFieldDTO,
+   type UiLayoutDTO,
+   type WorkflowCapabilities,
+   type WorkflowDefinitionDTO,
+   type WorkflowTaskResult,
+   type WorkflowSummary,
+ } from '@/api/workflow'
+ import { richWorkflow } from '../fixtures/workflow-v2'
+ 
+ const requestMock = vi.hoisted(() => ({
+   get: vi.fn(),
+   post: vi.fn(),
+   put: vi.fn(),
+   del: vi.fn(),
+ }))
+ const sseMock = vi.hoisted(() => vi.fn())
+ 
+ vi.mock('@/utils/request', () => requestMock)
+ vi.mock('@/utils/sse', () => ({ sseFetch: sseMock }))
+ 
+ beforeEach(() => {
+   vi.clearAllMocks()
+ })
+ 
+ function summaryFixture(overrides: Partial<WorkflowSummary> = {}): WorkflowSummary {
+   return {
+     workflow_id: 'demo-flow',
+     node_count: 3,
+     entry_point: 'start',
+     description: 'Demo workflow',
+     ...overrides,
+   }
+ }
+ 
+ function definitionFixture(overrides: Partial<WorkflowDefinitionDTO> = {}): WorkflowDefinitionDTO {
+   return {
+     workflow_id: 'demo-flow',
+     entry_point: 'start',
+     nodes: [{ name: 'start', type: 'llm', config: { prompt: 'hello' } } satisfies NodeDTO],
+     edges: [{ source: 'start', target: 'end' } satisfies EdgeDTO],
+     state_schema: { messages: { type: 'list', reducer: 'add' } satisfies StateFieldDTO },
+     ui_layout: { nodes: { start: { x: 0, y: 0 } } } satisfies UiLayoutDTO,
+     ...overrides,
+   }
+ }
+ 
+ describe('@/api/workflow 列表与详情', () => {
+   it('listWorkflows: GET /workflows → 返回解包后数组', async () => {
+     const rows = [summaryFixture(), summaryFixture({ workflow_id: 'another-flow' })]
+     requestMock.get.mockResolvedValueOnce(rows)
+ 
+     await expect(listWorkflows()).resolves.toEqual(rows)
+     expect(requestMock.get).toHaveBeenCalledWith('/workflows')
+   })
+ 
+   it('getWorkflow: 默认 format=json → GET /workflows/{id}', async () => {
+     const def = definitionFixture()
+     requestMock.get.mockResolvedValueOnce(def)
+ 
+     await expect(getWorkflow('demo-flow')).resolves.toEqual(def)
+     expect(requestMock.get).toHaveBeenCalledWith('/workflows/demo-flow', {
+       params: { format: 'json' },
+     })
+   })
+ 
+   it('getWorkflow: format=yaml → params 携带 format=yaml', async () => {
+     const yamlPayload = { yaml_text: 'workflow_id: demo-flow\n' }
+     requestMock.get.mockResolvedValueOnce(yamlPayload)
+ 
+     await expect(getWorkflow('demo-flow', 'yaml')).resolves.toEqual(yamlPayload)
+     expect(requestMock.get).toHaveBeenCalledWith('/workflows/demo-flow', {
+       params: { format: 'yaml' },
+     })
+   })
+ })
+ 
+ describe('@/api/workflow 写路径（spec-16 预留）', () => {
+   it('validateWorkflow: POST /workflows/validate sends the complete v2 document', async () => {
+     const preview = { definition: richWorkflow, catalog: {}, warnings: [] }
+     requestMock.post.mockResolvedValueOnce(preview)
+     await expect(validateWorkflow(richWorkflow)).resolves.toBe(preview)
+     expect(requestMock.post).toHaveBeenCalledWith('/workflows/validate', richWorkflow)
+   })
+   it('saveWorkflow: PUT /workflows/{id} 全量 body', async () => {
+     const def = definitionFixture()
+     requestMock.put.mockResolvedValueOnce(def)
+ 
+     await expect(saveWorkflow('demo-flow', def)).resolves.toEqual(def)
+     expect(requestMock.put).toHaveBeenCalledWith('/workflows/demo-flow', def)
+   })
+ 
+   it('deleteWorkflow: DEL /workflows/{id}', async () => {
+     requestMock.del.mockResolvedValueOnce(null)
+ 
+     await expect(deleteWorkflow('demo-flow')).resolves.toBeNull()
+     expect(requestMock.del).toHaveBeenCalledWith('/workflows/demo-flow')
+   })
+ })
+ 
+ describe('@/api/workflow 执行', () => {
+   it('streams task through shared SSE and replays through authorized updates route', async () => {
+     sseMock.mockImplementation(async options => options.onEvent('{"type":"task_init","task_id":"t1","seq":0}'))
+     const frames: unknown[] = []
+     const abort = new AbortController()
+     await streamTask('with space', { key: 1 }, event => frames.push(event), abort.signal)
+     expect(sseMock).toHaveBeenCalledWith(expect.objectContaining({ url: '/api/v1/workflows/with%20space/tasks/stream', body: { key: 1 }, signal: abort.signal }))
+     expect(frames).toEqual([{ type: 'task_init', task_id: 't1', seq: 0 }])
+     requestMock.get.mockResolvedValueOnce({ events: [] })
+     await fetchTaskStreamUpdates('with space', 't1', 11)
+     expect(requestMock.get).toHaveBeenCalledWith('/workflows/with%20space/tasks/updates', { params: { task_id: 't1', cursor: 11 } })
+   })
+   it('runTask: POST /workflows/{id}/tasks 携带 input + timeout 600s', async () => {
+     const result: WorkflowTaskResult = { outputs: { answer: 'hi' }, run_id: 'run-1', workflow_version: 4, duration_ms: 120 }
+     requestMock.post.mockResolvedValueOnce(result)
+ 
+     const input = { messages: ['hello'] }
+     await expect(runTask('demo-flow', input)).resolves.toEqual(result)
+     expect(requestMock.post).toHaveBeenCalledWith(
+       '/workflows/demo-flow/tasks',
+       input,
+       { timeout: 600000 },
+     )
+   })
+ })
+ 
+ describe('@/api/workflow 能力查询（spec-19）', () => {
+   it('getWorkflowCapabilities: GET /workflows/capabilities → 返回 { can_edit: boolean }', async () => {
+     const caps: WorkflowCapabilities = { can_edit: true }
+     requestMock.get.mockResolvedValueOnce(caps)
+ 
+     await expect(getWorkflowCapabilities()).resolves.toEqual(caps)
+     expect(requestMock.get).toHaveBeenCalledWith('/workflows/capabilities')
+   })
+ })
+ 
+ it('GET catalog returns the typed server directory', async () => {
+   const { getWorkflowCatalog } = await import('@/api/workflow')
+   await getWorkflowCatalog('my flow')
+   expect(requestMock.get).toHaveBeenCalledWith('/workflows/my%20flow/catalog')
+ })
+ 
+ it('reads immutable version summaries using encoded id and stable page parameters', async () => {
+   const result = { items: [{ version: 2, kind: 'task', status: 'draft', created_at: '2026-09-28', comment: null }], total: 1, page: 2, pageSize: 20 }
+   requestMock.get.mockResolvedValueOnce(result)
+   expect(await listWorkflowVersions('id/test', 2)).toEqual(result)
+   expect(requestMock.get).toHaveBeenCalledWith('/workflows/id%2Ftest/versions', { params: { page: 2, pageSize: 20 } })
+ })
+ 
+ 
+ describe('P5 editor endpoint shapes', () => {
+   it('publishes optional comment and preserves no_change response', async () => {
+     const response = { version: 9, published_at: 'now', no_change: true }
+     requestMock.post.mockResolvedValue(response)
+     await expect(publishWorkflow('flow/id')).resolves.toEqual(response)
+     expect(requestMock.post).toHaveBeenLastCalledWith('/workflows/flow%2Fid/publish', undefined)
+     await publishWorkflow('flow/id', 'comment')
+     expect(requestMock.post).toHaveBeenLastCalledWith('/workflows/flow%2Fid/publish', { comment: 'comment' })
+   })
+   it('loads audit tree through the shared authenticated request layer', async () => {
+     requestMock.get.mockResolvedValue([])
+     await getWorkflowRunTree('flow/id', 'root')
+     expect(requestMock.get).toHaveBeenCalledWith('/workflows/flow%2Fid/runs', { params: { root_run_id: 'root' } })
+   })
+ })
++
++
++it('executeNodeDebug uses explicit timeout and no auth replay', async () => {
++  const request = { definition: richWorkflow, definition_hash: '0'.repeat(64), bindings: [], context: {} }
++  await executeNodeDebug('demo', 'emit', request, 600)
++  expect(requestMock.post).toHaveBeenCalledTimes(1)
++  expect(requestMock.post).toHaveBeenCalledWith('/workflows/demo/nodes/emit/debug', request,
++    expect.objectContaining({ timeout: 615000, allowAuthReplay: false }))
++})
++it('prepare sends full unsaved draft and cancellation signal through the shared client', async () => {
++  const controller = new AbortController()
++  await prepareNodeDebug('id/test', 'node/key', richWorkflow, controller.signal)
++  expect(requestMock.post).toHaveBeenCalledWith('/workflows/id%2Ftest/nodes/node%2Fkey/debug/prepare', { definition: richWorkflow }, expect.objectContaining({ signal: controller.signal, allowAuthReplay: false }))
++})
+diff --git a/agent-web/tests/components/node-debug-panel.spec.ts b/agent-web/tests/components/node-debug-panel.spec.ts
+new file mode 100644
+index 00000000..f53f7e7a
+--- /dev/null
++++ b/agent-web/tests/components/node-debug-panel.spec.ts
+@@ -0,0 +1,126 @@
++// @vitest-environment happy-dom
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
++import type { Component } from 'vue'
++import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
++import { ElMessage } from 'element-plus'
++import request from '@/utils/request'
++import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
++import { debugDraft, preparedFixture, resultFixture, deferred } from '../fixtures/node-debug'
++
++vi.mock('element-plus', () => ({ ElMessage: { error: vi.fn() } }))
++vi.mock('@/utils/authStorage', () => ({ getUserToken: () => 'access', clearAuth: vi.fn() }))
++vi.mock('@/composables/useAuth', () => ({ refreshUserToken: vi.fn(), resetAuthState: vi.fn() }))
++vi.mock('@/router', () => ({ default: { currentRoute: { value: { name: 'workflow-design' } }, replace: vi.fn() } }))
++const wrappers: VueWrapper[] = []
++let calls: InternalAxiosRequestConfig[]
++let prepare: ReturnType<typeof preparedFixture>
++let result: ReturnType<typeof resultFixture>
++function panel(props = {}) { const w = mount(NodeDebugPanel as Component, { attachTo: document.body, props: { definition: debugDraft(), nodeKey: 'fetch', canEdit: true, draftInvalid: false, ...props } }); wrappers.push(w); return w }
++async function ready(w: VueWrapper) { await w.get('[data-testid="debug-prepare"]').trigger('click'); await flushPromises() }
++async function execute(w: VueWrapper) { await w.get('[data-testid="debug-binding-0"]').setValue('{"text":"hi"}'); await w.get('[data-testid="debug-execute"]').trigger('click'); await flushPromises() }
++beforeEach(() => {
++  vi.clearAllMocks(); calls = []; prepare = preparedFixture(); result = resultFixture()
++  request.defaults.adapter = async config => { calls.push(config); return { config, status: 200, statusText: 'OK', headers: {}, data: { code: 200, message: 'ok', data: config.url?.endsWith('/prepare') ? prepare : result } } }
++})
++afterEach(() => { wrappers.splice(0).forEach(w => w.unmount()); vi.restoreAllMocks() })
++
++describe('mounted temporary debug panel through actual Axios', () => {
++  it('renders uses/types/default-null, deduplicates parent binding and renders safe output/duration', async () => {
++    const storage = vi.spyOn(Storage.prototype, 'setItem'); const remove = vi.spyOn(Storage.prototype, 'removeItem'); const clear = vi.spyOn(Storage.prototype, 'clear'); const w = panel(); await ready(w)
++    expect(w.text()).toContain('nodes/0/inputs/payload'); expect(w.text()).toContain('object'); expect(w.text()).toContain('默认值：null'); expect(w.text()).toContain('无默认值')
++    expect(w.findAll('[data-testid^="debug-binding-"]')).toHaveLength(2)
++    await execute(w)
++    const body = JSON.parse(calls[1].data)
++    expect(body.bindings).toEqual([{ path: ['input', 'query'], value: { text: 'hi' } }])
++    expect(body.definition.nodes[0].config.sandboxed).toBe(true)
++    expect(w.text()).toContain('42'); expect(w.text()).toContain('<script>alert(1)</script>'); expect(w.find('script').exists()).toBe(false)
++    expect(w.findAll('[data-testid="debug-node"]')).toHaveLength(1)
++    expect(calls.map(c => c.url)).toEqual(['/workflows/rich/nodes/fetch/debug/prepare', '/workflows/rich/nodes/fetch/debug'])
++    expect(storage).not.toHaveBeenCalled(); expect(remove).not.toHaveBeenCalled(); expect(clear).not.toHaveBeenCalled()
++  })
++  it('rejects invalid JSON/object shape before execute, then shows backend 422 exact locator', async () => {
++    const w = panel(); await ready(w)
++    for (const invalid of ['{', '[]', '{"text":false}', '1e999']) {
++      await w.get('[data-testid="debug-binding-0"]').setValue(invalid)
++      await w.get('[data-testid="debug-execute"]').trigger('click'); await flushPromises()
++      expect(calls).toHaveLength(1); expect(w.get('[data-testid="debug-errors"]').text()).toContain('bindings/0/value')
++    }
++    request.defaults.adapter = async config => { calls.push(config); throw new AxiosError('invalid', 'ERR_BAD_RESPONSE', config, {}, { config, status: 422, statusText: '', headers: {}, data: { code: 422, message: 'invalid', data: { metadata: { issues: [{ field: 'bindings/0/value', message: '服务端字段错误', code: 'DEBUG_INPUT_INVALID' }] } } } }) }
++    await execute(w); expect(w.text()).toContain('服务端字段错误'); expect(w.text()).toContain('bindings/0/value')
++  })
++  it('distinguishes explicit null sample from omitted optional default', async () => {
++    const w = panel(); await ready(w)
++    await w.get('[data-testid="debug-binding-1"]').setValue('null'); await execute(w)
++    expect(JSON.parse(calls[1].data).bindings[1]).toEqual({ path: ['input', 'optional'], value: null })
++  })
++  it('shows diagnostic partials, incomplete process, running records and projection omissions without fake success', async () => {
++    result.status = 'failed'; result.failure_reason = 'TIMEOUT'; result.diagnostic_outputs = { partial: 'diagnostic' }; result.error = 'deadline'; result.result_omitted = true
++    result.process_incomplete = true; result.process_reasons = ['record_limit', 'byte_limit', 'recorder_error']; result.nodes[0].status = 'running'
++    result.projection_issues = [{ kind: 'text_truncated', path: ['nodes', '0', 'outputs'] }, { kind: 'payload_omitted', path: ['outputs'] }, { kind: 'non_json_value', path: ['outputs', 'x'] }]
++    const w = panel(); await ready(w); await execute(w)
++    for (const text of ['失败', '诊断', '过程不完整', '输出已省略', '文本已截断', '非 JSON 值已省略', 'running', 'TIMEOUT']) expect(w.text()).toContain(text)
++  })
++  it('shows child runs linked by actual parent and preserves duplicate node activations', async () => {
++    result.runs.push({ ...result.runs[0], run_id: 'child', workflow_id: 'childflow', parent_run_id: 'r1' as never, parent_node_key: 'fetch' as never, base_version: 2 })
++    result.nodes[0].sub_run_id = 'child'
++    result.nodes.push({ ...result.nodes[0], run_id: 'child', execution_id: 'e2', iteration_index: 1 }, { ...result.nodes[0], run_id: 'child', execution_id: 'e3', iteration_index: 2 })
++    const w = panel(); await ready(w); await execute(w)
++    expect(w.findAll('[data-testid="debug-run"]')).toHaveLength(2); expect(w.findAll('[data-testid="debug-node"]')).toHaveLength(3)
++    expect(w.text()).toContain('r1 / fetch'); expect(w.text()).toContain('childflow')
++  })
++  it('provides only relevant simulated loop/history inputs and validates them before request', async () => {
++    Object.assign(prepare, { loop_context: { loop_key: 'loop_a', mode: 'foreach', index_default: 0, item_required: true } })
++    prepare.requirements.push({ ...prepare.requirements[0], path: ['sys', 'history_text'], binding_path: null as never, source: 'context' as never, type: 'list', fields: null as never })
++    const w = panel(); await ready(w)
++    await w.get('[data-testid="debug-binding-0"]').setValue('{"text":"hi"}')
++    await w.get('[data-testid="debug-index"]').setValue('-1'); await w.get('[data-testid="debug-execute"]').trigger('click'); expect(calls).toHaveLength(1)
++    await w.get('[data-testid="debug-index"]').setValue('2'); await w.get('[data-testid="debug-item"]').setValue('null'); await w.get('[data-testid="debug-history"]').setValue('[{"role":"system","content":"bad"}]')
++    await w.get('[data-testid="debug-execute"]').trigger('click'); expect(calls).toHaveLength(1)
++    await w.get('[data-testid="debug-history"]').setValue('[{"role":["user"],"content":"prior"}]')
++    await w.get('[data-testid="debug-execute"]').trigger('click'); await flushPromises(); expect(calls).toHaveLength(1)
++    await w.get('[data-testid="debug-history"]').setValue('[{"role":"user","content":"prior"}]'); await w.get('[data-testid="debug-execute"]').trigger('click'); await flushPromises()
++    expect(JSON.parse(calls[1].data).context).toEqual({ iteration_index: 2, iteration_item: null, history: [{ role: 'user', content: 'prior' }] })
++  })
++  it.each(['loop', 'future_plugin'])('does not prepare unsupported %s and shows scope guidance', async type => {
++    const definition = debugDraft(); definition.nodes[0].type = type
++    const w = panel({ definition }); expect(w.text()).toContain(type === 'loop' ? '完整 task' : '不支持'); expect(w.get('[data-testid="debug-prepare"]').attributes('disabled')).toBeDefined(); expect(calls).toHaveLength(0)
++  })
++  it.each([{ canEdit: false }, { draftInvalid: true }])('blocks unavailable permissions/drafts %j', async props => { const w = panel(props); await w.get('[data-testid="debug-prepare"]').trigger('click'); expect(calls).toHaveLength(0) })
++  it('clears prepared samples on draft change and ignores late execution after close', async () => {
++    const w = panel(); await ready(w); await w.setProps({ draftInvalid: true }); expect(w.find('[data-testid="debug-execute"]').exists()).toBe(false)
++    await w.setProps({ draftInvalid: false }); await ready(w)
++    const wait = deferred<never>(); request.defaults.adapter = async config => { calls.push(config); return wait.promise }
++    await execute(w); await w.get('[data-testid="debug-close"]').trigger('click')
++    wait.reject(new AxiosError('late', 'ERR_NETWORK', calls.at(-1))); await flushPromises()
++    expect(w.emitted('close')).toHaveLength(1); expect(w.text()).not.toContain('结果未收到'); expect(ElMessage.error).not.toHaveBeenCalled()
++  })
++  it('distinguishes undelivered response from a failed business outcome', async () => {
++    const w = panel(); await ready(w); request.defaults.adapter = async config => { throw new AxiosError('network lost', 'ERR_NETWORK', config) }
++    await execute(w); expect(w.text()).toContain('结果未收到'); expect(w.text()).toContain('不代表服务端已取消'); expect(w.find('[data-testid="debug-result"]').exists()).toBe(false)
++  })
++})
++
++it('backend binding locator focuses the submitted sample after omitted defaults, without emitting a Designer selection', async () => {
++  prepare.requirements = [prepare.requirements[2], prepare.requirements[0], prepare.requirements[1]]
++  const w = panel(); await ready(w)
++  await w.get('[data-testid="debug-binding-1"]').setValue('{"text":"keep me"}')
++  request.defaults.adapter = async config => { throw new AxiosError('invalid', 'ERR_BAD_RESPONSE', config, {}, { config, status: 422, statusText: '', headers: {}, data: { code: 422, message: 'invalid', data: { metadata: { issues: [{ field: 'bindings/0/value/text', message: 'sample rejected', code: 'DEBUG_INPUT_INVALID' }] } } } }) }
++  await w.get('[data-testid="debug-execute"]').trigger('click'); await flushPromises()
++  await w.get('[data-testid="debug-errors"] button').trigger('click')
++  expect(w.emitted('issue')).toBeUndefined()
++  expect(w.get('[data-testid="debug-binding-1"]').element).toBe(document.activeElement)
++  expect((w.get('[data-testid="debug-binding-1"]').element as HTMLTextAreaElement).value).toBe('{"text":"keep me"}')
++  expect(w.find('[data-testid="debug-execute"]').exists()).toBe(true)
++})
++it('backend context locator focuses simulation input and only definition issues emit Designer location', async () => {
++  Object.assign(prepare, { loop_context: { loop_key: 'loop_a', mode: 'foreach', index_default: 0, item_required: true } })
++  const w = panel(); await ready(w)
++  await w.get('[data-testid="debug-item"]').setValue('null')
++  request.defaults.adapter = async config => { throw new AxiosError('invalid', 'ERR_BAD_RESPONSE', config, {}, { config, status: 422, statusText: '', headers: {}, data: { code: 422, message: 'invalid', data: { metadata: { issues: [{ field: 'context/iteration_item', message: 'bad item', code: 'DEBUG_INPUT_INVALID' }, { field: 'definition/nodes/0/inputs/payload', message: 'bad ref', code: 'REF_INVALID' }] } } } }) }
++  await execute(w)
++  await w.findAll('[data-testid="debug-errors"] button')[0].trigger('click')
++  expect(w.get('[data-testid="debug-item"]').element).toBe(document.activeElement); expect(w.emitted('issue')).toBeUndefined()
++  await w.findAll('[data-testid="debug-errors"] button')[1].trigger('click')
++  expect(w.emitted('issue')?.[0]?.[0]).toMatchObject({ nodeKey: 'fetch', field: 'definition/nodes/0/inputs/payload' })
++})
+diff --git a/agent-web/tests/composables/use-node-debug.spec.ts b/agent-web/tests/composables/use-node-debug.spec.ts
+new file mode 100644
+index 00000000..f60f0a1e
+--- /dev/null
++++ b/agent-web/tests/composables/use-node-debug.spec.ts
+@@ -0,0 +1,116 @@
++// @vitest-environment happy-dom
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import axios, { AxiosError, type InternalAxiosRequestConfig, type AxiosResponse } from 'axios'
++import { effectScope } from 'vue'
++import { ElMessage } from 'element-plus'
++import request from '@/utils/request'
++import * as debugModule from '@/composables/useNodeDebug'
++import { debugDraft, deferred, preparedFixture, resultFixture } from '../fixtures/node-debug'
++
++const auth = vi.hoisted(() => ({ refresh: vi.fn(), reset: vi.fn(), clear: vi.fn(), replace: vi.fn() }))
++vi.mock('element-plus', () => ({ ElMessage: { error: vi.fn() } }))
++vi.mock('@/utils/authStorage', () => ({ getUserToken: () => 'access', clearAuth: auth.clear }))
++vi.mock('@/composables/useAuth', () => ({ refreshUserToken: auth.refresh, resetAuthState: auth.reset }))
++vi.mock('@/router', () => ({ default: { currentRoute: { value: { name: 'workflow-design', fullPath: '/workflow/rich' } }, replace: auth.replace } }))
++const scopes: ReturnType<typeof effectScope>[] = []
++function setup() { const scope = effectScope(); scopes.push(scope); return scope.run(() => debugModule.useNodeDebug())! }
++function response(config: InternalAxiosRequestConfig, data: unknown): AxiosResponse { return { config, data: { code: 200, message: 'ok', data }, status: 200, statusText: 'OK', headers: {} } }
++function failure(config: InternalAxiosRequestConfig, status: number, message = 'failed') { return new AxiosError(message, 'ERR_BAD_RESPONSE', config, {}, { ...response(config, { metadata: { issues: [{ field: 'bindings/0/value', message: 'invalid sample', code: 'DEBUG_INPUT_INVALID' }] } }), status, data: { code: status, message, data: { metadata: { issues: [{ field: 'bindings/0/value', message: 'invalid sample', code: 'DEBUG_INPUT_INVALID' }] } } } }) }
++beforeEach(() => vi.clearAllMocks())
++afterEach(() => { scopes.splice(0).forEach(s => s.stop()); vi.useRealTimers() })
++
++describe('temporary debug with real Axios and interceptors', () => {
++  it('keeps a pinned snapshot, guards double clicks and sends one explicit-budget execution', async () => {
++    const wait = deferred<AxiosResponse>(); const calls: InternalAxiosRequestConfig[] = []
++    request.defaults.adapter = async config => { calls.push(config); return calls.length === 1 ? wait.promise : response(config, resultFixture()) }
++    const debug = setup(); const draft = debugDraft()
++    const first = debug.prepare(draft, 'fetch'); await debug.prepare(draft, 'fetch')
++    await Promise.resolve(); await Promise.resolve()
++    expect(calls).toHaveLength(1)
++    wait.resolve(response(calls[0], preparedFixture())); await first
++    expect(debug.phase.value).toBe('ready')
++    expect(draft.nodes[0].config.sandboxed).toBeUndefined()
++    const run = debug.execute([{ path: ['input', 'query'], value: { text: 'hi' } }], {})
++    await debug.execute([], {}); await run
++    expect(calls).toHaveLength(2)
++    expect(calls[1].timeout).toBe(45000)
++    expect(JSON.parse(calls[1].data).definition.nodes[0].config.sandboxed).toBe(true)
++    expect(debug.result.value?.outputs).toEqual({ answer: '<script>alert(1)</script>' })
++  })
++  it.each([401, 422, 500, 0])('invalidated prepare/execute errors %s cannot notify or mutate the next state', async status => {
++    const wait = deferred<AxiosResponse>(); let pending!: InternalAxiosRequestConfig
++    request.defaults.adapter = async config => { pending = config; return wait.promise }
++    const debug = setup(); const work = debug.prepare(debugDraft(), 'fetch')
++    await Promise.resolve(); await Promise.resolve(); debug.invalidate()
++    if (status) wait.reject(failure(pending, status)); else wait.reject(new AxiosError('network', 'ERR_NETWORK', pending))
++    await work
++    expect(debug.phase.value).toBe('idle'); expect(debug.fieldIssues.value).toEqual([])
++    expect(ElMessage.error).not.toHaveBeenCalled(); expect(auth.refresh).not.toHaveBeenCalled(); expect(auth.clear).not.toHaveBeenCalled(); expect(auth.replace).not.toHaveBeenCalled()
++  })
++  it('ignores a late success after invalidate and scope disposal', async () => {
++    const wait = deferred<AxiosResponse>(); let pending!: InternalAxiosRequestConfig
++    request.defaults.adapter = async config => { pending = config; return wait.promise }
++    const debug = setup(); const work = debug.prepare(debugDraft(), 'fetch')
++    await Promise.resolve(); await Promise.resolve(); scopes[0].stop()
++    wait.resolve(response(pending, preparedFixture())); await work
++    expect(debug.phase.value).toBe('idle'); expect(debug.prepared.value).toBeNull()
++  })
++  it('execute 401 does not refresh, replay, clear storage or navigate; requires prepare again', async () => {
++    let calls = 0
++    request.defaults.adapter = async config => { calls++; if (calls === 1) return response(config, preparedFixture()); throw failure(config, 401) }
++    const replay = vi.spyOn(axios, 'request')
++    const debug = setup(); await debug.prepare(debugDraft(), 'fetch'); await debug.execute([], {})
++    expect(calls).toBe(2); expect(auth.refresh).not.toHaveBeenCalled(); expect(replay).not.toHaveBeenCalled()
++    expect(auth.clear).not.toHaveBeenCalled(); expect(auth.replace).not.toHaveBeenCalled()
++    expect(debug.prepared.value).toBeNull(); expect(debug.phase.value).toBe('idle')
++    replay.mockRestore()
++  })
++  it.each([500, 0, 'timeout'])('delivery failure %s is not_received and never retried', async status => {
++    let calls = 0
++    request.defaults.adapter = async config => { calls++; if (calls === 1) return response(config, preparedFixture()); throw typeof status === 'number' && status ? failure(config, status) : new AxiosError('lost', status === 'timeout' ? 'ECONNABORTED' : 'ERR_NETWORK', config) }
++    const debug = setup(); await debug.prepare(debugDraft(), 'fetch'); await debug.execute([], {})
++    expect(calls).toBe(2); expect(debug.phase.value).toBe('not_received'); expect(debug.result.value).toBeNull()
++  })
++  it('422 keeps field location and ready state; delayed global notification dies on invalidate', async () => {
++    vi.useFakeTimers(); let calls = 0
++    request.defaults.adapter = async config => { calls++; if (calls === 1) return response(config, preparedFixture()); throw failure(config, 422, 'already exists') }
++    const debug = setup(); await debug.prepare(debugDraft(), 'fetch'); await debug.execute([], {})
++    expect(debug.phase.value).toBe('ready'); expect(debug.fieldIssues.value[0].field).toBe('bindings/0/value')
++    vi.mocked(ElMessage.error).mockClear(); debug.invalidate(); await vi.runAllTimersAsync()
++    expect(ElMessage.error).not.toHaveBeenCalled()
++  })
++})
++
++it.each(['success', 401, 422, 500, 'network'])('invalidated pending execute %s cannot restore results or global effects', async outcome => {
++  let calls = 0; let pending!: InternalAxiosRequestConfig
++  const wait = deferred<AxiosResponse>()
++  request.defaults.adapter = async config => { calls++; if (calls === 1) return response(config, preparedFixture()); pending = config; return wait.promise }
++  const debug = setup(); await debug.prepare(debugDraft(), 'fetch')
++  const work = debug.execute([], {}); await Promise.resolve(); await Promise.resolve()
++  debug.invalidate()
++  if (outcome === 'success') wait.resolve(response(pending, resultFixture()))
++  else wait.reject(typeof outcome === 'number' ? failure(pending, outcome) : new AxiosError('lost', 'ERR_NETWORK', pending))
++  await work
++  expect(calls).toBe(2); expect(debug.phase.value).toBe('idle'); expect(debug.result.value).toBeNull()
++  expect(ElMessage.error).not.toHaveBeenCalled(); expect(auth.refresh).not.toHaveBeenCalled(); expect(auth.clear).not.toHaveBeenCalled(); expect(auth.replace).not.toHaveBeenCalled()
++})
++it('requires prepare after authorization failure and maps definition issues to the original node', async () => {
++  request.defaults.adapter = async config => { throw new AxiosError('invalid', 'ERR_BAD_RESPONSE', config, {}, { ...response(config, null), status: 422, data: { code: 422, message: 'invalid', data: { metadata: { issues: [{ field: 'definition/nodes/0/inputs/payload', code: 'REF_INVALID', message: 'bad reference' }] } } } }) }
++  const debug = setup(); await debug.prepare(debugDraft(), 'fetch')
++  expect(debug.phase.value).toBe('idle'); expect(debug.fieldIssues.value[0]).toMatchObject({ nodeKey: 'fetch', field: 'definition/nodes/0/inputs/payload' })
++})
++it('active prepare 401 never refreshes or clears unrelated auth state', async () => {
++  request.defaults.adapter = async config => { throw failure(config, 401) }
++  const debug = setup(); await debug.prepare(debugDraft(), 'fetch')
++  expect(debug.phase.value).toBe('idle'); expect(debug.prepared.value).toBeNull()
++  expect(auth.refresh).not.toHaveBeenCalled(); expect(auth.clear).not.toHaveBeenCalled(); expect(auth.replace).not.toHaveBeenCalled()
++  expect(ElMessage.error).toHaveBeenCalledWith(expect.stringContaining('重新准备'))
++})
++it('new generation keeps its own prepared snapshot when an older request resolves', async () => {
++  const old = deferred<AxiosResponse>(); let pending!: InternalAxiosRequestConfig; let calls = 0
++  request.defaults.adapter = async config => { calls++; if (calls === 1) { pending = config; return old.promise }; return response(config, { ...preparedFixture(), definition_hash: 'b'.repeat(64) }) }
++  const debug = setup(); const work = debug.prepare(debugDraft(), 'fetch')
++  await Promise.resolve(); await Promise.resolve(); debug.invalidate(); await debug.prepare(debugDraft(), 'fetch')
++  old.resolve(response(pending, preparedFixture())); await work
++  expect(debug.prepared.value?.definition_hash).toBe('b'.repeat(64)); expect(debug.phase.value).toBe('ready')
++})
+diff --git a/agent-web/tests/fixtures/node-debug.ts b/agent-web/tests/fixtures/node-debug.ts
+new file mode 100644
+index 00000000..98c53913
+--- /dev/null
++++ b/agent-web/tests/fixtures/node-debug.ts
+@@ -0,0 +1,39 @@
++import { cloneWorkflow } from '@/workflow/v2Model'
++import { richWorkflow } from './workflow-v2'
++
++export function debugDraft() {
++  const draft = cloneWorkflow(richWorkflow)
++  draft.nodes[0] = { ...draft.nodes[0], type: 'python', inputs: { payload: { ref: ['input', 'query'] } }, config: { code: 'def main(payload):\n    return {"answer": payload["text"]}' } }
++  return draft
++}
++export function preparedFixture() {
++  const definition = debugDraft()
++  definition.nodes[0].config.sandboxed = true
++  return {
++    definition, definition_hash: 'a'.repeat(64), base_version: 7, node_key: 'fetch', node_type: 'python',
++    requirements: [
++      { path: ['input', 'query'], binding_path: ['input', 'query'], type: 'object', fields: [{ key: 'text', type: 'str' as const, required: true, description: '' }], required: true, source: 'binding' as const, uses: [['nodes', '0', 'inputs', 'payload']], has_default: false, default: null },
++      { path: ['input', 'query', 'text'], binding_path: ['input', 'query'], type: 'str', fields: null, required: true, source: 'binding' as const, uses: [['nodes', '0', 'inputs', 'other']], has_default: false, default: null },
++      { path: ['input', 'optional'], binding_path: ['input', 'optional'], type: 'json', fields: null, required: false, source: 'binding' as const, uses: [['nodes', '0', 'inputs', 'optional']], has_default: true, default: null },
++    ], loop_context: null,
++    warnings: [{ code: 'SUBWORKFLOW_VERSION_PINNED', field: 'definition/nodes/0/config/version', message: '临时 pin' }],
++    limits: { timeout_seconds: 30, request_bytes: 2097152, process_nodes: 1000, process_bytes: 2097152, result_bytes: 2097152 },
++  }
++}
++export function resultFixture() {
++  return {
++    run_id: 'r1', workflow_id: 'rich', node_key: 'fetch', node_type: 'python', mode: 'single_node' as const, definition_source: 'temporary_draft' as const,
++    base_version: 7, definition_hash: 'a'.repeat(64), status: 'success' as 'success' | 'failed', failure_reason: null as null | 'EXECUTION_FAILED' | 'TIMEOUT', outputs: { answer: '<script>alert(1)</script>' }, diagnostic_outputs: null as null | Record<string, unknown>, error: null as string | null, duration_ms: 42,
++    runs: [{ run_id: 'r1', workflow_id: 'rich', root_run_id: 'r1', parent_run_id: null, parent_node_key: null, kind: 'task' as const, mode: 'single_node' as const, base_version: 7, status: 'success' as const, duration_ms: 42, error: null }],
++    nodes: [{ run_id: 'r1', execution_id: 'e1', node_key: 'fetch', node_type: 'python', status: 'success' as 'running' | 'success' | 'failed', attempt: 1, iteration_index: null as number | null, sub_run_id: null as string | null, inputs: { payload: { text: 'hi' } }, outputs: { answer: 'hi' }, error: null, duration_ms: 42, tokens: null, meta: {} }],
++    process_incomplete: false, process_reasons: [] as ('record_limit' | 'byte_limit' | 'recorder_error')[], result_omitted: false,
++    projection_issues: [] as { kind: 'text_truncated' | 'payload_omitted' | 'non_json_value'; path: string[] }[],
++  }
++}
++export function deferred<T>() {
++  let resolve!: (value: T) => void
++  let reject!: (error: unknown) => void
++  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no })
++  void promise.catch(() => {}) // Observer keeps unconsumed RED-stage doubles from becoming unhandled rejections.
++  return { promise, resolve, reject }
++}
+diff --git a/agent-web/tests/request.spec.ts b/agent-web/tests/request.spec.ts
+index b54dde37..5c862c0d 100644
+--- a/agent-web/tests/request.spec.ts
++++ b/agent-web/tests/request.spec.ts
+@@ -1,441 +1,488 @@
+ /**
+  * src/utils/request.ts 统一请求层运行时测试（任务 #16 + G1 Auth Phase 1）。
+  *
+  * 零真实网络：mock axios 实例（以受控 adapter 驱动响应拦截器），
+  * mock element-plus 的 ElMessage（不做真实渲染，故无需 DOM 环境）。
+  *
+  * Phase 1 G1 测试范围扩展：
+  *   - 请求拦截器注入 `Authorization: Bearer <userToken>`（替换 sessionToken）；
+  *   - 响应拦截器 401 处理：
+  *     * `/auth/refresh` 端点自身 401 → clearAuth + 跳 login（不递归 refresh）；
+  *     * 其它受保护端点 401 → refreshUserToken 成功 → axios.request 重发；
+  *     * 其它受保护端点 401 → refreshUserToken 失败 → clearAuth + 跳 login；
+  *     * 已 _retried=true 的 401 → 不再 refresh，直接 clearAuth + 跳 login；
+  *     * 登录页 401（密码错误） → 不跳转、不清 token。
+  */
+ import { beforeEach, describe, expect, it, vi } from 'vitest'
+ 
+ import { ElMessage } from 'element-plus'
+ import { getHealth } from '@/api/health'
+ import { del, get, post, put } from '@/utils/request'
+ 
+ vi.mock('@/utils/authStorage', () => ({
+   getUserToken: vi.fn(),
+   setUserToken: vi.fn(),
+   clearUserToken: vi.fn(),
+   clearAuth: vi.fn(),
+ }))
+ 
+ const refreshUserTokenMock = vi.fn()
+ const resetAuthStateMock = vi.fn()
+ vi.mock('@/composables/useAuth', () => ({
+   refreshUserToken: (...args: unknown[]) => refreshUserTokenMock(...args),
+   resetAuthState: (...args: unknown[]) => resetAuthStateMock(...args),
+ }))
+ 
+ type ResponseHandler = (response: unknown) => unknown
+ type ErrorHandler = (error: unknown) => unknown
+ type Adapter = (config: Record<string, unknown>) => Promise<unknown>
+ 
+ interface FakeAxiosInstance {
+   interceptors: {
+     request: { use: ReturnType<typeof vi.fn> }
+     response: { use: ReturnType<typeof vi.fn> }
+   }
+   get: ReturnType<typeof vi.fn>
+   post: ReturnType<typeof vi.fn>
+   put: ReturnType<typeof vi.fn>
+   delete: ReturnType<typeof vi.fn>
+   request: ReturnType<typeof vi.fn>
+   adapter: Adapter | undefined
+ }
+ 
+ const fakeInstance = vi.hoisted<FakeAxiosInstance>(() => ({
+   interceptors: {
+     request: { use: vi.fn() },
+     response: { use: vi.fn() },
+   },
+   get: vi.fn(),
+   post: vi.fn(),
+   put: vi.fn(),
+   delete: vi.fn(),
+   request: vi.fn(),
+   adapter: undefined,
+ }))
+ 
+ vi.mock('axios', () => ({
+   default: {
+     create: vi.fn(() => fakeInstance),
+     // 与真实 axios 一致：以实例标志位判定 AxiosError
+     isAxiosError: (error: unknown): boolean =>
+       typeof error === 'object' &&
+       error !== null &&
+       (error as { isAxiosError?: unknown }).isAxiosError === true,
+     request: (...args: unknown[]) => fakeInstance.request(...args),
+   },
+ }))
+ 
+ vi.mock('element-plus', () => ({
+   ElMessage: { error: vi.fn() },
+ }))
+ 
+ const authStorage = await import('@/utils/authStorage')
+ const getUserTokenMock = authStorage.getUserToken as unknown as ReturnType<typeof vi.fn>
+ const clearAuthMock = authStorage.clearAuth as unknown as ReturnType<typeof vi.fn>
+ 
+ /** 模拟 vue-router：捕获 replace 调用并暴露当前路由 */
+ const routerMock = {
+   currentRoute: { value: { name: 'llm', fullPath: '/llm' } },
+   replace: vi.fn(),
+ }
+ vi.mock('@/router', () => ({ default: routerMock }))
+ 
+ // 拦截器在模块加载时一次性注册；提前捕获处理器，
+ // 避免 beforeEach 的 clearAllMocks 清空注册记录后无法取回。
+ const [onFulfilled, onRejected] = fakeInstance.interceptors.response.use.mock
+   .calls[0] as [ResponseHandler, ErrorHandler]
+ const onRequestFulfilled = fakeInstance.interceptors.request.use.mock
+   .calls[0]?.[0] as (config: Record<string, unknown>) => Record<string, unknown> | undefined
+ 
+ /** 构造 AxiosResponse 形状的响应对象 */
+ function axiosResponse(data: unknown, status = 200): Record<string, unknown> {
+   return { data, status, statusText: '', headers: {}, config: {} }
+ }
+ 
+ /** 构造带 isAxiosError 标志的错误（与 mock 的 axios.isAxiosError 判定呼应） */
+ function makeAxiosError(
+   response: Record<string, unknown> | undefined,
+   message = 'Request failed with status code 404',
+   config: Record<string, unknown> = {},
+ ): Error & { config: Record<string, unknown> } {
+   const error = new Error(message) as Error & {
+     isAxiosError: boolean
+     response?: Record<string, unknown>
+     config: Record<string, unknown>
+   }
+   error.isAxiosError = true
+   error.response = response
+   error.config = config
+   return error
+ }
+ 
+ /**
+  * 受控 adapter：模拟 axios 的拦截链语义 ——
+  * 先走请求拦截器（与 axios 真实行为一致），再调 adapter；
+  * adapter 成功 -> 响应成功回调；adapter 拒绝 -> 响应错误回调；
+  * 成功回调自身返回的 reject（非 2xx 防御分支）直接透传给调用方。
+  */
+ async function dispatch(config: Record<string, unknown>): Promise<unknown> {
+   const adapter = fakeInstance.adapter
+   if (!adapter) {
+     throw new Error('adapter not stubbed')
+   }
+   // 手动跑请求拦截器，让 mock 调用方能观察到请求头被写入
+   const intercepted = onRequestFulfilled
+     ? onRequestFulfilled(config) ?? config
+     : config
+   let response: unknown
+   try {
+     response = await adapter(intercepted)
+   } catch (error: unknown) {
+     return onRejected(error)
+   }
+   return onFulfilled(response)
+ }
+ 
+ function stubAdapter(result: unknown): void {
+   fakeInstance.adapter = vi.fn(async () => result)
+ }
+ 
+ function stubAdapterReject(error: unknown): void {
+   fakeInstance.adapter = vi.fn(async () => {
+     throw error
+   })
+ }
+ 
+ beforeEach(() => {
+   vi.clearAllMocks()
+   getUserTokenMock.mockReturnValue(null)
+   refreshUserTokenMock.mockReset()
+   resetAuthStateMock.mockReset()
+   routerMock.currentRoute.value = { name: 'llm', fullPath: '/llm' }
+   routerMock.replace.mockReset()
+   fakeInstance.get.mockImplementation((url: string, config?: unknown) =>
+     dispatch({ ...(config as object), method: 'get', url }),
+   )
+   fakeInstance.post.mockImplementation(
+     (url: string, data?: unknown, config?: unknown) =>
+       dispatch({ ...(config as object), method: 'post', url, data }),
+   )
+   fakeInstance.put.mockImplementation(
+     (url: string, data?: unknown, config?: unknown) =>
+       dispatch({ ...(config as object), method: 'put', url, data }),
+   )
+   fakeInstance.delete.mockImplementation((url: string, config?: unknown) =>
+     dispatch({ ...(config as object), method: 'delete', url }),
+   )
+   // 重新挂接 axios.request 默认行为（让 refresh 重发可观测）
+   fakeInstance.request.mockImplementation(
+     (config: Record<string, unknown>) => dispatch(config),
+   )
+ })
+ 
+ describe('统一信封解包（成功分支）', () => {
+   it('code=200 信封：get/post/put 返回解包后的 data', async () => {
+     const payload = { id: 1, name: 'demo' }
+     stubAdapter(
+       axiosResponse({ code: 200, message: 'success', data: payload }),
+     )
+ 
+     await expect(get('/things')).resolves.toEqual(payload)
+     await expect(post('/things', payload)).resolves.toEqual(payload)
+     await expect(put('/things/1', payload)).resolves.toEqual(payload)
+     expect(ElMessage.error).not.toHaveBeenCalled()
+   })
+ 
+   it('code=201 信封（创建类端点）：同样解包成功', async () => {
+     const payload = { id: 9 }
+     stubAdapter(
+       axiosResponse({ code: 201, message: 'created', data: payload }, 201),
+     )
+ 
+     await expect(post('/things', { name: 'demo' })).resolves.toEqual(payload)
+     expect(ElMessage.error).not.toHaveBeenCalled()
+   })
+ 
+   it('DELETE 信封：data 为 null 时原样解包', async () => {
+     stubAdapter(axiosResponse({ code: 200, message: 'success', data: null }))
+ 
+     await expect(del('/things/1')).resolves.toBeNull()
+   })
+ })
+ 
+ describe('非 2xx 信封', () => {
+   it('成功回调中的非 2xx code（防御分支）：reject 且提示后端 message', async () => {
+     stubAdapter(
+       axiosResponse({ code: 404, message: 'resource_not_found', data: null }),
+     )
+ 
+     await expect(get('/missing')).rejects.toThrow('resource_not_found')
+     expect(ElMessage.error).toHaveBeenCalledWith('resource_not_found')
+     expect(ElMessage.error).toHaveBeenCalledTimes(1)
+   })
+ })
+ 
+ describe('HTTP 错误响应（error.response 存在）', () => {
+   it('信封形态错误体：reject 且提示信封 message', async () => {
+     const error = makeAxiosError(
+       axiosResponse(
+         { code: 404, message: 'thing_not_found', data: null },
+         404,
+       ),
+     )
+     stubAdapterReject(error)
+ 
+     await expect(get('/things/404')).rejects.toBe(error)
+     expect(ElMessage.error).toHaveBeenCalledWith('thing_not_found')
+     expect(ElMessage.error).toHaveBeenCalledTimes(1)
+   })
+ 
+   it('旧 FastAPI detail 形态回退：提示 detail 文案', async () => {
+     const error = makeAxiosError(
+       axiosResponse({ detail: 'Item not found' }, 404),
+     )
+     stubAdapterReject(error)
+ 
+     await expect(get('/legacy')).rejects.toBe(error)
+     expect(ElMessage.error).toHaveBeenCalledWith('Item not found')
+   })
+ })
+ 
+ describe('裸响应透传（豁免端点）', () => {
+   it('无 code 字段的裸响应（/health 形状）：原样透传不解包', async () => {
+     const raw = { status: 'ok', version: '1.0' }
+     stubAdapter(axiosResponse(raw))
+ 
+     await expect(get('/health')).resolves.toEqual(raw)
+     expect(ElMessage.error).not.toHaveBeenCalled()
+   })
+ 
+   it('形状碰撞回归：{ code, message } 且无 data 键 → 透传，不解包出 undefined', async () => {
+     const collision = { code: 1, message: 'x' }
+     stubAdapter(axiosResponse(collision))
+ 
+     // 锁定 isEnvelope 加固：缺 data 键不视为信封，不得解包出 undefined
+     await expect(get('/weird')).resolves.toEqual(collision)
+     await expect(get('/weird')).resolves.not.toBeUndefined()
+     expect(ElMessage.error).not.toHaveBeenCalled()
+   })
+ })
+ 
+ describe('健康检查 API', () => {
+   it('通过统一请求层请求相对的 health 端点，并返回裸健康状态', async () => {
+     const health = { status: 'healthy', version: '1.0.0' }
+     stubAdapter(axiosResponse(health))
+ 
+     await expect(getHealth()).resolves.toEqual(health)
+     expect(fakeInstance.get).toHaveBeenCalledWith('health', undefined)
+   })
+ })
+ 
+ describe('认证 token 注入（Phase 1 G1: access_token = userToken）', () => {
+   it('有用户 token 时请求携带 Authorization: Bearer xxx', async () => {
+     getUserTokenMock.mockReturnValue('user-access-abc')
+     const observed: Array<Record<string, unknown>> = []
+     fakeInstance.adapter = vi.fn(async (config: Record<string, unknown>) => {
+       observed.push(config)
+       return axiosResponse({ status: 'ok' })
+     })
+ 
+     await expect(get('/protected')).resolves.toEqual({ status: 'ok' })
+     const observedHeaders = (observed[0]?.headers ?? {}) as Record<string, unknown>
+     // request.ts 会同时兼容 AxiosHeaders.set 与普通对象赋值，提取字符串 Authorization
+     const headerValue =
+       (typeof observedHeaders.get === 'function'
+         ? (observedHeaders.get as (k: string) => unknown)('Authorization')
+         : observedHeaders.Authorization) ?? null
+     expect(headerValue).toBe('Bearer user-access-abc')
+   })
+ 
+   it('无用户 token 时不写入 Authorization 头', async () => {
+     getUserTokenMock.mockReturnValue(null)
+     const observed: Array<Record<string, unknown>> = []
+     fakeInstance.adapter = vi.fn(async (config: Record<string, unknown>) => {
+       observed.push(config)
+       return axiosResponse({ status: 'ok' })
+     })
+ 
+     await expect(get('/public')).resolves.toEqual({ status: 'ok' })
+     const headers = (observed[0]?.headers ?? {}) as Record<string, unknown>
+     expect(headers.Authorization).toBeUndefined()
+   })
+ })
+ 
+ describe('401 会话过期处理（Phase 1 G1: refresh interceptor）', () => {
+   it('非登录页 401 + refresh 成功：用新 token 重发原请求，不清 token、不跳 login', async () => {
+     getUserTokenMock.mockReturnValue('stale-token')
+     refreshUserTokenMock.mockImplementationOnce(async () => {
+       // 真实 refreshUserToken 成功后调用 setUserToken(new-token)，
+       // 让 getUserToken() 在 retry 时返回新值；这里通过 mockReturnValueOnce
+       // 模拟 setUserToken 的副作用，让重试请求拦截器读到新 token。
+       getUserTokenMock.mockReturnValueOnce('new-token')
+       return 'new-token'
+     })
+     // 第一发原请求 → 401；第二发（refresh 后重试）→ 200
+     const originalConfig: Record<string, unknown> = {
+       method: 'get',
+       url: '/protected',
+       headers: {},
+     }
+     const error = makeAxiosError(
+       axiosResponse({ code: 401, message: 'expired', data: null }, 401),
+       'Request failed with status code 401',
+       originalConfig,
+     )
+     // 第一次 adapter 调用 reject；refresh 成功后 axios.request 重发 → 第二次 adapter 调用 resolve
+     let adapterCalls = 0
+     fakeInstance.adapter = vi.fn(async () => {
+       adapterCalls += 1
+       if (adapterCalls === 1) throw error
+       return axiosResponse({ code: 200, message: 'ok', data: { ok: true } }, 200)
+     })
+ 
+     const result = await get('/protected')
+ 
+     expect(result).toEqual({ ok: true })
+     expect(refreshUserTokenMock).toHaveBeenCalledTimes(1)
+     expect(fakeInstance.request).toHaveBeenCalledTimes(1)
+     // 重发时 Authorization 已被替换为新 token（请求拦截器读到 mockReturnValueOnce 的新值）
+     const retriedHeaders = (fakeInstance.request.mock.calls[0]?.[0] as Record<string, unknown>)
+       .headers as Record<string, unknown>
+     const headerValue =
+       (typeof retriedHeaders.get === 'function'
+         ? (retriedHeaders.get as (k: string) => unknown)('Authorization')
+         : retriedHeaders.Authorization) ?? null
+     expect(headerValue).toBe('Bearer new-token')
+     expect(clearAuthMock).not.toHaveBeenCalled()
+     expect(routerMock.replace).not.toHaveBeenCalled()
+   })
+ 
+   it('非登录页 401 + refresh 失败：清空 token 并跳转 /login?reason=expired', async () => {
+     getUserTokenMock.mockReturnValue('stale-token')
+     refreshUserTokenMock.mockResolvedValueOnce(null)
+     const error = makeAxiosError(
+       axiosResponse({ code: 401, message: 'expired', data: null }, 401),
+       'Request failed with status code 401',
+       { method: 'get', url: '/protected' },
+     )
+     stubAdapterReject(error)
+ 
+     await expect(get('/protected')).rejects.toBe(error)
+     // 让 request.ts 中 401 分支的动态 import + router.replace 异步任务完成
+     await new Promise<void>((resolve) => setTimeout(resolve, 0))
+     expect(refreshUserTokenMock).toHaveBeenCalledTimes(1)
+     expect(clearAuthMock).toHaveBeenCalledTimes(1)
+     // 关键不变量：清 storage 的同时必须重置 useAuth 内存态——
+     // 路由守卫 hasUserToken() 读的是响应式 ref，若只清 localStorage，
+     // 守卫仍视为已登录，会把 /login 弹回受保护页造成 401 循环（浏览器实测 bug）。
+     expect(resetAuthStateMock).toHaveBeenCalledTimes(1)
+     expect(routerMock.replace).toHaveBeenCalledWith({
+       name: 'login',
+       query: { redirect: '/llm', reason: 'expired' },
+     })
+     expect(ElMessage.error).toHaveBeenCalledWith('会话已失效，请重新登录')
+   })
+ 
+   it('/auth/refresh 端点自身 401：不递归 refresh、直接 clearAuth + 跳 login', async () => {
+     getUserTokenMock.mockReturnValue('any-token')
+     const error = makeAxiosError(
+       axiosResponse({ code: 401, message: 'INVALID_REFRESH_TOKEN', data: null }, 401),
+       'Request failed with status code 401',
+       { method: 'post', url: '/auth/refresh' },
+     )
+     stubAdapterReject(error)
+ 
+     await expect(post('/auth/refresh', { refresh_token: 'x' })).rejects.toBe(error)
+     await new Promise<void>((resolve) => setTimeout(resolve, 0))
+     // 关键不变量：refresh 端点自身 401 不触发 refreshUserToken（防递归）
+     expect(refreshUserTokenMock).not.toHaveBeenCalled()
+     expect(clearAuthMock).toHaveBeenCalledTimes(1)
+     expect(resetAuthStateMock).toHaveBeenCalledTimes(1)
+     expect(routerMock.replace).toHaveBeenCalledWith({
+       name: 'login',
+       query: { redirect: '/llm', reason: 'expired' },
+     })
+   })
+ 
+   it('_retried=true 的 401：不再 refresh，直接 clearAuth + 跳 login', async () => {
+     getUserTokenMock.mockReturnValue('stale-token')
+     const error = makeAxiosError(
+       axiosResponse({ code: 401, message: 'still_expired', data: null }, 401),
+       'Request failed with status code 401',
+       { method: 'get', url: '/protected', _retried: true },
+     )
+     stubAdapterReject(error)
+ 
+     await expect(get('/protected')).rejects.toBe(error)
+     await new Promise<void>((resolve) => setTimeout(resolve, 0))
+     expect(refreshUserTokenMock).not.toHaveBeenCalled()
+     expect(clearAuthMock).toHaveBeenCalledTimes(1)
+     expect(routerMock.replace).toHaveBeenCalledWith({
+       name: 'login',
+       query: { redirect: '/llm', reason: 'expired' },
+     })
+   })
+ 
+   it('登录页 401（密码错误）：不跳转、不清 token、不 refresh', async () => {
+     routerMock.currentRoute.value = { name: 'login', fullPath: '/login' }
+     const error = makeAxiosError(
+       axiosResponse({ detail: 'Incorrect email or password' }, 401),
+       'Request failed with status code 401',
+       { method: 'post', url: '/auth/login' },
+     )
+     stubAdapterReject(error)
+ 
+     await expect(post('/auth/login', new URLSearchParams())).rejects.toBe(error)
+     await new Promise<void>((resolve) => setTimeout(resolve, 0))
+     expect(refreshUserTokenMock).not.toHaveBeenCalled()
+     expect(clearAuthMock).not.toHaveBeenCalled()
+     expect(routerMock.replace).not.toHaveBeenCalled()
+   })
+-})
+\ No newline at end of file
++})
++
++it('P6 debug execute opts out of auth refresh and replay without touching global auth', async () => {
++  const config = { url: '/workflows/rich/nodes/fetch/debug', allowAuthReplay: false }
++  const error = makeAxiosError(axiosResponse({ code: 401, message: 'expired', data: null }, 401), 'expired', config)
++  stubAdapterReject(error)
++  await expect(post(config.url, {}, config)).rejects.toBe(error)
++  expect(refreshUserTokenMock).not.toHaveBeenCalled()
++  expect(fakeInstance.request).not.toHaveBeenCalled()
++  expect(clearAuthMock).not.toHaveBeenCalled()
++  expect(routerMock.replace).not.toHaveBeenCalled()
++})
++
++it('P6 aborted errors never notify, including defensive envelopes and delayed 422 hints', async () => {
++  vi.useFakeTimers()
++  const controller = new AbortController()
++  const config = { signal: controller.signal, allowAuthReplay: false }
++  const error = makeAxiosError(axiosResponse({ code: 422, message: 'already exists', data: null }, 422), 'duplicate', config)
++  stubAdapterReject(error)
++  await expect(post('/debug', {}, config)).rejects.toBe(error)
++  vi.mocked(ElMessage.error).mockClear()
++  controller.abort()
++  await vi.runAllTimersAsync()
++  expect(ElMessage.error).not.toHaveBeenCalled()
++  await expect(post('/debug', {}, config)).rejects.toBe(error)
++  expect(ElMessage.error).not.toHaveBeenCalled()
++  await expect(onFulfilled({ ...axiosResponse({ code: 500, message: 'late', data: null }), config })).rejects.toBeDefined()
++  expect(ElMessage.error).not.toHaveBeenCalled()
++  vi.useRealTimers()
++})
++
++it('aborting while router import or refresh is awaited suppresses subsequent request side effects', async () => {
++  const first = new AbortController()
++  const firstError = makeAxiosError(axiosResponse(null, 401), 'expired', { signal: first.signal, url: '/protected' })
++  const imported = Promise.resolve(onRejected(firstError))
++  first.abort()
++  await expect(imported).rejects.toBe(firstError)
++  expect(refreshUserTokenMock).not.toHaveBeenCalled(); expect(clearAuthMock).not.toHaveBeenCalled(); expect(routerMock.replace).not.toHaveBeenCalled(); expect(ElMessage.error).not.toHaveBeenCalled()
++  const second = new AbortController()
++  let resolveRefresh!: (token: string | null) => void
++  refreshUserTokenMock.mockImplementation(() => new Promise<string | null>(resolve => { resolveRefresh = resolve }))
++  const secondError = makeAxiosError(axiosResponse(null, 401), 'expired', { signal: second.signal, url: '/protected' })
++  const refreshing = Promise.resolve(onRejected(secondError))
++  await vi.waitFor(() => expect(refreshUserTokenMock).toHaveBeenCalledOnce())
++  second.abort(); resolveRefresh('new-token')
++  await expect(refreshing).rejects.toBe(secondError)
++  expect(fakeInstance.request).not.toHaveBeenCalled(); expect(clearAuthMock).not.toHaveBeenCalled(); expect(routerMock.replace).not.toHaveBeenCalled(); expect(ElMessage.error).not.toHaveBeenCalled()
++})
+diff --git a/agent-web/tests/views/workflow-designer-v2.spec.ts b/agent-web/tests/views/workflow-designer-v2.spec.ts
+index 70e20a3f..8a0474ed 100644
+--- a/agent-web/tests/views/workflow-designer-v2.spec.ts
++++ b/agent-web/tests/views/workflow-designer-v2.spec.ts
+@@ -1,412 +1,503 @@
+ // @vitest-environment happy-dom
+ import { beforeEach, describe, expect, it, vi } from 'vitest'
+ import { flushPromises, mount } from '@vue/test-utils'
+ import type { Component } from 'vue'
++import { useRoute } from 'vue-router'
+ import { richWorkflow } from '../fixtures/workflow-v2'
+ import { cloneWorkflow } from '@/workflow/v2Model'
+ import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
++import { debugDraft, deferred, preparedFixture } from '../fixtures/node-debug'
+ import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
+ 
+-const api = vi.hoisted(() => ({ listWorkflows: vi.fn().mockResolvedValue([]), listWorkflowVersions: vi.fn().mockResolvedValue({ items: [], total: 0 }), getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn(), streamTask: vi.fn() }))
++const api = vi.hoisted(() => ({ prepareNodeDebug: vi.fn(), executeNodeDebug: vi.fn(), listWorkflows: vi.fn().mockResolvedValue([]), listWorkflowVersions: vi.fn().mockResolvedValue({ items: [], total: 0 }), getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn(), streamTask: vi.fn() }))
+ const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' } }))
+ const guard = vi.hoisted(() => ({ leave: null as null | (() => Promise<boolean>) }))
+ const confirm = vi.hoisted(() => vi.fn())
+ vi.mock('@/api/workflow', () => api)
+-vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), onBeforeRouteLeave: (fn: () => Promise<boolean>) => { guard.leave = fn }, onBeforeRouteUpdate: vi.fn() }))
++vi.mock('@/api/provider', () => ({ listProviders: vi.fn().mockResolvedValue([]), listAllProviderModels: vi.fn().mockResolvedValue([]) }))
++vi.mock('vue-router', async () => { const { reactive } = await import('vue'); const activeRoute = reactive(route); return { useRoute: () => activeRoute, useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), onBeforeRouteLeave: (fn: () => Promise<boolean>) => { guard.leave = fn }, onBeforeRouteUpdate: vi.fn() } })
+ vi.mock('element-plus', () => ({ ElMessage: vi.fn(), ElMessageBox: { confirm } }))
+-vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: { props: ['nodes', 'edges', 'readonly'], emits: ['select-node', 'select-edge', 'connect'], template: '<div data-testid="canvas"><button data-testid="select-fetch" @click="$emit(\'select-node\', \'fetch\')">fetch</button><button data-testid="select-pane" @click="$emit(\'select-node\', null)">pane</button><span v-for="node in nodes" :key="node.id">{{node.id}}</span></div>' } }))
++vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: { props: ['nodes', 'edges', 'readonly'], emits: ['select-node', 'select-edge', 'connect', 'update:edges'], template: '<div data-testid="canvas"><button data-testid="select-fetch" @click="$emit(\'select-node\', \'fetch\')">fetch</button><button data-testid="select-pane" @click="$emit(\'select-node\', null)">pane</button><span v-for="node in nodes" :key="node.id">{{node.id}}</span></div>' } }))
+ 
+ beforeEach(() => {
+   vi.clearAllMocks()
+   guard.leave = null
++  Object.assign(useRoute(), { name: 'workflow-design', params: { workflowId: 'rich' } })
+   api.getWorkflow.mockResolvedValue(cloneWorkflow(richWorkflow))
+   api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true })
+   api.validateWorkflow.mockResolvedValue({ definition: cloneWorkflow(richWorkflow), catalog: {}, warnings: [] })
+   api.saveWorkflow.mockResolvedValue({ ...cloneWorkflow(richWorkflow), version: 8 })
+ })
+ 
+ describe('active v2 designer', () => {
+   it('saves metadata panel edits through the v2 validation path', async () => {
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     await wrapper.find('[data-testid="meta-kind"]').setValue('task')
+     await wrapper.find('[data-testid="meta-config"]').setValue('{"limit": 2}')
+     await wrapper.find('[data-testid="save-button"]').trigger('click')
+     await flushPromises()
+     expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({
+       config: { limit: 2 }, status: 'published', version: 7,
+     }))
+     expect(api.saveWorkflow).toHaveBeenCalledOnce()
+   })
+ 
+   it('retains invalid config draft while blocking save, selection and navigation', async () => {
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     await wrapper.find('[data-testid="meta-config"]').setValue('{bad')
+     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+     await wrapper.find('[data-testid="select-fetch"]').trigger('click')
+     expect(wrapper.find('[data-testid="meta-config"]').isVisible()).toBe(true)
+     expect((wrapper.find('[data-testid="meta-config"]').element as HTMLTextAreaElement).value).toBe('{bad')
+     const originalJson = (wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value
+     await wrapper.find('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...richWorkflow, config: {} }))
+     expect((wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).toBe(originalJson)
+     expect((wrapper.find('[data-testid="meta-config"]').element as HTMLTextAreaElement).value).toBe('{bad')
+     await wrapper.find('[data-testid="save-button"]').trigger('click')
+     expect(api.validateWorkflow).not.toHaveBeenCalled()
+     expect(api.saveWorkflow).not.toHaveBeenCalled()
+     confirm.mockRejectedValueOnce('cancel')
+     expect(await guard.leave!()).toBe(false)
+   })
+ 
+   it('blocks invalid max_cycles and nested field default drafts', async () => {
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     await wrapper.find('[data-testid="meta-max-cycles"]').setValue('0')
+     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+     await wrapper.find('[data-testid="meta-max-cycles"]').setValue('12')
+     await wrapper.find('[data-testid="field-query-text-default"]').setValue('{bad')
+     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+     await wrapper.find('[data-testid="select-fetch"]').trigger('click')
+     expect((wrapper.find('[data-testid="field-query-text-default"]').element as HTMLTextAreaElement).value).toBe('{bad')
+   })
+ 
+   it('keeps a renamed nested invalid default blocking save until corrected', async () => {
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     await wrapper.find('[data-testid="field-query-text-default"]').setValue('{bad')
+     await wrapper.find('[data-testid="field-query-key"]').setValue('request')
+     await wrapper.find('[data-testid="field-request-text-key"]').setValue('body')
+     expect((wrapper.find('[data-testid="field-request-body-default"]').element as HTMLTextAreaElement).value).toBe('{bad')
+     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+     await wrapper.find('[data-testid="field-request-body-default"]').setValue('"ok"')
+     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+   })
+ 
+   it('shows malformed secret data and backend DSL shape issue without crashing or PUT', async () => {
+     api.validateWorkflow.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [
+       { field: 'secrets/token', code: 'DSL_SHAPE_INVALID', message: 'invalid secret ref' },
+     ] } } } } })
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     await wrapper.find('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...richWorkflow, secrets: { token: null } }))
+     expect(wrapper.find('[data-testid="workflow-meta-v2"]').exists()).toBe(true)
+     await wrapper.find('[data-testid="save-button"]').trigger('click')
+     await flushPromises()
+     expect(wrapper.find('[data-testid="field-errors"]').text()).toContain('invalid secret ref')
+     expect(api.saveWorkflow).not.toHaveBeenCalled()
+   })
+ 
+   it('rejects plaintext and extra secret keys at preview without PUT', async () => {
+     api.validateWorkflow.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [
+       { field: 'secrets/token', code: 'DSL_SHAPE_INVALID', message: 'invalid secret ref' },
+     ] } } } } })
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     await wrapper.find('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...richWorkflow, secrets: { token: { env: 'API_TOKEN', value: 'plain', extra: true } } }))
+     await wrapper.find('[data-testid="save-button"]').trigger('click')
+     await flushPromises()
+     expect(wrapper.find('[data-testid="field-errors"]').text()).toContain('invalid secret ref')
+     expect(api.saveWorkflow).not.toHaveBeenCalled()
+   })
+ 
+   it('shows a v2 graph and a JSON document editor, then previews before saving', async () => {
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     expect(wrapper.find('[data-testid="canvas"]').text()).toContain('fetch')
+     const editor = wrapper.find('[data-testid="workflow-json"]')
+     expect(editor.exists()).toBe(true)
+     await editor.setValue(JSON.stringify({ ...richWorkflow, description: 'edited' }))
+     await wrapper.find('[data-testid="save-button"]').trigger('click')
+     await flushPromises()
+     expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({ description: 'edited' }))
+     expect(api.saveWorkflow).toHaveBeenCalledWith('rich', expect.objectContaining({ description: 'edited' }))
+     expect(wrapper.text()).toContain('8')
+   })
+ 
+   it('blocks an old DSL definition and never offers an unsafe save', async () => {
+     api.getWorkflow.mockResolvedValue({ workflow_id: 'rich', state_schema: {}, nodes: [], edges: [] })
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+     expect(wrapper.find('[data-testid="field-errors"]').text()).toMatch(/v2|解析/)
+   })
+ 
+   it('keeps status and version server controlled when editing the JSON document', async () => {
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     await wrapper.find('[data-testid="workflow-json"]').setValue(JSON.stringify({
+       ...richWorkflow, status: 'draft', version: 999, description: 'edited',
+     }))
+     await wrapper.find('[data-testid="save-button"]').trigger('click')
+     await flushPromises()
+     expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({
+       status: 'published', version: 7, description: 'edited',
+     }))
+   })
+ 
+   it('renames a node key and rewrites a self-template in the same node JSON edit', async () => {
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     await wrapper.find('[data-testid="select-fetch"]').trigger('click')
+     const renamed = { ...richWorkflow.nodes[0], key: 'fetch_new' }
+     await wrapper.find('[data-testid="node-json"]').setValue(JSON.stringify(renamed))
+     await wrapper.find('[data-testid="save-button"]').trigger('click')
+     await flushPromises()
+     const submitted = api.validateWorkflow.mock.calls[0][0]
+     expect(submitted.entry_point).toBe('fetch_new')
+     expect(submitted.nodes[0].inputs.nested[1]).toContain('${nodes.fetch_new.outputs.answer}')
+   })
+ 
+   it('keeps invalid node text on attempted selection and prompts before leaving', async () => {
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     await wrapper.find('[data-testid="select-fetch"]').trigger('click')
+     await wrapper.find('[data-testid="node-json"]').setValue('{ unfinished')
+     await wrapper.find('[data-testid="select-pane"]').trigger('click')
+     expect(wrapper.find('[data-testid="node-json"]').exists()).toBe(true)
+     expect((wrapper.find('[data-testid="node-json"]').element as HTMLTextAreaElement).value).toBe('{ unfinished')
+     expect(wrapper.text()).toContain('未保存')
+     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+     expect(wrapper.find('[data-testid="publish-workflow"]').attributes('disabled')).toBeDefined()
+     expect(wrapper.find('[data-testid="open-task"]').attributes('disabled')).toBeDefined()
+     await wrapper.find('[data-testid="publish-workflow"]').trigger('click')
+     await wrapper.find('[data-testid="open-task"]').trigger('click')
+     await flushPromises()
+     expect(api.publishWorkflow).not.toHaveBeenCalled()
+     expect(api.streamTask).not.toHaveBeenCalled()
+     expect((wrapper.find('[data-testid="node-json"]').element as HTMLTextAreaElement).value).toBe('{ unfinished')
+     expect(guard.leave).not.toBeNull()
+     confirm.mockRejectedValueOnce('cancel')
+     expect(await guard.leave!()).toBe(false)
+     expect(confirm).toHaveBeenCalledOnce()
+     const unload = new Event('beforeunload', { cancelable: true })
+     window.dispatchEvent(unload)
+     expect(unload.defaultPrevented).toBe(true)
+   })
+ 
+   it('opens the specific edge JSON when a preview issue targets an edge', async () => {
+     api.validateWorkflow.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [
+       { field: 'edges/1/condition/right', code: 'REF_INVALID', message: 'bad ref' },
+     ] } } } } })
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     await wrapper.find('[data-testid="save-button"]').trigger('click')
+     await flushPromises()
+     await wrapper.find('[data-testid="field-errors"] button').trigger('click')
+     expect(wrapper.find('[data-testid="edge-json"]').text()).toContain('"label": "no"')
+   })
+ })
+ 
+ it('wires the selected v2 node panel, explicit preview, draft invalidation and full JSON preservation', async () => {
+   api.validateWorkflow.mockResolvedValue({ definition: cloneWorkflow(richWorkflow), catalog: { sys: [], input: [], config: [], state: [], nodes: {} }, warnings: [] })
+   const wrapper = mount(WorkflowDesignerView as Component)
+   await flushPromises()
+   await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+   await wrapper.get('[data-testid="node-name"]').setValue('Display only')
+   await wrapper.get('[data-testid="preflight-button"]').trigger('click')
+   await flushPromises()
+   expect(api.saveWorkflow).not.toHaveBeenCalled()
+   expect(wrapper.get('[data-testid="catalog-status"]').text()).toContain('权威')
+   await wrapper.get('[data-testid="node-json"]').setValue('{unfinished')
+   expect(wrapper.get('[data-testid="catalog-status"]').text()).toContain('暂定')
+   await wrapper.get('[data-testid="node-json"]').setValue(JSON.stringify({ ...richWorkflow.nodes[0], name: 'Display only' }))
+   await wrapper.get('[data-testid="save-button"]').trigger('click')
+   await flushPromises()
+   expect(api.saveWorkflow).toHaveBeenCalledWith('rich', expect.objectContaining({ secrets: richWorkflow.secrets, nodes: expect.arrayContaining([expect.objectContaining({ key: 'fetch', name: 'Display only', config: richWorkflow.nodes[0].config })]) }))
+ })
+ it('retains an invalid input draft through other edits and blocks key rename, JSON replacement and leaving', async () => {
+   const http = { ...cloneWorkflow(richWorkflow), nodes: [{ key: 'fetch', name: 'Fetch', type: 'http', inputs: { url: 'https://example.test' }, config: { timeout: 30 }, outputs: [], is_answer: false }] }
+   api.getWorkflow.mockResolvedValueOnce(http)
+   const wrapper = mount(WorkflowDesignerView as Component)
+   await flushPromises()
+   await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+   await wrapper.get('[data-testid="inputs-body"]').setValue('{broken')
+   await wrapper.get('[data-testid="node-name"]').setValue('Name edit')
+   expect(wrapper.get('[data-testid="node-key"]').attributes('disabled')).toBeDefined()
+   await wrapper.get('[data-testid="node-json"]').setValue(JSON.stringify(http.nodes[0]))
+   await wrapper.get('[data-testid="select-pane"]').trigger('click')
+   expect((wrapper.get('[data-testid="inputs-body"]').element as HTMLTextAreaElement).value).toBe('{broken')
+   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+   confirm.mockRejectedValueOnce('cancel')
+   expect(await guard.leave!()).toBe(false)
+   await wrapper.get('[data-testid="inputs-body"]').setValue('{"ref":["input", ""]}')
+   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+   await wrapper.get('[data-testid="save-button"]').trigger('click')
+   await flushPromises()
+   expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({ nodes: [expect.objectContaining({ name: 'Name edit', inputs: { url: 'https://example.test', body: { ref: ['input', ''] } } })] }))
+ })
+ it('keeps malformed complete-node JSON as a local draft instead of crashing the form', async () => {
+   const wrapper = mount(WorkflowDesignerView as Component)
+   await flushPromises()
+   await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+   await wrapper.get('[data-testid="node-json"]').setValue('{"key":"fetch","type":"http"}')
+   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+   expect((wrapper.get('[data-testid="node-json"]').element as HTMLTextAreaElement).value).toBe('{"key":"fetch","type":"http"}')
+ })
+ 
+ describe('Task 5 review: rejected key drafts', () => {
+   it.each([
+     { name: 'invalid syntax', key: 'Bad-Key', badRef: false },
+     { name: 'duplicate key', key: 'loop_a', badRef: false },
+     { name: 'atomic ref rewrite failure', key: 'renamed', badRef: true },
+   ])('retains $name for correction and blocks stale-key saves', async ({ key, badRef }) => {
+     const original = cloneWorkflow(richWorkflow)
+     if (badRef) original.nodes[0].inputs.bad = { ref: ['nodes', '', 'outputs', 'x'] }
+     api.getWorkflow.mockResolvedValueOnce(original)
+     const wrapper = mount(WorkflowDesignerView as Component)
+     await flushPromises()
+     await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+     await wrapper.get('[data-testid="node-key"]').setValue(key)
+     expect(wrapper.get('[data-testid="node-key-error"]').text()).toContain('key')
+     expect((wrapper.get('[data-testid="node-key"]').element as HTMLInputElement).value).toBe(key)
+     expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+     expect(wrapper.get('[data-testid="preflight-button"]').attributes('disabled')).toBeDefined()
+     await wrapper.get('[data-testid="select-pane"]').trigger('click')
+     expect(wrapper.find('[data-testid="node-key"]').exists()).toBe(true)
+     await wrapper.get('[data-testid="save-button"]').trigger('click')
+     expect(api.validateWorkflow).not.toHaveBeenCalled()
+     expect(api.saveWorkflow).not.toHaveBeenCalled()
+     confirm.mockRejectedValueOnce('cancel')
+     expect(await guard.leave!()).toBe(false)
+     await wrapper.get('[data-testid="node-key"]').setValue('fetch')
+     expect(wrapper.find('[data-testid="node-key-error"]').exists()).toBe(false)
+     expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+     await wrapper.get('[data-testid="select-pane"]').trigger('click')
+     expect(JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).nodes[0].inputs).toEqual(original.nodes[0].inputs)
+   })
+ })
+ 
+ describe('Task 5 review: unsafe nested JSON shapes', () => {
+   it.each([
+     { name: 'node outputs null', target: 'node', patch: { outputs: [null] } },
+     { name: 'node object fields object', target: 'node', patch: { outputs: [{ key: 'result', type: 'object', fields: {} }] } },
+     { name: 'workflow inputs null', target: 'document', patch: { inputs: [null] } },
+     { name: 'workflow outputs null', target: 'document', patch: { outputs: [null] } },
+     { name: 'workflow object fields object', target: 'document', patch: { inputs: [{ key: 'request', type: 'object', fields: {} }] } },
+     { name: 'nested fields null entry', target: 'document', patch: { inputs: [{ key: 'request', type: 'object', fields: [{ key: 'nested', type: 'object', fields: [null] }] }] } },
+     { name: 'state null entry', target: 'document', patch: { state: { x: null } } },
+   ])('retains $name as an editable invalid draft without rendering it', async ({ target, patch }) => {
+     const renderError = vi.fn()
+     const wrapper = mount(WorkflowDesignerView as Component, { global: { config: { errorHandler: renderError } } })
+     await flushPromises()
+     if (target === 'node') await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+     const selector = target === 'node' ? '[data-testid="node-json"]' : '[data-testid="workflow-json"]'
+     const original = target === 'node' ? richWorkflow.nodes[0] : richWorkflow
+     const raw = JSON.stringify({ ...original, ...patch })
+     await wrapper.get(selector).setValue(raw)
+     expect(renderError).not.toHaveBeenCalled()
+     expect((wrapper.get(selector).element as HTMLTextAreaElement).value).toBe(raw)
+     expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+     expect(wrapper.get('[data-testid="field-errors"]').text()).toMatch(/JSON|结构|解析/)
+     await wrapper.get('[data-testid="save-button"]').trigger('click')
+     expect(api.validateWorkflow).not.toHaveBeenCalled()
+     expect(api.saveWorkflow).not.toHaveBeenCalled()
+     await wrapper.get(selector).setValue(JSON.stringify(original))
+     expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+   })
+ })
+ it('also retains a null state declaration typed through the metadata JSON editor', async () => {
+   const wrapper = mount(WorkflowDesignerView as Component)
+   await flushPromises()
+   await wrapper.get('[data-testid="meta-state"]').setValue('{"x":null}')
+   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+   await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+   expect((wrapper.get('[data-testid="meta-state"]').element as HTMLTextAreaElement).value).toBe('{"x":null}')
+   expect(wrapper.text()).toContain('State 声明必须是 JSON 对象')
+   await wrapper.get('[data-testid="meta-state"]').setValue('{"x":{"type":"json","default":null,"reducer":"last"}}')
+   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+ })
+ 
+ it('adds all six types and connects duplicate edges through the active designer', async () => {
+   const wrapper = mount(WorkflowDesignerView as Component)
+   await flushPromises()
+   for (const button of wrapper.findAll('.node-palette__item')) await button.trigger('click')
+   const canvas = wrapper.getComponent(WorkflowCanvas)
+   canvas.vm.$emit('connect', { source: 'fetch', target: 'python_1' })
+   canvas.vm.$emit('connect', { source: 'fetch', target: 'python_1' })
+   await flushPromises()
+   const allNodes = canvas.props('nodes') as { id: string }[]
+   expect(allNodes.map(n => n.id)).toEqual(expect.arrayContaining(['loop_1', 'llm_1', 'http_1', 'python_1', 'react_1', 'subworkflow_1']))
+   const edges = canvas.props('edges') as { id: string; source: string; target: string }[]
+   expect(edges.filter(e => e.source === 'fetch' && e.target === 'python_1')).toHaveLength(2)
+   expect(new Set(edges.map(e => e.id)).size).toBe(edges.length)
+ })
+ it('edits exactly one duplicate edge by UI id preserving sibling condition and order', async () => {
+   const wrapper = mount(WorkflowDesignerView as Component, { global: { stubs: { ElDialog: { template: '<div><slot /><slot name="footer" /></div>' } } } })
+   await flushPromises()
+   wrapper.getComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-1')
+   await flushPromises()
+   await wrapper.get('[data-testid="edge-label"]').setValue('new label')
+   await wrapper.get('[data-testid="condition-op"]').setValue('truthy')
+   await wrapper.get('[data-testid="edge-confirm"]').trigger('click')
+   await wrapper.get('[data-testid="save-button"]').trigger('click')
+   await flushPromises()
+   expect(api.validateWorkflow.mock.calls[0][0].edges).toEqual([richWorkflow.edges[0], { ...richWorkflow.edges[1], label: 'new label', condition: { ...richWorkflow.edges[1].condition, op: 'truthy', right: null } }, richWorkflow.edges[2]])
+ })
+ it('surfaces subworkflow mapping errors at the selected node', async () => {
+   const definition = cloneWorkflow(richWorkflow)
+   definition.nodes[0] = { ...definition.nodes[0], type: 'subworkflow', inputs: {}, config: { workflow_id: '', version: null, inputs_mapping: {}, timeout: 600 } }
+   api.getWorkflow.mockResolvedValueOnce(definition)
+   api.validateWorkflow.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [{ field: 'nodes/0/config/inputs_mapping/query', code: 'MAPPING_MISSING_FIELD', message: '缺必填 query' }, { field: 'nodes/0/config/inputs_mapping/extra', code: 'MAPPING_EXTRA_KEY', message: '多余 extra' }] } } } } })
+   const wrapper = mount(WorkflowDesignerView as Component)
+   await flushPromises()
+   await wrapper.get('[data-testid="preflight-button"]').trigger('click')
+   await flushPromises()
+   await wrapper.findAll('.designer-field-errors__item')[0].trigger('click')
+   expect(wrapper.get('[data-testid="node-issues"]').text()).toContain('MAPPING_MISSING_FIELD')
+   expect(wrapper.get('[data-testid="node-issues"]').text()).toContain('MAPPING_EXTRA_KEY')
+ })
+ it.each(['LOOP_BODY_FANOUT', 'LOOP_NESTING_FORBIDDEN'])('preflight %s rejects save and retains explicit loop DSL for correction', async code => {
+   api.validateWorkflow.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [{ field: 'nodes/1/config/body', code, message: '当前不支持此 body 拓扑' }] } } } } })
+   const wrapper = mount(WorkflowDesignerView as Component)
+   await flushPromises()
+   await wrapper.get('[data-testid="save-button"]').trigger('click')
+   await flushPromises()
+   expect(api.saveWorkflow).not.toHaveBeenCalled()
+   await wrapper.get('.designer-field-errors__item').trigger('click')
+   expect(wrapper.get('[data-testid="node-issues"]').text()).toContain(code)
+   expect(JSON.parse((wrapper.get('[data-testid="node-json"]').element as HTMLTextAreaElement).value).config.body).toEqual(['body_a'])
+ })
+ it('shows normalized child pin as an unsaved preview without changing the source config', async () => {
+   const original = cloneWorkflow(richWorkflow)
+   original.nodes[0] = { ...original.nodes[0], type: 'subworkflow', inputs: {}, config: { workflow_id: 'child', version: null, inputs_mapping: {}, timeout: 600 } }
+   const preview = cloneWorkflow(original)
+   preview.nodes[0].config.version = 8
+   api.getWorkflow.mockResolvedValueOnce(original)
+   api.validateWorkflow.mockResolvedValueOnce({ definition: preview, catalog: {}, warnings: [{ code: 'SUBWORKFLOW_VERSION_PINNED' }] })
+   const wrapper = mount(WorkflowDesignerView as Component)
+   await flushPromises()
+   await wrapper.get('[data-testid="preflight-button"]').trigger('click')
+   await flushPromises()
+   await wrapper.get('[data-testid="select-fetch"]').trigger('click')
+   expect(wrapper.get('[data-testid="subworkflow-pin-preview"]').text()).toContain('child @ 8')
+   expect(JSON.parse((wrapper.get('[data-testid="node-json"]').element as HTMLTextAreaElement).value).config.version).toBeNull()
+ })
+ it('does not save the old edge behind an open condition draft and warns before leaving', async () => {
+   const wrapper = mount(WorkflowDesignerView as Component, { global: { stubs: { ElDialog: { template: '<div><slot /><slot name="footer" /></div>' } } } })
+   await flushPromises()
+   wrapper.getComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-0')
+   await flushPromises()
+   await wrapper.get('[data-testid="condition-left"]').setValue('{bad')
+   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+   await wrapper.get('[data-testid="save-button"]').trigger('click')
+   expect(api.saveWorkflow).not.toHaveBeenCalled()
+   confirm.mockRejectedValueOnce('cancel')
+   expect(await guard.leave!()).toBe(false)
+   await wrapper.findAll('button').find(b => b.text() === '取消')!.trigger('click')
+   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+ })
+ it.each([0, 1])('allows actual UI selection of overlapping edge %s and edits only that edge', async index => {
+   const wrapper = mount(WorkflowDesignerView as Component, { global: { stubs: { ElDialog: { template: '<div><slot /><slot name="footer" /></div>' } } } })
+   await flushPromises()
+   const choices = wrapper.findAll('[data-testid^="edge-select-v2-edge-"]')
+   expect(choices).toHaveLength(3)
+   expect(choices[index].text()).toContain(index === 0 ? 'yes' : 'no')
+   await choices[index].trigger('click')
+   expect((wrapper.get('[data-testid="edge-label"]').element as HTMLInputElement).value).toBe(index === 0 ? 'yes' : 'no')
+   await wrapper.get('[data-testid="edge-label"]').setValue('edited through list')
+   await wrapper.get('[data-testid="edge-confirm"]').trigger('click')
+   await wrapper.get('[data-testid="save-button"]').trigger('click')
+   await flushPromises()
+   expect(api.validateWorkflow.mock.calls[0][0].edges).toEqual(richWorkflow.edges.map((edge, i) => i === index ? { ...edge, label: 'edited through list' } : edge))
+ })
++
++
++describe('P6 temporary debug designer wiring', () => {
++  async function openDebug() {
++    api.getWorkflow.mockResolvedValueOnce(debugDraft())
++    api.prepareNodeDebug.mockResolvedValue(preparedFixture())
++    const wrapper = mount(WorkflowDesignerView as Component, { global: { stubs: { ElForm: { template: '<div><slot /></div>' }, ElFormItem: { template: '<div><slot /></div>' }, ElSelect: { template: '<div><slot /></div>' }, ElOptionGroup: { template: '<div><slot /></div>' }, ElOption: true, ElInputNumber: true, ElDialog: { template: '<div><slot /><slot name="footer" /></div>' } } } })
++    await flushPromises()
++    await wrapper.get('[data-testid="select-fetch"]').trigger('click')
++    await wrapper.get('[data-testid="open-node-debug"]').trigger('click')
++    return wrapper
++  }
++  it('prepares unsaved draft with unrelated bad config, never PUT/preflight or overwrites canvas pins', async () => {
++    const w = await openDebug()
++    await w.get('[data-testid="node-name"]').setValue('unsaved name')
++    await w.get('[data-testid="debug-prepare"]').trigger('click'); await flushPromises()
++    expect(api.prepareNodeDebug).toHaveBeenCalledWith('rich', 'fetch', expect.objectContaining({ nodes: expect.arrayContaining([expect.objectContaining({ name: 'unsaved name' })]) }), expect.any(AbortSignal))
++    await w.get('[data-testid="debug-binding-0"]').setValue('{"text":"sample"}')
++    expect(w.find('[data-testid="debug-execute"]').exists()).toBe(true)
++    expect(JSON.parse((w.get('[data-testid="node-json"]').element as HTMLTextAreaElement).value).config.sandboxed).toBeUndefined()
++    expect(api.saveWorkflow).not.toHaveBeenCalled(); expect(api.validateWorkflow).not.toHaveBeenCalled()
++    w.unmount()
++  })
++  it.each(['node-json', 'node-key', 'node-name', 'inputs-payload'])('synchronously invalidates pending prepare on raw/staged %s input', async selector => {
++    const w = await openDebug()
++    const pending = deferred<ReturnType<typeof preparedFixture>>()
++    api.prepareNodeDebug.mockReturnValueOnce(pending.promise)
++    await w.get('[data-testid="debug-prepare"]').trigger('click')
++    const signal = api.prepareNodeDebug.mock.calls.at(-1)![3] as AbortSignal
++    const input = w.get(`[data-testid="${selector}"]`)
++    ;(input.element as HTMLInputElement).value = '{unfinished'
++    input.element.dispatchEvent(new Event('input', { bubbles: true }))
++    expect(signal.aborted).toBe(true)
++    pending.resolve(preparedFixture()); await flushPromises()
++    expect(w.find('[data-testid="debug-execute"]').exists()).toBe(false)
++    w.unmount()
++  })
++  it('invalidates on node/edge switch and close, unmount aborts receipt only', async () => {
++    const w = await openDebug(); const pending = deferred<ReturnType<typeof preparedFixture>>()
++    api.prepareNodeDebug.mockReturnValueOnce(pending.promise)
++    await w.get('[data-testid="debug-prepare"]').trigger('click')
++    const signal = api.prepareNodeDebug.mock.calls.at(-1)![3] as AbortSignal
++    w.getComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-0')
++    expect(signal.aborted).toBe(true)
++    pending.resolve(preparedFixture()); await flushPromises(); expect(w.find('[data-testid="debug-execute"]').exists()).toBe(false)
++    w.unmount()
++  })
++  it.each(['workflow', 'node', 'close', 'unmount', 'meta', 'document', 'edge'])('invalidates synchronously on %s transition before late delivery', async transition => {
++    const w = await openDebug(); const pending = deferred<ReturnType<typeof preparedFixture>>()
++    api.prepareNodeDebug.mockReturnValueOnce(pending.promise)
++    await w.get('[data-testid="debug-prepare"]').trigger('click')
++    const signal = api.prepareNodeDebug.mock.calls.at(-1)![3] as AbortSignal
++    if (transition === 'workflow') Object.assign(useRoute(), { params: { workflowId: 'other' } })
++    else if (transition === 'node') w.getComponent(WorkflowCanvas).vm.$emit('select-node', 'body_a')
++    else if (transition === 'close') w.get('[data-testid="debug-close"]').element.dispatchEvent(new Event('click', { bubbles: true }))
++    else if (transition === 'unmount') w.unmount()
++    else if (transition === 'meta') {
++      const input = w.get('[data-testid="meta-config"]'); (input.element as HTMLTextAreaElement).value = '{bad'
++      input.element.dispatchEvent(new Event('input', { bubbles: true }))
++    } else if (transition === 'document') {
++      w.getComponent(WorkflowCanvas).vm.$emit('select-node', null)
++      await flushPromises(); await w.get('[data-testid="workflow-json"]').setValue('{invalid')
++    } else w.getComponent(WorkflowCanvas).vm.$emit('update:edges', [])
++    expect(signal.aborted).toBe(true)
++    pending.resolve(preparedFixture()); await flushPromises()
++    if (transition !== 'unmount') { expect(w.find('[data-testid="debug-execute"]').exists()).toBe(false); w.unmount() }
++  })
++  it('keeps selected node, prepared snapshot and sample when clicking backend binding issue', async () => {
++    const w = await openDebug()
++    await w.get('[data-testid="debug-prepare"]').trigger('click'); await flushPromises()
++    api.executeNodeDebug.mockRejectedValueOnce({ response: { status: 422, data: { data: { metadata: { issues: [{ field: 'bindings/0/value', code: 'DEBUG_INPUT_INVALID', message: '修正样例' }] } } } } })
++    await w.get('[data-testid="debug-binding-0"]').setValue('{"text":"keep"}')
++    await w.get('[data-testid="debug-execute"]').trigger('click'); await flushPromises()
++    await w.get('[data-testid="debug-errors"] button').trigger('click')
++    expect(w.find('[data-testid="node-json"]').exists()).toBe(true)
++    expect(w.find('[data-testid="debug-execute"]').exists()).toBe(true)
++    expect((w.get('[data-testid="debug-binding-0"]').element as HTMLTextAreaElement).value).toBe('{"text":"keep"}')
++    w.unmount()
++  })
++  it('new workflow explains create-first and does not call prepare', async () => {
++    Object.assign(useRoute(), { name: 'workflow-new-design' })
++    const w = mount(WorkflowDesignerView as Component); await flushPromises()
++    expect(w.text()).toContain('先创建')
++    expect(api.prepareNodeDebug).not.toHaveBeenCalled()
++    w.unmount(); Object.assign(useRoute(), { name: 'workflow-design' })
++  })
++})

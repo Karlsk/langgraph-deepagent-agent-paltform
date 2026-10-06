@@ -1,7 +1,7 @@
 # Spec-P6-02 · 临时单节点调试
 
-> 状态：**书面 spec/设计与 §2 定向契约增补已获用户批准（2026-10-02，原稿提交 `51257b8`）；TC-01..05 已实施/独立复核，TC-06..07 待实施，完整产品未验收**。
-> 十三项行为、架构 A 和五部分设计及书面批准来源见 [P6 决策记录](p6-progress.md)。独立实施计划已获用户另行确认，Task 0 EXP 已于 2026-10-03 完成独立复核并关闭，TC-01..05 已截至 2026-10-06 完成实施及独立复核，继续 Task 6；产品尚未交付。
+> 状态：**书面 spec/设计与 §2 定向契约增补已获用户批准（2026-10-02，原稿提交 `51257b8`）；TC-01..06 已实施/独立复核，TC-07 待实施，完整产品未验收**。
+> 十三项行为、架构 A 和五部分设计及书面批准来源见 [P6 决策记录](p6-progress.md)。独立实施计划已获用户另行确认，Task 0 EXP 已于 2026-10-03 完成独立复核并关闭，TC-01..06 已截至 2026-10-06 完成实施及独立复核，继续 Task 7；产品尚未交付。
 > 上位权威：[CONTRACT-v2](CONTRACT-v2.md) v2.6.2 > 本独立 spec > 实施计划。本文 §2 的获批增补已同步回写最高契约。
 > 配套：[书面设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)；[获批计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)；[原 P6 清单](spec-p6-streaming-debug-snippet.md)。
 > 基准：当前分支 `workflow-reimp`，01B 收口提交 `5a3d2ad`；P1–P5、P6-01A/01B 的获批范围已交付。P6-03 仍独立推进。继续当前分支、逐任务子代理实施及独立复核；未授权 push/merge/deploy 或任何业务库 reset。
@@ -282,3 +282,5 @@ body 外传 iteration 上下文、无需 item 的 body 传 item、task 传 histo
 2026-10-06 Task 4 更新：TC-P6-02-04 正式隔离执行及根结果组合已实施、独立复核。`555ea54` 限定复验关闭 I1 超期异常分类和 I2 HTTP 实际字段预检；[Task 4 收口](evidence/p6-02/controller/task-4-closure.md)保留239 focused/3520 unit、原始失败/警告、同源码门禁和36/39修复语句覆盖率。TC-05..07、整段复核和七维验收仍待完成，HTTP/实库验收未交付，组合 DoD 未勾选。
 
 2026-10-06 Task 5 更新：TC-P6-02-05 HTTP/DI/入站容量/worker生命周期已实施及两席独立复核，源码`2c12a69`。 [Task 5 收口](evidence/p6-02/controller/task-5-closure.md)保留819 focused/3588 unit、真实ASGI/Session释放、同源码门禁与139/142新增语句覆盖率；所有业务failed/交付故障/准入零执行边界按本卡验收。三项非阻塞Minor留最终复核；TC-06..07、整段复核及七维产品验收仍待完成，真实PG与浏览器链未交付，组合DoD继续未勾选。
+
+2026-10-06 Task 6 更新：TC-P6-02-06临时调试客户端/内存面板/画布接线已实施，最终源码`dfe5c11`。两席独立复核发现非草稿capture与key恢复锁定，原作者修复后经独立限定复核关闭；[Task 6 收口](evidence/p6-02/controller/task-6-closure.md)保存122 focused/965 frontend、强制类型重建/构建、适用后端3588 unit/lint/typecheck、最终新增执行行307/307，以及历史失败/保密例外和警告。TC-07实际PG/golden产品链/整段复核/七维验收仍未完成，组合DoD保持未勾选；P6-03仍待独立澄清。

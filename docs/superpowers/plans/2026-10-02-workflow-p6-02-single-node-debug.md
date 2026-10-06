@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-06）：计划已获用户批准，Task 0 EXP 及 Task 1–5 独立复核闭环；Task 6–7 待实施，完整产品未交付/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
+> **状态（2026-10-06）：计划已获用户批准，Task 0 EXP 及 Task 1–6 独立复核闭环；Task 7 待实施，完整产品未交付/验收。** 用户已批准 `51257b8` 的书面 spec/设计及其 §2 契约增补；最高契约已回写 v2.6.2。继承用户选择：当前 `workflow-reimp` 分支，逐任务新子代理实施和独立复核；不重新询问执行方式/worktree。用户另行确认本计划后开始实施；EXP 关闭前不写依赖它的执行器。
 
 **Goal:** 在现有 v2 节点面板临时执行所选节点，以合法变量样例保留原表达式，并一次返回脱敏结果和请求内存子流过程，无定义/审计/会话持久化。
 
@@ -224,7 +224,7 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 **Interfaces:** `prepareNodeDebug(id: string, key: string, definition: WorkflowDefinitionV2DTO, signal?: AbortSignal): Promise<DebugPrepareResponse>`；`executeNodeDebug(id: string, key: string, request: DebugExecuteRequest, timeoutSeconds: number, signal?: AbortSignal): Promise<DebugResult>`；两者均通过统一request，execute timeout=(timeoutSeconds+15)*1000、单次config `allowAuthReplay=false`。
 `useNodeDebug()` 返回 `phase: Ref<'idle'|'preparing'|'ready'|'running'|'finished'|'not_received'>`、prepared/result/fieldIssues的Ref、`prepare(definition: WorkflowDefinitionV2DTO, key: string): Promise<void>`、`execute(bindings: DebugBinding[], context: DebugContext): Promise<void>`、`invalidate(): void`。NodeDebugPanel 接 `definition/nodeKey/canEdit/draftInvalid`，草稿snapshot不回写Designer；仅选中未提交的坏文本阻止prepare，不把无关节点业务配置/完整publish门禁作为开关。
 
-- [ ] **Step 1: RED。** mounted输入准备→引用使用位置/类型/default/null→bindings/context→execute→duration/tree，prepare pin不触发PUT、不覆盖画布，重复点击一次调用。loop提示fulltask，未知禁调试，新建未保存先create；非管理员禁操作。binding_path父子共用、JSON校验与backend422定位，failed partial标诊断、截断/omit/incomplete/未收到区分。
+- [x] **Step 1: RED。** mounted输入准备→引用使用位置/类型/default/null→bindings/context→execute→duration/tree，prepare pin不触发PUT、不覆盖画布，重复点击一次调用。loop提示fulltask，未知禁调试，新建未保存先create；非管理员禁操作。binding_path父子共用、JSON校验与backend422定位，failed partial标诊断、截断/omit/incomplete/未收到区分。
 
   `executeNodeDebug uses explicit timeout and no auth replay` 复用现有 richWorkflow 与 requestMock：
   ```typescript
@@ -234,10 +234,10 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
   expect(requestMock.post).toHaveBeenCalledWith('/workflows/demo/nodes/emit/debug', request,
     expect.objectContaining({ timeout: 615000, allowAuthReplay: false }))
   ```
-- [ ] **Step 2: 验证 RED。** 在agent-web运行 `npm test -- tests/composables/use-node-debug.spec.ts tests/components/node-debug-panel.spec.ts tests/request.spec.ts --maxWorkers=2`。
-- [ ] **Step 3: GREEN。** 实现单点TS DTO与typed API、generation+AbortController的本次snapshot状态；execute auth自动重发关闭，仅该请求选择。逐输入手工填写，不改原表达式。以普通文本/JSON展示输出，应用现有tokens/buttons/错误定位/notify约定，不注入HTML或新状态管理。
-- [ ] **Step 4: 时序/兼容验证。** 每种草稿修改（包括尚未提交的无效form/JSON编辑）、换node/workflow、close/unmount都同步invalidate；旧prepare/execute success/error和拦截器提示不得写新UI，abort不说已取消server。401无refresh+resend，别的请求原策略保留；network/timeout/500不重试。storage spies zero、audit/SSE/overlay查询zero。执行focused、前端全量/type-check/build及项目unit/lint/typecheck。
-- [ ] **Step 5: 提交实际任务文件。** `feat(web): add temporary node debug panel`；复核能调未保存草稿/无关坏配置、请求代次全覆盖与 no storage。
+- [x] **Step 2: 验证 RED。** 在agent-web运行 `npm test -- tests/composables/use-node-debug.spec.ts tests/components/node-debug-panel.spec.ts tests/request.spec.ts --maxWorkers=2`。
+- [x] **Step 3: GREEN。** 实现单点TS DTO与typed API、generation+AbortController的本次snapshot状态；execute auth自动重发关闭，仅该请求选择。逐输入手工填写，不改原表达式。以普通文本/JSON展示输出，应用现有tokens/buttons/错误定位/notify约定，不注入HTML或新状态管理。
+- [x] **Step 4: 时序/兼容验证。** 每种草稿修改（包括尚未提交的无效form/JSON编辑）、换node/workflow、close/unmount都同步invalidate；旧prepare/execute success/error和拦截器提示不得写新UI，abort不说已取消server。401无refresh+resend，别的请求原策略保留；network/timeout/500不重试。storage spies zero、audit/SSE/overlay查询zero。执行focused、前端全量/type-check/build及项目unit/lint/typecheck。
+- [x] **Step 5: 提交实际任务文件。** `feat(web): add temporary node debug panel`；复核能调未保存草稿/无关坏配置、请求代次全覆盖与 no storage。
 
 ## Task 7: 实库/前后端产品链、最终复核与七维收口（TC-P6-02-07）
 
@@ -271,9 +271,9 @@ P6_ALLOW_PG=0 bash /private/tmp/p6-02-env.sh uv run python -m compileall -q app
 | TC-P6-02-03 | Task 3 | 有界recorder/投影/真实身份/非JSON/容错 | 已实施/独立复核，见 Task 3 收口记录 |
 | TC-P6-02-04 | Task 4 | 五节点/body/完整子task/安全/tracing/并发/期限 | 已实施/独立复核，见 Task 4 收口记录 |
 | TC-P6-02-05 | Task 5 | 管理员API/bytes/状态/断线worker/释放 | 已实施/独立复核，见 Task 5 收口记录 |
-| TC-P6-02-06 | Task 6 | 临时面板/代次/认证不重发/零storage | 未实施 |
+| TC-P6-02-06 | Task 6 | 临时面板/代次/认证不重发/零storage | 已实施/独立复核，见 Task 6 收口记录 |
 | TC-P6-02-07 | Task 7 | 实库与mounted联测/强制门禁/coverage/独立复核/七维/收口 | 未实施 |
 
 立项时主代理inline自查（历史记录）：spec各节映射到表中任务；内部类型生产/消费名称一致、HTTP细则仍单点引用；五项Review Focus均有归属测试，任务按依赖顺序且有独立拒绝/批准边界。scope与旧pg_engine清表、401重发、nonJSON/UTF-8、body身份、短child deadline风险已明确落实为验收，不靠“自行处理边界”推进。当时没有运行上述产品命令或关闭任何EXP/TC；当前完成状态以本表及后续Execution Gate为准。
 
-**Execution Gate:** 用户于 2026-10-02 确认本计划，执行授权已生效；当前 Task 0 EXP 已关闭，Task 1–5 已完成实施及独立复核；[Task 5 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-5-closure.md)记录源码、门禁及待最终复核的非阻塞 Minor，后续最终复核仍须处理。已选择的执行方法与当前分支继续有效，不重问偏好。计划批准后先Task 0门禁，再逐卡实施；遇到需改变冻结契约的实际反例，报告冲突并仅暂停受影响工作，不以工程自主判断替代用户批准。
+**Execution Gate:** 用户于 2026-10-02 确认本计划，执行授权已生效；当前 Task 0 EXP 已关闭，Task 1–6 已完成实施及独立复核；[Task 6 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-6-closure.md)记录源码、门禁及待最终复核的非阻塞 Minor，后续最终复核仍须处理。已选择的执行方法与当前分支继续有效，不重问偏好。计划批准后先Task 0门禁，再逐卡实施；遇到需改变冻结契约的实际反例，报告冲突并仅暂停受影响工作，不以工程自主判断替代用户批准。

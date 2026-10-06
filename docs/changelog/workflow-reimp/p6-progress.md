@@ -1,6 +1,6 @@
 # P6 立项与实施进度
 
-> 状态：三项已立项；P6-01A 获批范围已完成实施、独立复核和[七维验收](evidence/p6-01a/verification-report.md)。P6-01B 已实现、独立复核并完成七维技术验证，最终收口结论见[验收报告](evidence/p6-01b/verification-report.md)，产品/测试仍为 `b8dee89`。P6-02 [书面 spec](spec-p6-02-single-node-debug.md)、[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)及定向最高契约增补已获用户批准并回写 CONTRACT-v2 v2.6.2；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)已另获用户批准，EXP-P6-02 已于 2026-10-03 CLOSED；P6-02 TC-01..05 已实施/独立复核（截至 2026-10-06），继续 Task 6，产品尚未交付；P6-03 尚未实施。
+> 状态：三项已立项；P6-01A 获批范围已完成实施、独立复核和[七维验收](evidence/p6-01a/verification-report.md)。P6-01B 已实现、独立复核并完成七维技术验证，最终收口结论见[验收报告](evidence/p6-01b/verification-report.md)，产品/测试仍为 `b8dee89`。P6-02 [书面 spec](spec-p6-02-single-node-debug.md)、[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)及定向最高契约增补已获用户批准并回写 CONTRACT-v2 v2.6.2；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)已另获用户批准，EXP-P6-02 已于 2026-10-03 CLOSED；P6-02 TC-01..06 已实施/独立复核（截至 2026-10-06），继续 Task 7，产品尚未交付；P6-03 尚未实施。
 > 开工基准（历史）：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。01A 最终产品及测试修正截至 `aa57009`。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
@@ -135,3 +135,7 @@ TC-P6-02-04 已完成，源码 `fef80f4..555ea54`；独立 SPEC/QUALITY 的 I1 �
 ## 2026-10-06 Task 5 闭环
 
 TC-P6-02-05 已完成，源码 `1c03035..2c12a69`，独立 SPEC/QUALITY 均批准（0 Critical/Important）。819 focused、3588 unit（418 deselected）、lint/typecheck/compile 同源码通过，新增语句139/142。[Task 5 收口](evidence/p6-02/controller/task-5-closure.md)保存两管理员入口、真实入站bytes、执行前事实/安全准入、Session实际释放、ASGI断线与底层worker一次完成及原始警告。三项 Minor 留最终复核；TC-06 UI、TC-07隔离实库/产品链/整段复核/七维验收待完成，完整产品未交付，P6-03仍待独立澄清与设计。
+
+## 2026-10-06 Task 6 闭环
+
+TC-P6-02-06 已完成，源码`b818c42..dfe5c11`。两席独立复核的两项Important（非草稿输入误失效、key恢复锁定）经原作者修复和独立限定复核关闭。122 focused、965前端全量、强制type rebuild/build通过，适用后端3588 unit/lint/typecheck来源重核，最终新增可执行行307/307。[Task 6 收口](evidence/p6-02/controller/task-6-closure.md)保存原始报告、RED/GREEN、实际Axios/mounted时序、保密例外及裁决成本；警告继续最终triage。TC-07实际隔离PG/后端golden/产品链/完整复核/七维验收待完成，组合DoD未关闭，P6-03独立待办。
