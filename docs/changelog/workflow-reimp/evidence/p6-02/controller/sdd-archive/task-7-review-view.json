@@ -1,0 +1,31 @@
+{
+  "base": "0e9a0d124d16d1337fc8b63354d520f5e0f11599",
+  "head": "30c61528cd9d589b977c66be18fb06264e1d4a6b",
+  "selected_files": [
+    "agent-web/tests/fixtures/workflow-node-debug.json",
+    "agent-web/tests/views/workflow-p6-node-debug-cross-path.spec.ts",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/broad-isolation.py.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/environment.sh.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/frontend-guard.cjs.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/guard-smoke.py.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/integrity.py.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-guard.py.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-probes.py.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/network-guard.py.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/performance.py.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/pg-identity.py.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/recover-env.py.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/reset-child-probes.py.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/runner.py.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/source-audit.py.txt",
+    "docs/changelog/workflow-reimp/evidence/p6-02/task-7/task-7-report.md",
+    "tests/integration/workflow/p6_debug_pg_fixtures.py",
+    "tests/integration/workflow/test_history_reset.py",
+    "tests/integration/workflow/test_p6_node_debug_product_chain.py",
+    "tests/unit/llm/test_llm_store.py",
+    "tests/unit/workflow/test_api_node_debug.py"
+  ],
+  "artifact_only_files": 17817,
+  "codeview_bytes": 144007,
+  "codeview_sha256": "c70e305657b468cf8fb87062006e1129342f2d6946e8250b1a971d6050a79e24"
+}

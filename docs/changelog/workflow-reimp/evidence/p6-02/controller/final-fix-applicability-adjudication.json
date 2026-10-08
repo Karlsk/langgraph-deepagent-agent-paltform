@@ -1,0 +1,41 @@
+{
+  "head": "76e23c7931b19d438352ad0f2ce691ea54b68b25",
+  "red_original_complete_before_dependencies": false,
+  "red_recorded_sources_reconstructed_after_capture": 603,
+  "red_hash_size_path_comparison": "all match actual original sources_before; unavailable=[]",
+  "evidence_helper_scope": {
+    "path": "final-fix/source-audit-final.py.txt",
+    "exact_diff": "unit-final coverage and command inputs -> unit-delivery coverage and command inputs; no other difference",
+    "not_loaded_by": [
+      "unit-delivery",
+      "lint-delivery",
+      "typecheck-delivery",
+      "compile-delivery",
+      "frontend-applicability"
+    ],
+    "executed_current_by": "source-audit-delivery"
+  },
+  "later_test_edit": {
+    "path": "tests/unit/workflow/test_node_debug_models.py",
+    "covered_by": [
+      "unit-delivery",
+      "lint-delivery",
+      "typecheck-delivery",
+      "compile-delivery"
+    ],
+    "not_imported_or_collected_by": [
+      "product-final-escalated",
+      "broad-final",
+      "performance-final",
+      "frontend-applicability",
+      "pg-postcheck"
+    ]
+  },
+  "compression": {
+    "exact_records_verified": 18,
+    "original_raw_failures_retained": true
+  },
+  "broad_audit": "../final-fix/broad-final-audit-relocation.json",
+  "source_only": true,
+  "database_or_app_import": false
+}

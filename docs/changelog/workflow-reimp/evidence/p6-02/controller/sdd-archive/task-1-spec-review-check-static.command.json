@@ -1,0 +1,15 @@
+{
+  "tool": "exec_command",
+  "arguments": {
+    "cmd": ".venv/bin/python .superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-1-spec-review-check-static.py",
+    "max_output_tokens": 2500
+  },
+  "tool_result": {
+    "chunk_id": "5314e0",
+    "wall_time_seconds": 0.100403459,
+    "exit_code": 0,
+    "original_token_count": 404,
+    "output": "{\n  \"unchanged_public_signatures\": [\n    \"app/workflow/validation.py:validate_definition\",\n    \"app/workflow/validation.py:check_structure\",\n    \"app/workflow/validation.py:check_contracts\",\n    \"app/workflow/validation.py:check_refs\",\n    \"app/workflow/validation.py:check_nesting\",\n    \"app/workflow/validation.py:check_publish_gate\",\n    \"app/workflow/validation.py:raw_loop_bodies\",\n    \"app/workflow/validation.py:effective_outputs\",\n    \"app/workflow/topology.py:analyze_topology\",\n    \"app/workflow/topology.py:guaranteed_completion_groups\",\n    \"app/workflow/outputs_contract.py:validate_inputs\",\n    \"app/workflow/outputs_contract.py:validate_outputs\",\n    \"app/workflow/outputs_contract.py:extract_answer\",\n    \"app/workflow/graph_builder.py:build_initial_state\"\n  ],\n  \"identical_moved_helper_ast\": [\n    \"_normalize_chat_payload\",\n    \"_render_history_text\",\n    \"_state_var_default\"\n  ],\n  \"coverage\": [\n    {\n      \"path\": \"app/schemas/workflow_debug.py\",\n      \"new_covered\": 130,\n      \"new_executable\": 133\n    },\n    {\n      \"path\": \"app/workflow/validation.py\",\n      \"new_covered\": 324,\n      \"new_executable\": 337\n    },\n    {\n      \"path\": \"app/workflow/topology.py\",\n      \"new_covered\": 6,\n      \"new_executable\": 6\n    },\n    {\n      \"path\": \"app/workflow/outputs_contract.py\",\n      \"new_covered\": 27,\n      \"new_executable\": 29\n    },\n    {\n      \"path\": \"app/workflow/graph_builder.py\",\n      \"new_covered\": 2,\n      \"new_executable\": 2\n    }\n  ],\n  \"new_covered\": 489,\n  \"new_executable\": 507,\n  \"source\": \"supplied diff and archived red-01 bytes, no git derivation or app imports\"\n}\n"
+  },
+  "output_source": "Captured exec_command result verbatim; output field is raw returned tool output."
+}

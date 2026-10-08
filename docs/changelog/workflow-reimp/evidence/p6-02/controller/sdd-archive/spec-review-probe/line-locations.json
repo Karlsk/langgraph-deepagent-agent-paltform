@@ -1,0 +1,790 @@
+{
+  "app/services/__init__.py": {
+    "__getattr__": [
+      19,
+      24
+    ],
+    "__dir__": [
+      27,
+      29
+    ]
+  },
+  "app/services/llm/llm_store.py": {
+    "compute_model_config_hash": [
+      36,
+      51
+    ],
+    "build_chat_model": [
+      54,
+      99
+    ],
+    "_available_refs": [
+      102,
+      112
+    ],
+    "load_model_config": [
+      115,
+      139
+    ],
+    "hard_delete_provider": [
+      147,
+      171
+    ],
+    "list_deleted_providers": [
+      174,
+      186
+    ],
+    "get_deleted_provider": [
+      189,
+      200
+    ],
+    "list_models_under_deleted_provider": [
+      203,
+      217
+    ]
+  },
+  "app/services/provider_facts.py": {
+    "parse_model_ref": [
+      8,
+      24
+    ],
+    "_load_model_rows": [
+      27,
+      44
+    ],
+    "validate_reference_in_session": [
+      47,
+      52
+    ]
+  },
+  "app/services/workflow/node_admission.py": {
+    "_safe_shape_locator": [
+      62,
+      65
+    ],
+    "_safe_issue_locator": [
+      68,
+      96
+    ],
+    "_enforce_python_node_policy": [
+      99,
+      119
+    ],
+    "_validate_http_node_url": [
+      122,
+      137
+    ],
+    "_provider_facts_report": [
+      140,
+      169
+    ]
+  },
+  "app/services/workflow/node_debug.py": {
+    "PreparedNodeDebug": [
+      71,
+      77
+    ],
+    "_debug_definition_hash": [
+      80,
+      87
+    ],
+    "_located_issue": [
+      90,
+      91
+    ],
+    "_load_debug_context": [
+      94,
+      155
+    ],
+    "_configured_mcp_facts": [
+      158,
+      175
+    ],
+    "_resolved_tool_facts": [
+      178,
+      201
+    ],
+    "_tool_facts": [
+      204,
+      214
+    ],
+    "_secret_facts": [
+      217,
+      226
+    ],
+    "_node_facts": [
+      229,
+      284
+    ],
+    "_assemble_node_debug": [
+      287,
+      385
+    ],
+    "_debug_prepare_response": [
+      388,
+      421
+    ]
+  },
+  "app/workflow/api.py": {
+    "WorkflowExecuteDeprecationMiddleware": [
+      108,
+      136
+    ],
+    "_is_execute_path": [
+      139,
+      142
+    ],
+    "get_registry": [
+      145,
+      151
+    ],
+    "_redacted_summary": [
+      154,
+      156
+    ],
+    "_host_envelope_content": [
+      159,
+      177
+    ],
+    "_project_to_host_envelope": [
+      180,
+      185
+    ],
+    "_definition_summary": [
+      188,
+      199
+    ],
+    "_dsl_to_view": [
+      202,
+      207
+    ],
+    "_serialize_execution_logs": [
+      210,
+      212
+    ],
+    "_validation_error_summary": [
+      224,
+      233
+    ],
+    "_parse_dsl_payload": [
+      236,
+      251
+    ],
+    "_request_issue": [
+      254,
+      256
+    ],
+    "_validate_request_definition": [
+      259,
+      315
+    ],
+    "_request_rejection": [
+      318,
+      327
+    ],
+    "_validate_http_node_url": [
+      330,
+      332
+    ],
+    "_guard_dsl_nodes": [
+      335,
+      350
+    ],
+    "_validate_provider_refs": [
+      353,
+      372
+    ],
+    "_provider_ref_report": [
+      375,
+      377
+    ],
+    "_preview_with_provider_facts": [
+      380,
+      390
+    ],
+    "_save_and_reload": [
+      393,
+      401
+    ],
+    "_publish_current_definition": [
+      404,
+      410
+    ],
+    "list_workflows": [
+      424,
+      450
+    ],
+    "workflow_capabilities": [
+      458,
+      472
+    ],
+    "WorkflowSyncRequest": [
+      475,
+      495
+    ],
+    "sync_workflows": [
+      500,
+      534
+    ],
+    "get_workflow": [
+      552,
+      592
+    ],
+    "get_workflow_catalog": [
+      610,
+      652
+    ],
+    "run_task": [
+      660,
+      668
+    ],
+    "execute_workflow": [
+      690,
+      698
+    ],
+    "_TaskInputRejected": [
+      701,
+      706
+    ],
+    "_TaskKindRejected": [
+      709,
+      710
+    ],
+    "_task_preflight_error": [
+      713,
+      736
+    ],
+    "_stream_cache_available": [
+      739,
+      748
+    ],
+    "_execute_stream_worker": [
+      751,
+      756
+    ],
+    "_pump_task_stream": [
+      759,
+      790
+    ],
+    "_stream_frames": [
+      793,
+      795
+    ],
+    "stream_task": [
+      800,
+      848
+    ],
+    "task_updates": [
+      853,
+      887
+    ],
+    "_task_preflight": [
+      890,
+      899
+    ],
+    "_run_task": [
+      902,
+      984
+    ],
+    "_run_to_summary": [
+      987,
+      1008
+    ],
+    "_run_to_detail": [
+      1011,
+      1020
+    ],
+    "_node_run_to_detail": [
+      1023,
+      1043
+    ],
+    "_visible_runs_stmt": [
+      1046,
+      1056
+    ],
+    "_query_workflow_runs": [
+      1059,
+      1084
+    ],
+    "_query_session_runs": [
+      1087,
+      1094
+    ],
+    "_query_run_detail": [
+      1097,
+      1109
+    ],
+    "list_session_runs": [
+      1114,
+      1126
+    ],
+    "list_workflow_runs": [
+      1134,
+      1160
+    ],
+    "get_workflow_run": [
+      1169,
+      1184
+    ],
+    "validate_workflow": [
+      1189,
+      1214
+    ],
+    "save_workflow": [
+      1235,
+      1289
+    ],
+    "WorkflowPublishRequest": [
+      1292,
+      1296
+    ],
+    "publish_workflow": [
+      1301,
+      1347
+    ],
+    "_query_workflow_versions": [
+      1350,
+      1372
+    ],
+    "list_workflow_versions": [
+      1377,
+      1393
+    ],
+    "_remove_workflow": [
+      1396,
+      1403
+    ],
+    "delete_workflow_endpoint": [
+      1417,
+      1449
+    ]
+  },
+  "app/workflow/validation.py": {
+    "Severity": [
+      50,
+      54
+    ],
+    "Phase": [
+      57,
+      62
+    ],
+    "ValidationIssue": [
+      65,
+      72
+    ],
+    "ValidationReport": [
+      159,
+      183
+    ],
+    "WorkflowMeta": [
+      186,
+      193
+    ],
+    "ValidationContext": [
+      196,
+      203
+    ],
+    "validate_definition": [
+      206,
+      224
+    ],
+    "_structure_rules": [
+      227,
+      236
+    ],
+    "check_structure": [
+      239,
+      247
+    ],
+    "check_contracts": [
+      250,
+      276
+    ],
+    "check_refs": [
+      279,
+      308
+    ],
+    "_subworkflow_config": [
+      311,
+      317
+    ],
+    "_selected_child": [
+      320,
+      326
+    ],
+    "_subworkflow_issue": [
+      329,
+      332
+    ],
+    "_prepare_subworkflows": [
+      335,
+      392
+    ],
+    "_mapping_issues": [
+      395,
+      412
+    ],
+    "check_nesting": [
+      415,
+      485
+    ],
+    "check_publish_gate": [
+      488,
+      549
+    ],
+    "_publish_dependency_issues": [
+      552,
+      578
+    ],
+    "_check_node_keys": [
+      581,
+      604
+    ],
+    "_check_answer_outlets": [
+      607,
+      636
+    ],
+    "_check_kind_contracts": [
+      639,
+      657
+    ],
+    "_check_secrets": [
+      660,
+      683
+    ],
+    "_check_memory": [
+      686,
+      707
+    ],
+    "_walk_field_defs": [
+      710,
+      717
+    ],
+    "_iter_declared_fields": [
+      720,
+      729
+    ],
+    "_check_field_defs": [
+      732,
+      754
+    ],
+    "_check_loop_structure": [
+      757,
+      762
+    ],
+    "raw_loop_bodies": [
+      765,
+      772
+    ],
+    "_iter_scope_returns": [
+      775,
+      782
+    ],
+    "_declares_global_main": [
+      785,
+      791
+    ],
+    "_writes_main": [
+      794,
+      835
+    ],
+    "_check_python_contract": [
+      838,
+      916
+    ],
+    "effective_outputs": [
+      977,
+      985
+    ],
+    "_ref_type_compatible": [
+      988,
+      990
+    ],
+    "_check_inputs_registry": [
+      993,
+      1009
+    ],
+    "_terminal_nodes": [
+      1012,
+      1015
+    ],
+    "_check_output_projection": [
+      1018,
+      1038
+    ],
+    "_RefPhase": [
+      1051,
+      1054
+    ],
+    "_RefSite": [
+      1057,
+      1070
+    ],
+    "_iter_ref_sites": [
+      1073,
+      1083
+    ],
+    "_node_ref_sites": [
+      1086,
+      1107
+    ],
+    "_sites_in": [
+      1110,
+      1141
+    ],
+    "_RefScope": [
+      1144,
+      1182
+    ],
+    "_check_loop_configs": [
+      1185,
+      1233
+    ],
+    "_issue": [
+      1236,
+      1243
+    ],
+    "_walk_fields": [
+      1246,
+      1272
+    ],
+    "_check_ref_site": [
+      1282,
+      1305
+    ],
+    "_check_typed_root": [
+      1308,
+      1329
+    ],
+    "_check_state_ref": [
+      1332,
+      1342
+    ],
+    "_check_flat_root": [
+      1345,
+      1350
+    ],
+    "_check_sys_ref": [
+      1353,
+      1385
+    ],
+    "_check_node_ref": [
+      1388,
+      1413
+    ],
+    "_check_param_type": [
+      1416,
+      1446
+    ],
+    "_check_visibility": [
+      1449,
+      1525
+    ],
+    "_DebugRequirement": [
+      1529,
+      1540
+    ],
+    "_DebugLoopContext": [
+      1544,
+      1548
+    ],
+    "_DebugTarget": [
+      1552,
+      1556
+    ],
+    "_is_finite_json": [
+      1559,
+      1581
+    ],
+    "_debug_json_safe": [
+      1584,
+      1593
+    ],
+    "_debug_definition_issues": [
+      1596,
+      1625
+    ],
+    "_debug_snapshot_issues": [
+      1628,
+      1669
+    ],
+    "_debug_issue": [
+      1672,
+      1680
+    ],
+    "_debug_components": [
+      1683,
+      1704
+    ],
+    "_debug_terminal_keys": [
+      1707,
+      1722
+    ],
+    "_debug_field": [
+      1725,
+      1757
+    ],
+    "_debug_default": [
+      1760,
+      1779
+    ],
+    "_debug_requirements": [
+      1782,
+      1829
+    ],
+    "_debug_related_node_keys": [
+      1832,
+      1861
+    ],
+    "_analyze_debug_target": [
+      1864,
+      1997
+    ],
+    "_put_debug_value": [
+      2000,
+      2008
+    ],
+    "_debug_context_state": [
+      2011,
+      2052
+    ],
+    "_validate_debug_values": [
+      2055,
+      2108
+    ]
+  },
+  "tests/unit/workflow/test_node_debug_preparation.py": {
+    "db": [
+      43,
+      51
+    ],
+    "seed": [
+      54,
+      68
+    ],
+    "assemble": [
+      71,
+      83
+    ],
+    "test_hash_canonicalizes_mapping_not_arrays": [
+      86,
+      92
+    ],
+    "test_old_root_and_draft_are_isolated_and_readonly": [
+      95,
+      119
+    ],
+    "test_missing_current_root_or_key_is_404": [
+      123,
+      129
+    ],
+    "test_identity_rejects_invalid_basis": [
+      133,
+      150
+    ],
+    "test_prepare_pins_latest_and_execute_never_rebinds": [
+      153,
+      171
+    ],
+    "test_source_only_pins_outputs_without_child_closure_or_capabilities": [
+      174,
+      187
+    ],
+    "test_unrelated_broken_child_and_config_are_not_loaded": [
+      190,
+      196
+    ],
+    "test_selected_formal_config_rejected_without_instantiation": [
+      200,
+      211
+    ],
+    "test_wire_default_presence_and_requirements": [
+      214,
+      226
+    ],
+    "test_invalid_actual_timeout_is_located_before_limits": [
+      230,
+      237
+    ],
+    "test_terminal_alias_loads_stale_empty_child_declarations": [
+      240,
+      252
+    ],
+    "test_selected_closure_keeps_same_child_two_versions": [
+      255,
+      267
+    ],
+    "test_related_bad_snapshot_rejected_without_latest_fallback": [
+      271,
+      292
+    ],
+    "model_root": [
+      295,
+      299
+    ],
+    "test_provider_facts_use_request_session_and_no_client": [
+      303,
+      329
+    ],
+    "test_selected_capability_facts_are_located": [
+      335,
+      362
+    ],
+    "test_mcp_facts_load_only_requested_server": [
+      366,
+      389
+    ],
+    "test_preparation_leaves_dirty_session_unflushed_and_all_ports_idle": [
+      392,
+      446
+    ],
+    "test_hash_rejects_nonfinite_and_uses_frozen_utf8_dump": [
+      450,
+      462
+    ],
+    "test_builtin_metadata_matches_real_offline_catalog": [
+      465,
+      467
+    ],
+    "test_dynamic_tools_defer_original_expression_but_resolved_samples_are_literal": [
+      470,
+      486
+    ],
+    "test_body_response_maps_requirements_and_generated_secret_sources": [
+      489,
+      501
+    ],
+    "test_postgresql_fact_snapshot_setup_precedes_all_queries": [
+      504,
+      537
+    ],
+    "test_deleted_root_cannot_reuse_old_preparation": [
+      540,
+      551
+    ],
+    "test_loop_container_and_unregistered_target_are_always_unsupported": [
+      554,
+      561
+    ],
+    "test_secret_fact_scope_and_response_never_returns_host_value": [
+      565,
+      586
+    ],
+    "test_cold_preparation_import_constructs_no_model_or_tool": [
+      589,
+      614
+    ],
+    "test_bad_provider_fact_does_not_enumerate_unrelated_catalog": [
+      617,
+      628
+    ],
+    "test_legacy_package_exports_are_lazy_and_keep_identity": [
+      631,
+      659
+    ],
+    "test_package_exports_preserve_public_compatibility": [
+      662,
+      671
+    ]
+  }
+}

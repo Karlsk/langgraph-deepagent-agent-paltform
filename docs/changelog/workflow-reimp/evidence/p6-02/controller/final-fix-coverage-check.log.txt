@@ -1,0 +1,14 @@
+{
+  "head": "76e23c7931b19d438352ad0f2ce691ea54b68b25",
+  "files": 1,
+  "backend": {
+    "covered": 36,
+    "denominator": 40,
+    "percent": 90.0
+  },
+  "frontend": {
+    "covered": 0,
+    "denominator": 0,
+    "percent": null
+  }
+}

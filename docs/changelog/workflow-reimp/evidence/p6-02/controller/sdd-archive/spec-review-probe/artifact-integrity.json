@@ -1,0 +1,14 @@
+{
+  "evidence_entries": 485,
+  "failures": [],
+  "canonical": ".superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/review-04fe845..cc2c70f.diff",
+  "final_commands": [
+    "final-focused-04",
+    "final-unit-03",
+    "final-lint-05",
+    "final-typecheck-05",
+    "final-compile-02"
+  ],
+  "source_count": 340,
+  "all_final_manifest_source_sets_identical": true
+}

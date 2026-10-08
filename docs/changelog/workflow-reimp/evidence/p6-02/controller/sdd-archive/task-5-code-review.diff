@@ -1,0 +1,1375 @@
+Base: 1c030357231ad08b49d0ce0dfe342e6e6b9fbe52
+Head: 2c12a69e344b14df06d67deefea0847dbc2d57b3
+Complete product/test diff, evidence artifacts excluded; canonical review package retains full raw evidence.
+
+ app/api/v1/agent_assets_common.py                |   8 +-
+ app/core/config.py                               |  24 +
+ app/services/workflow/node_debug.py              |  28 +-
+ app/workflow/api.py                              | 267 ++++++++++-
+ tests/unit/workflow/test_api_node_debug.py       | 573 +++++++++++++++++++++++
+ tests/unit/workflow/test_node_debug_lifecycle.py | 141 ++++++
+ 6 files changed, 1035 insertions(+), 6 deletions(-)
+
+diff --git a/app/api/v1/agent_assets_common.py b/app/api/v1/agent_assets_common.py
+index 9adff3a..720c06c 100644
+--- a/app/api/v1/agent_assets_common.py
++++ b/app/api/v1/agent_assets_common.py
+@@ -1,51 +1,57 @@
+ """Shared helpers for the agent-asset admin API modules.
+ 
+ Phase-1 scope: all assets are globally shared (no per-user ownership checks);
+ every endpoint only authenticates via ``get_current_user`` and records the
+ creator in the audit-only ``created_by`` field.
+ 
+ Error semantics: missing resources return 404; name collisions, validation
+ failures and dangling skill/subagent/tool references return 422; unexpected
+ failures return 500 after ``logger.exception``.
+ """
+ 
+ import hashlib
+ import json
+-from collections.abc import Generator, Sequence
++from collections.abc import Callable, Generator, Sequence
++from functools import partial
+ from typing import Any, TypeVar
+ 
+ from fastapi import HTTPException, Request
+ from pydantic import BaseModel as PydanticBaseModel
+ from pydantic import ValidationError
+ from sqlalchemy import func
+ from sqlmodel import Session as DBSession
+ from sqlmodel import col, select
+ 
+ from app.core.logging import logger
+ from app.models.agent_assets import AgentApp, SubAgentConfig
+ from app.schemas.base import PageResult
+ from app.services.database import database_service
+ 
+ _ModelT = TypeVar("_ModelT", bound=PydanticBaseModel)
+ 
+ 
+ # ---------------------------------------------------------------------------
+ # DB session dependency
+ # ---------------------------------------------------------------------------
+ 
+ 
++def _db_session_factory() -> Callable[[], DBSession]:
++    """Borrow the initialized host engine; callers own fresh sessions and transactions."""
++    return partial(DBSession, database_service.engine, autoflush=False)
++
++
+ def get_db_session() -> Generator[DBSession, Any, None]:
+     """Yield a request-scoped SQLModel session bound to the shared engine.
+ 
+     Yields:
+         DBSession: A SQLModel session closed automatically on teardown.
+     """
+     with DBSession(database_service.engine) as session:
+         yield session
+ 
+ 
+ # ---------------------------------------------------------------------------
+ # Shared helpers
+ # ---------------------------------------------------------------------------
+ 
+ 
+diff --git a/app/core/config.py b/app/core/config.py
+index 7e8e77b..0e289ba 100644
+--- a/app/core/config.py
++++ b/app/core/config.py
+@@ -117,30 +117,36 @@ def parse_http_date_from_env(env_key: str) -> datetime | None:
+     value = os.getenv(env_key)
+     if value is None or value == "":
+         return None
+     try:
+         parsed = parsedate_to_datetime(value)
+         if format_datetime(parsed, usegmt=True) != value:
+             raise ValueError("not a canonical HTTP-date")
+     except (ValueError, TypeError, OverflowError) as exc:
+         raise ValueError(f"{env_key} must be an HTTP-date, e.g. Wed, 30 Sep 2026 00:00:00 GMT") from exc
+     return parsed
+ 
+ 
+ class Settings:
+     """Application settings without using pydantic."""
+ 
++    WORKFLOW_NODE_DEBUG_MAX_TIMEOUT_SECONDS: int
++    WORKFLOW_NODE_DEBUG_MAX_REQUEST_BYTES: int
++    WORKFLOW_NODE_DEBUG_MAX_PROCESS_NODES: int
++    WORKFLOW_NODE_DEBUG_MAX_PROCESS_BYTES: int
++    WORKFLOW_NODE_DEBUG_MAX_RESULT_BYTES: int
++
+     def __init__(self):
+         """Initialize application settings from environment variables.
+ 
+         Loads and sets all configuration values from environment variables,
+         with appropriate defaults for each setting. Also applies
+         environment-specific overrides based on the current environment.
+         """
+         # Set the environment
+         self.ENVIRONMENT = get_environment()
+ 
+         # Application Settings
+         self.PROJECT_NAME = os.getenv("PROJECT_NAME", "FastAPI LangGraph Template")
+         self.VERSION = os.getenv("VERSION", "1.0.0")
+         self.DESCRIPTION = os.getenv(
+             "DESCRIPTION", "A production-ready FastAPI template with LangGraph and Langfuse integration"
+@@ -194,30 +200,46 @@ class Settings:
+         # JWT Configuration
+         self.JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "")
+         self.JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+         self.JWT_ACCESS_TOKEN_EXPIRE_DAYS = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_DAYS", "7"))
+         self.JWT_REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("JWT_REFRESH_TOKEN_EXPIRE_DAYS", "30"))
+ 
+         # Workflow admin allowlist (H6: env-only, no DB migration)
+         # Empty list = no one can write (safe default)
+         self.WORKFLOW_ADMIN_USERNAMES: list[str] = parse_list_from_env("WORKFLOW_ADMIN_USERNAMES", [])
+         try:
+             self.WORKFLOW_SUBWORKFLOW_MAX_DEPTH = int(os.getenv("WORKFLOW_SUBWORKFLOW_MAX_DEPTH", "3"))
+             if self.WORKFLOW_SUBWORKFLOW_MAX_DEPTH <= 0:
+                 raise ValueError("nonpositive nesting depth")
+         except ValueError as exc:
+             raise ValueError("WORKFLOW_SUBWORKFLOW_MAX_DEPTH must be a positive integer") from exc
++        # Temporary node debug limits are independent from persisted audit retention.
++        for name, default in (
++            ("TIMEOUT_SECONDS", 600),
++            ("REQUEST_BYTES", 2097152),
++            ("PROCESS_NODES", 1000),
++            ("PROCESS_BYTES", 2097152),
++            ("RESULT_BYTES", 2097152),
++        ):
++            key = "WORKFLOW_NODE_DEBUG_MAX_" + name
++            try:
++                value = int(os.getenv(key, str(default)))
++                if value <= 0:
++                    raise ValueError("nonpositive debug limit")
++            except ValueError as exc:
++                raise ValueError(f"{key} must be a positive integer") from exc
++            setattr(self, key, value)
+         # Old flat run lists remain available for one version cycle; no rolling sunset.
+         self.WORKFLOW_RUNS_SUNSET_AT = parse_http_date_from_env("WORKFLOW_RUNS_SUNSET_AT")
+         self.WORKFLOW_EXECUTE_SUNSET_AT = parse_http_date_from_env("WORKFLOW_EXECUTE_SUNSET_AT")
+         # Explicit host maintenance only; this setting never starts a scheduler.
+         try:
+             self.WORKFLOW_DEBUG_RUN_TTL = int(os.getenv("WORKFLOW_DEBUG_RUN_TTL", "7"))
+             if self.WORKFLOW_DEBUG_RUN_TTL <= 0:
+                 raise ValueError("nonpositive retention")
+         except ValueError as exc:
+             raise ValueError("WORKFLOW_DEBUG_RUN_TTL must be a positive integer number of days") from exc
+ 
+         # Workflow HTTP SSRF allowlist (spec-20: optional host whitelist, env-only)
+         # Empty list = allow all public hosts (private networks always blocked)
+         self.WORKFLOW_HTTP_ALLOWED_HOSTS: list[str] = parse_list_from_env("WORKFLOW_HTTP_ALLOWED_HOSTS", [])
+ 
+@@ -311,30 +333,32 @@ class Settings:
+             "login": ["20 per minute"],
+             "auth_refresh": ["10 per minute"],
+             "auth_logout": ["20 per minute"],
+             "root": ["10 per minute"],
+             "health": ["20 per minute"],
+             "workflows_execute": ["20 per minute"],
+             "workflows_tasks": ["20 per minute"],
+             "workflows_tasks_stream": ["20 per minute"],
+             "workflows_tasks_updates": ["60 per minute"],
+             "workflows_publish": ["20 per minute"],
+             "workflows_versions": ["20 per minute"],
+             "workflows_list": ["20 per minute"],
+             "workflows_detail": ["20 per minute"],
+             "workflows_save": ["20 per minute"],
+             "workflows_validate": ["20 per minute"],
++            "workflows_node_debug_prepare": ["20 per minute"],
++            "workflows_node_debug": ["20 per minute"],
+             "workflows_sync": ["20 per minute"],
+             "workflows_delete": ["20 per minute"],
+             "subagent": ["60 per minute"],
+             "skill": ["60 per minute"],
+             "agent_app": ["60 per minute"],
+             "sessions": ["60 per minute"],
+             "mcp_server": ["60 per minute"],
+             "mcp_tools_debug": ["30 per minute"],
+             "provider": ["60 per minute"],
+             "model_config": ["60 per minute"],
+             "tools_catalog": ["60 per minute"],
+             "subagent_test": ["5 per minute"],
+             "skill_generate": ["5 per minute"],
+             "rebuild": ["5 per minute"],
+             "bundle": ["30 per minute"],
+diff --git a/app/services/workflow/node_debug.py b/app/services/workflow/node_debug.py
+index 8827f6a..762227d 100644
+--- a/app/services/workflow/node_debug.py
++++ b/app/services/workflow/node_debug.py
+@@ -1,27 +1,28 @@
+ """Read-only snapshot and capability preparation for temporary node debug.
+ 
+ The request session owns the fact transaction. This module never commits it,
+ constructs capabilities, or publishes definitions to the process registry.
+ """
+ 
+ from __future__ import annotations
+ 
++import asyncio
+ import hashlib
+ import json
+ import os
+-from collections.abc import Iterator, Mapping
++from collections.abc import Callable, Iterator, Mapping
+ from contextlib import contextmanager
+ from dataclasses import asdict, dataclass
+ from copy import deepcopy
+ from typing import Any, cast
+ 
+ from pydantic import BaseModel, JsonValue, ValidationError
+ from sqlalchemy import func, text
+ from sqlmodel import Session, select
+ 
+ from app.core.workflow_tracing import _workflow_trace
+ from app.core.langgraph.builtin_tool_names import BUILTIN_TOOL_NAMES
+ from app.core.mcp_client import MCPServerSpec, build_connection
+ from app.models.agent_assets import McpServerConfig
+ from app.models.provider import ModelConfig, Provider
+ from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
+@@ -603,15 +604,40 @@ def _execute_node_debug(execution: NodeDebugExecution, *, deps: NodeDeps, max_ne
+         workflow_id=result.workflow_id,
+         node_key=target.node.key,
+         node_type=target.node.type,
+         base_version=target.definition.version,
+         definition_hash=prepared.definition_hash,
+         status=result.status,
+         failure_reason=outcome.failure_reason,
+         outputs=cast(dict[str, JsonValue], display["outputs"]) if isinstance(display.get("outputs"), dict) else None,
+         diagnostic_outputs=cast(dict[str, JsonValue], display["diagnostic_outputs"])
+         if isinstance(display.get("diagnostic_outputs"), dict)
+         else None,
+         error=error if isinstance(error, str) else None,
+         duration_ms=result.duration_ms,
+         result_omitted=omitted,
+     )
++
++
++class NodeDebugWorkers:
++    """Own only live executions; a disconnected waiter cannot cancel their threads."""
++
++    def __init__(self) -> None:
++        """Create an empty live-task owner without a result cache."""
++        self._active: set[asyncio.Task[DebugResult]] = set()
++
++    def submit(self, action: Callable[[], DebugResult]) -> asyncio.Task[DebugResult]:
++        """Start once and retain the task until its synchronous invocation really ends."""
++        task = asyncio.create_task(asyncio.to_thread(action))
++        self._active.add(task)
++        task.add_done_callback(self._finished)
++        return task
++
++    def _finished(self, task: asyncio.Task[DebugResult]) -> None:
++        self._active.discard(task)
++        if not task.cancelled():
++            # A vanished HTTP waiter must not leave an unobserved exception.
++            task.exception()
++
++    async def wait(self, task: asyncio.Task[DebugResult]) -> DebugResult:
++        """Wait without propagating response-task cancellation into execution."""
++        return await asyncio.shield(task)
+diff --git a/app/workflow/api.py b/app/workflow/api.py
+index 56c838e..9ff5569 100644
+--- a/app/workflow/api.py
++++ b/app/workflow/api.py
+@@ -2,94 +2,108 @@
+ 
+ Entry/integration point of the workflow engine; this module is the sole
+ spec-08 component allowed to import ``app.core.*`` (AD-02 composition root
+ exception). It reuses the CLI's frozen ``ApiResponse`` envelope internally
+ (CONTRACT §4.12) and projects it at the HTTP egress into the host unified
+ envelope ``{code, message, data}`` (see spec-08 §6 "HTTP wire 形态"); the
+ synchronous ``execute_workflow`` runs inside a threadpool worker.
+ 
+ The registry is injected by the host composition root on
+ ``app.state.workflow_registry`` (spec-09 TC1, H4/G7): the engine module keeps
+ no module-level cache or mutable globals.
+ """
+ 
+ from __future__ import annotations
+ 
++import os
+ import re
+ import uuid
+ import asyncio
+ import json
+ from copy import deepcopy
+ from email.utils import format_datetime
+-from collections.abc import AsyncIterator
++from collections.abc import AsyncIterator, Callable
+ from typing import Any, Literal
++from functools import partial
+ 
+ import structlog
+-from fastapi import APIRouter, Body, Depends, Query, Request
++from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
+ from fastapi.concurrency import run_in_threadpool
+ from fastapi.responses import JSONResponse, StreamingResponse
+ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+ from sqlalchemy import func, or_, text
+ from sqlalchemy.exc import SQLAlchemyError
+ from sqlmodel import Session as DBSession
+ from sqlmodel import col, select
+ from sqlmodel.sql.expression import SelectOfScalar
+ from starlette.types import ASGIApp, Message, Receive, Scope, Send
+ from yaml import safe_dump as yaml_safe_dump
+ 
+-from app.api.v1.agent_assets_common import get_db_session
++from app.api.v1.agent_assets_common import _db_session_factory, get_db_session
+ from app.api.v1.auth import get_current_user
+ from app.core.config import settings
+ from app.core.cache import InMemoryCacheService, ValkeyCacheService
+ from app.core.limiter import limiter
+ from app.models.session import Session as SessionRow
+ from app.models.user import User
+ from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
+ from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
+ from app.schemas.base import ApiResponse as HostApiResponse
+ from app.schemas.base import PageResult
++from app.schemas.workflow_debug import DebugExecuteRequest, DebugLimits, DebugPrepareRequest
++from app.services.workflow.node_debug import (
++    NodeDebugExecution,
++    NodeDebugWorkers,
++    PreparedNodeDebug,
++    _assemble_node_debug,
++    _debug_prepare_response,
++    _execute_node_debug,
++    _prepare_node_debug_execution,
++    _resolved_tool_facts,
++)
+ from app.services.agents.workflow_bridge import (
+     _execute_current_workflow_details,
+     _execute_prepared_workflow,
+     _load_current_definitions,
+     _prepare_current_workflow,
+     _refresh_current_definition,
+     PreparedWorkflowRun,
+ )
+ from app.services.agents.stream_bridge import RunEventBridge
+ from app.services.agents import task_buffer
+ from app.services.llm.provider_service import validate_reference, validate_reference_in_session
+ from app.services.workflow.node_admission import (
+     _enforce_python_node_policy as _enforce_python_node_policy,
+     _validate_http_node_url as _shared_validate_http_node_url,
+     _safe_shape_locator as _safe_shape_locator,
+     _safe_issue_locator as _safe_issue_locator,
+     _provider_facts_report,
+ )
+ from app.workflow import dsl
+ from app.workflow._events import use_run_event_sink
+ from app.workflow.auth import require_workflow_admin
+ from app.workflow.catalog import build_catalog
+ from app.workflow.cli import ApiResponse
+ from app.workflow.logging_conf import redact, redact_processor
+ from app.workflow.models import (
+     ExecutionLog,
+     WorkflowNotFoundError,
+     WorkflowValidationError,
+ )
+ from app.workflow.outputs_contract import FieldError, _normalize_task_inputs, validate_inputs
+-from app.workflow.ports import RunContext
++from app.workflow.ports import NodeDeps, RunContext
++from app.workflow.nodes.http_node import HTTPConfig
+ from app.workflow.registry import WorkflowRegistry
+ from app.workflow.store import (
+     _DeleteResult,
+     _SaveResult,
+     _SaveValidationRejected,
+     _ReferencedWorkflowError,
+     _delete_current_definition,
+     _load_version_definition,
+     _pin_warnings,
+     _publish_definition_committed,
+     _preview_definition,
+     _remove_definition_mirror,
+     _save_definition_committed,
+     _validate_workflow_id,
+     _workflow_lock,
+@@ -1435,15 +1449,260 @@ async def delete_workflow_endpoint(
+             409,
+         )
+     except Exception as exc:
+         logger.exception("api_delete_workflow_persist_failed", workflow_id=workflow_id)
+         return _project_to_host_envelope(ApiResponse(success=False, error=_redacted_summary(str(exc))), 500)
+     if not removed.existed:
+         logger.warning("api_workflow_not_found_for_delete", workflow_id=workflow_id)
+         return _project_to_host_envelope(
+             ApiResponse(success=False, error=_redacted_summary(f"workflow not found: {workflow_id}")),
+             404,
+         )
+     metadata = {}
+     if removed.mirror_warning:
+         metadata["warnings"] = [{"code": removed.mirror_warning, "workflow_id": workflow_id}]
+     return _project_to_host_envelope(ApiResponse(success=True, data=None, metadata=metadata), 200)
++
++
++async def get_node_debug_session_factory() -> Callable[[], DBSession]:
++    """Supply fresh owned sessions without touching global startup or provider catalogs."""
++    return _db_session_factory()
++
++
++async def get_node_debug_deps(request: Request) -> NodeDeps:
++    """Read the existing host capabilities; never inherit persistence or SSE sinks."""
++    registry = getattr(request.app.state, "workflow_registry", None)
++    if registry is None:
++        raise HTTPException(503, "workflow debug capabilities unavailable")
++    deps = registry._deps
++    return NodeDeps(
++        chat_model_factory=deps.chat_model_factory,
++        tool_resolver=deps.tool_resolver,
++        callbacks=list(deps.callbacks) if deps.callbacks is not None else None,
++        neo4j=deps.neo4j,
++        workflow_runner=None,
++        recorder=None,
++        event_sink=None,
++    )
++
++
++async def get_node_debug_workers(request: Request) -> NodeDebugWorkers:
++    """Keep live tasks on the hosting app; no results, lookup API or task history."""
++    workers = getattr(request.app.state, "node_debug_workers", None)
++    if workers is None:
++        workers = NodeDebugWorkers()
++        request.app.state.node_debug_workers = workers
++    return workers
++
++
++async def _read_debug_body(request: Request, *, max_bytes: int) -> bytes:
++    """Count actual streamed bytes, stopping before decoding an oversized document."""
++    body = bytearray()
++    async for chunk in request.stream():
++        if len(body) + len(chunk) > max_bytes:
++            raise HTTPException(413, "workflow debug request exceeds byte limit")
++        body.extend(chunk)
++    return bytes(body)
++
++
++def _node_debug_limits() -> DebugLimits:
++    return DebugLimits(
++        timeout_seconds=settings.WORKFLOW_NODE_DEBUG_MAX_TIMEOUT_SECONDS,
++        request_bytes=settings.WORKFLOW_NODE_DEBUG_MAX_REQUEST_BYTES,
++        process_nodes=settings.WORKFLOW_NODE_DEBUG_MAX_PROCESS_NODES,
++        process_bytes=settings.WORKFLOW_NODE_DEBUG_MAX_PROCESS_BYTES,
++        result_bytes=settings.WORKFLOW_NODE_DEBUG_MAX_RESULT_BYTES,
++    )
++
++
++def _debug_rejection(report: ValidationReport, definition: dsl.WorkflowDefinition | None = None) -> JSONResponse:
++    """Allow only declared DTO paths and safe DSL locators, with fixed messages."""
++    issues = []
++    allowed = {
++        "bindings",
++        "context",
++        "definition_hash",
++        "path",
++        "value",
++        "iteration_index",
++        "iteration_item",
++        "history",
++        "role",
++        "content",
++    }
++    for issue in report.to_http_422():
++        parts = issue["field"].split("/")
++        if parts[0] == "definition":
++            field = "definition/" + _safe_issue_locator("/".join(parts[1:]), definition)
++        else:
++            safe = []
++            for part in parts:
++                if part not in allowed and not (part.isdecimal() and safe and safe[-1] in {"bindings", "history"}):
++                    break
++                safe.append(part)
++            field = "/".join(safe) or "document"
++        issues.append(
++            {"field": field, "code": issue["code"], "message": f"workflow debug validation failed: {issue['code']}"}
++        )
++    return _project_to_host_envelope(
++        ApiResponse(success=False, error="workflow debug validation failed", metadata={"issues": issues}), 422
++    )
++
++
++def _assemble_debug_request(
++    session_factory: Callable[[], DBSession],
++    body: DebugPrepareRequest,
++    *,
++    workflow_id: str,
++    node_key: str,
++    limits: DebugLimits,
++    created_by: str,
++) -> tuple[PreparedNodeDebug | None, NodeDebugExecution | None, ValidationReport]:
++    """Own the complete fact transaction in one worker and release before execution."""
++    with session_factory() as db:
++        prepared, report = _assemble_node_debug(
++            db,
++            body.definition,
++            workflow_id=workflow_id,
++            node_key=node_key,
++            allow_pin=not isinstance(body, DebugExecuteRequest),
++            limits=limits,
++            max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH,
++        )
++        if prepared is None or not report.ok or not isinstance(body, DebugExecuteRequest):
++            return prepared, None, report
++        execution, report = _prepare_node_debug_execution(
++            prepared, body, secrets_env=os.environ, created_by=created_by
++        )
++        if execution is not None and report.ok and prepared.target.node.type == "react":
++            node = prepared.target.node
++            index = next(i for i, item in enumerate(prepared.target.definition.nodes) if item.key == node.key)
++            report.issues.extend(
++                _resolved_tool_facts(
++                    db,
++                    execution.state["_debug_resolved_inputs"].get("tools"),
++                    node.config.get("mcp_servers", []),
++                    path=("definition", "nodes", str(index)),
++                )
++            )
++        if execution is not None and report.ok and prepared.target.node.type == "http":
++            node = prepared.target.node
++            if not HTTPConfig.model_validate(node.config).mock_enabled:
++                try:
++                    validate_http_url(
++                        execution.state["_debug_resolved_inputs"]["url"],
++                        allow_private_networks=prepared.target.definition.features.allow_private_networks,
++                    )
++                except WorkflowValidationError:
++                    index = next(i for i, item in enumerate(prepared.target.definition.nodes) if item.key == node.key)
++                    report.issues.append(
++                        ValidationIssue(
++                            code="NODE_POLICY_INVALID",
++                            message="invalid HTTP URL policy",
++                            path=("definition", "nodes", str(index), "inputs", "url"),
++                        )
++                    )
++        return prepared, execution, report
++
++
++async def _node_debug_request(
++    request: Request,
++    workflow_id: str,
++    node_key: str,
++    user: User,
++    session_factory: Callable[[], DBSession],
++    *,
++    execute: bool,
++    deps: NodeDeps | None = None,
++    workers: NodeDebugWorkers | None = None,
++) -> JSONResponse:
++    limits = _node_debug_limits()
++    try:
++        raw = await _read_debug_body(request, max_bytes=limits.request_bytes)
++    except HTTPException as exc:
++        return _project_to_host_envelope(
++            ApiResponse(success=False, error="workflow debug request exceeds byte limit"), exc.status_code
++        )
++    try:
++        model = DebugExecuteRequest if execute else DebugPrepareRequest
++        body = model.model_validate_json(raw)
++    except ValidationError as exc:
++        report = ValidationReport(
++            issues=[
++                ValidationIssue(
++                    code="DSL_SHAPE_INVALID", message="invalid debug request", path=tuple(str(x) for x in item["loc"])
++                )
++                for item in exc.errors(include_input=False, include_context=False)
++            ]
++        )
++        return _debug_rejection(report)
++    try:
++        prepared, execution, report = await run_in_threadpool(
++            _assemble_debug_request,
++            session_factory,
++            body,
++            workflow_id=workflow_id,
++            node_key=node_key,
++            limits=limits,
++            created_by=user.username or str(user.id),
++        )
++    except WorkflowNotFoundError:
++        return _project_to_host_envelope(ApiResponse(success=False, error="workflow or debug node not found"), 404)
++    except Exception:  # noqa: BLE001 — all fact/assembly failures precede execution
++        logger.exception("workflow_node_debug_preparation_failed")
++        return _project_to_host_envelope(
++            ApiResponse(success=False, error="workflow debug preparation unavailable"), 503
++        )
++    if not report.ok:
++        return _debug_rejection(report, body.definition)
++    try:
++        if execute:
++            if execution is None or deps is None or workers is None:
++                raise RuntimeError("debug execution dependencies missing")
++            task = workers.submit(
++                partial(
++                    _execute_node_debug,
++                    execution,
++                    deps=deps,
++                    max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH,
++                )
++            )
++            result = await workers.wait(task)
++        else:
++            if prepared is None:
++                raise RuntimeError("debug preparation result missing")
++            result = _debug_prepare_response(prepared, report)
++        # Serialize the complete DTO: its codec preserves FieldDef absence/null.
++        return JSONResponse({"code": 200, "message": "success", "data": result.model_dump(mode="json")})
++    except Exception:  # noqa: BLE001 — terminal protocol failure must remain a safe 500
++        logger.exception("workflow_node_debug_response_failed")
++        return _project_to_host_envelope(ApiResponse(success=False, error="workflow debug response unavailable"), 500)
++
++
++@router.post("/workflows/{workflow_id}/nodes/{node_key}/debug/prepare")
++@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_node_debug_prepare"][0])
++async def prepare_node_debug(
++    request: Request,
++    workflow_id: str,
++    node_key: str,
++    user: User = Depends(require_workflow_admin),
++    session_factory: Callable[[], DBSession] = Depends(get_node_debug_session_factory),
++) -> JSONResponse:
++    """Prepare an isolated temporary draft without starting any node or recorder."""
++    return await _node_debug_request(request, workflow_id, node_key, user, session_factory, execute=False)
++
++
++@router.post("/workflows/{workflow_id}/nodes/{node_key}/debug")
++@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_node_debug"][0])
++async def execute_node_debug(
++    request: Request,
++    workflow_id: str,
++    node_key: str,
++    user: User = Depends(require_workflow_admin),
++    session_factory: Callable[[], DBSession] = Depends(get_node_debug_session_factory),
++    deps: NodeDeps = Depends(get_node_debug_deps),
++    workers: NodeDebugWorkers = Depends(get_node_debug_workers),
++) -> JSONResponse:
++    """Run exactly one prevalidated node and deliver its temporary terminal result."""
++    return await _node_debug_request(
++        request, workflow_id, node_key, user, session_factory, execute=True, deps=deps, workers=workers
++    )
+diff --git a/tests/unit/workflow/test_api_node_debug.py b/tests/unit/workflow/test_api_node_debug.py
+new file mode 100644
+index 0000000..6cb4aed
+--- /dev/null
++++ b/tests/unit/workflow/test_api_node_debug.py
+@@ -0,0 +1,573 @@
++"""Real HTTP admission and detached execution for temporary node debug."""
++
++import time
++import subprocess
++import sys
++import socket
++from collections.abc import Iterator
++from typing import Any
++from types import SimpleNamespace
++
++import pytest
++from fastapi import FastAPI, HTTPException, Request
++from fastapi.testclient import TestClient
++from slowapi import _rate_limit_exceeded_handler
++from slowapi.errors import RateLimitExceeded
++from langchain_core.language_models.fake_chat_models import FakeListChatModel
++from sqlalchemy import event
++from sqlalchemy.exc import SQLAlchemyError
++from sqlalchemy.pool import StaticPool
++from sqlmodel import SQLModel, Session, create_engine
++
++from app.api.v1.auth import get_current_user
++from app.api.v1 import agent_assets_common
++from app.core.config import Settings
++from app.core.limiter import limiter
++from app.models.user import User
++from app.models.provider import Provider, ModelConfig
++from app.schemas.workflow_debug import DebugPrepareRequest, DebugResult
++from app.services.workflow import node_debug as debug
++from app.workflow import api
++from app.workflow.nodes import python_node
++from app.workflow.ports import NodeDeps
++from app.workflow.registry import WorkflowRegistry
++from tests.unit.workflow.p6_debug_fixtures import debug_definition
++from tests.unit.workflow.test_node_debug_preparation import seed
++
++pytestmark = pytest.mark.unit
++
++
++@pytest.fixture()
++def anyio_backend() -> str:
++    """Verify anyio backend."""
++    return "asyncio"
++
++
++URL = "/workflows/debug_sample/nodes/emit/debug"
++
++
++@pytest.fixture()
++def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
++    """Keep HTTP/DSL/SQL/Runnable real, replace only sandbox execution."""
++    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
++    SQLModel.metadata.create_all(engine)
++    with Session(engine) as db:
++        seed(db, debug_definition())
++    app = FastAPI()
++    app.state.calls = []
++    app.state.recorders = []
++    app.state.sessions = []
++    app.state.sql = []
++    app.state.checked_out = 0
++
++    def checkout(*_args: Any) -> None:
++        app.state.checked_out += 1
++
++    def checkin(*_args: Any) -> None:
++        app.state.checked_out -= 1
++
++    event.listen(engine, "checkout", checkout)
++    event.listen(engine, "checkin", checkin)
++    event.listen(engine, "before_cursor_execute", lambda _c, _cur, sql, _p, _ctx, _many: app.state.sql.append(sql))
++    app.state.workflow_registry = WorkflowRegistry(deps=NodeDeps())
++    app.state.limiter = limiter
++    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
++    app.include_router(api.router)
++
++    def session_factory() -> Session:
++        session = Session(engine)
++        app.state.sessions.append(session)
++        return session
++
++    async def factory_dependency() -> Any:
++        return session_factory
++
++    async def user() -> User:
++        return User(username="debug_admin", email="debug@example.test", hashed_password="")
++
++    def sandbox(_code: str, _state: dict, *, inputs: dict, **_kw: Any) -> dict:
++        assert all(not session.in_transaction() for session in app.state.sessions)
++        assert app.state.checked_out == 0
++        app.state.calls.append(inputs)
++        return {"value": inputs["value"]}
++
++    original_recorder = debug.MemoryRunRecorder
++
++    def memory_recorder(**kwargs: Any) -> Any:
++        app.state.recorders.append("created")
++        return original_recorder(**kwargs)
++
++    monkeypatch.setattr(debug, "MemoryRunRecorder", memory_recorder)
++    monkeypatch.setattr(python_node, "run_sandboxed", sandbox)
++    monkeypatch.setattr(api.settings, "WORKFLOW_ADMIN_USERNAMES", ["debug_admin"])
++    app.dependency_overrides[get_current_user] = user
++    factory = getattr(api, "get_node_debug_session_factory", None)
++    if factory is not None:
++        app.dependency_overrides[factory] = factory_dependency
++    monkeypatch.setattr(limiter, "enabled", False)
++    app.state.test_engine = engine
++    try:
++        with TestClient(app) as http:
++            yield http
++    finally:
++        engine.dispose()
++
++
++def draft() -> dict[str, Any]:
++    """Verify draft."""
++    return DebugPrepareRequest(definition=debug_definition()).model_dump(mode="json")
++
++
++def prepare(client: TestClient) -> dict[str, Any]:
++    """Verify prepare."""
++    response = client.post(URL + "/prepare", json=draft())
++    assert response.status_code == 200, response.text
++    return response.json()["data"]
++
++
++def execute_body(prepared: dict[str, Any]) -> dict[str, Any]:
++    """Verify execute body."""
++    return {"definition": prepared["definition"], "definition_hash": prepared["definition_hash"]}
++
++
++def test_prepare_and_execute_real_runnable_release_transaction(client: TestClient) -> None:
++    """Verify prepare and execute real runnable release transaction."""
++    prepared = prepare(client)
++    assert client.app.state.calls == [] and client.app.state.recorders == []
++    assert "default" not in prepared["definition"]["nodes"][0]["outputs"][0]
++    assert prepared["limits"] == {
++        "timeout_seconds": 600,
++        "request_bytes": 2097152,
++        "process_nodes": 1000,
++        "process_bytes": 2097152,
++        "result_bytes": 2097152,
++    }
++    response = client.post(URL, json=execute_body(prepared))
++    assert response.status_code == 200, response.text
++    data = response.json()["data"]
++    assert data["status"] == "success" and data["outputs"] == {"value": "value"}
++    assert data["failure_reason"] is None and data["mode"] == "single_node"
++    assert data["definition_source"] == "temporary_draft" and data["base_version"] == 1
++    assert data["nodes"][0]["status"] == "success" and data["runs"][0]["run_id"] == data["run_id"]
++    assert data["diagnostic_outputs"] is None and not data["result_omitted"]
++    assert data["process_reasons"] == [] and not data["process_incomplete"]
++    assert len(client.app.state.calls) == 1
++    assert all(sql.lstrip().upper().startswith("SELECT") for sql in client.app.state.sql)
++    assert len(client.app.state.sessions) == 2
++    assert all(not session.in_transaction() for session in client.app.state.sessions)
++
++
++@pytest.mark.parametrize("suffix", ["", "/prepare"])
++@pytest.mark.parametrize("status", [401, 403])
++def test_auth_rejection_never_assembles_or_executes(client: TestClient, suffix: str, status: int) -> None:
++    """Verify auth rejection never assembles or executes."""
++
++    async def unauthorized() -> User:
++        if status == 401:
++            raise HTTPException(401, "authentication required")
++        return User(username="reader", email="reader@example.test", hashed_password="")
++
++    client.app.dependency_overrides[get_current_user] = unauthorized
++    response = client.post(URL + suffix, json=draft())
++    assert response.status_code == status
++    assert client.app.state.calls == [] and client.app.state.recorders == [] and client.app.state.sql == []
++
++
++@pytest.mark.parametrize("suffix", ["", "/prepare"])
++def test_rate_keys_independent_twenty(client: TestClient, monkeypatch: pytest.MonkeyPatch, suffix: str) -> None:
++    """Verify rate keys independent twenty."""
++    monkeypatch.setattr(limiter, "enabled", True)
++    limiter.reset()
++    try:
++        for _ in range(20):
++            assert client.post(URL + suffix, json={}).status_code == 422
++        assert client.post(URL + suffix, json={}).status_code == 429
++        other = "/prepare" if not suffix else ""
++        assert client.post(URL + other, json={}).status_code == 422
++        assert client.app.state.calls == [] and client.app.state.recorders == [] and client.app.state.sql == []
++    finally:
++        limiter.reset()
++
++
++@pytest.mark.parametrize("change", ["hash", "id", "version", "unknown", "missing", "policy", "provider", "unpin"])
++def test_safe_preexecution_rejections(client: TestClient, change: str) -> None:
++    """Verify safe preexecution rejections."""
++    body = execute_body(prepare(client))
++    node = body["definition"]["nodes"][0]
++    if change == "hash":
++        body["definition_hash"] = "0" * 64
++    elif change == "id":
++        body["definition"]["workflow_id"] = "other"
++    elif change == "version":
++        body["definition"]["version"] = 99
++    elif change == "unknown":
++        body["secret-arbitrary-key"] = "sk-no-echo"
++    elif change == "missing":
++        body["definition"]["inputs"] = [{"key": "value", "type": "str"}]
++        node["inputs"]["value"] = {"ref": ["input", "value"]}
++        body["definition_hash"] = debug._debug_definition_hash(
++            DebugPrepareRequest.model_validate({"definition": body["definition"]}).definition
++        )
++    elif change == "policy":
++        node["config"]["code"] = "import os\ndef main(value):\n    return {'value': value}"
++    elif change == "provider":
++        node.update(type="llm", config={"provider_ref": "sk-no-echo"}, inputs={"user_prompt": "hi"})
++    else:
++        node.update(type="subworkflow", config={"workflow_id": "child", "inputs_mapping": {}}, inputs={})
++    response = client.post(URL, json=body)
++    assert response.status_code == 422, response.text
++    assert "sk-no-echo" not in response.text and "secret-arbitrary-key" not in response.text
++    issues = response.json()["data"]["metadata"]["issues"]
++    assert issues and all(set(issue) == {"code", "field", "message"} for issue in issues)
++    assert client.app.state.calls == [] and client.app.state.recorders == []
++    assert all(not session.in_transaction() for session in client.app.state.sessions)
++
++
++@pytest.mark.parametrize("suffix", ["", "/prepare"])
++def test_not_found_and_unavailable(client: TestClient, monkeypatch: pytest.MonkeyPatch, suffix: str) -> None:
++    """Verify not found and unavailable."""
++    body = execute_body(prepare(client)) if not suffix else draft()
++    response = client.post(URL.replace("/emit/", "/absent/") + suffix, json=body)
++    assert response.status_code == 404
++
++    def broken() -> Any:
++        raise RuntimeError("sk-private-db-path")
++
++    async def dependency() -> Any:
++        return broken
++
++    client.app.dependency_overrides[api.get_node_debug_session_factory] = dependency
++    response = client.post(URL + suffix, json=body)
++    assert response.status_code == 503 and "sk-private-db-path" not in response.text
++    assert client.app.state.calls == [] and client.app.state.recorders == []
++
++
++@pytest.fixture()
++def oversized_request() -> Request:
++    """Verify oversized request."""
++    chunks = iter([b"x" * 64, b"x" * 65])
++
++    async def receive() -> dict[str, Any]:
++        chunk = next(chunks)
++        return {"type": "http.request", "body": chunk, "more_body": len(chunk) == 64}
++
++    return Request({"type": "http", "headers": [(b"content-length", b"1")]}, receive)
++
++
++@pytest.mark.anyio
++async def test_body_limit_before_json_decode(oversized_request: Request) -> None:
++    """Verify body limit before json decode."""
++    node_calls = 0
++    reader = getattr(api, "_read_debug_body", None)
++    assert reader is not None, "actual-byte reader is missing"
++    with pytest.raises(HTTPException) as rejected:
++        await reader(oversized_request, max_bytes=128)
++    assert rejected.value.status_code == 413
++    assert node_calls == 0
++
++
++@pytest.mark.parametrize("size", [127, 128, 129])
++@pytest.mark.parametrize("headers", [[], [(b"content-length", b"1")]])
++@pytest.mark.anyio
++async def test_utf8_actual_byte_boundary(size: int, headers: list) -> None:
++    """Verify utf8 actual byte boundary."""
++    payload = "中".encode() * (size // 3) + b" " * (size % 3)
++
++    async def receive() -> dict[str, Any]:
++        return {"type": "http.request", "body": payload, "more_body": False}
++
++    reader = getattr(api, "_read_debug_body", None)
++    assert reader is not None
++    request = Request({"type": "http", "headers": headers}, receive)
++    if size > 128:
++        with pytest.raises(HTTPException) as failure:
++            await reader(request, max_bytes=128)
++        assert failure.value.status_code == 413
++    else:
++        assert await reader(request, max_bytes=128) == payload
++
++
++@pytest.mark.parametrize(
++    "name", ["TIMEOUT_SECONDS", "REQUEST_BYTES", "PROCESS_NODES", "PROCESS_BYTES", "RESULT_BYTES"]
++)
++@pytest.mark.parametrize("value", ["0", "-1", "bad"])
++def test_positive_deployment_limits(monkeypatch: pytest.MonkeyPatch, name: str, value: str) -> None:
++    """Verify positive deployment limits."""
++    monkeypatch.setenv("WORKFLOW_NODE_DEBUG_MAX_" + name, value)
++    with pytest.raises(ValueError, match="WORKFLOW_NODE_DEBUG_MAX_"):
++        Settings()
++
++
++@pytest.mark.parametrize("mode", ["failed", "timeout", "omitted", "non_json"])
++def test_terminal_wire_state(client: TestClient, monkeypatch: pytest.MonkeyPatch, mode: str) -> None:
++    """Verify terminal wire state."""
++    if mode == "omitted":
++        monkeypatch.setattr(api.settings, "WORKFLOW_NODE_DEBUG_MAX_RESULT_BYTES", 100)
++    if mode == "timeout":
++        monkeypatch.setattr(api.settings, "WORKFLOW_NODE_DEBUG_MAX_TIMEOUT_SECONDS", 1)
++    prepared = prepare(client)
++
++    def sandbox(*_args: Any, **_kwargs: Any) -> dict:
++        client.app.state.calls.append(mode)
++        if mode == "failed":
++            raise RuntimeError("execution failed")
++        if mode == "timeout":
++            time.sleep(1.05)
++        return {"value": float("nan") if mode == "non_json" else "中" * 100}
++
++    monkeypatch.setattr(python_node, "run_sandboxed", sandbox)
++    response = client.post(URL, json=execute_body(prepared))
++    assert response.status_code == 200
++    data = response.json()["data"]
++    DebugResult.model_validate(data)
++    assert len(client.app.state.calls) == 1
++    if mode in {"failed", "timeout"}:
++        assert data["status"] == "failed" and data["outputs"] is None
++        assert data["failure_reason"] == ("TIMEOUT" if mode == "timeout" else "EXECUTION_FAILED")
++    else:
++        assert data["status"] == "success" and data["outputs"] is None and data["result_omitted"]
++        assert data["projection_issues"]
++
++
++def test_delivery_serializer_failure_is_safe_and_never_reexecutes(
++    client: TestClient, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """Verify delivery serializer failure is safe and never reexecutes."""
++    body = execute_body(prepare(client))
++
++    def broken(*_args: Any, **_kwargs: Any) -> dict:
++        raise RuntimeError("sk-private-serializer")
++
++    monkeypatch.setattr(DebugResult, "model_dump", broken)
++    response = client.post(URL, json=body)
++    assert response.status_code == 500 and "sk-private-serializer" not in response.text
++    assert len(client.app.state.calls) == 1
++    assert not client.app.state.node_debug_workers._active
++
++
++@pytest.mark.parametrize("suffix", ["", "/prepare"])
++def test_http_oversize_before_decoding(client: TestClient, monkeypatch: pytest.MonkeyPatch, suffix: str) -> None:
++    """Verify http oversize before decoding."""
++    monkeypatch.setattr(api.settings, "WORKFLOW_NODE_DEBUG_MAX_REQUEST_BYTES", 128)
++    response = client.post(URL + suffix, content=iter([b"x" * 64, b"x" * 65]), headers={"content-length": "1"})
++    assert response.status_code == 413
++    assert client.app.state.calls == [] and client.app.state.recorders == [] and client.app.state.sql == []
++
++
++def test_deleted_root_is_rechecked_with_same_hash(client: TestClient) -> None:
++    """Verify deleted root is rechecked with same hash."""
++    body = execute_body(prepare(client))
++    with Session(client.app.state.test_engine) as db:
++        row = db.get(debug.WorkflowDefinitionAsset, "debug_sample")
++        assert row is not None
++        db.delete(row)
++        db.commit()
++    assert client.post(URL, json=body).status_code == 404
++    assert client.app.state.calls == [] and client.app.state.recorders == []
++
++
++def test_provider_facts_fresh_and_existing_factory_used_once(client: TestClient) -> None:
++    """Verify provider facts fresh and existing factory used once."""
++    with Session(client.app.state.test_engine) as db:
++        provider = Provider(name="offline", type="OPENAI", auth_config={"api_key": "unused"})
++        db.add(provider)
++        db.flush()
++        assert provider.id is not None
++        db.add(ModelConfig(provider_id=provider.id, name="chat", model_id="fake"))
++        db.commit()
++        provider_id = provider.id
++    payload = draft()
++    payload["definition"]["nodes"][0] = {
++        "key": "emit",
++        "type": "llm",
++        "config": {"provider_ref": "offline/chat"},
++        "inputs": {"user_prompt": "hi"},
++    }
++
++    def factory(*_a: Any, **_kw: Any) -> Any:
++        assert all(not session.in_transaction() for session in client.app.state.sessions)
++        client.app.state.calls.append("factory")
++        return FakeListChatModel(responses=["answer"])
++
++    client.app.state.workflow_registry._deps.chat_model_factory = factory
++    prepared = client.post(URL + "/prepare", json=payload)
++    assert prepared.status_code == 200, prepared.text
++    body = execute_body(prepared.json()["data"])
++    result = client.post(URL, json=body)
++    assert result.status_code == 200 and result.json()["data"]["outputs"]["response"] == "answer"
++    assert client.app.state.calls == ["factory"]
++    with Session(client.app.state.test_engine) as db:
++        provider = db.get(Provider, provider_id)
++        assert provider is not None
++        provider.enabled = False
++        db.add(provider)
++        db.commit()
++    assert client.post(URL, json=body).status_code == 422
++    assert client.app.state.calls == ["factory"]
++
++
++def test_react_literal_tool_sample_is_never_resolved_twice(
++    client: TestClient, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """Verify react literal tool sample is never resolved twice."""
++    monkeypatch.setenv("P6_DEBUG_TEST_KEY", "unused")
++    payload = draft()
++    payload["definition"]["inputs"] = [{"key": "tools", "type": "list"}]
++    payload["definition"]["config"] = {"tool": "ask_human"}
++    payload["definition"]["nodes"][0] = {
++        "key": "emit",
++        "type": "react",
++        "config": {"model_name": "fake", "api_key_env": "P6_DEBUG_TEST_KEY"},
++        "inputs": {"user_prompt": "hi", "tools": {"ref": ["input", "tools"]}},
++    }
++    prepared = client.post(URL + "/prepare", json=payload)
++    assert prepared.status_code == 200, prepared.text
++    body = execute_body(prepared.json()["data"])
++    body["bindings"] = [{"path": ["input", "tools"], "value": ["${config.tool}"]}]
++    result = client.post(URL, json=body)
++    assert result.status_code == 422, result.text
++    assert result.json()["data"]["metadata"]["issues"][0]["field"] == "definition/nodes/0/inputs/tools/*"
++    assert client.app.state.calls == [] and client.app.state.recorders == []
++
++
++@pytest.mark.anyio
++async def test_dependency_clone_explicitly_excludes_persistence(client: TestClient) -> None:
++    """Verify dependency clone explicitly excludes persistence."""
++    original = client.app.state.workflow_registry._deps
++    sentinels = [object(), object(), object()]
++    original.recorder, original.event_sink, original.workflow_runner = sentinels
++    request = Request({"type": "http", "app": client.app, "headers": []})
++    clone = await api.get_node_debug_deps(request)
++    assert clone is not original
++    assert clone.recorder is None and clone.event_sink is None and clone.workflow_runner is None
++    assert [original.recorder, original.event_sink, original.workflow_runner] == sentinels
++    assert clone.chat_model_factory is original.chat_model_factory
++    assert clone.tool_resolver is original.tool_resolver
++
++
++@pytest.mark.anyio
++async def test_default_session_di_creates_fresh_owned_handles(
++    client: TestClient, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """Existing engine is borrowed; every fact request owns a distinct session."""
++    monkeypatch.setattr(agent_assets_common, "database_service", SimpleNamespace(engine=client.app.state.test_engine))
++    factory = await api.get_node_debug_session_factory()
++    with factory() as first, factory() as second:
++        assert first is not second
++        assert first.get_bind() is second.get_bind() is client.app.state.test_engine
++        assert not first.in_transaction() and not second.in_transaction()
++
++
++@pytest.mark.parametrize("suffix", ["", "/prepare"])
++def test_unknown_numeric_dto_key_does_not_leak_in_locator(client: TestClient, suffix: str) -> None:
++    """Unknown keys stay hidden even when their spelling resembles an array index."""
++    body = draft() if suffix else execute_body(prepare(client))
++    body["987654321"] = "private"
++    response = client.post(URL + suffix, json=body)
++    assert response.status_code == 422
++    assert "987654321" not in response.text
++
++
++@pytest.mark.parametrize("url", ["file:///private/secret", "http://127.0.0.1/internal", "http://", "${config.url}"])
++def test_actual_url_policy_rejects_before_any_run(
++    client: TestClient, monkeypatch: pytest.MonkeyPatch, url: str
++) -> None:
++    """Resolved URL policy uses literal data before creating a recorder or HTTP client."""
++    monkeypatch.setattr(
++        socket, "getaddrinfo", lambda *_a, **_kw: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 80))]
++    )
++    payload = draft()
++    payload["definition"]["features"]["allow_private_networks"] = False
++    payload["definition"]["inputs"] = [{"key": "url", "type": "str"}]
++    payload["definition"]["nodes"][0] = {
++        "key": "emit",
++        "type": "http",
++        "inputs": {"url": {"ref": ["input", "url"]}},
++        "config": {},
++    }
++    prepared = client.post(URL + "/prepare", json=payload)
++    assert prepared.status_code == 200
++    body = execute_body(prepared.json()["data"])
++    body["bindings"] = [{"path": ["input", "url"], "value": url}]
++    response = client.post(URL, json=body)
++    assert response.status_code == 422, response.text
++    assert response.json()["data"]["metadata"]["issues"][0]["field"] == "definition/nodes/0/inputs/url"
++    assert client.app.state.recorders == []
++
++
++def test_cold_debug_import_does_not_initialize_database() -> None:
++    """A standalone debug-service import must not construct an engine or service."""
++    code = """
++import sys
++import sqlalchemy
++import sqlmodel
++from langchain_openai import ChatOpenAI
++from langchain_community.tools import DuckDuckGoSearchResults
++
++def forbidden(*args, **kwargs):
++    raise AssertionError('cold debug import initialized a capability')
++sqlalchemy.create_engine = forbidden
++sqlmodel.create_engine = forbidden
++ChatOpenAI.__init__ = forbidden
++DuckDuckGoSearchResults.__init__ = forbidden
++import app.services.workflow.node_debug
++assert 'app.main' not in sys.modules
++assert 'app.services.database' not in sys.modules
++"""
++    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)  # noqa: S603 — fixed guarded offline interpreter
++    assert result.returncode == 0, result.stdout + result.stderr
++
++
++@pytest.mark.parametrize("suffix", ["", "/prepare"])
++def test_fact_exception_releases_actual_connection(client: TestClient, suffix: str) -> None:
++    """A failed SELECT closes the owning Session and returns its checked-out connection."""
++    body = draft() if suffix else execute_body(prepare(client))
++
++    def broken(*_a: Any, **_kw: Any) -> None:
++        raise SQLAlchemyError("sk-private-query")
++
++    event.listen(client.app.state.test_engine, "before_cursor_execute", broken)
++    response = client.post(URL + suffix, json=body)
++    assert response.status_code == 503 and "sk-private-query" not in response.text
++    assert client.app.state.checked_out == 0
++    assert all(not session.in_transaction() for session in client.app.state.sessions)
++    assert client.app.state.recorders == []
++
++
++def test_debug_never_uses_inherited_audit_event_or_global_registry(client: TestClient) -> None:
++    """Real execution leaves inherited persistence/event ports and global registry untouched."""
++    forbidden_calls = []
++
++    class ForbiddenPort:
++        def __getattr__(self, name: str) -> Any:
++            def forbidden(*_a: Any, **_kw: Any) -> None:
++                forbidden_calls.append(name)
++
++            return forbidden
++
++    registry = client.app.state.workflow_registry
++    registry._deps.recorder = ForbiddenPort()
++    registry._deps.event_sink = ForbiddenPort()
++    registry._recorder = registry._deps.recorder
++    body = execute_body(prepare(client))
++    response = client.post(URL, json=body)
++    assert response.status_code == 200 and response.json()["data"]["status"] == "success"
++    assert forbidden_calls == []
++    assert registry._definitions == {} and registry._compiled == {} and registry._registered_versions == {}
++
++
++def test_mock_http_retains_formal_policy_skip(client: TestClient) -> None:
++    """Explicit mock mode never performs URL/DNS network admission or real HTTP."""
++    payload = draft()
++    payload["definition"]["nodes"][0] = {
++        "key": "emit",
++        "type": "http",
++        "inputs": {"url": "file:///mock"},
++        "config": {"mock_enabled": True, "mock_responses": {"POST file:///mock": '{"ok": true}'}},
++    }
++    prepared = client.post(URL + "/prepare", json=payload)
++    assert prepared.status_code == 200, prepared.text
++    response = client.post(URL, json=execute_body(prepared.json()["data"]))
++    assert response.status_code == 200 and response.json()["data"]["status"] == "success", response.text
++    assert response.json()["data"]["outputs"]["response"] == {"ok": True}
++    assert client.app.state.recorders == ["created"]
+diff --git a/tests/unit/workflow/test_node_debug_lifecycle.py b/tests/unit/workflow/test_node_debug_lifecycle.py
+new file mode 100644
+index 0000000..d00dcc3
+--- /dev/null
++++ b/tests/unit/workflow/test_node_debug_lifecycle.py
+@@ -0,0 +1,141 @@
++"""Execution lifetime survives transport cancellation until the real thread ends."""
++
++import asyncio
++import threading
++import json
++from typing import Any
++
++import pytest
++
++from fastapi.testclient import TestClient
++from app.services.workflow import node_debug as debug
++from app.workflow.nodes import python_node
++from tests.unit.workflow.test_api_node_debug import client as client, prepare, execute_body, URL
++
++pytestmark = pytest.mark.unit
++
++
++@pytest.fixture()
++def anyio_backend() -> str:
++    """Verify anyio backend."""
++    return "asyncio"
++
++
++@pytest.mark.parametrize("failed", [False, True])
++@pytest.mark.anyio
++async def test_waiter_cancellation_keeps_real_worker_tracked(failed: bool) -> None:
++    """Verify waiter cancellation keeps real worker tracked."""
++    worker_type = getattr(debug, "NodeDebugWorkers", None)
++    assert worker_type is not None, "independent execution lifecycle is missing"
++    workers = worker_type()
++    started, finish = threading.Event(), threading.Event()
++    calls = []
++
++    def action() -> Any:
++        calls.append("started")
++        started.set()
++        assert finish.wait(5)
++        if failed:
++            raise RuntimeError("private failure")
++        return "complete"
++
++    task = workers.submit(action)
++    waiter = asyncio.create_task(workers.wait(task))
++    try:
++        assert await asyncio.to_thread(started.wait, 5)
++        waiter.cancel()
++        with pytest.raises(asyncio.CancelledError):
++            await waiter
++        assert not task.done() and len(workers._active) == 1
++        finish.set()
++        if failed:
++            with pytest.raises(RuntimeError):
++                await workers.wait(task)
++        else:
++            assert await workers.wait(task) == "complete"
++        await asyncio.sleep(0)
++        assert calls == ["started"] and not workers._active
++    finally:
++        finish.set()
++        await asyncio.gather(task, return_exceptions=True)
++
++
++@pytest.mark.anyio
++@pytest.mark.parametrize("failed", [False, True])
++@pytest.mark.parametrize("cancel_request", [False, True])
++async def test_asgi_disconnect_completes_once_and_releases(
++    client: TestClient,  # noqa: F811 — pytest fixture imported from the HTTP harness
++    monkeypatch: pytest.MonkeyPatch,
++    failed: bool,
++    cancel_request: bool,
++) -> None:
++    """Verify asgi disconnect completes once and releases."""
++    body = json.dumps(execute_body(prepare(client))).encode()
++    started, finish = threading.Event(), threading.Event()
++    disconnected = asyncio.Event()
++    calls: list[str] = []
++    transport: list[str] = []
++
++    def sandbox(*_a: Any, **_kw: Any) -> dict:
++        calls.append("start")
++        client.app.state.calls.append("sandbox")
++        started.set()
++        assert finish.wait(5)
++        calls.append("finish")
++        if failed:
++            raise RuntimeError("business failure after disconnect")
++        return {"value": "done"}
++
++    monkeypatch.setattr(python_node, "run_sandboxed", sandbox)
++    incoming: asyncio.Queue[dict] = asyncio.Queue()
++    incoming.put_nowait({"type": "http.request", "body": body[:30], "more_body": True})
++    incoming.put_nowait({"type": "http.request", "body": body[30:], "more_body": False})
++
++    async def receive() -> dict:
++        message = await incoming.get()
++        transport.append(message["type"])
++        return message
++
++    async def send(message: dict) -> None:
++        transport.append(message["type"])
++        if disconnected.is_set():
++            raise OSError("client connection closed")
++
++    scope = {
++        "type": "http",
++        "asgi": {"version": "3.0", "spec_version": "2.4"},
++        "http_version": "1.1",
++        "method": "POST",
++        "scheme": "http",
++        "path": URL,
++        "raw_path": URL.encode(),
++        "query_string": b"",
++        "headers": [(b"content-type", b"application/json")],
++        "client": ("127.0.0.1", 123),
++        "server": ("test", 80),
++    }
++    request_task = asyncio.create_task(client.app(scope, receive, send))
++    try:
++        assert await asyncio.to_thread(started.wait, 5)
++        workers = client.app.state.node_debug_workers
++        assert len(workers._active) == 1 and calls == ["start"]
++        incoming.put_nowait({"type": "http.disconnect"})
++        disconnected.set()
++        if cancel_request:
++            request_task.cancel()
++            with pytest.raises(asyncio.CancelledError):
++                await request_task
++        assert len(workers._active) == 1 and calls == ["start"]
++        finish.set()
++        active = list(workers._active)
++        await asyncio.gather(*active)
++        await asyncio.sleep(0)
++        if not cancel_request:
++            with pytest.raises(OSError):
++                await request_task
++            assert "http.response.start" in transport
++        assert calls == ["start", "finish"] and not workers._active
++        assert transport[:2] == ["http.request", "http.request"]
++    finally:
++        finish.set()
++        await asyncio.gather(request_task, return_exceptions=True)

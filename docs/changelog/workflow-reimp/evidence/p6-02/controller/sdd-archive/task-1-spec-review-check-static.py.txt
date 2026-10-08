@@ -1,0 +1,61 @@
+"""Verify interface extraction and coverage from archived bytes and supplied diff."""
+import ast
+import hashlib
+import json
+import re
+from pathlib import Path
+from rich.console import Console
+
+root = Path.cwd()
+base = root / 'docs/changelog/workflow-reimp/evidence/p6-02/task-1'
+workspace = root / '.superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug'
+red = json.loads((base / 'red-01.command.json').read_text())
+old = {item['path']: (base / item['snapshot']).read_text() for item in red['sources'] if not item.get('missing')}
+def functions(source):
+    return {node.name: node for node in ast.parse(source).body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+public = []
+for name in ('validation.py', 'topology.py', 'outputs_contract.py', 'graph_builder.py'):
+    path = 'app/workflow/' + name
+    before = functions(old[path])
+    after = functions((root / path).read_text())
+    for key, node in before.items():
+        if key.startswith('_'):
+            continue
+        assert ast.dump(node.args) == ast.dump(after[key].args)
+        assert ast.dump(node.returns) == ast.dump(after[key].returns)
+        public.append(path + ':' + key)
+before = functions(old['app/workflow/graph_builder.py'])
+after = functions((root / 'app/workflow/outputs_contract.py').read_text())
+helpers = ['_normalize_chat_payload', '_render_history_text', '_state_var_default']
+for key in helpers:
+    assert ast.dump(before[key]) == ast.dump(after[key])
+
+coverage = json.loads((base / 'final-focused-coverage.json').read_text())['files']
+added = {}
+path = None
+line = 0
+for item in (workspace / 'review-af28a4b..a50e5f6.diff').read_text().splitlines():
+    if item.startswith('diff --git '):
+        path = item.split(' b/', 1)[1]
+        line = 0
+    elif item.startswith('@@'):
+        line = int(re.search(r'\+(\d+)', item).group(1))
+    elif line and item.startswith('+') and not item.startswith('+++'):
+        added.setdefault(path, set()).add(line)
+        line += 1
+    elif line and item.startswith(' '):
+        line += 1
+rows = []
+for row in json.loads((base / 'new-line-coverage.json').read_text())['files']:
+    path = row['path']
+    executed = set(coverage[path]['executed_lines'])
+    missing = set(coverage[path]['missing_lines'])
+    new = added[path] & (executed | missing)
+    assert len(new) == row['new_executable_lines']
+    assert len(new & executed) == row['new_covered_lines']
+    assert hashlib.sha256((root / path).read_bytes()).hexdigest() == row['sha256']
+    rows.append({'path': path, 'new_covered': len(new & executed), 'new_executable': len(new)})
+Console().print_json(data={'unchanged_public_signatures': public, 'identical_moved_helper_ast': helpers, 'coverage': rows,
+    'new_covered': sum(row['new_covered'] for row in rows), 'new_executable': sum(row['new_executable'] for row in rows),
+    'source': 'supplied diff and archived red-01 bytes, no git derivation or app imports'})

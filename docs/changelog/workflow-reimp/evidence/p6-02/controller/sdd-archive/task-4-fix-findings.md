@@ -1,0 +1,19 @@
+# Task4 combined fix round 1 findings
+
+Two distinct Important findings I1/I2 reported independently by both seats; no four-finding duplication. Candidate e56241f9b661ba9b81ecbf97f50fab8e1b01c465. Both original sections follow verbatim.
+
+## Original SPEC Important findings (verbatim)
+
+
+- **I1 — 同步调用异常返回跨过总期限时被归类为 EXECUTION_FAILED。** `app/workflow/single_node.py:128`、`:142`、`:161`；`app/workflow/rules.py:27`–`:42`；`tests/unit/workflow/test_single_node_isolation.py:250`。冻结 spec §5.1（`spec-p6-02-single-node-debug.md:186`）要求“实际返回超期时根 failed/TIMEOUT”，§4 步骤7 要求节点返回后复核 deadline。当前 `_deadline_scope` 只在 yield 正常返回后 `_check_deadline()`；业务异常会直接进入 finally reset，外层 catch 又不检查期限，observer 因而没有事实，最终错误归类。已有同源码用例显式令 2 秒预算从 clock=10 跨到13 后释放 fake model，再令它抛 RuntimeError，且在 `:250` 明确期待 `EXECUTION_FAILED`；这不是缺测试，而是测试固化了契约偏差。原始 `focused-final-3.log:14` 的 271 passed 包含该参数化用例，故未重跑。修复方向：在仍持有有效 root/child deadline 的异常返回边界进行事实检查，将实际超期记录给 observer，再复位上下文；可保留原业务异常的诊断内容，不能靠异常文本猜测。既要覆盖超期后抛错，也要保留未超期业务错误/假 TIMEOUT 文本为 EXECUTION_FAILED；较短 child 异常返回也应使用其实际较短期限，不能在 scope 已 reset 后只看 root。
+
+- **I2 — HTTP 实际解析值只求值、不做纯字段语义预检，已知非法输入被留到 run 启动后。** `app/services/workflow/node_debug.py:528`–`:541`；对应正式规则 `app/workflow/nodes/http_node.py:156`–`:181`。spec §3.3 要求输入问题执行前422，§4 步骤3（`spec-p6-02-single-node-debug.md:171`）要求预解析所有实际取值位置、“任一非法值422，无模型/工具/HTTP调用”；brief 指定该纯准备错误 report 必须在 worker/run 启动前映射422。当前解析 loop 成功就允许 HTTP，只有 LLM/react 再做正式消息语义校验。授权窄诊断给合法 `input.method:str` 绑定字面 `BOGUS`，以及合法 `input.url:str` 绑定空串，两者均目标分析通过、纯准备 `report.ok=True`、返回 NodeDebugExecution；formal `_resolve_request` 却必定分别在 `_check_method` 和 non-empty URL 检查抛 WorkflowValidationError，此时 single executor 已 start_run/start_node。证据：`docs/changelog/workflow-reimp/evidence/p6-02/reviews/task-4-spec-probe/raw.log:4`、`:14`，原始 `command.json` exit0（转存定位见 `command-relocated.json` / `relocation.json`）。诊断仅运行实际纯目标分析/准备，factory spy=0、run_started=False，没有启动节点或构建真实能力；后续 formal 拒绝路径由源码直接证明。两例是字符串声明类型正确但 HTTP 字段语义错误；并不是把运行时动态 DNS/SSRF 或远端可达性要求提前穷举。修复方向：提取/复用正式 HTTP request 字段的纯规范化/校验 helper，在实际值准备阶段返回安全定位 issue；保留运行时正式 request/SSRF 闸门，不实例化 HTTP 节点来做预检，不复制规则或提前发 DNS/HTTP 请求。加入 method/空 URL（以及共享字段 helper 可直接覆盖的 mapping shape）纯准备回归，证明无 run/capability 调用。
+
+
+## Original QUALITY Important findings (verbatim)
+
+
+- **I1 — 同步调用超期后抛业务异常会漏掉 TIMEOUT；测试固化了错误行为。** `app/workflow/single_node.py:128`、`:142`、`:161`；`app/workflow/rules.py:27`–`:42`；`tests/unit/workflow/test_single_node_isolation.py:250`。`_deadline_scope` 的退出检查位于 yield 的正常返回路径，异常离开仅 reset；单节点 catch 不在期限有效时补事实检查，Event 因而未设置。已有 Event 测试把时钟 10 推到 13、预算设 2，再释放同步模型并令其异常；fail=True 分支却断言 EXECUTION_FAILED。冻结 spec §5.1（`spec-p6-02-single-node-debug.md:186`）明确实际返回超期应 failed/TIMEOUT，所以这不是覆盖建议，也不因本卡约定 soft deadline 而降为 Minor。较短 child 也存在同源缺口：`registry.py:497` 在 failed result 后抛 NestedWorkflowError，跳过 child scope 的退出检查，再只看较长 root 已无法还原较短期限事实。应在仍持有对应有效 deadline 的异常边界记录实际过期事实，再恢复 token；保留原业务诊断与未超期异常语义，不使用错误文本推断。把该现有断言改为契约预期，并覆盖较短 child 的异常返回；已有成功迟到/未超期“TIMEOUT”字符串测试应继续通过。
+
+- **I2 — HTTP 已解析字段没有经过正式纯语义校验，确定的输入错误被延后到 run 启动。** `app/services/workflow/node_debug.py:528`–`:541`；正式消费者 `app/workflow/nodes/http_node.py:156`–`:192`。纯准备只对所有字段 resolve_value，再对 llm/react build_chat_messages；HTTP 没有对应正式 request 校验。合法声明 str 的 method=`BOGUS` 或 url=`""` 均通过目标/绑定类型检查与 pure preparation，但实际 `_resolve_request` 必定在 method allowlist/nonempty URL 处拒绝。现有持久窄诊断 `docs/changelog/workflow-reimp/evidence/p6-02/reviews/task-4-spec-probe/raw.log:4`、`:14` 已证明两个实际准备结果 execution_created=True/report.ok=True，factory_calls=0/run_started=False；结合正式消费者直接得出启动后的拒绝路径，无需再跑同一探针。spec §4 步骤3（同 spec `:171`）要求实际非法输入执行前422，本卡接口也明确在 worker/run 前返回 ValidationReport。应从正式 HTTP request 解析中提取纯字段规范化/校验 helper 供两边调用，定位失败且不回显提交值；运行期保留 SSRF/真实传输检查。不要复制 allowlist/字段规则、实例化 HTTP 节点预检或提前发 DNS/HTTP；动态远端失败仍是执行失败，与本项不同。增加 method/空 URL/mapping shape 的纯准备行为回归并断言零 run/能力调用。
+

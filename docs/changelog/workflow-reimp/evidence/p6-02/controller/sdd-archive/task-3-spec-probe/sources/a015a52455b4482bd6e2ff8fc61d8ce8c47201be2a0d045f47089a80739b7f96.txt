@@ -1,0 +1,71 @@
+"""Narrow review diagnostic: truthful completion at exact start-byte boundary."""
+
+import json
+from datetime import UTC, datetime, timedelta
+from unittest.mock import patch
+
+from rich.console import Console
+
+from app.schemas.workflow_debug import DebugLimits
+from app.services.workflow.memory_run_recorder import MemoryRunRecorder
+from app.workflow._audit import _NODE_META
+from app.workflow.models import RunResult
+from app.workflow.ports import NodeMeta, RunContext
+
+
+def limits(size: int) -> DebugLimits:
+    return DebugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000,
+                       process_bytes=size, result_bytes=2097152)
+
+
+def size(row: dict) -> int:
+    return len(json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode()) + 6
+
+
+def start_node(recorder: MemoryRunRecorder, meta: NodeMeta) -> None:
+    token = _NODE_META.set(meta)
+    try:
+        recorder.start_node("r", "same", "python", {})
+    finally:
+        _NODE_META.reset(token)
+
+
+console = Console(width=120)
+ctx = RunContext(run_id="r", workflow_id="wf", mode="single_node")
+wide = MemoryRunRecorder(limits=limits(2097152))
+wide.start_run(ctx)
+start = wide.snapshot().runs[0].model_dump()
+budget = size(start)
+recorder = MemoryRunRecorder(limits=limits(budget))
+recorder.start_run(ctx)
+now = datetime(2026, 10, 6, tzinfo=UTC)
+recorder.finish_run("r", RunResult(workflow_id="wf", run_id="r", output={}, execution_logs=[],
+                                  started_at=now, finished_at=now + timedelta(seconds=1)))
+observed = recorder.snapshot()
+minimal_terminal = {**start, "status": "success", "duration_ms": None, "error": None}
+console.print({"case": "run", "budget": budget, "observed": observed.model_dump(),
+               "observed_bytes": size(observed.runs[0].model_dump()),
+               "feasible_terminal_bytes": size(minimal_terminal)})
+assert observed.runs[0].status == "running"
+assert size(minimal_terminal) <= budget
+
+meta = NodeMeta(execution_id="e")
+with patch("app.services.workflow.memory_run_recorder.monotonic", return_value=0.0):
+    wide = MemoryRunRecorder(limits=limits(2097152))
+    start_node(wide, meta)
+    start = wide.snapshot().nodes[0].model_dump()
+    budget = size(start)
+    recorder = MemoryRunRecorder(limits=limits(budget))
+    start_node(recorder, meta)
+with patch("app.services.workflow.memory_run_recorder.monotonic", return_value=1.0):
+    recorder.finish_node("r", "same", {}, None, meta)
+observed = recorder.snapshot()
+minimal_terminal = {**start, "status": "success", "duration_ms": None}
+console.print({"case": "node", "budget": budget, "observed": observed.model_dump(),
+               "observed_bytes": size(observed.nodes[0].model_dump()),
+               "feasible_terminal_bytes": size(minimal_terminal),
+               "pending_pairings": len(recorder._started)})
+assert observed.nodes[0].status == "running"
+assert size(minimal_terminal) <= budget
+assert not recorder._started
+console.print("Confirmed: both accepted records lose an observed finish although a truthful terminal DTO fits.")

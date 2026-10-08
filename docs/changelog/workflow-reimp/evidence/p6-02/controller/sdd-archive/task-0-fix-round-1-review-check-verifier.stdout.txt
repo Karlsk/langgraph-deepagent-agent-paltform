@@ -1,0 +1,5 @@
+PASS: 43/43 old records unchanged; 8/8 recovery inputs; 10/10 historical SHAs; 21/21 historical command mappings.
+PASS: 10 new source versions; 21 new command mappings; 20 complete snapshots with SHA/bytes/syntax verified.
+PASS: final five gates exit 0 on identical current SHA 3edab7f350adf9906b45c19a8d2955bee1ad59b41421a38cbd1c8f374a7c9317;
+complete final source byte-exact.
+Static only: stdlib+Rich; no app/test import or execution, no source edits.

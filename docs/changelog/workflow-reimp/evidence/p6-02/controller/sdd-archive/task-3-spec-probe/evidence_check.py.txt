@@ -1,0 +1,46 @@
+"""Read-only artifact validation; imports no application modules and runs no tests."""
+
+import hashlib
+import json
+import sqlite3
+from pathlib import Path
+
+from rich.console import Console
+
+root = Path.cwd()
+base = root / "docs/changelog/workflow-reimp/evidence/p6-02/task-3"
+owned = root / ".superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-3-spec-probe"
+audit = json.loads((base / "coverage-audit.json").read_text())
+for filename, key in (("coverage-final.json", "coverage_json_sha256"), ("coverage-final.sqlite", "raw_coverage_sha256")):
+    assert hashlib.sha256((base / filename).read_bytes()).hexdigest() == audit[key]
+coverage = json.loads((base / "coverage-final.json").read_text())
+counts = []
+for item in audit["files"]:
+    assert hashlib.sha256((root / item["path"]).read_bytes()).hexdigest() == item["sha256"]
+    cov = coverage["files"][item["path"]]
+    covered = len(set(item["added_executable_lines"]) & set(cov["executed_lines"]))
+    assert covered == item["covered_added_lines"]
+    counts.append((covered, len(item["added_executable_lines"])))
+verified = 0
+changed = []
+for label in audit["same_source_gate_labels"]:
+    record = json.loads((base / (label + ".command.json")).read_text())
+    assert record["exit"] == 0
+    for item in record["sources"]:
+        if item.get("missing"):
+            continue
+        data = (base / item["snapshot"]).read_bytes()
+        assert len(data) == item["bytes"] and hashlib.sha256(data).hexdigest() == item["sha256"]
+        if (root / item["path"]).read_bytes() != data:
+            changed.append({"gate": label, "path": item["path"]})
+            assert item["path"].endswith(("cold-import-audit.py.txt", "coverage-audit.py.txt"))
+        verified += 1
+with sqlite3.connect("file:" + str(base / "coverage-final.sqlite") + "?mode=ro", uri=True) as db:
+    raw_files = db.execute("SELECT path FROM file").fetchall()
+    assert len(raw_files) == 4
+result = {"scope": "artifact bytes only; no suite rerun", "final_gate_count": 6,
+          "verified_final_before_source_entries": verified, "known_evidence_only_evolution": changed,
+          "added_covered": sum(n for n, d in counts), "added_denominator": sum(d for n, d in counts),
+          "raw_coverage_json_and_sqlite_hashes_match": True, "raw_sqlite_read_only_file_count": len(raw_files)}
+(owned / "evidence-check.json").write_text(json.dumps(result, indent=2) + "\n")
+Console().print(result)

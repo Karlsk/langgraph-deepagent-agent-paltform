@@ -1,0 +1,10 @@
+"""Diagnose unchanged legacy SQLite fixture ownership with allocation traces."""
+import gc
+import warnings
+import pytest
+
+warnings.simplefilter('always', ResourceWarning)
+code = pytest.main(['-m', 'unit', '-q', 'tests/unit/llm/test_llm_store.py'])
+warnings.simplefilter('always', ResourceWarning)
+gc.collect()
+raise SystemExit(code)

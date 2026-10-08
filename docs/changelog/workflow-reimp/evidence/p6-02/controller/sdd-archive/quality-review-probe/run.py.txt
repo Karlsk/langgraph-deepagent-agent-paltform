@@ -1,0 +1,35 @@
+"""Archive complete source and invocation before one diagnostic process."""
+
+import hashlib
+import json
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+root = Path.cwd()
+work = root / ".superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/quality-review-probe"
+manifest = json.loads((root / "docs/changelog/workflow-reimp/evidence/p6-02/task-2/final-focused-04.command.json").read_text())
+snapshots = work / "sources"
+snapshots.mkdir(exist_ok=True)
+records = []
+for item in manifest["sources"]:
+    if "sha256" not in item:
+        continue
+    data = (root / item["path"]).read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    assert digest == item["sha256"], item["path"]
+    (snapshots / (digest + ".txt")).write_bytes(data)
+    records.append({"path": item["path"], "bytes": len(data), "sha256": digest, "snapshot": "sources/" + digest + ".txt"})
+for path in [work / "session_facts.py", work / "run.py", Path("/private/tmp/p6-02-env.sh"), Path("/private/tmp/p6-02-guard/sitecustomize.py")]:
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    (snapshots / (digest + ".txt")).write_bytes(data)
+    records.append({"path": str(path), "bytes": len(data), "sha256": digest, "snapshot": "sources/" + digest + ".txt"})
+argv = ["env", "P6_ALLOW_PG=0", "bash", "/private/tmp/p6-02-env.sh", "uv", "run", "python", str(work / "session_facts.py")]
+record = {"argv": argv, "cwd": str(root), "environment": {"P6_ALLOW_PG": "0", "wrapper": "/private/tmp/p6-02-env.sh", "guard": "/private/tmp/p6-02-guard/sitecustomize.py"}, "source_head": "cc2c70ff60e9032083d32229011f1355840da030", "started": datetime.now(timezone.utc).isoformat(), "sources": records}
+(work / "command.json").write_text(json.dumps(record, indent=2) + "\n")
+with (work / "raw.log").open("x") as log:
+    result = subprocess.run(argv, cwd=root, stdout=log, stderr=subprocess.STDOUT)
+record.update(exit=result.returncode, finished=datetime.now(timezone.utc).isoformat(), log_sha256=hashlib.sha256((work / "raw.log").read_bytes()).hexdigest())
+(work / "command.json").write_text(json.dumps(record, indent=2) + "\n")
+print("exit", result.returncode, "source_count", len(records))

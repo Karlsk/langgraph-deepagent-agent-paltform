@@ -1,0 +1,21 @@
+{
+  "base": "0e9a0d124d16d1337fc8b63354d520f5e0f11599",
+  "head": "30c61528cd9d589b977c66be18fb06264e1d4a6b",
+  "historical_commands": 49,
+  "verified_before_source_references": 1820317,
+  "verified_unique_source_blobs": 33802,
+  "scoped_differences": [
+    {
+      "label": "typecheck-final",
+      "path": "agent-web/tests/views/workflow-p6-node-debug-cross-path.spec.ts",
+      "before": "ac3eba3056f8539134e2e8a206f710525955de7a9bc240c1b309db91c5b62120",
+      "current": "a94987ef80f03f4555196210135b8f2427cc842f7e110f9421f83a2bf5f7567b",
+      "snapshot": "source-snapshots/ac3eba3056f8539134e2e8a206f710525955de7a9bc240c1b309db91c5b62120.txt",
+      "reason": "Backend make typecheck does not load frontend test sources; final frontend forced typecheck/build separately capture current fs fixture loader. Exact before bytes remain preserved."
+    }
+  ],
+  "application_imports": false,
+  "test_suites_rerun": false
+}
+Final current input counts [('unit-final-2', 37158), ('frontend-final-2', 37157), ('frontend-build-final-2', 37157), ('frontend-typecheck-final', 37157), ('compile-final', 37157), ('lint-final-3', 37157), ('typecheck-final', 37149), ('broad-integration-final', 37158), ('product-final-sequential', 37160), ('performance-final', 37158), ('source-coverage-audit-final', 37159)]
+Evidence-only evolution 7

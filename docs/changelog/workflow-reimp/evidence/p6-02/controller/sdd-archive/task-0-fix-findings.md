@@ -1,0 +1,7 @@
+# Task 0 fix round 1 findings
+
+- F1 (mandatory evidence): spec §7 requires original logs/commands/source snapshots. 122d2a3 preserved historical test hashes but only final full source; persist every historical command source version recovered from original session creation/patches, byte-match original hash, label later reconstruction, preserve old records. Controller confirmed missing standalone historical archives; do not waive.
+- I1 (quality Important): test_p6_debug_exploration.py:209–212 SDK fixture resource.shutdown leaves PromptCacheRefreshConsumer alive; own async client not closed. Close fixture-owned prompt cache/thread/atexit/client/provider resources and keep old resources alive; independent cleanup must survive partial initialization, body errors and resource.shutdown flush errors. Prove regression RED/GREEN and final gates, no product edit.
+- M1 (quality Minor, included in fix): successful normal root emits two known No active span warnings from unchanged workflow_tracing pre-root lookups. Explicit caplog observation and truthful boundary; do not suppress by altering product or claim they disappeared.
+
+Review only findings and fix delta. Bulk immutable historical snapshots are provenance artifacts: use manifest/content SHA/record-byte preservation verification rather than rereading identical full source versions as new implementations. Substantive live test/helper/document/verifier changes must be reviewed. Do not accept hashes as a substitute for actual stored bytes.

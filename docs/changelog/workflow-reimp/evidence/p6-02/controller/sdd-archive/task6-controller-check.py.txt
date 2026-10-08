@@ -1,0 +1,162 @@
+"""Source-only independent verification; never imports application or runs tests."""
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path.cwd()
+evidence = root / 'docs/changelog/workflow-reimp/evidence/p6-02/task-6'
+base = 'b818c42cda9cabfe6c5b592835de1515134e2b95'
+labels = sys.argv[1:]
+assert labels, 'supply candidate final command labels'
+digest = lambda data: hashlib.sha256(data).hexdigest()
+head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+assert head != base, 'candidate must be committed before certification'
+privacy = json.loads((evidence / 'privacy-omissions.json').read_text())
+omissions = {(row['command_record'], row['path']): row for row in privacy['omissions']}
+assert len(omissions) == len(privacy['omissions'])
+seen_omissions = set()
+verified_blobs = {}
+historical = 0
+logs = []
+commands = sorted(evidence.glob('*.command.json'))
+for command in commands:
+    record = json.loads(command.read_text())
+    assert isinstance(record['exit'], int), command.name
+    assert record['started_at_utc'] <= record['finished_at_utc']
+    assert record['base'] == base
+    for row in record['sources']:
+        key = (command.name, row['path'])
+        snapshot = evidence / row['snapshot']
+        if key in omissions:
+            omitted = omissions[key]
+            assert all(omitted[field] == row[field] for field in ('snapshot', 'sha256', 'bytes'))
+            assert omitted['classification'] == 'excluded_runtime_artifact'
+            assert omitted['copy_removed'] and not omitted['shared_with_controlled_source']
+            assert not snapshot.exists(), key
+            path = Path(row['path'])
+            assert digest(path.read_bytes()) == row['sha256'], key
+            seen_omissions.add(key)
+            continue
+        if row['snapshot'] not in verified_blobs:
+            data = snapshot.read_bytes()
+            verified_blobs[row['snapshot']] = (len(data), digest(data))
+        assert verified_blobs[row['snapshot']] == (row['bytes'], row['sha256']), key
+        historical += 1
+    raw = evidence / command.name.replace('.command.json', '.log')
+    logs.append({'command': command.name, 'exit': record['exit'], 'raw_log_sha256': digest(raw.read_bytes())})
+assert seen_omissions == set(omissions)
+assert len({row['snapshot'] for row in omissions.values()}) == privacy['removed_unique_blobs']
+
+changed = subprocess.check_output(['git', 'diff', '--name-only', base, head, '--', 'app', 'tests', 'agent-web/src', 'agent-web/tests'], text=True).splitlines()
+current = {}
+final_records = []
+evidence_evolution = []
+scope_applicability = []
+for label in labels:
+    record = json.loads((evidence / (label + '.command.json')).read_text())
+    assert record['exit'] == 0, label
+    assert not record['source_changes_during_command'], label
+    manifest = {row['path']: row for row in record['sources']}
+    backend_only = record['frontend_environment_overrides'] is None
+    scope_applicability.append({'label': label, 'scope': 'backend product/tests/dependencies/environment' if backend_only else 'frontend product/tests/dependencies/environment'})
+    for name in changed:
+        if backend_only and name.startswith('agent-web/'):
+            continue
+        path = str(root / name)
+        assert path in manifest, (label, name)
+        assert digest((root / name).read_bytes()) == manifest[path]['sha256'], (label, name)
+    matched = {}
+    for path, row in manifest.items():
+        if backend_only and path.startswith(str(root / 'agent-web') + '/'):
+            continue
+        key = (label + '.command.json', path)
+        if key in omissions:
+            continue
+        if path not in current:
+            current[path] = digest(Path(path).read_bytes())
+        if current[path] != row['sha256']:
+            assert path.startswith(str(evidence)), (label, path)
+            evidence_evolution.append({'label': label, 'path': path, 'before': row['sha256'], 'current': current[path]})
+        else:
+            matched[path] = current[path]
+    final_records.append(matched)
+common = set.intersection(*(set(row) for row in final_records))
+assert all(len({row[path] for row in final_records}) == 1 for path in common)
+
+diff = subprocess.check_output(['git', 'diff', '--unified=0', base, head, '--', 'agent-web/src'], text=True)
+added = {}
+path = None
+line = None
+for row in diff.splitlines():
+    if row.startswith('+++ b/'):
+        path = row[6:]
+        added.setdefault(path, set())
+        line = None
+    elif row.startswith('@@'):
+        line = int(re.search(r'\+(\d+)', row).group(1))
+    elif path is not None and line is not None:
+        if row.startswith('+'):
+            added[path].add(line)
+            line += 1
+        elif not row.startswith(('-', '\\')):
+            line += 1
+audit = json.loads((evidence / 'coverage-audit-final-4.json').read_text())
+assert audit['base'] == base
+coverage_commands = [json.loads((evidence / (label + '.command.json')).read_text()) for label in labels]
+coverage_commands = [record for record in coverage_commands if '--coverage' in record['argv'] and record['frontend_environment_overrides'] is not None]
+assert len(coverage_commands) == 1, 'select exactly one final frontend coverage gate'
+coverage_command = coverage_commands[0]
+coverage_directory = next(argument.split('=', 1)[1] for argument in coverage_command['argv'] if argument.startswith('--coverage.reportsDirectory='))
+coverage_path = (Path(coverage_command['cwd']) / coverage_directory / 'coverage-final.json').resolve()
+coverage = json.loads(coverage_path.read_text())
+rows = []
+covered_total = 0
+denominator_total = 0
+for reported in audit['frontend']['files']:
+    name = reported['file']
+    assert digest((root / name).read_bytes()) == reported['sha256'], name
+    item = coverage.get(str(root / name))
+    starts = {}
+    if item:
+        for key, statement in item['statementMap'].items():
+            source_line = statement['start']['line']
+            starts[source_line] = max(starts.get(source_line, 0), item['s'][key])
+    executable = added.get(name, set()) & set(starts)
+    covered = {number for number in executable if starts[number] > 0}
+    assert sorted(executable) == reported['executable_added_lines'], name
+    assert len(covered) == reported['covered'] and len(executable) == reported['denominator'], name
+    assert not executable or len(covered) / len(executable) >= .8, name
+    covered_total += len(covered)
+    denominator_total += len(executable)
+    rows.append({'path': name, 'covered': len(covered), 'denominator': len(executable)})
+assert denominator_total and covered_total / denominator_total >= .8
+assert covered_total == audit['frontend']['covered']
+assert denominator_total == audit['frontend']['denominator']
+assert not subprocess.check_output(['git', 'diff', '--name-only', base, head, '--', 'app', 'tests'], text=True).strip()
+assert audit['backend']['added_executable_lines'] == 0
+certificate = {
+    'base': base, 'head': head, 'historical_commands': len(commands),
+    'historical_controlled_source_references_verified': historical,
+    'unique_controlled_source_blobs_verified': len(verified_blobs),
+    'explicit_runtime_omission_references': len(seen_omissions),
+    'omitted_unique_blobs': privacy['removed_unique_blobs'],
+    'original_runtime_files_unchanged': True,
+    'final_labels': labels, 'common_identical_current_sources': len(common),
+    'final_source_scope_applicability': scope_applicability,
+    'all_changed_product_test_sources_verified': changed,
+    'evidence_only_evolution': evidence_evolution,
+    'independent_added_frontend_statement_line_coverage': {
+        'covered': covered_total, 'denominator': denominator_total,
+        'percent': 100 * covered_total / denominator_total, 'files': rows,
+    },
+    'backend_added_executable_lines': 0,
+    'coverage_json_sha256': digest(coverage_path.read_bytes()),
+    'raw_logs': logs, 'test_suites_rerun': False,
+}
+output = root / 'docs/changelog/workflow-reimp/evidence/p6-02/controller/task6-candidate-evidence-check.json'
+output.write_text(json.dumps(certificate, indent=2) + '\n')
+print(json.dumps({key: value for key, value in certificate.items() if key not in ('raw_logs', 'evidence_only_evolution')}, indent=2))
+print('Evidence-only evolution', len(evidence_evolution))

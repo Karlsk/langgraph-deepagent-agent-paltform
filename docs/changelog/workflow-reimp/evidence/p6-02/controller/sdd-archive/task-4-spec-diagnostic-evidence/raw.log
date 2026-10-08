@@ -1,0 +1,22 @@
+Loading environment: Environment.TEST
+{"environment": "test", "log_level": "DEBUG", "log_format": "json", "debug": true, "event": "logging_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-10-06T07:45:23.840633Z", "func_name": "<module>", "lineno": 258, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/logging.py", "filename": "logging.py", "module": "logging"}
+{
+    'case': 'method',
+    'value': 'BOGUS',
+    'target_ok': True,
+    'preparation_ok': True,
+    'execution_created': True,
+    'issues': {'issues': []},
+    'factory_calls': 0,
+    'run_started': False
+}
+{
+    'case': 'url',
+    'value': '',
+    'target_ok': True,
+    'preparation_ok': True,
+    'execution_created': True,
+    'issues': {'issues': []},
+    'factory_calls': 0,
+    'run_started': False
+}

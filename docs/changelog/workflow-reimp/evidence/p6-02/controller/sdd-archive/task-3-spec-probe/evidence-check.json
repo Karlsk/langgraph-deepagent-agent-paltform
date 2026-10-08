@@ -1,0 +1,35 @@
+{
+  "scope": "artifact bytes only; no suite rerun",
+  "final_gate_count": 6,
+  "verified_final_before_source_entries": 2045,
+  "known_evidence_only_evolution": [
+    {
+      "gate": "focused-coverage-final",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-3/coverage-audit.py.txt"
+    },
+    {
+      "gate": "unit-final-2",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-3/coverage-audit.py.txt"
+    },
+    {
+      "gate": "lint-final-2",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-3/coverage-audit.py.txt"
+    },
+    {
+      "gate": "typecheck-final-2",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-3/cold-import-audit.py.txt"
+    },
+    {
+      "gate": "compile-final-2",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-3/coverage-audit.py.txt"
+    },
+    {
+      "gate": "cold-import-audit-final",
+      "path": "docs/changelog/workflow-reimp/evidence/p6-02/task-3/coverage-audit.py.txt"
+    }
+  ],
+  "added_covered": 242,
+  "added_denominator": 254,
+  "raw_coverage_json_and_sqlite_hashes_match": true,
+  "raw_sqlite_read_only_file_count": 4
+}

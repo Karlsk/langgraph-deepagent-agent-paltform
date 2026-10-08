@@ -1,0 +1,14 @@
+"""Scoped review hypothesis: Pydantic out-of-range nested selector correspondence."""
+from pydantic import TypeAdapter
+from rich.console import Console
+from app.schemas.workflow_debug import DebugRequirement
+from app.workflow.dsl import FieldDef
+
+fields = [FieldDef(key="outer", type="object", fields=[FieldDef(key="absent", type="json"), FieldDef(key="null", type="json", default=None)])]
+requirement = DebugRequirement(path=["input", "payload"], binding_path=None, type="object", fields=fields, required=True, source="binding", uses=[], has_default=False, default=None)
+include = {"fields": {1: {"fields": {-1: {"key", "default"}}}}}
+standard = TypeAdapter(list[FieldDef]).dump_python(fields, include=include["fields"])
+Console().print({"standard": standard})
+actual = requirement.model_dump(include=include)["fields"]
+Console().print({"actual": actual})
+assert actual == standard

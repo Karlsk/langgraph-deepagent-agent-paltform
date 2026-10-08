@@ -1,0 +1,67 @@
+from pathlib import Path
+import hashlib, json, re, subprocess, sys
+root=Path.cwd()
+d=root/'docs/changelog/workflow-reimp/evidence/p6-02/task-4/fix-round-1'
+sha=lambda b: hashlib.sha256(b).hexdigest()
+labels=sys.argv[1:]
+assert labels, 'supply final same-source command labels'
+commands=sorted(d.glob('*.command.json'))
+historical=0; logs=[]; packaging_records=[]
+for p in commands:
+ j=json.loads(p.read_text())
+ if 'sources' not in j:
+  assert p.name.startswith('packaging-'),p
+  source=d/j.get('before_source',j.get('source'))
+  if 'source_sha256' in j:assert sha(source.read_bytes())==j['source_sha256']
+  packaging_records.append({'command':p.name,'exit':j['exit'],'source_sha256':sha(source.read_bytes()),'has_full_app_manifest':False})
+  continue
+ assert j['started_at_utc'] <= j['finished_at_utc']
+ assert isinstance(j['exit'],int)
+ for row in j['sources']:
+  b=(d/row['snapshot']).read_bytes()
+  assert len(b)==row['bytes'] and sha(b)==row['sha256'],(p.name,row['path'])
+  historical+=1
+ raw=d/p.name.replace('.command.json','.log')
+ logs.append({'command':p.name,'exit':j['exit'],'log_sha256':sha(raw.read_bytes())})
+final=[]; evolved=[]
+for label in labels:
+ j=json.loads((d/(label+'.command.json')).read_text())
+ assert j['exit']==0,label
+ assert not j.get('source_changes_during_command'),label
+ m={}
+ for row in j['sources']:
+  path=Path(row['path']); path=path if path.is_absolute() else root/path
+  actual=sha(path.read_bytes())
+  if actual!=row['sha256']:
+   assert row['path'].startswith('docs/changelog/workflow-reimp/evidence/'),(label,row['path'])
+   evolved.append({'label':label,'path':row['path'],'before':row['sha256'],'current':actual})
+  else:m[row['path']]=actual
+ final.append(m)
+common=set.intersection(*(set(x) for x in final))
+assert all(len({x[p] for x in final})==1 for p in common)
+audit=json.loads((d/'source-coverage-audit.json').read_text())
+coverage_path=d/'unit-final-coverage.json'
+cov=json.loads(coverage_path.read_text())
+base=audit['base']; diff=subprocess.check_output(['git','diff','--unified=0',base,'HEAD','--','app/'],text=True)
+added={};path=None;line=None
+for s in diff.splitlines():
+ if s.startswith('+++ b/'):path=s[6:];added.setdefault(path,set());line=None
+ elif s.startswith('@@'):line=int(re.search(r'\+(\d+)',s).group(1))
+ elif path is not None and line is not None:
+  if s.startswith('+'):added[path].add(line);line+=1
+  elif not s.startswith(('-','\\')):line+=1
+hit_total=den_total=0; rows=[]
+for name,row in audit['files'].items():
+ assert sha((root/name).read_bytes())==row['sha256'],name
+ coverage=cov['files'][name]; hit=set(coverage['executed_lines']);miss=set(coverage['missing_lines'])
+ lines=added.get(name,set())&(hit|miss); covered=lines&hit
+ rows.append({'path':name,'covered':len(covered),'denominator':len(lines),'worker_denominator':row['denominator'],'same_line_selection':sorted(lines)==row['added_executable_lines']})
+ hit_total+=len(covered);den_total+=len(lines)
+assert hit_total/den_total>=.8
+certificate={'base':base,'head':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'historical_commands':len(commands),'full_manifest_commands':len(commands)-len(packaging_records),'historical_source_snapshots_verified':historical,'final_labels':labels,'common_identical_current_sources':len(common),'evidence_only_evolution':evolved,'coverage_git_diff_independent':{'covered':hit_total,'denominator':den_total,'percent':100*hit_total/den_total,'files':rows},'coverage_json_sha256':sha(coverage_path.read_bytes()),'raw_logs':logs,'source_only_packaging_records':packaging_records,'test_suites_rerun':False}
+raw_coverage=d/'unit-final.coverage'
+certificate['raw_coverage_sha256']=sha(raw_coverage.read_bytes())
+out=root/'docs/changelog/workflow-reimp/evidence/p6-02/controller/task4-fix1-evidence-check.json'
+out.write_text(json.dumps(certificate,indent=2)+'\n')
+print(json.dumps({k:v for k,v in certificate.items() if k not in ('raw_logs','evidence_only_evolution')},indent=2))
+print('Evidence-only evolution',len(evolved))

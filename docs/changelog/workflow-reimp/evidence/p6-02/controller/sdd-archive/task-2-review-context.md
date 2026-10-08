@@ -1,0 +1,15 @@
+# Task 2 review attention lens
+
+Read task-2-brief.md as exact requirements; global-context.md Global Constraints applies verbatim; spec-p6-02-single-node-debug.md §§3.1/3.2/4 applies. Task0 CLOSED, Task1 COMPLETE, Task3–7 not implemented. No current whole-feature DoD claimed.
+
+Controller engineering scope rulings (judge actual correctness; authorization is not evidence of safety):
+- Shared host node_admission helpers with old API safe locator/Python/HTTP/provider exports and monkeypatch/lock behavior preserved. Extract validation._debug_related_node_keys from existing exact target discovery and reuse for facts loading, no copied ref visitor.
+- Canonical data-only builtin names outside tools package, original ask_human/duckduckgo definitions consume same names. Admission may query only selected enabled MCP configuration, use core.mcp_client.build_connection pure validation; never mcp_manager catalog/client construction. Remote advertised names/reachability cannot be proved statically; static missing builtin rejects.
+- Pure provider_facts outside llm package plus root services lazy exports is approved narrow cold-import fix. Existing load_model_config detailed errors/None default/soft-delete/enabled behavior and provider_service monkeypatch path must remain. Debug lookup may not enumerate all provider/model rows just for error details. Lazy root exports __all__/object identities/normal submodule imports preserved; no LLM registry/service rewrite. True cold-process tests required, no fake sys.modules admission.
+- Dynamic root React tool expression value is Task4 pure preparse then Task5 readonly admission in same execute fact transaction before release/execution. Task2 supplies reusable _resolved_tool_facts helper and proves it treats resolved literal values as literal, checks needed rows. Actual child dynamic names requiring future values remain formal runtime resolution. Assess whether this handoff precisely closes the phase dependency; flag concrete missing task-owned behavior. No frozen DTO/NodeDeps/interface shape changes.
+
+Consumer requirements from Task1: full debug DTO serialization preserves absent vs null; canonical definition hash remains frozen DSL.model_dump JSON (preflight copy/finite safety first), not debug codec hash. Source-only child contracts loaded if terminal alias needs effective outputs, not eagerly full execution subtree. Needed config/policy/provider facts on actually executed child closure; unrelated/source-only incomplete config doesn't block.
+
+Deferred earlier Minor: indexed include/exclude serializer failure in Task1, exact evidence durable reviews/task-1-fix-review.md; final broad review will triage. Don't suppress a concrete new Task2 regression involving it.
+
+Review read-only, no child reviewers. Review artifact paths/diff/command source bytes; don't rerun same passed suite. Specific new named doubt may use narrowly scoped offline probe with original source snapshots/argv/exit before invocation. No real network/LLM/PG. Preserve all report/probe/provenance for controller durable copy.

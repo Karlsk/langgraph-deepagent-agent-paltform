@@ -1,0 +1,24 @@
+Loading environment: Environment.TEST
+{"environment": "test", "log_level": "DEBUG", "log_format": "json", "debug": true, "event": "logging_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-10-06T01:35:05.253280Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/logging.py", "module": "logging", "lineno": 258, "filename": "logging.py", "func_name": "<module>"}
+{
+    'allow_pin': True,
+    'prepared': True,
+    'issues': [],
+    'committed_body_unchanged': True,
+    'selected_code': 'def main():\n    return {"value": "uncommitted"}',
+    'snapshot_still_dirty': True
+}
+{
+    'allow_pin': False,
+    'prepared': True,
+    'issues': [],
+    'committed_body_unchanged': True,
+    'selected_code': 'def main():\n    return {"value": "uncommitted"}',
+    'snapshot_still_dirty': True
+}
+{
+    'provider_accepted': True,
+    'committed_enabled': False,
+    'identity_enabled': True,
+    'provider_still_dirty': True
+}

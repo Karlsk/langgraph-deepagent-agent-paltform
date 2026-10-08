@@ -1,0 +1,123 @@
+"""Controller source-only final-fix evidence integrity, no app or test imports."""
+import hashlib
+import gzip
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path.cwd()
+ev = root / "docs/changelog/workflow-reimp/evidence/p6-02/final-fix"
+labels = sys.argv[1:]
+assert labels
+head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+base = "30c61528cd9d589b977c66be18fb06264e1d4a6b"
+assert head != base
+hash_bytes = lambda data: hashlib.sha256(data).hexdigest()
+blob_cache = {}
+current_cache = {}
+references = 0
+history = []
+final = []
+evolution = []
+scoped_differences = []
+unloaded_test = "tests/unit/workflow/test_node_debug_models.py"
+scoped_labels = {"product-final-escalated", "broad-final", "performance-final", "frontend-applicability", "pg-postcheck"}
+changed = subprocess.check_output(["git", "diff", "--name-only", base, head, "--", "app", "tests", "agent-web/src",
+                                   "agent-web/tests", "alembic", "scripts", "pyproject.toml", "uv.lock", "Makefile",
+                                   "agent-web/package.json", "agent-web/package-lock.json"], text=True).splitlines()
+
+compression_path = ev / "manifest-compression.json"
+compression = json.loads(compression_path.read_text()) if compression_path.exists() else []
+compression_checks = []
+for row in compression.get("compressed", []):
+    packed = (ev / row["compressed"]).read_bytes()
+    plain = gzip.decompress(packed)
+    assert (len(packed), hash_bytes(packed)) == (row["compressed_bytes"], row["compressed_sha256"])
+    assert (len(plain), hash_bytes(plain)) == (row["original_bytes"], row["original_sha256"])
+    assert not (ev / row["original"]).exists()
+    compression_checks.append(row["compressed"])
+for path in sorted([*ev.glob("*.command.json"), *ev.glob("*.command.json.gz")]):
+    command_bytes = gzip.decompress(path.read_bytes()) if path.suffix == ".gz" else path.read_bytes()
+    record = json.loads(command_bytes)
+    assert record["base"] == base
+    assert type(record["exit"]) is int
+    assert record["started_at_utc"] <= record["finished_at_utc"]
+    record_name = path.name.removesuffix(".gz")
+    raw = path.with_name(record_name.replace(".command.json", ".log"))
+    history.append({"record": str(path.relative_to(root)), "exit": record["exit"],
+                    "log_sha256": hash_bytes(raw.read_bytes())})
+    # Original RED has recorded hashes only; reconstruction is separately certified.
+    if "sources" not in record:
+        assert record_name == "red-unit.command.json"
+        assert len(record["sources_before"]) == 603
+        continue
+    for row in record["sources"]:
+        snapshot = (ev / row["snapshot"]).resolve()
+        assert snapshot.is_relative_to(ev.parent), (path.name, snapshot)
+        if snapshot not in blob_cache:
+            data = snapshot.read_bytes()
+            blob_cache[snapshot] = (len(data), hash_bytes(data))
+        assert blob_cache[snapshot] == (row["bytes"], row["sha256"]), (path.name, row["path"])
+        assert row["path"] != "/private/tmp/p6-01a-test-env.sh"
+        references += 1
+
+for label in labels:
+    record = json.loads((ev / (label + ".command.json")).read_text())
+    assert record["exit"] == 0 and record["source_changes_during_command"] == []
+    manifest = {row["path"]: row for row in record["sources"]}
+    for name in changed:
+        path = root / name
+        if path.is_file():
+            assert str(path) in manifest, (label, name)
+            if name == unloaded_test and label in scoped_labels:
+                continue
+            assert hash_bytes(path.read_bytes()) == manifest[str(path)]["sha256"], (label, name)
+    matched = 0
+    for name, row in manifest.items():
+        path = Path(name)
+        if name not in current_cache:
+            current_cache[name] = (hash_bytes(path.read_bytes()), path.stat()) if path.is_file() else (None, None)
+        digest = current_cache[name][0]
+        if digest == row["sha256"]:
+            matched += 1
+        else:
+            if path == root / unloaded_test and label in scoped_labels:
+                scoped_differences.append({"label": label, "path": unloaded_test,
+                                           "before": row["sha256"], "current": digest,
+                                           "reason": "Later test-only selector regressions; this module is neither imported nor collected by this exact action. Runtime product, helper, dependency and environment inputs remain separately checked."})
+                continue
+            assert path.is_relative_to(ev.parent), (label, name)
+            evolution.append({"label": label, "path": name,
+                              "before": row["sha256"], "current": digest,
+                              "reason": "Evidence helper evolution; original full BEFORE bytes retained. Controller must inspect its loaded scope."})
+    final.append({"label": label, "argv": record["argv"], "cwd": record["cwd"],
+                  "environment": record["environment"], "current_inputs": matched,
+                  "source_count": len(manifest), "started": record["started_at_utc"],
+                  "finished": record["finished_at_utc"]})
+
+for name, (_, initial) in current_cache.items():
+    path = Path(name)
+    if initial is None:
+        assert not path.is_file()
+    else:
+        after = path.stat()
+        assert (initial.st_mtime_ns, initial.st_size, initial.st_ino) == (after.st_mtime_ns, after.st_size, after.st_ino)
+assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == head
+assert subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "app", "tests", "agent-web/src", "agent-web/tests",
+                       "alembic", "scripts", "pyproject.toml", "uv.lock", "Makefile",
+                       "agent-web/package.json", "agent-web/package-lock.json"]).returncode == 0
+certificate = {"base": base, "head": head, "historical_commands": len(history),
+               "changed_controlled_sources": changed,
+               "verified_before_references": references, "verified_unique_full_blobs": len(blob_cache),
+               "historical_logs": history, "final_commands": final, "evidence_only_evolution": evolution,
+               "compression_sidecar": compression, "compression_verified": compression_checks,
+               "scoped_differences": scoped_differences,
+               "red_original_before_capture_complete": False,
+               "red_reconstruction_note": "Original603 source hashes may be reconstructed after capture; omitted historical dependency/environment capture is not invented.",
+               "application_imports": False, "test_suites_rerun": False}
+out = ev.parent / "controller/final-fix-source-check.json"
+out.write_text(json.dumps(certificate, indent=2) + "\n")
+print(json.dumps({"head": head, "commands": len(history), "references": references, "unique_blobs": len(blob_cache), "compressed_verified": len(compression_checks), "scoped_differences": len(scoped_differences)}))
+print("Current gate inputs", [(r["label"], r["current_inputs"]) for r in final])
+print("Evidence-only evolutions", len(evolution))

@@ -1,6 +1,6 @@
 # 工作流引擎 · 编码契约 v2（CONTRACT v2）
 
-> 状态：**v2.6.2 P6-02 书面 spec/设计及定向契约增补获用户批准（2026-10-02）**；本次冻结调试范围，实施计划已另获批准、EXP-P6-02 已 CLOSED；TC-01..06 已实施及独立复核（截至 2026-10-06），TC-07 和完整验收待完成。P6-01B SSE 的 v2.6.1 获批范围已实施、独立复核并完成七维技术验证，最终结论见[报告](evidence/p6-01b/verification-report.md)，产品/测试仍为 `b8dee89`。v2.6.0 P5 与 P6-01A 增补已验收，P6-03 尚未冻结。原 v2.5.1 方案 B 与 v2.5.0 P4 批准记录保留。
+> 状态：**v2.6.2获批P6-02范围已实施、独立复核并完成七维验收（2026-10-08）**；TC-01..07与EXP闭环，六项非阻塞Minor保留，详情见[报告](evidence/p6-02/verification-report.md)。本次仅更新当前状态/§13，冻结接口/语义不变。P6-01A/01B及P3/P4/P5/Fix-01验收仍有效；P6-03未冻结/实施。§4.16原“未实施”标签及下方日期条目保留历史时间边界，以头部/§13当前记录为准。
 > 八项裁决及提交 `518c22b` 的完整书面稿已批准；后续方案 B 已另获批准，修复提交 `2dc51bc` 经独立限定复核通过，P4 获批范围已完成正式验收。详见 [验收记录](p4-acceptance.md)。
 > 裁决见 [P4 进度记录](p4-progress.md)，完整设计见 [P4 spec](spec-p4-subworkflow-contract.md)。
 > 获批 P3 范围已实现并验收（最终源码 `963faa4`），见 [P3 验收记录](p3-acceptance.md)；本次交付不改变已验收的 Fix-01 结论。
@@ -1741,6 +1741,8 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 9. 流级 `output` 通道的投影规则（v2.2.0 ⑥）。**已闭合（2026-09-22 用户裁决，v2.2.1）**：「同名投影」冻结为规范形态（V-23）——workflow `outputs` 的每个 key 必须在终端节点 outputs 契约中**唯一**命中同名 key（0 命中/多命中 → 保存期 `OUTPUT_KEY_UNPROJECTED`，check_contracts，TC-P2-04 附用例），编译期直投 `output.<key>`。投影实现归编译器（graph_builder），P5 `outputs_contract.validate_outputs` 只做运行期类型复核。
 
 ## 13. 变更管理与 Phase 自检
+
+- **2026-10-08 P6-02获批产品收口**：TC-01..07已实施/独立复核和[七维验收](evidence/p6-02/verification-report.md)，源码7c8620dd、证据76e23c79；一次整段和唯一限定复核闭环，M1/M8关闭，M2–M7六项非阻塞Minor保留。M7越界索引筛选探针真实exit1，当前完整HTTP响应及内部顶层排除不触达，不宣称过滤兼容完整；历史RED依赖provenance缺项仍披露。所有必需当前门禁/接口/无持久化/隔离证据通过，仅更新状态，§0–12冻结字节不变；P6-03/P7/P8未提前关闭，未push/merge/deploy/reset。
 
 - **2026-10-05 P6-02 Task 1 闭环**：TC-01 DTO/纯目标校验/字面绑定已实施，`ca162cb` 经独立限定复验关闭 I1–I5；[收口记录](evidence/p6-02/controller/task-1-closure.md)保留同源码门禁/96.06%新增行覆盖率及一个非阻塞 serializer Minor，最终整段复核须处理。公共 DSL、数据类及既有公共签名未变；TC-02..07 和完整产品验收未关闭。
 - **2026-10-03 P6-02 Task 0 EXP 闭环**：[探索记录](p6-02-exploration.md)及其持久证据通过独立契约/质量复核；`57bbf3e` 修复后的限定复审确认三项全部关闭。20 专项、3188 unit、lint/type/compile 同源码通过。仅技术门禁 CLOSED，TC-01..07 从 Task 1 顺序实施，未宣称产品交付；公共签名、数据类、业务行为不变。

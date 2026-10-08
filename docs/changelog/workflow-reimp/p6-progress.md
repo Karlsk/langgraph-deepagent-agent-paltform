@@ -1,6 +1,6 @@
 # P6 立项与实施进度
 
-> 状态：三项已立项；P6-01A 获批范围已完成实施、独立复核和[七维验收](evidence/p6-01a/verification-report.md)。P6-01B 已实现、独立复核并完成七维技术验证，最终收口结论见[验收报告](evidence/p6-01b/verification-report.md)，产品/测试仍为 `b8dee89`。P6-02 [书面 spec](spec-p6-02-single-node-debug.md)、[设计](../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md)及定向最高契约增补已获用户批准并回写 CONTRACT-v2 v2.6.2；[独立计划](../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md)已另获用户批准，EXP-P6-02 已于 2026-10-03 CLOSED；P6-02 TC-01..06 已实施/独立复核（截至 2026-10-06），继续 Task 7，产品尚未交付；P6-03 尚未实施。
+> 当前状态：P6-01A/01B已独立交付；P6-02获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留；P6-03尚未冻结/实施，继续逐项澄清。批准与历史过程保留在下文。
 > 开工基准（历史）：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。01A 最终产品及测试修正截至 `aa57009`。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
@@ -139,3 +139,9 @@ TC-P6-02-05 已完成，源码 `1c03035..2c12a69`，独立 SPEC/QUALITY 均批�
 ## 2026-10-06 Task 6 闭环
 
 TC-P6-02-06 已完成，源码`b818c42..dfe5c11`。两席独立复核的两项Important（非草稿输入误失效、key恢复锁定）经原作者修复和独立限定复核关闭。122 focused、965前端全量、强制type rebuild/build通过，适用后端3588 unit/lint/typecheck来源重核，最终新增可执行行307/307。[Task 6 收口](evidence/p6-02/controller/task-6-closure.md)保存原始报告、RED/GREEN、实际Axios/mounted时序、保密例外及裁决成本；警告继续最终triage。TC-07实际隔离PG/后端golden/产品链/完整复核/七维验收待完成，组合DoD未关闭，P6-03独立待办。
+
+## 2026-10-08 P6-02 产品验收与收口
+
+2026-10-08：TC-P6-02-01..07 已实施、独立复核并完成获批范围七维验收。最终源码7c8620dd，证据76e23c79；整段复核C0/I0/M8，唯一限定复核关闭M1/M8，M2–M7六项非阻塞Minor保留，M7越界索引过滤真实失败不影响当前完整HTTP响应。详见[验收报告](evidence/p6-02/verification-report.md)。P6-03仍待独立澄清、书面spec/设计与计划批准；未push/merge/deploy/reset。
+
+最终backend unit3605、frontend968、实际PG24加3纯golden反例、protected broad362通过；lint/typecheck/compile和前端强制type/build有效通过。新增执行行后端1609/1671（96.29%）、前端307/307，修复36/40（90%）。脱敏/容量/只读SQL与写端口/指纹、真实Runnable/离线SDK/并发资源释放按报告逐项验收；历史失败及RED依赖provenance限制未改写为成功。

@@ -1,0 +1,2640 @@
+30c61528 test(workflow): add P6-02 product acceptance evidence
+ agent-web/tests/fixtures/workflow-node-debug.json  | 691 +++++++++++++++++++++
+ .../workflow-p6-node-debug-cross-path.spec.ts      |  56 ++
+ .../evidence/p6-02/task-7/broad-isolation.py.txt   |  77 +++
+ .../evidence/p6-02/task-7/environment.sh.txt       |  10 +
+ .../evidence/p6-02/task-7/frontend-guard.cjs.txt   |  35 ++
+ .../evidence/p6-02/task-7/guard-smoke.py.txt       |  14 +
+ .../evidence/p6-02/task-7/integrity.py.txt         |  39 ++
+ .../evidence/p6-02/task-7/isolation-guard.py.txt   | 138 ++++
+ .../evidence/p6-02/task-7/isolation-probes.py.txt  |  64 ++
+ .../evidence/p6-02/task-7/network-guard.py.txt     |  59 ++
+ .../evidence/p6-02/task-7/performance.py.txt       |  63 ++
+ .../evidence/p6-02/task-7/pg-identity.py.txt       |  24 +
+ .../evidence/p6-02/task-7/recover-env.py.txt       |  22 +
+ .../p6-02/task-7/reset-child-probes.py.txt         |  54 ++
+ .../evidence/p6-02/task-7/runner.py.txt            |  55 ++
+ .../evidence/p6-02/task-7/source-audit.py.txt      |  86 +++
+ .../evidence/p6-02/task-7/task-7-report.md         | 171 +++++
+ tests/integration/workflow/p6_debug_pg_fixtures.py | 196 ++++++
+ tests/integration/workflow/test_history_reset.py   |   9 +
+ .../workflow/test_p6_node_debug_product_chain.py   | 545 ++++++++++++++++
+ tests/unit/llm/test_llm_store.py                   |   9 +-
+ tests/unit/workflow/test_api_node_debug.py         |   2 -
+ 22 files changed, 2414 insertions(+), 5 deletions(-)
+diff --git a/agent-web/tests/fixtures/workflow-node-debug.json b/agent-web/tests/fixtures/workflow-node-debug.json
+new file mode 100644
+index 00000000..91db83f8
+--- /dev/null
++++ b/agent-web/tests/fixtures/workflow-node-debug.json
+@@ -0,0 +1,691 @@
++{
++  "success": {
++    "original_definition": {
++      "schema_version": "2",
++      "workflow_id": "debug_sample",
++      "kind": "task",
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "entry_point": "emit",
++      "version": 1,
++      "inputs": [
++        {
++          "key": "sample",
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null
++        }
++      ],
++      "outputs": [],
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "config": {},
++      "secrets": {},
++      "state": {},
++      "max_cycles": 25,
++      "nodes": [
++        {
++          "key": "emit",
++          "type": "python",
++          "name": "",
++          "inputs": {
++            "value": {
++              "ref": [
++                "input",
++                "sample"
++              ]
++            }
++          },
++          "config": {
++            "code": "def main(value):\n    return {\"value\": value}",
++            "sandboxed": false
++          },
++          "outputs": [
++            {
++              "key": "value",
++              "type": "json",
++              "required": true,
++              "description": "",
++              "fields": null
++            }
++          ],
++          "is_answer": false
++        }
++      ],
++      "edges": [],
++      "ui_layout": {}
++    },
++    "prepare": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "definition": {
++          "schema_version": "2",
++          "workflow_id": "debug_sample",
++          "kind": "task",
++          "name": "",
++          "description": "",
++          "status": "draft",
++          "entry_point": "emit",
++          "version": 1,
++          "inputs": [
++            {
++              "key": "sample",
++              "type": "str",
++              "required": true,
++              "description": "",
++              "fields": null
++            }
++          ],
++          "outputs": [],
++          "features": {
++            "memory": null,
++            "streaming": false,
++            "timeout": 600,
++            "allow_private_networks": true
++          },
++          "config": {},
++          "secrets": {},
++          "state": {},
++          "max_cycles": 25,
++          "nodes": [
++            {
++              "key": "emit",
++              "type": "python",
++              "name": "",
++              "inputs": {
++                "value": {
++                  "ref": [
++                    "input",
++                    "sample"
++                  ]
++                }
++              },
++              "config": {
++                "code": "def main(value):\n    return {\"value\": value}",
++                "sandboxed": true
++              },
++              "outputs": [
++                {
++                  "key": "value",
++                  "type": "json",
++                  "required": true,
++                  "description": "",
++                  "fields": null
++                }
++              ],
++              "is_answer": false
++            }
++          ],
++          "edges": [],
++          "ui_layout": {}
++        },
++        "definition_hash": "017a9a4676a6294733fe877b51fe15d2c047ea4d55e4d6aa8a5db1d12d9353a6",
++        "base_version": 1,
++        "node_key": "emit",
++        "node_type": "python",
++        "requirements": [
++          {
++            "path": [
++              "input",
++              "sample"
++            ],
++            "binding_path": [
++              "input",
++              "sample"
++            ],
++            "type": "str",
++            "fields": null,
++            "required": true,
++            "source": "binding",
++            "uses": [
++              [
++                "definition",
++                "nodes",
++                "0",
++                "inputs",
++                "value"
++              ]
++            ],
++            "has_default": false,
++            "default": null
++          }
++        ],
++        "loop_context": null,
++        "warnings": [],
++        "limits": {
++          "timeout_seconds": 600,
++          "request_bytes": 2097152,
++          "process_nodes": 1000,
++          "process_bytes": 2097152,
++          "result_bytes": 2097152
++        }
++      }
++    },
++    "bindings": [
++      {
++        "path": [
++          "input",
++          "sample"
++        ],
++        "value": "${literal.not_evaluated} 中文"
++      }
++    ],
++    "result": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "runs": [
++          {
++            "run_id": "1228cbc89b7e4f4baa89856da7bf4f30",
++            "workflow_id": "debug_sample",
++            "root_run_id": "1228cbc89b7e4f4baa89856da7bf4f30",
++            "parent_run_id": null,
++            "parent_node_key": null,
++            "kind": "task",
++            "mode": "single_node",
++            "base_version": 1,
++            "status": "success",
++            "duration_ms": 42.381,
++            "error": null
++          }
++        ],
++        "nodes": [
++          {
++            "run_id": "1228cbc89b7e4f4baa89856da7bf4f30",
++            "execution_id": "6ca9cdb35c5c495896519dc59002e6f7",
++            "node_key": "emit",
++            "node_type": "python",
++            "status": "success",
++            "attempt": 1,
++            "iteration_index": null,
++            "sub_run_id": null,
++            "inputs": {
++              "value": "${literal.not_evaluated} 中文"
++            },
++            "outputs": {
++              "value": "${literal.not_evaluated} 中文"
++            },
++            "error": null,
++            "duration_ms": 38.116,
++            "tokens": null,
++            "meta": {}
++          }
++        ],
++        "process_incomplete": false,
++        "process_reasons": [],
++        "projection_issues": [],
++        "run_id": "1228cbc89b7e4f4baa89856da7bf4f30",
++        "workflow_id": "debug_sample",
++        "node_key": "emit",
++        "node_type": "python",
++        "mode": "single_node",
++        "definition_source": "temporary_draft",
++        "base_version": 1,
++        "definition_hash": "017a9a4676a6294733fe877b51fe15d2c047ea4d55e4d6aa8a5db1d12d9353a6",
++        "status": "success",
++        "failure_reason": null,
++        "outputs": {
++          "value": "${literal.not_evaluated} 中文"
++        },
++        "diagnostic_outputs": null,
++        "error": null,
++        "duration_ms": 42.381,
++        "result_omitted": false
++      }
++    }
++  },
++  "failed": {
++    "original_definition": {
++      "schema_version": "2",
++      "workflow_id": "debug_sample",
++      "kind": "task",
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "entry_point": "emit",
++      "version": 1,
++      "inputs": [
++        {
++          "key": "sample",
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null
++        }
++      ],
++      "outputs": [],
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "config": {},
++      "secrets": {},
++      "state": {},
++      "max_cycles": 25,
++      "nodes": [
++        {
++          "key": "emit",
++          "type": "python",
++          "name": "",
++          "inputs": {
++            "value": {
++              "ref": [
++                "input",
++                "sample"
++              ]
++            }
++          },
++          "config": {
++            "code": "def main(value):\n    raise ValueError(\"sample failure\")",
++            "sandboxed": false
++          },
++          "outputs": [
++            {
++              "key": "value",
++              "type": "json",
++              "required": true,
++              "description": "",
++              "fields": null
++            }
++          ],
++          "is_answer": false
++        }
++      ],
++      "edges": [],
++      "ui_layout": {}
++    },
++    "prepare": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "definition": {
++          "schema_version": "2",
++          "workflow_id": "debug_sample",
++          "kind": "task",
++          "name": "",
++          "description": "",
++          "status": "draft",
++          "entry_point": "emit",
++          "version": 1,
++          "inputs": [
++            {
++              "key": "sample",
++              "type": "str",
++              "required": true,
++              "description": "",
++              "fields": null
++            }
++          ],
++          "outputs": [],
++          "features": {
++            "memory": null,
++            "streaming": false,
++            "timeout": 600,
++            "allow_private_networks": true
++          },
++          "config": {},
++          "secrets": {},
++          "state": {},
++          "max_cycles": 25,
++          "nodes": [
++            {
++              "key": "emit",
++              "type": "python",
++              "name": "",
++              "inputs": {
++                "value": {
++                  "ref": [
++                    "input",
++                    "sample"
++                  ]
++                }
++              },
++              "config": {
++                "code": "def main(value):\n    raise ValueError(\"sample failure\")",
++                "sandboxed": true
++              },
++              "outputs": [
++                {
++                  "key": "value",
++                  "type": "json",
++                  "required": true,
++                  "description": "",
++                  "fields": null
++                }
++              ],
++              "is_answer": false
++            }
++          ],
++          "edges": [],
++          "ui_layout": {}
++        },
++        "definition_hash": "61b2df3d66331780352baf1a9c8e89aaa8d949cb930a908d4f1fb52960a71833",
++        "base_version": 1,
++        "node_key": "emit",
++        "node_type": "python",
++        "requirements": [
++          {
++            "path": [
++              "input",
++              "sample"
++            ],
++            "binding_path": [
++              "input",
++              "sample"
++            ],
++            "type": "str",
++            "fields": null,
++            "required": true,
++            "source": "binding",
++            "uses": [
++              [
++                "definition",
++                "nodes",
++                "0",
++                "inputs",
++                "value"
++              ]
++            ],
++            "has_default": false,
++            "default": null
++          }
++        ],
++        "loop_context": null,
++        "warnings": [],
++        "limits": {
++          "timeout_seconds": 600,
++          "request_bytes": 2097152,
++          "process_nodes": 1000,
++          "process_bytes": 2097152,
++          "result_bytes": 2097152
++        }
++      }
++    },
++    "bindings": [
++      {
++        "path": [
++          "input",
++          "sample"
++        ],
++        "value": "${literal.not_evaluated} 中文"
++      }
++    ],
++    "result": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "runs": [
++          {
++            "run_id": "5ed3796ceb5a469d84cecbf8c8370320",
++            "workflow_id": "debug_sample",
++            "root_run_id": "5ed3796ceb5a469d84cecbf8c8370320",
++            "parent_run_id": null,
++            "parent_node_key": null,
++            "kind": "task",
++            "mode": "single_node",
++            "base_version": 1,
++            "status": "failed",
++            "duration_ms": 41.501999999999995,
++            "error": "PythonNodeError: sandboxed code failed: ValueError: sample failure"
++          }
++        ],
++        "nodes": [
++          {
++            "run_id": "5ed3796ceb5a469d84cecbf8c8370320",
++            "execution_id": "3077dfebebbf4b42a6e14b20ac9e2ec5",
++            "node_key": "emit",
++            "node_type": "python",
++            "status": "failed",
++            "attempt": 1,
++            "iteration_index": null,
++            "sub_run_id": null,
++            "inputs": {
++              "value": "${literal.not_evaluated} 中文"
++            },
++            "outputs": null,
++            "error": "PythonNodeError: sandboxed code failed: ValueError: sample failure",
++            "duration_ms": 40.01,
++            "tokens": null,
++            "meta": {}
++          }
++        ],
++        "process_incomplete": false,
++        "process_reasons": [],
++        "projection_issues": [],
++        "run_id": "5ed3796ceb5a469d84cecbf8c8370320",
++        "workflow_id": "debug_sample",
++        "node_key": "emit",
++        "node_type": "python",
++        "mode": "single_node",
++        "definition_source": "temporary_draft",
++        "base_version": 1,
++        "definition_hash": "61b2df3d66331780352baf1a9c8e89aaa8d949cb930a908d4f1fb52960a71833",
++        "status": "failed",
++        "failure_reason": "EXECUTION_FAILED",
++        "outputs": null,
++        "diagnostic_outputs": null,
++        "error": "PythonNodeError: sandboxed code failed: ValueError: sample failure",
++        "duration_ms": 41.501999999999995,
++        "result_omitted": false
++      }
++    }
++  },
++  "incomplete": {
++    "original_definition": {
++      "schema_version": "2",
++      "workflow_id": "debug_sample",
++      "kind": "task",
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "entry_point": "emit",
++      "version": 1,
++      "inputs": [
++        {
++          "key": "sample",
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null
++        }
++      ],
++      "outputs": [],
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "config": {},
++      "secrets": {},
++      "state": {},
++      "max_cycles": 25,
++      "nodes": [
++        {
++          "key": "emit",
++          "type": "python",
++          "name": "",
++          "inputs": {
++            "value": {
++              "ref": [
++                "input",
++                "sample"
++              ]
++            }
++          },
++          "config": {
++            "code": "def main(value):\n    return {\"value\": value}",
++            "sandboxed": false
++          },
++          "outputs": [
++            {
++              "key": "value",
++              "type": "json",
++              "required": true,
++              "description": "",
++              "fields": null
++            }
++          ],
++          "is_answer": false
++        }
++      ],
++      "edges": [],
++      "ui_layout": {}
++    },
++    "prepare": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "definition": {
++          "schema_version": "2",
++          "workflow_id": "debug_sample",
++          "kind": "task",
++          "name": "",
++          "description": "",
++          "status": "draft",
++          "entry_point": "emit",
++          "version": 1,
++          "inputs": [
++            {
++              "key": "sample",
++              "type": "str",
++              "required": true,
++              "description": "",
++              "fields": null
++            }
++          ],
++          "outputs": [],
++          "features": {
++            "memory": null,
++            "streaming": false,
++            "timeout": 600,
++            "allow_private_networks": true
++          },
++          "config": {},
++          "secrets": {},
++          "state": {},
++          "max_cycles": 25,
++          "nodes": [
++            {
++              "key": "emit",
++              "type": "python",
++              "name": "",
++              "inputs": {
++                "value": {
++                  "ref": [
++                    "input",
++                    "sample"
++                  ]
++                }
++              },
++              "config": {
++                "code": "def main(value):\n    return {\"value\": value}",
++                "sandboxed": true
++              },
++              "outputs": [
++                {
++                  "key": "value",
++                  "type": "json",
++                  "required": true,
++                  "description": "",
++                  "fields": null
++                }
++              ],
++              "is_answer": false
++            }
++          ],
++          "edges": [],
++          "ui_layout": {}
++        },
++        "definition_hash": "017a9a4676a6294733fe877b51fe15d2c047ea4d55e4d6aa8a5db1d12d9353a6",
++        "base_version": 1,
++        "node_key": "emit",
++        "node_type": "python",
++        "requirements": [
++          {
++            "path": [
++              "input",
++              "sample"
++            ],
++            "binding_path": [
++              "input",
++              "sample"
++            ],
++            "type": "str",
++            "fields": null,
++            "required": true,
++            "source": "binding",
++            "uses": [
++              [
++                "definition",
++                "nodes",
++                "0",
++                "inputs",
++                "value"
++              ]
++            ],
++            "has_default": false,
++            "default": null
++          }
++        ],
++        "loop_context": null,
++        "warnings": [],
++        "limits": {
++          "timeout_seconds": 600,
++          "request_bytes": 2097152,
++          "process_nodes": 1000,
++          "process_bytes": 1,
++          "result_bytes": 2097152
++        }
++      }
++    },
++    "bindings": [
++      {
++        "path": [
++          "input",
++          "sample"
++        ],
++        "value": "${literal.not_evaluated} 中文"
++      }
++    ],
++    "result": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "runs": [],
++        "nodes": [],
++        "process_incomplete": true,
++        "process_reasons": [
++          "byte_limit"
++        ],
++        "projection_issues": [],
++        "run_id": "cc270c70418d4a1db88b575b2131752e",
++        "workflow_id": "debug_sample",
++        "node_key": "emit",
++        "node_type": "python",
++        "mode": "single_node",
++        "definition_source": "temporary_draft",
++        "base_version": 1,
++        "definition_hash": "017a9a4676a6294733fe877b51fe15d2c047ea4d55e4d6aa8a5db1d12d9353a6",
++        "status": "success",
++        "failure_reason": null,
++        "outputs": {
++          "value": "${literal.not_evaluated} 中文"
++        },
++        "diagnostic_outputs": null,
++        "error": null,
++        "duration_ms": 37.523,
++        "result_omitted": false
++      }
++    }
++  }
++}
+diff --git a/agent-web/tests/views/workflow-p6-node-debug-cross-path.spec.ts b/agent-web/tests/views/workflow-p6-node-debug-cross-path.spec.ts
+new file mode 100644
+index 00000000..a4b2da1d
+--- /dev/null
++++ b/agent-web/tests/views/workflow-p6-node-debug-cross-path.spec.ts
+@@ -0,0 +1,56 @@
++// @vitest-environment happy-dom
++import { readFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { afterEach, describe, expect, it, vi } from 'vitest'
++import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
++import type { Component } from 'vue'
++import type { InternalAxiosRequestConfig } from 'axios'
++import request from '@/utils/request'
++import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
++
++const golden = JSON.parse(readFileSync(resolve(__dirname, '../fixtures/workflow-node-debug.json'), 'utf8'))
++
++vi.mock('element-plus', () => ({ ElMessage: { error: vi.fn() } }))
++vi.mock('@/utils/authStorage', () => ({ getUserToken: () => 'offline', clearAuth: vi.fn() }))
++vi.mock('@/composables/useAuth', () => ({ refreshUserToken: vi.fn(), resetAuthState: vi.fn() }))
++vi.mock('@/router', () => ({ default: { currentRoute: { value: { name: 'workflow-design' } }, replace: vi.fn() } }))
++const wrappers: VueWrapper[] = []
++const originalAdapter = request.defaults.adapter
++afterEach(() => { wrappers.splice(0).forEach(w => w.unmount()); request.defaults.adapter = originalAdapter; vi.restoreAllMocks() })
++
++describe('backend PG router goldens through mounted panel and real Axios envelope', () => {
++  it.each(['success', 'failed', 'incomplete'] as const)('preserves original draft and displays actual backend %s', async kind => {
++    const wire = structuredClone(golden[kind])
++    const original = structuredClone(wire.original_definition)
++    const calls: InternalAxiosRequestConfig[] = []
++    const storage = vi.spyOn(Storage.prototype, 'setItem')
++    request.defaults.adapter = async config => {
++      calls.push(config)
++      return { config, status: 200, statusText: 'OK', headers: {}, data: config.url?.endsWith('/prepare') ? wire.prepare : wire.result }
++    }
++    const panel = mount(NodeDebugPanel as Component, { props: { definition: original, nodeKey: 'emit', canEdit: true, draftInvalid: false } })
++    wrappers.push(panel)
++    await panel.get('[data-testid="debug-prepare"]').trigger('click')
++    await flushPromises()
++    expect(JSON.parse(calls[0].data)).toEqual({ definition: original })
++    expect(panel.text()).toContain('input/sample')
++    await panel.get('[data-testid="debug-binding-0"]').setValue(JSON.stringify(wire.bindings[0].value))
++    await panel.get('[data-testid="debug-execute"]').trigger('click')
++    await flushPromises()
++    const sent = JSON.parse(calls[1].data)
++    expect(sent.definition).toEqual(wire.prepare.data.definition)
++    expect(sent.definition_hash).toBe(wire.prepare.data.definition_hash)
++    expect(sent.bindings).toEqual(wire.bindings)
++    expect(sent.definition.nodes[0].config.sandboxed).toBe(true)
++    expect(original).toEqual(wire.original_definition)
++    expect(original.nodes[0].config.sandboxed).toBe(false)
++    expect(panel.text()).toContain(kind === 'failed' ? '失败' : '成功')
++    if (kind === 'incomplete') expect(panel.text()).toContain('过程不完整')
++    if (kind === 'success') expect(panel.text()).toContain(wire.bindings[0].value)
++    expect(panel.findAll('[data-testid="debug-node"]')).toHaveLength(wire.result.data.nodes.length)
++    expect(panel.findAll('[data-testid="debug-run"]')).toHaveLength(wire.result.data.runs.length)
++    expect(calls.map(c => c.method)).toEqual(['post', 'post'])
++    expect(calls[1].timeout).toBe((wire.prepare.data.limits.timeout_seconds + 15) * 1000)
++    expect(storage).not.toHaveBeenCalled()
++  })
++})
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/broad-isolation.py.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/broad-isolation.py.txt
+new file mode 100644
+index 00000000..a82c4e52
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/broad-isolation.py.txt
+@@ -0,0 +1,77 @@
++"""Own fresh schema, prove actual inherited native/async/migration isolation, then regress."""
++import hashlib
++import json
++import os
++import re
++import shutil
++import subprocess
++import sys
++from pathlib import Path
++from datetime import datetime, timezone
++from uuid import uuid4
++from sqlalchemy import create_engine, text
++from rich.console import Console
++from tests.integration.workflow.p6_debug_pg_fixtures import retained_identity, public_digests, public_structure
++
++root=Path.cwd()
++base=root/'docs/changelog/workflow-reimp/evidence/p6-02/task-7'
++label=sys.argv[1]
++run_tests=len(sys.argv)>2 and sys.argv[2]=='run'
++url=retained_identity()
++owner=create_engine(url,hide_parameters=True)
++before={'rows':public_digests(owner),'structure':public_structure(owner)}
++assert 'checkpoints' in before['rows']
++schema='p602_broad_'+uuid4().hex
++workspace=Path('/private/tmp')/schema
++workspace.mkdir()
++guard=workspace/'sitecustomize.py'
++guard.write_text("import os, runpy, sys\ntry:\n    runpy.run_path(" + repr(str(base/'isolation-guard.py.txt')) + ")\nexcept BaseException:\n    sys.stderr.write('verification_guard_startup_failed\\n')\n    os._exit(78)\n")
++audit=base/(label+'.connections.jsonl')
++assert not audit.exists()
++env={**os.environ,'P6_SCHEMA':schema,'P6_GUARD_AUDIT':str(audit),'P6_GUARD_BOOTSTRAP':str(workspace),'P6_GUARD_SHA256':hashlib.sha256(guard.read_bytes()).hexdigest(),'PYTHONPATH':str(workspace)+':'+str(root),'WORKFLOW_TEST_DATABASE_URL':url.set(drivername='postgresql+psycopg2').render_as_string(hide_password=False)}
++metadata={'legacy_sqlalchemy_driver':'postgresql+psycopg2','schema':schema,'public_before':before,'guard_sha256':hashlib.sha256(guard.read_bytes()).hexdigest(),'environment':{k:env.get(k) for k in ['P6_SCHEMA','P6_GUARD_AUDIT','P6_GUARD_BOOTSTRAP','P6_GUARD_SHA256','PYTHONPATH','P6_ALLOW_PG','APP_ENV','UV_NO_SYNC','UV_OFFLINE']},'children':[]}
++record=base/(label+'.isolation.json')
++
++def child(name,argv):
++    entry={'argv':argv,'cwd':str(root),'environment':metadata['environment'],'started_at_utc':datetime.now(timezone.utc).isoformat()}
++    metadata['children'].append(entry)
++    record.write_text(json.dumps(metadata,indent=2)+'\n')
++    with (base/(label+'-'+name+'.log')).open('x') as log:
++        result=subprocess.run(argv,cwd=root,env=env,stdout=log,stderr=subprocess.STDOUT)
++    entry['exit']=result.returncode
++    entry['finished_at_utc']=datetime.now(timezone.utc).isoformat()
++    record.write_text(json.dumps(metadata,indent=2)+'\n')
++    assert result.returncode==0, name+' failed; raw child log retained'
++
++try:
++    # Static proof for the controlled old suite: no explicit public SQL/reset escape.
++    paths=list((root/'tests/integration/workflow').glob('*.py'))+list((root/'alembic').rglob('*.py'))+list((root/'app').rglob('*.py'))+list((root/'scripts').rglob('*.py'))+list((root/'.venv/lib/python3.13/site-packages/langgraph/checkpoint/postgres').glob('*.py'))
++    paths += [root/'tests/integration/agents'/n for n in ['test_chat_workflow_sse_checkpoint.py','test_chat_turn_isolation.py','test_chat_flow.py']]
++    for p in paths:
++        if p.name in {'p6_debug_pg_fixtures.py','test_p6_node_debug_product_chain.py'}:
++            continue
++        source=p.read_text()
++        assert not re.search(r'\bpublic\.|\bSET\s+(?:LOCAL\s+)?search_path\b',source,re.I),str(p)
++    with owner.begin() as connection:
++        connection.execute(text(f'CREATE SCHEMA "{schema}"'))
++    negative=subprocess.run([sys.executable,'-c',"raise AssertionError('application must not start')"],cwd=root,env={**env,'P6_SCHEMA':'invalid'},capture_output=True)
++    assert negative.returncode==78 and b'verification_guard_startup_failed' in negative.stderr
++    metadata['fail_closed_negative']={'exit':negative.returncode,'stderr':negative.stderr.decode()}
++    child('migrate',[sys.executable,'-m','alembic','upgrade','head'])
++    child('drivers',[sys.executable,str(base/'isolation-probes.py.txt')])
++    child('reset-launch',[sys.executable,str(base/'reset-child-probes.py.txt')])
++    metadata['proof']='native sync/async, psycopg2, actual Alembic subprocess, schema/default/sequence/FK/type/version ownership, missing-table no fallback'
++    assert {'rows':public_digests(owner),'structure':public_structure(owner)}==before
++    if run_tests:
++        child('integration',[sys.executable,'-m','pytest','-m','integration','tests/integration/workflow','tests/integration/agents/test_chat_workflow_sse_checkpoint.py','tests/integration/agents/test_chat_turn_isolation.py','tests/integration/agents/test_chat_flow.py','--ignore=tests/integration/workflow/test_p6_node_debug_product_chain.py','-q'])
++finally:
++    metadata['public_after']={'rows':public_digests(owner),'structure':public_structure(owner)}
++    metadata['public_unchanged']=metadata['public_after']==before
++    with owner.begin() as connection:
++        exists=connection.scalar(text('SELECT count(*) FROM pg_namespace WHERE nspname=:s'),{'s':schema})
++        if exists:
++            connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
++    owner.dispose()
++    record.write_text(json.dumps(metadata,indent=2)+'\n')
++    Console().print({'schema':schema,'public_unchanged':metadata['public_unchanged'],'children':[(c['argv'][1:3],c.get('exit')) for c in metadata['children']]})
++    assert metadata['public_unchanged']
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/environment.sh.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/environment.sh.txt
+new file mode 100644
+index 00000000..4e722024
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/environment.sh.txt
+@@ -0,0 +1,10 @@
++#!/bin/bash
++set -eu
++export APP_ENV=test LANGFUSE_TRACING_ENABLED=false UV_NO_SYNC=1 UV_OFFLINE=1 UV_CACHE_DIR=/private/tmp/p6-uv-cache
++export TIKTOKEN_CACHE_DIR=/Users/gaorenjie/.cache/uv/archive-v0/GV5Rq18WZ6osBZFwmmdFl/llama_index/core/_static/tiktoken_cache
++export PYTHONPATH="/private/tmp/p6-02-guard:$PWD"
++test -d "$TIKTOKEN_CACHE_DIR"
++test -n "$(ls -A "$TIKTOKEN_CACHE_DIR")"
++if [ "${P6_ALLOW_PG:-0}" = 1 ]; then source /private/tmp/p6-01a-test-env.sh; fi
++uv run python -c 'import psycopg, psycopg2, tiktoken; assert psycopg.connect.__name__ == "guarded_sync"; assert psycopg.AsyncConnection.connect.__name__ == "guarded_async"; assert psycopg2._connect.__name__ == "guarded_psycopg2"; assert tiktoken.get_encoding("cl100k_base").encode("offline readiness")'
++exec "$@"
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/frontend-guard.cjs.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/frontend-guard.cjs.txt
+new file mode 100644
+index 00000000..0a321767
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/frontend-guard.cjs.txt
+@@ -0,0 +1,35 @@
++/* Node preload: deny network primitives before npm/Vitest/application imports. */
++const net = require('node:net')
++const dns = require('node:dns')
++const http = require('node:http')
++const https = require('node:https')
++const tls = require('node:tls')
++const dgram = require('node:dgram')
++function denied() { throw new Error('P6_FRONTEND_NETWORK_BLOCKED') }
++net.connect = denied
++net.createConnection = denied
++net.Socket.prototype.connect = denied
++tls.connect = denied
++dgram.createSocket = denied
++for (const method of ['lookup', 'resolve', 'resolve4', 'resolve6', 'reverse']) {
++  dns[method] = denied
++  dns.promises[method] = async () => denied()
++}
++// Vite compares localhost resolution when creating its in-process test server.
++// Return a static fixture; no resolver or socket is ever called.
++dns.lookup = (hostname, options, callback) => {
++  if (hostname !== 'localhost') return denied()
++  const done = typeof options === 'function' ? options : callback
++  if (options?.all) done(null, [{ address: '127.0.0.1', family: 4 }])
++  else done(null, '127.0.0.1', 4)
++}
++dns.promises.lookup = async (hostname, options) => {
++  if (hostname !== 'localhost') return denied()
++  return options?.all ? [{ address: '127.0.0.1', family: 4 }] : { address: '127.0.0.1', family: 4 }
++}
++http.request = denied
++http.get = denied
++https.request = denied
++https.get = denied
++globalThis.fetch = async () => denied()
++require('node:module').syncBuiltinESMExports()
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/guard-smoke.py.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/guard-smoke.py.txt
+new file mode 100644
+index 00000000..5bdd074b
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/guard-smoke.py.txt
+@@ -0,0 +1,14 @@
++"""Exercise blocked transports without app imports or actual outward I/O."""
++import socket
++import psycopg
++import psycopg2
++from rich.console import Console
++
++for invoke in [lambda: socket.getaddrinfo('example.invalid',443), lambda: socket.create_connection(('127.0.0.1',9)),lambda: psycopg.connect('host=127.0.0.1 port=9 dbname=forbidden user=forbidden'),lambda: psycopg2.connect('host=127.0.0.1 port=9 dbname=forbidden user=forbidden')]:
++    try:
++        invoke()
++    except RuntimeError as error:
++        assert 'verification_guard_blocked' in str(error)
++    else:
++        raise AssertionError('guard did not block')
++Console().print('PG0 DNS/socket/native drivers blocked before connection')
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/integrity.py.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/integrity.py.txt
+new file mode 100644
+index 00000000..56a33967
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/integrity.py.txt
+@@ -0,0 +1,39 @@
++"""Verify durable BEFORE byte evidence once per unique source and index actual commands."""
++import hashlib
++import json
++from datetime import datetime
++from pathlib import Path
++from rich.console import Console
++
++base=Path('docs/changelog/workflow-reimp/evidence/p6-02/task-7')
++seen={}; commands=[]; historical_changes={}
++for path in sorted(base.glob('*.command.json')):
++    row=json.loads(path.read_text())
++    if path.name=='evidence-integrity.command.json':
++        continue
++    assert 'exit' in row,path
++    log=path.with_name(path.name.replace('.command.json','.log'))
++    assert log.exists(),log
++    for item in row['sources']:
++        source=(base/item['snapshot']).resolve()
++        if source not in seen:
++            data=source.read_bytes()
++            seen[source]=(hashlib.sha256(data).hexdigest(),len(data))
++        assert seen[source]==(item['sha256'],item['bytes']),(path,item['path'])
++    changes=row.get('source_changes_during_command',[])
++    if changes: historical_changes[path.name]=changes
++    commands.append({'label':path.name.removesuffix('.command.json'),'argv':row['argv'],'cwd':row['cwd'],'environment':row['environment'],'started_at_utc':row['started_at_utc'],'finished_at_utc':row.get('finished_at_utc'),'exit':row['exit'],'source_count':len(row['sources']),'source_changes':changes,'raw_log':str(log),'raw_sha256':hashlib.sha256(log.read_bytes()).hexdigest()})
++for row in json.loads((base/'privacy-relocations.json').read_text()):
++    path=Path(row.get('private_archive',row.get('durable_copy')))
++    data=path.read_bytes()
++    assert (len(data),hashlib.sha256(data).hexdigest())==(row['bytes'],row['sha256'])
++last=None
++for name in ['frontend-final-2','frontend-build-final-2','unit-final-2','broad-integration-final','performance-final']:
++    row=next(r for r in commands if r['label']==name)
++    assert row['exit']==0 and not row['source_changes'],name
++    start=datetime.fromisoformat(row['started_at_utc']); end=datetime.fromisoformat(row['finished_at_utc'])
++    assert last is None or start>=last,(name,'heavy final overlap')
++    last=end
++report={'commands':commands,'verified_unique_snapshot_files':len(seen),'verified_snapshot_bytes':sum(s[1] for s in seen.values()),'historical_intentional_source_changes':historical_changes,'final_heavy_sequence_verified':True,'private_incident_raw_and_durable_audit_copies_verified':True,'scope':'No reexecution of suites; all prior actual command records indexed. This integrity invocation is separately recorded after completion.'}
++(base/'evidence-index.json').write_text(json.dumps(report,indent=2)+'\n')
++Console().print({k:v for k,v in report.items() if k!='commands'})
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-guard.py.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-guard.py.txt
+new file mode 100644
+index 00000000..5f99cc67
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-guard.py.txt
+@@ -0,0 +1,138 @@
++"""Verification startup confinement inherited by native/async/Alembic child connections."""
++import hashlib
++import json
++import shutil
++import sys
++import os
++import re
++import runpy
++from pathlib import Path
++import psycopg
++import psycopg2
++from psycopg2.extensions import make_dsn
++
++runpy.run_path('/private/tmp/p6-02-guard/sitecustomize.py')
++schema = os.environ['P6_SCHEMA']
++assert re.fullmatch(r'p602_broad_[a-f0-9]{32}', schema)
++options = '-csearch_path=' + schema + ',pg_catalog'
++audit = Path(os.environ['P6_GUARD_AUDIT'])
++
++def first(row):
++    return next(iter(row.values())) if isinstance(row,dict) else row[0]
++
++def record(driver, actual):
++    assert actual == schema
++    with audit.open('a') as f:
++        f.write(json.dumps({'pid':os.getpid(),'driver':driver,'schema':actual})+'\n')
++
++sync_connect = psycopg.Connection.connect.__func__
++async_connect = psycopg.AsyncConnection.connect.__func__
++pg2_connect = psycopg2._connect
++
++def confined_sync(cls, conninfo='', **kwargs):
++    kwargs['options'] = options
++    conn = sync_connect(cls,conninfo,**kwargs)
++    with conn.cursor() as cur:
++        cur.execute('SELECT current_schema()')
++        record('psycopg',first(cur.fetchone()))
++    conn.commit()
++    return conn
++
++async def confined_async(cls, conninfo='', **kwargs):
++    kwargs['options'] = options
++    conn = await async_connect(cls,conninfo,**kwargs)
++    async with conn.cursor() as cur:
++        await cur.execute('SELECT current_schema()')
++        record('psycopg_async',first(await cur.fetchone()))
++    await conn.commit()
++    return conn
++
++def confined_pg2(dsn, *args, **kwargs):
++    conn = pg2_connect(make_dsn(dsn,options=options),*args,**kwargs)
++    conn.cursor_factory = ConfinedPg2Cursor
++    with conn.cursor() as cur:
++        cur.execute('SELECT current_schema()')
++        record('psycopg2',first(cur.fetchone()))
++    conn.commit()
++    return conn
++
++psycopg.Connection.connect = classmethod(confined_sync)
++psycopg.AsyncConnection.connect = classmethod(confined_async)
++psycopg.connect = psycopg.Connection.connect
++psycopg2._connect = confined_pg2
++
++
++# Reject escapes before sending SQL, without rewriting successful queries or logging parameters.
++def reject(query, connection):
++    if hasattr(query,'as_string'):
++        query=query.as_string(connection)
++    if isinstance(query,bytes):
++        query=query.decode()
++    assert isinstance(query,str)
++    if re.search(r"\bpublic\s*\.|\b(?:SET|RESET)\s+(?:LOCAL\s+|SESSION\s+)?(?:search_path|schema|role|session_authorization|all)\b|\bDISCARD\s+ALL\b|\bset_config\s*\(|\b(?:CREATE|DROP|ALTER)\s+(?:DATABASE|SCHEMA|ROLE|USER)\b",query,re.I):
++        raise RuntimeError('verification_guard_blocked_schema_escape')
++
++execute_sync=psycopg.Cursor.execute
++execute_async=psycopg.AsyncCursor.execute
++executemany_sync=psycopg.Cursor.executemany
++executemany_async=psycopg.AsyncCursor.executemany
++def safe_execute(self,query,*args,**kwargs):
++    reject(query,self.connection)
++    return execute_sync(self,query,*args,**kwargs)
++async def safe_async_execute(self,query,*args,**kwargs):
++    reject(query,self.connection)
++    return await execute_async(self,query,*args,**kwargs)
++def safe_executemany(self,query,*args,**kwargs):
++    reject(query,self.connection)
++    return executemany_sync(self,query,*args,**kwargs)
++async def safe_async_executemany(self,query,*args,**kwargs):
++    reject(query,self.connection)
++    return await executemany_async(self,query,*args,**kwargs)
++class ConfinedPg2Cursor(psycopg2.extensions.cursor):
++    def execute(self,query,*args,**kwargs):
++        reject(query,self.connection)
++        return super().execute(query,*args,**kwargs)
++    def executemany(self,query,*args,**kwargs):
++        reject(query,self.connection)
++        return super().executemany(query,*args,**kwargs)
++psycopg.Cursor.execute=safe_execute
++psycopg.AsyncCursor.execute=safe_async_execute
++psycopg.Cursor.executemany=safe_executemany
++psycopg.AsyncCursor.executemany=safe_async_executemany
++
++# Python audit runs before exec, including calls made through subprocess helpers.
++
++root = Path(__file__).resolve().parents[6]
++bootstrap = Path(os.environ['P6_GUARD_BOOTSTRAP'])
++bootstrap_hash = os.environ['P6_GUARD_SHA256']
++assert bootstrap == Path('/private/tmp') / schema
++assert hashlib.sha256((bootstrap / 'sitecustomize.py').read_bytes()).hexdigest() == bootstrap_hash
++worker = root / 'app/workflow/sandbox_worker.py'
++worker_hash = hashlib.sha256(worker.read_bytes()).hexdigest()
++uv = shutil.which('uv')
++frozen = {key:os.environ[key] for key in ('P6_SCHEMA','P6_GUARD_AUDIT','P6_GUARD_BOOTSTRAP','P6_GUARD_SHA256','P6_ALLOW_PG')}
++
++def child_launch(event, args):
++    if event != 'subprocess.Popen':
++        return
++    executable, argv, cwd, supplied = args
++    env = os.environ if supplied is None else supplied
++    argv = list(argv) if isinstance(argv,(list,tuple)) else []
++    sandbox = (str(executable)==sys.executable and argv==[sys.executable,'-I',str(worker)] and env=={'PATH':'/usr/bin:/bin'} and hashlib.sha256(worker.read_bytes()).hexdigest()==worker_hash)
++    if sandbox:
++        kind='formal_sandbox'
++    else:
++        guarded = (
++            str(executable) in {sys.executable,uv}
++            and all(env.get(key)==value for key,value in frozen.items())
++            and env.get('PYTHONPATH') in {str(bootstrap),str(bootstrap)+':'+str(root)}
++            and not any(isinstance(flag,str) and (flag=='--isolated' or re.match(r'^-[^-]*[IESs]',flag)) for flag in argv)
++            and hashlib.sha256((bootstrap/'sitecustomize.py').read_bytes()).hexdigest()==bootstrap_hash
++        )
++        if not guarded:
++            raise RuntimeError('verification_guard_blocked_child_escape')
++        kind='guarded_python'
++    with audit.open('a') as output:
++        output.write(json.dumps({'event':'child_launch','pid':os.getpid(),'schema':schema,'kind':kind,'argv':argv,'cwd':str(cwd or Path.cwd())})+'\n')
++
++sys.addaudithook(child_launch)
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-probes.py.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-probes.py.txt
+new file mode 100644
+index 00000000..d3c252ab
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-probes.py.txt
+@@ -0,0 +1,64 @@
++"""Actual driver and catalog proof, with missing-table negative control."""
++import asyncio
++import os
++import psycopg
++import psycopg2
++from psycopg_pool import ConnectionPool, AsyncConnectionPool
++from sqlalchemy import create_engine, text
++from sqlalchemy.engine import make_url
++from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
++from rich.console import Console
++
++schema=os.environ['P6_SCHEMA']
++url=make_url(os.environ['WORKFLOW_TEST_DATABASE_URL'])
++dsn=url.set(drivername='postgresql').render_as_string(hide_password=False)
++for driver in ['postgresql+psycopg','postgresql+psycopg2']:
++    engine=create_engine(url.set(drivername=driver),hide_parameters=True)
++    try:
++        with engine.connect() as conn:
++            assert conn.scalar(text('SELECT current_schema()'))==schema
++            for unsafe in ['SET search_path TO public', 'RESET ALL', 'DELETE FROM public.workflows', "SELECT set_config('search_path','public',false)"]:
++                try:
++                    conn.execute(text(unsafe))
++                except RuntimeError as exc:
++                    assert str(exc)=='verification_guard_blocked_schema_escape'
++                else:
++                    raise AssertionError('schema escape was not blocked')
++            assert 'public' not in conn.scalar(text('SHOW search_path'))
++            assert conn.scalar(text('SELECT version_num FROM alembic_version'))=='w9e5c1a7f3d4'
++            # Missing in owned schema yet present in retained public; unqualified resolution must fail.
++            assert conn.scalar(text("SELECT to_regclass('checkpoints')")) is None
++            assert not conn.execute(text("SELECT 1 FROM pg_constraint c JOIN pg_class a ON a.oid=c.conrelid JOIN pg_namespace n ON n.oid=a.relnamespace JOIN pg_class b ON b.oid=c.confrelid JOIN pg_namespace m ON m.oid=b.relnamespace WHERE n.nspname=:s AND c.contype='f' AND m.nspname<>:s"),{'s':schema}).all()
++            # Any column default depending on a sequence must reference this schema.
++            assert not conn.execute(text("SELECT 1 FROM pg_attrdef a JOIN pg_class t ON t.oid=a.adrelid JOIN pg_namespace n ON n.oid=t.relnamespace JOIN pg_depend d ON d.objid=a.oid JOIN pg_class q ON q.oid=d.refobjid JOIN pg_namespace m ON m.oid=q.relnamespace WHERE n.nspname=:s AND q.relkind='S' AND m.nspname<>:s"),{'s':schema}).all()
++            # Column types may belong only to this schema or PostgreSQL builtins.
++            assert not conn.execute(text("SELECT 1 FROM pg_attribute a JOIN pg_class t ON t.oid=a.attrelid JOIN pg_namespace n ON n.oid=t.relnamespace JOIN pg_type y ON y.oid=a.atttypid JOIN pg_namespace m ON m.oid=y.typnamespace WHERE n.nspname=:s AND a.attnum>0 AND NOT a.attisdropped AND m.nspname NOT IN (:s,'pg_catalog')"),{'s':schema}).all()
++            assert conn.scalar(text("SELECT count(*) FROM pg_class t JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname=:s AND t.relkind='S'"),{'s':schema})>0
++    finally:
++        engine.dispose()
++
++with ConnectionPool(dsn,min_size=1,max_size=1) as pool:
++    with pool.connection() as conn:
++        assert conn.execute('SELECT current_schema()').fetchone()[0]==schema
++
++async def probe():
++    async with AsyncConnectionPool(dsn,min_size=1,max_size=1,open=False) as pool:
++        async with pool.connection() as conn:
++            async with conn.cursor() as cur:
++                await cur.execute('SELECT current_schema()')
++                assert (await cur.fetchone())[0]==schema
++    conn=await psycopg.AsyncConnection.connect(dsn)
++    try:
++        async with conn.cursor() as cur:
++            await cur.execute('SELECT current_schema()')
++            assert (await cur.fetchone())[0]==schema
++    finally:
++        await conn.close()
++    async with AsyncPostgresSaver.from_conn_string(dsn) as saver:
++        await saver.setup()
++        async with saver.conn.cursor() as cur:
++            await cur.execute("SELECT current_schema(), to_regclass('checkpoints')::text")
++            assert list((await cur.fetchone()).values())==[schema,'checkpoints']
++
++asyncio.run(probe())
++Console().print('PASS: native/async/SQLAlchemy/Alembic schema isolation; no public fallback; own tables/sequences/defaults/FKs/types/version/checkpoints')
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/network-guard.py.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/network-guard.py.txt
+new file mode 100644
+index 00000000..7ea4a42b
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/network-guard.py.txt
+@@ -0,0 +1,59 @@
++"""Verification-only outward connection guard; no tokenizer replacement."""
++import os
++import socket
++import sys
++import psycopg
++import psycopg2
++from psycopg.conninfo import conninfo_to_dict
++
++
++def check_pg(conninfo='', **kwargs):
++    params = conninfo_to_dict(conninfo, **{k: v for k, v in kwargs.items() if k in {'host', 'port', 'dbname', 'user'}})
++    if os.environ.get('P6_ALLOW_PG') != '1' or tuple(str(params.get(k, '')) for k in ('host', 'port', 'dbname', 'user')) != ('127.0.0.1', '15449', 'workflow_fix01_test', 'workflow_test'):
++        raise RuntimeError('verification_guard_blocked_postgres')
++
++
++original_sync = psycopg.Connection.connect.__func__
++original_async = psycopg.AsyncConnection.connect.__func__
++
++
++def guarded_sync(cls, conninfo='', **kwargs):
++    check_pg(conninfo, **kwargs)
++    return original_sync(cls, conninfo, **kwargs)
++
++
++async def guarded_async(cls, conninfo='', **kwargs):
++    check_pg(conninfo, **kwargs)
++    return await original_async(cls, conninfo, **kwargs)
++
++
++psycopg.Connection.connect = classmethod(guarded_sync)
++psycopg.AsyncConnection.connect = classmethod(guarded_async)
++psycopg.connect = psycopg.Connection.connect
++original_psycopg2 = psycopg2._connect
++
++
++def guarded_psycopg2(dsn, *args, **kwargs):
++    check_pg(dsn)
++    return original_psycopg2(dsn, *args, **kwargs)
++
++
++psycopg2._connect = guarded_psycopg2
++
++
++def audit(event, args):
++    if event == 'socket.getaddrinfo':
++        if os.environ.get('P6_ALLOW_PG') == '1' and args[:2] == ('127.0.0.1', 15449):
++            return
++        raise RuntimeError('verification_guard_blocked_dns')
++    if event != 'socket.connect':
++        return
++    sock, address = args
++    if sock.family == socket.AF_UNIX:
++        return
++    if os.environ.get('P6_ALLOW_PG') == '1' and address[:2] == ('127.0.0.1', 15449):
++        return
++    raise RuntimeError('verification_guard_blocked_socket_connect')
++
++
++sys.addaudithook(audit)
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/performance.py.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/performance.py.txt
+new file mode 100644
+index 00000000..7d5e138c
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/performance.py.txt
+@@ -0,0 +1,63 @@
++"""Bounded fake workload: collector accounting and actual worker release, no SLO claim."""
++import asyncio
++import gc
++import json
++import time
++import weakref
++from concurrent.futures import ThreadPoolExecutor
++from pathlib import Path
++from rich.console import Console
++from app.schemas.workflow_debug import DebugLimits
++from app.services.workflow.memory_run_recorder import MemoryRunRecorder
++from app.services.workflow.node_debug import NodeDebugWorkers
++from app.workflow._audit import _NODE_META
++from app.workflow.ports import NodeMeta
++
++rows=[]
++def activation(recorder, index):
++    meta=NodeMeta(execution_id=f'e{index}')
++    token=_NODE_META.set(meta)
++    try:
++        recorder.start_node('r','fake','python',{'text':'界'*256})
++        recorder.finish_node('r','fake',{'text':'界'*256},None,meta)
++    finally:
++        _NODE_META.reset(token)
++
++def counters(recorder):
++    return (recorder._used,recorder._reserved,recorder._accepted_nodes,len(recorder._nodes),len(recorder._runs),len(recorder._started),len(recorder._sizes),len(recorder._issues),len(recorder._reasons))
++
++for count in (128,1024):
++    for concurrency in (1,4):
++        recorder=MemoryRunRecorder(limits=DebugLimits(timeout_seconds=600,request_bytes=2097152,process_nodes=32,process_bytes=16384,result_bytes=2097152))
++        start=time.perf_counter()
++        with ThreadPoolExecutor(max_workers=concurrency) as pool:
++            list(pool.map(lambda i: activation(recorder,i),range(count)))
++        duration=time.perf_counter()-start
++        before=counters(recorder)
++        assert recorder._closed and recorder._reserved==0 and not recorder._started
++        assert recorder._used<=16384 and len(recorder._nodes)<=32
++        for i in range(count,count+1000):
++            activation(recorder,i)
++        assert counters(recorder)==before
++        snapshot=recorder.snapshot()
++        arrays=[[r.model_dump() for r in snapshot.runs],[n.model_dump() for n in snapshot.nodes],[p.model_dump() for p in snapshot.projection_issues]]
++        projected=sum(len(json.dumps(a,ensure_ascii=False,separators=(',',':')).encode()) for a in arrays)
++        assert projected==recorder._used
++        rows.append({'activations':count,'concurrency':concurrency,'input_utf8_bytes':768,'elapsed_seconds':duration,'accepted_nodes':len(snapshot.nodes),'process_bytes':projected,'accounting_before_1000_rejections':before,'accounting_after':counters(recorder),'reasons':snapshot.process_reasons})
++
++async def workers_probe():
++    workers=NodeDebugWorkers()
++    tasks=[workers.submit(lambda: MemoryRunRecorder(limits=DebugLimits(timeout_seconds=600,request_bytes=2097152,process_nodes=32,process_bytes=16384,result_bytes=2097152))) for _ in range(4)]
++    results=await asyncio.gather(*(workers.wait(task) for task in tasks))
++    refs=[weakref.ref(result) for result in results]
++    await asyncio.sleep(0)
++    assert not workers._active
++    del tasks,results
++    await asyncio.sleep(0)
++    gc.collect()
++    assert all(ref() is None for ref in refs)
++    return {'concurrency':4,'active_after_completion':0,'collectors_released':4}
++
++report={'scope':'Offline bounded synthetic audit workload and actual request worker lifecycle; not production model latency, deployment SLO or hard RSS bound. All cases use identical 768-byte UTF8 payload.','collector':rows,'workers':asyncio.run(workers_probe())}
++Path('docs/changelog/workflow-reimp/evidence/p6-02/task-7/performance.json').write_text(json.dumps(report,indent=2)+'\n')
++Console().print(report)
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/pg-identity.py.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/pg-identity.py.txt
+new file mode 100644
+index 00000000..00d0fc97
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/pg-identity.py.txt
+@@ -0,0 +1,24 @@
++"""Read-only retained endpoint/container/revision verification; no credentials printed."""
++import json
++import os
++import subprocess
++from sqlalchemy import create_engine, text
++from sqlalchemy.engine import make_url
++from rich.console import Console
++
++url = make_url(os.environ['WORKFLOW_TEST_DATABASE_URL'])
++assert (url.get_backend_name(),url.host,url.port,url.database,url.username)==('postgresql','127.0.0.1',15449,'workflow_fix01_test','workflow_test')
++info = json.loads(subprocess.check_output(['docker','inspect','codex-workflow-p6-db']))[0]
++assert info['Name']=='/codex-workflow-p6-db' and info['State']['Running']
++assert 'workflow-p6-editor' in info['Config']['Labels'].values()
++assert any(p.get('HostPort')=='15449' and p.get('HostIp')=='127.0.0.1' for ps in info['NetworkSettings']['Ports'].values() if ps for p in ps)
++engine = create_engine(url,hide_parameters=True)
++try:
++    with engine.connect() as connection:
++        connection.execute(text('SET TRANSACTION READ ONLY'))
++        assert connection.execute(text('SELECT current_database(),current_user')).one()==('workflow_fix01_test','workflow_test')
++        assert connection.scalar(text('SELECT version_num FROM public.alembic_version'))=='w9e5c1a7f3d4'
++        connection.rollback()
++finally:
++    engine.dispose()
++Console().print({'endpoint':'127.0.0.1:15449/workflow_fix01_test','user':'workflow_test','container':'codex-workflow-p6-db','task_label':'workflow-p6-editor','live_revision':'w9e5c1a7f3d4','readonly':True})
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/recover-env.py.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/recover-env.py.txt
+new file mode 100644
+index 00000000..584ea39c
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/recover-env.py.txt
+@@ -0,0 +1,22 @@
++import json
++import os
++import shlex
++import subprocess
++from pathlib import Path
++from urllib.parse import quote
++from rich.console import Console
++info=json.loads(subprocess.check_output(['docker','inspect','codex-workflow-p6-db']))[0]
++assert info['Name']=='/codex-workflow-p6-db' and info['State']['Running']
++assert 'workflow-p6-editor' in info['Config']['Labels'].values()
++bindings=info['NetworkSettings']['Ports']['5432/tcp']
++assert bindings==[{'HostIp':'127.0.0.1','HostPort':'15449'}]
++values=dict(v.split('=',1) for v in info['Config']['Env'])
++assert values['POSTGRES_USER']=='workflow_test' and values['POSTGRES_DB']=='workflow_fix01_test'
++password=values['POSTGRES_PASSWORD']
++url='postgresql+psycopg://workflow_test:'+quote(password,safe='')+'@127.0.0.1:15449/workflow_fix01_test'
++exports={'WORKFLOW_TEST_DATABASE_URL':url,'POSTGRES_HOST':'127.0.0.1','POSTGRES_PORT':'15449','POSTGRES_DB':'workflow_fix01_test','POSTGRES_USER':'workflow_test','POSTGRES_PASSWORD':password}
++p=Path('/private/tmp/p6-01a-test-env.sh')
++fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
++with os.fdopen(fd,'w') as f:
++    f.write('\n'.join('export '+k+'='+shlex.quote(v) for k,v in exports.items())+'\n')
++Console().print('Exact retained container identity verified; private environment restored with mode 0600; no database writes.')
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/reset-child-probes.py.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/reset-child-probes.py.txt
+new file mode 100644
+index 00000000..852dea70
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/reset-child-probes.py.txt
+@@ -0,0 +1,54 @@
++"""Fail closed before launch; real copied reset dry-run/apply use only empty OWN schema."""
++import hashlib
++import json
++import os
++import shutil
++import subprocess
++import sys
++from pathlib import Path
++from rich.console import Console
++
++root=Path.cwd()
++workspace=Path(os.environ['P6_GUARD_BOOTSTRAP'])
++audit=Path(os.environ['P6_GUARD_AUDIT'])
++marker=workspace/'must-not-launch'
++negative=[]
++for name, updates in [('missing_path',{'PYTHONPATH':None}),('wrong_path',{'PYTHONPATH':str(root)}),('wrong_schema',{'P6_SCHEMA':'public'}),('missing_audit',{'P6_GUARD_AUDIT':None}),('wrong_hash',{'P6_GUARD_SHA256':'0'*64})]:
++    env=dict(os.environ)
++    for key,value in updates.items():
++        if value is None: env.pop(key,None)
++        else: env[key]=value
++    try:
++        subprocess.run([sys.executable,'-c',f'from pathlib import Path; Path({str(marker)!r}).touch()'],env=env,check=True)
++    except RuntimeError as exc:
++        assert str(exc)=='verification_guard_blocked_child_escape'
++        negative.append(name)
++    else: raise AssertionError('unsafe child started')
++for argv in [[sys.executable,'-I','-c','pass'],['/bin/sh','-c','true']]:
++    try: subprocess.run(argv,check=True)
++    except RuntimeError as exc:
++        assert str(exc)=='verification_guard_blocked_child_escape'
++        negative.append('interpreter_or_shell_escape')
++    else: raise AssertionError('unsafe interpreter/shell started')
++assert not marker.exists()
++copy=workspace/'isolated_cli'
++shutil.copytree(root/'app',copy/'app',ignore=shutil.ignore_patterns('__pycache__','config'))
++(copy/'scripts').mkdir()
++shutil.copy2(root/'scripts/reset_workflow_history.py',copy/'scripts/reset_workflow_history.py')
++for name in ('pyproject.toml','uv.lock'):
++    shutil.copy2(root/name,copy/name)
++for source in (copy/'app').rglob('*.py'):
++    assert source.read_bytes()==(root/source.relative_to(copy)).read_bytes()
++assert (copy/'scripts/reset_workflow_history.py').read_bytes()==(root/'scripts/reset_workflow_history.py').read_bytes()
++env={**os.environ,'APP_ENV':'development','UV_PROJECT_ENVIRONMENT':str(root/'.venv'),'PYTHONPATH':str(workspace)}
++records=[]
++for flag in ('--dry-run','--apply'):
++    start=[json.loads(line) for line in audit.read_text().splitlines()]
++    result=subprocess.run([shutil.which('uv'),'run','--no-sync','python','scripts/reset_workflow_history.py','--env','test',flag],cwd=copy,env=env,capture_output=True,text=True)
++    assert result.returncode==0,(flag,result.returncode)
++    rows=[json.loads(line) for line in audit.read_text().splitlines()][len(start):]
++    connections=[row for row in rows if row.get('driver')=='psycopg2']
++    assert connections and all(row['schema']==os.environ['P6_SCHEMA'] and row['pid']!=os.getpid() for row in connections)
++    assert 'workflows: 0' in result.stdout
++    records.append({'flag':flag,'exit':result.returncode,'empty_workflows':True,'child_connections':connections,'stdout_sha256':hashlib.sha256(result.stdout.encode()).hexdigest()})
++Console().print({'negative_controls':negative,'copied_cli':records})
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/runner.py.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/runner.py.txt
+new file mode 100644
+index 00000000..cd70b6d9
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/runner.py.txt
+@@ -0,0 +1,55 @@
++"""Task7 exact commands and immutable, privacy-safe BEFORE input bytes."""
++import hashlib
++import json
++import os
++import subprocess
++import sys
++from datetime import datetime, timezone
++from pathlib import Path
++from rich.console import Console
++
++root = Path.cwd()
++base = root / 'docs/changelog/workflow-reimp/evidence/p6-02/task-7'
++label, mode, *command = sys.argv[1:]
++record_path = base / (label + '.command.json')
++log_path = base / (label + '.log')
++if record_path.exists() or log_path.exists():
++    raise SystemExit('evidence label already exists')
++tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=root).decode().split('\0')
++paths = {root / p for p in tracked if p and (p.startswith(('app/', 'tests/', 'agent-web/src/', 'agent-web/tests/', 'alembic/', 'scripts/')) or p in {'pyproject.toml','uv.lock','Makefile','alembic.ini','AGENTS.md'} or (p.startswith('agent-web/') and '/' not in p[len('agent-web/'):]))}
++# Include authored untracked controlled code/tests; never walk ignored runtime.
++for folder in ['tests/integration/workflow', 'agent-web/tests']:
++    paths.update(p for p in (root / folder).rglob('*') if p.is_file() and p.suffix in {'.py','.ts','.json'} and '__pycache__' not in p.parts)
++# Installed dependency bytes including native libraries; generated caches excluded.
++for folder in ['agent-web/node_modules', '.venv/lib/python3.13/site-packages']:
++    paths.update(p for p in (root / folder).rglob('*') if p.is_file() and not any(part in {'__pycache__','.tmp','.vite','.cache'} for part in p.relative_to(root / folder).parts) and p.suffix not in {'.pyc','.pyo'})
++paths.update(base.glob('*.txt'))
++paths.update([Path('/private/tmp/p6-02-env.sh'), Path('/private/tmp/p6-02-guard/sitecustomize.py')])
++existing = {}
++for folder in ['task-6/source-snapshots','task-5/source-snapshots','task-7/source-snapshots']:
++    existing.update({p.stem:p for p in (base.parent / folder).glob('*.txt')})
++manifest = []
++for path in sorted(paths):
++    if not path.exists():
++        continue
++    data = path.read_bytes()
++    digest = hashlib.sha256(data).hexdigest()
++    snap = existing.get(digest, base / 'source-snapshots' / (digest + '.txt'))
++    snap.parent.mkdir(exist_ok=True)
++    if not snap.exists():
++        snap.write_bytes(data)
++    manifest.append({'path':str(path),'sha256':digest,'bytes':len(data),'snapshot':os.path.relpath(snap,base)})
++env = dict(os.environ)
++env.update(APP_ENV='test',UV_NO_SYNC='1',UV_OFFLINE='1',P6_ALLOW_PG='1' if mode == 'pg' else '0')
++if mode == 'web':
++    env.update(NODE_OPTIONS='--require=' + str(base / 'frontend-guard.cjs.txt'),npm_config_offline='true',npm_config_audit='false',npm_config_fund='false')
++argv = ['bash','/private/tmp/p6-02-env.sh',*command] if mode in {'pg','backend'} else command
++cwd = root / 'agent-web' if mode == 'web' else root
++record = {'argv':argv,'cwd':str(cwd),'started_at_utc':datetime.now(timezone.utc).isoformat(),'base':'0e9a0d124d16d1337fc8b63354d520f5e0f11599','sources':manifest,'environment':{k:env.get(k) for k in ['PATH','NODE_OPTIONS','APP_ENV','UV_NO_SYNC','UV_OFFLINE','P6_ALLOW_PG','npm_config_offline','npm_config_audit','npm_config_fund','PYTHONPATH','PGOPTIONS','P6_SCHEMA','P6_GUARD_AUDIT','P6_GUARD_BOOTSTRAP','P6_GUARD_SHA256','P6_WRITE_GOLDENS','P6_DEBUG_SQLITE']},'privacy':'Only git tracked app sources; never ignored runtime YAML or private env/credentials. Generated Python bytecode and Node .tmp/.vite/.cache excluded; actual installed dependency sources/native files retained.'}
++record_path.write_text(json.dumps(record,indent=2)+'\n')
++with log_path.open('x') as out:
++    result = subprocess.run(argv,cwd=cwd,stdout=out,stderr=subprocess.STDOUT,env=env)
++record.update(exit=result.returncode,finished_at_utc=datetime.now(timezone.utc).isoformat(),source_changes_during_command=[m['path'] for m in manifest if not Path(m['path']).exists() or hashlib.sha256(Path(m['path']).read_bytes()).hexdigest()!=m['sha256']])
++record_path.write_text(json.dumps(record,indent=2)+'\n')
++Console().print({'label':label,'exit':result.returncode,'sources':len(manifest)})
++sys.exit(result.returncode)
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/source-audit.py.txt b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/source-audit.py.txt
+new file mode 100644
+index 00000000..a519ba69
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/source-audit.py.txt
+@@ -0,0 +1,86 @@
++"""Current-source public signatures, imports and exact added executable coverage."""
++import ast
++import hashlib
++import json
++import re
++import subprocess
++from pathlib import Path
++from rich.console import Console
++
++root=Path.cwd()
++base=root/'docs/changelog/workflow-reimp/evidence/p6-02/task-7'
++baseline='f35d569'
++files=subprocess.check_output(['git','diff','--name-only',baseline,'--','app','agent-web/src'],text=True).splitlines()
++def original(name):
++    result=subprocess.run(['git','show',baseline+':'+name],capture_output=True)
++    return result.stdout.decode() if result.returncode==0 else ''
++def added_lines(name):
++    if not original(name):
++        return set(range(1,len(Path(name).read_text().splitlines())+1))
++    diff=subprocess.check_output(['git','diff','--unified=0',baseline,'--',name],text=True)
++    added=set(); line=0
++    for text in diff.splitlines():
++        match=re.match(r'@@ .* \+(\d+)(?:,\d+)? @@',text)
++        if match: line=int(match[1])
++        elif text.startswith('+') and not text.startswith('+++'): added.add(line); line+=1
++        elif not text.startswith(('-','\\')): line+=1
++    return added
++def signatures(source):
++    found={}
++    for node in ast.parse(source).body:
++        for child in node.body if isinstance(node,ast.ClassDef) else [node]:
++            if isinstance(child,(ast.FunctionDef,ast.AsyncFunctionDef)):
++                key=node.name+'.'+child.name if isinstance(node,ast.ClassDef) else child.name
++                found[key]={'kind':type(child).__name__,'binding_decorators':[ast.dump(decorator) for decorator in child.decorator_list if isinstance(decorator,ast.Name) and decorator.id in {'classmethod','staticmethod','property'}],'args':ast.dump(child.args),'return':ast.dump(child.returns) if child.returns else None}
++    return found
++backend=json.loads((base/'unit-final-2-coverage.json').read_text())
++frontend=json.loads((base/'coverage-final/coverage-final.json').read_text())
++report={'feature_base':baseline,'task7_base':'0e9a0d124d16d1337fc8b63354d520f5e0f11599','backend':[],'frontend':[],'existing_public_signature_changes':[],'new_workflow_host_imports':[],'nested_imports':[],'method':'Git added lines intersect executable coverage.py lines (backend), actual V8/Istanbul statement start lines max count per line (frontend); type-only has zero denominator. Current source hash must match respective final command BEFORE bytes.'}
++for name in files:
++    source=Path(name).read_bytes(); old=original(name); new=source.decode(); added=added_lines(name)
++    side='backend' if name.startswith('app/') else 'frontend'
++    record=json.loads((base/('unit-final-2.command.json' if side=='backend' else 'frontend-final-2.command.json')).read_text())
++    known={item['path']:item['sha256'] for item in record['sources']}
++    assert known[str(root/name)]==hashlib.sha256(source).hexdigest(), name
++    assert record['source_changes_during_command']==[], name
++    if side=='backend':
++        cov=backend['files'].get(name)
++        assert cov is not None,name
++        hit=set(cov['executed_lines']); executable=set(cov['missing_lines'])|hit
++        before=signatures(old); after=signatures(new)
++        if name=='app/services/llm/llm_store.py':
++            assert 'parse_model_ref' in [alias.name for node in ast.parse(new).body if isinstance(node,ast.ImportFrom) and node.module=='app.services.provider_facts' for alias in node.names]
++            after['parse_model_ref']=signatures(Path('app/services/provider_facts.py').read_text())['parse_model_ref']
++        for key in before:
++            public=(not key.split('.')[-1].startswith('_') or key.split('.')[-1]=='__init__') and not ('.' in key and key.split('.')[0].startswith('_'))
++            if public and before[key]!=after.get(key): report['existing_public_signature_changes'].append({'file':name,'signature':key,'before':before[key],'after':after.get(key)})
++        tree=ast.parse(new)
++        top={id(n) for n in tree.body if isinstance(n,(ast.Import,ast.ImportFrom))}
++        for node in tree.body:
++            if isinstance(node,ast.If) and isinstance(node.test,ast.Name) and node.test.id=='TYPE_CHECKING':
++                top.update(id(n) for n in node.body if isinstance(n,(ast.Import,ast.ImportFrom)))
++        for n in ast.walk(tree):
++            if isinstance(n,(ast.Import,ast.ImportFrom)) and id(n) not in top and n.lineno in added:
++                report['nested_imports'].append({'file':name,'line':n.lineno})
++            if name.startswith('app/workflow/') and name!='app/workflow/api.py' and isinstance(n,ast.ImportFrom) and n.lineno in added and n.module and n.module.startswith(('app.core','app.services','app.models','app.schemas')):
++                report['new_workflow_host_imports'].append({'file':name,'line':n.lineno,'module':n.module})
++    else:
++        cov=frontend.get(str(root/name),{'statementMap':{},'s':{}})
++        hits={}
++        for key,statement in cov['statementMap'].items():
++            line=statement['start']['line']; hits[line]=max(hits.get(line,0),cov['s'][key])
++        executable=set(hits); hit={line for line,count in hits.items() if count}
++    denominator=added&executable; numerator=denominator&hit
++    report[side].append({'file':name,'sha256':hashlib.sha256(source).hexdigest(),'added_executable':sorted(denominator),'covered':len(numerator),'denominator':len(denominator),'missing':sorted(denominator-hit),'percent':100*len(numerator)/len(denominator) if denominator else None})
++report['whole_backend']=backend['totals']
++report['whole_frontend']=json.loads((base/'coverage-final/coverage-summary.json').read_text())['total']
++report['task7_product_changes']=subprocess.check_output(['git','diff','--name-only',report['task7_base'],'--','app','agent-web/src'],text=True).splitlines()
++for name in ['app/workflow/ports.py','app/workflow/dsl.py','app/workflow/models.py']:
++    assert original(name)==Path(name).read_text(),name
++report['frozen_file_equality']=['app/workflow/ports.py','app/workflow/dsl.py','app/workflow/models.py']
++(base/'source-coverage-audit.json').write_text(json.dumps(report,indent=2)+'\n')
++Console().print({side:[(r['file'],r['covered'],r['denominator'],r['percent']) for r in report[side]] for side in ['backend','frontend']})
++Console().print({k:report[k] for k in ['existing_public_signature_changes','new_workflow_host_imports','nested_imports','task7_product_changes']})
++assert not report['existing_public_signature_changes']
++assert not report['new_workflow_host_imports'] and not report['nested_imports']
++assert all(r['percent'] is None or r['percent']>=80 for side in ['backend','frontend'] for r in report[side])
+diff --git a/docs/changelog/workflow-reimp/evidence/p6-02/task-7/task-7-report.md b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/task-7-report.md
+new file mode 100644
+index 00000000..6b5ff29d
+--- /dev/null
++++ b/docs/changelog/workflow-reimp/evidence/p6-02/task-7/task-7-report.md
+@@ -0,0 +1,171 @@
++# Task 7 author delivery — P6-02 actual product-chain evidence
++
++Status: author implementation and acceptance evidence READY FOR INDEPENDENT REVIEW; independent Task7 SPEC/QUALITY review, whole-range review, formal seven-dimension verdict and status-document closure belong to the root controller. This report does not self-certify those gates. No production source changed in Task7. No push, merge, deploy, retained reset, container recreation or executor cleanup occurred.
++
++## Scope, authority and ownership
++
++Task7 baseline: `0e9a0d124d16d1337fc8b63354d520f5e0f11599`, branch `workflow-reimp`, same checkout. Feature coverage baseline: `f35d569` (approved plan, before implementation). CONTRACT-v2 and spec-p6-02-single-node-debug remain the authority. The historical Task7 brief footer predates Task6; current global-context, handoff and controller/task-6-closure govern completed dependencies. Tasks0–6 were not reimplemented.
++
++Authored files: the isolated PG fixture and real-router product suite; backend-generated JSON golden; mounted frontend cross-path test; this evidence bundle/report. Root approved three narrowly scoped existing-test changes: dispose the engine owned by `tests/unit/llm/test_llm_store.py::db_session`; remove only the disconnected constant assertion from `test_api_node_debug.py::test_body_limit_before_json_decode`; preserve a validated verification bootstrap in the copied reset CLI integration fixture. These change test lifecycle/verification only. Normal reset test behavior still removes PYTHONPATH when no P6 schema flag exists. Public product signatures, DTO fields and ordinary save/task/chat behavior were not changed.
++
++Superpowers TDD, receiving-code-review, systematic-debugging and verification-before-completion were applied. No product defect requiring a product RED→GREEN repair was found by this author increment. The recorded failures below are actual failed checks, not relabeled as product RED or successful runs. Existing accepted review findings drove the two tiny unit-test repairs; the child-launch incident drove the approved verification seam.
++
++## Environment, confidentiality and isolation
++
++Parent application verification commands use APP_ENV=test, UV_NO_SYNC=1/UV_OFFLINE=1, cached real tokenizer data and the frozen Python DNS/socket/native psycopg guards before application imports. Frontend commands preload the Node transport/DNS guard and offline npm settings. PG0 is the default; PG1 permits only the exact retained loopback endpoint. The copied reset CLI intentionally starts with APP_ENV=development to exercise its explicit --env test selection; the same exact owned-schema native guard remains mandatory. No package install, real external network, real model invocation or live Langfuse platform request was authorized or used by the successful final checks. Offline SDK spans are a separate claim from platform visibility.
++
++Retained identity: container `codex-workflow-p6-db`, task label `workflow-p6-editor`, standard pgvector PostgreSQL17 service, only `127.0.0.1:15449`, database `workflow_fix01_test`, user `workflow_test`, public revision `w9e5c1a7f3d4`. On both initial and resumed days the container was stopped and the private env file absent. Root-approved read-only startup inspection confirmed standard postgres entrypoint/cmd and existing data-volume mount; only that existing container was started. Private environment recovery wrote mode0600 without printing credentials/DSNs. All failures and both recovery histories remain distinct records.
++
++The new product fixture never requests old `pg_engine`. It creates one random owned schema per test, binds all its sessions to `own,pg_catalog`, verifies actual readonly repeatable-read transactions, captures SQL verb/table **before** execution, and compares all own ORM table digests. It also compares retained public row hashes plus relations, columns/defaults, constraints, indexes, types/enums and sequence values before/after owned cleanup. Setup and the explicit administrative PUT are outside the debug zero-write interval. Cleanup drops only the generated schema and closes engines/sessions.
++
++Debug route calls install traps for DbRunRecorder, in-memory/Valkey writes, sync/async checkpoint writes/setup, mirror atomic writes/refresh and global registry mutation/execution. The formal registry contains a real compiled sentinel and its definitions, versions, compiled object identities and default-edge maps are compared around calls and at fixture teardown. All schema tables include definition/version/reference/audit/chat tables; checkpoint persistence is additionally guarded by saver port traps and retained public checkpoint fingerprints. Auth/rate-limit correctness uses existing real-route unit coverage; this PG harness supplies an admin dependency and disables quota counting only.
++
++Broad legacy isolation additionally forces search_path at psycopg2/psycopg sync/async driver connection creation, covering URL reconstruction and pools. SQL guards reject schema/search-path/role/public escapes before transmission, without rewriting successful SQL. A generated fail-closed sitecustomize exits78 on startup failure. Before broad execution, actual Alembic subprocess, native drivers, sync/async pools, AsyncPostgresSaver setup, default/sequence/FK/type/version ownership and missing-table/no-public-fallback are exercised in the owned schema. `asyncpg` is N/A: actual selected app/helper/saver paths use psycopg async; source inspection finds no executed asyncpg consumer and no installed asyncpg dependency. Absence alone was not used as justification.
++
++The legacy reset fixture and lock probe require psycopg2: reset's resolver hardcodes that driver and the lock test calls `get_backend_pid`. Root approved rendering only the broad child URL with psycopg2, privately, without changing endpoint/credentials/isolation. This does not assert those legacy probes support psycopg3; the new product suite and dedicated native async probes retain that coverage.
++
++### Child-launch incident and correction
++
++`broad-integration-2` is a **failed confinement run**, despite 361 passing tests. The copied reset CLI test explicitly removed PYTHONPATH; its first `--dry-run` subprocess therefore read retained public test rows. Preflight returned1 for an existing invalid definition; the immediate test assertion prevented `--apply` from being launched. End-of-run public row/object/sequence fingerprints were unchanged and owned cleanup completed. This was a real omission in the verification boundary, not a product PASS or proof that a missing guard is safe.
++
++Root approved preserving only a schema-matched/hash-verified bootstrap directory for that copied CLI. The guard now rejects child launches with missing/altered guard/schema/audit identity, interpreter isolation flags or shell bypass **before spawning**. The only unguarded-interpreter exception is the exact source-hashed formal `python -I sandbox_worker.py` with its original minimal environment; its own formal sandbox protections remain unchanged. Negative launch controls and actual copied reset dry-run/apply on an EMPTY OWN migrated schema prove child PID/native connection ownership before any broad rerun. All successful guarded broad runs include this proof.
++
++The incident raw log includes retained synthetic row values. Exact original bytes are preserved in the root-approved ignored local archive `.research/p6-02-private-evidence-2026-10-08/`, directory700/file600, outside the executor workspace. `privacy-relocations.json` records path/hash/size and the distinct public `*.redacted.log` companion; sanitized output is never called raw. No credentials or retained row values are staged. Connection `.jsonl` files would otherwise be ignored globally, so exact nonsecret `.jsonl.txt` copies and hashes are included for durable review.
++
++## Actual product behavior and cross-path mapping
++
++| Required behavior | Actual evidence and limits |
++| --- | --- |
++| Real prepare and execute, no persistence | `test_debug_route_writes_no_workflow_tables_and_emits_goldens`: real FastAPI router/DI, PG facts, real formal Python Runnable/sandbox, success/failed/incomplete; original sandboxed=false draft stays unchanged, normalized snapshot true; SQL/port/registry/digest evidence. |
++| Prepare/execute rejection | `test_prepare_and_execute_rejections_are_readonly`: missing root/base/key, loop container, invalid bindings/hash; no worker retained. Capacity case asserts zero reader/SQL attempts before digest verification. |
++| Five abilities and target scope | Python golden/sandbox; HTTP formal mock response; LLM real Runnable with provider facts and offline model; real React agent+StructuredTool with offline effect; selected subworkflow compiled child. Body context has iteration7 and literal value. Invalid predecessor/unknown successor are not instantiated/executed. |
++| Formal security | PG SSRF case explicitly sets allow_private_networks=false and supplies only a narrow expected numeric-host resolver result; formal IP policy performs rejection. Default-true/mock semantics retained. Sandbox false cannot bypass AST rejection. Existing full-unit dynamic URL/method/mapping/alias cases cover shared formal runtime/admission guards. |
++| Pin/new PUT and child loop | `test_selected_child_graph_loop_preserves_pin_and_activation_identity[False/True]`: real serial/Send compiled child; real independent administrative PUT saves childv2 to owned DB and temp mirror. New prepare selects2, old prepared execution still runs1; two activation IDs/cursors and actual child-parent run linkage. |
++| Overlap/release/tracing | `test_real_sdk_overlapping_route_roots_release_readers_before_model`: each model starts only after its own fact sessions are released; after both barriers aggregate checkouts zero; distinct request IDs and actual offline SDK traces. Formal React also asserts real exported spans. |
++| Timeout and disconnect | PG soft-timeout actually waits1.02s for synchronous work, classifies failed/TIMEOUT and releases worker. Four actual ASGI loss/cancel × business-success/failure cases reuse the proven lifecycle driver with real PG owned sessions; work finishes exactly once. |
++| Backend golden → mounted frontend | Three golden cases generated by initial actual PG router execution, then immutable verification. Mounted NodeDebugPanel uses original draft and real Axios/request envelope; prepare/execute payload/hash/bindings, actual trees, normalized-vs-original draft, incomplete notice, dedicated timeout and no storage writes are asserted. Fixture loading uses the repository's readFileSync/JSON.parse test pattern. No synthetic response generator replaces the backend chain. |
++| Existing formal behavior | Complete workflow integration directory plus named agents `test_chat_workflow_sse_checkpoint.py`, `test_chat_turn_isolation.py`, `test_chat_flow.py`; real audit/PG checkpoint behavior remains covered outside debug. New product suite is a separate command because its own per-test schemas must not be overridden by broad confinement. |
++
++Coverage not duplicated into every PG case is supplied by **current full-unit/full-frontend executions**, not only old task counts: node_debug_models/validation/preparation cover references/defaults/types/history and readonly rejection ordering; memory_run_recorder/debug_projection cover exact byte/node/UTF8/nonJSON/cycle/collector-failure boundaries; single_node_execution/isolation cover nested fanout/depth/kind/cycles/output contracts, dynamic SSRF, React invocation budgets, exact span/token/context association and recovery after exceptions/deadlines; api_node_debug/lifecycle cover authorization, independent rate limits, actual-byte ±1/false Content-Length, 503, delivery serialization, cold imports and zero inherited audit/event/global-registry effects. Existing frontend useNodeDebug/request/panel/designer cases cover generation invalidation, late response/error, authentication non-replay, restored keys, overlays and no storage. Their product/test/dependency/guard bytes are captured by the respective current command manifests; EXP remains characterization, not a substitute for the product chain.
++
++## TC and DoD evidence handoff
++
++| TC | Current implementation/test mapping | Root gate state |
++| --- | --- | --- |
++| TC-P6-02-01 | schemas/workflow_debug, workflow validation/topology; full-unit DTO/target tests, frozen/coverage audit | Earlier independent Task1 closure retained; indexed filtering Minor explicitly deferred below. |
++| TC-P6-02-02 | services/workflow/node_debug/provider_facts; PG preparation/readonly/pin/PUT/release tests plus unit preparation | Earlier Task2 closure retained; live-PG claims now separate actual evidence. |
++| TC-P6-02-03 | memory_run_recorder/debug_projection; full-unit boundaries and bounded workload script | Earlier Task3 closure retained; no hard RSS/SLO claim. |
++| TC-P6-02-04 | workflow single_node/shared formal nodes/child registry; five PG routes, overlap, real offline SDK, full-unit child/context/security | Earlier Task4 closure retained; real platform visibility remains NOT_RUN. |
++| TC-P6-02-05 | real router/owned sessions/NodeDebugWorkers; PG terminal/timeout/disconnect plus full-unit auth/rate/body/503/transport | Earlier Task5 closure retained; meaningless constant removed without weakening real traps. |
++| TC-P6-02-06 | current request/api/composable/panel/designer source; full frontend and actual golden mounted chain, type/build | Earlier Task6 closure retained; backend goldens replace the missing cross-path evidence claim. |
++| TC-P6-02-07 | new files and this report, mandatory broad/unit/frontend/static/coverage/performance evidence | AUTHOR EVIDENCE ONLY; independent SPEC/QUALITY, whole-range and formal root verdict NOT_RUN by author. |
++
++Spec§9 DoD1–2 human design/plan approvals remain historical accepted facts. DoD3 gets current TC/EXP mapping but independent Task7 review is pending. DoD4–5 receive the command/coverage/compatibility proof below, subject to root certification and incident/limitation review. DoD6 independent whole-range/rdp-verification and DoD7 status/navigation consistency remain root-owned pending; no spec/CONTRACT/README statuses were advanced by this author.
++
++## Seven-dimension recommendations (not the formal verdict)
++
++| Dimension | Author evidence recommendation | Limits |
++| --- | --- | --- |
++| Compilation | PASS — final compile/build/type evidence | Python compileall, pyright, forced Vue TS and Vite are distinct evidence. |
++| Unit tests | PASS for actual final full backend/frontend commands | Original failures/warnings retained; counts do not close independent reviews. |
++| Functionality | PASS for listed PG product and mounted golden behaviors | Offline models/tools/DNS; no live external service or production load. |
++| Interface compatibility | PASS for frozen file equality, public signature/alias/kind/default/binding checks and current signature/import tests | Private helper changes are not misclassified as frozen exports; no broad interface waiver. |
++| Coverage | PASS — every affected executable file ≥80 | Separate backend/frontend whole totals and exact added-line denominators; Task7 has no product diff, so Task7-only denominator is0/N/A. |
++| Backward compatibility | PASS — complete protected final workflow+agents integration and current units | Failed confinement histories remain failed; legacy psycopg2 portability limitation disclosed. |
++| Performance | PASS — bounded fake workload/accounting and worker release | Production model latency, RSS hard limit, deployed SLO and platform visibility NOT_RUN, not inferred from offline samples. |
++
++## Deferred findings and reasoned recommendations
++
++- Task1 indexed include/exclude serialization: retain **Minor**, recommend a separately scoped serializer compatibility fix. The existing exact probe proves a real standard Pydantic filtering limitation; unfiltered product wire serialization and current full JSON roundtrip/goldens do not use indexed filtering. No misleading 'fixed' claim; root final reviewer decides acceptance significance. Full schema redesign would exceed this evidence increment.
++- Task2 identified SQLite fixture: the owned engine now disposes in finally after Session closes, including setup exceptions. Current full-unit evidence covers the actual fix. This closes that ownership gap only; other ResourceWarning allocations remain unassigned and warnings are not suppressed.
++- Task5 constant node_calls assertion: removed declaration/assertion only. Actual HTTP ingress traps and new zero-reader capacity case provide the real evidence.
++- React SDK deprecation: current formal SDK emits its LangGraphV1 warning; no migration to a different agent API was attempted. Future V2 removal remains a follow-up, distinct from present invocation-count/callback compatibility.
++- 'No active span' warnings: current characterization explicitly expects two warnings when unchanged host root ID lookup precedes first SDK span; actual workflow_run span, parent chain and tokens still pass. Offline success is not platform visibility and no warning filter was added.
++- Node localstorage-path and Vue stub warnings, plus Vite chunk>500kB: raw logs retained. They originate in test environment/existing stubs and current bundle size; Task7 fixture observes no Storage.setItem, so warnings do not establish storage writes. No unsupported blanket harmless/warning-free conclusion or unrelated bundle refactor.
++
++## Historical failures, rulings and cost
++
++Every label has its own immutable command record and raw log, except the explicitly relocated private incident child raw. Recovery failures (missing env/stopped container), provider_ref model factory miswiring, barrier-before-both-readers assertion, HTTP mock value shape, admission-before-transaction expectation, raw textarea string instead of JSON, default-true SSRF assumption and DNS guard-blocked503 are preserved. These were harness/environment defects, not product REDs. Initial product-first produced11pass/1fail and the real golden; product-expanded-1 produced19pass/3fail; expanded2/3 each23pass/1fail. Golden generation intentionally changed fixture bytes; final product validation does not rewrite them. The historical product-first flag P6_WRITE_GOLDENS=1 is explicitly documented because that original manifest predates the expanded safe dynamic-env allowlist.
++
++Isolation proof1 partially initialized before absent asyncpg import, and Python ignored ordinary sitecustomize exceptions: its migration exit0 was never accepted as full confinement. Subsequent proof failures were psycopg2 low-level cursor-factory placement and dict-row decoding; final fail-closed/native probes closed those harness defects. Broad1:344pass/2fail/16setup errors due to driver mismatch/psycopg2-only probe. Broad2:361pass/1fail and the substantive child-confinement incident detailed above. Broad3 passed after the approved launch seam; final sequential records supersede only its acceptance applicability, not its history.
++
++Initial lint failures were explicit fixture-reexport F811, missing helper docstring and reviewed regex-validated identifier/fixed-argv warnings; scoped annotations retain those safety explanations. Initial build TS6307 was the JSON test import; established fs loading repaired it. Initial source audit incorrectly classified a preserved imported alias, private helper and module-level TYPE_CHECKING imports; corrected audit checks actual exports/binding kinds/defaults, not a blanket exclusion of public symbols.
++
++An execution-order deviation launched heavy backend/frontend commands concurrently although spec§8 requires sequential runs. Their real timestamps and results remain intact. Final heavy commands are executed sequentially to satisfy the requirement; no extra suite is presented as a different validation dimension merely to inflate counts. Costs include those harness iterations, repeated isolated schema migrations, source-byte hashing and the sequencing correction. No production behavioral rework was needed. Machine command index records actual argv/cwd/env/start/end/exit/durations rather than an estimated chronology.
++
++## Evidence integrity and reusable-source boundary
++
++`runner.py.txt` captures BEFORE bytes for tracked app/tests/config/scripts/migrations/frontend inputs, own untracked controlled tests/JSON, actual installed Python/Node dependency sources/native files, and active wrappers/guards. Ignored runtime YAML/private environment credentials are excluded from the outset. Generated Python bytecode and Node .tmp/.vite/.cache are excluded as runtime caches; build/coverage outputs are artifacts, not source inputs. Snapshot hashes may point to immutable Task5/6 identical bytes instead of duplicating them. Manifests store actual safe dynamic controls and exact command argv; broad metadata stores generated schema/guard/audit/child environments without DSNs/passwords.
++
++No historical gate is silently reused as a same-input final check. Current full-unit covers earlier product tests; current full-frontend covers frontend claims; product generated-golden verification uses the original same fixture. Backend and frontend source hash certificates check applicable actual command inputs. The integration-only reset fixture and verification child guard changed after initial unit/frontend runs; their earlier evidence remained scoped, and sequential final runs make final applicability explicit. Full raw/source integrity, final independent review and status-doc commit remain controller responsibilities in addition to this author's checks.
++
++Final command results, per-file coverage/whole totals, performance measurements, source-integrity verification and exact local commit are recorded in the completion appendix below once available.
++
++## Completion appendix — final labels and actual results
++
++| Label (matching `.command.json` and `.log`) | Result |
++| --- | --- |
++| `product-final-sequential` | 24 passed /1 React SDK warning in47.84s; actual PG product chain; sequential exit0. |
++| `frontend-final-2` | 93 files / 968 tests passed, actual immutable PG golden mounted cases included; actual exit0. |
++| `frontend-typecheck-final` | forced vue-tsc, exit0; actual exit0. |
++| `frontend-build-final-2` | Vue TS + Vite build passed; >500kB chunk warning retained; actual exit0. |
++| `unit-final-2` | 3588 passed /442 deselected /318 warnings; actual exit0. |
++| `broad-integration-final` | 362 passed; complete selected workflow/chat/SSE regression; public unchanged; actual exit0. |
++| `compile-final` | compileall app exit0; actual exit0. |
++| `lint-final-3` | make lint All checks passed; actual exit0. |
++| `typecheck-final` | make typecheck 0 errors /0 warnings /0 informations; actual exit0. |
++| `source-coverage-audit-final` | per-file coverage/signatures/aliases/AST/import direction exit0; actual exit0. |
++| `performance-final` | bounded workload and worker release exit0; actual exit0. |
++| `evidence-integrity` | durable source/raw/privacy hashes and final heavy ordering exit0; actual exit0. |
++
++The sequential heavy acceptance chain is `frontend-final-2 → frontend-build-final-2 → unit-final-2 → broad-integration-final → performance-final → product-final-sequential`; timestamps are checked by evidence-integrity. Other already-passed applicable gates were not rerun to fill dimensions. `product-final` remains a historical overlapping run, NOT a sequencing substitute. Root clarified that the product suite also belongs to the mandatory sequential gate; only it was replayed as `product-final-sequential`, with a separate coverage file. `completion-evidence.json` verifies its immutable inputs and non-overlap after all prior heavy commands. Source-audit denominators read unit/frontend coverage, so this separate PG artifact does not require rerunning their audit.
++
++Coverage: backend added executable **1585/1643 = 96.47%**; whole app **13694/15336 = 89.29%**. Frontend added executable **307/307 =100%**; whole frontend statements/lines **10243/11322 =90.46%**, functions77.69%, branches88.55%. Every affected file has ≥80% added executable coverage; type-only/unchanged-executable files have denominator0, not an invented100%. Task7-only product denominator0 (no app or frontend product source changes). `source-coverage-audit.json` supplies every exact executable/missing line and SHA256.
++
++| Affected product file | Added covered/executable | Missing added lines |
++| --- | --- | --- |
++| `app/api/v1/agent_assets_common.py` | 4/4 | none |
++| `app/core/config.py` | 14/14 | none |
++| `app/core/langgraph/builtin_tool_names.py` | 3/3 | none |
++| `app/core/langgraph/tools/ask_human.py` | 2/2 | none |
++| `app/core/langgraph/tools/duckduckgo_search.py` | 2/2 | none |
++| `app/schemas/workflow_debug.py` | 157/160 | 65, 92, 99 |
++| `app/services/__init__.py` | 10/10 | none |
++| `app/services/llm/llm_store.py` | 2/2 | none |
++| `app/services/provider_facts.py` | 17/17 | none |
++| `app/services/workflow/_audit_redaction.py` | 7/7 | none |
++| `app/services/workflow/db_run_recorder.py` | 2/2 | none |
++| `app/services/workflow/debug_projection.py` | 75/78 | 72, 91, 94 |
++| `app/services/workflow/memory_run_recorder.py` | 179/187 | 42, 116, 117, 175, 178, 179, 201, 213 |
++| `app/services/workflow/node_admission.py` | 65/69 | 155, 156, 157, 158 |
++| `app/services/workflow/node_debug.py` | 331/345 | 154, 247, 248, 256, 257, 284, 365, 445, 446, 447, 448, 511, 533, 534 |
++| `app/workflow/_audit.py` | 2/2 | none |
++| `app/workflow/api.py` | 110/113 | 1475, 1660, 1672 |
++| `app/workflow/graph_builder.py` | 10/10 | none |
++| `app/workflow/nodes/base.py` | 3/3 | none |
++| `app/workflow/nodes/http_node.py` | 23/26 | 113, 114, 204 |
++| `app/workflow/nodes/react_node.py` | 4/4 | none |
++| `app/workflow/outputs_contract.py` | 29/29 | none |
++| `app/workflow/registry.py` | 1/1 | none |
++| `app/workflow/rules.py` | 12/12 | none |
++| `app/workflow/single_node.py` | 91/91 | none |
++| `app/workflow/topology.py` | 16/16 | none |
++| `app/workflow/validation.py` | 414/434 | 1573, 1623, 1624, 1646, 1647, 1730, 1739, 1743, 1744, 1836, 1877, 1965, 1973, 1974, 1994, 1996, 2063, 2085, 2086, 2099 |
++| `agent-web/src/api/workflow.ts` | 6/6 | none |
++| `agent-web/src/composables/useNodeDebug.ts` | 80/80 | none |
++| `agent-web/src/utils/request.ts` | 12/12 | none |
++| `agent-web/src/views/workflow/WorkflowDesignerView.vue` | 28/28 | none |
++| `agent-web/src/views/workflow/panel/NodeConfigPanel.vue` | 2/2 | none |
++| `agent-web/src/views/workflow/panel/NodeDebugPanel.vue` | 179/179 | none |
++| `agent-web/src/workflow/v2Model.ts` | 0/0 | none |
++| `agent-web/src/workflow/v2NodeDebug.ts` | 0/0 | none |
++
++Frozen ports/DSL/shared models equal feature baseline bytes. Existing actual public signatures—including moved `llm_store.parse_model_ref` re-export, async kind, parameter kinds/defaults, annotations and classmethod/staticmethod/property binding—have no changes. New workflow→host imports and function-local imports:0. Module-level TYPE_CHECKING imports are treated as top-level conditionals; private `_RefScope.build` is not a frozen public export. Existing runtime signature/alias/model tests and cold-import probes pass in full-unit.
++
++Bounded performance measured the same 768-byte UTF8 payload at 128 and1024 attempted activations with concurrency1/4. Ten nodes were admitted under16,384-byte budget; stored process bytes ranged16,379–16,381. Elapsed synthetic durations were2.76ms,2.92ms,11.27ms,9.73ms in the recorded case order. For EACH case, another1,000 rejected activations left accounting/collections exactly unchanged; reservations/pending pairs ended0. Four actual NodeDebugWorkers completed with active0 and all four collector weakrefs released. Raw values and scope are in `performance.json`; no production latency/RSS/SLO inference.
++
++Integrity: 33,801 unique immutable snapshot files / 413,466,227 bytes verified by SHA256+length across 47 completed command records; raw logs, private incident original and durable audit copies verified. Final integrity invocation has its own separate exit0 record. `evidence-index.json` contains actual commands/env/times/exits/raw hashes and intentional generator/formatter source changes.
++
++The exact local commit SHA is supplied in the author final delivery and root ledger; a commit cannot embed its own SHA without changing it. This report and its `.superpowers` mirror are byte-identical at delivery. Root still owns independent Task7/whole-range review, formal seven-dimension verdict and final status/doc commit. No review verdict or spec DoD has been self-approved.
++
++Staged review: seven actual test/code files matched current tested bytes and scoped authored-code `git diff --cached --check` passed. A whole-evidence whitespace check returned2 because exact third-party snapshots/raw logs retain upstream whitespace; those immutable artifacts were not reformatted. This is an evidence-byte property, not a passed global whitespace check. Latest sequential product input snapshots were verified separately after the initial integrity index; see completion-evidence.json and artifact-hashes.json.
+diff --git a/tests/integration/workflow/p6_debug_pg_fixtures.py b/tests/integration/workflow/p6_debug_pg_fixtures.py
+new file mode 100644
+index 00000000..54e7aa32
+--- /dev/null
++++ b/tests/integration/workflow/p6_debug_pg_fixtures.py
+@@ -0,0 +1,196 @@
++"""Task-owned isolated schemas; never depends on the destructive pg_engine fixture."""
++
++import hashlib
++import json
++import os
++import re
++import subprocess
++from collections.abc import Iterator
++from dataclasses import dataclass, field
++from typing import Any
++from uuid import uuid4
++
++import pytest
++from sqlalchemy import event, inspect, text
++from sqlalchemy.engine import Engine, make_url
++from sqlalchemy.pool import StaticPool
++from sqlmodel import SQLModel, create_engine
++
++
++@dataclass
++class DebugDatabase:
++    """Own one engine and sanitized observations, with no SQL parameter capture."""
++
++    engine: Engine
++    schema: str | None
++    statements: list[tuple[str, str]] = field(default_factory=list)
++    transactions: list[tuple[str, str]] = field(default_factory=list)
++    checked_out: int = 0
++
++    def digest(self) -> dict[str, str]:
++        """Hash all rows without retaining any row data in evidence."""
++        result = {}
++        with self.engine.connect() as connection:
++            for name in sorted(inspect(connection).get_table_names()):
++                assert re.fullmatch(r"[a-z_][a-z0-9_]*", name)
++                rows = connection.execute(text(f'SELECT * FROM "{name}"')).all()  # noqa: S608 — regex-validated catalog identifier
++                encoded = sorted(json.dumps(list(row), sort_keys=True, default=str) for row in rows)
++                result[name] = hashlib.sha256(json.dumps(encoded).encode()).hexdigest()
++        return result
++
++
++def retained_identity() -> Any:
++    """Read-only exact endpoint/container/live revision gate before schema creation."""
++    assert os.environ.get("P6_ALLOW_PG") == "1"
++    raw = os.environ.get("WORKFLOW_TEST_DATABASE_URL")
++    assert raw, "private test environment missing"
++    url = make_url(raw)
++    assert (url.get_backend_name(), url.host, url.port, url.database, url.username) == (
++        "postgresql",
++        "127.0.0.1",
++        15449,
++        "workflow_fix01_test",
++        "workflow_test",
++    )
++    info = json.loads(subprocess.check_output(["docker", "inspect", "codex-workflow-p6-db"]))[0]  # noqa: S603,S607 — fixed read-only argv
++    assert info["Name"] == "/codex-workflow-p6-db" and info["State"]["Running"]
++    assert info["Config"]["Labels"]["codex.task"] == "workflow-p6-editor"
++    assert info["NetworkSettings"]["Ports"]["5432/tcp"] == [{"HostIp": "127.0.0.1", "HostPort": "15449"}]
++    engine = create_engine(url, hide_parameters=True)
++    try:
++        with engine.connect() as connection:
++            connection.execute(text("SET TRANSACTION READ ONLY"))
++            assert connection.execute(text("SELECT current_database(), current_user")).one() == (
++                "workflow_fix01_test",
++                "workflow_test",
++            )
++            assert connection.scalar(text("SELECT version_num FROM public.alembic_version")) == "w9e5c1a7f3d4"
++    finally:
++        engine.dispose()
++    return url
++
++
++def public_digests(engine: Engine) -> dict[str, str]:
++    """Read-only aggregate fingerprints of every retained public table, no values logged."""
++    result = {}
++    with engine.connect() as connection:
++        connection.execute(text("SET TRANSACTION READ ONLY"))
++        for name in inspect(connection).get_table_names(schema="public"):
++            assert re.fullmatch(r"[a-z_][a-z0-9_]*", name)
++            result[name] = connection.scalar(
++                text(
++                    f"SELECT md5(COALESCE(string_agg(h,'' ORDER BY h),'')) "  # noqa: S608 — regex-validated catalog identifier
++                    f'FROM (SELECT md5(to_jsonb(t)::text) h FROM public."{name}" t) q'
++                )
++            )
++    return result
++
++
++@pytest.fixture()
++def debug_database() -> Iterator[DebugDatabase]:
++    """SQLite is an explicitly labelled offline harness, never live-PG evidence."""
++    schema = None
++    owner = None
++    before = None
++    if os.environ.get("P6_DEBUG_SQLITE") == "1":
++        engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
++    else:
++        url = retained_identity()
++        owner = create_engine(url, hide_parameters=True)
++        before = {**public_digests(owner), **public_structure(owner)}
++        schema = "p602_debug_" + uuid4().hex
++        with owner.begin() as connection:
++            connection.execute(text(f'CREATE SCHEMA "{schema}"'))
++        engine = create_engine(
++            url, hide_parameters=True, connect_args={"options": f"-csearch_path={schema},pg_catalog"}
++        )
++    database = DebugDatabase(engine, schema)
++    try:
++        SQLModel.metadata.create_all(engine)
++        if schema:
++            with engine.connect() as connection:
++                assert connection.scalar(text("SELECT current_schema()")) == schema
++                assert "public" not in connection.scalar(text("SHOW search_path"))
++                assert connection.scalar(text("SELECT to_regclass('alembic_version')")) is None
++                foreign_schemas = (
++                    connection.execute(
++                        text(
++                            "SELECT DISTINCT n.nspname FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid "
++                            "JOIN pg_namespace s ON s.oid=t.relnamespace JOIN pg_class r ON r.oid=c.confrelid "
++                            "JOIN pg_namespace n ON n.oid=r.relnamespace WHERE s.nspname=:schema AND c.contype='f'"
++                        ),
++                        {"schema": schema},
++                    )
++                    .scalars()
++                    .all()
++                )
++                assert set(foreign_schemas) <= {schema}
++
++        def checkout(*_args: Any) -> None:
++            database.checked_out += 1
++
++        def checkin(*_args: Any) -> None:
++            database.checked_out -= 1
++
++        def statement(_connection: Any, _cursor: Any, sql: str, _params: Any, _context: Any, _many: bool) -> None:
++            verb = sql.lstrip().split(maxsplit=1)[0].upper()
++            match = re.search(r'\b(?:FROM|INTO|UPDATE|TABLE)\s+"?([a-z_][a-z0-9_]*)', sql, re.I)
++            database.statements.append((verb, match.group(1) if match else ""))
++
++        def after_statement(connection: Any, _cursor: Any, sql: str, _params: Any, _context: Any, _many: bool) -> None:
++            if schema and sql == "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY":
++                raw = connection.connection.driver_connection
++                with raw.cursor() as cursor:
++                    cursor.execute("SHOW transaction_isolation")
++                    isolation = cursor.fetchone()[0]
++                    cursor.execute("SHOW transaction_read_only")
++                    database.transactions.append((isolation, cursor.fetchone()[0]))
++
++        # after_cursor_execute observes SET effects without changing transaction ordering.
++        event.listen(engine, "checkout", checkout)
++        event.listen(engine, "checkin", checkin)
++        event.listen(engine, "before_cursor_execute", statement)
++        event.listen(engine, "after_cursor_execute", after_statement)
++        yield database
++        assert database.checked_out == 0
++    finally:
++        engine.dispose()
++        if owner is not None:
++            try:
++                assert {**public_digests(owner), **public_structure(owner)} == before, (
++                    "retained public fingerprint changed"
++                )
++                assert schema and re.fullmatch(r"p602_debug_[a-f0-9]{32}", schema)
++                with owner.begin() as connection:
++                    connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
++                assert {**public_digests(owner), **public_structure(owner)} == before
++            finally:
++                owner.dispose()
++
++
++def public_structure(engine: Engine) -> dict[str, str]:
++    """Fingerprint retained logical DDL and sequence state as well as row contents."""
++    queries = {
++        "relations": "SELECT c.relname,c.relkind,c.relpersistence FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' ORDER BY 1",
++        "columns": "SELECT c.relname,a.attname,a.atttypid,a.atttypmod,a.attnotnull,a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid) FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum WHERE n.nspname='public' AND a.attnum>0 AND NOT a.attisdropped ORDER BY 1,2",
++        "constraints": "SELECT c.relname,k.conname,pg_get_constraintdef(k.oid) FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' ORDER BY 1,2",
++        "indexes": "SELECT tablename,indexname,indexdef FROM pg_indexes WHERE schemaname='public' ORDER BY 1,2",
++        "types": "SELECT t.typname,t.typtype,t.typbasetype,t.typdefault FROM pg_type t JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='public' ORDER BY 1",
++        "enums": "SELECT t.typname,e.enumlabel,e.enumsortorder FROM pg_enum e JOIN pg_type t ON t.oid=e.enumtypid JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='public' ORDER BY 1,3",
++    }
++    result = {}
++    with engine.connect() as connection:
++        connection.execute(text("SET TRANSACTION READ ONLY"))
++        for key, query in queries.items():
++            rows = [list(row) for row in connection.execute(text(query)).all()]
++            result[key] = hashlib.sha256(json.dumps(rows, default=str).encode()).hexdigest()
++        names = (
++            connection.execute(text("SELECT sequencename FROM pg_sequences WHERE schemaname='public' ORDER BY 1"))
++            .scalars()
++            .all()
++        )
++        for name in names:
++            assert re.fullmatch(r"[a-z_][a-z0-9_]*", name)
++            row = list(connection.execute(text(f'SELECT last_value,is_called FROM public."{name}"')).one())  # noqa: S608 — regex-validated catalog identifier
++            result["sequence:" + name] = hashlib.sha256(json.dumps(row).encode()).hexdigest()
++    return result
+diff --git a/tests/integration/workflow/test_history_reset.py b/tests/integration/workflow/test_history_reset.py
+index 7257fef7..30691574 100644
+--- a/tests/integration/workflow/test_history_reset.py
++++ b/tests/integration/workflow/test_history_reset.py
+@@ -337,20 +337,29 @@ def test_cli_subprocess_uses_temporary_mirror_root(
+         monkeypatch.setenv(name, "1" if name == "POSTGRES_PORT" else "conflicting-ambient")
+     overrides = bind_reset_environment(reset, seeded, monkeypatch)
+     env = dict(os.environ, APP_ENV="development", UV_PROJECT_ENVIRONMENT=str(ROOT / ".venv"), **overrides)
+     # Assert before launching any subprocess which could create a DB connection.
+     assert env["POSTGRES_HOST"] == seeded.url.host
+     assert env["POSTGRES_PORT"] == str(seeded.url.port)
+     assert env["POSTGRES_DB"] == seeded.url.database
+     assert env["POSTGRES_USER"] == seeded.url.username
+     assert env["POSTGRES_PASSWORD"] == seeded.url.password
+     env.pop("PYTHONPATH", None)
++    if env.get("P6_SCHEMA"):
++        # Acceptance-only startup guard survives this isolated copy's import reset.
++        schema = env["P6_SCHEMA"]
++        assert schema.startswith("p602_broad_") and len(schema) == 43
++        assert all(character in "0123456789abcdef" for character in schema.removeprefix("p602_broad_"))
++        bootstrap = Path(env["P6_GUARD_BOOTSTRAP"])
++        assert bootstrap == Path("/private/tmp") / schema  # noqa: S108 — task-owned verification directory
++        assert hashlib.sha256((bootstrap / "sitecustomize.py").read_bytes()).hexdigest() == env["P6_GUARD_SHA256"]
++        env["PYTHONPATH"] = str(bootstrap)
+     for flag in ("--dry-run", "--apply"):
+         completed = subprocess.run(  # noqa: S603 — fixed local CLI/arguments
+             [uv, "run", "--no-sync", "python", "scripts/reset_workflow_history.py", "--env", "test", flag],
+             cwd=checkout,
+             env=env,
+             capture_output=True,
+             text=True,
+             check=False,
+         )
+         assert completed.returncode == 0, completed.stdout + completed.stderr
+diff --git a/tests/integration/workflow/test_p6_node_debug_product_chain.py b/tests/integration/workflow/test_p6_node_debug_product_chain.py
+new file mode 100644
+index 00000000..5ac03f6d
+--- /dev/null
++++ b/tests/integration/workflow/test_p6_node_debug_product_chain.py
+@@ -0,0 +1,545 @@
++"""Actual HTTP → read-only facts → formal Runnable/child graph product acceptance."""
++
++import hashlib
++import json
++import os
++import socket
++import time
++from collections.abc import Iterator
++from concurrent.futures import ThreadPoolExecutor
++from pathlib import Path
++from threading import Barrier
++from typing import Any
++
++import pytest
++from fastapi import FastAPI
++from fastapi.testclient import TestClient
++from langchain_core.language_models.fake_chat_models import FakeListChatModel
++from sqlmodel import Session
++from rich.console import Console
++
++from app.api.v1.auth import get_current_user
++from app.core.limiter import limiter
++from app.core.cache import InMemoryCacheService, ValkeyCacheService
++from langgraph.checkpoint.postgres import PostgresSaver
++from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
++from app.models.provider import Provider, ModelConfig
++from app.workflow.nodes import python_node
++from tests.unit.workflow.test_node_debug_lifecycle import (
++    test_asgi_disconnect_completes_once_and_releases as lifecycle_recipe,
++)
++from app.models.user import User
++from app.schemas.workflow_debug import DebugPrepareRequest
++from app.services.workflow.db_run_recorder import DbRunRecorder
++from app.workflow import api, store
++from app.workflow.dsl import Edge, FieldDef, FieldType, Node, WorkflowDefinition
++from app.workflow.ports import NodeDeps
++from app.workflow._audit import _RUN_CONTEXT
++from langchain_core.tools import StructuredTool
++from tests.unit.workflow.test_single_node_execution import ToolChat, SearchArgs
++from app.workflow.registry import WorkflowRegistry
++from tests.integration.workflow.p6_debug_pg_fixtures import DebugDatabase, debug_database as debug_database
++from tests.unit.workflow.p4_fixtures import caller, leaf
++from tests.unit.workflow.p6_debug_fixtures import debug_body, debug_definition
++from tests.unit.workflow.test_node_debug_preparation import seed
++from tests.unit.workflow.test_p6_debug_exploration import SDK, offline_sdk as offline_sdk
++
++pytestmark = pytest.mark.integration
++GOLDEN = Path(__file__).resolve().parents[3] / "agent-web/tests/fixtures/workflow-node-debug.json"
++
++
++@pytest.fixture()
++def product_client(debug_database: DebugDatabase, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:  # noqa: F811 — imported pytest fixture
++    """Real routing/DI clone, schema-bound owning Session and existing sandbox."""
++    app = FastAPI()
++    app.state.workflow_registry = WorkflowRegistry(deps=NodeDeps())
++    app.state.workflow_registry.register_workflow(leaf("formal_sentinel"))
++    initial_registry = registry_snapshot(app.state.workflow_registry)
++    app.state.limiter = limiter
++    app.state.sessions = []
++    app.state.calls = []
++    app.state.fact_sessions = {}
++    app.state.original_mirror_write = store._atomic_write
++    original_assemble = api._assemble_debug_request
++
++    def observed_assemble(session_factory: Any, *args: Any, **kwargs: Any) -> Any:
++        owned = []
++
++        def tracked() -> Session:
++            session = session_factory()
++            owned.append(session)
++            return session
++
++        result = original_assemble(tracked, *args, **kwargs)
++        if result[1] is not None:
++            app.state.fact_sessions[result[1].run_ctx.run_id] = owned
++            assert all(not session.in_transaction() for session in owned)
++        return result
++
++    monkeypatch.setattr(api, "_assemble_debug_request", observed_assemble)
++    app.state.port_calls = []
++    app.include_router(api.router)
++
++    def session_factory() -> Session:
++        session = Session(debug_database.engine)
++        app.state.sessions.append(session)
++        return session
++
++    async def factory() -> Any:
++        return session_factory
++
++    async def user() -> User:
++        return User(username="debug_admin", email="debug@example.test", hashed_password="")
++
++    def forbidden(*_args: Any, **_kwargs: Any) -> None:
++        app.state.port_calls.append("persistent_write")
++        raise AssertionError("debug touched a persistent write port")
++
++    for name in ("start_run", "finish_run", "start_node", "finish_node"):
++        monkeypatch.setattr(DbRunRecorder, name, forbidden)
++    for cls, names in [
++        (InMemoryCacheService, ("set", "delete", "rpush", "hset", "expire", "_stream_transaction")),
++        (ValkeyCacheService, ("set", "delete", "rpush", "hset", "expire", "_stream_transaction")),
++        (PostgresSaver, ("put", "put_writes", "setup")),
++        (AsyncPostgresSaver, ("aput", "aput_writes", "setup")),
++    ]:
++        for name in names:
++            monkeypatch.setattr(cls, name, forbidden)
++    for name in ("register_workflow", "register_uncompiled", "delete_workflow", "execute_workflow"):
++        monkeypatch.setattr(app.state.workflow_registry, name, forbidden)
++    monkeypatch.setattr(api, "_refresh_current_definition", forbidden)
++    monkeypatch.setattr(store, "_atomic_write", forbidden)
++    monkeypatch.setattr(api.settings, "WORKFLOW_ADMIN_USERNAMES", ["debug_admin"])
++    monkeypatch.setattr(limiter, "enabled", False)
++    app.dependency_overrides[get_current_user] = user
++    app.dependency_overrides[api.get_node_debug_session_factory] = factory
++    with TestClient(app) as client:
++        yield client
++    assert not app.state.port_calls
++    assert registry_snapshot(app.state.workflow_registry) == initial_registry
++    assert all(not session.in_transaction() for session in app.state.sessions)
++    assert debug_database.checked_out == 0
++
++
++def registry_snapshot(registry: WorkflowRegistry) -> tuple:
++    """Compare every formal registry dictionary and compiled object identity."""
++    return (
++        {k: v.model_dump(mode="json") for k, v in registry._definitions.items()},
++        {k: v.model_dump(mode="json") for k, v in registry._registered_versions.items()},
++        {k: (v[0].model_dump(mode="json"), id(v[1]), v[2]) for k, v in registry._compiled.items()},
++        dict(registry._registered_default_edges),
++        dict(registry._default_edges),
++    )
++
++
++def prepare(client: TestClient, definition: WorkflowDefinition, key: str | None = None) -> tuple[str, dict]:
++    """Use the real endpoint and retain original draft separately from its normalized response."""
++    url = f"/workflows/{definition.workflow_id}/nodes/{key or definition.entry_point}/debug"
++    request = DebugPrepareRequest(definition=definition).model_dump(mode="json")
++    before = registry_snapshot(client.app.state.workflow_registry)
++    response = client.post(url + "/prepare", json=request)
++    assert registry_snapshot(client.app.state.workflow_registry) == before
++    assert response.status_code == 200, response.text
++    return url, response.json()
++
++
++def execute(client: TestClient, url: str, prepared: dict, **extra: Any) -> Any:
++    """Execute the prepared payload through the actual endpoint."""
++    data = prepared["data"]
++    before = registry_snapshot(client.app.state.workflow_registry)
++    response = client.post(
++        url, json={"definition": data["definition"], "definition_hash": data["definition_hash"], **extra}
++    )
++    assert registry_snapshot(client.app.state.workflow_registry) == before
++    return response
++
++
++def assert_readonly(database: DebugDatabase, before: dict[str, str], *, transaction: bool = True) -> None:
++    """Observe both unchanged table bytes and absence of attempted DML/DDL."""
++    after = database.digest()
++    assert after == before
++    assert not [entry for entry in database.statements if entry[0] not in {"SELECT", "SET", "PRAGMA"}]
++    if database.schema and transaction:
++        assert database.transactions and set(database.transactions) == {("repeatable read", "on")}
++    Console().print(
++        {
++            "zero_write_proof": database.schema,
++            "tables": sorted(before),
++            "before_sha256": hashlib.sha256(json.dumps(before, sort_keys=True).encode()).hexdigest(),
++            "after_sha256": hashlib.sha256(json.dumps(after, sort_keys=True).encode()).hexdigest(),
++            "sql_attempts": sorted(set(database.statements)),
++            "transaction_observations": sorted(set(database.transactions)),
++            "checked_out": database.checked_out,
++        }
++    )
++
++
++@pytest.mark.parametrize("case", ["success", "failed", "incomplete"])
++def test_debug_route_writes_no_workflow_tables_and_emits_goldens(
++    product_client: TestClient, debug_database: DebugDatabase, monkeypatch: pytest.MonkeyPatch, case: str  # noqa: F811 — imported pytest fixture
++) -> None:
++    """Golden outputs are produced by backend routing, real SQL and real Python sandbox."""
++    definition = debug_definition({"ref": ["input", "sample"]}, fields=[FieldDef(key="sample", type=FieldType.str)])
++    if case == "failed":
++        definition.nodes[0].config["code"] = 'def main(value):\n    raise ValueError("sample failure")'
++    if case == "incomplete":
++        monkeypatch.setattr(api.settings, "WORKFLOW_NODE_DEBUG_MAX_PROCESS_BYTES", 1)
++    definition.nodes[0].config["sandboxed"] = False
++    original = DebugPrepareRequest(definition=definition).model_dump(mode="json")["definition"]
++    with Session(debug_database.engine) as session:
++        seed(session, definition)
++    before = debug_database.digest()
++    registry = product_client.app.state.workflow_registry
++    registry_before = (dict(registry._definitions), dict(registry._compiled))
++    debug_database.statements.clear()
++    url, prepared = prepare(product_client, definition)
++    assert prepared["data"]["definition"]["nodes"][0]["config"]["sandboxed"] is True
++    assert definition.nodes[0].config["sandboxed"] is False
++    bindings = [{"path": ["input", "sample"], "value": "${literal.not_evaluated} 中文"}]
++    response = execute(product_client, url, prepared, bindings=bindings)
++    assert response.status_code == 200, response.text
++    result = response.json()
++    assert result["data"]["status"] == ("failed" if case == "failed" else "success")
++    if case != "failed":
++        assert result["data"]["outputs"] == {"value": bindings[0]["value"]}
++    assert result["data"]["process_incomplete"] is (case == "incomplete")
++    assert_readonly(debug_database, before)
++    assert (dict(registry._definitions), dict(registry._compiled)) == registry_before
++    assert debug_database.checked_out == 0
++    if os.environ.get("P6_WRITE_GOLDENS") == "1":
++        document = json.loads(GOLDEN.read_text()) if GOLDEN.exists() else {}
++        document[case] = {"original_definition": original, "prepare": prepared, "bindings": bindings, "result": result}
++        GOLDEN.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n")
++    else:
++        document = json.loads(GOLDEN.read_text())[case]
++        assert document["original_definition"] == original
++        assert document["prepare"] == prepared
++        assert document["result"]["data"]["status"] == result["data"]["status"]
++        assert document["result"]["data"]["outputs"] == result["data"]["outputs"]
++        assert document["result"]["data"]["process_reasons"] == result["data"]["process_reasons"]
++
++
++@pytest.mark.parametrize(
++    "failure", ["root_missing", "version_missing", "key_missing", "loop", "invalid_binding", "hash"]
++)
++def test_prepare_and_execute_rejections_are_readonly(
++    product_client: TestClient, debug_database: DebugDatabase, failure: str  # noqa: F811 — imported pytest fixture
++) -> None:
++    """No run/SQL write is created even when preparation or renewed execute checks fail."""
++    definition = debug_body("x") if failure == "loop" else debug_definition()
++    if failure != "root_missing":
++        with Session(debug_database.engine) as session:
++            seed(session, definition)
++    if failure == "version_missing":
++        definition.version = 99
++    before = debug_database.digest()
++    debug_database.statements.clear()
++    url = f"/workflows/{definition.workflow_id}/nodes/{'missing' if failure == 'key_missing' else definition.entry_point}/debug"
++    if failure in {"invalid_binding", "hash"}:
++        _, prepared = prepare(product_client, definition)
++        body = {"definition": prepared["data"]["definition"], "definition_hash": prepared["data"]["definition_hash"]}
++        if failure == "hash":
++            body["definition_hash"] = "0" * 64
++        else:
++            body["bindings"] = [{"path": ["config", "forbidden"], "value": "x"}]
++        response = product_client.post(url, json=body)
++    else:
++        response = product_client.post(
++            url + "/prepare", json=DebugPrepareRequest(definition=definition).model_dump(mode="json")
++        )
++    assert response.status_code == (404 if failure in {"root_missing", "key_missing"} else 422), response.text
++    assert_readonly(debug_database, before)
++    workers = getattr(product_client.app.state, "node_debug_workers", None)
++    assert workers is None or not workers._active
++
++
++@pytest.mark.parametrize("parallel", [False, True])
++def test_selected_child_graph_loop_preserves_pin_and_activation_identity(
++    product_client: TestClient,
++    debug_database: DebugDatabase,  # noqa: F811 — imported pytest fixture
++    parallel: bool,
++    monkeypatch: pytest.MonkeyPatch,
++    tmp_path: Path,
++) -> None:
++    """The selected child uses an actual compiled serial/Send loop, not a runner stub."""
++    child = debug_body({"ref": ["sys", "iteration_item"]})
++    child.workflow_id = "child"
++    child.nodes[0].config.update(items=["一", "二"], parallel=parallel)
++    child.outputs = [FieldDef(key="collected", type=FieldType.list)]
++    root = caller("parent", pin=None)
++    root.nodes[0].outputs = child.outputs
++    with Session(debug_database.engine) as session:
++        seed(session, child, root)
++    url, prepared = prepare(product_client, root)
++    assert prepared["data"]["definition"]["nodes"][0]["config"]["version"] == 1
++    child2 = child.model_copy(deep=True)
++    child2.nodes[0].config["items"] = ["new"]
++    # A separate real administrative PUT is allowed to persist/publish/mirror.
++    # Debug's process registry and write-port traps remain installed.
++    admin = FastAPI()
++    admin.state.workflow_registry = WorkflowRegistry(deps=NodeDeps())
++    admin.state.limiter = limiter
++    admin.include_router(api.router)
++    admin.dependency_overrides.update(product_client.app.dependency_overrides)
++
++    def save_session() -> Iterator[Session]:
++        with Session(debug_database.engine) as session:
++            yield session
++
++    admin.dependency_overrides[api.get_db_session] = save_session
++    with monkeypatch.context() as patch:
++        patch.setattr(store, "_atomic_write", product_client.app.state.original_mirror_write)
++        patch.setattr(store, "user_workflow_dir", lambda: tmp_path)
++        with TestClient(admin) as save_client:
++            saved = save_client.put("/workflows/child", json=child2.model_dump(mode="json"))
++        assert saved.status_code == 200, saved.text
++        assert saved.json()["data"]["version"] == 2
++        assert (tmp_path / "child.yaml").exists()
++    _, newly_prepared = prepare(product_client, root)
++    assert newly_prepared["data"]["definition"]["nodes"][0]["config"]["version"] == 2
++    before = debug_database.digest()
++    debug_database.statements.clear()
++    response = execute(product_client, url, prepared)
++    assert response.status_code == 200, response.text
++    data = response.json()["data"]
++    assert data["status"] == "success", data
++    assert [v["outputs"]["emit"]["value"] for v in data["outputs"]["collected"]] == ["一", "二"]
++    emitted = [n for n in data["nodes"] if n["node_key"] == "emit"]
++    assert {n["iteration_index"] for n in emitted} == {0, 1}
++    assert len({n["execution_id"] for n in emitted}) == 2
++    child_run = next(r for r in data["runs"] if r["workflow_id"] == "child")
++    assert child_run["base_version"] == 1 and child_run["parent_run_id"] == data["run_id"]
++    assert_readonly(debug_database, before)
++
++
++def test_real_sdk_overlapping_route_roots_release_readers_before_model(
++    product_client: TestClient, debug_database: DebugDatabase, offline_sdk: SDK  # noqa: F811 — imported pytest fixture
++) -> None:
++    """Two HTTP workers keep actual SDK spans/roots isolated while no DB handle is held."""
++    barrier = Barrier(2)
++    calls = []
++
++    def factory(*_args: Any) -> FakeListChatModel:
++        context = _RUN_CONTEXT.get()
++        assert context is not None
++        owned = product_client.app.state.fact_sessions[context.run_id]
++        assert owned and all(not session.in_transaction() for session in owned)
++        barrier.wait(timeout=10)
++        assert debug_database.checked_out == 0
++        assert all(not s.in_transaction() for s in product_client.app.state.sessions)
++        calls.append("model")
++        return FakeListChatModel(responses=["offline route reply"])
++
++    definition = debug_definition()
++    definition.nodes = [
++        Node(
++            key="emit",
++            type="llm",
++            config={"provider_ref": "offline/chat"},
++            inputs={"system_prompt": "test", "user_prompt": "hello"},
++        )
++    ]
++    with Session(debug_database.engine) as session:
++        seed(session, definition)
++    with Session(debug_database.engine) as session:
++        provider = Provider(name="offline", type="OPENAI", auth_config={"api_key": "unused"})
++        session.add(provider)
++        session.flush()
++        session.add(ModelConfig(provider_id=provider.id, name="chat", model_id="fake"))
++        session.commit()
++    product_client.app.state.workflow_registry._deps = NodeDeps(
++        chat_model_factory=factory, callbacks=[offline_sdk.handler]
++    )
++    url, prepared = prepare(product_client, definition)
++    before = debug_database.digest()
++    debug_database.statements.clear()
++    with ThreadPoolExecutor(max_workers=2) as pool:
++        futures = [pool.submit(execute, product_client, url, prepared) for _ in range(2)]
++        responses = [future.result(timeout=20) for future in futures]
++    results = [response.json()["data"] for response in responses]
++    assert len(calls) == 2
++    assert all(data["status"] == "success" for data in results), results
++    assert len({data["run_id"] for data in results}) == 2
++    offline_sdk.provider.force_flush()
++    spans = offline_sdk.exporter.get_finished_spans()
++    assert spans and len({s.context.trace_id for s in spans}) >= 2
++    assert all(data["nodes"][0]["status"] == "success" for data in results)
++    assert_readonly(debug_database, before)
++
++
++@pytest.fixture()
++def anyio_backend() -> str:
++    """Use the production asyncio worker semantics."""
++    return "asyncio"
++
++
++@pytest.mark.anyio
++@pytest.mark.parametrize("failed", [False, True])
++@pytest.mark.parametrize("cancel_request", [False, True])
++async def test_pg_disconnect_finishes_once_without_writes(
++    product_client: TestClient,
++    debug_database: DebugDatabase,  # noqa: F811 — imported pytest fixture
++    monkeypatch: pytest.MonkeyPatch,
++    failed: bool,
++    cancel_request: bool,
++) -> None:
++    """Reuse real ASGI loss/cancel recipe with actual PostgreSQL owning sessions."""
++    with Session(debug_database.engine) as session:
++        seed(session, debug_definition())
++    before = debug_database.digest()
++    debug_database.statements.clear()
++    await lifecycle_recipe(product_client, monkeypatch, failed, cancel_request)
++    assert_readonly(debug_database, before)
++
++
++def test_pg_soft_timeout_releases_worker_without_writes(
++    product_client: TestClient, debug_database: DebugDatabase, monkeypatch: pytest.MonkeyPatch  # noqa: F811 — imported pytest fixture
++) -> None:
++    """Soft timeout waits for actual synchronous completion and reports failed/TIMEOUT."""
++    definition = debug_definition()
++    definition.features.timeout = 1
++    with Session(debug_database.engine) as session:
++        seed(session, definition)
++    calls = []
++
++    def slow(*_args: Any, **_kwargs: Any) -> dict:
++        assert debug_database.checked_out == 0
++        calls.append("start")
++        time.sleep(1.02)
++        calls.append("finish")
++        return {"value": "late"}
++
++    monkeypatch.setattr(python_node, "run_sandboxed", slow)
++    before = debug_database.digest()
++    debug_database.statements.clear()
++    url, prepared = prepare(product_client, definition)
++    response = execute(product_client, url, prepared)
++    assert response.status_code == 200
++    data = response.json()["data"]
++    assert data["status"] == "failed" and data["failure_reason"] == "TIMEOUT"
++    assert calls == ["start", "finish"] and data["duration_ms"] >= 1000
++    assert not product_client.app.state.node_debug_workers._active
++    assert_readonly(debug_database, before)
++
++
++@pytest.mark.parametrize("case", ["body", "http", "ssrf", "sandbox", "capacity", "neighbors"])
++def test_pg_formal_body_http_and_safety_admission(
++    product_client: TestClient, debug_database: DebugDatabase, monkeypatch: pytest.MonkeyPatch, case: str  # noqa: F811 — imported pytest fixture
++) -> None:
++    """Real route dispatch preserves body identity and formal safety before execution."""
++    definition = debug_body({"ref": ["sys", "iteration_item"]}) if case == "body" else debug_definition()
++    key = "emit"
++    if case in {"http", "ssrf"}:
++        definition.nodes = [
++            Node(
++                key=key,
++                type="http",
++                inputs={"url": "http://127.0.0.1/private" if case == "ssrf" else "https://example.invalid/test"},
++                config={
++                    "mock_enabled": case == "http",
++                    "mock_responses": {"POST https://example.invalid/test": '{"offline": true}'},
++                },
++            )
++        ]
++    if case == "ssrf":
++        definition.features.allow_private_networks = False
++
++        def offline_resolve(host: str, port: None, family: int, kind: int) -> list:
++            assert (host, port, family, kind) == ("127.0.0.1", None, socket.AF_UNSPEC, socket.SOCK_STREAM)
++            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 0))]
++
++        monkeypatch.setattr("app.workflow.security.socket.getaddrinfo", offline_resolve)
++    if case == "neighbors":
++        definition.nodes = [
++            Node(key="before", type="python", config={"code": "invalid"}),
++            *definition.nodes,
++            Node(key="after", type="future_plugin"),
++        ]
++        definition.entry_point = "before"
++        definition.edges = [Edge(source="before", target="emit"), Edge(source="emit", target="after")]
++    if case == "sandbox":
++        definition.nodes[0].config = {
++            "code": 'import socket\ndef main(value):\n    return {"value": value}',
++            "sandboxed": False,
++        }
++    with Session(debug_database.engine) as session:
++        seed(session, definition)
++    before = debug_database.digest()
++    debug_database.statements.clear()
++    url = f"/workflows/{definition.workflow_id}/nodes/{key}/debug"
++    if case == "capacity":
++        monkeypatch.setattr(api.settings, "WORKFLOW_NODE_DEBUG_MAX_REQUEST_BYTES", 10)
++    response = product_client.post(
++        url + "/prepare", json=DebugPrepareRequest(definition=definition).model_dump(mode="json")
++    )
++    if case in {"ssrf", "sandbox", "capacity"}:
++        assert response.status_code == (413 if case == "capacity" else 422), response.text
++    else:
++        assert response.status_code == 200, response.text
++        extra = {"context": {"iteration_index": 7, "iteration_item": "${literal.value}"}} if case == "body" else {}
++        result = execute(product_client, url, response.json(), **extra)
++        assert result.status_code == 200, result.text
++        data = result.json()["data"]
++        assert data["status"] == "success", data
++        assert len(data["nodes"]) == 1
++        if case == "body":
++            assert data["nodes"][0]["iteration_index"] == 7
++            assert data["outputs"] == {"value": "${literal.value}"}
++    if case == "capacity":
++        assert debug_database.statements == []
++    assert_readonly(debug_database, before, transaction=case != "capacity")
++
++
++class ProductToolChat(ToolChat):
++    """Fake only generation; the real React agent and StructuredTool dispatch remain."""
++
++    def _generate(self, *args: Any, **kwargs: Any) -> Any:
++        result = super()._generate(*args, **kwargs)
++        for call in result.generations[0].message.tool_calls:
++            call["name"] = "ask_human"
++        return result
++
++
++def test_pg_formal_react_uses_offline_tool_and_preserves_ports(
++    product_client: TestClient, debug_database: DebugDatabase, offline_sdk: SDK  # noqa: F811 — imported pytest fixture
++) -> None:
++    """Provider facts remain real; generation and tool effect are explicitly offline."""
++    definition = debug_definition()
++    definition.nodes = [
++        Node(
++            key="emit",
++            type="react",
++            config={"provider_ref": "offline/chat", "max_iterations": 3},
++            inputs={"user_prompt": "hello", "tools": ["ask_human"]},
++        )
++    ]
++    with Session(debug_database.engine) as session:
++        seed(session, definition)
++        provider = Provider(name="offline", type="OPENAI", auth_config={"api_key": "unused"})
++        session.add(provider)
++        session.flush()
++        session.add(ModelConfig(provider_id=provider.id, name="chat", model_id="fake"))
++        session.commit()
++    calls = []
++    tool = StructuredTool.from_function(
++        lambda query: calls.append(query) or "found",
++        name="ask_human",
++        description="Offline tool",
++        args_schema=SearchArgs,
++    )
++    product_client.app.state.workflow_registry._deps = NodeDeps(
++        chat_model_factory=lambda *_: ProductToolChat(),
++        tool_resolver=lambda *_: [tool],
++        callbacks=[offline_sdk.handler],
++    )
++    before = debug_database.digest()
++    debug_database.statements.clear()
++    url, prepared = prepare(product_client, definition)
++    response = execute(product_client, url, prepared)
++    assert response.status_code == 200, response.text
++    data = response.json()["data"]
++    assert data["status"] == "success" and data["outputs"]["result"] == "final answer", data
++    assert calls == ["query"] and len(data["nodes"]) == 1
++    offline_sdk.provider.force_flush()
++    assert offline_sdk.exporter.get_finished_spans()
++    assert_readonly(debug_database, before)
+diff --git a/tests/unit/llm/test_llm_store.py b/tests/unit/llm/test_llm_store.py
+index 985a628f..3c4e2bac 100644
+--- a/tests/unit/llm/test_llm_store.py
++++ b/tests/unit/llm/test_llm_store.py
+@@ -16,23 +16,26 @@ from app.core.config import settings
+ from app.models.provider import DEFAULT_MODEL_NAME, DEFAULT_MODEL_REF, DEFAULT_PROVIDER_NAME, ModelConfig, Provider
+ from app.services.llm import llm_store
+ 
+ pytestmark = pytest.mark.unit
+ 
+ 
+ @pytest.fixture
+ def db_session() -> Generator[Session, None, None]:
+     """Provide an isolated in-memory SQLite session with all tables created."""
+     engine = create_engine("sqlite://")
+-    SQLModel.metadata.create_all(engine)
+-    with Session(engine) as session:
+-        yield session
++    try:
++        SQLModel.metadata.create_all(engine)
++        with Session(engine) as session:
++            yield session
++    finally:
++        engine.dispose()
+ 
+ 
+ def _make_provider(**overrides: Any) -> Provider:
+     """Build a Provider row with sensible defaults for store tests."""
+     defaults: dict[str, Any] = {
+         "name": DEFAULT_PROVIDER_NAME,
+         "type": "OPENAI_COMPATIBLE",
+         "base_url": "",
+         "auth_config": {"api_key": "sk-secret-1234"},
+         "enabled": True,
+diff --git a/tests/unit/workflow/test_api_node_debug.py b/tests/unit/workflow/test_api_node_debug.py
+index 6cb4aeda..38c3cacb 100644
+--- a/tests/unit/workflow/test_api_node_debug.py
++++ b/tests/unit/workflow/test_api_node_debug.py
+@@ -250,27 +250,25 @@ def oversized_request() -> Request:
+     async def receive() -> dict[str, Any]:
+         chunk = next(chunks)
+         return {"type": "http.request", "body": chunk, "more_body": len(chunk) == 64}
+ 
+     return Request({"type": "http", "headers": [(b"content-length", b"1")]}, receive)
+ 
+ 
+ @pytest.mark.anyio
+ async def test_body_limit_before_json_decode(oversized_request: Request) -> None:
+     """Verify body limit before json decode."""
+-    node_calls = 0
+     reader = getattr(api, "_read_debug_body", None)
+     assert reader is not None, "actual-byte reader is missing"
+     with pytest.raises(HTTPException) as rejected:
+         await reader(oversized_request, max_bytes=128)
+     assert rejected.value.status_code == 413
+-    assert node_calls == 0
+ 
+ 
+ @pytest.mark.parametrize("size", [127, 128, 129])
+ @pytest.mark.parametrize("headers", [[], [(b"content-length", b"1")]])
+ @pytest.mark.anyio
+ async def test_utf8_actual_byte_boundary(size: int, headers: list) -> None:
+     """Verify utf8 actual byte boundary."""
+     payload = "中".encode() * (size // 3) + b" " * (size % 3)
+ 
+     async def receive() -> dict[str, Any]:
+# Complete code/test/verification-helper review view 0e9a0d124d16d1337fc8b63354d520f5e0f11599..30c61528cd9d589b977c66be18fb06264e1d4a6b
+Canonical package contains all immutable raw/source artifacts. This view includes every changed application/test/fixture/helper source and author report; artifact-only snapshot blobs, raw logs and machine JSON remain indexed in canonical package and evidence report.
+

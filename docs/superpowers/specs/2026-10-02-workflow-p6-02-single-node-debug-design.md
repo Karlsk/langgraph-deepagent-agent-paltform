@@ -1,9 +1,9 @@
 # P6-02 临时单节点调试 · 书面设计
 
-> 2026-10-02；**书面 spec/设计及定向契约增补获用户批准（原稿 `51257b8`），TC-01..06 已实施/独立复核，完整产品未验收**。
-> 十三项行为、架构 A 和五部分会话设计及书面批准来源为 [P6 决策记录](../../changelog/workflow-reimp/p6-progress.md)。[独立计划](../plans/2026-10-02-workflow-p6-02-single-node-debug.md)已另获批准；EXP CLOSED、TC-01..06 完成，Task 7 待实施。
+> 2026-10-08当前状态：**获批P6-02范围已实施、独立复核并完成[七维验收](../../changelog/workflow-reimp/evidence/p6-02/verification-report.md)**；六项非阻塞Minor保留，原稿51257b8批准来源不变。
+> 十三项行为/架构A/五部分确认见[P6决策](../../changelog/workflow-reimp/p6-progress.md)。获批独立计划Task0 EXP与TC-01..07已闭环，源码7c8620dd。
 > 当前最高权威：[CONTRACT-v2](../../changelog/workflow-reimp/CONTRACT-v2.md) v2.6.2。接口字段、诊断、任务卡和 DoD 的唯一细则见 [P6-02 spec](../../changelog/workflow-reimp/spec-p6-02-single-node-debug.md)；本稿解释架构和取舍，不建立第二份字段契约。
-> 基准 `workflow-reimp@5a3d2ad`；书面批准基准 `51257b8`；继续当前分支，子代理逐项实施与独立复核；TC-01..06 代码及测试已完成；未新增数据库迁移，后续产品任务待实施。
+> 历史开工基准workflow-reimp@5a3d2ad；继续当前分支，逐项子代理实施/独立复核；本项未新增数据库迁移，未push/merge/deploy/reset，P6-03另行设计批准。
 
 ## 1. 用户要解决的问题
 
@@ -123,4 +123,4 @@ prepare 的归一化草稿/pin/hash 仅用于当前面板执行，不覆盖画�
 - 明确“所有相关 pin”而非无关子流可用性；明确 item 仅在需要时填写；binding_path 消除父子输入歧义。
 - 发现统一请求层现有 401 自动重发，已将调试执行显式禁重发列入规格，避免与用户“不得自动重跑”冲突。
 - 过程/结果总容量与单文本上限分开；投影标记和身份配对也有界，非 JSON 值不能破坏终态；不承诺硬内存或硬取消。
-- 原稿审阅时最高契约仅列待批准提案；用户已批准书面稿及增补，现回写 v2.6.2。计划已另获用户批准，Task 0 EXP 已关闭，TC-01..06 已实施及独立复核（截至 2026-10-06），继续 Task 7；完整产品验收未通过，详见 [Task 6 收口](../../changelog/workflow-reimp/evidence/p6-02/controller/task-6-closure.md)。
+- 原稿/定向增补/独立计划已获用户批准；当前EXP/TC-01..07、整段与唯一限定复核及七维验收闭环。M2–M7六项Minor与历史证据限制如实保留；当前完整HTTP契约通过，M7任意越界索引过滤未修完。唯一验收状态见[报告](../../changelog/workflow-reimp/evidence/p6-02/verification-report.md)。

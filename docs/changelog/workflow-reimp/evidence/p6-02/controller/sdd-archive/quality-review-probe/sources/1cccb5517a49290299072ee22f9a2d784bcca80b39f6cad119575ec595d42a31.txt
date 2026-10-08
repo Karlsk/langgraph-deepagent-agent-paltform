@@ -1,0 +1,53 @@
+"""One offline diagnostic for caller identity-map versus committed fact reads."""
+
+import hashlib
+
+from rich.console import Console
+from sqlalchemy.pool import StaticPool
+from sqlmodel import SQLModel, Session, create_engine, select
+from yaml import safe_dump
+
+from app.models.provider import ModelConfig, Provider
+from app.models.session import Session as SessionRow
+from app.models.user import User
+from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
+from app.schemas.workflow_debug import DebugLimits
+from app.services.workflow import node_debug as debug
+from app.workflow.dsl import Edge, FieldDef, FieldType, Node, WorkflowDefinition
+
+console = Console()
+limits = DebugLimits(timeout_seconds=600, request_bytes=2097152, process_nodes=1000, process_bytes=2097152, result_bytes=2097152)
+child = WorkflowDefinition(workflow_id="quality_child", entry_point="python", outputs=[FieldDef(key="value", type=FieldType.str)], nodes=[Node(key="python", type="python", outputs=[FieldDef(key="value", type=FieldType.str)], config={"code": 'def main():\n    return {"value": "committed"}'})], edges=[Edge(source="python", target="END")])
+root = WorkflowDefinition(workflow_id="quality_root", entry_point="call", outputs=[FieldDef(key="value", type=FieldType.str)], nodes=[Node(key="call", type="subworkflow", config={"workflow_id": "quality_child", "version": 1, "inputs_mapping": {}})], edges=[Edge(source="call", target="END")])
+engine = create_engine("sqlite://", poolclass=StaticPool)
+SQLModel.metadata.create_all(engine)
+try:
+    with Session(engine) as session:
+        for definition in (root, child):
+            body = safe_dump(definition.model_dump(mode="json"))
+            session.add(WorkflowDefinitionAsset(workflow_id=definition.workflow_id, entry_point=definition.entry_point))
+            session.add(WorkflowVersionAsset(workflow_id=definition.workflow_id, version=1, body=body, body_hash=hashlib.sha256(body.encode()).hexdigest()))
+        provider = Provider(name="quality_provider", type="OPENAI", enabled=False)
+        session.add(provider)
+        session.commit()
+        session.refresh(provider)
+        assert provider.id is not None
+        session.add(ModelConfig(provider_id=provider.id, name="model", model_id="offline", enabled=True))
+        session.commit()
+        snapshot = session.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == "quality_child", WorkflowVersionAsset.version == 1)).one()
+        original_body = snapshot.body
+        child.nodes[0].config["code"] = 'def main():\n    return {"value": "uncommitted"}'
+        snapshot.body = safe_dump(child.model_dump(mode="json"))
+        snapshot.body_hash = hashlib.sha256(snapshot.body.encode()).hexdigest()
+        provider.enabled = True
+        for allow_pin in (True, False):
+            prepared, report = debug._assemble_node_debug(session, root, workflow_id="quality_root", node_key="call", allow_pin=allow_pin, limits=limits, max_nesting_depth=3)
+            with session.no_autoflush:
+                stored_body = session.exec(select(WorkflowVersionAsset.body).where(WorkflowVersionAsset.workflow_id == "quality_child", WorkflowVersionAsset.version == 1)).one()
+            console.print({"allow_pin": allow_pin, "prepared": prepared is not None, "issues": [issue.code for issue in report.issues], "committed_body_unchanged": stored_body == original_body, "selected_code": prepared.selected[("quality_child", 1)].nodes[0].config["code"] if prepared else None, "snapshot_still_dirty": snapshot in session.dirty})
+        with session.no_autoflush:
+            rows = debug.validate_reference_in_session(session, "quality_provider/model")
+            committed_enabled = session.exec(select(Provider.enabled).where(Provider.name == "quality_provider")).one()
+        console.print({"provider_accepted": rows[0] is provider, "committed_enabled": committed_enabled, "identity_enabled": rows[0].enabled, "provider_still_dirty": provider in session.dirty})
+finally:
+    engine.dispose()
