@@ -1,0 +1,35 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/components/workflow-snippet-selection-exploration.spec.ts --maxWorkers=2
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+P6_FIXED_FORK_DIAGNOSTIC {"file":"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/node_modules/tinypool/dist/entry/process.js","args":[],"execArgv":["--conditions","node","--conditions","development"],"execPath":"/opt/homebrew/Cellar/node/25.6.1_1/bin/node","environmentMatches":true}
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+Error: P6_FRONTEND_NETWORK_BLOCKED
+ ❯ denied ../../../../../../../private/tmp/p6-03-guard/frontend-guard.cjs:22:27
+ ❯ cp.fork ../../../../../../../private/tmp/p6-03-guard/frontend-guard.cjs:107:462
+ ❯ ProcessWorker.initialize node_modules/tinypool/dist/index.js:101:18
+ ❯ ThreadPool._addNewWorker node_modules/tinypool/dist/index.js:546:10
+ ❯ ThreadPool._ensureMinimumWorkers node_modules/tinypool/dist/index.js:533:60
+ ❯ new ThreadPool node_modules/tinypool/dist/index.js:523:8
+ ❯ new Tinypool node_modules/tinypool/dist/index.js:746:16
+ ❯ createForksPool node_modules/vitest/dist/chunks/coverage.DfSpMS-b.js:2632:15
+ ❯ forks node_modules/vitest/dist/chunks/coverage.DfSpMS-b.js:3387:17
+ ❯ node_modules/vitest/dist/chunks/coverage.DfSpMS-b.js:3427:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  no tests
+      Tests  no tests
+     Errors  1 error
+   Start at  16:51:21
+   Duration  129ms (transform 0ms, setup 0ms, collect 0ms, tests 0ms, environment 0ms, prepare 0ms)
+

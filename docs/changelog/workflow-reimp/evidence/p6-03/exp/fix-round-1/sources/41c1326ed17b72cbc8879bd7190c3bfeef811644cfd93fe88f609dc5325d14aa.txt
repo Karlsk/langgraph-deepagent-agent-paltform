@@ -1,0 +1,110 @@
+/* Fixed local-tool launch forms; all ordinary network exports stop before native I/O. */
+const fs = require('node:fs')
+const crypto = require('node:crypto')
+const path = require('node:path')
+const net = require('node:net')
+const dns = require('node:dns')
+const http = require('node:http')
+const https = require('node:https')
+const tls = require('node:tls')
+const dgram = require('node:dgram')
+const cp = require('node:child_process')
+const trustFile = '/private/tmp/p6-03-guard/trusted-launches.json'
+const trust = JSON.parse(fs.readFileSync(trustFile, 'utf8'))
+const paths = trust.paths
+function digest(file) { return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') }
+const trustSha = digest(trustFile)
+const sourceSha = digest(__filename)
+const pythonSource = '/private/tmp/p6-03-guard/sitecustomize.py'
+const pythonSha = digest(pythonSource)
+function controls(env) { return Object.fromEntries(Object.entries(env).filter(([key]) => key.startsWith('PYTHON') || key.startsWith('DYLD_') || ['LD_PRELOAD', 'NODE_OPTIONS', 'ENV', 'BASH_ENV'].includes(key)).sort(([a],[b]) => a.localeCompare(b))) }
+const expectedControls = JSON.stringify(controls(process.env))
+function denied() { throw new Error('P6_FRONTEND_NETWORK_BLOCKED') }
+Object.defineProperty(denied, 'p6OfflineGuard', { value: true })
+function blockedAsync() { return Promise.reject(new Error('P6_FRONTEND_NETWORK_BLOCKED')) }
+Object.defineProperty(blockedAsync, 'p6OfflineGuard', { value: true })
+function networkName(name) { return name === 'lookup' || name === 'lookupService' || name === 'reverse' || name === 'resolve' || name.startsWith('resolve') }
+for (const [name, value] of Object.entries(dns)) if (typeof value === 'function' && networkName(name)) dns[name] = denied
+for (const [name, value] of Object.entries(dns.promises)) if (typeof value === 'function' && networkName(name)) dns.promises[name] = blockedAsync
+for (const Resolver of [dns.Resolver, dns.promises.Resolver]) {
+  for (let proto = Resolver.prototype; proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+    for (const name of Object.getOwnPropertyNames(proto)) if (networkName(name) && typeof proto[name] === 'function') proto[name] = Resolver === dns.Resolver ? denied : blockedAsync
+  }
+}
+// A static localhost fixture for Vite's in-process comparison, never a resolver call.
+dns.lookup = function localLookup(hostname, options, callback) {
+  if (hostname !== 'localhost') return denied()
+  const done = typeof options === 'function' ? options : callback
+  if (options?.all) done(null, [{ address: '127.0.0.1', family: 4 }])
+  else done(null, '127.0.0.1', 4)
+}
+Object.defineProperty(dns.lookup, 'p6OfflineGuard', { value: true })
+dns.promises.lookup = async function localLookup(hostname, options) {
+  if (hostname !== 'localhost') return denied()
+  return options?.all ? [{ address: '127.0.0.1', family: 4 }] : { address: '127.0.0.1', family: 4 }
+}
+Object.defineProperty(dns.promises.lookup, 'p6OfflineGuard', { value: true })
+net.connect = denied; net.createConnection = denied; net.Socket.prototype.connect = denied
+for (const name of ['write', 'end']) {
+  const original = net.Socket.prototype[name]
+  net.Socket.prototype[name] = function guardedStream(...args) {
+  if (this === process.stdout || this === process.stderr || this === process.stdin || this._handle?.constructor?.name === 'Pipe') return Reflect.apply(original, this, args)
+  return denied()
+  }
+  Object.defineProperty(net.Socket.prototype[name], 'p6OfflineGuard', { value: true })
+}
+// Preserve pipes/stdio, not TCP streams. Originals must be installed before wrappers below.
+tls.connect = denied
+http.request = denied; http.get = denied; https.request = denied; https.get = denied
+dgram.createSocket = denied
+for (const name of ['connect', 'send', 'bind']) dgram.Socket.prototype[name] = denied
+globalThis.fetch = blockedAsync
+function identity(name, file) { return file === paths[name] && digest(file) === trust.sha256[name] }
+function environment(env) { return JSON.stringify(controls(env)) === expectedControls && env.PYTHONPATH === trust.pythonpath && env.NODE_OPTIONS === trust.node_options && digest(trustFile) === trustSha && digest(__filename) === sourceSha && digest(pythonSource) === pythonSha }
+const scriptForms = new Map([
+  ['vitest run --maxWorkers=2', ['test', 'vitest run', `"${paths.node}" "${paths.vitest}" run --maxWorkers=2`]],
+  ['vitest run tests/components/workflow-snippet-selection-exploration.spec.ts --maxWorkers=2', ['test', 'vitest run', `"${paths.node}" "${paths.vitest}" run tests/components/workflow-snippet-selection-exploration.spec.ts --maxWorkers=2`]],
+  ['vue-tsc -b --force', ['type-check', 'vue-tsc -b', `"${paths.node}" "${paths.vue_tsc}" -b --force`]],
+  ['vue-tsc -b && vite build', ['build', 'vue-tsc -b && vite build', `"${paths.node}" "${paths.vue_tsc}" -b && "${paths.node}" "${paths.vite}" build`]],
+])
+function launch(file, args, options) {
+  if (!Array.isArray(args) || args.some(arg => typeof arg !== 'string') || options.shell || options.argv0) return denied()
+  const env = options.env ?? process.env
+  if (!environment(env)) return denied()
+  if (['python', 'python3'].includes(file)) file = paths[file]
+  if (identity('python', file) || identity('python3', file)) {
+    if (args.length === 2 && args[0] === '-c') return [file, args, options]
+    return denied()
+  }
+  if (identity('node', file) || identity('node_real', file)) {
+    if (args.length === 2 && args[0] === '-e') return [file, args, options]
+    if (args.length === 1 && identity('pyright', args[0])) return [file, args, options]
+    return denied()
+  }
+  if (identity('esbuild', file) && JSON.stringify(args) === JSON.stringify(['--service=0.25.12', '--ping'])) return [file, args, options]
+  if ((file === 'sh' || identity('shell', file)) && args.length === 2 && args[0] === '-c' && scriptForms.has(args[1])) {
+    const [event, script, actual] = scriptForms.get(args[1])
+    if (!identity('shell', paths.shell) || env.ENV || env.BASH_ENV || env.SHELLOPTS || env.BASHOPTS || env.npm_package_json !== path.join(trust.repo, 'agent-web/package.json') || env.npm_lifecycle_event !== event || env.npm_lifecycle_script !== script || options.cwd !== path.join(trust.repo, 'agent-web')) return denied()
+    for (const name of event === 'test' ? ['node', 'vitest'] : event === 'build' ? ['node', 'vue_tsc', 'vite'] : ['node', 'vue_tsc']) if (!identity(name, paths[name])) return denied()
+    return [paths.shell, ['-c', actual], options]
+  }
+  return denied()
+}
+cp.exec = denied; cp.execSync = denied
+for (const name of ['spawn', 'spawnSync', 'execFile', 'execFileSync']) {
+  const original = cp[name]
+  cp[name] = function (file, args, options, callback) {
+    if (!Array.isArray(args)) return denied()
+    if (typeof options === 'function') { callback = options; options = {} }
+    const actual = launch(file, args, options ?? {})
+    return original.call(this, ...actual, ...(callback ? [callback] : []))
+  }
+}
+const originalFork = cp.fork
+cp.fork = function (file, args = [], options = {}) {
+  const execArgv = options.execArgv ?? process.execArgv
+  const knownConditions = ['--conditions', 'module', '--conditions', 'node', '--conditions', 'development']
+  if (options.shell || options.argv0 || !identity('tinypool', file) || !identity('node_real', options.execPath ?? process.execPath) || args.length !== 0 || JSON.stringify(execArgv) !== JSON.stringify(knownConditions) || !environment(options.env ?? process.env)) { console.error('P6_FIXED_FORK_DIAGNOSTIC', JSON.stringify({file, args, execArgv, execPath:options.execPath ?? process.execPath, environmentMatches:environment(options.env ?? process.env)})); return denied() }
+  return originalFork.call(this, file, args, options)
+}
+require('node:module').syncBuiltinESMExports()

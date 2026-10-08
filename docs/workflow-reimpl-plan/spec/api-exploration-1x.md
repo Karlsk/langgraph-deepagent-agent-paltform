@@ -652,3 +652,8 @@ focus isolation. Offline guards include native connection drivers/pool classes
 and child-process boundary probes. Initial failed attempts and provenance limits
 remain explicit. The controller must obtain two independent reviews before
 closing EXP-P6-03; TC-P6-03-01..06 and product acceptance remain separate gates.
+
+Task 0 fix round 1 records exact installed-launch admission and expanded DNS/UDP
+refusal regressions in the linked exploration record. Historical guard observations
+do not prove categorical historical zero I/O. EXP-P6-03 remains OPEN pending the
+controller's two independent re-review seats.
