@@ -1,9 +1,9 @@
 # P6-03 snippet 复制与粘贴 · 书面设计
 
-> 状态：**书面稿 v0.1 已批准（2026-10-08，`ed8c65a1`），契约已同步；计划待批准、未实施**。
+> 状态：**书面稿 v0.1 已批准（2026-10-08，`ed8c65a1`），契约已同步；计划已另获批准、EXP OPEN、未实施**。
 > 用户已确认九项决策、架构 A、五部分会话设计，见[P6进度](../../changelog/workflow-reimp/p6-progress.md)。
 > 当前权威：[CONTRACT-v2](../../changelog/workflow-reimp/CONTRACT-v2.md) v2.6.3；实际字段、错误、限额、任务卡和验收只在[独立 spec](../../changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md)定义，本稿解释取舍，不建立第二份字段契约。
-> 配套[获批契约增补](../../changelog/workflow-reimp/p6-03-contract-amendment.md)已定向生效。基准 workflow-reimp@a33f2daa，继续当前分支、逐任务子代理实施及独立复核；[独立实施计划](../plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md)待另行批准。
+> 配套[获批契约增补](../../changelog/workflow-reimp/p6-03-contract-amendment.md)已定向生效。基准 workflow-reimp@a33f2daa，继续当前分支、逐任务子代理实施及独立复核；[独立实施计划](../plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md)已按实际提交 `effdf1b7` 另获批准。
 
 ## 1. 用户意图与成功标准
 

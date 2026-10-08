@@ -1,6 +1,6 @@
 # P6 立项与实施进度
 
-> 当前状态：P6-01A/01B已独立交付；P6-02获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留；P6-03实际书面稿ed8c65a1已获批准，CONTRACT已同步v2.6.3；独立实施计划已生成待单独批准，EXP OPEN、尚未实施。批准与历史过程保留在下文。
+> 当前状态：P6-01A/01B已独立交付；P6-02获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留；P6-03实际书面稿ed8c65a1已获批准，CONTRACT已同步v2.6.3；独立实施计划effdf1b7已另获批准，Task0开始；EXP OPEN、产品未实施。批准与历史过程保留在下文。
 > 开工基准（历史）：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。01A 最终产品及测试修正截至 `aa57009`。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
@@ -156,7 +156,7 @@ TC-P6-02-06 已完成，源码`b818c42..dfe5c11`。两席独立复核的两项Im
 
 | 原任务 | 当前阶段 | 证据/待决项 | 状态 |
 | --- | --- | --- | --- |
-| TC-P6-03 | 实际书面稿ed8c65a1已批准；最高契约v2.6.3同步，独立计划待批准 | [spec](spec-p6-03-snippet-copy-paste.md)、[设计](../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md)、[增补](p6-03-contract-amendment.md)、[计划](../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md) | EXP OPEN，尚未实施 |
+| TC-P6-03 | 实际书面稿ed8c65a1已批准；最高契约v2.6.3同步，独立计划effdf1b7已另获批准 | [spec](spec-p6-03-snippet-copy-paste.md)、[设计](../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md)、[增补](p6-03-contract-amendment.md)、[计划](../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md) | EXP OPEN，尚未实施 |
 | 第1项：导出来源 | 当前画布草稿，包含未保存修改 | 用户选择A；复制时不自动保存、不生成版本 | 已确认 |
 | 第2项：loop选区完整性 | 选中loop容器时自动包含全部body节点及内部连线 | 用户选择A；按完整loop片段复制 | 已确认 |
 | 第3项：仅选择loop body节点 | 自动扩展为所属完整loop | 用户选择A；包含容器、全部body节点和内部连线 | 已确认 |
@@ -188,3 +188,7 @@ TC-P6-02-06 已完成，源码`b818c42..dfe5c11`。两席独立复核的两项Im
 主代理使用writing-plans生成并本人自查[独立实施计划](../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md)，Task0离线EXP与Task1–6逐一映射六张TC，五项Review Focus有具名反例。独立只读连接证明一致已提交事实与caller隔离；raw片段独立保留以防默认补齐改变hash；真实PG仅本轮独占schema，不使用旧清表fixture。
 
 当前待用户对该实际计划另行确认；没有运行EXP/产品测试或派发实施子代理，没有修改产品代码。EXP OPEN、六卡/七维验收未完成；spec组合DoD第一项仍未勾选，因为其中计划批准尚未完成。当前分支/顺序子代理和独立复核选择继续有效。
+
+## 2026-10-08 P6-03 实施计划另获批准与 Task 0
+
+用户“确认”批准实际计划 `effdf1b7`。继续当前分支、顺序子代理实施与独立SPEC/QUALITY复核；从Task0离线EXP开始，产品编码仍须EXP CLOSED。任务执行账本为本计划专属SDD progress.md；原文/命令/复核证据在evidence/p6-03持久保留。先前“计划待批准”段落保留当时历史状态，以本条和头部为当前状态。

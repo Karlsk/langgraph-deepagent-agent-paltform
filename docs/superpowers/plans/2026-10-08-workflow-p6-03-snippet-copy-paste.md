@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-08）：计划已生成并由主代理自查，待用户单独批准；所有步骤未执行。** 用户批准的是 `ed8c65a1` 的实际 spec/设计/增补，最高契约已同步为 v2.6.3；该批准不代表本计划获批、EXP 关闭或产品已实现。
+> **状态（2026-10-08）：实际计划 `effdf1b7` 已获用户单独批准；Task 0 开始，所有步骤尚未完成。** 用户批准的是 `ed8c65a1` 的实际 spec/设计/增补，最高契约已同步为 v2.6.3；书面批准与本次计划批准分别记录；EXP 仍 OPEN，产品尚未实现。
 
 **Goal:** 从当前未保存 DSL v2 草稿复制节点片段，在目标显式绑定外部路径后原子加入独立副本，保留完整 loop、子流 pin、声明与字面量，继续由正式入口验证并运行。
 
@@ -172,4 +172,4 @@ assert wire["nodes"][0]["config"] == original_unknown_config
 
 2026-10-08，主代理本人自查，不派发子代理：spec §1/4→Task2/3，§2/3/6→Task1/4，§5→Task5，§7→Task0及六卡，§8→Task6，§9→本审批边界。五项 Review Focus 均有具名用例；跨任务纯类型/adapter/result/API/composable接口统一，host DTO不反向进入引擎。最危险的 caller transaction/snapshot 已落实独立连接读视图；空目标仍组件解析后组装；既有helper/M7不被本轮偷改。计划明确实际请求/信封边界和真实PG所有权，不通过泛化filter/旧fixture伪造证明。
 
-本文件是待批准的实际计划。保留既有“当前分支、逐任务子代理实施和独立复核”选择，不重复询问。用户确认此文件后，从 Task 0 离线EXP开始；CLOSED 后才派 Task 1 产品实施。计划批准前仅文档检查与提交，不运行探针/产品测试、不改产品代码。
+本文件已按实际提交 `effdf1b7` 获用户批准（2026-10-08）。保留既有“当前分支、逐任务子代理实施和独立复核”选择，不重复询问。现从 Task 0 离线EXP开始；CLOSED 后才派 Task 1 产品实施。此前计划批准前仅文档检查与提交；本次批准后允许按顺序执行，不提前越过EXP门禁。
