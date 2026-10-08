@@ -1,6 +1,6 @@
 # 工作流引擎 · 编码契约 v2（CONTRACT v2）
 
-> 状态：**v2.6.3（2026-10-08）：P6-03 三份实际书面稿 `ed8c65a1` 获用户批准，定向增补已生效；独立实施计划 `effdf1b7` 已另获批准、EXP-P6-03 已 CLOSED，进入 Task 1；产品尚未编码/验收。** P6-02 v2.6.2 获批范围已实施、独立复核并完成[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞 Minor 保留。P6-01A/01B及P3/P4/P5/Fix-01验收仍有效；旧日期条目保留历史边界，以头部/§13当前记录为准。
+> 状态：**v2.6.3（2026-10-08）：P6-03 三份实际书面稿 `ed8c65a1` 获用户批准，定向增补已生效；独立实施计划 `effdf1b7` 已另获批准、EXP-P6-03 已 CLOSED，Task 1 已实施/独立复核，进入 Task 2；产品尚未整体验收。** P6-02 v2.6.2 获批范围已实施、独立复核并完成[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞 Minor 保留。P6-01A/01B及P3/P4/P5/Fix-01验收仍有效；旧日期条目保留历史边界，以头部/§13当前记录为准。
 > 八项裁决及提交 `518c22b` 的完整书面稿已批准；后续方案 B 已另获批准，修复提交 `2dc51bc` 经独立限定复核通过，P4 获批范围已完成正式验收。详见 [验收记录](p4-acceptance.md)。
 > 裁决见 [P4 进度记录](p4-progress.md)，完整设计见 [P4 spec](spec-p4-subworkflow-contract.md)。
 > 获批 P3 范围已实现并验收（最终源码 `963faa4`），见 [P3 验收记录](p3-acceptance.md)；本次交付不改变已验收的 Fix-01 结论。
@@ -1777,6 +1777,8 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 9. 流级 `output` 通道的投影规则（v2.2.0 ⑥）。**已闭合（2026-09-22 用户裁决，v2.2.1）**：「同名投影」冻结为规范形态（V-23）——workflow `outputs` 的每个 key 必须在终端节点 outputs 契约中**唯一**命中同名 key（0 命中/多命中 → 保存期 `OUTPUT_KEY_UNPROJECTED`，check_contracts，TC-P2-04 附用例），编译期直投 `output.<key>`。投影实现归编译器（graph_builder），P5 `outputs_contract.validate_outputs` 只做运行期类型复核。
 
 ## 13. 变更管理与 Phase 自检
+
+- **2026-10-08 P6-03 Task 1 闭环**：共享纯模型/HTTP DTO/六码已实现，源码6025ac9c；79专项/3700unit/lint/typecheck及168/168新增语句覆盖通过，两席独立复核批准（C0/I0）。[收口记录](evidence/p6-03/controller/task-1-closure.md)保存原失败和当前证据；两项Minor保留，Task2–6与整体验收待完成。旧公共函数/DSL模型/Phase/异常不变。
 
 - **2026-10-08 P6-03 Task 0 技术门禁闭环**：候选 `7a09a63a` 的守卫 Important 经 `a610992c` 修复，两席独立限定复审全项 ADDRESSED，无新增 Critical/Important；[主控收口](evidence/p6-03/controller/task-0-closure.md)记录 EXP CLOSED、最终源/命令/结果与历史限制。仅关闭技术前置门禁，TC-01..06 与七维产品验收待完成；哨兵独立性 M3 与告警/来源/前端测试覆盖率边界保留，旧冻结接口和业务规则未改。
 

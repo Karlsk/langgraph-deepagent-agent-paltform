@@ -1,6 +1,6 @@
 # P6 立项与实施进度
 
-> 当前状态：P6-01A/01B已独立交付；P6-02获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留；P6-03实际书面稿ed8c65a1已获批准，CONTRACT已同步v2.6.3；独立实施计划effdf1b7已另获批准；Task0经a610992c守卫修复和两席独立限定复审闭环，EXP CLOSED；进入Task1，产品未交付。批准与历史过程保留在下文。
+> 当前状态：P6-01A/01B已独立交付；P6-02获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留；P6-03实际书面稿ed8c65a1已获批准，CONTRACT已同步v2.6.3；独立实施计划effdf1b7已另获批准；Task0经a610992c守卫修复和两席独立限定复审闭环，EXP CLOSED；Task1共享模型已于6025ac9c通过两席复核；进入Task2，产品整体未交付。批准与历史过程保留在下文。
 > 开工基准（历史）：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。01A 最终产品及测试修正截至 `aa57009`。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
@@ -196,3 +196,7 @@ TC-P6-02-06 已完成，源码`b818c42..dfe5c11`。两席独立复核的两项Im
 ## 2026-10-08 P6-03 Task 0 技术门禁闭环
 
 候选7a09a63a的三个守卫Important已由a610992c修复；两席独立限定复审全项ADDRESSED，无新增Critical/Important。最终guard下3621BE/971FE、16BE/3FE专项、37/113拒绝观测及lint/type/forcedtype/build通过，原始失败与当次源保留。主控核对后关闭EXP，见[收口](evidence/p6-03/controller/task-0-closure.md)。历史provenance缺口、warnings、前端测试源码coverage空分母和新的非阻塞哨兵独立性Minor保留。仅完成Task0，Task1–6/三条产品链/七维产品验收继续待办，不把技术探针当产品交付。
+
+## 2026-10-08 P6-03 Task 1 收口
+
+TC-01共享模型与HTTP DTO/六码源码6025ac9c，79专项/3700unit/lint/typecheck同源码通过，168/168新增语句覆盖，两席批准（C0/I0）。[收口记录](evidence/p6-03/controller/task-1-closure.md)保存真实RED/Schema及大整数回归、实际HTTP投影和隔离探针。React告警/schema隔离长期回归建议两项Minor保留，Task0历史限制不自动关闭。Task2–6和完整产品七维验收待完成。

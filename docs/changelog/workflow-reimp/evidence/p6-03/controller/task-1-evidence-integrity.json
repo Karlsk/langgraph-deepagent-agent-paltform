@@ -1,0 +1,68 @@
+{
+  "candidate": "6025ac9c408ae2dcf021e50378df15f941bb53ef",
+  "source_references_checked": 211,
+  "mismatches": [],
+  "runs": [
+    {
+      "manifest": "coverage-models-01.command.json",
+      "exit": 1,
+      "source_changes": {}
+    },
+    {
+      "manifest": "coverage-models-02.command.json",
+      "exit": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "coverage-models-final.command.json",
+      "exit": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "final-lint-01.command.json",
+      "exit": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "final-lint-02.command.json",
+      "exit": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "final-typecheck-01.command.json",
+      "exit": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "final-typecheck-02.command.json",
+      "exit": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "final-unit-01.command.json",
+      "exit": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "green-models-01.command.json",
+      "exit": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "red-integer-layout-01.command.json",
+      "exit": 1,
+      "source_changes": {}
+    },
+    {
+      "manifest": "red-models-01.command.json",
+      "exit": 2,
+      "source_changes": {}
+    },
+    {
+      "manifest": "schema-probe-01.command.json",
+      "exit": 0,
+      "source_changes": {}
+    }
+  ],
+  "scope": "metadata integrity only, not code review"
+}

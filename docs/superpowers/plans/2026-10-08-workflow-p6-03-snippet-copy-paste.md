@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-08）：实际计划 `effdf1b7` 已获用户单独批准；Task 0 已闭环，EXP CLOSED；Task 1–6 尚未完成。** 用户批准的是 `ed8c65a1` 的实际 spec/设计/增补，最高契约已同步为 v2.6.3；书面批准与本次计划批准分别记录；EXP 已 CLOSED，产品尚未实现。
+> **状态（2026-10-08）：实际计划 `effdf1b7` 已获用户单独批准；Task 0 已闭环，EXP CLOSED；Task 1 已完成；Task 2–6 尚未完成。** 用户批准的是 `ed8c65a1` 的实际 spec/设计/增补，最高契约已同步为 v2.6.3；书面批准与本次计划批准分别记录；EXP 已 CLOSED，产品尚未实现。
 
 **Goal:** 从当前未保存 DSL v2 草稿复制节点片段，在目标显式绑定外部路径后原子加入独立副本，保留完整 loop、子流 pin、声明与字面量，继续由正式入口验证并运行。
 
@@ -83,7 +83,7 @@ Task 0 创建本轮 `/private/tmp/p6-03-env.sh`，从已归档 [离线环境说�
 
 **Interfaces:** Produces `JsonObject = dict[str, JsonValue]`（Pydantic JsonValue）；`SnippetDocument`、`SnippetDependency`、递归 `SnippetFieldShape`、`SnippetBinding`、`SnippetLimits`、`SnippetPatch`、`SnippetNotice(code,field,message)`、`SnippetVariable(path,type,fields,scope,loop_key)`、`SnippetOmittedEdge(source,target,label,has_condition)`；exact wire 见 spec §3。`SnippetVariable.scope` 为 `global|loop_body`，loop_key 默认 null，types 未知为 null；无值/default。HTTP `SnippetExportRequest(definition: JsonObject,node_keys: list[str])`、`SnippetPrepareRequest(definition: JsonObject,snippet: JsonObject,bindings: list[SnippetBinding]=[])`、`SnippetExportResponse`/`SnippetPrepareResponse` 字段按 spec。Consumes Node/Edge/FieldType 原类；Produces `_snippet_wire(value: BaseModel | JsonValue) -> JsonValue` 在纯模型文件作无 selector 的完整声明保真投影。
 
-- [ ] **Step 1: 写失败模型用例。** `test_snippet_wire_preserves_absence_and_null` 的核心断言：
+- [x] **Step 1: 写失败模型用例。** `test_snippet_wire_preserves_absence_and_null` 的核心断言：
 
 ```python
 assert "default" not in wire["nodes"][0]["outputs"][0]
@@ -92,10 +92,10 @@ assert wire["nodes"][0]["config"] == original_unknown_config
 ```
 
   加 `test_format_version_is_strict`（true/"1"/2 拒绝）、`test_extra_keys_and_nonfinite_layout_rejected`、`test_dependencies_have_no_values_or_defaults`、`test_key_length_and_field_depth_are_distinct`、`test_definition_keeps_raw_presence_and_empty_target`。DTO definition/snippet 暂存原始 JSON；片段结构在 Task 3 严格解析，hash 仍以实际原输入为准，不提前用普通非空 WorkflowDefinition 拒绝空目标。
-- [ ] **Step 2: 运行 RED。** `P6_ALLOW_PG=0 uv run pytest tests/unit/workflow/test_snippet_models.py -m unit -v`；期望新模块/类型缺失或新断言 FAIL，记录失败原因，不能是环境缺失。
-- [ ] **Step 3: 实现以上模型和 `_snippet_wire`。** 新 envelope extra=forbid，复用原 DSL config 容差；递归看 FieldDef.model_fields_set 保留 default 存在性，不引入任意 include/exclude selector。限额正整数与 default 按 Global Constraints，组件存在性不靠审计截断。
-- [ ] **Step 4: 运行 GREEN 和本卡门禁。** 同 RED 命令应 PASS；`P6_ALLOW_PG=0 uv run pytest -m unit`、`make lint`、`make typecheck` 均 exit 0；检查纯模型依赖方向，归档结果/变更行覆盖率。
-- [ ] **Step 5: 独立 SPEC/QUALITY 闭环后提交显式文件。** `git commit -m "feat(workflow): define lossless snippet models"`。
+- [x] **Step 2: 运行 RED。** `P6_ALLOW_PG=0 uv run pytest tests/unit/workflow/test_snippet_models.py -m unit -v`；期望新模块/类型缺失或新断言 FAIL，记录失败原因，不能是环境缺失。
+- [x] **Step 3: 实现以上模型和 `_snippet_wire`。** 新 envelope extra=forbid，复用原 DSL config 容差；递归看 FieldDef.model_fields_set 保留 default 存在性，不引入任意 include/exclude selector。限额正整数与 default 按 Global Constraints，组件存在性不靠审计截断。
+- [x] **Step 4: 运行 GREEN 和本卡门禁。** 同 RED 命令应 PASS；`P6_ALLOW_PG=0 uv run pytest -m unit`、`make lint`、`make typecheck` 均 exit 0；检查纯模型依赖方向，归档结果/变更行覆盖率。
+- [x] **Step 5: 独立 SPEC/QUALITY 闭环后提交显式文件。** `git commit -m "feat(workflow): define lossless snippet models"`。
 
 ### Task 2: TC-P6-03-02 原作用域证明、选区闭包和导出
 
