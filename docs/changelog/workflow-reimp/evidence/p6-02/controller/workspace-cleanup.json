@@ -1,0 +1,11 @@
+{
+  "temporary_workspace_removed": ".superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug",
+  "durable_archive": "controller/sdd-archive/archive-manifest.json",
+  "copied_exact_artifacts": 1179,
+  "rulings_preserved": 45,
+  "unexpected_tracked_temporary_file": ".superpowers/sdd/2026-10-02-workflow-p6-02-single-node-debug/task-4-report.md",
+  "tracked_report_exact_archive": "docs/changelog/workflow-reimp/evidence/p6-02/controller/sdd-archive/task-4-report.md",
+  "tracked_report_sha256": "8ce57c6f5340428e24b0e65b6bc161af5ec14e59c581e19afa3ac33840d04adc",
+  "cleanup_boundary": "This plan only; sibling workspaces, retained PG, private raw archive and current branch preserved",
+  "source_unchanged": true
+}
