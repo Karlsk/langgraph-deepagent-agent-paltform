@@ -641,7 +641,7 @@ SDK 导入前禁网，假凭据，未访问真实 LLM 或 Langfuse 平台。
 不使用并发共享的 last_trace_id；SDK runs 内部映射依赖仅限宿主适配层并须回归验证。
 本条关闭 TC-P3-05 技术可行性门禁，不关闭生产节点/DB 接入、重试异常清理、整体 P3 验收或真实平台联调。
 
-## EXP-P6-03 (2026-10-08, OPEN / READY_FOR_REVIEW)
+## EXP-P6-03 (2026-10-08, CLOSED)
 
 Local installed-dependency Task 0 recipes and raw evidence are recorded in
 [P6-03 exploration](../../changelog/workflow-reimp/p6-03-exploration.md).
@@ -650,10 +650,11 @@ assembly, formal ref extraction/parsing plus one-pass adaptation versus the
 unchanged legacy helper, and mounted VueFlow multi-select/box/drag/configuration
 focus isolation. Offline guards include native connection drivers/pool classes
 and child-process boundary probes. Initial failed attempts and provenance limits
-remain explicit. The controller must obtain two independent reviews before
-closing EXP-P6-03; TC-P6-03-01..06 and product acceptance remain separate gates.
+remain explicit. Both independent review seats and scoped guard-fix re-reviews passed;
+[controller closure](../../changelog/workflow-reimp/evidence/p6-03/controller/task-0-closure.md)
+records the CLOSED decision. TC-P6-03-01..06 and product acceptance remain separate gates.
 
 Task 0 fix round 1 records exact installed-launch admission and expanded DNS/UDP
 refusal regressions in the linked exploration record. Historical guard observations
-do not prove categorical historical zero I/O. EXP-P6-03 remains OPEN pending the
-controller's two independent re-review seats.
+do not prove categorical historical zero I/O. EXP-P6-03 is now CLOSED after the controller's two independent re-review seats;
+historical limitations and the non-blocking sentinel-independence finding remain.

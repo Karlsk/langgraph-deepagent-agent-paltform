@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-08）：实际计划 `effdf1b7` 已获用户单独批准；Task 0 开始，所有步骤尚未完成。** 用户批准的是 `ed8c65a1` 的实际 spec/设计/增补，最高契约已同步为 v2.6.3；书面批准与本次计划批准分别记录；EXP 仍 OPEN，产品尚未实现。
+> **状态（2026-10-08）：实际计划 `effdf1b7` 已获用户单独批准；Task 0 已闭环，EXP CLOSED；Task 1–6 尚未完成。** 用户批准的是 `ed8c65a1` 的实际 spec/设计/增补，最高契约已同步为 v2.6.3；书面批准与本次计划批准分别记录；EXP 已 CLOSED，产品尚未实现。
 
 **Goal:** 从当前未保存 DSL v2 草稿复制节点片段，在目标显式绑定外部路径后原子加入独立副本，保留完整 loop、子流 pin、声明与字面量，继续由正式入口验证并运行。
 
@@ -71,11 +71,11 @@ Task 0 创建本轮 `/private/tmp/p6-03-env.sh`，从已归档 [离线环境说�
 
 **Interfaces:** Consumes installed Node/FieldDef/WorkflowDefinition、`extract_ref_paths(value: Any) -> list[RefPath]`、`parse_ref_string(s: str) -> RefPath`、`rewrite_ref_paths(value: Any, mapping: dict[str,str]) -> Any`、真实 VueFlow；Produces CLOSED/OPEN 记录与可复用已验证配方，不产出产品 helper。
 
-- [ ] **Step 1: 建立本轮离线 wrapper 和可追溯 baseline。** 验证 guard 拒绝非允许 DNS/socket/native pool/子进程网络；记录基线 commit 与依赖版本，不运行真实 LLM/外网。
-- [ ] **Step 2: 写并运行三个离线探针。** `test_declaration_wire_roundtrip` 断言 absent default 不存在/null 存在/nested fields 与未知 config 不变；`test_empty_target_component_assembly` 证明空目标分阶段解析，不插假节点/入口；`test_single_pass_path_recipe_and_legacy_control` 对内部 nodes/external target/escape 与旧 helper 做对照。真实 mounted VueFlow 测框选/多选/拖动/配置焦点，确认 selected 临时属性不进入 DSL。使用测试本地配方，不借探针修改旧 helper。
-- [ ] **Step 3: 运行验证并归档原始结果。** `P6_ALLOW_PG=0 uv run pytest tests/unit/workflow/test_snippet_exploration.py -m unit -v`；前端 `npm test -- tests/components/workflow-snippet-selection-exploration.spec.ts --maxWorkers=2`。期望全部 PASS；配方失败保持 OPEN，展示反例，不能降级语义或开始 Task 1。
-- [ ] **Step 4: 完成两席独立复核并定向记录 CLOSED。** 主代理核查真实依赖/命令/源文件与无产品改动；EXP 只证明可行性，不能计作六卡产品验收。
-- [ ] **Step 5: 提交本卡显式探针/记录/索引。** `git commit -m "test(workflow): verify snippet exploration gates"`；不暂存私有 wrapper/凭据。
+- [x] **Step 1: 建立本轮离线 wrapper 和可追溯 baseline。** 验证 guard 拒绝非允许 DNS/socket/native pool/子进程网络；记录基线 commit 与依赖版本，不运行真实 LLM/外网。
+- [x] **Step 2: 写并运行三个离线探针。** `test_declaration_wire_roundtrip` 断言 absent default 不存在/null 存在/nested fields 与未知 config 不变；`test_empty_target_component_assembly` 证明空目标分阶段解析，不插假节点/入口；`test_single_pass_path_recipe_and_legacy_control` 对内部 nodes/external target/escape 与旧 helper 做对照。真实 mounted VueFlow 测框选/多选/拖动/配置焦点，确认 selected 临时属性不进入 DSL。使用测试本地配方，不借探针修改旧 helper。
+- [x] **Step 3: 运行验证并归档原始结果。** `P6_ALLOW_PG=0 uv run pytest tests/unit/workflow/test_snippet_exploration.py -m unit -v`；前端 `npm test -- tests/components/workflow-snippet-selection-exploration.spec.ts --maxWorkers=2`。期望全部 PASS；配方失败保持 OPEN，展示反例，不能降级语义或开始 Task 1。
+- [x] **Step 4: 完成两席独立复核并定向记录 CLOSED。** 主代理核查真实依赖/命令/源文件与无产品改动；EXP 只证明可行性，不能计作六卡产品验收。
+- [x] **Step 5: 提交本卡显式探针/记录/索引。** `git commit -m "test(workflow): verify snippet exploration gates"`；不暂存私有 wrapper/凭据。
 
 ### Task 1: TC-P6-03-01 共享模型与声明保真
 

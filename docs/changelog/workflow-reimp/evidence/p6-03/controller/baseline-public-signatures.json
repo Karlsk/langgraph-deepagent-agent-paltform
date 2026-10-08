@@ -1,0 +1,1149 @@
+{
+  "source_commit": "f7765fdc3596b72d45d38ce7370f485efa5b5628",
+  "method": "AST signatures, class annotated/static declarations (including Phase enum values); bodies not frozen by this snapshot",
+  "modules": {
+    "app/workflow/dsl.py": {
+      "sha256": "e0541e4d8fa919c8da038e9750c2d9c1fe1db87814e0b8e82107aafbd2e7c2ee",
+      "members": {
+        "FieldType": {
+          "bases": [
+            "Name(id='StrEnum', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='str', ctx=Store())], value=Constant(value='str'))",
+            "Assign(targets=[Name(id='int', ctx=Store())], value=Constant(value='int'))",
+            "Assign(targets=[Name(id='float', ctx=Store())], value=Constant(value='float'))",
+            "Assign(targets=[Name(id='bool', ctx=Store())], value=Constant(value='bool'))",
+            "Assign(targets=[Name(id='json', ctx=Store())], value=Constant(value='json'))",
+            "Assign(targets=[Name(id='list', ctx=Store())], value=Constant(value='list'))",
+            "Assign(targets=[Name(id='object', ctx=Store())], value=Constant(value='object'))"
+          ]
+        },
+        "FieldDef": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "key": "AnnAssign(target=Name(id='key', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "type": "AnnAssign(target=Name(id='type', ctx=Store()), annotation=Name(id='FieldType', ctx=Load()), value=Attribute(value=Name(id='FieldType', ctx=Load()), attr='str', ctx=Load()), simple=1)",
+            "required": "AnnAssign(target=Name(id='required', ctx=Store()), annotation=Name(id='bool', ctx=Load()), value=Constant(value=True), simple=1)",
+            "default": "AnnAssign(target=Name(id='default', ctx=Store()), annotation=BinOp(left=Name(id='Any', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "description": "AnnAssign(target=Name(id='description', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value=''), simple=1)",
+            "fields": "AnnAssign(target=Name(id='fields', ctx=Store()), annotation=BinOp(left=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='FieldDef', ctx=Load()), ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)"
+          },
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='model_config', ctx=Store())], value=Call(func=Name(id='ConfigDict', ctx=Load()), keywords=[keyword(arg='extra', value=Constant(value='forbid'))]))"
+          ]
+        },
+        "MemoryConfig": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "enabled": "AnnAssign(target=Name(id='enabled', ctx=Store()), annotation=Name(id='bool', ctx=Load()), value=Constant(value=False), simple=1)",
+            "strategy": "AnnAssign(target=Name(id='strategy', ctx=Store()), annotation=Subscript(value=Name(id='Literal', ctx=Load()), slice=Tuple(elts=[Constant(value='full'), Constant(value='window')], ctx=Load()), ctx=Load()), value=Constant(value='full'), simple=1)",
+            "window": "AnnAssign(target=Name(id='window', ctx=Store()), annotation=BinOp(left=Name(id='int', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)"
+          },
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='model_config', ctx=Store())], value=Call(func=Name(id='ConfigDict', ctx=Load()), keywords=[keyword(arg='extra', value=Constant(value='forbid'))]))"
+          ]
+        },
+        "FeaturesConfig": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "memory": "AnnAssign(target=Name(id='memory', ctx=Store()), annotation=BinOp(left=Name(id='MemoryConfig', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "streaming": "AnnAssign(target=Name(id='streaming', ctx=Store()), annotation=Name(id='bool', ctx=Load()), value=Constant(value=False), simple=1)",
+            "timeout": "AnnAssign(target=Name(id='timeout', ctx=Store()), annotation=Name(id='int', ctx=Load()), value=Constant(value=600), simple=1)",
+            "allow_private_networks": "AnnAssign(target=Name(id='allow_private_networks', ctx=Store()), annotation=Name(id='bool', ctx=Load()), value=Constant(value=True), simple=1)"
+          },
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='model_config', ctx=Store())], value=Call(func=Name(id='ConfigDict', ctx=Load()), keywords=[keyword(arg='extra', value=Constant(value='forbid'))]))"
+          ]
+        },
+        "SecretRef": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "env": "AnnAssign(target=Name(id='env', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "provider": "AnnAssign(target=Name(id='provider', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)"
+          },
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='model_config', ctx=Store())], value=Call(func=Name(id='ConfigDict', ctx=Load()), keywords=[keyword(arg='extra', value=Constant(value='forbid'))]))"
+          ]
+        },
+        "StateVar": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "type": "AnnAssign(target=Name(id='type', ctx=Store()), annotation=Name(id='FieldType', ctx=Load()), value=Attribute(value=Name(id='FieldType', ctx=Load()), attr='str', ctx=Load()), simple=1)",
+            "default": "AnnAssign(target=Name(id='default', ctx=Store()), annotation=BinOp(left=Name(id='Any', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "reducer": "AnnAssign(target=Name(id='reducer', ctx=Store()), annotation=Subscript(value=Name(id='Literal', ctx=Load()), slice=Tuple(elts=[Constant(value='add'), Constant(value='last')], ctx=Load()), ctx=Load()), value=Constant(value='last'), simple=1)"
+          },
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='model_config', ctx=Store())], value=Call(func=Name(id='ConfigDict', ctx=Load()), keywords=[keyword(arg='extra', value=Constant(value='forbid'))]))"
+          ]
+        },
+        "ConditionOp": {
+          "bases": [
+            "Name(id='StrEnum', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='eq', ctx=Store())], value=Constant(value='eq'))",
+            "Assign(targets=[Name(id='ne', ctx=Store())], value=Constant(value='ne'))",
+            "Assign(targets=[Name(id='contains', ctx=Store())], value=Constant(value='contains'))",
+            "Assign(targets=[Name(id='not_contains', ctx=Store())], value=Constant(value='not_contains'))",
+            "Assign(targets=[Name(id='gt', ctx=Store())], value=Constant(value='gt'))",
+            "Assign(targets=[Name(id='ge', ctx=Store())], value=Constant(value='ge'))",
+            "Assign(targets=[Name(id='lt', ctx=Store())], value=Constant(value='lt'))",
+            "Assign(targets=[Name(id='le', ctx=Store())], value=Constant(value='le'))",
+            "Assign(targets=[Name(id='is_empty', ctx=Store())], value=Constant(value='is_empty'))",
+            "Assign(targets=[Name(id='not_empty', ctx=Store())], value=Constant(value='not_empty'))",
+            "Assign(targets=[Name(id='truthy', ctx=Store())], value=Constant(value='truthy'))",
+            "Assign(targets=[Name(id='in_', ctx=Store())], value=Constant(value='in'))",
+            "Assign(targets=[Name(id='not_in', ctx=Store())], value=Constant(value='not_in'))"
+          ]
+        },
+        "ConditionTree": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "op": "AnnAssign(target=Name(id='op', ctx=Store()), annotation=Name(id='ConditionOp', ctx=Load()), simple=1)",
+            "left": "AnnAssign(target=Name(id='left', ctx=Store()), annotation=Name(id='Any', ctx=Load()), simple=1)",
+            "right": "AnnAssign(target=Name(id='right', ctx=Store()), annotation=BinOp(left=Name(id='Any', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)"
+          },
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='model_config', ctx=Store())], value=Call(func=Name(id='ConfigDict', ctx=Load()), keywords=[keyword(arg='extra', value=Constant(value='forbid'))]))"
+          ]
+        },
+        "Edge": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "source": "AnnAssign(target=Name(id='source', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "target": "AnnAssign(target=Name(id='target', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "condition": "AnnAssign(target=Name(id='condition', ctx=Store()), annotation=BinOp(left=Name(id='ConditionTree', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "label": "AnnAssign(target=Name(id='label', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)"
+          },
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='model_config', ctx=Store())], value=Call(func=Name(id='ConfigDict', ctx=Load()), keywords=[keyword(arg='extra', value=Constant(value='forbid'))]))"
+          ]
+        },
+        "Node": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "key": "AnnAssign(target=Name(id='key', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "type": "AnnAssign(target=Name(id='type', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "name": "AnnAssign(target=Name(id='name', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value=''), simple=1)",
+            "inputs": "AnnAssign(target=Name(id='inputs', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='dict', ctx=Load()))]), simple=1)",
+            "config": "AnnAssign(target=Name(id='config', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='dict', ctx=Load()))]), simple=1)",
+            "outputs": "AnnAssign(target=Name(id='outputs', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='FieldDef', ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='list', ctx=Load()))]), simple=1)",
+            "is_answer": "AnnAssign(target=Name(id='is_answer', ctx=Store()), annotation=Name(id='bool', ctx=Load()), value=Constant(value=False), simple=1)"
+          },
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='model_config', ctx=Store())], value=Call(func=Name(id='ConfigDict', ctx=Load()), keywords=[keyword(arg='extra', value=Constant(value='forbid'))]))"
+          ]
+        },
+        "WorkflowDefinition": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "schema_version": "AnnAssign(target=Name(id='schema_version', ctx=Store()), annotation=Subscript(value=Name(id='Literal', ctx=Load()), slice=Constant(value='2'), ctx=Load()), value=Constant(value='2'), simple=1)",
+            "workflow_id": "AnnAssign(target=Name(id='workflow_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "kind": "AnnAssign(target=Name(id='kind', ctx=Store()), annotation=Subscript(value=Name(id='Literal', ctx=Load()), slice=Tuple(elts=[Constant(value='chat'), Constant(value='task')], ctx=Load()), ctx=Load()), value=Constant(value='task'), simple=1)",
+            "name": "AnnAssign(target=Name(id='name', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value=''), simple=1)",
+            "description": "AnnAssign(target=Name(id='description', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value=''), simple=1)",
+            "status": "AnnAssign(target=Name(id='status', ctx=Store()), annotation=Subscript(value=Name(id='Literal', ctx=Load()), slice=Tuple(elts=[Constant(value='draft'), Constant(value='published')], ctx=Load()), ctx=Load()), value=Constant(value='draft'), simple=1)",
+            "entry_point": "AnnAssign(target=Name(id='entry_point', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "version": "AnnAssign(target=Name(id='version', ctx=Store()), annotation=Name(id='int', ctx=Load()), value=Constant(value=1), simple=1)",
+            "inputs": "AnnAssign(target=Name(id='inputs', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='FieldDef', ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='list', ctx=Load()))]), simple=1)",
+            "outputs": "AnnAssign(target=Name(id='outputs', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='FieldDef', ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='list', ctx=Load()))]), simple=1)",
+            "features": "AnnAssign(target=Name(id='features', ctx=Store()), annotation=Name(id='FeaturesConfig', ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='FeaturesConfig', ctx=Load()))]), simple=1)",
+            "config": "AnnAssign(target=Name(id='config', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='dict', ctx=Load()))]), simple=1)",
+            "secrets": "AnnAssign(target=Name(id='secrets', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='SecretRef', ctx=Load())], ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='dict', ctx=Load()))]), simple=1)",
+            "state": "AnnAssign(target=Name(id='state', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='StateVar', ctx=Load())], ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='dict', ctx=Load()))]), simple=1)",
+            "max_cycles": "AnnAssign(target=Name(id='max_cycles', ctx=Store()), annotation=Name(id='int', ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default', value=Constant(value=25)), keyword(arg='ge', value=Constant(value=1))]), simple=1)",
+            "nodes": "AnnAssign(target=Name(id='nodes', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='Node', ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='list', ctx=Load()))]), simple=1)",
+            "edges": "AnnAssign(target=Name(id='edges', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='Edge', ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='list', ctx=Load()))]), simple=1)",
+            "ui_layout": "AnnAssign(target=Name(id='ui_layout', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='dict', ctx=Load()))]), simple=1)"
+          },
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='model_config', ctx=Store())], value=Call(func=Name(id='ConfigDict', ctx=Load()), keywords=[keyword(arg='extra', value=Constant(value='ignore'))]))"
+          ]
+        },
+        "load_dsl_from_yaml": {
+          "args": "arguments(args=[arg(arg='path', annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Name(id='Path', ctx=Load())))])",
+          "returns": "Name(id='WorkflowDefinition', ctx=Load())",
+          "async": false
+        }
+      }
+    },
+    "app/workflow/models.py": {
+      "sha256": "5b2e92533ca93aeb01ecc2c24e97e510eb034997a2d3bd61431e31275cca6d11",
+      "members": {
+        "WorkflowEngineError": {
+          "bases": [
+            "Name(id='Exception', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "ConfigError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "WorkflowNotFoundError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "ConditionNotMatchedError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "LLMNodeError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "HTTPNodeError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "PythonNodeError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "WorkflowValidationError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "NestedWorkflowError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "MissingRefError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "InvalidRefError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "WriteOutOfScopeError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "ContractMismatchError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "LoopLimitExceededError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "WorkflowRuleError": {
+          "bases": [
+            "Name(id='WorkflowEngineError', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": []
+        },
+        "ExecutionLog": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "node_name": "AnnAssign(target=Name(id='node_name', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "node_type": "AnnAssign(target=Name(id='node_type', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "timestamp": "AnnAssign(target=Name(id='timestamp', ctx=Store()), annotation=Name(id='datetime', ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Attribute(value=Name(id='datetime', ctx=Load()), attr='now', ctx=Load()))]), simple=1)",
+            "input_data": "AnnAssign(target=Name(id='input_data', ctx=Store()), annotation=Name(id='dict', ctx=Load()), simple=1)",
+            "output_data": "AnnAssign(target=Name(id='output_data', ctx=Store()), annotation=Name(id='dict', ctx=Load()), simple=1)",
+            "execution_time_ms": "AnnAssign(target=Name(id='execution_time_ms', ctx=Store()), annotation=Name(id='float', ctx=Load()), simple=1)",
+            "error": "AnnAssign(target=Name(id='error', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "RunResult": {
+          "bases": [],
+          "annotations": {
+            "workflow_id": "AnnAssign(target=Name(id='workflow_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "run_id": "AnnAssign(target=Name(id='run_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "output": "AnnAssign(target=Name(id='output', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()), simple=1)",
+            "execution_logs": "AnnAssign(target=Name(id='execution_logs', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='ExecutionLog', ctx=Load()), ctx=Load()), simple=1)",
+            "started_at": "AnnAssign(target=Name(id='started_at', ctx=Store()), annotation=Name(id='datetime', ctx=Load()), simple=1)",
+            "finished_at": "AnnAssign(target=Name(id='finished_at', ctx=Store()), annotation=Name(id='datetime', ctx=Load()), simple=1)",
+            "status": "AnnAssign(target=Name(id='status', ctx=Store()), annotation=Subscript(value=Name(id='Literal', ctx=Load()), slice=Tuple(elts=[Constant(value='success'), Constant(value='failed')], ctx=Load()), ctx=Load()), value=Constant(value='success'), simple=1)",
+            "error_message": "AnnAssign(target=Name(id='error_message', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "workflow_version": "AnnAssign(target=Name(id='workflow_version', ctx=Store()), annotation=Name(id='int', ctx=Load()), value=Constant(value=1), simple=1)",
+            "root_run_id": "AnnAssign(target=Name(id='root_run_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value=''), simple=1)"
+          },
+          "methods": {
+            "duration_ms": {
+              "args": "arguments(args=[arg(arg='self')])",
+              "returns": "Name(id='float', ctx=Load())",
+              "async": false
+            }
+          },
+          "assignments": []
+        }
+      }
+    },
+    "app/workflow/var_pool.py": {
+      "sha256": "34b5afe1f217c4c402aebd9f7fecba0f41b68a10cc54465aa783c39763f852eb",
+      "members": {
+        "channel_name_for": {
+          "args": "arguments(args=[arg(arg='path', annotation=Name(id='RefPath', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='tuple', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Subscript(value=Name(id='tuple', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Constant(value=Ellipsis)], ctx=Load()), ctx=Load())], ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "VarPool": {
+          "bases": [],
+          "annotations": {},
+          "methods": {
+            "__init__": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='state', annotation=Subscript(value=Name(id='Mapping', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()))], kwonlyargs=[arg(arg='writer_key', annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='overlay', annotation=BinOp(left=Subscript(value=Name(id='Mapping', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='state_vars', annotation=BinOp(left=Subscript(value=Name(id='Mapping', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='StateVar', ctx=Load())], ctx=Load()), ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='writer_kind', annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)))], kw_defaults=[Constant(value=None), Constant(value=None), Constant(value=None), Constant(value=None)])",
+              "returns": "Constant(value=None)",
+              "async": false
+            },
+            "get": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='path', annotation=Name(id='RefPath', ctx=Load()))])",
+              "returns": "Name(id='Any', ctx=Load())",
+              "async": false
+            },
+            "get_or": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='path', annotation=Name(id='RefPath', ctx=Load())), arg(arg='default', annotation=Name(id='Any', ctx=Load()))], defaults=[Constant(value=None)])",
+              "returns": "Name(id='Any', ctx=Load())",
+              "async": false
+            },
+            "has": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='path', annotation=Name(id='RefPath', ctx=Load()))])",
+              "returns": "Name(id='bool', ctx=Load())",
+              "async": false
+            },
+            "snapshot": {
+              "args": "arguments(args=[arg(arg='self')])",
+              "returns": "Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load())",
+              "async": false
+            },
+            "set": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='field', annotation=Name(id='str', ctx=Load())), arg(arg='value', annotation=Name(id='Any', ctx=Load()))])",
+              "returns": "Constant(value=None)",
+              "async": false
+            },
+            "set_meta": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='key', annotation=Name(id='str', ctx=Load())), arg(arg='value', annotation=Name(id='Any', ctx=Load()))])",
+              "returns": "Constant(value=None)",
+              "async": false
+            },
+            "set_system": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='key', annotation=Name(id='str', ctx=Load())), arg(arg='value', annotation=Name(id='Any', ctx=Load()))])",
+              "returns": "Constant(value=None)",
+              "async": false
+            },
+            "set_state": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='var', annotation=Name(id='str', ctx=Load())), arg(arg='value', annotation=Name(id='Any', ctx=Load()))])",
+              "returns": "Constant(value=None)",
+              "async": false
+            },
+            "drain": {
+              "args": "arguments(args=[arg(arg='self')])",
+              "returns": "Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load())",
+              "async": false
+            },
+            "iteration_overlay": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='index', annotation=Name(id='int', ctx=Load())), arg(arg='item', annotation=Name(id='Any', ctx=Load()))])",
+              "returns": "Name(id='VarPool', ctx=Load())",
+              "async": false
+            },
+            "scoped": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='writer_key', annotation=Name(id='str', ctx=Load()))])",
+              "returns": "Name(id='VarPool', ctx=Load())",
+              "async": false
+            }
+          },
+          "assignments": []
+        }
+      }
+    },
+    "app/workflow/value_resolver.py": {
+      "sha256": "2edb78cb874ccbce46cf74dcc538ccbf9238fd0a087fc8f2cc6d0867007fd5af",
+      "members": {
+        "resolve_value": {
+          "args": "arguments(args=[arg(arg='value', annotation=Name(id='Any', ctx=Load())), arg(arg='pool', annotation=Name(id='VarPool', ctx=Load()))])",
+          "returns": "Name(id='Any', ctx=Load())",
+          "async": false
+        },
+        "render_template": {
+          "args": "arguments(args=[arg(arg='text', annotation=Name(id='str', ctx=Load())), arg(arg='pool', annotation=Name(id='VarPool', ctx=Load()))])",
+          "returns": "Name(id='str', ctx=Load())",
+          "async": false
+        },
+        "extract_ref_paths": {
+          "args": "arguments(args=[arg(arg='value', annotation=Name(id='Any', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='RefPath', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "parse_ref_string": {
+          "args": "arguments(args=[arg(arg='s', annotation=Name(id='str', ctx=Load()))])",
+          "returns": "Name(id='RefPath', ctx=Load())",
+          "async": false
+        },
+        "rewrite_ref_paths": {
+          "args": "arguments(args=[arg(arg='value', annotation=Name(id='Any', ctx=Load())), arg(arg='mapping', annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='str', ctx=Load())], ctx=Load()), ctx=Load()))])",
+          "returns": "Name(id='Any', ctx=Load())",
+          "async": false
+        }
+      }
+    },
+    "app/workflow/conditions.py": {
+      "sha256": "440f9e35e46985d43bbbb79ae341a8acd45d0a48bc87ba73cd483675208d3dab",
+      "members": {
+        "evaluate_condition": {
+          "args": "arguments(args=[arg(arg='cond', annotation=Name(id='ConditionTree', ctx=Load())), arg(arg='pool', annotation=Name(id='VarPool', ctx=Load()))])",
+          "returns": "Name(id='bool', ctx=Load())",
+          "async": false
+        },
+        "evaluate_condition_static": {
+          "args": "arguments(args=[arg(arg='cond', annotation=Name(id='ConditionTree', ctx=Load()))])",
+          "returns": "Name(id='bool', ctx=Load())",
+          "async": false
+        }
+      }
+    },
+    "app/workflow/validation.py": {
+      "sha256": "f4ff1eef397d02d7baf3cae644e04340ea714c26bb475d9abf90cc0e93a746ab",
+      "members": {
+        "Severity": {
+          "bases": [
+            "Name(id='StrEnum', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='error', ctx=Store())], value=Constant(value='error'))",
+            "Assign(targets=[Name(id='warning', ctx=Store())], value=Constant(value='warning'))"
+          ]
+        },
+        "Phase": {
+          "bases": [
+            "Name(id='StrEnum', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='save', ctx=Store())], value=Constant(value='save'))",
+            "Assign(targets=[Name(id='publish', ctx=Store())], value=Constant(value='publish'))",
+            "Assign(targets=[Name(id='migrate', ctx=Store())], value=Constant(value='migrate'))"
+          ]
+        },
+        "ValidationIssue": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "code": "AnnAssign(target=Name(id='code', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "message": "AnnAssign(target=Name(id='message', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "path": "AnnAssign(target=Name(id='path', ctx=Store()), annotation=BinOp(left=Subscript(value=Name(id='tuple', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Constant(value=Ellipsis)], ctx=Load()), ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "severity": "AnnAssign(target=Name(id='severity', ctx=Store()), annotation=Name(id='Severity', ctx=Load()), value=Attribute(value=Name(id='Severity', ctx=Load()), attr='error', ctx=Load()), simple=1)",
+            "phase": "AnnAssign(target=Name(id='phase', ctx=Store()), annotation=Name(id='Phase', ctx=Load()), value=Attribute(value=Name(id='Phase', ctx=Load()), attr='save', ctx=Load()), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "ValidationReport": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "issues": "AnnAssign(target=Name(id='issues', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='ValidationIssue', ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='list', ctx=Load()))]), simple=1)"
+          },
+          "methods": {
+            "ok": {
+              "args": "arguments(args=[arg(arg='self')])",
+              "returns": "Name(id='bool', ctx=Load())",
+              "async": false
+            },
+            "by_severity": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='s', annotation=Name(id='Severity', ctx=Load()))])",
+              "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='ValidationIssue', ctx=Load()), ctx=Load())",
+              "async": false
+            },
+            "to_http_422": {
+              "args": "arguments(args=[arg(arg='self')])",
+              "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='str', ctx=Load())], ctx=Load()), ctx=Load()), ctx=Load())",
+              "async": false
+            }
+          },
+          "assignments": []
+        },
+        "WorkflowMeta": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "workflow_id": "AnnAssign(target=Name(id='workflow_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "kind": "AnnAssign(target=Name(id='kind', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "inputs": "AnnAssign(target=Name(id='inputs', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='FieldDef', ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='list', ctx=Load()))]), simple=1)",
+            "versions": "AnnAssign(target=Name(id='versions', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='int', ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='list', ctx=Load()))]), simple=1)",
+            "status": "AnnAssign(target=Name(id='status', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value='draft'), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "ValidationContext": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "phase": "AnnAssign(target=Name(id='phase', ctx=Store()), annotation=Name(id='Phase', ctx=Load()), value=Attribute(value=Name(id='Phase', ctx=Load()), attr='save', ctx=Load()), simple=1)",
+            "known_workflows": "AnnAssign(target=Name(id='known_workflows', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='WorkflowMeta', ctx=Load())], ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='dict', ctx=Load()))]), simple=1)",
+            "chat_workflow_ids": "AnnAssign(target=Name(id='chat_workflow_ids', ctx=Store()), annotation=Subscript(value=Name(id='set', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='set', ctx=Load()))]), simple=1)",
+            "workflow_versions": "AnnAssign(target=Name(id='workflow_versions', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='int', ctx=Load()), Name(id='WorkflowDefinition', ctx=Load())], ctx=Load()), ctx=Load())], ctx=Load()), ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='dict', ctx=Load()))]), simple=1)",
+            "max_nesting_depth": "AnnAssign(target=Name(id='max_nesting_depth', ctx=Store()), annotation=Name(id='int', ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default', value=Constant(value=3)), keyword(arg='ge', value=Constant(value=1))]), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "validate_definition": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load())), arg(arg='ctx', annotation=Name(id='ValidationContext', ctx=Load()))])",
+          "returns": "Name(id='ValidationReport', ctx=Load())",
+          "async": false
+        },
+        "check_structure": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load())), arg(arg='ctx', annotation=Name(id='ValidationContext', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='ValidationIssue', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "check_contracts": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load())), arg(arg='ctx', annotation=Name(id='ValidationContext', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='ValidationIssue', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "check_refs": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load())), arg(arg='ctx', annotation=Name(id='ValidationContext', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='ValidationIssue', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "check_nesting": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load())), arg(arg='ctx', annotation=Name(id='ValidationContext', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='ValidationIssue', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "check_publish_gate": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load())), arg(arg='ctx', annotation=Name(id='ValidationContext', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='ValidationIssue', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "raw_loop_bodies": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load())], ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "effective_outputs": {
+          "args": "arguments(args=[arg(arg='node', annotation=Name(id='Node', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='FieldDef', ctx=Load()), ctx=Load())",
+          "async": false
+        }
+      }
+    },
+    "app/workflow/catalog.py": {
+      "sha256": "9f81824926ef27d2919173b3afcc37ed42727e4f1d9d61f8aa6cf0e7c9956a68",
+      "members": {
+        "CatalogEntry": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "path": "AnnAssign(target=Name(id='path', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load()), simple=1)",
+            "type": "AnnAssign(target=Name(id='type', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "description": "AnnAssign(target=Name(id='description', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value=''), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "NodeCatalog": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "key": "AnnAssign(target=Name(id='key', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "kind": "AnnAssign(target=Name(id='kind', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "outputs": "AnnAssign(target=Name(id='outputs', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='CatalogEntry', ctx=Load()), ctx=Load()), value=List(ctx=Load()), simple=1)",
+            "meta": "AnnAssign(target=Name(id='meta', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='CatalogEntry', ctx=Load()), ctx=Load()), value=List(ctx=Load()), simple=1)",
+            "scope": "AnnAssign(target=Name(id='scope', ctx=Store()), annotation=Subscript(value=Name(id='Literal', ctx=Load()), slice=Tuple(elts=[Constant(value='global'), Constant(value='loop_body')], ctx=Load()), ctx=Load()), value=Constant(value='global'), simple=1)",
+            "loop_key": "AnnAssign(target=Name(id='loop_key', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "VariableCatalog": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "sys": "AnnAssign(target=Name(id='sys', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='CatalogEntry', ctx=Load()), ctx=Load()), simple=1)",
+            "input": "AnnAssign(target=Name(id='input', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='CatalogEntry', ctx=Load()), ctx=Load()), simple=1)",
+            "config": "AnnAssign(target=Name(id='config', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='CatalogEntry', ctx=Load()), ctx=Load()), simple=1)",
+            "state": "AnnAssign(target=Name(id='state', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='CatalogEntry', ctx=Load()), ctx=Load()), simple=1)",
+            "nodes": "AnnAssign(target=Name(id='nodes', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='NodeCatalog', ctx=Load())], ctx=Load()), ctx=Load()), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "build_catalog": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load()))])",
+          "returns": "Name(id='VariableCatalog', ctx=Load())",
+          "async": false
+        }
+      }
+    },
+    "app/workflow/graph_builder.py": {
+      "sha256": "71f8cc1ffecb52d4e1744f62346013ccb94445491c3cc899c999bac48dfbf1a9",
+      "members": {
+        "BuildResult": {
+          "bases": [
+            "Name(id='NamedTuple', ctx=Load())"
+          ],
+          "annotations": {
+            "compiled_graph": "AnnAssign(target=Name(id='compiled_graph', ctx=Store()), annotation=Name(id='Any', ctx=Load()), simple=1)",
+            "nodes_map": "AnnAssign(target=Name(id='nodes_map', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='BaseNode', ctx=Load())], ctx=Load()), ctx=Load()), simple=1)",
+            "loop_cursors": "AnnAssign(target=Name(id='loop_cursors', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='str', ctx=Load())], ctx=Load()), ctx=Load()), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "GraphBuilder": {
+          "bases": [],
+          "annotations": {},
+          "methods": {
+            "__init__": {
+              "args": "arguments(args=[arg(arg='self')], kwonlyargs=[arg(arg='no_match_policy', annotation=Subscript(value=Name(id='Literal', ctx=Load()), slice=Tuple(elts=[Constant(value='raise'), Constant(value='default')], ctx=Load()), ctx=Load())), arg(arg='deps', annotation=BinOp(left=Name(id='NodeDeps', ctx=Load()), op=BitOr(), right=Constant(value=None)))], kw_defaults=[Constant(value='raise'), Constant(value=None)])",
+              "returns": "Constant(value=None)",
+              "async": false
+            },
+            "build_graph": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load()))], kwonlyargs=[arg(arg='default_edges', annotation=BinOp(left=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='str', ctx=Load())], ctx=Load()), ctx=Load()), op=BitOr(), right=Constant(value=None)))], kw_defaults=[Constant(value=None)])",
+              "returns": "Name(id='BuildResult', ctx=Load())",
+              "async": false
+            },
+            "recursion_limit": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load()))])",
+              "returns": "Name(id='int', ctx=Load())",
+              "async": false
+            }
+          },
+          "assignments": []
+        },
+        "build_initial_state": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load())), arg(arg='payload', annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()))], kwonlyargs=[arg(arg='secrets_env', annotation=Subscript(value=Name(id='Mapping', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='str', ctx=Load())], ctx=Load()), ctx=Load()))], kw_defaults=[None])",
+          "returns": "Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load())",
+          "async": false
+        }
+      }
+    },
+    "app/workflow/state.py": {
+      "sha256": "f851b50369394425c4281e45dc999bdb7f881d2a5dfa457fee3ed8c70f840b5b",
+      "members": {
+        "parallel_body_members": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='set', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "create_state": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='type', ctx=Load()), slice=Name(id='BaseModel', ctx=Load()), ctx=Load())",
+          "async": false
+        }
+      }
+    },
+    "app/workflow/registry.py": {
+      "sha256": "e61bcf381692efbde97f3d172a67e3ac9f075aba926c9516a046430d63eeae41",
+      "members": {
+        "RunLogCollector": {
+          "bases": [],
+          "annotations": {},
+          "methods": {
+            "__init__": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='run_id', annotation=Name(id='str', ctx=Load()))])",
+              "returns": "Constant(value=None)",
+              "async": false
+            },
+            "add": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='log', annotation=Name(id='ExecutionLog', ctx=Load()))])",
+              "returns": "Constant(value=None)",
+              "async": false
+            },
+            "collect": {
+              "args": "arguments(args=[arg(arg='self')])",
+              "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='ExecutionLog', ctx=Load()), ctx=Load())",
+              "async": false
+            }
+          },
+          "assignments": []
+        },
+        "WorkflowRegistry": {
+          "bases": [],
+          "annotations": {},
+          "methods": {
+            "__init__": {
+              "args": "arguments(args=[arg(arg='self')], kwonlyargs=[arg(arg='no_match_policy', annotation=Subscript(value=Name(id='Literal', ctx=Load()), slice=Tuple(elts=[Constant(value='raise'), Constant(value='default')], ctx=Load()), ctx=Load())), arg(arg='deps', annotation=BinOp(left=Name(id='NodeDeps', ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='max_nesting_depth', annotation=Name(id='int', ctx=Load())), arg(arg='recorder', annotation=BinOp(left=Name(id='RunRecorder', ctx=Load()), op=BitOr(), right=Constant(value=None)))], kw_defaults=[Constant(value='raise'), Constant(value=None), Constant(value=3), Constant(value=None)])",
+              "returns": "Constant(value=None)",
+              "async": false
+            },
+            "register_workflow": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load()))], kwonlyargs=[arg(arg='default_edges', annotation=BinOp(left=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='str', ctx=Load())], ctx=Load()), ctx=Load()), op=BitOr(), right=Constant(value=None)))], kw_defaults=[Constant(value=None)])",
+              "returns": "Name(id='str', ctx=Load())",
+              "async": false
+            },
+            "register_uncompiled": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='definition', annotation=Attribute(value=Name(id='dsl', ctx=Load()), attr='WorkflowDefinition', ctx=Load()))])",
+              "returns": "Name(id='str', ctx=Load())",
+              "async": false
+            },
+            "delete_workflow": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='workflow_id', annotation=Name(id='str', ctx=Load()))])",
+              "returns": "Name(id='bool', ctx=Load())",
+              "async": false
+            },
+            "get_workflow": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='workflow_id', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[arg(arg='version', annotation=BinOp(left=Name(id='int', ctx=Load()), op=BitOr(), right=Constant(value=None)))], kw_defaults=[Constant(value=None)])",
+              "returns": "Name(id='Any', ctx=Load())",
+              "async": false
+            },
+            "has_workflow": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='workflow_id', annotation=Name(id='str', ctx=Load()))])",
+              "returns": "Name(id='bool', ctx=Load())",
+              "async": false
+            },
+            "list_workflows": {
+              "args": "arguments(args=[arg(arg='self')])",
+              "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load())",
+              "async": false
+            },
+            "execute_workflow": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='workflow_id', annotation=Name(id='str', ctx=Load())), arg(arg='payload', annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()))], kwonlyargs=[arg(arg='version', annotation=BinOp(left=Name(id='int', ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='run_ctx', annotation=BinOp(left=Name(id='RunContext', ctx=Load()), op=BitOr(), right=Constant(value=None)))], kw_defaults=[Constant(value=None), Constant(value=None)])",
+              "returns": "Name(id='RunResult', ctx=Load())",
+              "async": false
+            },
+            "get_workflow_definition": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='workflow_id', annotation=Name(id='str', ctx=Load()))])",
+              "returns": "BinOp(left=Attribute(value=Name(id='dsl', ctx=Load()), attr='WorkflowDefinition', ctx=Load()), op=BitOr(), right=Constant(value=None))",
+              "async": false
+            },
+            "get_uncompiled": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='workflow_id', annotation=Name(id='str', ctx=Load()))])",
+              "returns": "BinOp(left=Attribute(value=Name(id='dsl', ctx=Load()), attr='WorkflowDefinition', ctx=Load()), op=BitOr(), right=Constant(value=None))",
+              "async": false
+            },
+            "list_uncompiled": {
+              "args": "arguments(args=[arg(arg='self')])",
+              "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load())",
+              "async": false
+            },
+            "get_node_by_name": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='workflow_id', annotation=Name(id='str', ctx=Load())), arg(arg='node_name', annotation=Name(id='str', ctx=Load()))])",
+              "returns": "BinOp(left=Name(id='BaseNode', ctx=Load()), op=BitOr(), right=Constant(value=None))",
+              "async": false
+            },
+            "get_registry_stats": {
+              "args": "arguments(args=[arg(arg='self')])",
+              "returns": "Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load())",
+              "async": false
+            }
+          },
+          "assignments": []
+        },
+        "load_definitions_from_dir": {
+          "args": "arguments(args=[arg(arg='directory', annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Name(id='Path', ctx=Load())))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Attribute(value=Name(id='dsl', ctx=Load()), attr='WorkflowDefinition', ctx=Load()), ctx=Load())",
+          "async": false
+        }
+      }
+    },
+    "app/workflow/ports.py": {
+      "sha256": "bfe2712707339166b53592d2442fde4bf275863a81cb27119cfa5c14800e1bd1",
+      "members": {
+        "RunRecorder": {
+          "bases": [
+            "Name(id='Protocol', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {
+            "start_run": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='ctx', annotation=Name(id='RunContext', ctx=Load()))])",
+              "returns": "Constant(value=None)",
+              "async": false
+            },
+            "finish_run": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='run_id', annotation=Name(id='str', ctx=Load())), arg(arg='result', annotation=Name(id='RunResult', ctx=Load()))])",
+              "returns": "Constant(value=None)",
+              "async": false
+            },
+            "start_node": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='run_id', annotation=Name(id='str', ctx=Load())), arg(arg='node_key', annotation=Name(id='str', ctx=Load())), arg(arg='node_type', annotation=Name(id='str', ctx=Load())), arg(arg='inputs', annotation=Name(id='dict', ctx=Load()))])",
+              "returns": "Constant(value=None)",
+              "async": false
+            },
+            "finish_node": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='run_id', annotation=Name(id='str', ctx=Load())), arg(arg='node_key', annotation=Name(id='str', ctx=Load())), arg(arg='outputs', annotation=BinOp(left=Name(id='dict', ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='error', annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='meta', annotation=Name(id='NodeMeta', ctx=Load()))])",
+              "returns": "Constant(value=None)",
+              "async": false
+            }
+          },
+          "assignments": []
+        },
+        "EventSink": {
+          "bases": [
+            "Name(id='Protocol', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {
+            "emit": {
+              "args": "arguments(args=[arg(arg='self'), arg(arg='event', annotation=Name(id='RunEvent', ctx=Load()))])",
+              "returns": "Constant(value=None)",
+              "async": false
+            }
+          },
+          "assignments": []
+        },
+        "Neo4jQueryPort": {
+          "bases": [
+            "Name(id='Protocol', ctx=Load())"
+          ],
+          "annotations": {},
+          "methods": {
+            "run": {
+              "args": "arguments(args=[arg(arg='self')], kwonlyargs=[arg(arg='graph_db', annotation=Name(id='str', ctx=Load())), arg(arg='function', annotation=Name(id='str', ctx=Load())), arg(arg='graph_db_name', annotation=Name(id='str', ctx=Load())), arg(arg='event_name', annotation=Name(id='str', ctx=Load())), arg(arg='current_node', annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)))], kw_defaults=[None, None, None, None, Constant(value=None)])",
+              "returns": "Name(id='str', ctx=Load())",
+              "async": false
+            }
+          },
+          "assignments": []
+        },
+        "NodeDeps": {
+          "bases": [],
+          "annotations": {},
+          "methods": {
+            "__init__": {
+              "args": "arguments(args=[arg(arg='self')], kwonlyargs=[arg(arg='chat_model_factory', annotation=BinOp(left=Name(id='ChatModelFactory', ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='workflow_runner', annotation=BinOp(left=Name(id='WorkflowRunner', ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='tool_resolver', annotation=BinOp(left=Name(id='ToolResolver', ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='recorder', annotation=BinOp(left=Name(id='RunRecorder', ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='event_sink', annotation=BinOp(left=Name(id='EventSink', ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='callbacks', annotation=BinOp(left=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='Any', ctx=Load()), ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='neo4j', annotation=BinOp(left=Name(id='Neo4jQueryPort', ctx=Load()), op=BitOr(), right=Constant(value=None)))], kw_defaults=[Constant(value=None), Constant(value=None), Constant(value=None), Constant(value=None), Constant(value=None), Constant(value=None), Constant(value=None)])",
+              "returns": "Constant(value=None)",
+              "async": false
+            }
+          },
+          "assignments": []
+        },
+        "RunContext": {
+          "bases": [],
+          "annotations": {
+            "run_id": "AnnAssign(target=Name(id='run_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "workflow_id": "AnnAssign(target=Name(id='workflow_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "workflow_version": "AnnAssign(target=Name(id='workflow_version', ctx=Store()), annotation=Name(id='int', ctx=Load()), value=Constant(value=1), simple=1)",
+            "kind": "AnnAssign(target=Name(id='kind', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value='task'), simple=1)",
+            "mode": "AnnAssign(target=Name(id='mode', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value='release'), simple=1)",
+            "trigger": "AnnAssign(target=Name(id='trigger', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value='api'), simple=1)",
+            "root_run_id": "AnnAssign(target=Name(id='root_run_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value=''), simple=1)",
+            "parent_run_id": "AnnAssign(target=Name(id='parent_run_id', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "parent_node_key": "AnnAssign(target=Name(id='parent_node_key', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "session_id": "AnnAssign(target=Name(id='session_id', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "trace_id": "AnnAssign(target=Name(id='trace_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value=''), simple=1)",
+            "definition_snapshot": "AnnAssign(target=Name(id='definition_snapshot', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value=''), simple=1)",
+            "created_by": "AnnAssign(target=Name(id='created_by', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "input_data": "AnnAssign(target=Name(id='input_data', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()), value=Call(func=Name(id='field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='dict', ctx=Load()))]), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "NodeMeta": {
+          "bases": [],
+          "annotations": {
+            "attempt": "AnnAssign(target=Name(id='attempt', ctx=Store()), annotation=Name(id='int', ctx=Load()), value=Constant(value=1), simple=1)",
+            "iteration_index": "AnnAssign(target=Name(id='iteration_index', ctx=Store()), annotation=BinOp(left=Name(id='int', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "sub_run_id": "AnnAssign(target=Name(id='sub_run_id', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "span_id": "AnnAssign(target=Name(id='span_id', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "tokens": "AnnAssign(target=Name(id='tokens', ctx=Store()), annotation=BinOp(left=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='int', ctx=Load())], ctx=Load()), ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "meta": "AnnAssign(target=Name(id='meta', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()), value=Call(func=Name(id='field', ctx=Load()), keywords=[keyword(arg='default_factory', value=Name(id='dict', ctx=Load()))]), simple=1)",
+            "execution_id": "AnnAssign(target=Name(id='execution_id', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "RunEvent": {
+          "bases": [],
+          "annotations": {
+            "type": "AnnAssign(target=Name(id='type', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "run_id": "AnnAssign(target=Name(id='run_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value=''), simple=1)",
+            "node_key": "AnnAssign(target=Name(id='node_key', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "node_type": "AnnAssign(target=Name(id='node_type', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "outputs": "AnnAssign(target=Name(id='outputs', ctx=Store()), annotation=BinOp(left=Name(id='dict', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "iteration_index": "AnnAssign(target=Name(id='iteration_index', ctx=Store()), annotation=BinOp(left=Name(id='int', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "duration_ms": "AnnAssign(target=Name(id='duration_ms', ctx=Store()), annotation=BinOp(left=Name(id='float', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "status": "AnnAssign(target=Name(id='status', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "execution_id": "AnnAssign(target=Name(id='execution_id', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "workflow_id": "AnnAssign(target=Name(id='workflow_id', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "workflow_version": "AnnAssign(target=Name(id='workflow_version', ctx=Store()), annotation=BinOp(left=Name(id='int', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "root_run_id": "AnnAssign(target=Name(id='root_run_id', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "parent_run_id": "AnnAssign(target=Name(id='parent_run_id', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "parent_node_key": "AnnAssign(target=Name(id='parent_node_key', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "sub_run_id": "AnnAssign(target=Name(id='sub_run_id', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "attempt": "AnnAssign(target=Name(id='attempt', ctx=Store()), annotation=BinOp(left=Name(id='int', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "error": "AnnAssign(target=Name(id='error', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)",
+            "content": "AnnAssign(target=Name(id='content', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Constant(value=None), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        }
+      }
+    },
+    "app/workflow/rules.py": {
+      "sha256": "2d8e513acf85cef0dbe2ca8204aaf3c7604c1d87d44deac9731051e8317c984a",
+      "members": {
+        "SubWorkflowNodeConfig": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "workflow_id": "AnnAssign(target=Name(id='workflow_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "version": "AnnAssign(target=Name(id='version', ctx=Store()), annotation=BinOp(left=Name(id='int', ctx=Load()), op=BitOr(), right=Constant(value=None)), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default', value=Constant(value=None)), keyword(arg='strict', value=Constant(value=True)), keyword(arg='ge', value=Constant(value=1))]), simple=1)",
+            "inputs_mapping": "AnnAssign(target=Name(id='inputs_mapping', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load()), simple=1)",
+            "timeout": "AnnAssign(target=Name(id='timeout', ctx=Store()), annotation=Name(id='int', ctx=Load()), value=Call(func=Name(id='Field', ctx=Load()), keywords=[keyword(arg='default', value=Constant(value=600)), keyword(arg='strict', value=Constant(value=True)), keyword(arg='gt', value=Constant(value=0))]), simple=1)"
+          },
+          "methods": {},
+          "assignments": [
+            "Assign(targets=[Name(id='model_config', ctx=Store())], value=Call(func=Name(id='ConfigDict', ctx=Load()), keywords=[keyword(arg='extra', value=Constant(value='forbid'))]))"
+          ]
+        },
+        "check_nesting_kind": {
+          "args": "arguments(args=[arg(arg='parent_kind', annotation=Name(id='str', ctx=Load())), arg(arg='child_kind', annotation=Name(id='str', ctx=Load()))])",
+          "returns": "Constant(value=None)",
+          "async": false
+        },
+        "check_cycle": {
+          "args": "arguments(args=[arg(arg='references', annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Subscript(value=Name(id='set', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load())], ctx=Load()), ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "check_depth": {
+          "args": "arguments(args=[arg(arg='references', annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Subscript(value=Name(id='set', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load())], ctx=Load()), ctx=Load())), arg(arg='max_depth', annotation=Name(id='int', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "validate_inputs_mapping": {
+          "args": "arguments(args=[arg(arg='mapping', annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='Any', ctx=Load())], ctx=Load()), ctx=Load())), arg(arg='child_inputs', annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='FieldDef', ctx=Load()), ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load())",
+          "async": false
+        }
+      }
+    },
+    "app/workflow/outputs_contract.py": {
+      "sha256": "cc7789e098e6609ddef53431ded3cf96913f562bd6030631d01b96d9fe8b1726",
+      "members": {
+        "FieldError": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "field": "AnnAssign(target=Name(id='field', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "message": "AnnAssign(target=Name(id='message', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "code": "AnnAssign(target=Name(id='code', ctx=Store()), annotation=Name(id='str', ctx=Load()), value=Constant(value='FIELD_INVALID'), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "validate_inputs": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load())), arg(arg='payload', annotation=Name(id='dict', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='FieldError', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "validate_outputs": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load())), arg(arg='output', annotation=Name(id='dict', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='FieldError', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "extract_answer": {
+          "args": "arguments(args=[arg(arg='defn', annotation=Name(id='WorkflowDefinition', ctx=Load())), arg(arg='pool_snapshot', annotation=Name(id='dict', ctx=Load()))])",
+          "returns": "Name(id='str', ctx=Load())",
+          "async": false
+        }
+      }
+    },
+    "app/workflow/store.py": {
+      "sha256": "cb727f2dbb126d31c9b39be1a455bff8a3b2f7b92d03acabc5f64f593b194327",
+      "members": {
+        "user_workflow_dir": {
+          "args": "arguments()",
+          "returns": "Name(id='Path', ctx=Load())",
+          "async": false
+        },
+        "delete_definition_yaml": {
+          "args": "arguments(args=[arg(arg='workflow_id', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[arg(arg='session', annotation=BinOp(left=Name(id='Session', ctx=Load()), op=BitOr(), right=Constant(value=None)))], kw_defaults=[Constant(value=None)])",
+          "returns": "Name(id='bool', ctx=Load())",
+          "async": false
+        },
+        "save_definition": {
+          "args": "arguments(args=[arg(arg='definition', annotation=Attribute(value=Name(id='dsl', ctx=Load()), attr='WorkflowDefinition', ctx=Load()))], kwonlyargs=[arg(arg='session', annotation=BinOp(left=Name(id='Session', ctx=Load()), op=BitOr(), right=Constant(value=None)))], kw_defaults=[Constant(value=None)])",
+          "returns": "Name(id='Path', ctx=Load())",
+          "async": false
+        },
+        "load_definition": {
+          "args": "arguments(args=[arg(arg='session', annotation=Name(id='Session', ctx=Load())), arg(arg='workflow_id', annotation=Name(id='str', ctx=Load()))])",
+          "returns": "Attribute(value=Name(id='dsl', ctx=Load()), attr='WorkflowDefinition', ctx=Load())",
+          "async": false
+        },
+        "WorkflowReferenceImpact": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "workflow_id": "AnnAssign(target=Name(id='workflow_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "node_key": "AnnAssign(target=Name(id='node_key', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "rebuild_references": {
+          "args": "arguments(args=[arg(arg='session', annotation=Name(id='Session', ctx=Load())), arg(arg='workflow_id', annotation=Name(id='str', ctx=Load()))])",
+          "returns": "Constant(value=None)",
+          "async": false
+        },
+        "assert_deletable": {
+          "args": "arguments(args=[arg(arg='session', annotation=Name(id='Session', ctx=Load())), arg(arg='workflow_id', annotation=Name(id='str', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='WorkflowReferenceImpact', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "save_version_snapshot": {
+          "args": "arguments(args=[arg(arg='session', annotation=Name(id='Session', ctx=Load())), arg(arg='workflow_id', annotation=Name(id='str', ctx=Load())), arg(arg='body', annotation=Name(id='str', ctx=Load()))], kwonlyargs=[arg(arg='created_by', annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None))), arg(arg='comment', annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)))], kw_defaults=[Constant(value=None), Constant(value=None)])",
+          "returns": "Name(id='WorkflowVersionAsset', ctx=Load())",
+          "async": false
+        },
+        "WorkflowSyncItem": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "workflow_id": "AnnAssign(target=Name(id='workflow_id', ctx=Store()), annotation=Name(id='str', ctx=Load()), simple=1)",
+            "version": "AnnAssign(target=Name(id='version', ctx=Store()), annotation=BinOp(left=Name(id='int', ctx=Load()), op=BitOr(), right=Constant(value=None)), simple=1)",
+            "status": "AnnAssign(target=Name(id='status', ctx=Store()), annotation=Subscript(value=Name(id='Literal', ctx=Load()), slice=Tuple(elts=[Constant(value='unchanged'), Constant(value='created'), Constant(value='updated'), Constant(value='would_create'), Constant(value='would_update'), Constant(value='orphan'), Constant(value='failed')], ctx=Load()), ctx=Load()), simple=1)",
+            "db_hash": "AnnAssign(target=Name(id='db_hash', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), simple=1)",
+            "disk_hash": "AnnAssign(target=Name(id='disk_hash', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), simple=1)",
+            "error": "AnnAssign(target=Name(id='error', ctx=Store()), annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "WorkflowSyncReport": {
+          "bases": [
+            "Name(id='BaseModel', ctx=Load())"
+          ],
+          "annotations": {
+            "dry_run": "AnnAssign(target=Name(id='dry_run', ctx=Store()), annotation=Name(id='bool', ctx=Load()), simple=1)",
+            "ok": "AnnAssign(target=Name(id='ok', ctx=Store()), annotation=Name(id='bool', ctx=Load()), simple=1)",
+            "summary": "AnnAssign(target=Name(id='summary', ctx=Store()), annotation=Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='int', ctx=Load())], ctx=Load()), ctx=Load()), simple=1)",
+            "items": "AnnAssign(target=Name(id='items', ctx=Store()), annotation=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='WorkflowSyncItem', ctx=Load()), ctx=Load()), simple=1)"
+          },
+          "methods": {},
+          "assignments": []
+        },
+        "sync_workflow_mirrors": {
+          "args": "arguments(args=[arg(arg='session', annotation=Name(id='Session', ctx=Load())), arg(arg='workflow_ids', annotation=BinOp(left=Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load()), op=BitOr(), right=Constant(value=None)))], kwonlyargs=[arg(arg='dry_run', annotation=Name(id='bool', ctx=Load()))], kw_defaults=[Constant(value=False)], defaults=[Constant(value=None)])",
+          "returns": "Name(id='WorkflowSyncReport', ctx=Load())",
+          "async": false
+        },
+        "scan_user_workflow_dir": {
+          "args": "arguments()",
+          "returns": "Subscript(value=Name(id='list', ctx=Load()), slice=Name(id='str', ctx=Load()), ctx=Load())",
+          "async": false
+        },
+        "refresh_disk_from_db": {
+          "args": "arguments(args=[arg(arg='session', annotation=Name(id='Session', ctx=Load())), arg(arg='workflow_id', annotation=BinOp(left=Name(id='str', ctx=Load()), op=BitOr(), right=Constant(value=None)))], defaults=[Constant(value=None)])",
+          "returns": "Name(id='int', ctx=Load())",
+          "async": false
+        },
+        "backfill_workflows_from_disk": {
+          "args": "arguments(args=[arg(arg='session', annotation=Name(id='Session', ctx=Load()))])",
+          "returns": "Name(id='int', ctx=Load())",
+          "async": false
+        },
+        "apply_workspace_sync": {
+          "args": "arguments(args=[arg(arg='session', annotation=Name(id='Session', ctx=Load()))])",
+          "returns": "Subscript(value=Name(id='dict', ctx=Load()), slice=Tuple(elts=[Name(id='str', ctx=Load()), Name(id='int', ctx=Load())], ctx=Load()), ctx=Load())",
+          "async": false
+        }
+      }
+    }
+  }
+}

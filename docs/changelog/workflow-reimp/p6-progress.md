@@ -1,6 +1,6 @@
 # P6 立项与实施进度
 
-> 当前状态：P6-01A/01B已独立交付；P6-02获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留；P6-03实际书面稿ed8c65a1已获批准，CONTRACT已同步v2.6.3；独立实施计划effdf1b7已另获批准，Task0开始；EXP OPEN、产品未实施。批准与历史过程保留在下文。
+> 当前状态：P6-01A/01B已独立交付；P6-02获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留；P6-03实际书面稿ed8c65a1已获批准，CONTRACT已同步v2.6.3；独立实施计划effdf1b7已另获批准；Task0经a610992c守卫修复和两席独立限定复审闭环，EXP CLOSED；进入Task1，产品未交付。批准与历史过程保留在下文。
 > 开工基准（历史）：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。01A 最终产品及测试修正截至 `aa57009`。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
@@ -156,7 +156,7 @@ TC-P6-02-06 已完成，源码`b818c42..dfe5c11`。两席独立复核的两项Im
 
 | 原任务 | 当前阶段 | 证据/待决项 | 状态 |
 | --- | --- | --- | --- |
-| TC-P6-03 | 实际书面稿ed8c65a1已批准；最高契约v2.6.3同步，独立计划effdf1b7已另获批准 | [spec](spec-p6-03-snippet-copy-paste.md)、[设计](../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md)、[增补](p6-03-contract-amendment.md)、[计划](../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md) | EXP OPEN，尚未实施 |
+| TC-P6-03 | 实际书面稿ed8c65a1已批准；最高契约v2.6.3同步，独立计划effdf1b7已另获批准 | [spec](spec-p6-03-snippet-copy-paste.md)、[设计](../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md)、[增补](p6-03-contract-amendment.md)、[计划](../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md) | EXP CLOSED，Task 1 待实施 |
 | 第1项：导出来源 | 当前画布草稿，包含未保存修改 | 用户选择A；复制时不自动保存、不生成版本 | 已确认 |
 | 第2项：loop选区完整性 | 选中loop容器时自动包含全部body节点及内部连线 | 用户选择A；按完整loop片段复制 | 已确认 |
 | 第3项：仅选择loop body节点 | 自动扩展为所属完整loop | 用户选择A；包含容器、全部body节点和内部连线 | 已确认 |
@@ -192,3 +192,7 @@ TC-P6-02-06 已完成，源码`b818c42..dfe5c11`。两席独立复核的两项Im
 ## 2026-10-08 P6-03 实施计划另获批准与 Task 0
 
 用户“确认”批准实际计划 `effdf1b7`。继续当前分支、顺序子代理实施与独立SPEC/QUALITY复核；从Task0离线EXP开始，产品编码仍须EXP CLOSED。任务执行账本为本计划专属SDD progress.md；原文/命令/复核证据在evidence/p6-03持久保留。先前“计划待批准”段落保留当时历史状态，以本条和头部为当前状态。
+
+## 2026-10-08 P6-03 Task 0 技术门禁闭环
+
+候选7a09a63a的三个守卫Important已由a610992c修复；两席独立限定复审全项ADDRESSED，无新增Critical/Important。最终guard下3621BE/971FE、16BE/3FE专项、37/113拒绝观测及lint/type/forcedtype/build通过，原始失败与当次源保留。主控核对后关闭EXP，见[收口](evidence/p6-03/controller/task-0-closure.md)。历史provenance缺口、warnings、前端测试源码coverage空分母和新的非阻塞哨兵独立性Minor保留。仅完成Task0，Task1–6/三条产品链/七维产品验收继续待办，不把技术探针当产品交付。
