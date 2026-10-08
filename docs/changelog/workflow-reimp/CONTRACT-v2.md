@@ -1,6 +1,6 @@
 # 工作流引擎 · 编码契约 v2（CONTRACT v2）
 
-> 状态：**v2.6.2获批P6-02范围已实施、独立复核并完成七维验收（2026-10-08）**；TC-01..07与EXP闭环，六项非阻塞Minor保留，详情见[报告](evidence/p6-02/verification-report.md)。本次仅更新当前状态/§13，冻结接口/语义不变。P6-01A/01B及P3/P4/P5/Fix-01验收仍有效；P6-03未冻结/实施。§4.16原“未实施”标签及下方日期条目保留历史时间边界，以头部/§13当前记录为准。
+> 状态：**v2.6.3（2026-10-08）：P6-03 三份实际书面稿 `ed8c65a1` 获用户批准，定向增补已生效；独立实施计划待批准、EXP-P6-03 OPEN、尚未编码/验收。** P6-02 v2.6.2 获批范围已实施、独立复核并完成[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞 Minor 保留。P6-01A/01B及P3/P4/P5/Fix-01验收仍有效；旧日期条目保留历史边界，以头部/§13当前记录为准。
 > 八项裁决及提交 `518c22b` 的完整书面稿已批准；后续方案 B 已另获批准，修复提交 `2dc51bc` 经独立限定复核通过，P4 获批范围已完成正式验收。详见 [验收记录](p4-acceptance.md)。
 > 裁决见 [P4 进度记录](p4-progress.md)，完整设计见 [P4 spec](spec-p4-subworkflow-contract.md)。
 > 获批 P3 范围已实现并验收（最终源码 `963faa4`），见 [P3 验收记录](p3-acceptance.md)；本次交付不改变已验收的 Fix-01 结论。
@@ -11,7 +11,7 @@
 > 权威链（冲突时上者胜）：**本文件 > spec-fix-01 / spec-p1..p8 > analysis-05 > v1 代码约定**。
 > 配套：[README](README.md) · [spec-p1](spec-p1-dsl-v2-skeleton.md) · [spec-p2](spec-p2-varpool-ref-validation.md) ·
 > [spec-p3](spec-p3-audit-run-tree.md) · [spec-p4](spec-p4-subworkflow-contract.md) ·
-> [spec-p5](spec-p5-chat-memory-endpoints-publish.md) · [spec-p6](spec-p6-streaming-debug-snippet.md) · [spec-p6-01b](spec-p6-01b-sse.md) · [spec-p6-02](spec-p6-02-single-node-debug.md) ·
+> [spec-p5](spec-p5-chat-memory-endpoints-publish.md) · [spec-p6](spec-p6-streaming-debug-snippet.md) · [spec-p6-01b](spec-p6-01b-sse.md) · [spec-p6-02](spec-p6-02-single-node-debug.md) · [spec-p6-03](spec-p6-03-snippet-copy-paste.md) ·
 > [spec-p7](spec-p7-neo4j-node.md) · [spec-p8](spec-p8-assign-merge-state.md)
 
 ## 0. 四项裁决决策（2026-09-20 用户已拍板）
@@ -66,6 +66,9 @@
 > 该缺口须由 P2（引用校验）或 P5（发布门禁）闭合。
 
 ## 1. 契约效力与优先级
+
+**P6-03 书面裁决（2026-10-08，v2.6.3，用户已批准 `ed8c65a1`）**：当前未保存规范草稿可复制；loop 容器或任意 body 选区扩展完整 loop；外部路径显式绑定；仅复制节点/内部边/节点布局及无值依赖描述；外部/END 边与入口由用户重新连接；源只证明选区及必要依赖的原作用域；子流保留 pin，缺 pin 导出时仅在副本固定；目标允许先加入待接线草稿。采用后端只读 export/prepare、前端原子应用。
+字段/转换/限额细则定向冻结于 [P6-03 spec](spec-p6-03-snippet-copy-paste.md) §3–6，适用新 §4.18；不得据 ready_to_apply 跳过正式保存/发布/执行门禁。书面批准只授权契约同步和生成独立实施计划；计划批准及 EXP-P6-03 关闭仍是编码前置条件。
 
 **P6-02 书面裁决（2026-10-02，v2.6.2，用户已批准）**：
 
@@ -158,6 +161,8 @@ tests/unit/workflow/ · tests/integration/workflow/     # AD-08 布局
 允许宿主 `app/schemas/workflow_debug.py`、`app/services/workflow/` 的调试服务/内存 recorder/投影、
 组合根 API/config 与当前 v2 前端面板接线及相应测试。不得逐节点复制业务实现、新增节点类型或迁移。
 
+**P6-03 白名单增补（v2.6.3）**：新增纯 `app/workflow/snippet_models.py`、私有转换 `snippet.py`；仅按需修改 `validation.py/value_resolver.py/topology.py/catalog.py/dsl.py` 共享纯规则。允许宿主 `app/schemas/workflow_snippet.py`、`app/services/workflow/snippet.py`、组合根 API/config、现有 v2 前端及相应测试。不得增加节点业务、迁移、执行器或 P7/P8 能力。
+
 ### 2.2 禁止项
 
 - `app/workflow/` 内 `import app.core.*`（组合根 `api.py` 唯一例外，AD-02）
@@ -193,6 +198,7 @@ validation、graph_builder、catalog、output 投影共用它的外层图、body
 规则：依赖只能沿上图箭头方向；`dsl.py` 不 import 本包任何行为模块（仅 pydantic / stdlib / yaml）。
 P6-02 的私有目标校验与执行适配仅依赖本包与第三方；HTTP DTO、数据库事实和展示投影仍在宿主。
 不得让引擎 import 宿主 debug schema/service，不复制 DSL、RunResult 或冻结端口数据类。
+P6-03 共享纯模型单点位于 `snippet_models.py`，仅依赖 DSL/Pydantic/stdlib；宿主 HTTP 外层引用同一模型。片段编排消费宿主注入的已提交事实，不访问 DB 或反向引用宿主 schema/service/core；DSL 不依赖行为，不能制造循环引用。
 `ports.py` 仅可 import 本包纯数据层 `app.workflow.models` 中的 `RunResult`；
 不得 import `registry.py`、节点、编译器、宿主或本包其他行为模块。
 `models.py` 不 import `ports.py` 或任何本包行为模块。`registry.RunResult` 是从
@@ -403,6 +409,8 @@ def rewrite_ref_paths(value: Any, mapping: dict[str, str]) -> Any:
     """按 key 改名映射重写值内全部引用与模板路径（snippet 复制，P6）。"""
 ```
 
+**P6-03 私有改写（v2.6.3）**：上述 `rewrite_ref_paths` 签名及既有泛命名空间/转义行为不变。片段在本模块增加私有完整路径适配，复用正式提取/解析与模板识别；仅处理节点 inputs、子流 inputs_mapping、loop items/while/exit_when、保留边条件左右值。每个原路径一次转换：内部 nodes key 改名，实际外部路径按显式 bindings 替换，生成字段保留；不能再次改写已绑定的目标节点路径。保留转义 `$${...}` 原字节、静态代码/config、声明 default 与普通字面量，不求值或插值。
+
 规则（V-01..V-03）：点分文本永不作为独立值出现，只允许在 `${}` 内；类型保真传递用 `{ref}`（模板插值会 str 化）；`{ref: [...]}` 是唯一引用对象形态，**不存在** ConstSpec / TemplateSpec / `{const: ...}`（§10 门禁）。
 
 ### 4.4 `app/workflow/conditions.py`
@@ -458,6 +466,10 @@ ISSUE_CODES: frozenset[str] = frozenset({
     # P6-02 请求调试的定位码（不新增异常类；§4.16/spec §2）
     "DEBUG_NODE_UNSUPPORTED", "DEBUG_INPUT_MISSING", "DEBUG_INPUT_INVALID",
     "DEBUG_BINDING_CONFLICT", "DEBUG_DEFINITION_MISMATCH",
+    # P6-03 片段定位码（不新增异常类或 Phase；§4.18）
+    "SNIPPET_FORMAT_UNSUPPORTED", "SNIPPET_SELECTION_INVALID",
+    "SNIPPET_BINDING_MISSING", "SNIPPET_BINDING_INVALID",
+    "SNIPPET_DEFINITION_MISMATCH", "SNIPPET_LIMIT_EXCEEDED",
     # MEMORY_ON_TASK 触发口径（v2.2.0）：kind=task 且 features.memory.enabled is true；
     # inert 的 memory: {enabled: false} 不报。
     # 引用（spec-p2 §4）
@@ -575,6 +587,8 @@ DSL 解析；所选配置/输入/输出、相关引用/声明/原拓扑/loop 归
 作用域不可靠则具体诊断拒绝。不得调用完整预检再滤掉错误、删边补链或放宽合法性。
 替身仅实际合法引用可用、严格类型、无多余/重复/父子冲突，值为字面数据，不再次求值；
 config/宿主密钥/generated/context 不能被 bindings 覆盖。具体诊断、默认/null、路径及 pin 细则见 spec §2–4。
+
+**P6-03 片段校验（v2.6.3）**：validation 的唯一纯私有片段适配选取实际范围，共享正式结构、契约、ref/类型/作用域、loop 与子流规则，不新增 Phase 或改冻结签名。源证明依赖原拓扑，相关作用域不可靠则拒绝；无关语义问题不阻断。导入重建实际引用/使用位置，核对 dependency 路径集合，不信任 source/type/uses 授权。片段内部/组件/跨 body/非法绑定/子依赖是阻断项；合法绑定后的目标待接线、相应前驱保证与目标无关问题作为 draft_issues。分类依具体原因，不按诊断码一律降级，不完整预检后丢错或删边补链伪造可见性。bindings 只重定向读取路径，不提供替身值或覆盖生成字段；合法 sys 读取目标仍按实际使用位置证明。
 
 ### 4.6 `app/workflow/catalog.py`
 
@@ -1113,6 +1127,7 @@ run 独立的线程安全收集器按实际完成顺序记录，不能靠节点�
 > 同步 Session 接口保留；async 路由的 DB/文件阻塞适配须在执行器 worker 中运行。
 > **P6-02 定向例外（v2.6.2）**：管理员单节点根可使用提交的临时草稿，依据的保存快照仍须存在；
 > 该草稿不是已保存版本，不更新 DB/global registry。子流仍 DB 不可变 pin 真源；其他入口保持上述规则。
+> **P6-03 定向例外（v2.6.3）**：两个片段接口读取提交的当前草稿；合法 ID 的全新未保存根也可用，不要求根保存版本存在。子流 pin 和必要宿主事实仍来自 DB 已提交数据；此例外不扩展到正式运行或 P6-02。
 
 | 端点 | 变更 |
 | --- | --- |
@@ -1131,6 +1146,8 @@ run 独立的线程安全收集器按实际完成顺序记录，不能靠节点�
 | `GET /runs?session_id=` | 新（P3）：**全局端点**，跨 workflow 查会话数据流（按 session 聚合 run 树） |
 | `DELETE /workflows/{id}` | 先提交定义三表删除，再清当前 registry/cache、尽力删镜像；保留快照与 run 历史，同 ID 重建续号。被引用 → 409 + 影响面仍由 P4 交付 |
 | `POST /workflows/{id}/nodes/{key}/debug/prepare` | P6-02：管理员，完整草稿目标预检、所需引用/类型/默认值、相关自动 pin/hash/limits；无执行、无写入 |
+| `POST /workflows/{id}/snippet` | P6-03：管理员，只读导出当前草稿选区，完整 loop/内部边/布局/依赖，副本自动 pin；无保存或执行 |
+| `POST /workflows/{id}/snippet/prepare` | P6-03：管理员，只读重验片段/显式绑定，确定性改名、隔离补丁、草稿诊断及输入 hash；无应用或执行 |
 | `POST /workflows/{id}/nodes/{key}/debug` | P6-02：管理员，临时草稿/hash/字面替身/模拟上下文重新校验后仅执行目标；一次 JSON 的真实状态/脱敏输出/内存过程 |
 
 **P3 会话审计权限（v2.4.0）**：上述 run 树/会话端点及既有 run 列表和详情均须鉴权。
@@ -1493,6 +1510,20 @@ workflow_version，保留当前定义业务字段及其他所有模块/模板/�
 不改 AgentApp。不得启动自动 reset、日常迁移清历史或在用户开发/生产库执行验收 reset。
 正常删除续号规则不变；此一次性例外及门控见 §13 和 spec-fix-01 §11。
 
+### 4.18 P6-03 snippet 只读转换契约（v2.6.3）
+
+两个 `/api/v1/workflows/{workflow_id}/snippet` 与 `/snippet/prepare` POST 接口使用 `require_workflow_admin`，独立限流 `workflows_snippet_export`、`workflows_snippet_prepare`，默认均 `20 per minute`。请求/响应字段、严格格式、定位和转换定向冻结于 [spec](spec-p6-03-snippet-copy-paste.md) §3–6；宿主信封为 `{code,message,data}`。路径 ID 与完整原始草稿 ID 一致，不将原始声明存在性在解析时合并。
+
+片段 `format=workflow-snippet`、严格整数 `snippet_version=1`、`schema_version="2"`；复用 Node/Edge/FieldType，只含扩选节点、内部非 END 边、节点布局和无 default/取值的依赖类型描述。字段 default 未声明与显式 null 保留，静态及未知配置无损；source 仅来源说明。原 key 最大 128 字符，超长拒绝；先保留所有目标和片段原 key，再依源顺序分配 `_copy`、`_copy_2` 后缀，冲突时仅截短新 key 基干。节点/边/body/layout 同步改名，路径依 §4.3 一次改写；边 label 保留。
+
+空目标可在 prepare 做组件解析后组装，不能插假节点/入口或放宽普通 WorkflowDefinition 非空约束。全部实际外部路径必须显式合法绑定；缺绑定返回 `200/ready_to_apply=false/prepared=null`，非法已提交绑定/片段返回 422 无补丁。完成时 prepared 仅为 nodes/edges/layout；ready_to_apply 不承诺整图可执行。hash 对原输入 UTF-8 规范 JSON 计算，排序 mapping、紧凑分隔、ensure_ascii=false、保留数组/声明存在性且拒绝非有限数；仅辨认输入，不作签名/权限或跨语言浮点一致性依赖。
+
+导出缺 pin 子流按正式规则仅在副本固定并同步 outputs；prepare 保留已有 pin，不选最新。目标合法 ID 纳入完整必要闭包的单向嵌套/环/深度证明。只读事实来自一致的已提交视图，隔离 caller-local new/dirty，保持 caller 事务所有权，不 flush/commit 或调用会更新 registry 的保存/刷新 helper；不读未提交镜像，不解密或实例化能力。不写定义三表、版本、引用、审计、镜像/checkpoint/聊天/Valkey，不创建 run/trace，不执行节点。
+
+宿主正整数设置默认：`WORKFLOW_SNIPPET_MAX_REQUEST_BYTES=4194304`、`WORKFLOW_SNIPPET_MAX_RESPONSE_BYTES=4194304`（完整信封）、`WORKFLOW_SNIPPET_MAX_NODES=512`、`WORKFLOW_SNIPPET_MAX_GRAPH_NODES=2048`、`WORKFLOW_SNIPPET_MAX_GRAPH_EDGES=8192`、`WORKFLOW_SNIPPET_MAX_JSON_DEPTH=64`（根容器深度 1）。graph 限额同时约束单图/候选与必要子流闭包累计；正式 fields 深度仍 3。实际入站流解码前早止，不只信 Content-Length；拒绝重复 mapping key/非法 Unicode/非有限数，昂贵分析前检查规模/深度。超限 413，不截断或返回部分补丁；小型错误也有界。不宣称 RSS 硬上限或生产 SLO。
+
+前端独立多选与原单节点焦点；用户复制 JSON、手动粘贴/显式绑定/预览后一次本地应用，构建 next definition/完整投影全部成功才替换并标 dirty。保留旧图和全局字段，布局整体平移，外部连线/入口手动设置。草稿/布局/片段/bindings/权限/选区及关闭/切换等以本地代次和原快照阻断旧 success/error；重复应用不重复添加。剪贴板失败提供手动复制，状态只在组件内存，不保存历史。EXP-P6-03 与正式 TC/七维验收分别闭环；新增/改动可执行行前后端总体及各非零变更文件均 ≥80%。
+
 ## 5. 异常族契约（单点定义于 `app/workflow/models.py`，v1+v2 共用）
 
 ```python
@@ -1530,6 +1561,8 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 4xx/503 拒绝；执行后业务异常、输出违约、soft timeout 返回 200 信封的 failed 结果及脱敏诊断。
 `failure_reason=EXECUTION_FAILED/TIMEOUT` 只是响应枚举；宿主无法形成协议响应可 500，
 不能自动重跑。上表正常 task/chat/SSE/子流的原映射与正式 failed DB 审计不变。
+
+**P6-03 定向 HTTP 映射（v2.6.3）**：成功导出/准备包括缺 binding 的 ready=false 均 200；非法格式/结构/引用/已提交 binding/子依赖 422；实际字节/规模/深度超限 413；必要已提交事实不可读 503，无 YAML 替代；未知宿主故障 500 脱敏信封及 structlog exception。401/403/429 沿既有规则，不新增异常族或改变其他入口映射。
 
 ## 6. 行为语义契约
 
@@ -1591,6 +1624,8 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
   `OUTPUT_KEY_UNPROJECTED`，check_contracts）；编译期把命中节点 `nodes.<key>.outputs.<K>`
   直投 `output.<K>`，不同终端字段合并而非覆盖（同名直投，不新造字段、不引入显式映射声明）。
 
+**P6-03 片段行为补充（v2.6.3）**：独立副本、完整 loop 闭包、显式完整路径 binding、不可变子 pin、无写入准备及原子应用遵守 §4.18。允许待接线草稿只改变编辑状态，不放宽 V-03、loop/body 边界、正式前驱保证或输出/发布门禁。片段内部非法引用不能作为待接线诊断跳过。
+
 ## 7. 探索先行规则（R-EXP）
 
 编码前必须在 `docs/workflow-reimpl-plan/spec/api-exploration-1x.md` 体系内关闭：
@@ -1601,6 +1636,7 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 | **EXP-LOOPCYCLE** | 图环 + conditional edges + `recursion_limit` 注入 + checkpoint 断点恢复实测（含 §4.9 公式验证） | TC-P2-09（loop 串行） |
 | **EXP-VARCHAN** | pydantic 动态 state + `nodes__{key}__outputs` channel 并发写（两节点同 superstep 写不同 channel）+ extra="forbid" 行为复核 | TC-P2-03 |
 | **EXP-CALLBACK** | langchain 1.x `.invoke(messages, config={"callbacks": [...]})` 传播 + span_id/usage 提取 | TC-P3-05 |
+| **EXP-P6-03（OPEN）** | 真实本地 VueFlow 多选/框选事件与焦点/DSL隔离；DSL/Pydantic声明存在性及空目标组件解析；命名空间/转义/内外路径一次改写与旧 helper 对照。记录于 api-exploration-1x，原始证据和独立复核后方可关闭 | TC-P6-03-01..06 全部产品编码；计划批准后仅 Task 0 离线探针可先行 |
 | **EXP-P6-02（CLOSED，2026-10-03）** | 真实既有 Runnable 的 callback/离线 tracing/线程上下文、body 模拟 NodeMeta、active definition→pin 子 registry、soft deadline/finally reset；12 核心探针加 8 清理/日志回归通过；独立契约/质量及限定修复复核闭环，失败/源码/命令见 [探索记录](p6-02-exploration.md)；不改产品 | TC-P6-02-04 及依赖执行器的可行性门禁已关闭；TC-01..07 产品验收仍独立完成，不能用 EXP 代替 |
 
 **Fix-01 原生 EXP 门控：CLOSED（Task 2，2026-09-24）**。新证据见 api-exploration-1x.md
@@ -1617,7 +1653,7 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 ## 8. 红线（R1..R10 沿用 v1，v2 追加）
 
 - **R11** 值取用唯一入口：`resolve_value` / `render_template`；节点内出现 `str.format` / `.replace("{` / 手写 dot-path 解析 → 打回。
-- **R12** 保存/发布完整校验唯一入口：`validate_definition`；P6-02 调试仅用 §4.5 的唯一私有目标适配，共享原规则。api 层不得散落各处自拼校验，不得完整校验后过滤错误假装局部校验。
+- **R12** 保存/发布完整校验唯一入口：`validate_definition`；P6-02 调试和 P6-03 片段分别仅用 §4.5 的唯一私有范围适配，共享原规则。api 层不得散落各处自拼校验，不得完整校验后过滤错误假装局部校验。
 - **R13** 异常族单点：v2 新异常只准在 `models.py` 定义；spec 文档引用 `WorkflowError` 视为笔误。
 - **R14** 并发正确性：任何「共享可变对象跨节点传递」的实现（而非 channel 更新）→ 打回（AD-V2-14 的动机）；包括嵌套读值/写收集/drain/overlay/scoped/初始状态/Send 边界，类型保真不能作为共享身份理由。
 
@@ -1741,6 +1777,8 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 9. 流级 `output` 通道的投影规则（v2.2.0 ⑥）。**已闭合（2026-09-22 用户裁决，v2.2.1）**：「同名投影」冻结为规范形态（V-23）——workflow `outputs` 的每个 key 必须在终端节点 outputs 契约中**唯一**命中同名 key（0 命中/多命中 → 保存期 `OUTPUT_KEY_UNPROJECTED`，check_contracts，TC-P2-04 附用例），编译期直投 `output.<key>`。投影实现归编译器（graph_builder），P5 `outputs_contract.validate_outputs` 只做运行期类型复核。
 
 ## 13. 变更管理与 Phase 自检
+
+- **2026-10-08 v2.6.3 P6-03 实际书面稿获批**：用户确认 `ed8c65a1` 的独立 spec/设计/定向增补；据此回写 §1–3/§4.3/§4.5/§4.16/新§4.18/§5/§6.2/§7/R12。新增六个 SNIPPET 定位码、两只读 HTTP、纯私有适配及冻结限额；所有旧公共函数/数据类/Phase/异常签名与旧 rewrite_ref_paths 行为不变，无迁移或执行路径。独立实施计划待批准，EXP-P6-03 OPEN，尚未编码/验收；此前 P6-02 六项 Minor 与各阶段验收边界保留。
 
 - **2026-10-08 P6-02获批产品收口**：TC-01..07已实施/独立复核和[七维验收](evidence/p6-02/verification-report.md)，源码7c8620dd、证据76e23c79；一次整段和唯一限定复核闭环，M1/M8关闭，M2–M7六项非阻塞Minor保留。M7越界索引筛选探针真实exit1，当前完整HTTP响应及内部顶层排除不触达，不宣称过滤兼容完整；历史RED依赖provenance缺项仍披露。所有必需当前门禁/接口/无持久化/隔离证据通过，仅更新状态，§0–12冻结字节不变；P6-03/P7/P8未提前关闭，未push/merge/deploy/reset。
 

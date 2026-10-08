@@ -1,9 +1,9 @@
 # P6-03 snippet 复制与粘贴 · 书面设计
 
-> 状态：**书面审阅稿 v0.1（2026-10-08），未批准、未实施**。
+> 状态：**书面稿 v0.1 已批准（2026-10-08，`ed8c65a1`），契约已同步；计划待批准、未实施**。
 > 用户已确认九项决策、架构 A、五部分会话设计，见[P6进度](../../changelog/workflow-reimp/p6-progress.md)。
-> 当前权威：[CONTRACT-v2](../../changelog/workflow-reimp/CONTRACT-v2.md) v2.6.2；实际字段、错误、限额、任务卡和验收只在[独立 spec](../../changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md)定义，本稿解释取舍，不建立第二份字段契约。
-> 配套[契约增补草案](../../changelog/workflow-reimp/p6-03-contract-amendment.md)尚未生效。基准 workflow-reimp@a33f2daa，继续当前分支、逐任务子代理实施及独立复核；实施计划尚未生成。
+> 当前权威：[CONTRACT-v2](../../changelog/workflow-reimp/CONTRACT-v2.md) v2.6.3；实际字段、错误、限额、任务卡和验收只在[独立 spec](../../changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md)定义，本稿解释取舍，不建立第二份字段契约。
+> 配套[获批契约增补](../../changelog/workflow-reimp/p6-03-contract-amendment.md)已定向生效。基准 workflow-reimp@a33f2daa，继续当前分支、逐任务子代理实施及独立复核；[独立实施计划](../plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md)待另行批准。
 
 ## 1. 用户意图与成功标准
 
@@ -103,7 +103,7 @@ key 改名先预留目标和片段原 key，按稳定顺序分配 copy 后缀，
 
 每卡执行项目 unit/lint/typecheck 门禁，前端对应测试/强制 type/build，最终同快照全量及兼容回归。覆盖率前后端分别总体及每个非零变更文件至少 80%；性能实测报告输入规模/并发/限额与边界，不声称真实平台或生产容量已验证。
 
-当前仅书面审阅，不创建 PR、push/merge/deploy/reset，也不关闭 P6-02 遗留项。完成时同步独立 spec、最高契约状态、原 P6 候选、导航、进度及验收报告，保留所有原始失败和限制。
+实际书面稿已获批准，独立计划待批准，尚未编码；不创建 PR、push/merge/deploy/reset，也不关闭 P6-02 遗留项。完成时同步独立 spec、最高契约状态、原 P6 候选、导航、进度及验收报告，保留所有原始失败和限制。
 
 ## 10. 本稿自查关注点
 
@@ -112,4 +112,4 @@ key 改名先预留目标和片段原 key，按稳定顺序分配 copy 后缀，
 - 一次完整路径转换防止内部 key 与外部同名 target 串改；静态位置/转义保真与旧 helper 原行为分开。
 - default 缺失/null 的 wire 保真不继承 P6-02 任意索引过滤缺陷，未知配置不授予新运行能力。
 - 无写入/未完成/拒绝与最后正式执行的审计分段；根新草稿不查保存版本，子 pin 则必须读取已提交事实。
-- 字段、容量和诊断以 spec 为唯一细则；本稿及增补尚待书面批准，EXP/TC/验收均未完成，实施计划尚不存在。
+- 字段、容量和诊断以 spec 为唯一细则；本稿及增补已获书面批准，最高契约已同步；实施计划待单独批准，EXP/TC/验收均未完成。
