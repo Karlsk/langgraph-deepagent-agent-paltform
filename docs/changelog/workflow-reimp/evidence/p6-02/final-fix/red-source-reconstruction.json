@@ -3616,7 +3616,7 @@
     {
       "path": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/final-fix/runner.py.txt",
       "sha256": "ffccb9f958416ef2c35c49a70277a930a1541152b8e641605d8030aef52e296d",
-      "snapshot": "docs/changelog/workflow-reimp/evidence/p6-02/controller/red-runner-reconstructed.py.txt",
+      "snapshot": "red-source-reconstruction/ffccb9f958416ef2c35c49a70277a930a1541152b8e641605d8030aef52e296d.txt",
       "origin": "controller-after-capture-reconstruction-verified-hash"
     }
   ],

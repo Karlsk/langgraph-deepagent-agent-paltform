@@ -1,0 +1,63 @@
+"""Record exact safe BEFORE source/environment, raw output and exit for final-fix gates."""
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+root = Path.cwd()
+base = root / "docs/changelog/workflow-reimp/evidence/p6-02/final-fix"
+label, mode, *command = sys.argv[1:]
+record_path = base / f"{label}.command.json"
+log_path = base / f"{label}.log"
+if record_path.exists() or log_path.exists():
+    raise SystemExit("evidence label already exists")
+
+tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0")
+paths = {
+    root / path
+    for path in tracked
+    if path and (path.startswith(("app/", "tests/", "alembic/", "scripts/", "agent-web/src/", "agent-web/tests/"))
+                 or path in {"pyproject.toml", "uv.lock", "Makefile", "alembic.ini", "AGENTS.md"})
+}
+paths.update((root / "tests/unit/workflow").glob("test_p6_fixture_ownership.py"))
+paths.update((root / "tests/integration/workflow").glob("p6_debug_pg_fixtures.py"))
+paths.update((root / "tests/integration/workflow").glob("test_p6_node_debug_product_chain.py"))
+paths.update((root / "agent-web/tests/fixtures").glob("workflow-node-debug.json"))
+paths.update(base.glob("*.py.txt"))
+paths.update([Path("/private/tmp/p6-02-env.sh"), Path("/private/tmp/p6-02-guard/sitecustomize.py")])
+paths = {path for path in paths if path.is_file()}
+
+def fingerprint(path: Path) -> dict[str, object]:
+    data = path.read_bytes()
+    return {"path": str(path), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+
+before = [fingerprint(path) for path in sorted(paths)]
+env = dict(os.environ)
+env.update(APP_ENV="test", UV_NO_SYNC="1", UV_OFFLINE="1", P6_ALLOW_PG="1" if mode == "pg" else "0")
+argv = ["bash", "/private/tmp/p6-02-env.sh", *command]
+record = {
+    "argv": argv, "cwd": str(root), "started_at_utc": datetime.now(timezone.utc).isoformat(),
+    "base": "30c61528cd9d589b977c66be18fb06264e1d4a6b", "sources_before": before,
+    "environment_before": {key: env.get(key) for key in (
+        "APP_ENV", "UV_NO_SYNC", "UV_OFFLINE", "P6_ALLOW_PG", "P6_WRITE_GOLDENS",
+        "P6_DEBUG_SQLITE", "P6_SCHEMA", "P6_GUARD_BOOTSTRAP", "P6_GUARD_SHA256",
+    )},
+    "privacy": "No DSN, credentials, SQL parameters or retained rows are stored in command metadata.",
+}
+record_path.write_text(json.dumps(record, indent=2) + "\n")
+with log_path.open("x") as out:
+    result = subprocess.run(argv, cwd=root, env=env, stdout=out, stderr=subprocess.STDOUT)
+record["exit"] = result.returncode
+record["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
+record["source_changes_during_command"] = [
+    old["path"] for old in before
+    if not Path(str(old["path"])).is_file()
+    or fingerprint(Path(str(old["path"]))) != old
+]
+record_path.write_text(json.dumps(record, indent=2) + "\n")
+print(json.dumps({"label": label, "exit": result.returncode, "sources": len(before)}))
+sys.exit(result.returncode)
