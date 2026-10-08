@@ -1,0 +1,56 @@
+import asyncio
+import socket
+import subprocess
+import sys
+import psycopg
+import psycopg2
+import sitecustomize
+from psycopg_pool import AsyncConnectionPool, ConnectionPool
+from rich import print
+
+blocked_dsn='host=denied.invalid port=443 dbname=forbidden user=forbidden'
+checks=[]
+def denied(label, fn):
+    try: fn()
+    except RuntimeError as exc:
+        assert str(exc).startswith('verification_guard_blocked_'), label
+        checks.append(label)
+    else: raise AssertionError(label)
+
+denied('DNS before resolver',lambda:socket.getaddrinfo('denied.invalid',443))
+with socket.socket() as sock:
+    denied('socket before connect',lambda:sock.connect(('203.0.113.1',443)))
+denied('psycopg module alias',lambda:psycopg.connect(blocked_dsn))
+denied('psycopg class',lambda:psycopg.Connection.connect(blocked_dsn))
+denied('psycopg2 module',lambda:psycopg2.connect(blocked_dsn))
+denied('psycopg2 native entry',lambda:psycopg2._connect(blocked_dsn))
+with ConnectionPool(open=False) as pool:
+    denied('sync pool connection class',lambda:pool.connection_class.connect(blocked_dsn))
+async def async_checks():
+    async with AsyncConnectionPool(open=False) as pool:
+        for label, cls in [('async class',psycopg.AsyncConnection),('async pool connection class',pool.connection_class)]:
+            try: await cls.connect(blocked_dsn)
+            except RuntimeError as exc:
+                assert str(exc)=='verification_guard_blocked_postgres'
+                checks.append(label)
+            else: raise AssertionError(label)
+asyncio.run(async_checks())
+child=subprocess.run([sys.executable,'-c',"import socket\ntry: socket.getaddrinfo('denied.invalid',443)\nexcept RuntimeError as e: assert str(e)=='verification_guard_blocked_dns'\nelse: raise AssertionError('unguarded child')"],capture_output=True,text=True)
+assert child.returncode==0, child.stderr
+checks.append('subprocess inherits bootstrap')
+denied('unguarded native child', lambda: subprocess.run(['/usr/bin/curl', 'https://denied.invalid'], check=False))
+denied('isolated python child', lambda: subprocess.run([sys.executable, '-I', '-c', 'pass'], check=False))
+import json
+worker_path = '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/sandbox_worker.py'
+for flags, environment in [(['-I', '-c', 'pass'], {'PATH': '/usr/bin:/bin'}), (['-I', worker_path, 'extra'], {'PATH': '/usr/bin:/bin'}), (['-I', worker_path], {'PATH': '/usr/bin:/bin', 'EXTRA': '1'})]:
+    denied('isolated bypass variant', lambda: subprocess.run([sys.executable, *flags], env=environment, check=False))
+payload = {'code': 'return {"local": 1}', 'state': {}, 'limits': {}}
+result = subprocess.run([sys.executable, '-I', worker_path], env={'PATH': '/usr/bin:/bin'}, input=json.dumps(payload), capture_output=True, text=True, check=False)
+assert result.returncode == 0 and json.loads(result.stdout)['output'] == {'local': 1}
+checks.append('unchanged worker through fixed audit bootstrap')
+# Worker runtime rejects socket imports even if its parent AST precheck is bypassed.
+payload['code'] = 'import socket\nreturn {}'
+result = subprocess.run([sys.executable, '-I', worker_path], env={'PATH': '/usr/bin:/bin'}, input=json.dumps(payload), capture_output=True, text=True, check=False)
+assert not json.loads(result.stdout)['ok'] and 'import of socket is not allowed' in json.loads(result.stdout)['error']
+checks.append('actual isolated worker denies network imports')
+print({'guard_checks':checks,'actual_network_connections':0,'status':'PASS'})

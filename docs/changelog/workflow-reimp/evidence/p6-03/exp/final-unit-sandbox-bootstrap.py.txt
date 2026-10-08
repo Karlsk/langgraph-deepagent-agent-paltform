@@ -1,0 +1,27 @@
+"""Fixed offline bootstrap for the unchanged isolated sandbox worker."""
+import hashlib
+import runpy
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+WORKER = Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/sandbox_worker.py')
+assert hashlib.sha256(WORKER.read_bytes()).hexdigest() == 'ab38ea71b9e258ac162ef2fa10c254d847f72ba78aef014439cac11d2a5e17ba'
+
+def audit(event, args):
+    if event.startswith('socket.') or event in ('subprocess.Popen', 'os.system', 'ctypes.dlopen'):
+        raise RuntimeError('verification_guard_blocked_isolated_worker')
+
+sys.addaudithook(audit)
+# Actual refusal probes run inside every isolated child before the worker.
+for invoke in (lambda: socket.getaddrinfo('denied.invalid', 443), lambda: socket.socket(), lambda: subprocess.run(['/usr/bin/curl', 'https://denied.invalid'], check=False)):
+    try:
+        invoke()
+    except RuntimeError as error:
+        assert str(error) == 'verification_guard_blocked_isolated_worker'
+    else:
+        raise AssertionError('isolated child guard bypass')
+assert len(sys.argv) == 2 and sys.argv[1] == str(WORKER)
+sys.argv = [str(WORKER)]
+runpy.run_path(str(WORKER), run_name='__main__')

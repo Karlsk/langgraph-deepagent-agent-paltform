@@ -1,0 +1,20 @@
+{
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web",
+  "argv": [
+    "bash",
+    "-c",
+    "source /private/tmp/p6-03-env.sh; npm test -- tests/components/workflow-snippet-selection-exploration.spec.ts --maxWorkers=2"
+  ],
+  "baseline": "f7765fdc3596b72d45d38ce7370f485efa5b5628",
+  "probe_sources": {
+    "tests/unit/workflow/test_snippet_exploration.py": {
+      "sha256": "3d7b1942732360a55e23434a5b46219c6861e0d4b0fca4c46d8eb711f7d48fba",
+      "snapshot": "probe-frontend-01-test_snippet_exploration.py.txt"
+    },
+    "agent-web/tests/components/workflow-snippet-selection-exploration.spec.ts": {
+      "sha256": "fb0725f8477e38d15bdd3f2faad68295454dc2077629b4f1ab96408d837d95c7",
+      "snapshot": "probe-frontend-01-workflow-snippet-selection-exploration.spec.ts.txt"
+    }
+  },
+  "exit_code": 1
+}

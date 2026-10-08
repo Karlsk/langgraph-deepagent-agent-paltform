@@ -1,0 +1,177 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/components/workflow-snippet-selection-exploration.spec.ts --maxWorkers=2
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+stderr | tests/components/workflow-snippet-selection-exploration.spec.ts > EXP-P6-03 installed VueFlow DOM selection recipe > modifier clicks build a temporary set while configuration focus and draft stay separate from DSL
+[Vue Flow]: The options parameter is deprecated and will be removed in the next major version. Please use the id parameter instead
+[Vue warn]: Invalid prop: type check failed for prop "selectionKeyCode". Expected Boolean | Null, got String with value "Shift". 
+  at <VueFlow id="snippet-exp" nodes= [
+  {
+    id: 'first',
+    type: 'default',
+    position: { x: 20, y: 20 },
+    data: {
+      node: [Object],
+      loopOwners: [],
+      originalNode: [Object],
+      originalNodeKeys: [Array],
+      originalPosition: [Object]
+    }
+  },
+  {
+    id: 'second',
+    type: 'default',
+    position: { x: 180, y: 20 },
+    data: {
+      node: [Object],
+      loopOwners: [],
+      originalNode: [Object],
+      originalNodeKeys: [Array],
+      originalPosition: [Object]
+    }
+  },
+  {
+    id: 'third',
+    type: 'default',
+    position: { x: 500, y: 300 },
+    data: {
+      node: [Object],
+      loopOwners: [],
+      originalNode: [Object],
+      originalNodeKeys: [Array],
+      originalPosition: [Object]
+    }
+  }
+] edges= []  ... > 
+  at <Anonymous ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue Flow]: It seems that you haven't loaded the necessary styles. Please import '@vue-flow/core/dist/style.css' to ensure that the graph is rendered correctly
+
+stderr | tests/components/workflow-snippet-selection-exploration.spec.ts > EXP-P6-03 installed VueFlow DOM selection recipe > shift pointer box selects measured nodes without changing the focused configuration or DSL
+[Vue Flow]: The options parameter is deprecated and will be removed in the next major version. Please use the id parameter instead
+[Vue warn]: Invalid prop: type check failed for prop "selectionKeyCode". Expected Boolean | Null, got String with value "Shift". 
+  at <VueFlow id="snippet-exp" nodes= [
+  {
+    id: 'first',
+    type: 'default',
+    position: { x: 20, y: 20 },
+    data: {
+      node: [Object],
+      loopOwners: [],
+      originalNode: [Object],
+      originalNodeKeys: [Array],
+      originalPosition: [Object]
+    }
+  },
+  {
+    id: 'second',
+    type: 'default',
+    position: { x: 180, y: 20 },
+    data: {
+      node: [Object],
+      loopOwners: [],
+      originalNode: [Object],
+      originalNodeKeys: [Array],
+      originalPosition: [Object]
+    }
+  },
+  {
+    id: 'third',
+    type: 'default',
+    position: { x: 500, y: 300 },
+    data: {
+      node: [Object],
+      loopOwners: [],
+      originalNode: [Object],
+      originalNodeKeys: [Array],
+      originalPosition: [Object]
+    }
+  }
+] edges= []  ... > 
+  at <Anonymous ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue Flow]: It seems that you haven't loaded the necessary styles. Please import '@vue-flow/core/dist/style.css' to ensure that the graph is rendered correctly
+
+stderr | tests/components/workflow-snippet-selection-exploration.spec.ts > EXP-P6-03 installed VueFlow DOM selection recipe > real d3 drag emits position changes and projects only layout, keeping temporary selection out of declarations
+[Vue Flow]: The options parameter is deprecated and will be removed in the next major version. Please use the id parameter instead
+[Vue warn]: Invalid prop: type check failed for prop "selectionKeyCode". Expected Boolean | Null, got String with value "Shift". 
+  at <VueFlow id="snippet-exp" nodes= [
+  {
+    id: 'first',
+    type: 'default',
+    position: { x: 20, y: 20 },
+    data: {
+      node: [Object],
+      loopOwners: [],
+      originalNode: [Object],
+      originalNodeKeys: [Array],
+      originalPosition: [Object]
+    }
+  },
+  {
+    id: 'second',
+    type: 'default',
+    position: { x: 180, y: 20 },
+    data: {
+      node: [Object],
+      loopOwners: [],
+      originalNode: [Object],
+      originalNodeKeys: [Array],
+      originalPosition: [Object]
+    }
+  },
+  {
+    id: 'third',
+    type: 'default',
+    position: { x: 500, y: 300 },
+    data: {
+      node: [Object],
+      loopOwners: [],
+      originalNode: [Object],
+      originalNodeKeys: [Array],
+      originalPosition: [Object]
+    }
+  }
+] edges= []  ... > 
+  at <Anonymous ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue Flow]: It seems that you haven't loaded the necessary styles. Please import '@vue-flow/core/dist/style.css' to ensure that the graph is rendered correctly
+
+ ❯ tests/components/workflow-snippet-selection-exploration.spec.ts (3 tests | 1 failed) 72ms
+   × EXP-P6-03 installed VueFlow DOM selection recipe > modifier clicks build a temporary set while configuration focus and draft stay separate from DSL 43ms
+     → expected [] to deeply equal [ 'first' ]
+   ✓ EXP-P6-03 installed VueFlow DOM selection recipe > shift pointer box selects measured nodes without changing the focused configuration or DSL 17ms
+   ✓ EXP-P6-03 installed VueFlow DOM selection recipe > real d3 drag emits position changes and projects only layout, keeping temporary selection out of declarations 13ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/components/workflow-snippet-selection-exploration.spec.ts > EXP-P6-03 installed VueFlow DOM selection recipe > modifier clicks build a temporary set while configuration focus and draft stay separate from DSL
+AssertionError: expected [] to deeply equal [ 'first' ]
+
+- Expected
++ Received
+
+- [
+-   "first",
+- ]
++ []
+
+ ❯ tests/components/workflow-snippet-selection-exploration.spec.ts:91:70
+     89|     await recipe.wrapper.get('[data-id="first"]').trigger('click')
+     90|     expect(recipe.focus.value).toBe('first')
+     91|     expect(recipe.store.getSelectedNodes.value.map(node => node.id)).t…
+       |                                                                      ^
+     92|     await key('keydown', 'Control')
+     93|     await recipe.wrapper.get('[data-id="second"]').trigger('click', { …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  16:07:15
+   Duration  509ms (transform 41ms, setup 0ms, collect 71ms, tests 72ms, environment 163ms, prepare 46ms)
+

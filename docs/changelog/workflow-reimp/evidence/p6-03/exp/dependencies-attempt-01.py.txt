@@ -1,0 +1,14 @@
+"""Record only installed versions and public source fingerprints, never environment values."""
+import hashlib
+import json
+import platform
+from importlib.metadata import version
+from pathlib import Path
+from rich.console import Console
+
+root = Path.cwd()
+python = {name: version(name) for name in ['pydantic', 'pydantic-core', 'langgraph', 'langchain-core', 'pytest', 'psycopg', 'psycopg-pool', 'pyright', 'ruff']}
+node = {name: json.loads((root / 'agent-web/node_modules' / name / 'package.json').read_text())['version'] for name in ['@vue-flow/core', 'vue', '@vue/test-utils', 'vitest', 'happy-dom', 'vue-tsc', 'typescript', 'vite']}
+files = ['app/workflow/dsl.py', 'app/workflow/value_resolver.py', 'app/workflow/sandbox.py', 'app/workflow/sandbox_worker.py', 'agent-web/src/workflow/v2Graph.ts', 'agent-web/node_modules/@vue-flow/core/dist/vue-flow-core.mjs', 'uv.lock', 'agent-web/package-lock.json']
+hashes = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in files}
+Console().print_json(data={'platform': platform.platform(), 'python': python, 'node': node, 'source_sha256': hashes, 'baseline': 'f7765fdc3596b72d45d38ce7370f485efa5b5628'})

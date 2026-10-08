@@ -640,3 +640,15 @@ SDK 导入前禁网，假凭据，未访问真实 LLM 或 Langfuse 平台。
 仅普通 metadata.trace_id 无法指定 OTel trace；须宿主 root observation 的 trace_context。
 不使用并发共享的 last_trace_id；SDK runs 内部映射依赖仅限宿主适配层并须回归验证。
 本条关闭 TC-P3-05 技术可行性门禁，不关闭生产节点/DB 接入、重试异常清理、整体 P3 验收或真实平台联调。
+
+## EXP-P6-03 (2026-10-08, OPEN / READY_FOR_REVIEW)
+
+Local installed-dependency Task 0 recipes and raw evidence are recorded in
+[P6-03 exploration](../../changelog/workflow-reimp/p6-03-exploration.md).
+The probes characterize real DSL/Pydantic default presence and empty component
+assembly, formal ref extraction/parsing plus one-pass adaptation versus the
+unchanged legacy helper, and mounted VueFlow multi-select/box/drag/configuration
+focus isolation. Offline guards include native connection drivers/pool classes
+and child-process boundary probes. Initial failed attempts and provenance limits
+remain explicit. The controller must obtain two independent reviews before
+closing EXP-P6-03; TC-P6-03-01..06 and product acceptance remain separate gates.

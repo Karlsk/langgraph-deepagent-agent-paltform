@@ -1,0 +1,6 @@
+
+> agent-web@0.1.0 type-check
+> vue-tsc -b --force
+
+tests/components/workflow-snippet-selection-exploration.spec.ts(16,41): error TS2352: Conversion of type '{ target: HTMLElement; contentRect: DOMRect; }' to type 'ResizeObserverEntry' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type '{ target: HTMLElement; contentRect: DOMRect; }' is missing the following properties from type 'ResizeObserverEntry': borderBoxSize, contentBoxSize, devicePixelContentBoxSize

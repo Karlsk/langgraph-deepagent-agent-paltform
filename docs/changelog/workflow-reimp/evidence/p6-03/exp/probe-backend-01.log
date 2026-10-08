@@ -1,0 +1,26 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 16 items
+
+tests/unit/workflow/test_snippet_exploration.py::test_declaration_wire_roundtrip[llm] PASSED [  6%]
+tests/unit/workflow/test_snippet_exploration.py::test_declaration_wire_roundtrip[http] PASSED [ 12%]
+tests/unit/workflow/test_snippet_exploration.py::test_declaration_wire_roundtrip[python] PASSED [ 18%]
+tests/unit/workflow/test_snippet_exploration.py::test_declaration_wire_roundtrip[react] PASSED [ 25%]
+tests/unit/workflow/test_snippet_exploration.py::test_declaration_wire_roundtrip[subworkflow] PASSED [ 31%]
+tests/unit/workflow/test_snippet_exploration.py::test_declaration_wire_roundtrip[loop] PASSED [ 37%]
+tests/unit/workflow/test_snippet_exploration.py::test_declaration_wire_roundtrip[future_plugin] PASSED [ 43%]
+tests/unit/workflow/test_snippet_exploration.py::test_empty_target_component_assembly PASSED [ 50%]
+tests/unit/workflow/test_snippet_exploration.py::test_single_pass_path_recipe_and_legacy_control PASSED [ 56%]
+tests/unit/workflow/test_snippet_exploration.py::test_formal_invalid_ref_grammar[value0] PASSED [ 62%]
+tests/unit/workflow/test_snippet_exploration.py::test_formal_invalid_ref_grammar[value1] PASSED [ 68%]
+tests/unit/workflow/test_snippet_exploration.py::test_formal_invalid_ref_grammar[value2] PASSED [ 75%]
+tests/unit/workflow/test_snippet_exploration.py::test_formal_invalid_ref_grammar[value3] PASSED [ 81%]
+tests/unit/workflow/test_snippet_exploration.py::test_formal_invalid_ref_grammar[${input..x}] PASSED [ 87%]
+tests/unit/workflow/test_snippet_exploration.py::test_formal_invalid_ref_grammar[${}] PASSED [ 93%]
+tests/unit/workflow/test_snippet_exploration.py::test_formal_ref_grammar_and_actual_dependency_versions PASSED [100%]
+
+============================== 16 passed in 0.84s ==============================

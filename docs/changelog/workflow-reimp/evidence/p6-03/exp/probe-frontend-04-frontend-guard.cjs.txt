@@ -1,0 +1,56 @@
+/* Node preload: deny network primitives before npm/Vitest/application imports. */
+const net = require('node:net')
+const dns = require('node:dns')
+const http = require('node:http')
+const https = require('node:https')
+const tls = require('node:tls')
+const dgram = require('node:dgram')
+function denied() { throw new Error('P6_FRONTEND_NETWORK_BLOCKED') }
+net.connect = denied
+net.createConnection = denied
+net.Socket.prototype.connect = denied
+tls.connect = denied
+dgram.createSocket = denied
+for (const method of ['lookup', 'resolve', 'resolve4', 'resolve6', 'reverse']) {
+  dns[method] = denied
+  dns.promises[method] = async () => denied()
+}
+// Vite compares localhost resolution when creating its in-process test server.
+// Return a static fixture; no resolver or socket is ever called.
+dns.lookup = (hostname, options, callback) => {
+  if (hostname !== 'localhost') return denied()
+  const done = typeof options === 'function' ? options : callback
+  if (options?.all) done(null, [{ address: '127.0.0.1', family: 4 }])
+  else done(null, '127.0.0.1', 4)
+}
+dns.promises.lookup = async (hostname, options) => {
+  if (hostname !== 'localhost') return denied()
+  return options?.all ? [{ address: '127.0.0.1', family: 4 }] : { address: '127.0.0.1', family: 4 }
+}
+http.request = denied
+http.get = denied
+https.request = denied
+https.get = denied
+globalThis.fetch = async () => denied()
+require('node:module').syncBuiltinESMExports()
+
+// Inherited Node children retain this preload; only the installed esbuild native tool is allowed.
+const cp = require('node:child_process')
+const path = require('node:path')
+function localNpmScript(file, args) {
+  return path.basename(file) === 'sh' && args?.length === 2 && args[0] === '-c' && (
+    /^vitest run(?: [a-zA-Z0-9_./=-]+)*$/.test(args[1]) ||
+    /^vue-tsc -b(?: --force)?$/.test(args[1]) || args[1] === 'vue-tsc -b && vite build'
+  )
+}
+for (const method of ['exec', 'execSync']) cp[method] = denied
+for (const method of ['spawn', 'spawnSync', 'execFile', 'execFileSync']) {
+  const original = cp[method]
+  cp[method] = function (file, args, options) {
+    const name = path.basename(file)
+    const env = options?.env ?? process.env
+    if (!localNpmScript(file, args) && name !== 'esbuild' && !(name === 'node' && env.NODE_OPTIONS === process.env.NODE_OPTIONS)) return denied()
+    return original.apply(this, arguments)
+  }
+}
+require('node:module').syncBuiltinESMExports()

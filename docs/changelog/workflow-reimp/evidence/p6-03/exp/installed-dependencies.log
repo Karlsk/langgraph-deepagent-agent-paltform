@@ -1,0 +1,54 @@
+Traceback (most recent call last):
+  File "/private/tmp/p6-03-dependencies.py", line 14, in <module>
+    Console().print_json(data={'platform': platform.platform(), 'python': python, 'node': node, 'source_sha256': hashes, 'baseline': 'f7765fdc3596b72d45d38ce7370f485efa5b5628'})
+                                           ~~~~~~~~~~~~~~~~~^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/platform.py", line 1337, in platform
+    system, node, release, version, machine, processor = uname()
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/platform.py", line 942, in __iter__
+    (self.processor,)
+     ^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/functools.py", line 1025, in __get__
+    val = self.func(instance)
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/platform.py", line 937, in processor
+    return _unknown_as_blank(_Processor.get())
+                             ~~~~~~~~~~~~~~^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/platform.py", line 869, in get
+    return func() or ''
+           ~~~~^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/platform.py", line 905, in from_subprocess
+    return subprocess.check_output(
+           ~~~~~~~~~~~~~~~~~~~~~~~^
+        ['uname', '-p'],
+        ^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        encoding="utf8",
+        ^^^^^^^^^^^^^^^^
+    ).strip()
+    ^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/subprocess.py", line 472, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               **kwargs).stdout
+               ^^^^^^^^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/subprocess.py", line 554, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/p6-03-guard/sitecustomize.py", line 93, in instrumented_popen
+    return _original_popen_init(self, args, *positional, **kwargs)
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/subprocess.py", line 1859, in _execute_child
+    sys.audit("subprocess.Popen", executable, args, cwd, env)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/p6-03-guard/sitecustomize.py", line 82, in subprocess_audit
+    raise RuntimeError('verification_guard_blocked_subprocess')
+RuntimeError: verification_guard_blocked_subprocess
