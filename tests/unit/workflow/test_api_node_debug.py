@@ -50,6 +50,14 @@ URL = "/workflows/debug_sample/nodes/emit/debug"
 def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     """Keep HTTP/DSL/SQL/Runnable real, replace only sandbox execution."""
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    try:
+        yield from _client_with_engine(engine, monkeypatch)
+    finally:
+        engine.dispose()
+
+
+def _client_with_engine(engine: Any, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """Set up the app while the caller already owns the acquired engine."""
     SQLModel.metadata.create_all(engine)
     with Session(engine) as db:
         seed(db, debug_definition())
@@ -106,11 +114,8 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
         app.dependency_overrides[factory] = factory_dependency
     monkeypatch.setattr(limiter, "enabled", False)
     app.state.test_engine = engine
-    try:
-        with TestClient(app) as http:
-            yield http
-    finally:
-        engine.dispose()
+    with TestClient(app) as http:
+        yield http
 
 
 def draft() -> dict[str, Any]:

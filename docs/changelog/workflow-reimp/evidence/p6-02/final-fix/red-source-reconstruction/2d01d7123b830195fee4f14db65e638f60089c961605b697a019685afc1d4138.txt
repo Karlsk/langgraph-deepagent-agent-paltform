@@ -1,0 +1,38 @@
+# 最小示例：单 LLM 节点（schema_version 2 / kind=task）。
+# 所需环境变量：OPENAI_API_KEY（或改用 config.provider_ref 指向 provider 表凭据，S20）。
+# 运行（执行链随 spec-p2 落地；P1 阶段样例保存不编译，execute 返回 409）：
+#   uv run python -m app.workflow run --workflow demo_minimal --input '{"query": "hi"}'
+# 值语法（CONTRACT v2 §4.3）：字符串按 ${...} 模板解析，类型保真传递用 {ref: [...]}。
+schema_version: "2"
+workflow_id: demo_minimal
+kind: task
+name: 最小示例
+description: "单 LLM 节点：输入 query，输出回答文本"
+status: draft
+entry_point: greet
+inputs:
+  - key: query
+    type: str
+    description: 待回答的问题
+outputs:
+  - key: response
+    type: str
+    description: LLM 回答文本
+nodes:
+  - key: greet
+    type: llm
+    name: 问候
+    inputs:
+      system_prompt: "You are a concise assistant."
+      user_prompt: "${input.query}"
+    config:
+      llm_type: openai
+      model_name: gpt-4o-mini
+      temperature: 0.0
+      # provider_ref: default/default   # 可选：改用 provider 表凭据（S20）
+edges:
+  - source: greet
+    target: END
+ui_layout:
+  nodes:
+    greet: {x: 0, y: 0}

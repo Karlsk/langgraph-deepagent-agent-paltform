@@ -1,0 +1,60 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_all_nested_field_with_indexed_child_keeps_standard_correspondence[python] _
+
+mode = 'python'
+
+    @pytest.mark.parametrize("mode", ["python", "json"])
+    def test_all_nested_field_with_indexed_child_keeps_standard_correspondence(mode: str) -> None:
+        """A full __all__ nested include still owns children under a narrower index rule."""
+        requirement = schema.DebugRequirement(
+            path=["input", "payload"], binding_path=None, type="object",
+            fields=[FieldDef(key="outer", type="object", fields=[
+                FieldDef(key="absent", type="json"), FieldDef(key="declared_null", type="json", default=None),
+            ])],
+            required=True, source="binding", uses=[], has_default=False, default=None,
+        )
+        include = {"fields": {"__all__": {"fields"}, 0: {"fields": {0: {"key", "default"}}}}}
+        standard = TypeAdapter(list[FieldDef]).dump_python(requirement.fields, mode=mode, include=include["fields"])
+        actual = requirement.model_dump(mode=mode, include=include)["fields"]
+        assert len(actual) == len(standard) == 1
+        selected = actual[0]["fields"]
+        assert len(selected) == len(standard[0]["fields"])
+        assert selected[0]["key"] == "absent"
+        assert "default" not in selected[0]
+>       assert selected[1]["key"] == "declared_null"
+E       IndexError: list index out of range
+
+tests/unit/workflow/test_node_debug_models.py:244: IndexError
+---------------------------- Captured stdout setup -----------------------------
+Loading environment: Environment.TEST
+_ test_all_nested_field_with_indexed_child_keeps_standard_correspondence[json] _
+
+mode = 'json'
+
+    @pytest.mark.parametrize("mode", ["python", "json"])
+    def test_all_nested_field_with_indexed_child_keeps_standard_correspondence(mode: str) -> None:
+        """A full __all__ nested include still owns children under a narrower index rule."""
+        requirement = schema.DebugRequirement(
+            path=["input", "payload"], binding_path=None, type="object",
+            fields=[FieldDef(key="outer", type="object", fields=[
+                FieldDef(key="absent", type="json"), FieldDef(key="declared_null", type="json", default=None),
+            ])],
+            required=True, source="binding", uses=[], has_default=False, default=None,
+        )
+        include = {"fields": {"__all__": {"fields"}, 0: {"fields": {0: {"key", "default"}}}}}
+        standard = TypeAdapter(list[FieldDef]).dump_python(requirement.fields, mode=mode, include=include["fields"])
+        actual = requirement.model_dump(mode=mode, include=include)["fields"]
+        assert len(actual) == len(standard) == 1
+        selected = actual[0]["fields"]
+        assert len(selected) == len(standard[0]["fields"])
+        assert selected[0]["key"] == "absent"
+        assert "default" not in selected[0]
+>       assert selected[1]["key"] == "declared_null"
+E       IndexError: list index out of range
+
+tests/unit/workflow/test_node_debug_models.py:244: IndexError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_node_debug_models.py::test_all_nested_field_with_indexed_child_keeps_standard_correspondence[python]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_all_nested_field_with_indexed_child_keeps_standard_correspondence[json]
+2 failed in 0.94s

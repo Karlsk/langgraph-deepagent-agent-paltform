@@ -1,0 +1,98 @@
+....................FF..                                                 [100%]
+=================================== FAILURES ===================================
+__ test_mixed_all_and_indexed_filters_preserve_nested_correspondence[python] ___
+
+mode = 'python'
+
+    @pytest.mark.parametrize("mode", ["python", "json"])
+    def test_mixed_all_and_indexed_filters_preserve_nested_correspondence(mode: str) -> None:
+        """Standard Pydantic selector unions retain each selected declaration's presence."""
+        fields = [
+            FieldDef(key="first", type="json"),
+            FieldDef(key="second", type="json", default=None),
+            FieldDef(key="third", type="object", fields=[
+                FieldDef(key="nested_absent", type="json"),
+                FieldDef(key="nested_null", type="json", default=None),
+            ]),
+        ]
+        requirement = schema.DebugRequirement(
+            path=["input", "payload"], binding_path=None, type="object", fields=fields,
+            required=True, source="binding", uses=[], has_default=False, default=None,
+        )
+        selectors = [
+            ({"fields": {"__all__": {"key", "default"}, -1: {"fields": {-1: {"key", "default"}}}}}, None),
+            ({"fields": {"__all__": {"key"}, 1: {"default"}}}, None),
+            ({"fields": {"__all__": {"key", "default"}, 1: True}}, None),
+            ({"fields": {"__all__": {"key", "fields"}, -1: {"fields": {-1: {"default"}}}}}, None),
+            (None, {"fields": {"__all__": {"description"}, -1: {"fields": {0}}}}),
+        ]
+        by_key = {field.key: field for field in fields}
+        for include, exclude in selectors:
+            actual = requirement.model_dump(mode=mode, include=include, exclude=exclude)["fields"]
+            standard = TypeAdapter(list[FieldDef]).dump_python(
+                fields, mode=mode,
+                include=include["fields"] if include else None,
+                exclude=exclude["fields"] if exclude else None,
+            )
+            assert [field["key"] for field in actual] == [field["key"] for field in standard]
+            for selected, pydantic_selected in zip(actual, standard, strict=True):
+                original = by_key[selected["key"]]
+                assert ("default" in selected) is ("default" in pydantic_selected and "default" in original.model_fields_set)
+                if selected["key"] == "third" and isinstance(selected.get("fields"), list):
+                    nested = selected["fields"]
+                    original_nested = {field.key: field for field in original.fields or []}
+                    for child in nested:
+>                       assert ("default" in child) is ("default" in original_nested[child["key"]].model_fields_set)
+E                       KeyError: 'key'
+
+tests/unit/workflow/test_node_debug_models.py:220: KeyError
+___ test_mixed_all_and_indexed_filters_preserve_nested_correspondence[json] ____
+
+mode = 'json'
+
+    @pytest.mark.parametrize("mode", ["python", "json"])
+    def test_mixed_all_and_indexed_filters_preserve_nested_correspondence(mode: str) -> None:
+        """Standard Pydantic selector unions retain each selected declaration's presence."""
+        fields = [
+            FieldDef(key="first", type="json"),
+            FieldDef(key="second", type="json", default=None),
+            FieldDef(key="third", type="object", fields=[
+                FieldDef(key="nested_absent", type="json"),
+                FieldDef(key="nested_null", type="json", default=None),
+            ]),
+        ]
+        requirement = schema.DebugRequirement(
+            path=["input", "payload"], binding_path=None, type="object", fields=fields,
+            required=True, source="binding", uses=[], has_default=False, default=None,
+        )
+        selectors = [
+            ({"fields": {"__all__": {"key", "default"}, -1: {"fields": {-1: {"key", "default"}}}}}, None),
+            ({"fields": {"__all__": {"key"}, 1: {"default"}}}, None),
+            ({"fields": {"__all__": {"key", "default"}, 1: True}}, None),
+            ({"fields": {"__all__": {"key", "fields"}, -1: {"fields": {-1: {"default"}}}}}, None),
+            (None, {"fields": {"__all__": {"description"}, -1: {"fields": {0}}}}),
+        ]
+        by_key = {field.key: field for field in fields}
+        for include, exclude in selectors:
+            actual = requirement.model_dump(mode=mode, include=include, exclude=exclude)["fields"]
+            standard = TypeAdapter(list[FieldDef]).dump_python(
+                fields, mode=mode,
+                include=include["fields"] if include else None,
+                exclude=exclude["fields"] if exclude else None,
+            )
+            assert [field["key"] for field in actual] == [field["key"] for field in standard]
+            for selected, pydantic_selected in zip(actual, standard, strict=True):
+                original = by_key[selected["key"]]
+                assert ("default" in selected) is ("default" in pydantic_selected and "default" in original.model_fields_set)
+                if selected["key"] == "third" and isinstance(selected.get("fields"), list):
+                    nested = selected["fields"]
+                    original_nested = {field.key: field for field in original.fields or []}
+                    for child in nested:
+>                       assert ("default" in child) is ("default" in original_nested[child["key"]].model_fields_set)
+E                       KeyError: 'key'
+
+tests/unit/workflow/test_node_debug_models.py:220: KeyError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_node_debug_models.py::test_mixed_all_and_indexed_filters_preserve_nested_correspondence[python]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_mixed_all_and_indexed_filters_preserve_nested_correspondence[json]
+2 failed, 22 passed in 0.99s

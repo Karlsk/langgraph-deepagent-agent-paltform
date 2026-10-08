@@ -9,6 +9,8 @@ from pydantic import (
     JsonValue,
     GetJsonSchemaHandler,
     SerializerFunctionWrapHandler,
+    SerializationInfo,
+    TypeAdapter,
     field_validator,
     model_serializer,
 )
@@ -18,6 +20,66 @@ from pydantic_core import CoreSchema
 
 from app.workflow.dsl import FieldDef, WorkflowDefinition
 from app.workflow.validation import _debug_definition_issues, _debug_json_safe
+
+_INDEX_SERIALIZER = TypeAdapter(list[int])
+
+
+def _merge_selectors(left: Any, right: Any) -> Any:
+    """Combine Pydantic's __all__ and indexed nested selectors."""
+    if left is None:
+        return right
+    if right is None:
+        return left
+    if left is True or right is True or left is ... or right is ...:
+        return True
+    if isinstance(left, set) and isinstance(right, set):
+        return left | right
+    if isinstance(left, dict) and isinstance(right, dict):
+        result = dict(left)
+        for key, value in right.items():
+            result[key] = _merge_selectors(result.get(key), value)
+        return result
+    return right
+
+
+def _child_selector(selector: Any, key: str | int, length: int | None = None) -> Any:
+    if not isinstance(selector, dict):
+        return None
+    if length is None:
+        return selector.get(key)
+    common = selector.get("__all__")
+    specific = selector.get(key)
+    negative = selector.get(key - length) if isinstance(key, int) else None
+    return _merge_selectors(_merge_selectors(common, specific), negative)
+
+
+def _strip_undeclared_defaults(source: Any, serialized: Any, include: Any, exclude: Any) -> None:
+    """Walk Pydantic's selected original indices, retaining list correspondence."""
+    pending: list[tuple[Any, Any, Any, Any]] = [(source, serialized, include, exclude)]
+    while pending:
+        current, output, selected_include, selected_exclude = pending.pop()
+        if isinstance(current, BaseModel) and isinstance(output, dict):
+            if isinstance(current, FieldDef) and "default" not in current.model_fields_set:
+                output.pop("default", None)
+            pending.extend(
+                (getattr(current, key), value, _child_selector(selected_include, key), _child_selector(selected_exclude, key))
+                for key, value in output.items()
+                if key in type(current).model_fields
+            )
+        elif isinstance(current, list) and isinstance(output, list):
+            indices = _INDEX_SERIALIZER.dump_python(
+                list(range(len(current))), include=selected_include, exclude=selected_exclude
+            )
+            pending.extend(
+                (current[index], value, _child_selector(selected_include, index, len(current)),
+                 _child_selector(selected_exclude, index, len(current)))
+                for index, value in zip(indices, output, strict=True)
+            )
+        elif isinstance(current, dict) and isinstance(output, dict):
+            pending.extend(
+                (current[key], value, _child_selector(selected_include, key), _child_selector(selected_exclude, key))
+                for key, value in output.items() if key in current
+            )
 
 
 class _DebugModel(BaseModel):
@@ -30,25 +92,13 @@ class _DebugModel(BaseModel):
         return handler(cast(CoreSchema, {key: value for key, value in schema.items() if key != "serialization"}))
 
     @model_serializer(mode="wrap")
-    def _preserve_declarations(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+    def _preserve_declarations(
+        self, handler: SerializerFunctionWrapHandler, info: SerializationInfo
+    ) -> dict[str, Any]:
         # The public DSL dump intentionally materializes defaults. Debug wire
         # documents must retain whether each FieldDef actually declared one.
         data = handler(self)
-        pending: list[tuple[Any, Any]] = [(self, data)]
-        while pending:
-            source, serialized = pending.pop()
-            if isinstance(source, BaseModel) and isinstance(serialized, dict):
-                if isinstance(source, FieldDef) and "default" not in source.model_fields_set:
-                    serialized.pop("default", None)
-                pending.extend(
-                    (getattr(source, key), value)
-                    for key, value in serialized.items()
-                    if key in type(source).model_fields
-                )
-            elif isinstance(source, list) and isinstance(serialized, list):
-                pending.extend(zip(source, serialized, strict=True))
-            elif isinstance(source, dict) and isinstance(serialized, dict):
-                pending.extend((source[key], value) for key, value in serialized.items() if key in source)
+        _strip_undeclared_defaults(self, data, info.include, info.exclude)
         return data
 
 

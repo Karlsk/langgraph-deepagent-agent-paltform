@@ -44,8 +44,8 @@ LIMITS = DebugLimits(
 def db() -> Iterator[Session]:
     """Own and close the isolated SQLite engine even when a test fails."""
     engine = create_engine("sqlite://", poolclass=StaticPool)
-    SQLModel.metadata.create_all(engine)
     try:
+        SQLModel.metadata.create_all(engine)
         with Session(engine) as session:
             yield session
     finally:

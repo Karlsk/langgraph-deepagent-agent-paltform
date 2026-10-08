@@ -1,0 +1,41 @@
+{
+    'negative_controls': [
+        'missing_path',
+        'wrong_path',
+        'wrong_schema',
+        'missing_audit',
+        'wrong_hash',
+        'interpreter_or_shell_escape',
+        'interpreter_or_shell_escape'
+    ],
+    'copied_cli': [
+        {
+            'flag': '--dry-run',
+            'exit': 0,
+            'empty_workflows': True,
+            'child_connections': [
+                {
+                    'pid': 45888,
+                    'driver': 'psycopg2',
+                    'schema': 'p602_broad_5350e12c2a7543b9bded039dcb96e4be'
+                }
+            ],
+            'stdout_sha256': 
+'b4acd5f21a7b81a78fc8350ea7ae480ce026d52f6910354dff18f567f89b1e25'
+        },
+        {
+            'flag': '--apply',
+            'exit': 0,
+            'empty_workflows': True,
+            'child_connections': [
+                {
+                    'pid': 45894,
+                    'driver': 'psycopg2',
+                    'schema': 'p602_broad_5350e12c2a7543b9bded039dcb96e4be'
+                }
+            ],
+            'stdout_sha256': 
+'d5bafdceeff9266fd699b9c6edc40ff8a0a390fa1b90fa88073699cc8911039d'
+        }
+    ]
+}

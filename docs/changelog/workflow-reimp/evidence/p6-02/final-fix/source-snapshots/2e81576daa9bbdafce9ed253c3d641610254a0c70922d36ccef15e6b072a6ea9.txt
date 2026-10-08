@@ -1,0 +1,87 @@
+"""Current-source public signatures, imports and exact added executable coverage."""
+import ast
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+from rich.console import Console
+
+root=Path.cwd()
+base=root/'docs/changelog/workflow-reimp/evidence/p6-02/final-fix'
+task7=root/'docs/changelog/workflow-reimp/evidence/p6-02/task-7'
+baseline='f35d569'
+files=subprocess.check_output(['git','diff','--name-only',baseline,'--','app','agent-web/src'],text=True).splitlines()
+def original(name):
+    result=subprocess.run(['git','show',baseline+':'+name],capture_output=True)
+    return result.stdout.decode() if result.returncode==0 else ''
+def added_lines(name):
+    if not original(name):
+        return set(range(1,len(Path(name).read_text().splitlines())+1))
+    diff=subprocess.check_output(['git','diff','--unified=0',baseline,'--',name],text=True)
+    added=set(); line=0
+    for text in diff.splitlines():
+        match=re.match(r'@@ .* \+(\d+)(?:,\d+)? @@',text)
+        if match: line=int(match[1])
+        elif text.startswith('+') and not text.startswith('+++'): added.add(line); line+=1
+        elif not text.startswith(('-','\\')): line+=1
+    return added
+def signatures(source):
+    found={}
+    for node in ast.parse(source).body:
+        for child in node.body if isinstance(node,ast.ClassDef) else [node]:
+            if isinstance(child,(ast.FunctionDef,ast.AsyncFunctionDef)):
+                key=node.name+'.'+child.name if isinstance(node,ast.ClassDef) else child.name
+                found[key]={'kind':type(child).__name__,'binding_decorators':[ast.dump(decorator) for decorator in child.decorator_list if isinstance(decorator,ast.Name) and decorator.id in {'classmethod','staticmethod','property'}],'args':ast.dump(child.args),'return':ast.dump(child.returns) if child.returns else None}
+    return found
+backend=json.loads((base/'unit-delivery-coverage.json').read_text())
+frontend=json.loads((task7/'coverage-final/coverage-final.json').read_text())
+report={'feature_base':baseline,'task7_base':'0e9a0d124d16d1337fc8b63354d520f5e0f11599','backend':[],'frontend':[],'existing_public_signature_changes':[],'new_workflow_host_imports':[],'nested_imports':[],'method':'Git added lines intersect executable coverage.py lines (backend), actual V8/Istanbul statement start lines max count per line (frontend); type-only has zero denominator. Current source hash must match respective final command BEFORE bytes.'}
+for name in files:
+    source=Path(name).read_bytes(); old=original(name); new=source.decode(); added=added_lines(name)
+    side='backend' if name.startswith('app/') else 'frontend'
+    record=json.loads(((base/'unit-delivery.command.json' if side=='backend' else task7/'frontend-final-2.command.json')).read_text())
+    known={item['path']:item['sha256'] for item in record['sources']}
+    assert known[str(root/name)]==hashlib.sha256(source).hexdigest(), name
+    assert record['source_changes_during_command']==[], name
+    if side=='backend':
+        cov=backend['files'].get(name)
+        assert cov is not None,name
+        hit=set(cov['executed_lines']); executable=set(cov['missing_lines'])|hit
+        before=signatures(old); after=signatures(new)
+        if name=='app/services/llm/llm_store.py':
+            assert 'parse_model_ref' in [alias.name for node in ast.parse(new).body if isinstance(node,ast.ImportFrom) and node.module=='app.services.provider_facts' for alias in node.names]
+            after['parse_model_ref']=signatures(Path('app/services/provider_facts.py').read_text())['parse_model_ref']
+        for key in before:
+            public=(not key.split('.')[-1].startswith('_') or key.split('.')[-1]=='__init__') and not ('.' in key and key.split('.')[0].startswith('_'))
+            if public and before[key]!=after.get(key): report['existing_public_signature_changes'].append({'file':name,'signature':key,'before':before[key],'after':after.get(key)})
+        tree=ast.parse(new)
+        top={id(n) for n in tree.body if isinstance(n,(ast.Import,ast.ImportFrom))}
+        for node in tree.body:
+            if isinstance(node,ast.If) and isinstance(node.test,ast.Name) and node.test.id=='TYPE_CHECKING':
+                top.update(id(n) for n in node.body if isinstance(n,(ast.Import,ast.ImportFrom)))
+        for n in ast.walk(tree):
+            if isinstance(n,(ast.Import,ast.ImportFrom)) and id(n) not in top and n.lineno in added:
+                report['nested_imports'].append({'file':name,'line':n.lineno})
+            if name.startswith('app/workflow/') and name!='app/workflow/api.py' and isinstance(n,ast.ImportFrom) and n.lineno in added and n.module and n.module.startswith(('app.core','app.services','app.models','app.schemas')):
+                report['new_workflow_host_imports'].append({'file':name,'line':n.lineno,'module':n.module})
+    else:
+        cov=frontend.get(str(root/name),{'statementMap':{},'s':{}})
+        hits={}
+        for key,statement in cov['statementMap'].items():
+            line=statement['start']['line']; hits[line]=max(hits.get(line,0),cov['s'][key])
+        executable=set(hits); hit={line for line,count in hits.items() if count}
+    denominator=added&executable; numerator=denominator&hit
+    report[side].append({'file':name,'sha256':hashlib.sha256(source).hexdigest(),'added_executable':sorted(denominator),'covered':len(numerator),'denominator':len(denominator),'missing':sorted(denominator-hit),'percent':100*len(numerator)/len(denominator) if denominator else None})
+report['whole_backend']=backend['totals']
+report['whole_frontend']=json.loads((task7/'coverage-final/coverage-summary.json').read_text())['total']
+report['final_fix_product_changes']=subprocess.check_output(['git','diff','--name-only','30c61528cd9d589b977c66be18fb06264e1d4a6b','--','app','agent-web/src'],text=True).splitlines()
+for name in ['app/workflow/ports.py','app/workflow/dsl.py','app/workflow/models.py']:
+    assert original(name)==Path(name).read_text(),name
+report['frozen_file_equality']=['app/workflow/ports.py','app/workflow/dsl.py','app/workflow/models.py']
+(base/'source-coverage-audit.json').write_text(json.dumps(report,indent=2)+'\n')
+Console().print({side:[(r['file'],r['covered'],r['denominator'],r['percent']) for r in report[side]] for side in ['backend','frontend']})
+Console().print({k:report[k] for k in ['existing_public_signature_changes','new_workflow_host_imports','nested_imports','final_fix_product_changes']})
+assert not report['existing_public_signature_changes']
+assert not report['new_workflow_host_imports'] and not report['nested_imports']
+assert all(r['percent'] is None or r['percent']>=80 for side in ['backend','frontend'] for r in report[side])

@@ -1,6 +1,7 @@
 """Actual HTTP → read-only facts → formal Runnable/child graph product acceptance."""
 
 import hashlib
+import copy
 import json
 import os
 import socket
@@ -46,6 +47,63 @@ from tests.unit.workflow.test_p6_debug_exploration import SDK, offline_sdk as of
 
 pytestmark = pytest.mark.integration
 GOLDEN = Path(__file__).resolve().parents[3] / "agent-web/tests/fixtures/workflow-node-debug.json"
+
+
+def normalized_result(result: dict[str, Any]) -> dict[str, Any]:
+    """Compare the complete envelope while preserving random-ID linkage."""
+    dynamic_ids: dict[str, str] = {}
+    identity_paths = {
+        ("data", "run_id"),
+        *(("data", "runs", "*", key) for key in ("run_id", "root_run_id", "parent_run_id")),
+        *(("data", "nodes", "*", key) for key in ("run_id", "execution_id", "sub_run_id")),
+        *(("data", "nodes", "*", "meta", key) for key in ("trace_id", "span_id", "parent_span_id")),
+    }
+    timing_paths = {
+        ("data", "duration_ms"),
+        ("data", "runs", "*", "duration_ms"),
+        ("data", "nodes", "*", "duration_ms"),
+    }
+
+    def normalize(value: Any, path: tuple[str, ...] = ()) -> Any:
+        if path in identity_paths and isinstance(value, str):
+            return dynamic_ids.setdefault(value, f"@identity_{len(dynamic_ids)}")
+        if path in timing_paths and isinstance(value, (int, float)):
+            return "@elapsed"
+        if isinstance(value, dict):
+            return {name: normalize(item, (*path, name)) for name, item in value.items()}
+        if isinstance(value, list):
+            return [normalize(item, (*path, "*")) for item in value]
+        return value
+
+    return normalize(result)
+
+
+@pytest.mark.unit
+def test_golden_normalization_detects_deterministic_mutation() -> None:
+    """A frontend-consumed failure detail is part of the golden contract."""
+    original = json.loads(GOLDEN.read_text())["failed"]["result"]
+    mutated = copy.deepcopy(original)
+    mutated["data"]["failure_reason"] = "different_reason"
+    assert normalized_result(mutated) != normalized_result(original)
+
+
+@pytest.mark.unit
+def test_golden_normalization_detects_broken_run_linkage() -> None:
+    """A node linked to another run cannot normalize to the same envelope."""
+    original = json.loads(GOLDEN.read_text())["success"]["result"]
+    mutated = copy.deepcopy(original)
+    mutated["data"]["nodes"][0]["run_id"] = "f" * 32
+    assert normalized_result(mutated) != normalized_result(original)
+
+
+@pytest.mark.unit
+def test_golden_normalization_keeps_business_identifiers() -> None:
+    """A user output named run_id is a deterministic value, not a debug identity."""
+    original = json.loads(GOLDEN.read_text())["success"]["result"]
+    mutated = copy.deepcopy(original)
+    original["data"]["outputs"]["run_id"] = "first"
+    mutated["data"]["outputs"]["run_id"] = "second"
+    assert normalized_result(mutated) != normalized_result(original)
 
 
 @pytest.fixture()
@@ -214,9 +272,7 @@ def test_debug_route_writes_no_workflow_tables_and_emits_goldens(
         document = json.loads(GOLDEN.read_text())[case]
         assert document["original_definition"] == original
         assert document["prepare"] == prepared
-        assert document["result"]["data"]["status"] == result["data"]["status"]
-        assert document["result"]["data"]["outputs"] == result["data"]["outputs"]
-        assert document["result"]["data"]["process_reasons"] == result["data"]["process_reasons"]
+        assert normalized_result(document["result"]) == normalized_result(result)
 
 
 @pytest.mark.parametrize(

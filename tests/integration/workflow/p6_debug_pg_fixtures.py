@@ -92,20 +92,25 @@ def debug_database() -> Iterator[DebugDatabase]:
     schema = None
     owner = None
     before = None
+    engine = None
+    schema_created = False
     if os.environ.get("P6_DEBUG_SQLITE") == "1":
         engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     else:
         url = retained_identity()
         owner = create_engine(url, hide_parameters=True)
-        before = {**public_digests(owner), **public_structure(owner)}
-        schema = "p602_debug_" + uuid4().hex
-        with owner.begin() as connection:
-            connection.execute(text(f'CREATE SCHEMA "{schema}"'))
-        engine = create_engine(
-            url, hide_parameters=True, connect_args={"options": f"-csearch_path={schema},pg_catalog"}
-        )
-    database = DebugDatabase(engine, schema)
     try:
+        if owner is not None:
+            before = {**public_digests(owner), **public_structure(owner)}
+            schema = "p602_debug_" + uuid4().hex
+            with owner.begin() as connection:
+                connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+            schema_created = True
+            engine = create_engine(
+                url, hide_parameters=True, connect_args={"options": f"-csearch_path={schema},pg_catalog"}
+            )
+        assert engine is not None
+        database = DebugDatabase(engine, schema)
         SQLModel.metadata.create_all(engine)
         if schema:
             with engine.connect() as connection:
@@ -154,18 +159,26 @@ def debug_database() -> Iterator[DebugDatabase]:
         yield database
         assert database.checked_out == 0
     finally:
-        engine.dispose()
-        if owner is not None:
-            try:
-                assert {**public_digests(owner), **public_structure(owner)} == before, (
-                    "retained public fingerprint changed"
-                )
-                assert schema and re.fullmatch(r"p602_debug_[a-f0-9]{32}", schema)
-                with owner.begin() as connection:
-                    connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
-                assert {**public_digests(owner), **public_structure(owner)} == before
-            finally:
-                owner.dispose()
+        try:
+            if engine is not None:
+                engine.dispose()
+        finally:
+            if owner is not None:
+                try:
+                    if schema_created:
+                        assert schema and re.fullmatch(r"p602_debug_[a-f0-9]{32}", schema)
+                        try:
+                            public_before_drop = {**public_digests(owner), **public_structure(owner)}
+                        finally:
+                            with owner.begin() as connection:
+                                assert connection.scalar(
+                                    text("SELECT count(*) FROM pg_namespace WHERE nspname=:schema"), {"schema": schema}
+                                ) == 1
+                                connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+                        assert public_before_drop == before, "retained public fingerprint changed"
+                        assert {**public_digests(owner), **public_structure(owner)} == before
+                finally:
+                    owner.dispose()
 
 
 def public_structure(engine: Engine) -> dict[str, str]:

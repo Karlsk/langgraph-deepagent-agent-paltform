@@ -1,0 +1,471 @@
+..................FF..FFFFFFFFF                                          [100%]
+=================================== FAILURES ===================================
+_ test_indexed_requirement_filter_preserves_original_default_presence[python] __
+
+self = DebugRequirement(path=['input', 'payload'], binding_path=None, type='object', fields=[FieldDef(key='first', type=<Fiel...fault=None, description='', fields=None)])], required=True, source='binding', uses=[], has_default=False, default=None)
+handler = SerializationCallable(serializer=DebugRequirement)
+
+    @model_serializer(mode="wrap")
+    def _preserve_declarations(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # The public DSL dump intentionally materializes defaults. Debug wire
+        # documents must retain whether each FieldDef actually declared one.
+        data = handler(self)
+        pending: list[tuple[Any, Any]] = [(self, data)]
+        while pending:
+            source, serialized = pending.pop()
+            if isinstance(source, BaseModel) and isinstance(serialized, dict):
+                if isinstance(source, FieldDef) and "default" not in source.model_fields_set:
+                    serialized.pop("default", None)
+                pending.extend(
+                    (getattr(source, key), value)
+                    for key, value in serialized.items()
+                    if key in type(source).model_fields
+                )
+            elif isinstance(source, list) and isinstance(serialized, list):
+>               pending.extend(zip(source, serialized, strict=True))
+E               ValueError: zip() argument 2 is shorter than argument 1
+
+app/schemas/workflow_debug.py:49: ValueError
+
+The above exception was the direct cause of the following exception:
+
+mode = 'python'
+
+    @pytest.mark.parametrize("mode", ["python", "json"])
+    def test_indexed_requirement_filter_preserves_original_default_presence(mode: str) -> None:
+        """Filtering a list must retain each surviving FieldDef's own default presence."""
+        requirement = schema.DebugRequirement(
+            path=["input", "payload"], binding_path=None, type="object",
+            fields=[
+                FieldDef(key="first", type="json"),
+                FieldDef(key="second", type="json", default=None),
+                FieldDef(key="third", type="object", fields=[
+                    FieldDef(key="nested_absent", type="json"),
+                    FieldDef(key="nested_null", type="json", default=None),
+                ]),
+            ],
+            required=True, source="binding", uses=[], has_default=False, default=None,
+        )
+        cases = [
+            ({"fields": {0}}, None, "first", False),
+            ({"fields": {-1: {"fields": {-1}}}}, None, "third", True),
+            ({"fields": {"__all__": {"key", "default"}}}, None, "first", False),
+            (None, {"fields": {0, 2}}, "second", True),
+        ]
+        for include, exclude, key, has_default in cases:
+>           dumped = requirement.model_dump(mode=mode, include=include, exclude=exclude)
+
+tests/unit/workflow/test_node_debug_models.py:170: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = DebugRequirement(path=['input', 'payload'], binding_path=None, type='object', fields=[FieldDef(key='first', type=<Fiel...fault=None, description='', fields=None)])], required=True, source='binding', uses=[], has_default=False, default=None)
+
+    def model_dump(
+        self,
+        *,
+        mode: Literal['json', 'python'] | str = 'python',
+        include: IncEx | None = None,
+        exclude: IncEx | None = None,
+        context: Any | None = None,
+        by_alias: bool | None = None,
+        exclude_unset: bool = False,
+        exclude_defaults: bool = False,
+        exclude_none: bool = False,
+        round_trip: bool = False,
+        warnings: bool | Literal['none', 'warn', 'error'] = True,
+        fallback: Callable[[Any], Any] | None = None,
+        serialize_as_any: bool = False,
+    ) -> dict[str, Any]:
+        """!!! abstract "Usage Documentation"
+            [`model_dump`](../concepts/serialization.md#modelmodel_dump)
+    
+        Generate a dictionary representation of the model, optionally specifying which fields to include or exclude.
+    
+        Args:
+            mode: The mode in which `to_python` should run.
+                If mode is 'json', the output will only contain JSON serializable types.
+                If mode is 'python', the output may contain non-JSON-serializable Python objects.
+            include: A set of fields to include in the output.
+            exclude: A set of fields to exclude from the output.
+            context: Additional context to pass to the serializer.
+            by_alias: Whether to use the field's alias in the dictionary key if defined.
+            exclude_unset: Whether to exclude fields that have not been explicitly set.
+            exclude_defaults: Whether to exclude fields that are set to their default value.
+            exclude_none: Whether to exclude fields that have a value of `None`.
+            round_trip: If True, dumped values should be valid as input for non-idempotent types such as Json[T].
+            warnings: How to handle serialization errors. False/"none" ignores them, True/"warn" logs errors,
+                "error" raises a [`PydanticSerializationError`][pydantic_core.PydanticSerializationError].
+            fallback: A function to call when an unknown value is encountered. If not provided,
+                a [`PydanticSerializationError`][pydantic_core.PydanticSerializationError] error is raised.
+            serialize_as_any: Whether to serialize fields with duck-typing serialization behavior.
+    
+        Returns:
+            A dictionary representation of the model.
+        """
+>       return self.__pydantic_serializer__.to_python(
+            self,
+            mode=mode,
+            by_alias=by_alias,
+            include=include,
+            exclude=exclude,
+            context=context,
+            exclude_unset=exclude_unset,
+            exclude_defaults=exclude_defaults,
+            exclude_none=exclude_none,
+            round_trip=round_trip,
+            warnings=warnings,
+            fallback=fallback,
+            serialize_as_any=serialize_as_any,
+        )
+E       pydantic_core._pydantic_core.PydanticSerializationError: Error calling function `_preserve_declarations`: ValueError: zip() argument 2 is shorter than argument 1
+
+.venv/lib/python3.13/site-packages/pydantic/main.py:453: PydanticSerializationError
+__ test_indexed_requirement_filter_preserves_original_default_presence[json] ___
+
+self = DebugRequirement(path=['input', 'payload'], binding_path=None, type='object', fields=[FieldDef(key='first', type=<Fiel...fault=None, description='', fields=None)])], required=True, source='binding', uses=[], has_default=False, default=None)
+handler = SerializationCallable(serializer=DebugRequirement)
+
+    @model_serializer(mode="wrap")
+    def _preserve_declarations(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # The public DSL dump intentionally materializes defaults. Debug wire
+        # documents must retain whether each FieldDef actually declared one.
+        data = handler(self)
+        pending: list[tuple[Any, Any]] = [(self, data)]
+        while pending:
+            source, serialized = pending.pop()
+            if isinstance(source, BaseModel) and isinstance(serialized, dict):
+                if isinstance(source, FieldDef) and "default" not in source.model_fields_set:
+                    serialized.pop("default", None)
+                pending.extend(
+                    (getattr(source, key), value)
+                    for key, value in serialized.items()
+                    if key in type(source).model_fields
+                )
+            elif isinstance(source, list) and isinstance(serialized, list):
+>               pending.extend(zip(source, serialized, strict=True))
+E               ValueError: zip() argument 2 is shorter than argument 1
+
+app/schemas/workflow_debug.py:49: ValueError
+
+The above exception was the direct cause of the following exception:
+
+mode = 'json'
+
+    @pytest.mark.parametrize("mode", ["python", "json"])
+    def test_indexed_requirement_filter_preserves_original_default_presence(mode: str) -> None:
+        """Filtering a list must retain each surviving FieldDef's own default presence."""
+        requirement = schema.DebugRequirement(
+            path=["input", "payload"], binding_path=None, type="object",
+            fields=[
+                FieldDef(key="first", type="json"),
+                FieldDef(key="second", type="json", default=None),
+                FieldDef(key="third", type="object", fields=[
+                    FieldDef(key="nested_absent", type="json"),
+                    FieldDef(key="nested_null", type="json", default=None),
+                ]),
+            ],
+            required=True, source="binding", uses=[], has_default=False, default=None,
+        )
+        cases = [
+            ({"fields": {0}}, None, "first", False),
+            ({"fields": {-1: {"fields": {-1}}}}, None, "third", True),
+            ({"fields": {"__all__": {"key", "default"}}}, None, "first", False),
+            (None, {"fields": {0, 2}}, "second", True),
+        ]
+        for include, exclude, key, has_default in cases:
+>           dumped = requirement.model_dump(mode=mode, include=include, exclude=exclude)
+
+tests/unit/workflow/test_node_debug_models.py:170: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = DebugRequirement(path=['input', 'payload'], binding_path=None, type='object', fields=[FieldDef(key='first', type=<Fiel...fault=None, description='', fields=None)])], required=True, source='binding', uses=[], has_default=False, default=None)
+
+    def model_dump(
+        self,
+        *,
+        mode: Literal['json', 'python'] | str = 'python',
+        include: IncEx | None = None,
+        exclude: IncEx | None = None,
+        context: Any | None = None,
+        by_alias: bool | None = None,
+        exclude_unset: bool = False,
+        exclude_defaults: bool = False,
+        exclude_none: bool = False,
+        round_trip: bool = False,
+        warnings: bool | Literal['none', 'warn', 'error'] = True,
+        fallback: Callable[[Any], Any] | None = None,
+        serialize_as_any: bool = False,
+    ) -> dict[str, Any]:
+        """!!! abstract "Usage Documentation"
+            [`model_dump`](../concepts/serialization.md#modelmodel_dump)
+    
+        Generate a dictionary representation of the model, optionally specifying which fields to include or exclude.
+    
+        Args:
+            mode: The mode in which `to_python` should run.
+                If mode is 'json', the output will only contain JSON serializable types.
+                If mode is 'python', the output may contain non-JSON-serializable Python objects.
+            include: A set of fields to include in the output.
+            exclude: A set of fields to exclude from the output.
+            context: Additional context to pass to the serializer.
+            by_alias: Whether to use the field's alias in the dictionary key if defined.
+            exclude_unset: Whether to exclude fields that have not been explicitly set.
+            exclude_defaults: Whether to exclude fields that are set to their default value.
+            exclude_none: Whether to exclude fields that have a value of `None`.
+            round_trip: If True, dumped values should be valid as input for non-idempotent types such as Json[T].
+            warnings: How to handle serialization errors. False/"none" ignores them, True/"warn" logs errors,
+                "error" raises a [`PydanticSerializationError`][pydantic_core.PydanticSerializationError].
+            fallback: A function to call when an unknown value is encountered. If not provided,
+                a [`PydanticSerializationError`][pydantic_core.PydanticSerializationError] error is raised.
+            serialize_as_any: Whether to serialize fields with duck-typing serialization behavior.
+    
+        Returns:
+            A dictionary representation of the model.
+        """
+>       return self.__pydantic_serializer__.to_python(
+            self,
+            mode=mode,
+            by_alias=by_alias,
+            include=include,
+            exclude=exclude,
+            context=context,
+            exclude_unset=exclude_unset,
+            exclude_defaults=exclude_defaults,
+            exclude_none=exclude_none,
+            round_trip=round_trip,
+            warnings=warnings,
+            fallback=fallback,
+            serialize_as_any=serialize_as_any,
+        )
+E       pydantic_core._pydantic_core.PydanticSerializationError: Error calling function `_preserve_declarations`: ValueError: zip() argument 2 is shorter than argument 1
+
+.venv/lib/python3.13/site-packages/pydantic/main.py:453: PydanticSerializationError
+___________ test_preparation_fixture_disposes_when_create_all_fails ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x122f27ce0>
+
+    def test_preparation_fixture_disposes_when_create_all_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+        engine = sqlmodel_create_engine("sqlite://", poolclass=StaticPool)
+        disposed: list[bool] = []
+        original_dispose = engine.dispose
+        monkeypatch.setattr(engine, "dispose", lambda: (disposed.append(True), original_dispose()))
+        monkeypatch.setattr(preparation_tests, "create_engine", lambda *_a, **_k: engine)
+        monkeypatch.setattr(preparation_tests.SQLModel.metadata, "create_all", lambda _engine: (_ for _ in ()).throw(RuntimeError("setup")))
+        with pytest.raises(RuntimeError, match="setup"):
+            next(preparation_tests.db.__wrapped__())
+>       assert disposed == [True]
+E       assert [] == [True]
+E         
+E         Right contains one more item: True
+E         Use -v to get more diff
+
+tests/unit/workflow/test_p6_fixture_ownership.py:27: AssertionError
+____________ test_api_fixture_disposes_on_setup_failure[create_all] ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1234810f0>
+stage = 'create_all'
+
+    @pytest.mark.parametrize("stage", ["create_all", "seed", "router"])
+    def test_api_fixture_disposes_on_setup_failure(monkeypatch: pytest.MonkeyPatch, stage: str) -> None:
+        engine = sqlmodel_create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        disposed: list[bool] = []
+        original_dispose = engine.dispose
+        monkeypatch.setattr(engine, "dispose", lambda: (disposed.append(True), original_dispose()))
+        monkeypatch.setattr(api_tests, "create_engine", lambda *_a, **_k: engine)
+        if stage == "create_all":
+            monkeypatch.setattr(api_tests.SQLModel.metadata, "create_all", lambda _engine: (_ for _ in ()).throw(RuntimeError("setup")))
+        elif stage == "seed":
+            monkeypatch.setattr(api_tests, "seed", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("setup")))
+        else:
+            monkeypatch.setattr(api_tests.FastAPI, "include_router", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("setup")))
+        with pytest.raises(RuntimeError, match="setup"):
+            next(api_tests.client.__wrapped__(monkeypatch))
+>       assert disposed == [True]
+E       assert [] == [True]
+E         
+E         Right contains one more item: True
+E         Use -v to get more diff
+
+tests/unit/workflow/test_p6_fixture_ownership.py:45: AssertionError
+_______________ test_api_fixture_disposes_on_setup_failure[seed] _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x123105d90>
+stage = 'seed'
+
+    @pytest.mark.parametrize("stage", ["create_all", "seed", "router"])
+    def test_api_fixture_disposes_on_setup_failure(monkeypatch: pytest.MonkeyPatch, stage: str) -> None:
+        engine = sqlmodel_create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        disposed: list[bool] = []
+        original_dispose = engine.dispose
+        monkeypatch.setattr(engine, "dispose", lambda: (disposed.append(True), original_dispose()))
+        monkeypatch.setattr(api_tests, "create_engine", lambda *_a, **_k: engine)
+        if stage == "create_all":
+            monkeypatch.setattr(api_tests.SQLModel.metadata, "create_all", lambda _engine: (_ for _ in ()).throw(RuntimeError("setup")))
+        elif stage == "seed":
+            monkeypatch.setattr(api_tests, "seed", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("setup")))
+        else:
+            monkeypatch.setattr(api_tests.FastAPI, "include_router", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("setup")))
+        with pytest.raises(RuntimeError, match="setup"):
+            next(api_tests.client.__wrapped__(monkeypatch))
+>       assert disposed == [True]
+E       assert [] == [True]
+E         
+E         Right contains one more item: True
+E         Use -v to get more diff
+
+tests/unit/workflow/test_p6_fixture_ownership.py:45: AssertionError
+______________ test_api_fixture_disposes_on_setup_failure[router] ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1231e0d10>
+stage = 'router'
+
+    @pytest.mark.parametrize("stage", ["create_all", "seed", "router"])
+    def test_api_fixture_disposes_on_setup_failure(monkeypatch: pytest.MonkeyPatch, stage: str) -> None:
+        engine = sqlmodel_create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        disposed: list[bool] = []
+        original_dispose = engine.dispose
+        monkeypatch.setattr(engine, "dispose", lambda: (disposed.append(True), original_dispose()))
+        monkeypatch.setattr(api_tests, "create_engine", lambda *_a, **_k: engine)
+        if stage == "create_all":
+            monkeypatch.setattr(api_tests.SQLModel.metadata, "create_all", lambda _engine: (_ for _ in ()).throw(RuntimeError("setup")))
+        elif stage == "seed":
+            monkeypatch.setattr(api_tests, "seed", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("setup")))
+        else:
+            monkeypatch.setattr(api_tests.FastAPI, "include_router", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("setup")))
+        with pytest.raises(RuntimeError, match="setup"):
+            next(api_tests.client.__wrapped__(monkeypatch))
+>       assert disposed == [True]
+E       assert [] == [True]
+E         
+E         Right contains one more item: True
+E         Use -v to get more diff
+
+tests/unit/workflow/test_p6_fixture_ownership.py:45: AssertionError
+________ test_pg_fixture_setup_owns_only_confirmed_schema[fingerprint] _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1231e2be0>
+stage = 'fingerprint'
+
+    @pytest.mark.parametrize("stage", ["fingerprint", "create", "second_engine"])
+    def test_pg_fixture_setup_owns_only_confirmed_schema(monkeypatch: pytest.MonkeyPatch, stage: str) -> None:
+        owner = FakeOwner(create_fails=stage == "create")
+        monkeypatch.setenv("P6_DEBUG_SQLITE", "0")
+        monkeypatch.setattr(pg_fixtures, "retained_identity", lambda: "private-url-not-used")
+        calls = 0
+    
+        def engine_factory(*_args: Any, **_kwargs: Any) -> FakeOwner:
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise RuntimeError("second engine failed")
+            return owner
+    
+        monkeypatch.setattr(pg_fixtures, "create_engine", engine_factory)
+        monkeypatch.setattr(pg_fixtures, "public_digests", lambda _engine: (_ for _ in ()).throw(RuntimeError("fingerprint failed")) if stage == "fingerprint" else {})
+        monkeypatch.setattr(pg_fixtures, "public_structure", lambda _engine: {})
+        with pytest.raises(RuntimeError):
+            next(pg_fixtures.debug_database.__wrapped__())
+>       assert owner.disposed
+E       assert False
+E        +  where False = <tests.unit.workflow.test_p6_fixture_ownership.FakeOwner object at 0x1232db8c0>.disposed
+
+tests/unit/workflow/test_p6_fixture_ownership.py:87: AssertionError
+___________ test_pg_fixture_setup_owns_only_confirmed_schema[create] ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1234c9650>
+stage = 'create'
+
+    @pytest.mark.parametrize("stage", ["fingerprint", "create", "second_engine"])
+    def test_pg_fixture_setup_owns_only_confirmed_schema(monkeypatch: pytest.MonkeyPatch, stage: str) -> None:
+        owner = FakeOwner(create_fails=stage == "create")
+        monkeypatch.setenv("P6_DEBUG_SQLITE", "0")
+        monkeypatch.setattr(pg_fixtures, "retained_identity", lambda: "private-url-not-used")
+        calls = 0
+    
+        def engine_factory(*_args: Any, **_kwargs: Any) -> FakeOwner:
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise RuntimeError("second engine failed")
+            return owner
+    
+        monkeypatch.setattr(pg_fixtures, "create_engine", engine_factory)
+        monkeypatch.setattr(pg_fixtures, "public_digests", lambda _engine: (_ for _ in ()).throw(RuntimeError("fingerprint failed")) if stage == "fingerprint" else {})
+        monkeypatch.setattr(pg_fixtures, "public_structure", lambda _engine: {})
+        with pytest.raises(RuntimeError):
+            next(pg_fixtures.debug_database.__wrapped__())
+>       assert owner.disposed
+E       assert False
+E        +  where False = <tests.unit.workflow.test_p6_fixture_ownership.FakeOwner object at 0x123173610>.disposed
+
+tests/unit/workflow/test_p6_fixture_ownership.py:87: AssertionError
+_______ test_pg_fixture_setup_owns_only_confirmed_schema[second_engine] ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1234c9a50>
+stage = 'second_engine'
+
+    @pytest.mark.parametrize("stage", ["fingerprint", "create", "second_engine"])
+    def test_pg_fixture_setup_owns_only_confirmed_schema(monkeypatch: pytest.MonkeyPatch, stage: str) -> None:
+        owner = FakeOwner(create_fails=stage == "create")
+        monkeypatch.setenv("P6_DEBUG_SQLITE", "0")
+        monkeypatch.setattr(pg_fixtures, "retained_identity", lambda: "private-url-not-used")
+        calls = 0
+    
+        def engine_factory(*_args: Any, **_kwargs: Any) -> FakeOwner:
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise RuntimeError("second engine failed")
+            return owner
+    
+        monkeypatch.setattr(pg_fixtures, "create_engine", engine_factory)
+        monkeypatch.setattr(pg_fixtures, "public_digests", lambda _engine: (_ for _ in ()).throw(RuntimeError("fingerprint failed")) if stage == "fingerprint" else {})
+        monkeypatch.setattr(pg_fixtures, "public_structure", lambda _engine: {})
+        with pytest.raises(RuntimeError):
+            next(pg_fixtures.debug_database.__wrapped__())
+>       assert owner.disposed
+E       assert False
+E        +  where False = <tests.unit.workflow.test_p6_fixture_ownership.FakeOwner object at 0x123173890>.disposed
+
+tests/unit/workflow/test_p6_fixture_ownership.py:87: AssertionError
+___________ test_golden_normalization_detects_deterministic_mutation ___________
+
+    @pytest.mark.unit
+    def test_golden_normalization_detects_deterministic_mutation() -> None:
+        """A frontend-consumed failure detail is part of the golden contract."""
+        original = json.loads(GOLDEN.read_text())["failed"]["result"]
+        mutated = copy.deepcopy(original)
+        mutated["data"]["failure_reason"] = "different_reason"
+>       assert normalized_result(mutated) != normalized_result(original)
+E       AssertionError: assert {'outputs': None, 'process_reasons': [], 'status': 'failed'} != {'outputs': None, 'process_reasons': [], 'status': 'failed'}
+E        +  where {'outputs': None, 'process_reasons': [], 'status': 'failed'} = normalized_result({'code': 200, 'data': {'base_version': 1, 'definition_hash': '61b2df3d66331780352baf1a9c8e89aaa8d949cb930a908d4f1fb52960a71833', 'definition_source': 'temporary_draft', 'diagnostic_outputs': None, ...}, 'message': 'success'})
+E        +  and   {'outputs': None, 'process_reasons': [], 'status': 'failed'} = normalized_result({'code': 200, 'data': {'base_version': 1, 'definition_hash': '61b2df3d66331780352baf1a9c8e89aaa8d949cb930a908d4f1fb52960a71833', 'definition_source': 'temporary_draft', 'diagnostic_outputs': None, ...}, 'message': 'success'})
+
+tests/integration/workflow/test_p6_node_debug_product_chain.py:64: AssertionError
+_____________ test_golden_normalization_detects_broken_run_linkage _____________
+
+    @pytest.mark.unit
+    def test_golden_normalization_detects_broken_run_linkage() -> None:
+        """A node linked to another run cannot normalize to the same envelope."""
+        original = json.loads(GOLDEN.read_text())["success"]["result"]
+        mutated = copy.deepcopy(original)
+        mutated["data"]["nodes"][0]["run_id"] = "f" * 32
+>       assert normalized_result(mutated) != normalized_result(original)
+E       AssertionError: assert {'outputs': {'value': '${literal.not_evaluated} 中文'}, 'process_reasons': [], 'status': 'success'} != {'outputs': {'value': '${literal.not_evaluated} 中文'}, 'process_reasons': [], 'status': 'success'}
+E        +  where {'outputs': {'value': '${literal.not_evaluated} 中文'}, 'process_reasons': [], 'status': 'success'} = normalized_result({'code': 200, 'data': {'base_version': 1, 'definition_hash': '017a9a4676a6294733fe877b51fe15d2c047ea4d55e4d6aa8a5db1d12d9353a6', 'definition_source': 'temporary_draft', 'diagnostic_outputs': None, ...}, 'message': 'success'})
+E        +  and   {'outputs': {'value': '${literal.not_evaluated} 中文'}, 'process_reasons': [], 'status': 'success'} = normalized_result({'code': 200, 'data': {'base_version': 1, 'definition_hash': '017a9a4676a6294733fe877b51fe15d2c047ea4d55e4d6aa8a5db1d12d9353a6', 'definition_source': 'temporary_draft', 'diagnostic_outputs': None, ...}, 'message': 'success'})
+
+tests/integration/workflow/test_p6_node_debug_product_chain.py:73: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_node_debug_models.py::test_indexed_requirement_filter_preserves_original_default_presence[python]
+FAILED tests/unit/workflow/test_node_debug_models.py::test_indexed_requirement_filter_preserves_original_default_presence[json]
+FAILED tests/unit/workflow/test_p6_fixture_ownership.py::test_preparation_fixture_disposes_when_create_all_fails
+FAILED tests/unit/workflow/test_p6_fixture_ownership.py::test_api_fixture_disposes_on_setup_failure[create_all]
+FAILED tests/unit/workflow/test_p6_fixture_ownership.py::test_api_fixture_disposes_on_setup_failure[seed]
+FAILED tests/unit/workflow/test_p6_fixture_ownership.py::test_api_fixture_disposes_on_setup_failure[router]
+FAILED tests/unit/workflow/test_p6_fixture_ownership.py::test_pg_fixture_setup_owns_only_confirmed_schema[fingerprint]
+FAILED tests/unit/workflow/test_p6_fixture_ownership.py::test_pg_fixture_setup_owns_only_confirmed_schema[create]
+FAILED tests/unit/workflow/test_p6_fixture_ownership.py::test_pg_fixture_setup_owns_only_confirmed_schema[second_engine]
+FAILED tests/integration/workflow/test_p6_node_debug_product_chain.py::test_golden_normalization_detects_deterministic_mutation
+FAILED tests/integration/workflow/test_p6_node_debug_product_chain.py::test_golden_normalization_detects_broken_run_linkage
+11 failed, 20 passed, 24 deselected in 3.92s

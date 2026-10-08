@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 import pytest
 
 from app.schemas import workflow_debug as schema
@@ -143,6 +143,110 @@ def test_requirement_fields_keep_nested_default_presence() -> None:
     absent, explicit = restored.fields[0].fields
     assert "default" not in absent.model_fields_set
     assert "default" in explicit.model_fields_set
+
+
+@pytest.mark.parametrize("mode", ["python", "json"])
+def test_indexed_requirement_filter_preserves_original_default_presence(mode: str) -> None:
+    """Filtering a list must retain each surviving FieldDef's own default presence."""
+    requirement = schema.DebugRequirement(
+        path=["input", "payload"], binding_path=None, type="object",
+        fields=[
+            FieldDef(key="first", type="json"),
+            FieldDef(key="second", type="json", default=None),
+            FieldDef(key="third", type="object", fields=[
+                FieldDef(key="nested_absent", type="json"),
+                FieldDef(key="nested_null", type="json", default=None),
+            ]),
+        ],
+        required=True, source="binding", uses=[], has_default=False, default=None,
+    )
+    cases = [
+        ({"fields": {0}}, None, "first", False),
+        ({"fields": {-1: {"fields": {-1}}}}, None, "third", True),
+        ({"fields": {"__all__": {"key", "default"}}}, None, "first", False),
+        (None, {"fields": {0, 2}}, "second", True),
+    ]
+    for include, exclude, key, has_default in cases:
+        dumped = requirement.model_dump(mode=mode, include=include, exclude=exclude)
+        field = dumped["fields"][0]
+        if "key" in field:
+            assert field["key"] == key
+        if key == "third":
+            nested = field["fields"][0]
+            assert nested["key"] == "nested_null"
+            assert nested["default"] is None
+        else:
+            assert ("default" in field) is has_default
+
+
+@pytest.mark.parametrize("mode", ["python", "json"])
+def test_mixed_all_and_indexed_filters_preserve_nested_correspondence(mode: str) -> None:
+    """Standard Pydantic selector unions retain each selected declaration's presence."""
+    fields = [
+        FieldDef(key="first", type="json"),
+        FieldDef(key="second", type="json", default=None),
+        FieldDef(key="third", type="object", fields=[
+            FieldDef(key="nested_absent", type="json"),
+            FieldDef(key="nested_null", type="json", default=None),
+        ]),
+    ]
+    requirement = schema.DebugRequirement(
+        path=["input", "payload"], binding_path=None, type="object", fields=fields,
+        required=True, source="binding", uses=[], has_default=False, default=None,
+    )
+    selectors = [
+        ({"fields": {"__all__": {"key", "default"}, -1: {"fields": {-1: {"key", "default"}}}}}, None),
+        ({"fields": {"__all__": {"key"}, 1: {"default"}}}, None),
+        ({"fields": {"__all__": {"key", "default"}, 1: True}}, None),
+        ({"fields": {"__all__": {"key", "fields"}, -1: {"fields": {-1: {"default"}}}}}, None),
+        (None, {"fields": {"__all__": {"description"}, -1: {"fields": {0}}}}),
+    ]
+    by_key = {field.key: field for field in fields}
+    for include, exclude in selectors:
+        actual = requirement.model_dump(mode=mode, include=include, exclude=exclude)["fields"]
+        standard = TypeAdapter(list[FieldDef]).dump_python(
+            fields, mode=mode,
+            include=include["fields"] if include else None,
+            exclude=exclude["fields"] if exclude else None,
+        )
+        assert [field["key"] for field in actual] == [field["key"] for field in standard]
+        for selected, pydantic_selected in zip(actual, standard, strict=True):
+            original = by_key[selected["key"]]
+            assert ("default" in selected) is ("default" in pydantic_selected and "default" in original.model_fields_set)
+            if selected["key"] == "third" and isinstance(selected.get("fields"), list):
+                nested = selected["fields"]
+                original_nested = {field.key: field for field in original.fields or []}
+                for child in nested:
+                    if "key" in child:
+                        assert ("default" in child) is ("default" in original_nested[child["key"]].model_fields_set)
+                    else:
+                        assert child == {"default": None}
+
+
+@pytest.mark.parametrize("mode", ["python", "json"])
+def test_all_nested_field_with_indexed_child_keeps_standard_correspondence(mode: str) -> None:
+    """A full __all__ nested include still owns children under a narrower index rule."""
+    requirement = schema.DebugRequirement(
+        path=["input", "payload"], binding_path=None, type="object",
+        fields=[FieldDef(key="outer", type="object", fields=[
+            FieldDef(key="absent", type="json"), FieldDef(key="declared_null", type="json", default=None),
+        ])],
+        required=True, source="binding", uses=[], has_default=False, default=None,
+    )
+    include = {"fields": {"__all__": {"fields"}, 0: {"fields": {0: {"key", "default"}}}}}
+    standard = TypeAdapter(list[FieldDef]).dump_python(requirement.fields, mode=mode, include=include["fields"])
+    actual = requirement.model_dump(mode=mode, include=include)["fields"]
+    assert len(actual) == len(standard) == 1
+    selected = actual[0]["fields"]
+    assert len(selected) == len(standard[0]["fields"])
+    assert selected == [{"key": "absent"}]
+    include_last = {"fields": {"__all__": {"fields"}, 0: {"fields": {-1: {"key", "default"}}}}}
+    standard_last = TypeAdapter(list[FieldDef]).dump_python(
+        requirement.fields, mode=mode, include=include_last["fields"]
+    )
+    selected_last = requirement.model_dump(mode=mode, include=include_last)["fields"][0]["fields"]
+    assert len(selected_last) == len(standard_last[0]["fields"]) == 1
+    assert selected_last == [{"key": "declared_null", "default": None}]
 
 
 def test_request_rejects_unserializable_deep_default_with_safe_location() -> None:

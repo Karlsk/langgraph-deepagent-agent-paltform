@@ -1,0 +1,35 @@
+{
+  "original_labels": [
+    "frontend-final-2",
+    "frontend-typecheck-final",
+    "frontend-build-final-2"
+  ],
+  "same_prior_inputs": true,
+  "current_matching_inputs": 17527,
+  "total_inputs": 17527,
+  "total_current_bytes": 165092448,
+  "fixture_sha256": "573d30249752c53ba4bd65c4687f2ef5bebe54cc472131240650574d4a93e0fa",
+  "frontend_guard_sha256": "e973ec704d6c87e2c4fb951bebbb4b9e82906b4ad157c99bf179f7af08dbc5ff",
+  "original_environment": {
+    "frontend-final-2": {
+      "NODE_OPTIONS": "--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/frontend-guard.cjs.txt",
+      "npm_config_offline": "true",
+      "npm_config_audit": "false",
+      "npm_config_fund": "false"
+    },
+    "frontend-typecheck-final": {
+      "NODE_OPTIONS": "--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/frontend-guard.cjs.txt",
+      "npm_config_offline": "true",
+      "npm_config_audit": "false",
+      "npm_config_fund": "false"
+    },
+    "frontend-build-final-2": {
+      "NODE_OPTIONS": "--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/frontend-guard.cjs.txt",
+      "npm_config_offline": "true",
+      "npm_config_audit": "false",
+      "npm_config_fund": "false"
+    }
+  },
+  "mismatches": [],
+  "scope": "All actual frontend files, installed Node dependencies, generated backend golden fixture, and frontend transport guard consumed by prior commands; backend Python DTO is not loaded by these commands."
+}

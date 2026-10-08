@@ -1,0 +1,39 @@
+"""Compute fix-only executable line coverage from the final full-unit artifact."""
+
+import json
+import re
+import subprocess
+from pathlib import Path
+
+base = Path("docs/changelog/workflow-reimp/evidence/p6-02/final-fix")
+path = "app/schemas/workflow_debug.py"
+diff = subprocess.check_output(
+    ["git", "diff", "--unified=0", "30c61528cd9d589b977c66be18fb06264e1d4a6b", "--", path], text=True
+)
+added = set()
+line = 0
+for text in diff.splitlines():
+    match = re.match(r"@@ .* \+(\d+)(?:,\d+)? @@", text)
+    if match:
+        line = int(match[1])
+    elif text.startswith("+") and not text.startswith("+++"):
+        added.add(line)
+        line += 1
+    elif not text.startswith(("-", "\\")):
+        line += 1
+coverage = json.loads((base / "unit-delivery-coverage.json").read_text())["files"][path]
+executed = set(coverage["executed_lines"])
+executable = executed | set(coverage["missing_lines"])
+denominator = added & executable
+result = {
+    "base": "30c61528cd9d589b977c66be18fb06264e1d4a6b",
+    "file": path,
+    "added_executable": sorted(denominator),
+    "covered": len(denominator & executed),
+    "denominator": len(denominator),
+    "missing": sorted(denominator - executed),
+    "percent": 100 * len(denominator & executed) / len(denominator),
+}
+(base / "fix-coverage.json").write_text(json.dumps(result, indent=2) + "\n")
+print({key: result[key] for key in ("covered", "denominator", "percent", "missing")})
+assert result["percent"] >= 80

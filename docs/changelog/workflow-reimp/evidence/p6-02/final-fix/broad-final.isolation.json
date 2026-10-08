@@ -1,0 +1,226 @@
+{
+  "legacy_sqlalchemy_driver": "postgresql+psycopg2",
+  "schema": "p602_broad_5350e12c2a7543b9bded039dcb96e4be",
+  "public_before": {
+    "rows": {
+      "alembic_version": "fb05378020d85b69ed30b76bb3f19017",
+      "checkpoint_migrations": "c3deb347465608b6c457f88861544925",
+      "checkpoints": "d41d8cd98f00b204e9800998ecf8427e",
+      "user": "788947d62a82d6e3cdd0c2836a1bbeae",
+      "thread": "d41d8cd98f00b204e9800998ecf8427e",
+      "checkpoint_blobs": "d41d8cd98f00b204e9800998ecf8427e",
+      "mcp_server_config": "d41d8cd98f00b204e9800998ecf8427e",
+      "checkpoint_writes": "d41d8cd98f00b204e9800998ecf8427e",
+      "provider": "d41d8cd98f00b204e9800998ecf8427e",
+      "model_config": "d41d8cd98f00b204e9800998ecf8427e",
+      "provider_health": "d41d8cd98f00b204e9800998ecf8427e",
+      "refresh_token": "d41d8cd98f00b204e9800998ecf8427e",
+      "skill_asset": "d41d8cd98f00b204e9800998ecf8427e",
+      "user_agent_app_association": "d41d8cd98f00b204e9800998ecf8427e",
+      "session": "e3c77c3ff19d774954c8d007403a8324",
+      "subagent_trace": "d41d8cd98f00b204e9800998ecf8427e",
+      "subagent_config": "d41d8cd98f00b204e9800998ecf8427e",
+      "permission_group": "d41d8cd98f00b204e9800998ecf8427e",
+      "workflow_nodes": "7997872ee23a692feb4101559372af43",
+      "workflow_edges": "eab0333eecf0c352fe009549cbe9eaed",
+      "workflow_node_runs": "9ac0cb3a1f3844426f0cd3ca5c4c73d1",
+      "agent_app": "cffbca160ffce769df564a58cfb3a829",
+      "workflows": "1338538afcfa8a142ecd355ef17ca701",
+      "workflow_version": "dc3b5c532826e1f87a1783ca4c190e87",
+      "workflow_runs": "34936028d9ac2f28f1f70f1afa463fa2",
+      "workflow_reference": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "structure": {
+      "relations": "861e13f38f9171180e73ebe645a42a411679744f32b0a24721d9eb85426a65b8",
+      "columns": "c2a4cbb05f32a4520fad1e1c251780d103d874c6db8447e902fa2cdff69a828e",
+      "constraints": "e027a5442c11412d78ad8d551a88e45bc587d8318f297ed07d3452cc36cbd480",
+      "indexes": "1478264f9af99314d49ddb87990aaf4ffa2c5378cb9979e42de51e54195248f1",
+      "types": "3ae4df363b16adbc1337e9868fab1745550ed5a8d9e59ffda17e4b4e6e829341",
+      "enums": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sequence:agent_app_id_seq": "d5bf65afa14f89cd3ccba00e8d52b528c12fad52e09d6bcb39314cd4d03ad3ed",
+      "sequence:model_config_id_seq": "544e784dba67878e2b360ab71cb97d3b99c97c71a8e9351ecafb9245f512f726",
+      "sequence:permission_group_id_seq": "5271e664002aeaa07dfabe9799ff9c64d5c00d98f55ccb0e874d525dac45250a",
+      "sequence:provider_health_id_seq": "5271e664002aeaa07dfabe9799ff9c64d5c00d98f55ccb0e874d525dac45250a",
+      "sequence:provider_id_seq": "544e784dba67878e2b360ab71cb97d3b99c97c71a8e9351ecafb9245f512f726",
+      "sequence:refresh_token_id_seq": "5271e664002aeaa07dfabe9799ff9c64d5c00d98f55ccb0e874d525dac45250a",
+      "sequence:subagent_test_trace_id_seq": "5271e664002aeaa07dfabe9799ff9c64d5c00d98f55ccb0e874d525dac45250a",
+      "sequence:user_agent_app_association_id_seq": "5271e664002aeaa07dfabe9799ff9c64d5c00d98f55ccb0e874d525dac45250a",
+      "sequence:user_id_seq": "0e787e8c4e31c1cf36d968de0603edf2f21abf4a72d09c030b559e51a4dbcb34",
+      "sequence:workflow_edges_id_seq": "54fa6a5830fba4da10c939740d9954dd3b0112d8fdadf6ae51d5e11111eff29c",
+      "sequence:workflow_node_runs_id_seq": "a7a9821a13cf60f8d1e032531e1c3dbf9f18032ed4e0c0df394b5b1fbe844d76",
+      "sequence:workflow_nodes_id_seq": "52787eadde8223b07ffade5653f430572eb7b27bc4e42007b05eb9cf3f9c6ecb",
+      "sequence:workflow_reference_id_seq": "1c2f343cf9ef6b600e91a0e74b7d10478d1af1f1650a8a97d6e2ca10695ca459",
+      "sequence:workflow_runs_id_seq": "bcdecbfcfe056903d9dca5fae24784a9ed334ac3f43f152190b361d91c30143d",
+      "sequence:workflow_version_id_seq": "b4a349cbef9f463ffccc50b59d13d6d13133a9a8072025176b29210d26b16506"
+    }
+  },
+  "guard_sha256": "5d6f7b40b538eae4b44899640ba6ec9684a005094afac8d23e3e18d9de020ac4",
+  "environment": {
+    "P6_SCHEMA": "p602_broad_5350e12c2a7543b9bded039dcb96e4be",
+    "P6_GUARD_AUDIT": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/final-fix/broad-final.connections.jsonl",
+    "P6_GUARD_BOOTSTRAP": "/private/tmp/p602_broad_5350e12c2a7543b9bded039dcb96e4be",
+    "P6_GUARD_SHA256": "5d6f7b40b538eae4b44899640ba6ec9684a005094afac8d23e3e18d9de020ac4",
+    "PYTHONPATH": "/private/tmp/p602_broad_5350e12c2a7543b9bded039dcb96e4be:/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+    "P6_ALLOW_PG": "1",
+    "APP_ENV": "test",
+    "UV_NO_SYNC": "1",
+    "UV_OFFLINE": "1"
+  },
+  "children": [
+    {
+      "argv": [
+        "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python",
+        "-m",
+        "alembic",
+        "upgrade",
+        "head"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+      "environment": {
+        "P6_SCHEMA": "p602_broad_5350e12c2a7543b9bded039dcb96e4be",
+        "P6_GUARD_AUDIT": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/final-fix/broad-final.connections.jsonl",
+        "P6_GUARD_BOOTSTRAP": "/private/tmp/p602_broad_5350e12c2a7543b9bded039dcb96e4be",
+        "P6_GUARD_SHA256": "5d6f7b40b538eae4b44899640ba6ec9684a005094afac8d23e3e18d9de020ac4",
+        "PYTHONPATH": "/private/tmp/p602_broad_5350e12c2a7543b9bded039dcb96e4be:/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+        "P6_ALLOW_PG": "1",
+        "APP_ENV": "test",
+        "UV_NO_SYNC": "1",
+        "UV_OFFLINE": "1"
+      },
+      "started_at_utc": "2026-10-08T04:15:39.148966+00:00",
+      "exit": 0,
+      "finished_at_utc": "2026-10-08T04:15:39.805412+00:00"
+    },
+    {
+      "argv": [
+        "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python",
+        "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-probes.py.txt"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+      "environment": {
+        "P6_SCHEMA": "p602_broad_5350e12c2a7543b9bded039dcb96e4be",
+        "P6_GUARD_AUDIT": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/final-fix/broad-final.connections.jsonl",
+        "P6_GUARD_BOOTSTRAP": "/private/tmp/p602_broad_5350e12c2a7543b9bded039dcb96e4be",
+        "P6_GUARD_SHA256": "5d6f7b40b538eae4b44899640ba6ec9684a005094afac8d23e3e18d9de020ac4",
+        "PYTHONPATH": "/private/tmp/p602_broad_5350e12c2a7543b9bded039dcb96e4be:/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+        "P6_ALLOW_PG": "1",
+        "APP_ENV": "test",
+        "UV_NO_SYNC": "1",
+        "UV_OFFLINE": "1"
+      },
+      "started_at_utc": "2026-10-08T04:15:39.806026+00:00",
+      "exit": 0,
+      "finished_at_utc": "2026-10-08T04:15:40.359135+00:00"
+    },
+    {
+      "argv": [
+        "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python",
+        "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/reset-child-probes.py.txt"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+      "environment": {
+        "P6_SCHEMA": "p602_broad_5350e12c2a7543b9bded039dcb96e4be",
+        "P6_GUARD_AUDIT": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/final-fix/broad-final.connections.jsonl",
+        "P6_GUARD_BOOTSTRAP": "/private/tmp/p602_broad_5350e12c2a7543b9bded039dcb96e4be",
+        "P6_GUARD_SHA256": "5d6f7b40b538eae4b44899640ba6ec9684a005094afac8d23e3e18d9de020ac4",
+        "PYTHONPATH": "/private/tmp/p602_broad_5350e12c2a7543b9bded039dcb96e4be:/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+        "P6_ALLOW_PG": "1",
+        "APP_ENV": "test",
+        "UV_NO_SYNC": "1",
+        "UV_OFFLINE": "1"
+      },
+      "started_at_utc": "2026-10-08T04:15:40.359916+00:00",
+      "exit": 0,
+      "finished_at_utc": "2026-10-08T04:15:43.546092+00:00"
+    },
+    {
+      "argv": [
+        "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python",
+        "-m",
+        "pytest",
+        "-m",
+        "integration",
+        "tests/integration/workflow",
+        "tests/integration/agents/test_chat_workflow_sse_checkpoint.py",
+        "tests/integration/agents/test_chat_turn_isolation.py",
+        "tests/integration/agents/test_chat_flow.py",
+        "--ignore=tests/integration/workflow/test_p6_node_debug_product_chain.py",
+        "-q"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+      "environment": {
+        "P6_SCHEMA": "p602_broad_5350e12c2a7543b9bded039dcb96e4be",
+        "P6_GUARD_AUDIT": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/final-fix/broad-final.connections.jsonl",
+        "P6_GUARD_BOOTSTRAP": "/private/tmp/p602_broad_5350e12c2a7543b9bded039dcb96e4be",
+        "P6_GUARD_SHA256": "5d6f7b40b538eae4b44899640ba6ec9684a005094afac8d23e3e18d9de020ac4",
+        "PYTHONPATH": "/private/tmp/p602_broad_5350e12c2a7543b9bded039dcb96e4be:/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+        "P6_ALLOW_PG": "1",
+        "APP_ENV": "test",
+        "UV_NO_SYNC": "1",
+        "UV_OFFLINE": "1"
+      },
+      "started_at_utc": "2026-10-08T04:15:43.596319+00:00",
+      "exit": 0,
+      "finished_at_utc": "2026-10-08T04:17:13.610928+00:00"
+    }
+  ],
+  "fail_closed_negative": {
+    "exit": 78,
+    "stderr": "verification_guard_startup_failed\n"
+  },
+  "proof": "native sync/async, psycopg2, actual Alembic subprocess, schema/default/sequence/FK/type/version ownership, missing-table no fallback",
+  "public_after": {
+    "rows": {
+      "alembic_version": "fb05378020d85b69ed30b76bb3f19017",
+      "checkpoint_migrations": "c3deb347465608b6c457f88861544925",
+      "checkpoints": "d41d8cd98f00b204e9800998ecf8427e",
+      "user": "788947d62a82d6e3cdd0c2836a1bbeae",
+      "thread": "d41d8cd98f00b204e9800998ecf8427e",
+      "checkpoint_blobs": "d41d8cd98f00b204e9800998ecf8427e",
+      "mcp_server_config": "d41d8cd98f00b204e9800998ecf8427e",
+      "checkpoint_writes": "d41d8cd98f00b204e9800998ecf8427e",
+      "provider": "d41d8cd98f00b204e9800998ecf8427e",
+      "model_config": "d41d8cd98f00b204e9800998ecf8427e",
+      "provider_health": "d41d8cd98f00b204e9800998ecf8427e",
+      "refresh_token": "d41d8cd98f00b204e9800998ecf8427e",
+      "skill_asset": "d41d8cd98f00b204e9800998ecf8427e",
+      "user_agent_app_association": "d41d8cd98f00b204e9800998ecf8427e",
+      "session": "e3c77c3ff19d774954c8d007403a8324",
+      "subagent_trace": "d41d8cd98f00b204e9800998ecf8427e",
+      "subagent_config": "d41d8cd98f00b204e9800998ecf8427e",
+      "permission_group": "d41d8cd98f00b204e9800998ecf8427e",
+      "workflow_nodes": "7997872ee23a692feb4101559372af43",
+      "workflow_edges": "eab0333eecf0c352fe009549cbe9eaed",
+      "workflow_node_runs": "9ac0cb3a1f3844426f0cd3ca5c4c73d1",
+      "agent_app": "cffbca160ffce769df564a58cfb3a829",
+      "workflows": "1338538afcfa8a142ecd355ef17ca701",
+      "workflow_version": "dc3b5c532826e1f87a1783ca4c190e87",
+      "workflow_runs": "34936028d9ac2f28f1f70f1afa463fa2",
+      "workflow_reference": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "structure": {
+      "relations": "861e13f38f9171180e73ebe645a42a411679744f32b0a24721d9eb85426a65b8",
+      "columns": "c2a4cbb05f32a4520fad1e1c251780d103d874c6db8447e902fa2cdff69a828e",
+      "constraints": "e027a5442c11412d78ad8d551a88e45bc587d8318f297ed07d3452cc36cbd480",
+      "indexes": "1478264f9af99314d49ddb87990aaf4ffa2c5378cb9979e42de51e54195248f1",
+      "types": "3ae4df363b16adbc1337e9868fab1745550ed5a8d9e59ffda17e4b4e6e829341",
+      "enums": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "sequence:agent_app_id_seq": "d5bf65afa14f89cd3ccba00e8d52b528c12fad52e09d6bcb39314cd4d03ad3ed",
+      "sequence:model_config_id_seq": "544e784dba67878e2b360ab71cb97d3b99c97c71a8e9351ecafb9245f512f726",
+      "sequence:permission_group_id_seq": "5271e664002aeaa07dfabe9799ff9c64d5c00d98f55ccb0e874d525dac45250a",
+      "sequence:provider_health_id_seq": "5271e664002aeaa07dfabe9799ff9c64d5c00d98f55ccb0e874d525dac45250a",
+      "sequence:provider_id_seq": "544e784dba67878e2b360ab71cb97d3b99c97c71a8e9351ecafb9245f512f726",
+      "sequence:refresh_token_id_seq": "5271e664002aeaa07dfabe9799ff9c64d5c00d98f55ccb0e874d525dac45250a",
+      "sequence:subagent_test_trace_id_seq": "5271e664002aeaa07dfabe9799ff9c64d5c00d98f55ccb0e874d525dac45250a",
+      "sequence:user_agent_app_association_id_seq": "5271e664002aeaa07dfabe9799ff9c64d5c00d98f55ccb0e874d525dac45250a",
+      "sequence:user_id_seq": "0e787e8c4e31c1cf36d968de0603edf2f21abf4a72d09c030b559e51a4dbcb34",
+      "sequence:workflow_edges_id_seq": "54fa6a5830fba4da10c939740d9954dd3b0112d8fdadf6ae51d5e11111eff29c",
+      "sequence:workflow_node_runs_id_seq": "a7a9821a13cf60f8d1e032531e1c3dbf9f18032ed4e0c0df394b5b1fbe844d76",
+      "sequence:workflow_nodes_id_seq": "52787eadde8223b07ffade5653f430572eb7b27bc4e42007b05eb9cf3f9c6ecb",
+      "sequence:workflow_reference_id_seq": "1c2f343cf9ef6b600e91a0e74b7d10478d1af1f1650a8a97d6e2ca10695ca459",
+      "sequence:workflow_runs_id_seq": "bcdecbfcfe056903d9dca5fae24784a9ed334ac3f43f152190b361d91c30143d",
+      "sequence:workflow_version_id_seq": "b4a349cbef9f463ffccc50b59d13d6d13133a9a8072025176b29210d26b16506"
+    }
+  },
+  "public_unchanged": true
+}

@@ -1,0 +1,99 @@
+Loading environment: Environment.TEST
+{"environment": "test", "log_level": "DEBUG", "log_format": "json", "debug": true, "event": "logging_initialized", "logger": "app.core.logging", "level": "info", "timestamp": "2026-10-08T04:18:20.947620Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/core/logging.py", "func_name": "<module>", "filename": "logging.py", "lineno": 258, "module": "logging"}
+Using selector: KqueueSelector
+{
+    'scope': 'Offline bounded synthetic audit workload and actual request worker
+lifecycle; not production model latency, deployment SLO or hard RSS bound. All 
+cases use identical 768-byte UTF8 payload.',
+    'collector': [
+        {
+            'activations': 128,
+            'concurrency': 1,
+            'input_utf8_bytes': 768,
+            'elapsed_seconds': 0.004581541999868932,
+            'accepted_nodes': 10,
+            'process_bytes': 16380,
+            'accounting_before_1000_rejections': (
+                16380,
+                0,
+                10,
+                10,
+                0,
+                0,
+                10,
+                2,
+                1
+            ),
+            'accounting_after': (16380, 0, 10, 10, 0, 0, 10, 2, 1),
+            'reasons': ['byte_limit']
+        },
+        {
+            'activations': 128,
+            'concurrency': 4,
+            'input_utf8_bytes': 768,
+            'elapsed_seconds': 0.003056416000617901,
+            'accepted_nodes': 10,
+            'process_bytes': 16381,
+            'accounting_before_1000_rejections': (
+                16381,
+                0,
+                10,
+                10,
+                0,
+                0,
+                10,
+                2,
+                1
+            ),
+            'accounting_after': (16381, 0, 10, 10, 0, 0, 10, 2, 1),
+            'reasons': ['byte_limit']
+        },
+        {
+            'activations': 1024,
+            'concurrency': 1,
+            'input_utf8_bytes': 768,
+            'elapsed_seconds': 0.010997332999977516,
+            'accepted_nodes': 10,
+            'process_bytes': 16381,
+            'accounting_before_1000_rejections': (
+                16381,
+                0,
+                10,
+                10,
+                0,
+                0,
+                10,
+                2,
+                1
+            ),
+            'accounting_after': (16381, 0, 10, 10, 0, 0, 10, 2, 1),
+            'reasons': ['byte_limit']
+        },
+        {
+            'activations': 1024,
+            'concurrency': 4,
+            'input_utf8_bytes': 768,
+            'elapsed_seconds': 0.009416875000169966,
+            'accepted_nodes': 10,
+            'process_bytes': 16381,
+            'accounting_before_1000_rejections': (
+                16381,
+                0,
+                10,
+                10,
+                0,
+                0,
+                10,
+                2,
+                1
+            ),
+            'accounting_after': (16381, 0, 10, 10, 0, 0, 10, 2, 1),
+            'reasons': ['byte_limit']
+        }
+    ],
+    'workers': {
+        'concurrency': 4,
+        'active_after_completion': 0,
+        'collectors_released': 4
+    }
+}

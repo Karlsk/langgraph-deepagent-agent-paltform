@@ -1,0 +1,65 @@
+"""Task7 exact commands and immutable, privacy-safe BEFORE input bytes."""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from rich.console import Console
+
+root = Path.cwd()
+base = root / 'docs/changelog/workflow-reimp/evidence/p6-02/final-fix'
+label, mode, *command = sys.argv[1:]
+record_path = base / (label + '.command.json')
+log_path = base / (label + '.log')
+if record_path.exists() or log_path.exists():
+    raise SystemExit('evidence label already exists')
+tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=root).decode().split('\0')
+paths = {root / p for p in tracked if p and (p.startswith(('app/', 'tests/', 'agent-web/src/', 'agent-web/tests/', 'alembic/', 'scripts/')) or p in {'pyproject.toml','uv.lock','Makefile','alembic.ini','AGENTS.md'} or (p.startswith('agent-web/') and '/' not in p[len('agent-web/'):]))}
+# Include authored untracked controlled code/tests; never walk ignored runtime.
+for folder in ['tests/unit/workflow', 'tests/integration/workflow', 'agent-web/tests']:
+    paths.update(p for p in (root / folder).rglob('*') if p.is_file() and p.suffix in {'.py','.ts','.json'} and '__pycache__' not in p.parts)
+# Installed dependency bytes including native libraries; generated caches excluded.
+for folder in ['agent-web/node_modules', '.venv/lib/python3.13/site-packages']:
+    paths.update(p for p in (root / folder).rglob('*') if p.is_file() and not any(part in {'__pycache__','.tmp','.vite','.cache'} for part in p.relative_to(root / folder).parts) and p.suffix not in {'.pyc','.pyo'})
+paths.update(base.glob('*.py.txt'))
+task7 = base.parent / 'task-7'
+paths.update(task7 / name for name in [
+    'broad-isolation.py.txt', 'isolation-guard.py.txt', 'isolation-probes.py.txt',
+    'reset-child-probes.py.txt', 'performance.py.txt', 'frontend-guard.cjs.txt',
+])
+tokenizer_cache = Path('/Users/gaorenjie/.cache/uv/archive-v0/GV5Rq18WZ6osBZFwmmdFl/llama_index/core/_static/tiktoken_cache')
+paths.update(path for path in tokenizer_cache.rglob('*') if path.is_file())
+paths.update([Path('/private/tmp/p6-02-env.sh'), Path('/private/tmp/p6-02-guard/sitecustomize.py')])
+existing = {}
+for folder in ['task-6/source-snapshots','task-5/source-snapshots','task-7/source-snapshots','final-fix/source-snapshots']:
+    existing.update({p.stem:p for p in (base.parent / folder).glob('*.txt')})
+manifest = []
+for path in sorted(paths):
+    if not path.exists():
+        continue
+    data = path.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    snap = existing.get(digest, base / 'source-snapshots' / (digest + '.txt'))
+    snap.parent.mkdir(exist_ok=True)
+    if not snap.exists():
+        snap.write_bytes(data)
+    manifest.append({'path':str(path),'sha256':digest,'bytes':len(data),'snapshot':os.path.relpath(snap,base)})
+env = dict(os.environ)
+env.update(APP_ENV='test',UV_NO_SYNC='1',UV_OFFLINE='1',P6_ALLOW_PG='1' if mode == 'pg' else '0')
+private_config = Path('/private/tmp/p6-01a-test-env.sh')
+private_config_metadata = ({'sha256':hashlib.sha256(private_config.read_bytes()).hexdigest(),'bytes':private_config.stat().st_size}
+                           if private_config.exists() else None)
+if mode == 'web':
+    env.update(NODE_OPTIONS='--require=' + str(base / 'frontend-guard.cjs.txt'),npm_config_offline='true',npm_config_audit='false',npm_config_fund='false')
+argv = ['bash','/private/tmp/p6-02-env.sh',*command] if mode in {'pg','backend'} else command
+cwd = root / 'agent-web' if mode == 'web' else root
+record = {'argv':argv,'cwd':str(cwd),'started_at_utc':datetime.now(timezone.utc).isoformat(),'base':'30c61528cd9d589b977c66be18fb06264e1d4a6b','sources':manifest,'private_config_fingerprint_only':private_config_metadata,'environment':{k:env.get(k) for k in ['PATH','NODE_OPTIONS','APP_ENV','UV_NO_SYNC','UV_OFFLINE','P6_ALLOW_PG','npm_config_offline','npm_config_audit','npm_config_fund','PYTHONPATH','PGOPTIONS','P6_SCHEMA','P6_GUARD_AUDIT','P6_GUARD_BOOTSTRAP','P6_GUARD_SHA256','P6_WRITE_GOLDENS','P6_DEBUG_SQLITE']},'privacy':'Only git tracked app sources; never ignored runtime YAML or private env/credentials. Generated Python bytecode and Node .tmp/.vite/.cache excluded; actual installed dependency sources/native files retained.'}
+record_path.write_text(json.dumps(record,indent=2)+'\n')
+with log_path.open('x') as out:
+    result = subprocess.run(argv,cwd=cwd,stdout=out,stderr=subprocess.STDOUT,env=env)
+record.update(exit=result.returncode,finished_at_utc=datetime.now(timezone.utc).isoformat(),source_changes_during_command=[m['path'] for m in manifest if not Path(m['path']).exists() or hashlib.sha256(Path(m['path']).read_bytes()).hexdigest()!=m['sha256']])
+record_path.write_text(json.dumps(record,indent=2)+'\n')
+Console().print({'label':label,'exit':result.returncode,'sources':len(manifest)})
+sys.exit(result.returncode)

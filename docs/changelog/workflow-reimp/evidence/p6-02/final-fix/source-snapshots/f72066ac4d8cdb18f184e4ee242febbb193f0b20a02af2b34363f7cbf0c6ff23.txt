@@ -1,0 +1,16 @@
+"""Read-only exact-service proof that the final fix left no debug-owned schemas."""
+
+from sqlalchemy import create_engine, text
+
+from tests.integration.workflow.p6_debug_pg_fixtures import retained_identity
+
+url = retained_identity()
+engine = create_engine(url, hide_parameters=True)
+try:
+    with engine.connect() as connection:
+        connection.execute(text("SET TRANSACTION READ ONLY"))
+        count = connection.scalar(text("SELECT count(*) FROM pg_namespace WHERE nspname ~ '^p602_debug_[0-9a-f]{32}$'"))
+        assert count == 0, "debug-owned schema remains"
+        print({"debug_owned_schemas_remaining": count})
+finally:
+    engine.dispose()
