@@ -1,0 +1,22 @@
+{
+    'schema': 'p602_broad_33fe3b4b73a841d8adc32a74ac0a32e7',
+    'public_unchanged': True,
+    'children': [
+        (['-m', 'alembic'], 0),
+        (
+            [
+                '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/d
+ocs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-probes.py.txt'
+            ],
+            1
+        )
+    ]
+}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/broad-isolation.py.txt", line 55, in <module>
+    child('drivers',[sys.executable,str(base/'isolation-probes.py.txt')])
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/broad-isolation.py.txt", line 41, in child
+    assert result.returncode==0, name+' failed; raw child log retained'
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: drivers failed; raw child log retained

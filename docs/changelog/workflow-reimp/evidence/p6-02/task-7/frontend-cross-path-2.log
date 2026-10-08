@@ -1,0 +1,14 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/views/workflow-p6-node-debug-cross-path.spec.ts --maxWorkers=2
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ✓ tests/views/workflow-p6-node-debug-cross-path.spec.ts (3 tests) 45ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  10:19:02
+   Duration  857ms (transform 321ms, setup 0ms, collect 425ms, tests 45ms, environment 147ms, prepare 48ms)
+

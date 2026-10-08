@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-probes.py.txt", line 63, in <module>
+    asyncio.run(probe())
+    ~~~~~~~~~~~^^^^^^^^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py", line 725, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-probes.py.txt", line 57, in probe
+    async with AsyncPostgresSaver.from_conn_string(dsn) as saver:
+               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/langgraph/checkpoint/postgres/aio.py", line 81, in from_conn_string
+    async with await AsyncConnection.connect(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        conn_string, autocommit=True, prepare_threshold=0, row_factory=dict_row
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ) as conn:
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-guard.py.txt", line 40, in confined_async
+    record('psycopg_async',(await cur.fetchone())[0])
+                           ~~~~~~~~~~~~~~~~~~~~~~^^^
+KeyError: 0

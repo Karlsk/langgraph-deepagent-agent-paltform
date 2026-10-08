@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/private/tmp/p602-recover-env.py", line 9, in <module>
+    assert info['Name']=='/codex-workflow-p6-db' and info['State']['Running']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

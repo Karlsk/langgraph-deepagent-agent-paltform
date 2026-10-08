@@ -1,0 +1,24 @@
+"""Read-only retained endpoint/container/revision verification; no credentials printed."""
+import json
+import os
+import subprocess
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
+from rich.console import Console
+
+url = make_url(os.environ['WORKFLOW_TEST_DATABASE_URL'])
+assert (url.get_backend_name(),url.host,url.port,url.database,url.username)==('postgresql','127.0.0.1',15449,'workflow_fix01_test','workflow_test')
+info = json.loads(subprocess.check_output(['docker','inspect','codex-workflow-p6-db']))[0]
+assert info['Name']=='/codex-workflow-p6-db' and info['State']['Running']
+assert 'workflow-p6-editor' in info['Config']['Labels'].values()
+assert any(p.get('HostPort')=='15449' and p.get('HostIp')=='127.0.0.1' for ps in info['NetworkSettings']['Ports'].values() if ps for p in ps)
+engine = create_engine(url,hide_parameters=True)
+try:
+    with engine.connect() as connection:
+        connection.execute(text('SET TRANSACTION READ ONLY'))
+        assert connection.execute(text('SELECT current_database(),current_user')).one()==('workflow_fix01_test','workflow_test')
+        assert connection.scalar(text('SELECT version_num FROM public.alembic_version'))=='w9e5c1a7f3d4'
+        connection.rollback()
+finally:
+    engine.dispose()
+Console().print({'endpoint':'127.0.0.1:15449/workflow_fix01_test','user':'workflow_test','container':'codex-workflow-p6-db','task_label':'workflow-p6-editor','live_revision':'w9e5c1a7f3d4','readonly':True})

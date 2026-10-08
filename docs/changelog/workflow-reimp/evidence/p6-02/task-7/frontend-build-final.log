@@ -1,0 +1,5 @@
+
+> agent-web@0.1.0 build
+> vue-tsc -b && vite build --emptyOutDir
+
+tests/views/workflow-p6-node-debug-cross-path.spec.ts(8,20): error TS6307: File '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/tests/fixtures/workflow-node-debug.json' is not listed within the file list of project '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/tsconfig.test.json'. Projects must list all files or use an 'include' pattern.

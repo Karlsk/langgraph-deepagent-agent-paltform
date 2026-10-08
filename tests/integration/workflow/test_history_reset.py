@@ -344,6 +344,15 @@ def test_cli_subprocess_uses_temporary_mirror_root(
     assert env["POSTGRES_USER"] == seeded.url.username
     assert env["POSTGRES_PASSWORD"] == seeded.url.password
     env.pop("PYTHONPATH", None)
+    if env.get("P6_SCHEMA"):
+        # Acceptance-only startup guard survives this isolated copy's import reset.
+        schema = env["P6_SCHEMA"]
+        assert schema.startswith("p602_broad_") and len(schema) == 43
+        assert all(character in "0123456789abcdef" for character in schema.removeprefix("p602_broad_"))
+        bootstrap = Path(env["P6_GUARD_BOOTSTRAP"])
+        assert bootstrap == Path("/private/tmp") / schema  # noqa: S108 — task-owned verification directory
+        assert hashlib.sha256((bootstrap / "sitecustomize.py").read_bytes()).hexdigest() == env["P6_GUARD_SHA256"]
+        env["PYTHONPATH"] = str(bootstrap)
     for flag in ("--dry-run", "--apply"):
         completed = subprocess.run(  # noqa: S603 — fixed local CLI/arguments
             [uv, "run", "--no-sync", "python", "scripts/reset_workflow_history.py", "--env", "test", flag],

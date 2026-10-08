@@ -1,0 +1,138 @@
+"""Verification startup confinement inherited by native/async/Alembic child connections."""
+import json
+import os
+import re
+import runpy
+from pathlib import Path
+import psycopg
+import psycopg2
+from psycopg2.extensions import make_dsn
+
+runpy.run_path('/private/tmp/p6-02-guard/sitecustomize.py')
+schema = os.environ['P6_SCHEMA']
+assert re.fullmatch(r'p602_broad_[a-f0-9]{32}', schema)
+options = '-csearch_path=' + schema + ',pg_catalog'
+audit = Path(os.environ['P6_GUARD_AUDIT'])
+
+def first(row):
+    return next(iter(row.values())) if isinstance(row,dict) else row[0]
+
+def record(driver, actual):
+    assert actual == schema
+    with audit.open('a') as f:
+        f.write(json.dumps({'pid':os.getpid(),'driver':driver,'schema':actual})+'\n')
+
+sync_connect = psycopg.Connection.connect.__func__
+async_connect = psycopg.AsyncConnection.connect.__func__
+pg2_connect = psycopg2._connect
+
+def confined_sync(cls, conninfo='', **kwargs):
+    kwargs['options'] = options
+    conn = sync_connect(cls,conninfo,**kwargs)
+    with conn.cursor() as cur:
+        cur.execute('SELECT current_schema()')
+        record('psycopg',first(cur.fetchone()))
+    conn.commit()
+    return conn
+
+async def confined_async(cls, conninfo='', **kwargs):
+    kwargs['options'] = options
+    conn = await async_connect(cls,conninfo,**kwargs)
+    async with conn.cursor() as cur:
+        await cur.execute('SELECT current_schema()')
+        record('psycopg_async',first(await cur.fetchone()))
+    await conn.commit()
+    return conn
+
+def confined_pg2(dsn, *args, **kwargs):
+    conn = pg2_connect(make_dsn(dsn,options=options),*args,**kwargs)
+    conn.cursor_factory = ConfinedPg2Cursor
+    with conn.cursor() as cur:
+        cur.execute('SELECT current_schema()')
+        record('psycopg2',first(cur.fetchone()))
+    conn.commit()
+    return conn
+
+psycopg.Connection.connect = classmethod(confined_sync)
+psycopg.AsyncConnection.connect = classmethod(confined_async)
+psycopg.connect = psycopg.Connection.connect
+psycopg2._connect = confined_pg2
+
+
+# Reject escapes before sending SQL, without rewriting successful queries or logging parameters.
+def reject(query, connection):
+    if hasattr(query,'as_string'):
+        query=query.as_string(connection)
+    if isinstance(query,bytes):
+        query=query.decode()
+    assert isinstance(query,str)
+    if re.search(r"\bpublic\s*\.|\b(?:SET|RESET)\s+(?:LOCAL\s+|SESSION\s+)?(?:search_path|schema|role|session_authorization|all)\b|\bDISCARD\s+ALL\b|\bset_config\s*\(|\b(?:CREATE|DROP|ALTER)\s+(?:DATABASE|SCHEMA|ROLE|USER)\b",query,re.I):
+        raise RuntimeError('verification_guard_blocked_schema_escape')
+
+execute_sync=psycopg.Cursor.execute
+execute_async=psycopg.AsyncCursor.execute
+executemany_sync=psycopg.Cursor.executemany
+executemany_async=psycopg.AsyncCursor.executemany
+def safe_execute(self,query,*args,**kwargs):
+    reject(query,self.connection)
+    return execute_sync(self,query,*args,**kwargs)
+async def safe_async_execute(self,query,*args,**kwargs):
+    reject(query,self.connection)
+    return await execute_async(self,query,*args,**kwargs)
+def safe_executemany(self,query,*args,**kwargs):
+    reject(query,self.connection)
+    return executemany_sync(self,query,*args,**kwargs)
+async def safe_async_executemany(self,query,*args,**kwargs):
+    reject(query,self.connection)
+    return await executemany_async(self,query,*args,**kwargs)
+class ConfinedPg2Cursor(psycopg2.extensions.cursor):
+    def execute(self,query,*args,**kwargs):
+        reject(query,self.connection)
+        return super().execute(query,*args,**kwargs)
+    def executemany(self,query,*args,**kwargs):
+        reject(query,self.connection)
+        return super().executemany(query,*args,**kwargs)
+psycopg.Cursor.execute=safe_execute
+psycopg.AsyncCursor.execute=safe_async_execute
+psycopg.Cursor.executemany=safe_executemany
+psycopg.AsyncCursor.executemany=safe_async_executemany
+
+# Python audit runs before exec, including calls made through subprocess helpers.
+import hashlib
+import shutil
+import sys
+
+root = Path(__file__).resolve().parents[6]
+bootstrap = Path(os.environ['P6_GUARD_BOOTSTRAP'])
+bootstrap_hash = os.environ['P6_GUARD_SHA256']
+assert bootstrap == Path('/private/tmp') / schema
+assert hashlib.sha256((bootstrap / 'sitecustomize.py').read_bytes()).hexdigest() == bootstrap_hash
+worker = root / 'app/workflow/sandbox_worker.py'
+worker_hash = hashlib.sha256(worker.read_bytes()).hexdigest()
+uv = shutil.which('uv')
+frozen = {key:os.environ[key] for key in ('P6_SCHEMA','P6_GUARD_AUDIT','P6_GUARD_BOOTSTRAP','P6_GUARD_SHA256','P6_ALLOW_PG')}
+
+def child_launch(event, args):
+    if event != 'subprocess.Popen':
+        return
+    executable, argv, cwd, supplied = args
+    env = os.environ if supplied is None else supplied
+    argv = list(argv) if isinstance(argv,(list,tuple)) else []
+    sandbox = (str(executable)==sys.executable and argv==[sys.executable,'-I',str(worker)] and env=={'PATH':'/usr/bin:/bin'} and hashlib.sha256(worker.read_bytes()).hexdigest()==worker_hash)
+    if sandbox:
+        kind='formal_sandbox'
+    else:
+        guarded = (
+            str(executable) in {sys.executable,uv}
+            and all(env.get(key)==value for key,value in frozen.items())
+            and env.get('PYTHONPATH') in {str(bootstrap),str(bootstrap)+':'+str(root)}
+            and not any(flag in argv for flag in ('-I','-E','-S','-s','--isolated'))
+            and hashlib.sha256((bootstrap/'sitecustomize.py').read_bytes()).hexdigest()==bootstrap_hash
+        )
+        if not guarded:
+            raise RuntimeError('verification_guard_blocked_child_escape')
+        kind='guarded_python'
+    with audit.open('a') as output:
+        output.write(json.dumps({'event':'child_launch','pid':os.getpid(),'schema':schema,'kind':kind,'argv':argv,'cwd':str(cwd or Path.cwd())})+'\n')
+
+sys.addaudithook(child_launch)

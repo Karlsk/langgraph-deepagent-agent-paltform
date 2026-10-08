@@ -1,0 +1,37 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/views/workflow-p6-node-debug-cross-path.spec.ts --maxWorkers=2
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ❯ tests/views/workflow-p6-node-debug-cross-path.spec.ts (3 tests | 3 failed) 30ms
+   × backend PG router goldens through mounted panel and real Axios envelope > preserves original draft and displays actual backend success 20ms
+     → Cannot read properties of undefined (reading 'data')
+   × backend PG router goldens through mounted panel and real Axios envelope > preserves original draft and displays actual backend failed 6ms
+     → Cannot read properties of undefined (reading 'data')
+   × backend PG router goldens through mounted panel and real Axios envelope > preserves original draft and displays actual backend incomplete 3ms
+     → Cannot read properties of undefined (reading 'data')
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-p6-node-debug-cross-path.spec.ts > backend PG router goldens through mounted panel and real Axios envelope > preserves original draft and displays actual backend success
+ FAIL  tests/views/workflow-p6-node-debug-cross-path.spec.ts > backend PG router goldens through mounted panel and real Axios envelope > preserves original draft and displays actual backend failed
+ FAIL  tests/views/workflow-p6-node-debug-cross-path.spec.ts > backend PG router goldens through mounted panel and real Axios envelope > preserves original draft and displays actual backend incomplete
+TypeError: Cannot read properties of undefined (reading 'data')
+ ❯ tests/views/workflow-p6-node-debug-cross-path.spec.ts:36:38
+     34|     await panel.get('[data-testid="debug-execute"]').trigger('click')
+     35|     await flushPromises()
+     36|     const sent = JSON.parse(calls[1].data)
+       |                                      ^
+     37|     expect(sent.definition).toEqual(wire.prepare.data.definition)
+     38|     expect(sent.definition_hash).toBe(wire.prepare.data.definition_has…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  10:10:45
+   Duration  715ms (transform 263ms, setup 0ms, collect 344ms, tests 30ms, environment 126ms, prepare 43ms)
+

@@ -1,0 +1,14 @@
+"""Exercise blocked transports without app imports or actual outward I/O."""
+import socket
+import psycopg
+import psycopg2
+from rich.console import Console
+
+for invoke in [lambda: socket.getaddrinfo('example.invalid',443), lambda: socket.create_connection(('127.0.0.1',9)),lambda: psycopg.connect('host=127.0.0.1 port=9 dbname=forbidden user=forbidden'),lambda: psycopg2.connect('host=127.0.0.1 port=9 dbname=forbidden user=forbidden')]:
+    try:
+        invoke()
+    except RuntimeError as error:
+        assert 'verification_guard_blocked' in str(error)
+    else:
+        raise AssertionError('guard did not block')
+Console().print('PG0 DNS/socket/native drivers blocked before connection')

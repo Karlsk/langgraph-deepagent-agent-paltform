@@ -1,0 +1,11 @@
+{"pid": 14498, "driver": "psycopg2", "schema": "p602_broad_2daf318eccd748f1a3456933ca11822c"}
+{"pid": 14499, "driver": "psycopg", "schema": "p602_broad_2daf318eccd748f1a3456933ca11822c"}
+{"pid": 14499, "driver": "psycopg2", "schema": "p602_broad_2daf318eccd748f1a3456933ca11822c"}
+{"pid": 14499, "driver": "psycopg", "schema": "p602_broad_2daf318eccd748f1a3456933ca11822c"}
+{"pid": 14499, "driver": "psycopg_async", "schema": "p602_broad_2daf318eccd748f1a3456933ca11822c"}
+{"pid": 14499, "driver": "psycopg_async", "schema": "p602_broad_2daf318eccd748f1a3456933ca11822c"}
+{"pid": 14499, "driver": "psycopg_async", "schema": "p602_broad_2daf318eccd748f1a3456933ca11822c"}
+{"event": "child_launch", "pid": 14500, "schema": "p602_broad_2daf318eccd748f1a3456933ca11822c", "kind": "guarded_python", "argv": ["/Users/gaorenjie/.local/bin/uv", "run", "--no-sync", "python", "scripts/reset_workflow_history.py", "--env", "test", "--dry-run"], "cwd": "/private/tmp/p602_broad_2daf318eccd748f1a3456933ca11822c/isolated_cli"}
+{"pid": 14504, "driver": "psycopg2", "schema": "p602_broad_2daf318eccd748f1a3456933ca11822c"}
+{"event": "child_launch", "pid": 14500, "schema": "p602_broad_2daf318eccd748f1a3456933ca11822c", "kind": "guarded_python", "argv": ["/Users/gaorenjie/.local/bin/uv", "run", "--no-sync", "python", "scripts/reset_workflow_history.py", "--env", "test", "--apply"], "cwd": "/private/tmp/p602_broad_2daf318eccd748f1a3456933ca11822c/isolated_cli"}
+{"pid": 14509, "driver": "psycopg2", "schema": "p602_broad_2daf318eccd748f1a3456933ca11822c"}

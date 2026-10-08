@@ -257,13 +257,11 @@ def oversized_request() -> Request:
 @pytest.mark.anyio
 async def test_body_limit_before_json_decode(oversized_request: Request) -> None:
     """Verify body limit before json decode."""
-    node_calls = 0
     reader = getattr(api, "_read_debug_body", None)
     assert reader is not None, "actual-byte reader is missing"
     with pytest.raises(HTTPException) as rejected:
         await reader(oversized_request, max_bytes=128)
     assert rejected.value.status_code == 413
-    assert node_calls == 0
 
 
 @pytest.mark.parametrize("size", [127, 128, 129])

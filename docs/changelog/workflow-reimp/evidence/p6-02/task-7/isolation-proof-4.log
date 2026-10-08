@@ -1,0 +1,14 @@
+{
+    'schema': 'p602_broad_05bd02e9d3e84f9a9739e4a713eca91e',
+    'public_unchanged': True,
+    'children': [
+        (['-m', 'alembic'], 0),
+        (
+            [
+                '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/d
+ocs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-probes.py.txt'
+            ],
+            0
+        )
+    ]
+}

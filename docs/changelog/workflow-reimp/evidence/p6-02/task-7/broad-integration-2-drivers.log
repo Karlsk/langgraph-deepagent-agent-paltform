@@ -1,0 +1,2 @@
+PASS: native/async/SQLAlchemy/Alembic schema isolation; no public fallback; own 
+tables/sequences/defaults/FKs/types/version/checkpoints

@@ -1,0 +1,182 @@
+...........F......F..F                                                   [100%]
+=================================== FAILURES ===================================
+______ test_real_sdk_overlapping_route_roots_release_readers_before_model ______
+
+product_client = <starlette.testclient.TestClient object at 0x130e34050>
+debug_database = DebugDatabase(engine=Engine(postgresql+psycopg://workflow_test:***@127.0.0.1:15449/workflow_fix01_test), schema='p602_...nfig')], transactions=[('repeatable read', 'on'), ('repeatable read', 'on'), ('repeatable read', 'on')], checked_out=0)
+offline_sdk = SDK(exporter=<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x112f36660>, prov...racing.WorkflowCallbackHandler object at 0x1334181a0>, client=<langfuse._client.client.Langfuse object at 0x130ae46e0>)
+
+    def test_real_sdk_overlapping_route_roots_release_readers_before_model(
+        product_client: TestClient, debug_database: DebugDatabase, offline_sdk: SDK
+    ) -> None:
+        """Two HTTP workers keep actual SDK spans/roots isolated while no DB handle is held."""
+        barrier = Barrier(2)
+        calls = []
+    
+        def factory(*_args: Any) -> FakeListChatModel:
+            assert debug_database.checked_out == 0
+            assert all(not s.in_transaction() for s in product_client.app.state.sessions)
+            barrier.wait(timeout=10)
+            calls.append('model')
+            return FakeListChatModel(responses=['offline route reply'])
+    
+        definition = debug_definition()
+        definition.nodes = [Node(key='emit', type='llm', config={'provider_ref': 'offline/chat'}, inputs={'system_prompt': 'test', 'user_prompt': 'hello'})]
+        with Session(debug_database.engine) as session:
+            seed(session, definition)
+        with Session(debug_database.engine) as session:
+            provider = Provider(name='offline', type='OPENAI', auth_config={'api_key': 'unused'})
+            session.add(provider)
+            session.flush()
+            session.add(ModelConfig(provider_id=provider.id, name='chat', model_id='fake'))
+            session.commit()
+        product_client.app.state.workflow_registry._deps = NodeDeps(chat_model_factory=factory, callbacks=[offline_sdk.handler])
+        url, prepared = prepare(product_client, definition)
+        before = debug_database.digest()
+        debug_database.statements.clear()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(execute, product_client, url, prepared) for _ in range(2)]
+            responses = [future.result(timeout=20) for future in futures]
+        results = [response.json()['data'] for response in responses]
+>       assert len(calls) == 2
+E       assert 0 == 2
+E        +  where 0 = len([])
+
+tests/integration/workflow/test_p6_node_debug_product_chain.py:251: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+ERROR    app.workflow.nodes.llm_node:llm_node.py:171 {"node": "emit", "error": "assert 1 == 0\n +  where 1 = DebugDatabase(engine=Engine(postgresql+psycopg://workflow_test:***@127.0.0.1:15449/workflow_fix01_test), schema='p602_...', '')], transactions=[('repeatable read', 'on'), ('repeatable read', 'on'), ('repeatable read', 'on')], checked_out=1).checked_out", "event": "llm_node_execution_failed", "logger": "app.workflow.nodes.llm_node", "level": "error", "timestamp": "2026-10-08T02:00:51.074241Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py\", line 165, in execute\n    response = self._invoke_with_retry(self._build_client(), messages)\n                                       ~~~~~~~~~~~~~~~~~~^^\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py\", line 194, in _build_client\n    return build_chat_client(self._llm_config, key=self.key, deps=self.deps)\n  F...(truncated)", "func_name": "execute", "module": "llm_node", "lineno": 171, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py", "filename": "llm_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py", line 165, in execute
+    response = self._invoke_with_retry(self._build_client(), messages)
+                                       ~~~~~~~~~~~~~~~~~~^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py", line 194, in _build_client
+    return build_chat_client(self._llm_config, key=self.key, deps=self.deps)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py", line 379, in build_chat_client
+    return _client_from_provider(cfg, key=key, deps=deps, label=label)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py", line 410, in _client_from_provider
+    return factory(str(cfg.provider_ref), overrides)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/integration/workflow/test_p6_node_debug_product_chain.py", line 227, in factory
+    assert debug_database.checked_out == 0
+AssertionError: assert 1 == 0
+ +  where 1 = DebugDatabase(engine=Engine(postgresql+psycopg://workflow_test:***@127.0.0.1:15449/workflow_fix01_test), schema='p602_...', '')], transactions=[('repeatable read', 'on'), ('repeatable read', 'on'), ('repeatable read', 'on')], checked_out=1).checked_out
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+WARNING  langfuse:client.py:1468 Context error: No active span in current context. Operations that depend on an active span will be skipped. Ensure spans are created with start_as_current_span() or that you're operating within an active span context.
+ERROR    app.workflow.nodes.llm_node:llm_node.py:171 {"node": "emit", "error": "", "event": "llm_node_execution_failed", "logger": "app.workflow.nodes.llm_node", "level": "error", "timestamp": "2026-10-08T02:01:01.094135Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py\", line 165, in execute\n    response = self._invoke_with_retry(self._build_client(), messages)\n                                       ~~~~~~~~~~~~~~~~~~^^\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py\", line 194, in _build_client\n    return build_chat_client(self._llm_config, key=self.key, deps=self.deps)\n  F...(truncated)", "func_name": "execute", "module": "llm_node", "lineno": 171, "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py", "filename": "llm_node.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py", line 165, in execute
+    response = self._invoke_with_retry(self._build_client(), messages)
+                                       ~~~~~~~~~~~~~~~~~~^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py", line 194, in _build_client
+    return build_chat_client(self._llm_config, key=self.key, deps=self.deps)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py", line 379, in build_chat_client
+    return _client_from_provider(cfg, key=key, deps=deps, label=label)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/llm_node.py", line 410, in _client_from_provider
+    return factory(str(cfg.provider_ref), overrides)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/integration/workflow/test_p6_node_debug_product_chain.py", line 229, in factory
+    barrier.wait(timeout=10)
+    ~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/threading.py", line 730, in wait
+    self._wait(timeout)
+    ~~~~~~~~~~^^^^^^^^^
+  File "/Users/gaorenjie/miniconda3/lib/python3.13/threading.py", line 768, in _wait
+    raise BrokenBarrierError
+threading.BrokenBarrierError
+_____________ test_pg_formal_body_http_and_safety_admission[http] ______________
+
+product_client = <starlette.testclient.TestClient object at 0x135967df0>
+debug_database = DebugDatabase(engine=Engine(postgresql+psycopg://workflow_test:***@127.0.0.1:15449/workflow_fix01_test), schema='p602_...''), ('SELECT', 'workflows'), ('SELECT', 'workflow_version')], transactions=[('repeatable read', 'on')], checked_out=0)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1359857f0>
+case = 'http'
+
+    @pytest.mark.parametrize('case', ['body', 'http', 'ssrf', 'sandbox', 'capacity'])
+    def test_pg_formal_body_http_and_safety_admission(
+        product_client: TestClient, debug_database: DebugDatabase, monkeypatch: pytest.MonkeyPatch, case: str
+    ) -> None:
+        """Real route dispatch preserves body identity and formal safety before execution."""
+        definition = debug_body({'ref': ['sys', 'iteration_item']}) if case == 'body' else debug_definition()
+        key = 'emit'
+        if case in {'http', 'ssrf'}:
+            definition.nodes = [Node(key=key, type='http', inputs={'url': 'http://127.0.0.1/private' if case == 'ssrf' else 'https://example.invalid/test'}, config={'mock_enabled': case == 'http', 'mock_responses': {'default': {'status_code': 200, 'response': {'offline': True}}}})]
+        if case == 'sandbox':
+            definition.nodes[0].config = {'code': 'import socket\ndef main(value):\n    return {"value": value}', 'sandboxed': False}
+        with Session(debug_database.engine) as session:
+            seed(session, definition)
+        before = debug_database.digest()
+        debug_database.statements.clear()
+        url = f'/workflows/{definition.workflow_id}/nodes/{key}/debug'
+        if case == 'capacity':
+            monkeypatch.setattr(api.settings, 'WORKFLOW_NODE_DEBUG_MAX_REQUEST_BYTES', 10)
+        response = product_client.post(url + '/prepare', json=DebugPrepareRequest(definition=definition).model_dump(mode='json'))
+        if case in {'ssrf', 'sandbox', 'capacity'}:
+            assert response.status_code == (413 if case == 'capacity' else 422), response.text
+        else:
+>           assert response.status_code == 200, response.text
+E           AssertionError: {"code":422,"message":"workflow debug validation failed","data":{"metadata":{"issues":[{"field":"definition/nodes/0/config/default","code":"NODE_POLICY_INVALID","message":"workflow debug validation failed: NODE_POLICY_INVALID"}]}}}
+E           assert 422 == 200
+E            +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/integration/workflow/test_p6_node_debug_product_chain.py:335: AssertionError
+___________ test_pg_formal_body_http_and_safety_admission[capacity] ____________
+
+product_client = <starlette.testclient.TestClient object at 0x135b5b130>
+debug_database = DebugDatabase(engine=Engine(postgresql+psycopg://workflow_test:***@127.0.0.1:15449/workflow_fix01_test), schema='p602_... ('SELECT', 'workflow_runs'), ('SELECT', 'workflow_version'), ('SELECT', 'workflows')], transactions=[], checked_out=0)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x135c23f50>
+case = 'capacity'
+
+    @pytest.mark.parametrize('case', ['body', 'http', 'ssrf', 'sandbox', 'capacity'])
+    def test_pg_formal_body_http_and_safety_admission(
+        product_client: TestClient, debug_database: DebugDatabase, monkeypatch: pytest.MonkeyPatch, case: str
+    ) -> None:
+        """Real route dispatch preserves body identity and formal safety before execution."""
+        definition = debug_body({'ref': ['sys', 'iteration_item']}) if case == 'body' else debug_definition()
+        key = 'emit'
+        if case in {'http', 'ssrf'}:
+            definition.nodes = [Node(key=key, type='http', inputs={'url': 'http://127.0.0.1/private' if case == 'ssrf' else 'https://example.invalid/test'}, config={'mock_enabled': case == 'http', 'mock_responses': {'default': {'status_code': 200, 'response': {'offline': True}}}})]
+        if case == 'sandbox':
+            definition.nodes[0].config = {'code': 'import socket\ndef main(value):\n    return {"value": value}', 'sandboxed': False}
+        with Session(debug_database.engine) as session:
+            seed(session, definition)
+        before = debug_database.digest()
+        debug_database.statements.clear()
+        url = f'/workflows/{definition.workflow_id}/nodes/{key}/debug'
+        if case == 'capacity':
+            monkeypatch.setattr(api.settings, 'WORKFLOW_NODE_DEBUG_MAX_REQUEST_BYTES', 10)
+        response = product_client.post(url + '/prepare', json=DebugPrepareRequest(definition=definition).model_dump(mode='json'))
+        if case in {'ssrf', 'sandbox', 'capacity'}:
+            assert response.status_code == (413 if case == 'capacity' else 422), response.text
+        else:
+            assert response.status_code == 200, response.text
+            extra = {'context': {'iteration_index': 7, 'iteration_item': '${literal.value}'}} if case == 'body' else {}
+            result = execute(product_client, url, response.json(), **extra)
+            assert result.status_code == 200, result.text
+            data = result.json()['data']
+            assert data['status'] == 'success', data
+            assert len(data['nodes']) == 1
+            if case == 'body':
+                assert data['nodes'][0]['iteration_index'] == 7
+                assert data['outputs'] == {'value': '${literal.value}'}
+>       assert_readonly(debug_database, before)
+
+tests/integration/workflow/test_p6_node_debug_product_chain.py:345: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+database = DebugDatabase(engine=Engine(postgresql+psycopg://workflow_test:***@127.0.0.1:15449/workflow_fix01_test), schema='p602_... ('SELECT', 'workflow_runs'), ('SELECT', 'workflow_version'), ('SELECT', 'workflows')], transactions=[], checked_out=0)
+before = {'agent_app': '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945', 'mcp_server_config': '4f53cda18c2baa...8e11ba873c2f11161202b945', 'permission_group': '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945', ...}
+
+    def assert_readonly(database: DebugDatabase, before: dict[str, str]) -> None:
+        """Observe both unchanged table bytes and absence of attempted DML/DDL."""
+        assert database.digest() == before
+        assert not [entry for entry in database.statements if entry[0] not in {'SELECT', 'SET', 'PRAGMA'}]
+        if database.schema:
+>           assert database.transactions and set(database.transactions) == {('repeatable read', 'on')}
+E           AssertionError: assert ([])
+E            +  where [] = DebugDatabase(engine=Engine(postgresql+psycopg://workflow_test:***@127.0.0.1:15449/workflow_fix01_test), schema='p602_... ('SELECT', 'workflow_runs'), ('SELECT', 'workflow_version'), ('SELECT', 'workflows')], transactions=[], checked_out=0).transactions
+
+tests/integration/workflow/test_p6_node_debug_product_chain.py:106: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/workflow/test_p6_node_debug_product_chain.py::test_real_sdk_overlapping_route_roots_release_readers_before_model
+FAILED tests/integration/workflow/test_p6_node_debug_product_chain.py::test_pg_formal_body_http_and_safety_admission[http]
+FAILED tests/integration/workflow/test_p6_node_debug_product_chain.py::test_pg_formal_body_http_and_safety_admission[capacity]
+3 failed, 19 passed in 23.02s

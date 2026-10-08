@@ -1,0 +1,21 @@
+{
+    'schema': 'p602_broad_2daf318eccd748f1a3456933ca11822c',
+    'public_unchanged': True,
+    'children': [
+        (['-m', 'alembic'], 0),
+        (
+            [
+                '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/d
+ocs/changelog/workflow-reimp/evidence/p6-02/task-7/isolation-probes.py.txt'
+            ],
+            0
+        ),
+        (
+            [
+                '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/d
+ocs/changelog/workflow-reimp/evidence/p6-02/task-7/reset-child-probes.py.txt'
+            ],
+            0
+        )
+    ]
+}

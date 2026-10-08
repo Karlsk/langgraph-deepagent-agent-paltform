@@ -1,0 +1,54 @@
+"""Fail closed before launch; real copied reset dry-run/apply use only empty OWN schema."""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from rich.console import Console
+
+root=Path.cwd()
+workspace=Path(os.environ['P6_GUARD_BOOTSTRAP'])
+audit=Path(os.environ['P6_GUARD_AUDIT'])
+marker=workspace/'must-not-launch'
+negative=[]
+for name, updates in [('missing_path',{'PYTHONPATH':None}),('wrong_path',{'PYTHONPATH':str(root)}),('wrong_schema',{'P6_SCHEMA':'public'}),('missing_audit',{'P6_GUARD_AUDIT':None}),('wrong_hash',{'P6_GUARD_SHA256':'0'*64})]:
+    env=dict(os.environ)
+    for key,value in updates.items():
+        if value is None: env.pop(key,None)
+        else: env[key]=value
+    try:
+        subprocess.run([sys.executable,'-c',f'from pathlib import Path; Path({str(marker)!r}).touch()'],env=env,check=True)
+    except RuntimeError as exc:
+        assert str(exc)=='verification_guard_blocked_child_escape'
+        negative.append(name)
+    else: raise AssertionError('unsafe child started')
+for argv in [[sys.executable,'-I','-c','pass'],['/bin/sh','-c','true']]:
+    try: subprocess.run(argv,check=True)
+    except RuntimeError as exc:
+        assert str(exc)=='verification_guard_blocked_child_escape'
+        negative.append('interpreter_or_shell_escape')
+    else: raise AssertionError('unsafe interpreter/shell started')
+assert not marker.exists()
+copy=workspace/'isolated_cli'
+shutil.copytree(root/'app',copy/'app',ignore=shutil.ignore_patterns('__pycache__','config'))
+(copy/'scripts').mkdir()
+shutil.copy2(root/'scripts/reset_workflow_history.py',copy/'scripts/reset_workflow_history.py')
+for name in ('pyproject.toml','uv.lock'):
+    shutil.copy2(root/name,copy/name)
+for source in (copy/'app').rglob('*.py'):
+    assert source.read_bytes()==(root/source.relative_to(copy)).read_bytes()
+assert (copy/'scripts/reset_workflow_history.py').read_bytes()==(root/'scripts/reset_workflow_history.py').read_bytes()
+env={**os.environ,'APP_ENV':'development','UV_PROJECT_ENVIRONMENT':str(root/'.venv'),'PYTHONPATH':str(workspace)}
+records=[]
+for flag in ('--dry-run','--apply'):
+    start=[json.loads(line) for line in audit.read_text().splitlines()]
+    result=subprocess.run([shutil.which('uv'),'run','--no-sync','python','scripts/reset_workflow_history.py','--env','test',flag],cwd=copy,env=env,capture_output=True,text=True)
+    assert result.returncode==0,(flag,result.returncode)
+    rows=[json.loads(line) for line in audit.read_text().splitlines()][len(start):]
+    connections=[row for row in rows if row.get('driver')=='psycopg2']
+    assert connections and all(row['schema']==os.environ['P6_SCHEMA'] and row['pid']!=os.getpid() for row in connections)
+    assert 'workflows: 0' in result.stdout
+    records.append({'flag':flag,'exit':result.returncode,'empty_workflows':True,'child_connections':connections,'stdout_sha256':hashlib.sha256(result.stdout.encode()).hexdigest()})
+Console().print({'negative_controls':negative,'copied_cli':records})

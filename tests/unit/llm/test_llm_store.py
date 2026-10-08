@@ -23,9 +23,12 @@ pytestmark = pytest.mark.unit
 def db_session() -> Generator[Session, None, None]:
     """Provide an isolated in-memory SQLite session with all tables created."""
     engine = create_engine("sqlite://")
-    SQLModel.metadata.create_all(engine)
-    with Session(engine) as session:
-        yield session
+    try:
+        SQLModel.metadata.create_all(engine)
+        with Session(engine) as session:
+            yield session
+    finally:
+        engine.dispose()
 
 
 def _make_provider(**overrides: Any) -> Provider:

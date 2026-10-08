@@ -1,0 +1,54 @@
+"""Actual driver and catalog proof, with missing-table negative control."""
+import asyncio
+import os
+import psycopg
+import psycopg2
+import asyncpg
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from rich.console import Console
+
+schema=os.environ['P6_SCHEMA']
+url=make_url(os.environ['WORKFLOW_TEST_DATABASE_URL'])
+dsn=url.set(drivername='postgresql').render_as_string(hide_password=False)
+for driver in ['postgresql+psycopg','postgresql+psycopg2']:
+    engine=create_engine(url.set(drivername=driver),hide_parameters=True)
+    try:
+        with engine.connect() as conn:
+            assert conn.scalar(text('SELECT current_schema()'))==schema
+            assert 'public' not in conn.scalar(text('SHOW search_path'))
+            assert conn.scalar(text('SELECT version_num FROM alembic_version'))=='w9e5c1a7f3d4'
+            # Missing in owned schema yet present in retained public; unqualified resolution must fail.
+            assert conn.scalar(text("SELECT to_regclass('checkpoints')")) is None
+            assert conn.scalar(text("SELECT to_regclass('public.checkpoints')")) is not None
+            assert not conn.execute(text("SELECT 1 FROM pg_constraint c JOIN pg_class a ON a.oid=c.conrelid JOIN pg_namespace n ON n.oid=a.relnamespace JOIN pg_class b ON b.oid=c.confrelid JOIN pg_namespace m ON m.oid=b.relnamespace WHERE n.nspname=:s AND c.contype='f' AND m.nspname<>:s"),{'s':schema}).all()
+            # Any column default depending on a sequence must reference this schema.
+            assert not conn.execute(text("SELECT 1 FROM pg_attrdef a JOIN pg_class t ON t.oid=a.adrelid JOIN pg_namespace n ON n.oid=t.relnamespace JOIN pg_depend d ON d.objid=a.oid JOIN pg_class q ON q.oid=d.refobjid JOIN pg_namespace m ON m.oid=q.relnamespace WHERE n.nspname=:s AND q.relkind='S' AND m.nspname<>:s"),{'s':schema}).all()
+            # Column types may belong only to this schema or PostgreSQL builtins.
+            assert not conn.execute(text("SELECT 1 FROM pg_attribute a JOIN pg_class t ON t.oid=a.attrelid JOIN pg_namespace n ON n.oid=t.relnamespace JOIN pg_type y ON y.oid=a.atttypid JOIN pg_namespace m ON m.oid=y.typnamespace WHERE n.nspname=:s AND a.attnum>0 AND NOT a.attisdropped AND m.nspname NOT IN (:s,'pg_catalog')"),{'s':schema}).all()
+            assert conn.scalar(text("SELECT count(*) FROM pg_class t JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname=:s AND t.relkind='S'"),{'s':schema})>0
+    finally:
+        engine.dispose()
+
+async def probe():
+    conn=await psycopg.AsyncConnection.connect(dsn)
+    try:
+        async with conn.cursor() as cur:
+            await cur.execute('SELECT current_schema()')
+            assert (await cur.fetchone())[0]==schema
+    finally:
+        await conn.close()
+    conn=await asyncpg.connect(dsn)
+    try:
+        assert await conn.fetchval('SELECT current_schema()')==schema
+    finally:
+        await conn.close()
+    async with AsyncPostgresSaver.from_conn_string(dsn) as saver:
+        await saver.setup()
+        async with saver.conn.cursor() as cur:
+            await cur.execute("SELECT current_schema(), to_regclass('checkpoints')::text")
+            assert await cur.fetchone()==(schema,'checkpoints')
+
+asyncio.run(probe())
+Console().print('PASS: native/async/SQLAlchemy/Alembic schema isolation; no public fallback; own tables/sequences/defaults/FKs/types/version/checkpoints')

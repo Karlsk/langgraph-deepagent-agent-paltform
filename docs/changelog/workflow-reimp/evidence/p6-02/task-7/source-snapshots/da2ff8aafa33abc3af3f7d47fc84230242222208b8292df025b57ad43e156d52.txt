@@ -1,0 +1,71 @@
+"""Own fresh schema, prove actual inherited native/async/migration isolation, then regress."""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from uuid import uuid4
+from sqlalchemy import create_engine, text
+from rich.console import Console
+from tests.integration.workflow.p6_debug_pg_fixtures import retained_identity, public_digests, public_structure
+
+root=Path.cwd()
+base=root/'docs/changelog/workflow-reimp/evidence/p6-02/task-7'
+label=sys.argv[1]
+run_tests=len(sys.argv)>2 and sys.argv[2]=='run'
+url=retained_identity()
+owner=create_engine(url,hide_parameters=True)
+before={'rows':public_digests(owner),'structure':public_structure(owner)}
+assert 'checkpoints' in before['rows']
+schema='p602_broad_'+uuid4().hex
+workspace=Path('/private/tmp')/schema
+workspace.mkdir()
+guard=workspace/'sitecustomize.py'
+guard.write_text("import os, runpy, sys\ntry:\n    runpy.run_path(" + repr(str(base/'isolation-guard.py.txt')) + ")\nexcept BaseException:\n    sys.stderr.write('verification_guard_startup_failed\\n')\n    os._exit(78)\n")
+audit=base/(label+'.connections.jsonl')
+assert not audit.exists()
+env={**os.environ,'P6_SCHEMA':schema,'P6_GUARD_AUDIT':str(audit),'PYTHONPATH':str(workspace)+':'+str(root)}
+metadata={'schema':schema,'public_before':before,'guard_sha256':hashlib.sha256(guard.read_bytes()).hexdigest(),'environment':{k:env.get(k) for k in ['P6_SCHEMA','P6_GUARD_AUDIT','PYTHONPATH','P6_ALLOW_PG','APP_ENV','UV_NO_SYNC','UV_OFFLINE']},'children':[]}
+record=base/(label+'.isolation.json')
+
+def child(name,argv):
+    entry={'argv':argv,'cwd':str(root),'environment':metadata['environment']}
+    metadata['children'].append(entry)
+    record.write_text(json.dumps(metadata,indent=2)+'\n')
+    with (base/(label+'-'+name+'.log')).open('x') as log:
+        result=subprocess.run(argv,cwd=root,env=env,stdout=log,stderr=subprocess.STDOUT)
+    entry['exit']=result.returncode
+    record.write_text(json.dumps(metadata,indent=2)+'\n')
+    assert result.returncode==0, name+' failed; raw child log retained'
+
+try:
+    # Static proof for the controlled old suite: no explicit public SQL/reset escape.
+    paths=list((root/'tests/integration/workflow').glob('*.py'))+list((root/'alembic').rglob('*.py'))+list((root/'app').rglob('*.py'))+list((root/'scripts').rglob('*.py'))+list((root/'.venv/lib/python3.13/site-packages/langgraph/checkpoint/postgres').glob('*.py'))
+    paths += [root/'tests/integration/agents'/n for n in ['test_chat_workflow_sse_checkpoint.py','test_chat_turn_isolation.py','test_chat_flow.py']]
+    for p in paths:
+        if p.name in {'p6_debug_pg_fixtures.py','test_p6_node_debug_product_chain.py'}:
+            continue
+        source=p.read_text()
+        assert not re.search(r'\bpublic\.|\bSET\s+(?:LOCAL\s+)?search_path\b',source,re.I),str(p)
+    with owner.begin() as connection:
+        connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+    child('migrate',[sys.executable,'-m','alembic','upgrade','head'])
+    child('drivers',[sys.executable,str(base/'isolation-probes.py.txt')])
+    metadata['proof']='native sync/async, psycopg2, actual Alembic subprocess, schema/default/sequence/FK/type/version ownership, missing-table no fallback'
+    assert {'rows':public_digests(owner),'structure':public_structure(owner)}==before
+    if run_tests:
+        child('integration',[sys.executable,'-m','pytest','-m','integration','tests/integration/workflow','tests/integration/agents/test_chat_workflow_sse_checkpoint.py','tests/integration/agents/test_chat_turn_isolation.py','tests/integration/agents/test_chat_flow.py','--ignore=tests/integration/workflow/test_p6_node_debug_product_chain.py','-q'])
+finally:
+    metadata['public_after']={'rows':public_digests(owner),'structure':public_structure(owner)}
+    metadata['public_unchanged']=metadata['public_after']==before
+    with owner.begin() as connection:
+        exists=connection.scalar(text('SELECT count(*) FROM pg_namespace WHERE nspname=:s'),{'s':schema})
+        if exists:
+            connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+    owner.dispose()
+    record.write_text(json.dumps(metadata,indent=2)+'\n')
+    Console().print({'schema':schema,'public_unchanged':metadata['public_unchanged'],'children':[(c['argv'][1:3],c.get('exit')) for c in metadata['children']]})
+    assert metadata['public_unchanged']

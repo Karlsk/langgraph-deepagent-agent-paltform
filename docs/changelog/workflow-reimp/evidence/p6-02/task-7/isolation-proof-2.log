@@ -1,0 +1,13 @@
+{
+    'schema': 'p602_broad_d6aaa1ed4d5b46248ed9f74d644da0ac',
+    'public_unchanged': True,
+    'children': [(['-m', 'alembic'], 1)]
+}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/broad-isolation.py.txt", line 55, in <module>
+    child('migrate',[sys.executable,'-m','alembic','upgrade','head'])
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/broad-isolation.py.txt", line 42, in child
+    assert result.returncode==0, name+' failed; raw child log retained'
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: migrate failed; raw child log retained

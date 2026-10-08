@@ -1,0 +1,22 @@
+import json
+import os
+import shlex
+import subprocess
+from pathlib import Path
+from urllib.parse import quote
+from rich.console import Console
+info=json.loads(subprocess.check_output(['docker','inspect','codex-workflow-p6-db']))[0]
+assert info['Name']=='/codex-workflow-p6-db' and info['State']['Running']
+assert 'workflow-p6-editor' in info['Config']['Labels'].values()
+bindings=info['NetworkSettings']['Ports']['5432/tcp']
+assert bindings==[{'HostIp':'127.0.0.1','HostPort':'15449'}]
+values=dict(v.split('=',1) for v in info['Config']['Env'])
+assert values['POSTGRES_USER']=='workflow_test' and values['POSTGRES_DB']=='workflow_fix01_test'
+password=values['POSTGRES_PASSWORD']
+url='postgresql+psycopg://workflow_test:'+quote(password,safe='')+'@127.0.0.1:15449/workflow_fix01_test'
+exports={'WORKFLOW_TEST_DATABASE_URL':url,'POSTGRES_HOST':'127.0.0.1','POSTGRES_PORT':'15449','POSTGRES_DB':'workflow_fix01_test','POSTGRES_USER':'workflow_test','POSTGRES_PASSWORD':password}
+p=Path('/private/tmp/p6-01a-test-env.sh')
+fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+with os.fdopen(fd,'w') as f:
+    f.write('\n'.join('export '+k+'='+shlex.quote(v) for k,v in exports.items())+'\n')
+Console().print('Exact retained container identity verified; private environment restored with mode 0600; no database writes.')
