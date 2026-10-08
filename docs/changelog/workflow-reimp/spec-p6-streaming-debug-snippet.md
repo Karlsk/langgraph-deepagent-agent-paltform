@@ -8,7 +8,7 @@
 > 状态：三项经用户选择已立项（2026-09-28）；本文件仍是原候选清单，不等于各项已实施。
 > P6-01 扩展为完整 v2 编辑器与 SSE 两个独立验收单元：
 > [01A 完整 v2 编辑器（已验收）](spec-p6-01a-v2-editor.md) → 01B SSE（[独立 spec](spec-p6-01b-sse.md)与[实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)已获批执行，实施/独立复核/七维技术验证完成；最终收口结论见[报告](evidence/p6-01b/verification-report.md)）；
-> P6-02[独立spec](spec-p6-02-single-node-debug.md)、设计/计划及v2.6.2增补均获批准，获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留。P6-03 snippet仍待独立逐项澄清、书面spec/设计/计划批准，尚未实施；裁决见[P6进度](p6-progress.md)。
+> P6-02[独立spec](spec-p6-02-single-node-debug.md)、设计/计划及v2.6.2增补均获批准，获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留。P6-03九项决策、架构A和五部分设计已确认；[独立spec](spec-p6-03-snippet-copy-paste.md)、[设计](../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md)及[契约增补草案](p6-03-contract-amendment.md)已生成，待实际书面批准；尚无实施计划、尚未实施；裁决见[P6进度](p6-progress.md)。
 
 ## 1. 阶段定位
 
@@ -76,6 +76,8 @@ class EventSink(Protocol):       # ports.py 扩展
 
 ### 3.3 TC-P6-03 snippet 复制复用
 
+以下为原候选摘要；2026-10-08已逐项确认九项决策、架构A与五部分设计，并生成[独立书面稿](spec-p6-03-snippet-copy-paste.md)及[增补草案](p6-03-contract-amendment.md)。书面稿尚待批准，不能据本候选摘要编码。
+
 - 范围：选区节点复制为可粘贴片段（Dify snippet 同款），**复制而非引用**
   （不做跨流共享依赖，避免引入新治理面）
 - 契约：`POST /workflows/{id}/snippet`（导出选区）+ 前端粘贴导入；
@@ -106,4 +108,4 @@ class EventSink(Protocol):       # ports.py 扩展
 - 若 EXP-SEND（spec-p2 TC-P2-11）结论为"Send 与 checkpointer 组合受限"，
   for-each 并行会在 P2 降级为串行 map——该降级不影响本阶段任何候选项
 
-P6-02获批TC-01..07已实施、独立复核并完成七维验收，六项非阻塞Minor及历史证据限制见独立报告；P6-03仍未实施。02书面稿/增补/计划已批准、EXP CLOSED；03 仍待独立澄清、冻结 spec 与批准计划。01B 保留历史广泛集成 exit 1 与最终受影响实库补证的适用性说明、SQLite warning 归因限制；无真实生产 Valkey/模型平台的性能或可见性结论。
+P6-02获批TC-01..07已实施、独立复核并完成七维验收，六项非阻塞Minor及历史证据限制见独立报告；P6-03仍未实施。02书面稿/增补/计划已批准、EXP CLOSED；03 独立书面spec/设计/增补已生成待审阅，尚未冻结、生成实施计划或实施。01B 保留历史广泛集成 exit 1 与最终受影响实库补证的适用性说明、SQLite warning 归因限制；无真实生产 Valkey/模型平台的性能或可见性结论。
