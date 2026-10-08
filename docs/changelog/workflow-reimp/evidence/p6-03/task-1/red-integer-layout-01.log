@@ -1,0 +1,50 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 79 items / 78 deselected / 1 selected
+
+tests/unit/workflow/test_snippet_models.py::test_finite_integer_layout_does_not_overflow_float_conversion FAILED [100%]
+
+=================================== FAILURES ===================================
+________ test_finite_integer_layout_does_not_overflow_float_conversion _________
+
+    def test_finite_integer_layout_does_not_overflow_float_conversion() -> None:
+        """Finite JSON integers must not raise a native float conversion overflow."""
+        coordinate = 10 ** 400
+>       snippet = SnippetDocument.model_validate(_document(layout={"fetch": {"x": coordinate}}))
+
+tests/unit/workflow/test_snippet_models.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = SnippetDocument(nodes=[Node(key='fetch', type='future_plugin', name='', inputs={}, config={}, outputs=[], is_answer=Fa...pet', snippet_version=1, schema_version='2', source=_SnippetSource(workflow_id='source', kind='task'), dependencies=[])
+
+    @model_validator(mode="after")
+    def _check_components(self) -> SnippetPatch:
+        keys: set[str] = set()
+        for node in self.nodes:
+            if not NODE_KEY_RE.fullmatch(node.key) or len(node.key) > 128:
+                raise ValueError("NODE_KEY_INVALID: invalid original node key")
+            if node.key in keys:
+                raise ValueError("NODE_KEY_DUP: duplicate snippet node key")
+            keys.add(node.key)
+            _check_fields_depth(node.outputs)
+        if any(edge.source not in keys or edge.target not in keys for edge in self.edges):
+            raise ValueError("GRAPH_TOPOLOGY_INVALID: snippet edge endpoint is not internal")
+        if not self.layout.keys() <= keys:
+            raise ValueError("layout keys must belong to snippet nodes")
+        for record in self.layout.values():
+            for axis in ("x", "y"):
+                if axis in record:
+                    coordinate = record[axis]
+>                   if isinstance(coordinate, bool) or not isinstance(coordinate, (int, float)) or not math.isfinite(coordinate):
+E                   OverflowError: int too large to convert to float
+
+app/workflow/snippet_models.py:194: OverflowError
+---------------------------- Captured stdout setup -----------------------------
+Loading environment: Environment.TEST
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_models.py::test_finite_integer_layout_does_not_overflow_float_conversion
+======================= 1 failed, 78 deselected in 1.90s =======================

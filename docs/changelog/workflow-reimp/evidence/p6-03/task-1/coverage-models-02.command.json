@@ -1,0 +1,99 @@
+{
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "argv": [
+    "bash",
+    "-c",
+    "source /private/tmp/p6-03-env.sh; P6_ALLOW_PG=0 uv run pytest tests/unit/workflow/test_snippet_models.py -m unit -v --cov --cov-config=/private/tmp/p6-03-task1-coverage.ini --cov-report=term-missing --cov-report=json:docs/changelog/workflow-reimp/evidence/p6-03/task-1/coverage-models-02.json"
+  ],
+  "baseline": "2580835d921a6ae5ef2a7ba2862d43a6e3cda111",
+  "probe_sources": {
+    "/private/tmp/p6-03-env.sh": {
+      "sha256": "3da487d688362a505197a8e98da103cbf8e369627eb06f428fa8b514fde43b14",
+      "snapshot": "sources/3da487d688362a505197a8e98da103cbf8e369627eb06f428fa8b514fde43b14.txt"
+    },
+    "/private/tmp/p6-03-guard/sitecustomize.py": {
+      "sha256": "b0a714517c12716a4b3af53041a8f748c459d8a3a4580112ee31666f3aa651b6",
+      "snapshot": "sources/b0a714517c12716a4b3af53041a8f748c459d8a3a4580112ee31666f3aa651b6.txt"
+    },
+    "/private/tmp/p6-03-guard/frontend-guard.cjs": {
+      "sha256": "519094889eabe896f694810dc43fce8cae300626a47cd5eb63159cac99769a32",
+      "snapshot": "sources/519094889eabe896f694810dc43fce8cae300626a47cd5eb63159cac99769a32.txt"
+    },
+    "/private/tmp/p6-03-guard/trusted-launches.json": {
+      "sha256": "84de635f92f380b9982be72fd2006a4da961f5c3c543475a7494fe213e7c2ade",
+      "snapshot": "sources/84de635f92f380b9982be72fd2006a4da961f5c3c543475a7494fe213e7c2ade.txt"
+    },
+    "/private/tmp/p6-03-guard/sandbox-bootstrap.py": {
+      "sha256": "96c21689a396a5207c4a8c358604185ee173eadb183b1544f07b7db39a309c96",
+      "snapshot": "sources/96c21689a396a5207c4a8c358604185ee173eadb183b1544f07b7db39a309c96.txt"
+    },
+    "/private/tmp/p6-03-guard-smoke.py": {
+      "sha256": "3b156ca3f52b1dec7d0a702f13d183d8684d83c273c51ba892e5355f38d199e4",
+      "snapshot": "sources/3b156ca3f52b1dec7d0a702f13d183d8684d83c273c51ba892e5355f38d199e4.txt"
+    },
+    "/private/tmp/p6-03-frontend-smoke.cjs": {
+      "sha256": "611c3ba5651f75965fd746f04702d17f26872718172f8d155c38d777a4461d59",
+      "snapshot": "sources/611c3ba5651f75965fd746f04702d17f26872718172f8d155c38d777a4461d59.txt"
+    },
+    "/private/tmp/p6-03-run-command.py": {
+      "sha256": "e9d8625cd94971d496fc13830040a3c14be87f3fb6b9fdcb42e5ca332e9f4a8e",
+      "snapshot": "sources/e9d8625cd94971d496fc13830040a3c14be87f3fb6b9fdcb42e5ca332e9f4a8e.txt"
+    },
+    "tests/unit/workflow/test_snippet_exploration.py": {
+      "sha256": "3d7b1942732360a55e23434a5b46219c6861e0d4b0fca4c46d8eb711f7d48fba",
+      "snapshot": "sources/3d7b1942732360a55e23434a5b46219c6861e0d4b0fca4c46d8eb711f7d48fba.txt"
+    },
+    "agent-web/tests/components/workflow-snippet-selection-exploration.spec.ts": {
+      "sha256": "50fc6a267164cc19d517f448231bf00d7f30199adf9a822122ed289c59d1858f",
+      "snapshot": "sources/50fc6a267164cc19d517f448231bf00d7f30199adf9a822122ed289c59d1858f.txt"
+    },
+    "/private/tmp/p6-03-task1-run-command.py": {
+      "sha256": "b1292a5b31dbc983ce76e8db3744a73803e68b5f55bd56763d356a0bd8f5b6e1",
+      "snapshot": "sources/b1292a5b31dbc983ce76e8db3744a73803e68b5f55bd56763d356a0bd8f5b6e1.txt"
+    },
+    "/private/tmp/p6-03-task1-coverage.ini": {
+      "sha256": "767c9af0331fcfc12a788622193f46802cca50baa59dd26a49033d6bad4ef980",
+      "snapshot": "sources/767c9af0331fcfc12a788622193f46802cca50baa59dd26a49033d6bad4ef980.txt"
+    },
+    "app/workflow/dsl.py": {
+      "sha256": "e0541e4d8fa919c8da038e9750c2d9c1fe1db87814e0b8e82107aafbd2e7c2ee",
+      "snapshot": "sources/e0541e4d8fa919c8da038e9750c2d9c1fe1db87814e0b8e82107aafbd2e7c2ee.txt"
+    },
+    "app/workflow/snippet_models.py": {
+      "sha256": "2a23c52537518a176dcb0a3de3c045ccda2d706d80e622aa73f833763234fbd2",
+      "snapshot": "sources/2a23c52537518a176dcb0a3de3c045ccda2d706d80e622aa73f833763234fbd2.txt"
+    },
+    "app/schemas/workflow_snippet.py": {
+      "sha256": "7f22f7af451bbd938874a6d54c4779683ac0bb999df46ecb8274d709d6cf062e",
+      "snapshot": "sources/7f22f7af451bbd938874a6d54c4779683ac0bb999df46ecb8274d709d6cf062e.txt"
+    },
+    "app/workflow/validation.py": {
+      "sha256": "ddecc85d34bc2aca7ec6f248ed065192672e24708208ff2e85ebe70a847f7ee7",
+      "snapshot": "sources/ddecc85d34bc2aca7ec6f248ed065192672e24708208ff2e85ebe70a847f7ee7.txt"
+    },
+    "tests/unit/workflow/test_snippet_models.py": {
+      "sha256": "fb913331f4dfb19856dcc1575ce84aee1821652d86adb79cf28274d7365ff17f",
+      "snapshot": "sources/fb913331f4dfb19856dcc1575ce84aee1821652d86adb79cf28274d7365ff17f.txt"
+    },
+    "/private/tmp/p6-03-task1-schema-probe.py": {
+      "sha256": "1b81adc9508357d7eba5335e2108b2f37a91221cc97e27f21be2a08748f44318",
+      "snapshot": "sources/1b81adc9508357d7eba5335e2108b2f37a91221cc97e27f21be2a08748f44318.txt"
+    }
+  },
+  "trusted_binary_sha256": {
+    "python": "d3b8faaf5f68521918c01792597ac926938e6fa97eebe01e19bc6f700ba99afe",
+    "python3": "d3b8faaf5f68521918c01792597ac926938e6fa97eebe01e19bc6f700ba99afe",
+    "node": "37b13b63da3c59714eeabc9422575c7a7a44f0af45762d51e8094f6c94e60ff9",
+    "node_real": "37b13b63da3c59714eeabc9422575c7a7a44f0af45762d51e8094f6c94e60ff9",
+    "shell": "bdc89ef794839cb3d627158390bc16f0f1c9d4761078f6b6b08df2674b7f1a7f",
+    "esbuild": "3e030ee2aa86ad3c33e5e95ae0e53bb03de40e0da35c9b1180a67de4a497cae5",
+    "pyright": "1b6744d5925694667abb3309c7e27611446aa7f1ee645cb99ecb0b9082a4c61e",
+    "vitest": "39db22f579acf5639bbb17a261408debbde03f4692c0c439e77e7f13aeba74d6",
+    "vue_tsc": "19aa06d047371f2593f78f4b5abb315d9d449300581b2db11e1cb40ea039e145",
+    "vite": "8498a58e0d311572c409038515df0e5d707bdc6ab5927153f487e36ef1c9052c",
+    "tinypool": "a73d2103a366a3dfdbe65495eaa26df058af1e3ad12339fd4b0f679e7c70989f",
+    "worker": "ab38ea71b9e258ac162ef2fa10c254d847f72ba78aef014439cac11d2a5e17ba"
+  },
+  "exit_code": 0,
+  "source_changed_during_command": {}
+}

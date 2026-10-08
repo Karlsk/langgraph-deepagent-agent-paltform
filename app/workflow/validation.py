@@ -93,6 +93,12 @@ ISSUE_CODES: frozenset[str] = frozenset(
         "DEBUG_INPUT_INVALID",
         "DEBUG_BINDING_CONFLICT",
         "DEBUG_DEFINITION_MISMATCH",
+        "SNIPPET_FORMAT_UNSUPPORTED",
+        "SNIPPET_SELECTION_INVALID",
+        "SNIPPET_BINDING_MISSING",
+        "SNIPPET_BINDING_INVALID",
+        "SNIPPET_DEFINITION_MISMATCH",
+        "SNIPPET_LIMIT_EXCEEDED",
         # Reference rules defined by spec-p2 section 4.
         "REF_INVALID",
         "GRAPH_TOPOLOGY_INVALID",

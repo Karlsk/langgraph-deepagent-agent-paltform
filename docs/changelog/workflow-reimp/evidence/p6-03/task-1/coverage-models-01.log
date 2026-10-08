@@ -1,0 +1,118 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 78 items
+
+tests/unit/workflow/test_snippet_models.py::test_snippet_wire_preserves_absence_and_null[llm] PASSED [  1%]
+tests/unit/workflow/test_snippet_models.py::test_snippet_wire_preserves_absence_and_null[http] PASSED [  2%]
+tests/unit/workflow/test_snippet_models.py::test_snippet_wire_preserves_absence_and_null[python] PASSED [  3%]
+tests/unit/workflow/test_snippet_models.py::test_snippet_wire_preserves_absence_and_null[react] PASSED [  5%]
+tests/unit/workflow/test_snippet_models.py::test_snippet_wire_preserves_absence_and_null[subworkflow] PASSED [  6%]
+tests/unit/workflow/test_snippet_models.py::test_snippet_wire_preserves_absence_and_null[loop] PASSED [  7%]
+tests/unit/workflow/test_snippet_models.py::test_snippet_wire_preserves_absence_and_null[future_plugin] PASSED [  8%]
+tests/unit/workflow/test_snippet_models.py::test_format_version_is_strict[format-other] PASSED [ 10%]
+tests/unit/workflow/test_snippet_models.py::test_format_version_is_strict[snippet_version-True] PASSED [ 11%]
+tests/unit/workflow/test_snippet_models.py::test_format_version_is_strict[snippet_version-1] PASSED [ 12%]
+tests/unit/workflow/test_snippet_models.py::test_format_version_is_strict[snippet_version-1.0] PASSED [ 14%]
+tests/unit/workflow/test_snippet_models.py::test_format_version_is_strict[snippet_version-2] PASSED [ 15%]
+tests/unit/workflow/test_snippet_models.py::test_format_version_is_strict[schema_version-2] PASSED [ 16%]
+tests/unit/workflow/test_snippet_models.py::test_format_version_is_strict[schema_version-1] PASSED [ 17%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates0] PASSED [ 19%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates1] PASSED [ 20%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates2] PASSED [ 21%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates3] PASSED [ 23%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates4] PASSED [ 24%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates5] PASSED [ 25%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates6] PASSED [ 26%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates7] PASSED [ 28%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates8] PASSED [ 29%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates9] PASSED [ 30%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates10] PASSED [ 32%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates11] PASSED [ 33%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates12] PASSED [ 34%]
+tests/unit/workflow/test_snippet_models.py::test_extra_keys_and_nonfinite_layout_rejected[updates13] PASSED [ 35%]
+tests/unit/workflow/test_snippet_models.py::test_layout_extra_data_and_edge_labels_survive_wire PASSED [ 37%]
+tests/unit/workflow/test_snippet_models.py::test_dependencies_have_no_values_or_defaults[SnippetFieldShape-data0] PASSED [ 38%]
+tests/unit/workflow/test_snippet_models.py::test_dependencies_have_no_values_or_defaults[SnippetFieldShape-data1] PASSED [ 39%]
+tests/unit/workflow/test_snippet_models.py::test_dependencies_have_no_values_or_defaults[SnippetDependency-data2] PASSED [ 41%]
+tests/unit/workflow/test_snippet_models.py::test_dependencies_have_no_values_or_defaults[SnippetVariable-data3] PASSED [ 42%]
+tests/unit/workflow/test_snippet_models.py::test_dependencies_have_no_values_or_defaults[SnippetBinding-data4] PASSED [ 43%]
+tests/unit/workflow/test_snippet_models.py::test_dependencies_have_no_values_or_defaults[SnippetFieldShape-data5] PASSED [ 44%]
+tests/unit/workflow/test_snippet_models.py::test_reference_segments_are_strict[path0] PASSED [ 46%]
+tests/unit/workflow/test_snippet_models.py::test_reference_segments_are_strict[path1] PASSED [ 47%]
+tests/unit/workflow/test_snippet_models.py::test_reference_segments_are_strict[path2] PASSED [ 48%]
+tests/unit/workflow/test_snippet_models.py::test_reference_segments_are_strict[input.x] PASSED [ 50%]
+tests/unit/workflow/test_snippet_models.py::test_key_length_and_field_depth_are_distinct PASSED [ 51%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[0-request_bytes] PASSED [ 52%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[0-response_bytes] PASSED [ 53%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[0-nodes] PASSED [ 55%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[0-graph_nodes] PASSED [ 56%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[0-graph_edges] PASSED [ 57%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[0-json_depth] PASSED [ 58%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[-1-request_bytes] PASSED [ 60%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[-1-response_bytes] PASSED [ 61%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[-1-nodes] PASSED [ 62%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[-1-graph_nodes] PASSED [ 64%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[-1-graph_edges] PASSED [ 65%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[-1-json_depth] PASSED [ 66%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[True-request_bytes] PASSED [ 67%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[True-response_bytes] PASSED [ 69%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[True-nodes] PASSED [ 70%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[True-graph_nodes] PASSED [ 71%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[True-graph_edges] PASSED [ 73%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[True-json_depth] PASSED [ 74%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[1-request_bytes] PASSED [ 75%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[1-response_bytes] PASSED [ 76%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[1-nodes] PASSED [ 78%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[1-graph_nodes] PASSED [ 79%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[1-graph_edges] PASSED [ 80%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[1-json_depth] PASSED [ 82%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[1.5-request_bytes] PASSED [ 83%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[1.5-response_bytes] PASSED [ 84%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[1.5-nodes] PASSED [ 85%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[1.5-graph_nodes] PASSED [ 87%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[1.5-graph_edges] PASSED [ 88%]
+tests/unit/workflow/test_snippet_models.py::test_limits_are_strict_positive_integers[1.5-json_depth] PASSED [ 89%]
+tests/unit/workflow/test_snippet_models.py::test_definition_keeps_raw_presence_and_empty_target PASSED [ 91%]
+tests/unit/workflow/test_snippet_models.py::test_export_selection_rejects_invalid_list[keys0] PASSED [ 92%]
+tests/unit/workflow/test_snippet_models.py::test_export_selection_rejects_invalid_list[keys1] PASSED [ 93%]
+tests/unit/workflow/test_snippet_models.py::test_export_selection_rejects_invalid_list[keys2] PASSED [ 94%]
+tests/unit/workflow/test_snippet_models.py::test_export_selection_rejects_invalid_list[keys3] PASSED [ 96%]
+tests/unit/workflow/test_snippet_models.py::test_export_selection_rejects_invalid_list[keys4] PASSED [ 97%]
+tests/unit/workflow/test_snippet_models.py::test_http_responses_preserve_declarations_and_shared_shapes PASSED [ 98%]
+tests/unit/workflow/test_snippet_models.py::test_response_json_schema_retains_component_contracts FAILED [100%]
+
+=================================== FAILURES ===================================
+____________ test_response_json_schema_retains_component_contracts _____________
+
+    def test_response_json_schema_retains_component_contracts() -> None:
+        """Lossless serialization must still describe actual typed HTTP response fields."""
+        schema = SnippetExportResponse.model_json_schema(mode="serialization")
+        assert schema["properties"]["snippet"]["$ref"].endswith("/SnippetDocument")
+>       assert schema["$defs"]["SnippetDocument"]["properties"]["nodes"]["items"]["$ref"].endswith("/Node")
+E       KeyError: 'properties'
+
+tests/unit/workflow/test_snippet_models.py:215: KeyError
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/coverage/inorout.py:513
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/coverage/inorout.py:513: CoverageWarning: --include is ignored because --source is set (include-ignored); see https://coverage.readthedocs.io/en/7.15.2/messages.html#warning-include-ignored
+    self.warn("--include is ignored because --source is set", slug="include-ignored")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.13.11-final-0 _______________
+
+Name                              Stmts   Miss  Cover   Missing
+---------------------------------------------------------------
+app/schemas/workflow_snippet.py      36      1    97%   33
+app/workflow/snippet_models.py      123      0   100%
+app/workflow/validation.py         1081    911    16%   173, 177, 181, 224-230, 234, 250-253, 269-282, 301-314, 319-323, 327-332, 336, 351-398, 405-415, 423-491, 499-555, 560-584, 588-610, 615-642, 646-663, 667-689, 693-713, 721-723, 729-735, 739-760, 765, 773-774, 783-788, 793-797, 802-841, 846-922, 991, 996, 1001-1004, 1020-1021, 1026-1044, 1076, 1081-1087, 1094-1113, 1125-1147, 1166-1174, 1193-1239, 1244-1245, 1263-1278, 1293-1311, 1320-1335, 1343-1348, 1353-1356, 1365-1391, 1399-1419, 1429-1441, 1457-1531, 1567-1587, 1592-1599, 1604-1631, 1638-1675, 1680-1686, 1696-1710, 1715-1724, 1733-1763, 1768-1785, 1789-1820, 1840-1867, 1878-2003, 2007-2014, 2020-2058, 2067-2114
+---------------------------------------------------------------
+TOTAL                              1240    912    26%
+Coverage JSON written to file docs/changelog/workflow-reimp/evidence/p6-03/task-1/coverage-models-01.json
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_models.py::test_response_json_schema_retains_component_contracts
+=================== 1 failed, 77 passed, 1 warning in 2.37s ====================

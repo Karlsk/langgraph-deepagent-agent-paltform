@@ -1,0 +1,162 @@
+{
+  "$defs": {
+    "SnippetDocument": {
+      "additionalProperties": true,
+      "type": "object"
+    },
+    "SnippetLimits": {
+      "additionalProperties": false,
+      "description": "Positive deployment capacities supplied to the pure engine by its host.",
+      "properties": {
+        "request_bytes": {
+          "default": 4194304,
+          "exclusiveMinimum": 0,
+          "title": "Request Bytes",
+          "type": "integer"
+        },
+        "response_bytes": {
+          "default": 4194304,
+          "exclusiveMinimum": 0,
+          "title": "Response Bytes",
+          "type": "integer"
+        },
+        "nodes": {
+          "default": 512,
+          "exclusiveMinimum": 0,
+          "title": "Nodes",
+          "type": "integer"
+        },
+        "graph_nodes": {
+          "default": 2048,
+          "exclusiveMinimum": 0,
+          "title": "Graph Nodes",
+          "type": "integer"
+        },
+        "graph_edges": {
+          "default": 8192,
+          "exclusiveMinimum": 0,
+          "title": "Graph Edges",
+          "type": "integer"
+        },
+        "json_depth": {
+          "default": 64,
+          "exclusiveMinimum": 0,
+          "title": "Json Depth",
+          "type": "integer"
+        }
+      },
+      "title": "SnippetLimits",
+      "type": "object"
+    },
+    "SnippetNotice": {
+      "additionalProperties": false,
+      "description": "Sanitized diagnostic code, DSL field locator, and explanatory message.",
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "field": {
+          "title": "Field",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "field",
+        "message"
+      ],
+      "title": "SnippetNotice",
+      "type": "object"
+    },
+    "SnippetOmittedEdge": {
+      "additionalProperties": false,
+      "description": "Boundary preview that omits the original condition expression.",
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Label"
+        },
+        "has_condition": {
+          "title": "Has Condition",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "label",
+        "has_condition"
+      ],
+      "title": "SnippetOmittedEdge",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Complete portable document, expanded selection, and boundary preview.",
+  "properties": {
+    "snippet": {
+      "$ref": "#/$defs/SnippetDocument"
+    },
+    "selected_node_keys": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Selected Node Keys",
+      "type": "array"
+    },
+    "expanded_node_keys": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Expanded Node Keys",
+      "type": "array"
+    },
+    "omitted_edges": {
+      "items": {
+        "$ref": "#/$defs/SnippetOmittedEdge"
+      },
+      "title": "Omitted Edges",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/SnippetNotice"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "limits": {
+      "$ref": "#/$defs/SnippetLimits"
+    }
+  },
+  "required": [
+    "snippet",
+    "selected_node_keys",
+    "expanded_node_keys",
+    "omitted_edges",
+    "warnings",
+    "limits"
+  ],
+  "title": "SnippetExportResponse",
+  "type": "object"
+}
