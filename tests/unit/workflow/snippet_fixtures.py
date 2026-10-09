@@ -32,7 +32,14 @@ def ordinary_definition() -> dict[str, Any]:
             {"source": "copy", "target": "after"},
             {"source": "after", "target": "END"},
         ],
-        "ui_layout": {"copy": {"x": 10, "y": 20, "extra": {"default": None}}, "before": {"x": 0}, "viewport": {}},
+        "ui_layout": {
+            "nodes": {
+                "copy": {"x": 10, "y": 20, "extra": {"default": None}},
+                "before": {"x": 0, "y": 0},
+                "after": {"x": 320, "y": 180},
+            },
+            "viewport": {"zoom": 1},
+        },
     }
 
 
@@ -59,6 +66,16 @@ def loop_definition() -> dict[str, Any]:
         {"source": "loop", "target": "after"},
         {"source": "after", "target": "END"},
     ]
+    draft["ui_layout"] = {
+        "nodes": {
+            "before": {"x": 0, "y": 0},
+            "loop": {"x": 100, "y": 20, "extra": {"collapsed": False}},
+            "body_b": {"x": 240, "y": 140},
+            "body_a": {"x": 120, "y": 100},
+            "after": {"x": 400, "y": 20},
+        },
+        "viewport": {"zoom": 0.8},
+    }
     return draft
 
 

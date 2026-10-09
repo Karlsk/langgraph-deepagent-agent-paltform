@@ -1,0 +1,79 @@
+{
+  "coverage": [
+    {
+      "baseline": "4273fff5da8998ea316c048272291f5f33439074",
+      "coverage": "coverage-export-final.json",
+      "files": [
+        {
+          "file": "app/workflow/snippet.py",
+          "changed_executable": 5,
+          "covered": 5,
+          "percent": 100.0,
+          "missing_changed": [],
+          "sha256": "b596ea20a212915305424b2afc6b20fc9027792da013ba5964a628c56b82a03e"
+        },
+        {
+          "file": "app/workflow/validation.py",
+          "changed_executable": 0,
+          "covered": 0,
+          "percent": null,
+          "missing_changed": [],
+          "sha256": "3890c4d7dd882c9366f9b084edfdc63d75b13f44a2cca506ff25d2b6ac187ad0"
+        }
+      ],
+      "total_changed_executable": 5,
+      "total_covered": 5,
+      "total_percent": 100.0
+    },
+    {
+      "baseline": "be15c24cee82a23755a5b3221af7f9bc519586cb",
+      "coverage": "coverage-export-final.json",
+      "files": [
+        {
+          "file": "app/workflow/snippet.py",
+          "changed_executable": 149,
+          "covered": 144,
+          "percent": 96.64429530201342,
+          "missing_changed": [
+            117,
+            197,
+            243,
+            244,
+            245
+          ],
+          "sha256": "b596ea20a212915305424b2afc6b20fc9027792da013ba5964a628c56b82a03e"
+        },
+        {
+          "file": "app/workflow/validation.py",
+          "changed_executable": 143,
+          "covered": 133,
+          "percent": 93.00699300699301,
+          "missing_changed": [
+            2177,
+            2233,
+            2234,
+            2249,
+            2252,
+            2279,
+            2288,
+            2293,
+            2294,
+            2310
+          ],
+          "sha256": "3890c4d7dd882c9366f9b084edfdc63d75b13f44a2cca506ff25d2b6ac187ad0"
+        }
+      ],
+      "total_changed_executable": 292,
+      "total_covered": 277,
+      "total_percent": 94.86301369863014
+    }
+  ],
+  "integrity": {
+    "manifests": 12,
+    "snapshot_references": 286,
+    "snapshot_hashes_match": true,
+    "final_four_owned_source_hashes_match": true,
+    "unchanged_old_evidence_files": 85,
+    "validation_byte_unchanged_from_repair_base": true
+  }
+}

@@ -290,6 +290,84 @@ def test_isolated_raw_unknown_config_and_default_presence() -> None:
         result.snippet = None
 
 
+def test_canonical_layout_keeps_selected_positions_and_extra_fields() -> None:
+    """Copy actual v2 node records, preserving relative positions and extra data."""
+    draft = ordinary_definition()
+    draft["ui_layout"]["copy"] = {"x": 999, "y": 999}  # Unrelated workflow metadata.
+    result = export(draft, "copy", "after")
+    assert result.report.ok, result.report
+    assert result.snippet.layout == {
+        "copy": {"x": 10, "y": 20, "extra": {"default": None}},
+        "after": {"x": 320, "y": 180},
+    }
+    assert result.snippet.layout["after"]["x"] - result.snippet.layout["copy"]["x"] == 310
+    assert result.snippet.layout["after"]["y"] - result.snippet.layout["copy"]["y"] == 160
+    assert "viewport" not in result.snippet.layout and "before" not in result.snippet.layout
+    result.snippet.layout["copy"]["extra"]["default"] = "changed"
+    assert draft["ui_layout"]["nodes"]["copy"]["extra"]["default"] is None
+    draft["ui_layout"]["nodes"]["after"]["x"] = -1
+    assert result.snippet.layout["after"]["x"] == 320
+
+
+def test_canonical_layout_includes_complete_expanded_loop() -> None:
+    """An individually selected body member carries every owner/body position."""
+    result = export(loop_definition(), "body_b")
+    assert result.report.ok, result.report
+    assert result.snippet.layout == {
+        "loop": {"x": 100, "y": 20, "extra": {"collapsed": False}},
+        "body_b": {"x": 240, "y": 140},
+        "body_a": {"x": 120, "y": 100},
+    }
+
+
+def test_canonical_layout_node_named_nodes_uses_its_own_record() -> None:
+    """A valid node key cannot confuse the v2 layout container with its record."""
+    draft = ordinary_definition()
+    draft["nodes"][1]["key"] = "nodes"
+    draft["edges"][0]["target"] = "nodes"
+    draft["edges"][1]["source"] = "nodes"
+    draft["ui_layout"]["nodes"]["nodes"] = {"x": 40, "y": 60, "plugin": {"tag": "selected"}}
+    result = export(draft, "nodes")
+    assert result.report.ok, result.report
+    assert result.snippet.layout == {"nodes": {"x": 40, "y": 60, "plugin": {"tag": "selected"}}}
+
+
+@pytest.mark.parametrize("layout", [None, {}, {"viewport": {"zoom": 2}}, {"nodes": {"before": {"x": 0, "y": 0}}}])
+def test_canonical_layout_without_selected_position_stays_empty(layout: dict[str, Any] | None) -> None:
+    """Missing positions are left for the existing canvas default projection."""
+    draft = ordinary_definition()
+    if layout is None:
+        draft.pop("ui_layout")
+    else:
+        draft["ui_layout"] = layout
+    result = export(draft, "copy")
+    assert result.report.ok, result.report
+    assert result.snippet.layout == {}
+
+
+def test_canonical_layout_keeps_extra_only_record_without_coordinates() -> None:
+    """A node record's extra data survives even when no position is supplied."""
+    draft = ordinary_definition()
+    draft["ui_layout"]["nodes"]["copy"] = {"extra": {"default": None}}
+    result = export(draft, "copy")
+    assert result.report.ok, result.report
+    assert result.snippet.layout == {"copy": {"extra": {"default": None}}}
+
+
+@pytest.mark.parametrize("container", [None, [], "invalid", 17, False])
+def test_canonical_layout_rejects_non_object_node_container(container: Any) -> None:
+    """Invalid layout containers return shape diagnostics instead of exceptions."""
+    draft = ordinary_definition()
+    draft["ui_layout"]["nodes"] = container
+    before = deepcopy(draft)
+    result = export(draft, "copy")
+    assert result.snippet is None and not result.report.ok
+    assert [(issue.code, issue.path) for issue in result.report.issues] == [
+        ("DSL_SHAPE_INVALID", ("definition", "ui_layout", "nodes"))
+    ]
+    assert draft == before
+
+
 @pytest.mark.parametrize(
     "limits",
     [SnippetLimits(nodes=2), SnippetLimits(graph_nodes=4), SnippetLimits(graph_edges=3), SnippetLimits(json_depth=2)],

@@ -91,3 +91,40 @@ Self-review found and corrected child nonfinite/cycle projection, source-only pr
 ## Staging and raw-byte hygiene exception
 
 Only the four owned implementation/test paths and this evidence directory were staged. `git diff --cached --check` reports seven trailing-whitespace locations in the original `red-child-shape-01.log` and `red-pin-notice-01.log`. Raw failure output is deliberately not normalized; source snapshots and historical logs remain byte-exact. The code/test/report/README-only cached check passes. No installed pre-commit hook was found. The controller authorized a single `git -c core.hooksPath=/dev/null commit -m "feat(workflow): export scoped workflow snippets"` to preserve archived bytes and avoid any automatic trim/installation/network action; required unit/lint/type gates were already run on this exact product snapshot. No persistent Git configuration is changed. Exact commit invocation and its actual result are saved separately in `commit-command.json` and `commit.log`.
+
+## Task 2 fix round 1 — I1 canonical v2 layout
+
+Repair base: `4273fff5da8998ea316c048272291f5f33439074`. Both independent seats reported I1; their original reports and the single SPEC probe remain separate controller-owned evidence. This appended section supersedes the earlier final-source results for the repaired candidate; the original logs, reports' historical sections and source snapshots are not rewritten.
+
+Root cause and change: the canvas reads/writes `ui_layout.nodes[key]` at `agent-web/src/workflow/v2Graph.ts:156,250–261`, but export filtered the top-level workflow layout dictionary. Export now reads that canonical node map and filters it by the complete expanded selection. The selected records are already deep-copied with the raw draft, so x/y, relative coordinates and extra nested fields survive without workflow metadata or unselected records. Fixtures now match this actual v2 draft shape. No flat-layout compatibility rule or position synthesis was introduced.
+
+The initial minimal read also exposed two named boundaries: raw `JsonValue` required narrowing before `.get` (the retained typecheck recorded six errors), and the formal DSL only guarantees that `ui_layout` itself is an object. A null/list/string/number/bool `ui_layout.nodes` previously raised `AttributeError` before the payload validation handler. A minimal object guard now returns `DSL_SHAPE_INVALID` at `definition/ui_layout/nodes` with no snippet and unchanged source. This is a pure-layer diagnostic for later host 422 mapping; no HTTP behavior is implemented or claimed here. `validation.py`, public signatures, node implementations and the Task 4 config-admission boundary remain unchanged.
+
+### Actual RED/GREEN and final checks
+
+| Round-local record | Result and scope |
+| --- | --- |
+| `red-layout-01` | exit 1; 5 failed, 4 passed, 51 deselected. Canonical positions/extra fields and loop layout were missing, top-level metadata was copied, key=nodes copied the whole container, and the existing isolation test revealed a missing record. |
+| `green-layout-01` | exit 0; 60 export cases passed after the initial canonical read. |
+| `final-unit-01` / `final-lint-01` | interim snapshot: exit 0, 3760 passed / 442 deselected / 4 warnings, 148.91 seconds; lint passed. No source changed while these commands ran. |
+| `final-typecheck-01` | exit 2; six raw JSON union attribute errors. Retained unchanged; not counted as a final pass. |
+| `red-layout-container-01` | exit 1; all five non-object node containers raised AttributeError, 60 deselected. |
+| `green-layout-container-01` | exit 0; 65 export cases passed with the shape guard. |
+| `final-unit-02` | final snapshot: exit 0; **3765 passed, 442 deselected, 4 warnings**, 163.35 seconds. Exact command: `source /private/tmp/p6-03-env.sh; P6_ALLOW_PG=0 uv run pytest -m unit`. |
+| `final-lint-02` / `final-typecheck-02` | final snapshot: both exit 0; `make lint` all checks passed and `make typecheck` 0 errors/warnings/informations, each after sourcing the same wrapper. |
+| `coverage-export-final` | final snapshot: exit 0; **648 passed, 4 warnings**, 7.49 seconds. Same focused formal/export/model/catalog/subworkflow/debug suite and archived coverage config as the original final run. |
+| `final-evidence-verify-01` | exit 0; 12 round manifests / 286 snapshot references match; all final owned-source fingerprints match; 85 former evidence files retain exact base bytes; validation is byte-identical to the repair base. |
+
+The eight initial new cases cover two ordinary selected nodes and their relative coordinates/extra fields, unrelated node and viewport exclusion, complete loop expansion, a valid node key named nodes, no layout/no selected position, extra-only records and bidirectional nested layout isolation. Five further cases prove invalid node container diagnostics. All run real export behavior without mocks. The four existing React create_react_agent deprecation warnings remain visible; M1 is not repaired here. M2 output-provider/selected-Python branch suggestions and the original uncovered branches remain Minor and outside this bounded fix.
+
+### Final coverage and provenance
+
+Round changed executable coverage is **5/5 = 100%** in `snippet.py`; validation has zero changed executable lines this round. Cumulative Task 2 coverage against `be15c24cee82a23755a5b3221af7f9bc519586cb` is **277/292 = 94.86%**: snippet **144/149 = 96.64%**, validation **133/143 = 93.01%**. Every nonzero product-file denominator remains >=80%. Both raw coverage JSON and separately computed repair/cumulative added-line intersections are retained under `fix-round-1/`; they do not replace the former coverage evidence.
+
+Final snippet SHA256: `b596ea20a212915305424b2afc6b20fc9027792da013ba5964a628c56b82a03e`. Validation remains `3890c4d7dd882c9366f9b084edfdc63d75b13f44a2cca506ff25d2b6ac187ad0`. The independent round runner and verifier are pre-command content-addressed snapshots. The verifier switched its expected final labels from 01 to 02 before the accepted final checks; both actual versions are retained. All 12 completed manifests record `source_changed_during_command={}`. The completed first unit run was preserved before editing either product or test sources, and no concurrent duplicate unit/coverage run was started.
+
+Self-review checked the selected layout map, nested-copy isolation, valid key/container-name distinction, missing-position behavior and malformed-container guard. No binding/rewrite, prepare, DB/API/UI change, model cloning, Node registration/import, service start, installation or real network/LLM/DB use occurred. Guards and historical provenance retain the previously documented limits, and Task 4 still must prove selected/necessary formal configuration admission and unrelated-error isolation. Both limited independent re-reviews remain the controller's next gate.
+
+The repair commit stages only snippet.py, the two fixture/export-test files, this report append and the new `fix-round-1/` evidence. Controller navigation/config/integrity files, review reports and the former candidate's postcommit command/result are excluded. Raw RED output, including its original whitespace, remains byte-exact. Exact repair commit invocation and its returned output are recorded after commit in round-local `commit-command.json` and `commit.log` for the subsequent controller closure commit.
+
+The round cached `git diff --check` exits 2 only for 19 trailing-whitespace locations in the two original RED logs: `red-layout-01.log` lines 42/62/83/99, and `red-layout-container-01.log` lines 23/24/27, 96/97/100, 167/168/171, 238/239/242, 309/310/313. The product/test/report/README-only cached check passes. No installed `.git/hooks/pre-commit` was found. This round uses ordinary `git commit -m "fix(workflow): preserve canonical snippet node layouts"`; no hook installation, hook bypass or persistent configuration change is needed. The preceding original candidate's single hooksPath exception remains historical.

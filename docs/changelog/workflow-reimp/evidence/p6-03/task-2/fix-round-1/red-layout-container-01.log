@@ -1,0 +1,374 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collected 65 items / 60 deselected / 5 selected
+
+tests/unit/workflow/test_snippet_export.py FFFFF                         [100%]
+
+=================================== FAILURES ===================================
+________ test_canonical_layout_rejects_non_object_node_container[None] _________
+
+container = None
+
+    @pytest.mark.parametrize("container", [None, [], "invalid", 17, False])
+    def test_canonical_layout_rejects_non_object_node_container(container: Any) -> None:
+        """Invalid layout containers return shape diagnostics instead of exceptions."""
+        draft = ordinary_definition()
+        draft["ui_layout"]["nodes"] = container
+        before = deepcopy(draft)
+>       result = export(draft, "copy")
+
+tests/unit/workflow/test_snippet_export.py:363: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/workflow/test_snippet_export.py:23: in export
+    return _export_snippet(draft, node_keys=keys, ctx=ctx or ValidationContext(), limits=limits or SnippetLimits())
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = {'config': {'opaque': {'value': 'host_value'}}, 'edges': [{'source': 'before', 'target': 'copy'}, {'source': 'copy', '...re', 'inputs': [{'default': {'value': 'private'}, 'fields': [{'key': 'value'}], 'key': 'data', 'type': 'object'}], ...}
+
+    def _export_snippet(
+        definition: JsonObject, *, node_keys: tuple[str, ...], ctx: ValidationContext, limits: SnippetLimits
+    ) -> _SnippetExportResult:
+        expanded, report = _snippet_selection(definition, node_keys=node_keys, limits=limits)
+        if not report.ok:
+            return _SnippetExportResult(None, [], [], [], report)
+        parsed, _report = _snippet_parse_source(definition)
+        if parsed is None:
+            return _SnippetExportResult(None, [], [], [], _report)
+        report = _snippet_closure_capacity(parsed, frozenset(expanded), ctx, limits)
+        if not report.ok:
+            return _SnippetExportResult(None, [], list(expanded), [], report)
+        source = _validate_snippet_source(definition, selected_keys=node_keys, ctx=ctx)
+        if source.definition is None:
+            return _SnippetExportResult(None, list(source.selected_keys), list(source.expanded_keys), [], source.report)
+        internal = frozenset(source.expanded_keys)
+        raw = deepcopy(definition)
+        nodes: list[Any] = []
+        for index, node in enumerate(source.definition.nodes):
+            if node.key not in internal:
+                continue
+            original = cast(dict[str, Any], cast(list[Any], raw["nodes"])[index])
+            if node.type == "subworkflow":
+                original["config"]["version"] = node.config["version"]
+                original["outputs"] = [_snippet_wire(field) for field in node.outputs]
+            nodes.append(original)
+        edges = []
+        omitted = []
+        for index, edge in enumerate(source.definition.edges):
+            if edge.source in internal and edge.target in internal:
+                edges.append(cast(list[Any], raw.get("edges", []))[index])
+            elif edge.source in internal or edge.target in internal:
+                omitted.append(
+                    SnippetOmittedEdge(
+                        source=edge.source, target=edge.target, label=edge.label, has_condition=edge.condition is not None
+                    )
+                )
+        layout = cast(dict[str, Any], raw.get("ui_layout", {}).get("nodes", {}))
+        payload = {
+            "format": "workflow-snippet",
+            "snippet_version": 1,
+            "schema_version": "2",
+            "source": {"workflow_id": source.definition.workflow_id, "kind": source.definition.kind},
+            "nodes": nodes,
+            "edges": edges,
+>           "layout": {key: value for key, value in layout.items() if key in internal},
+            "dependencies": _snippet_dependencies(source.definition, source.ref_uses, internal),
+        }
+E       AttributeError: 'NoneType' object has no attribute 'items'
+
+app/workflow/snippet.py:234: AttributeError
+---------------------------- Captured stdout setup -----------------------------
+Loading environment: Environment.TEST
+_____ test_canonical_layout_rejects_non_object_node_container[container1] ______
+
+container = []
+
+    @pytest.mark.parametrize("container", [None, [], "invalid", 17, False])
+    def test_canonical_layout_rejects_non_object_node_container(container: Any) -> None:
+        """Invalid layout containers return shape diagnostics instead of exceptions."""
+        draft = ordinary_definition()
+        draft["ui_layout"]["nodes"] = container
+        before = deepcopy(draft)
+>       result = export(draft, "copy")
+
+tests/unit/workflow/test_snippet_export.py:363: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/workflow/test_snippet_export.py:23: in export
+    return _export_snippet(draft, node_keys=keys, ctx=ctx or ValidationContext(), limits=limits or SnippetLimits())
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = {'config': {'opaque': {'value': 'host_value'}}, 'edges': [{'source': 'before', 'target': 'copy'}, {'source': 'copy', '...re', 'inputs': [{'default': {'value': 'private'}, 'fields': [{'key': 'value'}], 'key': 'data', 'type': 'object'}], ...}
+
+    def _export_snippet(
+        definition: JsonObject, *, node_keys: tuple[str, ...], ctx: ValidationContext, limits: SnippetLimits
+    ) -> _SnippetExportResult:
+        expanded, report = _snippet_selection(definition, node_keys=node_keys, limits=limits)
+        if not report.ok:
+            return _SnippetExportResult(None, [], [], [], report)
+        parsed, _report = _snippet_parse_source(definition)
+        if parsed is None:
+            return _SnippetExportResult(None, [], [], [], _report)
+        report = _snippet_closure_capacity(parsed, frozenset(expanded), ctx, limits)
+        if not report.ok:
+            return _SnippetExportResult(None, [], list(expanded), [], report)
+        source = _validate_snippet_source(definition, selected_keys=node_keys, ctx=ctx)
+        if source.definition is None:
+            return _SnippetExportResult(None, list(source.selected_keys), list(source.expanded_keys), [], source.report)
+        internal = frozenset(source.expanded_keys)
+        raw = deepcopy(definition)
+        nodes: list[Any] = []
+        for index, node in enumerate(source.definition.nodes):
+            if node.key not in internal:
+                continue
+            original = cast(dict[str, Any], cast(list[Any], raw["nodes"])[index])
+            if node.type == "subworkflow":
+                original["config"]["version"] = node.config["version"]
+                original["outputs"] = [_snippet_wire(field) for field in node.outputs]
+            nodes.append(original)
+        edges = []
+        omitted = []
+        for index, edge in enumerate(source.definition.edges):
+            if edge.source in internal and edge.target in internal:
+                edges.append(cast(list[Any], raw.get("edges", []))[index])
+            elif edge.source in internal or edge.target in internal:
+                omitted.append(
+                    SnippetOmittedEdge(
+                        source=edge.source, target=edge.target, label=edge.label, has_condition=edge.condition is not None
+                    )
+                )
+        layout = cast(dict[str, Any], raw.get("ui_layout", {}).get("nodes", {}))
+        payload = {
+            "format": "workflow-snippet",
+            "snippet_version": 1,
+            "schema_version": "2",
+            "source": {"workflow_id": source.definition.workflow_id, "kind": source.definition.kind},
+            "nodes": nodes,
+            "edges": edges,
+>           "layout": {key: value for key, value in layout.items() if key in internal},
+            "dependencies": _snippet_dependencies(source.definition, source.ref_uses, internal),
+        }
+E       AttributeError: 'list' object has no attribute 'items'
+
+app/workflow/snippet.py:234: AttributeError
+_______ test_canonical_layout_rejects_non_object_node_container[invalid] _______
+
+container = 'invalid'
+
+    @pytest.mark.parametrize("container", [None, [], "invalid", 17, False])
+    def test_canonical_layout_rejects_non_object_node_container(container: Any) -> None:
+        """Invalid layout containers return shape diagnostics instead of exceptions."""
+        draft = ordinary_definition()
+        draft["ui_layout"]["nodes"] = container
+        before = deepcopy(draft)
+>       result = export(draft, "copy")
+
+tests/unit/workflow/test_snippet_export.py:363: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/workflow/test_snippet_export.py:23: in export
+    return _export_snippet(draft, node_keys=keys, ctx=ctx or ValidationContext(), limits=limits or SnippetLimits())
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = {'config': {'opaque': {'value': 'host_value'}}, 'edges': [{'source': 'before', 'target': 'copy'}, {'source': 'copy', '...re', 'inputs': [{'default': {'value': 'private'}, 'fields': [{'key': 'value'}], 'key': 'data', 'type': 'object'}], ...}
+
+    def _export_snippet(
+        definition: JsonObject, *, node_keys: tuple[str, ...], ctx: ValidationContext, limits: SnippetLimits
+    ) -> _SnippetExportResult:
+        expanded, report = _snippet_selection(definition, node_keys=node_keys, limits=limits)
+        if not report.ok:
+            return _SnippetExportResult(None, [], [], [], report)
+        parsed, _report = _snippet_parse_source(definition)
+        if parsed is None:
+            return _SnippetExportResult(None, [], [], [], _report)
+        report = _snippet_closure_capacity(parsed, frozenset(expanded), ctx, limits)
+        if not report.ok:
+            return _SnippetExportResult(None, [], list(expanded), [], report)
+        source = _validate_snippet_source(definition, selected_keys=node_keys, ctx=ctx)
+        if source.definition is None:
+            return _SnippetExportResult(None, list(source.selected_keys), list(source.expanded_keys), [], source.report)
+        internal = frozenset(source.expanded_keys)
+        raw = deepcopy(definition)
+        nodes: list[Any] = []
+        for index, node in enumerate(source.definition.nodes):
+            if node.key not in internal:
+                continue
+            original = cast(dict[str, Any], cast(list[Any], raw["nodes"])[index])
+            if node.type == "subworkflow":
+                original["config"]["version"] = node.config["version"]
+                original["outputs"] = [_snippet_wire(field) for field in node.outputs]
+            nodes.append(original)
+        edges = []
+        omitted = []
+        for index, edge in enumerate(source.definition.edges):
+            if edge.source in internal and edge.target in internal:
+                edges.append(cast(list[Any], raw.get("edges", []))[index])
+            elif edge.source in internal or edge.target in internal:
+                omitted.append(
+                    SnippetOmittedEdge(
+                        source=edge.source, target=edge.target, label=edge.label, has_condition=edge.condition is not None
+                    )
+                )
+        layout = cast(dict[str, Any], raw.get("ui_layout", {}).get("nodes", {}))
+        payload = {
+            "format": "workflow-snippet",
+            "snippet_version": 1,
+            "schema_version": "2",
+            "source": {"workflow_id": source.definition.workflow_id, "kind": source.definition.kind},
+            "nodes": nodes,
+            "edges": edges,
+>           "layout": {key: value for key, value in layout.items() if key in internal},
+            "dependencies": _snippet_dependencies(source.definition, source.ref_uses, internal),
+        }
+E       AttributeError: 'str' object has no attribute 'items'
+
+app/workflow/snippet.py:234: AttributeError
+_________ test_canonical_layout_rejects_non_object_node_container[17] __________
+
+container = 17
+
+    @pytest.mark.parametrize("container", [None, [], "invalid", 17, False])
+    def test_canonical_layout_rejects_non_object_node_container(container: Any) -> None:
+        """Invalid layout containers return shape diagnostics instead of exceptions."""
+        draft = ordinary_definition()
+        draft["ui_layout"]["nodes"] = container
+        before = deepcopy(draft)
+>       result = export(draft, "copy")
+
+tests/unit/workflow/test_snippet_export.py:363: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/workflow/test_snippet_export.py:23: in export
+    return _export_snippet(draft, node_keys=keys, ctx=ctx or ValidationContext(), limits=limits or SnippetLimits())
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = {'config': {'opaque': {'value': 'host_value'}}, 'edges': [{'source': 'before', 'target': 'copy'}, {'source': 'copy', '...re', 'inputs': [{'default': {'value': 'private'}, 'fields': [{'key': 'value'}], 'key': 'data', 'type': 'object'}], ...}
+
+    def _export_snippet(
+        definition: JsonObject, *, node_keys: tuple[str, ...], ctx: ValidationContext, limits: SnippetLimits
+    ) -> _SnippetExportResult:
+        expanded, report = _snippet_selection(definition, node_keys=node_keys, limits=limits)
+        if not report.ok:
+            return _SnippetExportResult(None, [], [], [], report)
+        parsed, _report = _snippet_parse_source(definition)
+        if parsed is None:
+            return _SnippetExportResult(None, [], [], [], _report)
+        report = _snippet_closure_capacity(parsed, frozenset(expanded), ctx, limits)
+        if not report.ok:
+            return _SnippetExportResult(None, [], list(expanded), [], report)
+        source = _validate_snippet_source(definition, selected_keys=node_keys, ctx=ctx)
+        if source.definition is None:
+            return _SnippetExportResult(None, list(source.selected_keys), list(source.expanded_keys), [], source.report)
+        internal = frozenset(source.expanded_keys)
+        raw = deepcopy(definition)
+        nodes: list[Any] = []
+        for index, node in enumerate(source.definition.nodes):
+            if node.key not in internal:
+                continue
+            original = cast(dict[str, Any], cast(list[Any], raw["nodes"])[index])
+            if node.type == "subworkflow":
+                original["config"]["version"] = node.config["version"]
+                original["outputs"] = [_snippet_wire(field) for field in node.outputs]
+            nodes.append(original)
+        edges = []
+        omitted = []
+        for index, edge in enumerate(source.definition.edges):
+            if edge.source in internal and edge.target in internal:
+                edges.append(cast(list[Any], raw.get("edges", []))[index])
+            elif edge.source in internal or edge.target in internal:
+                omitted.append(
+                    SnippetOmittedEdge(
+                        source=edge.source, target=edge.target, label=edge.label, has_condition=edge.condition is not None
+                    )
+                )
+        layout = cast(dict[str, Any], raw.get("ui_layout", {}).get("nodes", {}))
+        payload = {
+            "format": "workflow-snippet",
+            "snippet_version": 1,
+            "schema_version": "2",
+            "source": {"workflow_id": source.definition.workflow_id, "kind": source.definition.kind},
+            "nodes": nodes,
+            "edges": edges,
+>           "layout": {key: value for key, value in layout.items() if key in internal},
+            "dependencies": _snippet_dependencies(source.definition, source.ref_uses, internal),
+        }
+E       AttributeError: 'int' object has no attribute 'items'
+
+app/workflow/snippet.py:234: AttributeError
+________ test_canonical_layout_rejects_non_object_node_container[False] ________
+
+container = False
+
+    @pytest.mark.parametrize("container", [None, [], "invalid", 17, False])
+    def test_canonical_layout_rejects_non_object_node_container(container: Any) -> None:
+        """Invalid layout containers return shape diagnostics instead of exceptions."""
+        draft = ordinary_definition()
+        draft["ui_layout"]["nodes"] = container
+        before = deepcopy(draft)
+>       result = export(draft, "copy")
+
+tests/unit/workflow/test_snippet_export.py:363: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/workflow/test_snippet_export.py:23: in export
+    return _export_snippet(draft, node_keys=keys, ctx=ctx or ValidationContext(), limits=limits or SnippetLimits())
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+definition = {'config': {'opaque': {'value': 'host_value'}}, 'edges': [{'source': 'before', 'target': 'copy'}, {'source': 'copy', '...re', 'inputs': [{'default': {'value': 'private'}, 'fields': [{'key': 'value'}], 'key': 'data', 'type': 'object'}], ...}
+
+    def _export_snippet(
+        definition: JsonObject, *, node_keys: tuple[str, ...], ctx: ValidationContext, limits: SnippetLimits
+    ) -> _SnippetExportResult:
+        expanded, report = _snippet_selection(definition, node_keys=node_keys, limits=limits)
+        if not report.ok:
+            return _SnippetExportResult(None, [], [], [], report)
+        parsed, _report = _snippet_parse_source(definition)
+        if parsed is None:
+            return _SnippetExportResult(None, [], [], [], _report)
+        report = _snippet_closure_capacity(parsed, frozenset(expanded), ctx, limits)
+        if not report.ok:
+            return _SnippetExportResult(None, [], list(expanded), [], report)
+        source = _validate_snippet_source(definition, selected_keys=node_keys, ctx=ctx)
+        if source.definition is None:
+            return _SnippetExportResult(None, list(source.selected_keys), list(source.expanded_keys), [], source.report)
+        internal = frozenset(source.expanded_keys)
+        raw = deepcopy(definition)
+        nodes: list[Any] = []
+        for index, node in enumerate(source.definition.nodes):
+            if node.key not in internal:
+                continue
+            original = cast(dict[str, Any], cast(list[Any], raw["nodes"])[index])
+            if node.type == "subworkflow":
+                original["config"]["version"] = node.config["version"]
+                original["outputs"] = [_snippet_wire(field) for field in node.outputs]
+            nodes.append(original)
+        edges = []
+        omitted = []
+        for index, edge in enumerate(source.definition.edges):
+            if edge.source in internal and edge.target in internal:
+                edges.append(cast(list[Any], raw.get("edges", []))[index])
+            elif edge.source in internal or edge.target in internal:
+                omitted.append(
+                    SnippetOmittedEdge(
+                        source=edge.source, target=edge.target, label=edge.label, has_condition=edge.condition is not None
+                    )
+                )
+        layout = cast(dict[str, Any], raw.get("ui_layout", {}).get("nodes", {}))
+        payload = {
+            "format": "workflow-snippet",
+            "snippet_version": 1,
+            "schema_version": "2",
+            "source": {"workflow_id": source.definition.workflow_id, "kind": source.definition.kind},
+            "nodes": nodes,
+            "edges": edges,
+>           "layout": {key: value for key, value in layout.items() if key in internal},
+            "dependencies": _snippet_dependencies(source.definition, source.ref_uses, internal),
+        }
+E       AttributeError: 'bool' object has no attribute 'items'
+
+app/workflow/snippet.py:234: AttributeError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_export.py::test_canonical_layout_rejects_non_object_node_container[None]
+FAILED tests/unit/workflow/test_snippet_export.py::test_canonical_layout_rejects_non_object_node_container[container1]
+FAILED tests/unit/workflow/test_snippet_export.py::test_canonical_layout_rejects_non_object_node_container[invalid]
+FAILED tests/unit/workflow/test_snippet_export.py::test_canonical_layout_rejects_non_object_node_container[17]
+FAILED tests/unit/workflow/test_snippet_export.py::test_canonical_layout_rejects_non_object_node_container[False]
+======================= 5 failed, 60 deselected in 1.17s =======================

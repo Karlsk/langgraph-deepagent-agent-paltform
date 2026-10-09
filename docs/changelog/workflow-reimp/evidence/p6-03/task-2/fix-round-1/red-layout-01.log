@@ -1,0 +1,111 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collected 60 items / 51 deselected / 9 selected
+
+tests/unit/workflow/test_snippet_export.py FFFF....F                     [100%]
+
+=================================== FAILURES ===================================
+____________ test_isolated_raw_unknown_config_and_default_presence _____________
+
+    def test_isolated_raw_unknown_config_and_default_presence() -> None:
+        """Isolated raw unknown config and default presence."""
+        draft = ordinary_definition()
+        before = deepcopy(draft)
+        result = export(draft, "copy")
+        assert result.report.ok
+        wire = _snippet_wire(result.snippet)
+        assert wire["nodes"][0]["config"] == draft["nodes"][1]["config"]
+        assert "default" not in wire["nodes"][0]["outputs"][0] and wire["nodes"][0]["outputs"][1]["default"] is None
+        result.snippet.nodes[0].config["default"] = "changed"
+>       result.snippet.layout["copy"]["x"] = 99
+E       KeyError: 'copy'
+
+tests/unit/workflow/test_snippet_export.py:287: KeyError
+---------------------------- Captured stdout setup -----------------------------
+Loading environment: Environment.TEST
+_______ test_canonical_layout_keeps_selected_positions_and_extra_fields ________
+
+    def test_canonical_layout_keeps_selected_positions_and_extra_fields() -> None:
+        """Copy actual v2 node records, preserving relative positions and extra data."""
+        draft = ordinary_definition()
+        draft["ui_layout"]["copy"] = {"x": 999, "y": 999}  # Unrelated workflow metadata.
+        result = export(draft, "copy", "after")
+        assert result.report.ok, result.report
+>       assert result.snippet.layout == {
+            "copy": {"x": 10, "y": 20, "extra": {"default": None}},
+            "after": {"x": 320, "y": 180},
+        }
+E       AssertionError: assert {'copy': {'x': 999, 'y': 999}} == {'after': {'x... 10, 'y': 20}}
+E         
+E         Differing items:
+E         {'copy': {'x': 999, 'y': 999}} != {'copy': {'extra': {'default': None}, 'x': 10, 'y': 20}}
+E         Right contains 1 more item:
+E         {'after': {'x': 320, 'y': 180}}
+E         Use -v to get more diff
+
+tests/unit/workflow/test_snippet_export.py:299: AssertionError
+____________ test_canonical_layout_includes_complete_expanded_loop _____________
+
+    def test_canonical_layout_includes_complete_expanded_loop() -> None:
+        """An individually selected body member carries every owner/body position."""
+        result = export(loop_definition(), "body_b")
+        assert result.report.ok, result.report
+>       assert result.snippet.layout == {
+            "loop": {"x": 100, "y": 20, "extra": {"collapsed": False}},
+            "body_b": {"x": 240, "y": 140},
+            "body_a": {"x": 120, "y": 100},
+        }
+E       AssertionError: assert {} == {'body_a': {'...100, 'y': 20}}
+E         
+E         Right contains 3 more items:
+E         {'body_a': {'x': 120, 'y': 100},
+E          'body_b': {'x': 240, 'y': 140},
+E          'loop': {'extra': {'collapsed': False}, 'x': 100, 'y': 20}}
+E         Use -v to get more diff
+
+tests/unit/workflow/test_snippet_export.py:316: AssertionError
+__________ test_canonical_layout_node_named_nodes_uses_its_own_record __________
+
+    def test_canonical_layout_node_named_nodes_uses_its_own_record() -> None:
+        """A valid node key cannot confuse the v2 layout container with its record."""
+        draft = ordinary_definition()
+        draft["nodes"][1]["key"] = "nodes"
+        draft["edges"][0]["target"] = "nodes"
+        draft["edges"][1]["source"] = "nodes"
+        draft["ui_layout"]["nodes"]["nodes"] = {"x": 40, "y": 60, "plugin": {"tag": "selected"}}
+        result = export(draft, "nodes")
+        assert result.report.ok, result.report
+>       assert result.snippet.layout == {"nodes": {"x": 40, "y": 60, "plugin": {"tag": "selected"}}}
+E       AssertionError: assert {'nodes': {'a...40, 'y': 60}}} == {'nodes': {'p... 40, 'y': 60}}
+E         
+E         Differing items:
+E         {'nodes': {'after': {'x': 320, 'y': 180}, 'before': {'x': 0, 'y': 0}, 'copy': {'extra': {'default': None}, 'x': 10, 'y': 20}, 'nodes': {'plugin': {'tag': 'selected'}, 'x': 40, 'y': 60}}} != {'nodes': {'plugin': {'tag': 'selected'}, 'x': 40, 'y': 60}}
+E         Use -v to get more diff
+
+tests/unit/workflow/test_snippet_export.py:332: AssertionError
+______ test_canonical_layout_keeps_extra_only_record_without_coordinates _______
+
+    def test_canonical_layout_keeps_extra_only_record_without_coordinates() -> None:
+        """A node record's extra data survives even when no position is supplied."""
+        draft = ordinary_definition()
+        draft["ui_layout"]["nodes"]["copy"] = {"extra": {"default": None}}
+        result = export(draft, "copy")
+        assert result.report.ok, result.report
+>       assert result.snippet.layout == {"copy": {"extra": {"default": None}}}
+E       AssertionError: assert {} == {'copy': {'ex...ault': None}}}
+E         
+E         Right contains 1 more item:
+E         {'copy': {'extra': {'default': None}}}
+E         Use -v to get more diff
+
+tests/unit/workflow/test_snippet_export.py:354: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_export.py::test_isolated_raw_unknown_config_and_default_presence
+FAILED tests/unit/workflow/test_snippet_export.py::test_canonical_layout_keeps_selected_positions_and_extra_fields
+FAILED tests/unit/workflow/test_snippet_export.py::test_canonical_layout_includes_complete_expanded_loop
+FAILED tests/unit/workflow/test_snippet_export.py::test_canonical_layout_node_named_nodes_uses_its_own_record
+FAILED tests/unit/workflow/test_snippet_export.py::test_canonical_layout_keeps_extra_only_record_without_coordinates
+================== 5 failed, 4 passed, 51 deselected in 4.67s ==================

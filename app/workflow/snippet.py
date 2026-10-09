@@ -223,7 +223,11 @@ def _export_snippet(
                     source=edge.source, target=edge.target, label=edge.label, has_condition=edge.condition is not None
                 )
             )
-    layout = cast(dict[str, Any], raw.get("ui_layout", {}))
+    source_layout = cast(dict[str, Any], raw.get("ui_layout", {}))
+    layout = source_layout.get("nodes", {})
+    if not isinstance(layout, dict):
+        report = ValidationReport(issues=[_snippet_issue("DSL_SHAPE_INVALID", ("definition", "ui_layout", "nodes"))])
+        return _SnippetExportResult(None, list(source.selected_keys), list(source.expanded_keys), omitted, report)
     payload = {
         "format": "workflow-snippet",
         "snippet_version": 1,
