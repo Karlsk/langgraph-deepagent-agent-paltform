@@ -1,0 +1,16 @@
+{
+  "manifests": 20,
+  "snapshot_references": 441,
+  "snapshot_hashes_match": true,
+  "final_four_owned_source_hashes_match": true,
+  "public_validation_ast_identical": true,
+  "unchanged_byte_files": [
+    "app/workflow/topology.py",
+    "app/workflow/catalog.py",
+    "app/workflow/dsl.py",
+    "app/workflow/snippet_models.py",
+    "app/schemas/workflow_snippet.py",
+    "app/workflow/value_resolver.py",
+    "app/workflow/models.py"
+  ]
+}

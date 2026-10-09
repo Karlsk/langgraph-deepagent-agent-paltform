@@ -1,0 +1,456 @@
+uv run ruff check .
+app/workflow/snippet.py:11:40: F401 [*] `app.workflow.dsl.FieldType` imported but unused
+   |
+ 9 | from pydantic import ValidationError
+10 |
+11 | from app.workflow.dsl import FieldDef, FieldType, WorkflowDefinition
+   |                                        ^^^^^^^^^ F401
+12 | from app.workflow.snippet_models import (
+13 |     JsonObject, SnippetDependency, SnippetDocument, SnippetFieldShape, SnippetLimits,
+   |
+   = help: Remove unused import: `app.workflow.dsl.FieldType`
+
+app/workflow/snippet.py:154:5: S101 Use of `assert` detected
+    |
+152 |         return _SnippetExportResult(None, [], [], [], report)
+153 |     parsed, _report = _snippet_parse_source(definition)
+154 |     assert parsed is not None  # The same isolated input just passed parsing.
+    |     ^^^^^^ S101
+155 |     report = _snippet_closure_capacity(parsed, frozenset(expanded), ctx, limits)
+156 |     if not report.ok:
+    |
+
+app/workflow/validation.py:2262:15: B007 Loop control variable `field` not used within loop body
+     |
+2260 |                 issues.append(_issue("REF_LOOP_SCOPE", site, "while body 没有 iteration_item", "V-16"))
+2261 |     refs = [site.ref for site in sites]
+2262 |     for path, field, depth in _iter_declared_fields(prepared):
+     |               ^^^^^ B007
+2263 |         used = path[0] == "nodes" and prepared.nodes[int(path[1])].key in needed
+2264 |         if path[0] in {"inputs", "outputs"}:
+     |
+     = help: Rename unused `field` to `_field`
+
+tests/unit/workflow/snippet_fixtures.py:9:5: D103 Missing docstring in public function
+   |
+ 9 | def ordinary_definition() -> dict[str, Any]:
+   |     ^^^^^^^^^^^^^^^^^^^ D103
+10 |     return {
+11 |         "schema_version": "2", "workflow_id": "source", "entry_point": "before",
+   |
+
+tests/unit/workflow/snippet_fixtures.py:30:5: D103 Missing docstring in public function
+   |
+30 | def loop_definition() -> dict[str, Any]:
+   |     ^^^^^^^^^^^^^^^ D103
+31 |     draft = ordinary_definition()
+32 |     draft["nodes"] = [draft["nodes"][0], {"key": "loop", "type": "loop", "config": {"body": ["body_a", "body_b"], "items": [1, 2]}},
+   |
+
+tests/unit/workflow/snippet_fixtures.py:39:5: D103 Missing docstring in public function
+   |
+39 | def pinned_subworkflow_context() -> ValidationContext:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+40 |     child = WorkflowDefinition.model_validate({"workflow_id": "child", "version": 2, "entry_point": "work", "outputs": [{"key": "value…
+41 |     return ValidationContext(known_workflows={"child": WorkflowMeta(workflow_id="child", kind="task", versions=[2])}, workflow_version…
+   |
+
+tests/unit/workflow/test_snippet_export.py:19:5: D103 Missing docstring in public function
+   |
+19 | def export(draft: dict[str, Any], *keys: str, ctx: ValidationContext | None = None, limits: SnippetLimits | None = None) -> Any:
+   |     ^^^^^^ D103
+20 |     return _export_snippet(draft, node_keys=keys, ctx=ctx or ValidationContext(), limits=limits or SnippetLimits())
+   |
+
+tests/unit/workflow/test_snippet_export.py:23:5: D103 Missing docstring in public function
+   |
+23 | def codes(result: Any) -> set[str]:
+   |     ^^^^^ D103
+24 |     return {issue.code for issue in result.report.issues}
+   |
+
+tests/unit/workflow/test_snippet_export.py:27:5: D103 Missing docstring in public function
+   |
+27 | def test_body_selection_expands_complete_loop() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+28 |     result = export(loop_definition(), "body_b")
+29 |     assert result.report.ok, result.report
+   |
+
+tests/unit/workflow/test_snippet_export.py:37:5: D103 Missing docstring in public function
+   |
+37 | def test_source_visibility_proved_before_cutting_edges() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+38 |     draft = ordinary_definition()
+39 |     draft["nodes"][1]["inputs"]["data"] = {"ref": ["nodes", "after", "meta", "finished_at"]}
+   |
+
+tests/unit/workflow/test_snippet_export.py:44:5: D103 Missing docstring in public function
+   |
+44 | def test_omitted_edge_conditions_are_only_described() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+45 |     draft = ordinary_definition()
+46 |     draft["edges"][1]["condition"] = {"op": "eq", "left": {"ref": ["input", "missing"]}, "right": 1}
+   |
+
+tests/unit/workflow/test_snippet_export.py:54:5: D103 Missing docstring in public function
+   |
+54 | def test_unrelated_semantics_do_not_block() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+55 |     draft = ordinary_definition()
+56 |     draft["outputs"] = [{"key": "unfinished"}]
+   |
+
+tests/unit/workflow/test_snippet_export.py:62:5: D103 Missing docstring in public function
+   |
+61 | @pytest.mark.parametrize("keys", [(), ("missing",), ("copy", "copy"), ("END",)])
+62 | def test_selection_is_exact(keys: tuple[str, ...]) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^ D103
+63 |     result = export(ordinary_definition(), *keys)
+64 |     assert result.snippet is None and "SNIPPET_SELECTION_INVALID" in codes(result)
+   |
+
+tests/unit/workflow/test_snippet_export.py:73:5: D103 Missing docstring in public function
+   |
+71 |     ("driver", "LOOP_CONFIG_INVALID"), ("duplicate", "LOOP_BODY_INVALID"),
+72 | ])
+73 | def test_related_loop_rejections(mutation: str, expected: str) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+74 |     draft = loop_definition()
+75 |     loop = draft["nodes"][1]
+   |
+
+tests/unit/workflow/test_snippet_export.py:76:29: E701 Multiple statements on one line (colon)
+   |
+74 |     draft = loop_definition()
+75 |     loop = draft["nodes"][1]
+76 |     if mutation == "missing": loop["config"]["body"].append("missing")
+   |                             ^ E701
+77 |     if mutation == "shared": draft["nodes"].append({"key": "other", "type": "loop", "config": {"body": ["body_b"], "items": []}})
+78 |     if mutation == "nested": loop["config"]["body"].append("other"); draft["nodes"].append({"key": "other", "type": "loop", "config": …
+   |
+
+tests/unit/workflow/test_snippet_export.py:77:28: E701 Multiple statements on one line (colon)
+   |
+75 |     loop = draft["nodes"][1]
+76 |     if mutation == "missing": loop["config"]["body"].append("missing")
+77 |     if mutation == "shared": draft["nodes"].append({"key": "other", "type": "loop", "config": {"body": ["body_b"], "items": []}})
+   |                            ^ E701
+78 |     if mutation == "nested": loop["config"]["body"].append("other"); draft["nodes"].append({"key": "other", "type": "loop", "config": …
+79 |     if mutation == "fanout": loop["config"]["body"].append("after"); draft["edges"] = draft["edges"][:2] + [{"source": "body_a", "targ…
+   |
+
+tests/unit/workflow/test_snippet_export.py:78:28: E701 Multiple statements on one line (colon)
+   |
+76 |     if mutation == "missing": loop["config"]["body"].append("missing")
+77 |     if mutation == "shared": draft["nodes"].append({"key": "other", "type": "loop", "config": {"body": ["body_b"], "items": []}})
+78 |     if mutation == "nested": loop["config"]["body"].append("other"); draft["nodes"].append({"key": "other", "type": "loop", "config": …
+   |                            ^ E701
+79 |     if mutation == "fanout": loop["config"]["body"].append("after"); draft["edges"] = draft["edges"][:2] + [{"source": "body_a", "targ…
+80 |     if mutation == "disconnected": draft["edges"].pop(1)
+   |
+
+tests/unit/workflow/test_snippet_export.py:78:68: E702 Multiple statements on one line (semicolon)
+   |
+76 |     if mutation == "missing": loop["config"]["body"].append("missing")
+77 |     if mutation == "shared": draft["nodes"].append({"key": "other", "type": "loop", "config": {"body": ["body_b"], "items": []}})
+78 |     if mutation == "nested": loop["config"]["body"].append("other"); draft["nodes"].append({"key": "other", "type": "loop", "config": …
+   |                                                                    ^ E702
+79 |     if mutation == "fanout": loop["config"]["body"].append("after"); draft["edges"] = draft["edges"][:2] + [{"source": "body_a", "targ…
+80 |     if mutation == "disconnected": draft["edges"].pop(1)
+   |
+
+tests/unit/workflow/test_snippet_export.py:79:28: E701 Multiple statements on one line (colon)
+   |
+77 |     if mutation == "shared": draft["nodes"].append({"key": "other", "type": "loop", "config": {"body": ["body_b"], "items": []}})
+78 |     if mutation == "nested": loop["config"]["body"].append("other"); draft["nodes"].append({"key": "other", "type": "loop", "config": …
+79 |     if mutation == "fanout": loop["config"]["body"].append("after"); draft["edges"] = draft["edges"][:2] + [{"source": "body_a", "targ…
+   |                            ^ E701
+80 |     if mutation == "disconnected": draft["edges"].pop(1)
+81 |     if mutation == "cross": draft["edges"].append({"source": "body_b", "target": "after"})
+   |
+
+tests/unit/workflow/test_snippet_export.py:79:68: E702 Multiple statements on one line (semicolon)
+   |
+77 |     if mutation == "shared": draft["nodes"].append({"key": "other", "type": "loop", "config": {"body": ["body_b"], "items": []}})
+78 |     if mutation == "nested": loop["config"]["body"].append("other"); draft["nodes"].append({"key": "other", "type": "loop", "config": …
+79 |     if mutation == "fanout": loop["config"]["body"].append("after"); draft["edges"] = draft["edges"][:2] + [{"source": "body_a", "targ…
+   |                                                                    ^ E702
+80 |     if mutation == "disconnected": draft["edges"].pop(1)
+81 |     if mutation == "cross": draft["edges"].append({"source": "body_b", "target": "after"})
+   |
+
+tests/unit/workflow/test_snippet_export.py:80:34: E701 Multiple statements on one line (colon)
+   |
+78 |     if mutation == "nested": loop["config"]["body"].append("other"); draft["nodes"].append({"key": "other", "type": "loop", "config": …
+79 |     if mutation == "fanout": loop["config"]["body"].append("after"); draft["edges"] = draft["edges"][:2] + [{"source": "body_a", "targ…
+80 |     if mutation == "disconnected": draft["edges"].pop(1)
+   |                                  ^ E701
+81 |     if mutation == "cross": draft["edges"].append({"source": "body_b", "target": "after"})
+82 |     if mutation == "driver": loop["config"]["while"] = {"op": "eq", "left": 1, "right": 1}
+   |
+
+tests/unit/workflow/test_snippet_export.py:81:27: E701 Multiple statements on one line (colon)
+   |
+79 |     if mutation == "fanout": loop["config"]["body"].append("after"); draft["edges"] = draft["edges"][:2] + [{"source": "body_a", "targ…
+80 |     if mutation == "disconnected": draft["edges"].pop(1)
+81 |     if mutation == "cross": draft["edges"].append({"source": "body_b", "target": "after"})
+   |                           ^ E701
+82 |     if mutation == "driver": loop["config"]["while"] = {"op": "eq", "left": 1, "right": 1}
+83 |     if mutation == "duplicate": loop["config"]["body"].append("body_b")
+   |
+
+tests/unit/workflow/test_snippet_export.py:82:28: E701 Multiple statements on one line (colon)
+   |
+80 |     if mutation == "disconnected": draft["edges"].pop(1)
+81 |     if mutation == "cross": draft["edges"].append({"source": "body_b", "target": "after"})
+82 |     if mutation == "driver": loop["config"]["while"] = {"op": "eq", "left": 1, "right": 1}
+   |                            ^ E701
+83 |     if mutation == "duplicate": loop["config"]["body"].append("body_b")
+84 |     result = export(draft, "body_b")
+   |
+
+tests/unit/workflow/test_snippet_export.py:83:31: E701 Multiple statements on one line (colon)
+   |
+81 |     if mutation == "cross": draft["edges"].append({"source": "body_b", "target": "after"})
+82 |     if mutation == "driver": loop["config"]["while"] = {"op": "eq", "left": 1, "right": 1}
+83 |     if mutation == "duplicate": loop["config"]["body"].append("body_b")
+   |                               ^ E701
+84 |     result = export(draft, "body_b")
+85 |     assert result.snippet is None and expected in codes(result), result.report
+   |
+
+tests/unit/workflow/test_snippet_export.py:88:5: D103 Missing docstring in public function
+   |
+88 | def test_cross_body_reference_rejected() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+89 |     draft = loop_definition()
+90 |     draft["nodes"] += [{"key": "other", "type": "loop", "config": {"body": ["other_body"], "items": []}}, {"key": "other_body", "type"…
+   |
+
+tests/unit/workflow/test_snippet_export.py:95:5: D103 Missing docstring in public function
+   |
+95 | def test_multiple_loops_and_source_order() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+96 |     draft = loop_definition()
+97 |     draft["nodes"] += [{"key": "other", "type": "loop", "config": {"body": ["other_body"], "items": []}}, {"key": "other_body", "type"…
+   |
+
+tests/unit/workflow/test_snippet_export.py:104:5: D103 Missing docstring in public function
+    |
+104 | def test_export_pins_only_copy_and_syncs_child_outputs() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+105 |     draft = ordinary_definition()
+106 |     draft["nodes"][1] = {"key": "copy", "type": "subworkflow", "config": {"workflow_id": "child", "inputs_mapping": {}}, "outputs": […
+    |
+
+tests/unit/workflow/test_snippet_export.py:121:5: D103 Missing docstring in public function
+    |
+121 | def test_pinned_version_does_not_upgrade() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+122 |     draft = ordinary_definition()
+123 |     draft["nodes"][1] = {"key": "copy", "type": "subworkflow", "config": {"workflow_id": "child", "version": 2, "inputs_mapping": {}}}
+    |
+
+tests/unit/workflow/test_snippet_export.py:130:5: D103 Missing docstring in public function
+    |
+129 | @pytest.mark.parametrize("failure,expected", [("missing", "SUBWORKFLOW_NOT_FOUND"), ("chat", "NEST_CHAT_FORBIDDEN"), ("cycle", "NEST_…
+130 | def test_necessary_child_closure(failure: str, expected: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+131 |     draft = ordinary_definition()
+132 |     draft["nodes"][1] = {"key": "copy", "type": "subworkflow", "config": {"workflow_id": "child", "version": 2, "inputs_mapping": {}}}
+    |
+
+tests/unit/workflow/test_snippet_export.py:135:28: E701 Multiple statements on one line (colon)
+    |
+133 |     ctx = pinned_subworkflow_context()
+134 |     child = ctx.workflow_versions["child"][2]
+135 |     if failure == "missing": ctx.workflow_versions.clear()
+    |                            ^ E701
+136 |     if failure == "chat": child.kind = "chat"
+137 |     if failure == "cycle": draft["workflow_id"] = "child"
+    |
+
+tests/unit/workflow/test_snippet_export.py:136:25: E701 Multiple statements on one line (colon)
+    |
+134 |     child = ctx.workflow_versions["child"][2]
+135 |     if failure == "missing": ctx.workflow_versions.clear()
+136 |     if failure == "chat": child.kind = "chat"
+    |                         ^ E701
+137 |     if failure == "cycle": draft["workflow_id"] = "child"
+138 |     if failure == "depth": ctx.max_nesting_depth = 1
+    |
+
+tests/unit/workflow/test_snippet_export.py:137:26: E701 Multiple statements on one line (colon)
+    |
+135 |     if failure == "missing": ctx.workflow_versions.clear()
+136 |     if failure == "chat": child.kind = "chat"
+137 |     if failure == "cycle": draft["workflow_id"] = "child"
+    |                          ^ E701
+138 |     if failure == "depth": ctx.max_nesting_depth = 1
+139 |     if failure == "invalid_child": child.nodes[0].type = "python"; child.nodes[0].config = {"code": "pass"}
+    |
+
+tests/unit/workflow/test_snippet_export.py:138:26: E701 Multiple statements on one line (colon)
+    |
+136 |     if failure == "chat": child.kind = "chat"
+137 |     if failure == "cycle": draft["workflow_id"] = "child"
+138 |     if failure == "depth": ctx.max_nesting_depth = 1
+    |                          ^ E701
+139 |     if failure == "invalid_child": child.nodes[0].type = "python"; child.nodes[0].config = {"code": "pass"}
+140 |     result = export(draft, "copy", ctx=ctx)
+    |
+
+tests/unit/workflow/test_snippet_export.py:139:34: E701 Multiple statements on one line (colon)
+    |
+137 |     if failure == "cycle": draft["workflow_id"] = "child"
+138 |     if failure == "depth": ctx.max_nesting_depth = 1
+139 |     if failure == "invalid_child": child.nodes[0].type = "python"; child.nodes[0].config = {"code": "pass"}
+    |                                  ^ E701
+140 |     result = export(draft, "copy", ctx=ctx)
+141 |     assert result.snippet is None and expected in codes(result), result.report
+    |
+
+tests/unit/workflow/test_snippet_export.py:139:66: E702 Multiple statements on one line (semicolon)
+    |
+137 |     if failure == "cycle": draft["workflow_id"] = "child"
+138 |     if failure == "depth": ctx.max_nesting_depth = 1
+139 |     if failure == "invalid_child": child.nodes[0].type = "python"; child.nodes[0].config = {"code": "pass"}
+    |                                                                  ^ E702
+140 |     result = export(draft, "copy", ctx=ctx)
+141 |     assert result.snippet is None and expected in codes(result), result.report
+    |
+
+tests/unit/workflow/test_snippet_export.py:144:5: D103 Missing docstring in public function
+    |
+144 | def test_dependencies_deduplicate_uses_without_defaults() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+145 |     draft = ordinary_definition()
+146 |     draft["nodes"][1]["inputs"] = {"a": "${input.data} ${input.data.value} ${input.data}", "b": [{"ref": ["input", "data"]}], "c": {"…
+    |
+
+tests/unit/workflow/test_snippet_export.py:157:5: D103 Missing docstring in public function
+    |
+157 | def test_history_is_external_generated_is_internal() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+158 |     draft = ordinary_definition()
+159 |     draft["kind"] = "chat"; draft["inputs"] = []
+    |
+
+tests/unit/workflow/test_snippet_export.py:159:27: E702 Multiple statements on one line (semicolon)
+    |
+157 | def test_history_is_external_generated_is_internal() -> None:
+158 |     draft = ordinary_definition()
+159 |     draft["kind"] = "chat"; draft["inputs"] = []
+    |                           ^ E702
+160 |     draft["nodes"][1]["inputs"] = {"history": {"ref": ["sys", "history"]}, "text": "${sys.history_text}", "query": {"ref": ["input", …
+161 |     assert [d.path for d in export(draft, "copy").snippet.dependencies] == [["sys", "history"], ["sys", "history_text"], ["input", "q…
+    |
+
+tests/unit/workflow/test_snippet_export.py:165:5: D103 Missing docstring in public function
+    |
+164 | @pytest.mark.parametrize("ref,expected", [(["nodes", "copy", "outputs", "absent"], "REF_NOT_GUARANTEED"), (["input", "missing"], "REF…
+165 | def test_relevant_ref_rejected(ref: list[str], expected: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+166 |     draft = ordinary_definition(); draft["nodes"][1]["inputs"] = {"x": {"ref": ref}}
+167 |     assert expected in codes(export(draft, "copy"))
+    |
+
+tests/unit/workflow/test_snippet_export.py:166:34: E702 Multiple statements on one line (semicolon)
+    |
+164 | @pytest.mark.parametrize("ref,expected", [(["nodes", "copy", "outputs", "absent"], "REF_NOT_GUARANTEED"), (["input", "missing"], "REF…
+165 | def test_relevant_ref_rejected(ref: list[str], expected: str) -> None:
+166 |     draft = ordinary_definition(); draft["nodes"][1]["inputs"] = {"x": {"ref": ref}}
+    |                                  ^ E702
+167 |     assert expected in codes(export(draft, "copy"))
+    |
+
+tests/unit/workflow/test_snippet_export.py:170:5: D103 Missing docstring in public function
+    |
+170 | def test_isolated_raw_unknown_config_and_default_presence() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+171 |     draft = ordinary_definition(); before = deepcopy(draft)
+172 |     result = export(draft, "copy")
+    |
+
+tests/unit/workflow/test_snippet_export.py:171:34: E702 Multiple statements on one line (semicolon)
+    |
+170 | def test_isolated_raw_unknown_config_and_default_presence() -> None:
+171 |     draft = ordinary_definition(); before = deepcopy(draft)
+    |                                  ^ E702
+172 |     result = export(draft, "copy")
+173 |     assert result.report.ok
+    |
+
+tests/unit/workflow/test_snippet_export.py:177:58: E702 Multiple statements on one line (semicolon)
+    |
+175 |     assert wire["nodes"][0]["config"] == draft["nodes"][1]["config"]
+176 |     assert "default" not in wire["nodes"][0]["outputs"][0] and wire["nodes"][0]["outputs"][1]["default"] is None
+177 |     result.snippet.nodes[0].config["default"] = "changed"; result.snippet.layout["copy"]["x"] = 99
+    |                                                          ^ E702
+178 |     assert draft == before
+179 |     with pytest.raises(FrozenInstanceError): result.snippet = None
+    |
+
+tests/unit/workflow/test_snippet_export.py:179:44: E701 Multiple statements on one line (colon)
+    |
+177 |     result.snippet.nodes[0].config["default"] = "changed"; result.snippet.layout["copy"]["x"] = 99
+178 |     assert draft == before
+179 |     with pytest.raises(FrozenInstanceError): result.snippet = None
+    |                                            ^ E701
+    |
+
+tests/unit/workflow/test_snippet_export.py:183:5: D103 Missing docstring in public function
+    |
+182 | @pytest.mark.parametrize("limits", [SnippetLimits(nodes=2), SnippetLimits(graph_nodes=4), SnippetLimits(graph_edges=3), SnippetLimits…
+183 | def test_bounded_selection_before_facts(limits: SnippetLimits) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+184 |     expanded, report = _snippet_selection(loop_definition(), node_keys=("body_b",), limits=limits)
+185 |     assert not expanded and not report.ok and any(issue.code == "SNIPPET_LIMIT_EXCEEDED" for issue in report.issues)
+    |
+
+tests/unit/workflow/test_snippet_export.py:188:5: D103 Missing docstring in public function
+    |
+188 | def test_child_capacity_is_checked_before_full_validation() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+189 |     draft = ordinary_definition(); draft["nodes"][1] = {"key": "copy", "type": "subworkflow", "config": {"workflow_id": "child", "ver…
+190 |     result = export(draft, "copy", ctx=pinned_subworkflow_context(), limits=SnippetLimits(graph_nodes=3))
+    |
+
+tests/unit/workflow/test_snippet_export.py:189:34: E702 Multiple statements on one line (semicolon)
+    |
+188 | def test_child_capacity_is_checked_before_full_validation() -> None:
+189 |     draft = ordinary_definition(); draft["nodes"][1] = {"key": "copy", "type": "subworkflow", "config": {"workflow_id": "child", "ver…
+    |                                  ^ E702
+190 |     result = export(draft, "copy", ctx=pinned_subworkflow_context(), limits=SnippetLimits(graph_nodes=3))
+191 |     assert result.snippet is None and "SNIPPET_LIMIT_EXCEEDED" in codes(result)
+    |
+
+tests/unit/workflow/test_snippet_export.py:194:5: D103 Missing docstring in public function
+    |
+194 | def test_source_adapter_dataclasses_and_deep_isolation() -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+195 |     draft = ordinary_definition(); before = deepcopy(draft)
+196 |     scope = validation._validate_snippet_source(draft, selected_keys=("copy",), ctx=ValidationContext())
+    |
+
+tests/unit/workflow/test_snippet_export.py:195:34: E702 Multiple statements on one line (semicolon)
+    |
+194 | def test_source_adapter_dataclasses_and_deep_isolation() -> None:
+195 |     draft = ordinary_definition(); before = deepcopy(draft)
+    |                                  ^ E702
+196 |     scope = validation._validate_snippet_source(draft, selected_keys=("copy",), ctx=ValidationContext())
+197 |     assert scope.report.ok and scope.expanded_keys == ("copy",)
+    |
+
+tests/unit/workflow/test_snippet_export.py:202:44: E701 Multiple statements on one line (colon)
+    |
+200 |     scope.definition.nodes[1].config["default"] = "changed"
+201 |     assert draft == before
+202 |     with pytest.raises(FrozenInstanceError): scope.selected_keys = ()
+    |                                            ^ E701
+    |
+
+Found 50 errors.
+[*] 1 fixable with the `--fix` option.
+make: *** [lint] Error 1

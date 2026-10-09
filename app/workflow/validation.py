@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ast
 import math
+import re
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -42,6 +43,7 @@ from app.workflow.outputs_contract import (
     _state_var_default,
 )
 from app.workflow.value_resolver import extract_ref_paths
+from app.workflow.snippet_models import JsonObject
 from app.workflow.var_pool import RESERVED_ROOTS, RefPath, VarPool, channel_name_for
 
 MAX_FIELDS_DEPTH = 3  # nested FieldDef depth cap, aligned with ref MAX_DEPTH (§4.3)
@@ -314,10 +316,14 @@ def check_refs(
     return issues
 
 
-def _subworkflow_config(node: Node) -> SubWorkflowNodeConfig | None:
+def _subworkflow_config(node: Node, *, source_only: bool = False) -> SubWorkflowNodeConfig | None:
     """Parse shared data config without importing or constructing executable nodes."""
+    raw = node.config
+    if source_only:
+        raw = {key: node.config[key] for key in ("workflow_id", "version") if key in node.config}
+        raw["inputs_mapping"] = {}
     try:
-        config = SubWorkflowNodeConfig.model_validate(node.config)
+        config = SubWorkflowNodeConfig.model_validate(raw)
     except ValidationError:
         return None
     return config
@@ -354,13 +360,8 @@ def _prepare_subworkflows(
         if node.type != "subworkflow" or (node_keys is not None and node.key not in node_keys):
             continue
         path = ("nodes", str(index), "config")
-        if node.key in source_only:
-            # An unrun source contributes only its selected output declaration.
-            identity = {key: node.config[key] for key in ("workflow_id", "version") if key in node.config}
-            identity["inputs_mapping"] = {}
-            config = _subworkflow_config(node.model_copy(update={"config": identity}))
-        else:
-            config = _subworkflow_config(node)
+        # An unrun source contributes only its selected output declaration.
+        config = _subworkflow_config(node, source_only=node.key in source_only)
         if config is None:
             issues.append(_subworkflow_issue("SUBWORKFLOW_CONFIG_INVALID", node, path, "子流配置字段或类型非法"))
             continue
@@ -1089,7 +1090,9 @@ def _iter_ref_sites(defn: WorkflowDefinition, ctx: ValidationContext) -> Iterato
             )
 
 
-def _node_ref_sites(node: Node, i: int, ctx: ValidationContext) -> Iterator[_RefSite | ValidationIssue]:
+def _node_ref_sites(
+    node: Node, i: int, ctx: ValidationContext, *, mapping_without_child: bool = False
+) -> Iterator[_RefSite | ValidationIssue]:
     """The same runtime input sites for full validation and isolated targets."""
     for key, value in node.inputs.items():
         yield from _sites_in(value, ("nodes", str(i), "inputs", key), node.key, key)
@@ -1097,9 +1100,10 @@ def _node_ref_sites(node: Node, i: int, ctx: ValidationContext) -> Iterator[_Ref
     if node.type == "subworkflow":
         config = _subworkflow_config(node)
         child = _selected_child(config, ctx) if config is not None else None
-        if child is not None and config is not None:
-            fields = {field.key: field for field in child.inputs}
-            for key, value in config.inputs_mapping.items():
+        mapping = node.config.get("inputs_mapping") if mapping_without_child else (config.inputs_mapping if config else None)
+        if isinstance(mapping, dict) and (child is not None or mapping_without_child):
+            fields = {field.key: field for field in child.inputs} if child else {}
+            for key, value in mapping.items():
                 yield from _sites_in(
                     value, ("nodes", str(i), "config", "inputs_mapping", key), node.key, key, field=fields.get(key)
                 )
@@ -1188,11 +1192,11 @@ class _RefScope(NamedTuple):
         )
 
 
-def _check_loop_configs(defn: WorkflowDefinition) -> list[ValidationIssue]:
+def _check_loop_configs(defn: WorkflowDefinition, *, node_keys: frozenset[str] | None = None) -> list[ValidationIssue]:
     """Save-phase shape/driver checks; runtime LoopNode guards remain independent."""
     issues: list[ValidationIssue] = []
     for i, node in enumerate(defn.nodes):
-        if node.type != "loop":
+        if node.type != "loop" or (node_keys is not None and node.key not in node_keys):
             continue
         path = ("nodes", str(i), "config")
         missing_max = node.config.get("while") is not None and node.config.get("max_iterations") is None
@@ -2112,3 +2116,230 @@ def _validate_debug_values(
             if not any(issue.path in requirement.uses for issue in issues):
                 issues.append(_debug_issue("DEBUG_INPUT_MISSING", requirement.uses[0]))
     return state, ValidationReport(issues=issues)
+
+
+@dataclass(frozen=True)
+class _SnippetRefUse:
+    """A proved actual full reference and its snippet-relative use position."""
+
+    path: RefPath
+    location: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class _SnippetSourceScope:
+    """Original-scope proof; the parsed view never substitutes for raw export bytes."""
+
+    definition: WorkflowDefinition | None
+    selected_keys: tuple[str, ...]
+    expanded_keys: tuple[str, ...]
+    ref_uses: tuple[_SnippetRefUse, ...]
+    report: ValidationReport
+
+
+def _snippet_issue(code: str, path: tuple[str, ...]) -> ValidationIssue:
+    messages = {
+        "DSL_SHAPE_INVALID": "源草稿不符合正式 DSL 组件结构或有限 JSON 约束",
+        "SNIPPET_SELECTION_INVALID": "选区必须包含唯一实际节点，不能选择 END 或未知节点",
+        "SNIPPET_LIMIT_EXCEEDED": "片段转换输入或必要闭包超过容量限制",
+        "NODE_KEY_INVALID": "源节点 key 不符合正式格式或超过 128 字符",
+    }
+    return ValidationIssue(code=code, path=path, message=messages[code])
+
+
+def _snippet_parse_source(definition: JsonObject) -> tuple[WorkflowDefinition | None, ValidationReport]:
+    if not _debug_json_safe(definition):
+        return None, ValidationReport(issues=[_snippet_issue("DSL_SHAPE_INVALID", ("definition",))])
+    try:
+        parsed = WorkflowDefinition.model_validate(definition)
+    except ValidationError:
+        return None, ValidationReport(issues=[_snippet_issue("DSL_SHAPE_INVALID", ("definition",))])
+    if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", parsed.workflow_id) is None:
+        return None, ValidationReport(issues=[_snippet_issue("DSL_SHAPE_INVALID", ("definition", "workflow_id"))])
+    return parsed, ValidationReport()
+
+
+def _snippet_expand_keys(
+    definition: WorkflowDefinition, selected_keys: tuple[str, ...], *, max_nodes: int | None = None
+) -> tuple[tuple[str, ...], tuple[str, ...], ValidationReport]:
+    """Close ownership and prove original structural facts without child facts or repairs."""
+    keys = {node.key for node in definition.nodes}
+    if (
+        not selected_keys
+        or len(set(selected_keys)) != len(selected_keys)
+        or not set(selected_keys) <= keys
+        or "END" in selected_keys
+    ):
+        return (), (), ValidationReport(issues=[_snippet_issue("SNIPPET_SELECTION_INVALID", ("node_keys",))])
+    selected = tuple(node.key for node in definition.nodes if node.key in selected_keys)
+    expanded = set(selected)
+    if max_nodes is not None and len(expanded) > max_nodes:
+        return selected, (), ValidationReport(issues=[_snippet_issue("SNIPPET_LIMIT_EXCEEDED", ("node_keys",))])
+    groups = [
+        {node.key, *(key for key in node.config.get("body", []) if isinstance(key, str))}
+        for node in definition.nodes
+        if node.type == "loop" and isinstance(node.config.get("body"), list)
+    ]
+    changed = True
+    while changed:
+        previous = set(expanded)
+        for group in groups:
+            if group & expanded:
+                expanded.update(group)
+                if max_nodes is not None and len(expanded) > max_nodes:
+                    return (
+                        selected,
+                        (),
+                        ValidationReport(issues=[_snippet_issue("SNIPPET_LIMIT_EXCEEDED", ("node_keys",))]),
+                    )
+        changed = expanded != previous
+    # The original body analyzer owns missing/shared/nested/body-edge rules.
+    # Its incident boundaries are preserved, including crossing external edges.
+    relevant = frozenset(expanded)
+    facts = _analyze_topology(definition, _debug_components(definition, expanded))
+    report = ValidationReport(
+        issues=[ValidationIssue(code=item.code, message=item.message, path=item.path) for item in facts.issues]
+    )
+    report.issues.extend(_check_loop_configs(definition, node_keys=relevant))
+    return selected, tuple(node.key for node in definition.nodes if node.key in expanded), report
+
+
+def _snippet_ref_sites(
+    definition: WorkflowDefinition, selected: frozenset[str], ctx: ValidationContext, *, preliminary: bool = False
+) -> Iterator[_RefSite | ValidationIssue]:
+    for index, node in enumerate(definition.nodes):
+        if node.key in selected:
+            yield from _node_ref_sites(node, index, ctx, mapping_without_child=preliminary)
+    for index, edge in enumerate(definition.edges):
+        if edge.source not in selected or edge.target not in selected or edge.condition is None:
+            continue
+        for side in ("left", "right"):
+            yield from _sites_in(
+                getattr(edge.condition, side),
+                ("edges", str(index), "condition", side),
+                edge.source,
+                None,
+                phase=_RefPhase.after_node,
+            )
+
+
+def _snippet_needed_keys(
+    definition: WorkflowDefinition, sites: Sequence[_RefSite], selected: frozenset[str]
+) -> frozenset[str]:
+    needed = set(selected)
+    needed.update(site.ref[1] for site in sites if len(site.ref) > 1 and site.ref[0] == "nodes")
+    output_keys = {site.ref[1] for site in sites if len(site.ref) > 1 and site.ref[0] == "output"}
+    if output_keys:
+        terminals = _debug_terminal_keys(definition)
+        needed.update(
+            node.key
+            for node in definition.nodes
+            if node.key in terminals
+            and (node.type == "subworkflow" or any(field.key in output_keys for field in effective_outputs(node)))
+        )
+    return frozenset(needed)
+
+
+def _validate_snippet_source(
+    definition: JsonObject, *, selected_keys: tuple[str, ...], ctx: ValidationContext
+) -> _SnippetSourceScope:
+    """Select rules before running them and prove values against the unchanged graph."""
+    parsed, report = _snippet_parse_source(definition)
+    if parsed is None:
+        return _SnippetSourceScope(None, (), (), (), report)
+    selected, expanded, report = _snippet_expand_keys(parsed, selected_keys)
+    if not report.ok:
+        return _SnippetSourceScope(None, selected, expanded, (), report)
+    selected_set = frozenset(expanded)
+    preliminary = list(_snippet_ref_sites(parsed, selected_set, ctx, preliminary=True))
+    sites = [site for site in preliminary if isinstance(site, _RefSite)]
+    needed = _snippet_needed_keys(parsed, sites, selected_set)
+    # Output providers contribute only selected declarations; their unrelated
+    # node configuration and child call tree do not become execution scope.
+    prepared, issues = _prepare_subworkflows(parsed, ctx, node_keys=needed, source_only=needed - selected_set)
+    issues = [
+        issue.model_copy(
+            update={"message": f"{issue.message}（version={prepared.nodes[int(issue.path[1])].config['version']}）"}
+        )
+        if issue.code == "SUBWORKFLOW_VERSION_PINNED" and issue.path is not None
+        else issue
+        for issue in issues
+    ]
+    related = _debug_components(prepared, set(needed))
+    facts = _analyze_topology(prepared, related)
+    issues.extend(ValidationIssue(code=item.code, message=item.message, path=item.path) for item in facts.issues)
+    issues.extend(_check_loop_configs(prepared, node_keys=related))
+    scope = _RefScope.build(prepared, facts=facts)
+    for index, node in enumerate(prepared.nodes):
+        if node.key in needed and (not NODE_KEY_RE.fullmatch(node.key) or len(node.key) > 128):
+            issues.append(_snippet_issue("NODE_KEY_INVALID", ("nodes", str(index), "key")))
+        if node.key in selected_set:
+            issues.extend(_check_inputs_registry(node, index))
+            if node.type == "python":
+                issues.extend(_check_python_contract(node, index))
+    sites = []
+    for site in _snippet_ref_sites(prepared, selected_set, ctx):
+        if isinstance(site, ValidationIssue):
+            issues.append(site)
+            continue
+        sites.append(site)
+        issues.extend(_check_ref_site(prepared, scope, site))
+        if site.ref[0] == "output" and len(site.ref) > 1:
+            providers = [
+                node
+                for node in prepared.nodes
+                if node.key in facts.terminals and any(field.key == site.ref[1] for field in effective_outputs(node))
+            ]
+            if len(providers) != 1:
+                issues.append(_issue("OUTPUT_KEY_UNPROJECTED", site, "无唯一终端提供者", "V-23"))
+        if site.ref == ("sys", "iteration_item"):
+            owner = scope.body_of.get(site.owner, site.owner if site.late else None)
+            loop = next((node for node in prepared.nodes if node.key == owner), None)
+            if loop is not None and loop.config.get("while") is not None:
+                issues.append(_issue("REF_LOOP_SCOPE", site, "while body 没有 iteration_item", "V-16"))
+    refs = [site.ref for site in sites]
+    for path, _field, depth in _iter_declared_fields(prepared):
+        used = path[0] == "nodes" and prepared.nodes[int(path[1])].key in needed
+        if path[0] in {"inputs", "outputs"}:
+            root = "input" if path[0] == "inputs" else "output"
+            used = any(
+                ref[:2] == (root, (prepared.inputs if root == "input" else prepared.outputs)[int(path[1])].key)
+                for ref in refs
+            )
+        if used and depth > MAX_FIELDS_DEPTH:
+            issues.append(ValidationIssue(code="FIELDS_DEPTH_INVALID", path=path, message="相关声明超过字段深度上限"))
+    if any(ref[:2] in {("sys", "history"), ("sys", "history_text")} for ref in refs):
+        issues.extend(_check_memory(prepared))
+    # Nesting already chooses a single-node traversal root without graph proof;
+    # all topology/ref proof above continues to consume the original definition.
+    for index, node in enumerate(prepared.nodes):
+        if node.key in selected_set and node.type == "subworkflow":
+            for issue in check_nesting(prepared.model_copy(update={"nodes": [node]}), ctx):
+                path = issue.path
+                issues.append(issue.model_copy(update={"path": ("nodes", str(index), *path[2:]) if path else path}))
+    report = ValidationReport(issues=issues)
+    if not report.ok:
+        return _SnippetSourceScope(None, selected, expanded, (), report)
+    node_positions = {key: str(index) for index, key in enumerate(expanded)}
+    edge_positions = {
+        str(index): str(new)
+        for new, (index, _edge) in enumerate(
+            (index, edge)
+            for index, edge in enumerate(prepared.edges)
+            if edge.source in selected_set and edge.target in selected_set
+        )
+    }
+    uses = tuple(
+        _SnippetRefUse(
+            site.ref,
+            (
+                site.path[0],
+                node_positions[prepared.nodes[int(site.path[1])].key]
+                if site.path[0] == "nodes"
+                else edge_positions[site.path[1]],
+                *site.path[2:],
+            ),
+        )
+        for site in sites
+    )
+    return _SnippetSourceScope(prepared, selected, expanded, uses, report)

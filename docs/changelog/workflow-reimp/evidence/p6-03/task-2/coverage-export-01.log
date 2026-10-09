@@ -1,0 +1,42 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collected 507 items
+
+tests/unit/workflow/test_snippet_export.py ............................. [  5%]
+...................                                                      [  9%]
+tests/unit/workflow/test_snippet_models.py ............................. [ 15%]
+..................................................                       [ 25%]
+tests/unit/workflow/test_validation.py ................................. [ 31%]
+.......................................................................  [ 45%]
+tests/unit/workflow/test_validation_refs.py ............................ [ 51%]
+........................................................................ [ 65%]
+........................................................................ [ 79%]
+..................                                                       [ 83%]
+tests/unit/workflow/test_catalog.py .....................                [ 87%]
+tests/unit/workflow/test_single_node_execution.py ...................... [ 91%]
+.................................                                        [ 98%]
+tests/unit/workflow/test_single_node_isolation.py ..........             [100%]
+
+=============================== warnings summary ===============================
+tests/unit/workflow/test_single_node_execution.py::test_actual_react_graph_with_fake_model_and_tool
+tests/unit/workflow/test_single_node_execution.py::test_real_react_budget_bounds_tool_calls_and_inherits_callbacks[1]
+tests/unit/workflow/test_single_node_execution.py::test_real_react_budget_bounds_tool_calls_and_inherits_callbacks[2]
+tests/unit/workflow/test_single_node_execution.py::test_real_react_budget_bounds_tool_calls_and_inherits_callbacks[3]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py:132: LangGraphDeprecatedSinceV10: create_react_agent has been moved to `langchain.agents`. Please update your import to `from langchain.agents import create_agent`. Deprecated in LangGraph V1.0 to be removed in V2.0.
+    agent = create_react_agent(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.13.11-final-0 _______________
+
+Name                         Stmts   Miss  Cover   Missing
+----------------------------------------------------------
+app/workflow/snippet.py        147      5    97%   119, 199, 241-243
+app/workflow/validation.py    1206    146    88%   231, 361-363, 367-368, 387-390, 392, 411, 416, 448-451, 454-459, 487, 524-526, 538-545, 565-581, 585, 604, 627-628, 637, 674-684, 775-776, 787, 820, 837, 852, 861-862, 894, 908, 912, 914, 1309-1311, 1334-1340, 1438, 1464, 1515, 1584, 1586, 1588, 1602-1603, 1620-1621, 1634-1635, 1644-1659, 1672, 1720-1729, 1750, 1754-1755, 1776, 1785, 1805, 1847, 1865-1866, 1885, 1888, 1893, 1906, 1939-1940, 1944-1950, 1976, 1984-1985, 1989-1990, 2005, 2007, 2014-2015, 2018, 2039, 2044, 2046, 2053-2054, 2058, 2074, 2084-2085, 2088-2089, 2093-2094, 2096-2097, 2108-2112, 2118, 2211-2212, 2222, 2225, 2244, 2253-2255, 2268
+----------------------------------------------------------
+TOTAL                         1353    151    89%
+Coverage JSON written to file docs/changelog/workflow-reimp/evidence/p6-03/task-2/coverage-export-01.json
+======================= 507 passed, 4 warnings in 7.59s ========================

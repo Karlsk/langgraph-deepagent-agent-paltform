@@ -1,0 +1,50 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 52 items / 51 deselected / 1 selected
+
+tests/unit/workflow/test_snippet_export.py::test_export_pins_only_copy_and_syncs_child_outputs FAILED [100%]
+
+=================================== FAILURES ===================================
+______________ test_export_pins_only_copy_and_syncs_child_outputs ______________
+
+    def test_export_pins_only_copy_and_syncs_child_outputs() -> None:
+        """Export pins only copy and syncs child outputs."""
+        draft = ordinary_definition()
+        draft["nodes"][1] = {
+            "key": "copy",
+            "type": "subworkflow",
+            "config": {"workflow_id": "child", "inputs_mapping": {}},
+            "outputs": [{"key": "stale"}],
+        }
+        ctx = pinned_subworkflow_context()
+        before, facts = deepcopy(draft), ctx.model_copy(deep=True)
+        result = export(draft, "copy", ctx=ctx)
+        assert result.report.ok, result.report
+        node = result.snippet.nodes[0]
+        assert node.config == {"workflow_id": "child", "version": 2, "inputs_mapping": {}}
+        assert [field.key for field in node.outputs] == ["value"]
+        assert "default" not in _snippet_wire(node)["outputs"][0]
+        assert "SUBWORKFLOW_VERSION_PINNED" in codes(result)
+        notice = next(issue for issue in result.report.issues if issue.code == "SUBWORKFLOW_VERSION_PINNED")
+>       assert notice.path == ("nodes", "1", "config", "version") and "2" in notice.message
+E       assert (('nodes', '1'...g', 'version') == ('nodes', '1'...g', 'version')
+E         
+E         Full diff:
+E           (
+E               'nodes',
+E               '1',
+E               'config',
+E               'version',
+E           ) and '2' in "节点 'copy'（nodes/1/config/version，P4 子流契约）：已选择最新子流版本")
+E        +  where "节点 'copy'（nodes/1/config/version，P4 子流契约）：已选择最新子流版本" = ValidationIssue(code='SUBWORKFLOW_VERSION_PINNED', message="节点 'copy'（nodes/1/config/version，P4 子流契约）：已选择最新子流版本", path=('nodes', '1', 'config', 'version'), severity=<Severity.warning: 'warning'>, phase=<Phase.save: 'save'>).message
+
+tests/unit/workflow/test_snippet_export.py:161: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+Loading environment: Environment.TEST
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_export.py::test_export_pins_only_copy_and_syncs_child_outputs
+======================= 1 failed, 51 deselected in 1.36s =======================
