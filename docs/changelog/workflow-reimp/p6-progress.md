@@ -200,3 +200,7 @@ TC-P6-02-06 已完成，源码`b818c42..dfe5c11`。两席独立复核的两项Im
 ## 2026-10-08 P6-03 Task 1 收口
 
 TC-01共享模型与HTTP DTO/六码源码6025ac9c，79专项/3700unit/lint/typecheck同源码通过，168/168新增语句覆盖，两席批准（C0/I0）。[收口记录](evidence/p6-03/controller/task-1-closure.md)保存真实RED/Schema及大整数回归、实际HTTP投影和隔离探针。React告警/schema隔离长期回归建议两项Minor保留，Task0历史限制不自动关闭。Task2–6和完整产品七维验收待完成。
+
+## 2026-10-09 P6-03 Task 2 收口
+
+TC-02 源作用域证明、完整 loop 闭包、pin/依赖和纯导出源码 4273fff5；初审布局 I1 经 fa447a08 修复，两席限定复审均 ADDRESSED、无新增 Critical/Important。最终 65 专项/3765 unit、lint/typecheck、648 项覆盖率回归同源通过，累计 277/292（94.86%）。[收口记录](evidence/p6-03/controller/task-2-closure.md)保存初审、唯一复现、两轮真实失败和修复证据；85 份原证据字节未变。React 告警/source-adapter 分支补测建议及历史限制保留；Task4 配置准入必须落实。进入 Task3，Task3–6/产品链/实库/整体七维验收未完成。
