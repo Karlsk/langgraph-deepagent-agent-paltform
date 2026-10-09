@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "git",
+    "diff",
+    "--cached",
+    "--check"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "exit_code": 2,
+  "classification": "additional full cached raw-evidence check; actual FAIL retained under Ruling17 if nonzero",
+  "output_sha256": "96b2ca504328ca206a726e3073a2f93f7f68e1ff1cdfcab121e56f14068915b8"
+}

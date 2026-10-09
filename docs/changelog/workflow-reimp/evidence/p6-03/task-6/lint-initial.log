@@ -1,0 +1,35 @@
+uv run ruff check .
+tests/unit/workflow/test_snippet_performance.py:19:60: F401 [*] `tests.unit.workflow.test_snippet_api.client` imported but unused
+   |
+17 | from app.workflow.validation import ValidationContext
+18 | from tests.unit.workflow.snippet_fixtures import ordinary_definition, loop_definition, pinned_subworkflow_context
+19 | from tests.unit.workflow.test_snippet_api import client as snippet_api_client
+   |                                                            ^^^^^^^^^^^^^^^^^^ F401
+20 |
+21 | pytestmark = pytest.mark.unit
+   |
+   = help: Remove unused import: `tests.unit.workflow.test_snippet_api.client`
+
+tests/unit/workflow/test_snippet_performance.py:130:39: F811 Redefinition of unused `snippet_api_client` from line 19
+    |
+129 | @pytest.mark.parametrize("delta", [-1, 0, 1])
+130 | def test_actual_request_byte_boundary(snippet_api_client: Any, monkeypatch: pytest.MonkeyPatch, delta: int) -> None:
+    |                                       ^^^^^^^^^^^^^^^^^^ F811
+131 |     """Exact incoming bytes cross the limit before JSON/DSL work, without a partial success."""
+132 |     body = json.dumps({"definition": ordinary_definition(), "node_keys": ["copy"]}, ensure_ascii=False, separators=(",", ":")).encode…
+    |
+    = help: Remove definition: `snippet_api_client`
+
+tests/unit/workflow/test_snippet_performance.py:141:49: F811 Redefinition of unused `snippet_api_client` from line 19
+    |
+140 | @pytest.mark.parametrize("delta", [-1, 0, 1])
+141 | def test_actual_complete_response_byte_boundary(snippet_api_client: Any, monkeypatch: pytest.MonkeyPatch, delta: int) -> None:
+    |                                                 ^^^^^^^^^^^^^^^^^^ F811
+142 |     """Response size includes limit metadata and the complete envelope, not just nodes."""
+143 |     payload = {"definition": ordinary_definition(), "node_keys": ["copy"]}
+    |
+    = help: Remove definition: `snippet_api_client`
+
+Found 3 errors.
+[*] 1 fixable with the `--fix` option.
+make: *** [lint] Error 1

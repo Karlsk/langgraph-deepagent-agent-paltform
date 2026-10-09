@@ -1,0 +1,123 @@
+"""Final same-source coverage and compatibility audit; no network/database calls."""
+import ast
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+REPO = Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+OUT = REPO / 'docs/changelog/workflow-reimp/evidence/p6-03/task-6'
+BASE = 'f7765fdc3596b72d45d38ce7370f485efa5b5628'
+INVENTORY = json.loads((OUT/'whole-scope-git-source-inventory.json').read_text())
+assert INVENTORY['baseline']==BASE
+assert all(hashlib.sha256((REPO/name).read_bytes()).hexdigest()==data['current_sha256'] for name,data in INVENTORY['files'].items())
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def baseline(name):
+    value = INVENTORY['files'].get(name,{}).get('baseline_text')
+    return value.encode() if value is not None else None
+
+def changed(name):
+    diff = INVENTORY['files'][name]['diff']
+    lines = set()
+    current = 0
+    for value in diff.splitlines():
+        match = re.match(r'@@ .* \+(\d+)(?:,\d+)? @@', value)
+        if match:
+            current = int(match[1])
+        elif value.startswith('+') and not value.startswith('+++'):
+            lines.add(current)
+            current += 1
+        elif not value.startswith(('-', '\\')):
+            current += 1
+    return lines, diff
+
+raw_be = (OUT/'backend-final-coverage.json').read_bytes()
+raw_fe = Path('/private/tmp/p6-03-task6-fe-coverage/coverage-final.json').read_bytes()
+(OUT/'frontend-final-coverage.json').write_bytes(raw_fe)
+be = json.loads(raw_be)['files']
+fe = json.loads(raw_fe)
+names = INVENTORY['product_names']
+result = {'baseline': BASE, 'backend_coverage_sha256': sha(raw_be), 'frontend_coverage_sha256': sha(raw_fe), 'method': 'Product-only baseline-to-final added/new lines intersect measured executable lines. Python coverage executed_lines+missing_lines; V8/Istanbul statementMap.start.line with maximum hits per source line. Comments/type-only unmapped lines, removed lines and tests excluded. Zero denominators disclosed. Each nonzero file and each language total must reach 80%.', 'backend': [], 'frontend': []}
+for name in names:
+    path = REPO/name
+    old = baseline(name)
+    added, diff = changed(name) if old is not None else (set(range(1,len(path.read_text().splitlines())+1)), 'new product file')
+    if name.startswith('app/'):
+        data = be.get(name, be.get(str(path)))
+        assert data is not None, f'unmeasured product file {name}'
+        hits = {line: 1 for line in data['executed_lines']}
+        hits.update({line: 0 for line in data['missing_lines']})
+        language = 'backend'
+    else:
+        data = fe.get(str(path))
+        assert data is not None, f'unmeasured product file {name}'
+        hits = {}
+        for key, statement in data['statementMap'].items():
+            line = statement['start']['line']
+            hits[line] = max(hits.get(line, 0), data['s'][key])
+        language = 'frontend'
+    executable = sorted(added & hits.keys())
+    missing = [line for line in executable if not hits[line]]
+    row = {'file': name, 'baseline_sha256': sha(old) if old is not None else None, 'final_sha256': sha(path.read_bytes()), 'changed_lines': sorted(added), 'executable_changed_lines': executable, 'denominator': len(executable), 'covered': len(executable)-len(missing), 'missing_lines': missing, 'coverage_percent': round(100*(len(executable)-len(missing))/len(executable), 2) if executable else None}
+    result[language].append(row)
+    (OUT/('coverage-diff-'+name.replace('/','_')+'.txt')).write_text(diff)
+for language in ('backend','frontend'):
+    rows = result[language]
+    total = sum(row['denominator'] for row in rows)
+    covered = sum(row['covered'] for row in rows)
+    result[language+'_total'] = {'denominator': total, 'covered': covered, 'coverage_percent': round(100*covered/total, 2)}
+    for row in rows:
+        print(language, row['file'], row['covered'], row['denominator'], row['coverage_percent'], row['missing_lines'])
+    print(language, result[language+'_total'])
+(OUT/'whole-scope-product-coverage.json').write_text(json.dumps(result,indent=2)+'\n')
+assert all(row['coverage_percent'] is None or row['coverage_percent']>=80 for lang in ('backend','frontend') for row in result[lang])
+assert all(result[lang+'_total']['coverage_percent']>=80 for lang in ('backend','frontend'))
+
+# Preserve signatures of baseline public functions/methods; additions are allowed.
+def signatures(raw):
+    tree = ast.parse(raw)
+    values = {}
+    for item in tree.body:
+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and not item.name.startswith('_'):
+            values[item.name] = ast.dump(item.args,include_attributes=False) + ':' + ast.dump(item.returns,include_attributes=False) if item.returns else ast.dump(item.args,include_attributes=False)
+        if isinstance(item, ast.ClassDef):
+            for method in item.body:
+                if isinstance(method,(ast.FunctionDef,ast.AsyncFunctionDef)) and (not method.name.startswith('_') or method.name=='__init__'):
+                    values[item.name+'.'+method.name] = ast.dump(method.args,include_attributes=False) + ':' + (ast.dump(method.returns,include_attributes=False) if method.returns else '')
+    return values
+checks = []
+for name in names:
+    if not name.endswith('.py'): continue
+    old = baseline(name)
+    if old is None: continue
+    before = signatures(old)
+    after = signatures((REPO/name).read_bytes())
+    assert all(after.get(key)==value for key,value in before.items()), name
+    checks.append({'file':name,'existing_public_signatures':len(before),'unchanged':True})
+for name in ['app/workflow/ports.py','app/workflow/exceptions.py','app/workflow/models.py']:
+    old = baseline(name)
+    if old is not None:
+        assert old==(REPO/name).read_bytes(), name
+        checks.append({'file':name,'byte_unchanged':True})
+phase_old = next(item for item in ast.parse(baseline('app/workflow/validation.py')).body if isinstance(item,ast.ClassDef) and item.name=='Phase')
+phase_new = next(item for item in ast.parse((REPO/'app/workflow/validation.py').read_bytes()).body if isinstance(item,ast.ClassDef) and item.name=='Phase')
+assert ast.dump(phase_old,include_attributes=False)==ast.dump(phase_new,include_attributes=False)
+checks.append({'file':'app/workflow/validation.py','Phase_full_ast_unchanged':True})
+name = 'app/workflow/value_resolver.py'
+oldtree = ast.parse(baseline(name)); newtree=ast.parse((REPO/name).read_bytes())
+oldhelper = next(item for item in oldtree.body if isinstance(item,ast.FunctionDef) and item.name=='rewrite_ref_paths')
+newhelper = next(item for item in newtree.body if isinstance(item,ast.FunctionDef) and item.name=='rewrite_ref_paths')
+assert ast.dump(oldhelper,include_attributes=False)==ast.dump(newhelper,include_attributes=False)
+checks.append({'file':name,'rewrite_ref_paths_full_ast_unchanged':True})
+for name in ['app/workflow/snippet.py','app/workflow/snippet_models.py','app/workflow/validation.py','app/workflow/topology.py','app/workflow/value_resolver.py']:
+    tree = ast.parse((REPO/name).read_bytes())
+    imports = [item.module for item in ast.walk(tree) if isinstance(item,ast.ImportFrom)] + [alias.name for item in ast.walk(tree) if isinstance(item,ast.Import) for alias in item.names]
+    assert all(not (value or '').startswith(('app.core','app.services','app.schemas','app.workflow.nodes')) for value in imports), name
+    assert all(not any(isinstance(child,(ast.Import,ast.ImportFrom)) for child in ast.walk(item)) for item in tree.body if isinstance(item,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))), name
+    checks.append({'file':name,'dependency_ast_pass':True,'no_nested_imports':True})
+(OUT/'compatibility-dependency-ast.json').write_text(json.dumps({'baseline':BASE,'checks':checks},indent=2)+'\n')
+print('compatibility/dependency AST PASS',len(checks))

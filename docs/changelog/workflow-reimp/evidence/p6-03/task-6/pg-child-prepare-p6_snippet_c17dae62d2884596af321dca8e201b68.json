@@ -1,0 +1,233 @@
+{
+  "phase": "snippet_readonly",
+  "label": "child-prepare",
+  "schema": "p6_snippet_c17dae62d2884596af321dca8e201b68",
+  "before": {
+    "agent_app": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "mcp_server_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "model_config": {
+      "count": 2,
+      "sha256": "556fdf7500b8413ae07f5a161568aa4fa7097bddf5174b4850930989d2107513"
+    },
+    "permission_group": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provider": {
+      "count": 1,
+      "sha256": "e372cb26719401ff3a55bd242a447d1b4d911b24daff0784b47cfc18ef572d75"
+    },
+    "provider_health": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "refresh_token": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "session": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skill_asset": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user_agent_app_association": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_edges": {
+      "count": 1,
+      "sha256": "a231a112f50e54e0fe66329e1b7917094483f695f6aea9fcca91e58f2b5e0d46"
+    },
+    "workflow_node_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_nodes": {
+      "count": 1,
+      "sha256": "563517655dc35e5790c6a0f71c7ed6e735aefa5e9b62891ef2dbd91056990840"
+    },
+    "workflow_reference": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_version": {
+      "count": 1,
+      "sha256": "e53fb2634587387b5cd7875971e749e2996126bcc8fe64f875923d2c75ffdb75"
+    },
+    "workflows": {
+      "count": 1,
+      "sha256": "c123e04b5e7491abe47241bdb28f8dd6dfdca8fd0841861e982aa79bc818a0f3"
+    }
+  },
+  "after": {
+    "agent_app": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "mcp_server_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "model_config": {
+      "count": 2,
+      "sha256": "556fdf7500b8413ae07f5a161568aa4fa7097bddf5174b4850930989d2107513"
+    },
+    "permission_group": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provider": {
+      "count": 1,
+      "sha256": "e372cb26719401ff3a55bd242a447d1b4d911b24daff0784b47cfc18ef572d75"
+    },
+    "provider_health": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "refresh_token": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "session": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skill_asset": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user_agent_app_association": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_edges": {
+      "count": 1,
+      "sha256": "a231a112f50e54e0fe66329e1b7917094483f695f6aea9fcca91e58f2b5e0d46"
+    },
+    "workflow_node_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_nodes": {
+      "count": 1,
+      "sha256": "563517655dc35e5790c6a0f71c7ed6e735aefa5e9b62891ef2dbd91056990840"
+    },
+    "workflow_reference": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_version": {
+      "count": 1,
+      "sha256": "e53fb2634587387b5cd7875971e749e2996126bcc8fe64f875923d2c75ffdb75"
+    },
+    "workflows": {
+      "count": 1,
+      "sha256": "c123e04b5e7491abe47241bdb28f8dd6dfdca8fd0841861e982aa79bc818a0f3"
+    }
+  },
+  "sql_verb_table": [
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ]
+  ],
+  "effective_transactions": [
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ]
+  ]
+}

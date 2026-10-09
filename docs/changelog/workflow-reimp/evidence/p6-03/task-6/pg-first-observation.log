@@ -1,0 +1,60 @@
+Loading environment: Environment.TEST
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 7 items
+
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_caller_pending_new_dirty_and_transaction_preserved {
+    'readonly_phase': 'caller-pending',
+    'tables': 19,
+    'unchanged': True,
+    'transactions': [('repeatable read', 'on')]
+}
+PASSED
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_repeatable_snapshot_and_next_request_visibility {
+    'readonly_phase': 'snapshot-next-pin',
+    'tables': 19,
+    'unchanged': True,
+    'transactions': [('repeatable read', 'on')]
+}
+PASSED
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_zero_write_across_outcomes[success] {
+    'readonly_phase': 'success',
+    'tables': 19,
+    'unchanged': True,
+    'transactions': [('repeatable read', 'on')]
+}
+PASSED
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_zero_write_across_outcomes[missing] {
+    'readonly_phase': 'missing',
+    'tables': 19,
+    'unchanged': True,
+    'transactions': [('repeatable read', 'on')]
+}
+PASSED
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_zero_write_across_outcomes[reject] {
+    'readonly_phase': 'reject',
+    'tables': 19,
+    'unchanged': True,
+    'transactions': [('repeatable read', 'on')]
+}
+PASSED
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_zero_write_across_outcomes[exception] {
+    'readonly_phase': 'exception',
+    'tables': 19,
+    'unchanged': True,
+    'transactions': [('repeatable read', 'on')]
+}
+PASSED
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_zero_write_across_outcomes[concurrent] {
+    'readonly_phase': 'concurrent',
+    'tables': 19,
+    'unchanged': True,
+    'transactions': [('repeatable read', 'on')]
+}
+PASSED
+
+============================== 7 passed in 3.27s ===============================

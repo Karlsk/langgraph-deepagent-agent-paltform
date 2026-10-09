@@ -1,0 +1,6078 @@
+diff --git a/tests/integration/workflow/p6_snippet_pg_fixtures.py b/tests/integration/workflow/p6_snippet_pg_fixtures.py
+new file mode 100644
+index 00000000..03448616
+--- /dev/null
++++ b/tests/integration/workflow/p6_snippet_pg_fixtures.py
+@@ -0,0 +1,153 @@
++"""Task6 exclusively owned PG schemas and sanitized, durable observations."""
++
++import hashlib
++import json
++import os
++import re
++from collections.abc import Iterator
++from dataclasses import dataclass, field
++from pathlib import Path
++from typing import Any
++from uuid import uuid4
++
++import pytest
++from rich.console import Console
++from sqlalchemy import event, inspect, text
++from sqlalchemy.engine import Engine
++from sqlmodel import SQLModel, create_engine
++
++from tests.integration.workflow.p6_debug_pg_fixtures import public_digests, retained_identity
++
++EVIDENCE = Path(__file__).resolve().parents[3] / "docs/changelog/workflow-reimp/evidence/p6-03/task-6"
++WORKFLOW_TABLES = {
++    "workflows", "workflow_nodes", "workflow_edges", "workflow_version", "workflow_reference",
++    "workflow_runs", "workflow_node_runs",
++}
++
++
++def public_structure_digest(engine: Engine) -> dict[str, Any]:
++    """Read canonical public catalog metadata; retain only counts and its digest."""
++    queries = {
++        "relations": "SELECT c.relname,c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' ORDER BY 1,2",
++        "columns": "SELECT c.relname,a.attnum,a.attname,format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid) FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum WHERE n.nspname='public' AND a.attnum>0 AND NOT a.attisdropped ORDER BY 1,2",
++        "constraints": "SELECT c.relname,k.conname,k.contype,pg_get_constraintdef(k.oid) FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' ORDER BY 1,2",
++        "indexes": "SELECT c.relname,i.relname,pg_get_indexdef(i.oid) FROM pg_index x JOIN pg_class c ON c.oid=x.indrelid JOIN pg_class i ON i.oid=x.indexrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' ORDER BY 1,2",
++    }
++    with engine.connect() as connection:
++        connection.execute(text("SET TRANSACTION READ ONLY"))
++        structure = {key: [list(row) for row in connection.execute(text(sql)).all()] for key, sql in queries.items()}
++    canonical = json.dumps(structure, sort_keys=True, separators=(",", ":"), default=str)
++    return {"counts": {key: len(rows) for key, rows in structure.items()}, "sha256": hashlib.sha256(canonical.encode()).hexdigest()}
++
++
++@dataclass
++class SnippetDatabase:
++    """One schema, with no parameter or row capture in persisted SQL observations."""
++
++    engine: Engine
++    schema: str
++    statements: list[tuple[str, str]] = field(default_factory=list)
++    transactions: list[tuple[str, str]] = field(default_factory=list)
++
++    def digest(self) -> dict[str, dict[str, Any]]:
++        """Compare content/count of all owned tables, including referenced assets."""
++        result = {}
++        with self.engine.connect() as connection:
++            connection.execute(text("SET TRANSACTION READ ONLY"))
++            names = inspect(connection).get_table_names(schema=self.schema)
++            assert WORKFLOW_TABLES <= set(names)
++            for name in sorted(names):
++                assert re.fullmatch(r"[a-z_][a-z0-9_]*", name)
++                rows = connection.execute(text(f'SELECT * FROM "{name}"')).all()  # noqa: S608 — validated owned identifier
++                encoded = sorted(json.dumps(list(row), sort_keys=True, default=str) for row in rows)
++                result[name] = {"count": len(rows), "sha256": hashlib.sha256(json.dumps(encoded).encode()).hexdigest()}
++        return result
++
++    def assert_readonly(self, before: dict[str, Any], label: str, *, require_transaction: bool = True) -> None:
++        """Persist actual unchanged row/count evidence separately from formal run writes."""
++        operations = list(self.statements)
++        after = self.digest()
++        assert after == before
++        assert {verb for verb, _ in operations} <= {"SELECT", "SET", "SHOW"}
++        if require_transaction:
++            assert self.transactions and set(self.transactions) == {("repeatable read", "on")}
++        facts = {"phase": "snippet_readonly", "label": label, "schema": self.schema,
++                 "before": before, "after": after, "sql_verb_table": operations,
++                 "effective_transactions": self.transactions}
++        EVIDENCE.mkdir(parents=True, exist_ok=True)
++        (EVIDENCE / f"pg-{label}-{self.schema}.json").write_text(json.dumps(facts, indent=2) + "\n")
++        Console().print({"readonly_phase": label, "tables": len(after), "unchanged": True,
++                         "transactions": sorted(set(self.transactions))})
++
++
++@pytest.fixture()
++def snippet_database() -> Iterator[SnippetDatabase]:
++    """Verify retained identity/public content before creating only a fresh owned schema."""
++    assert os.environ.get("P6_ALLOW_PG") == "1", "dedicated PG guard is mandatory"
++    url = retained_identity()
++    owner = create_engine(url, hide_parameters=True)
++    schema = "p6_snippet_" + uuid4().hex
++    engine = None
++    created = False
++    before = public_digests(owner)
++    structure_before = public_structure_digest(owner)
++    try:
++        with owner.begin() as connection:
++            connection.execute(text(f'CREATE SCHEMA "{schema}"'))  # noqa: S608 — owned UUID
++        created = True
++        engine = create_engine(url, hide_parameters=True, connect_args={"options": f"-csearch_path={schema},pg_catalog"})
++        SQLModel.metadata.create_all(engine)
++        with engine.connect() as connection:
++            assert connection.scalar(text("SELECT current_schema()")) == schema
++            assert "public" not in connection.scalar(text("SHOW search_path"))
++            assert connection.scalar(text("SELECT to_regclass('alembic_version')")) is None
++            foreign = connection.execute(text(
++                "SELECT DISTINCT n.nspname FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid "
++                "JOIN pg_namespace s ON s.oid=t.relnamespace JOIN pg_class r ON r.oid=c.confrelid "
++                "JOIN pg_namespace n ON n.oid=r.relnamespace WHERE s.nspname=:schema AND c.contype='f'"
++            ), {"schema": schema}).scalars().all()
++            assert set(foreign) <= {schema}
++        database = SnippetDatabase(engine, schema)
++
++        def observe(_conn: Any, _cursor: Any, sql: str, _params: Any, _ctx: Any, _many: bool) -> None:
++            verb = sql.lstrip().split(maxsplit=1)[0].upper()
++            table = re.search(r'\b(?:FROM|INTO|UPDATE|TABLE)\s+"?([a-z_][a-z0-9_]*)', sql, re.I)
++            database.statements.append((verb, table.group(1) if table else ""))
++
++        def effective(conn: Any, _cursor: Any, sql: str, _params: Any, _ctx: Any, _many: bool) -> None:
++            if sql == "SET TRANSACTION READ ONLY":
++                with conn.connection.driver_connection.cursor() as cursor:
++                    cursor.execute("SHOW transaction_isolation")
++                    isolation = cursor.fetchone()[0]
++                    cursor.execute("SHOW transaction_read_only")
++                    readonly = cursor.fetchone()[0]
++                if isolation == "repeatable read":
++                    database.transactions.append((isolation, readonly))
++
++        event.listen(engine, "before_cursor_execute", observe)
++        event.listen(engine, "after_cursor_execute", effective)
++        yield database
++    finally:
++        if engine is not None:
++            engine.dispose()
++        after = public_digests(owner)
++        structure_after = public_structure_digest(owner)
++        try:
++            assert after == before, "retained public content changed"
++            assert structure_after == structure_before, "retained public structure changed"
++        finally:
++            if created:
++                assert re.fullmatch(r"p6_snippet_[a-f0-9]{32}", schema)
++                with owner.begin() as connection:
++                    connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))  # noqa: S608 — this fixture owns schema
++            final = public_digests(owner)
++            structure_final = public_structure_digest(owner)
++            EVIDENCE.mkdir(parents=True, exist_ok=True)
++            (EVIDENCE / f"public-{schema}.json").write_text(json.dumps(
++                {"schema": schema, "before": before, "before_owned_drop": after, "after_owned_drop": final,
++                 "structure_before": structure_before, "structure_before_owned_drop": structure_after,
++                 "structure_after_owned_drop": structure_final,
++                 "only_owned_schema_dropped": created}, indent=2) + "\n")
++            owner.dispose()
++            assert final == before
++            assert structure_final == structure_before
+diff --git a/tests/integration/workflow/test_snippet_pg_contract.py b/tests/integration/workflow/test_snippet_pg_contract.py
+new file mode 100644
+index 00000000..f9f19d8b
+--- /dev/null
++++ b/tests/integration/workflow/test_snippet_pg_contract.py
+@@ -0,0 +1,161 @@
++"""Live PG committed-view, caller ownership, zero-write and pin counterexamples."""
++
++import hashlib
++import json
++from concurrent.futures import ThreadPoolExecutor
++from copy import deepcopy
++from typing import Any
++
++import pytest
++from fastapi import HTTPException
++from sqlalchemy import event
++from sqlalchemy.exc import OperationalError
++from sqlmodel import Session, select
++
++from app.models.provider import ModelConfig, Provider
++from app.models.workflow_definition import WorkflowVersionAsset
++from app.schemas.workflow_snippet import SnippetExportRequest, SnippetPrepareRequest
++from app.services.workflow import snippet as service
++from app.workflow.snippet_models import SnippetLimits, _snippet_wire
++from tests.integration.workflow.p6_snippet_pg_fixtures import EVIDENCE, SnippetDatabase, snippet_database as snippet_database
++from tests.unit.workflow.snippet_fixtures import ordinary_definition
++from tests.unit.workflow.test_snippet_service import child_draft
++
++pytestmark = pytest.mark.integration
++
++
++def export(session: Session, draft: dict[str, Any]) -> Any:
++    """Actual public host service over isolated committed PG facts."""
++    return service.export_workflow_snippet(session, SnippetExportRequest(definition=draft, node_keys=["copy"]),
++                                          limits=SnippetLimits(), max_nesting_depth=3)
++
++
++def prepare(session: Session, draft: dict[str, Any], snippet: Any, bindings: list[Any] | None = None) -> Any:
++    """Independently revalidate import without trusting a prior export result."""
++    return service.prepare_workflow_snippet(session, SnippetPrepareRequest(
++        definition=draft, snippet=_snippet_wire(snippet), bindings=bindings or []),
++        limits=SnippetLimits(), max_nesting_depth=3)
++
++
++def test_pg_caller_pending_new_dirty_and_transaction_preserved(snippet_database: SnippetDatabase) -> None:  # noqa: F811
++    """A flush, rollback, caller-local fact read or disabled READ ONLY makes this fail."""
++    with Session(snippet_database.engine) as caller:
++        provider = Provider(name="offline", type="OPENAI")
++        caller.add(provider)
++        caller.flush()
++        caller.add(ModelConfig(provider_id=provider.id, name="chat", model_id="fake"))
++        caller.commit()
++        caller.refresh(provider)
++        provider.enabled = False
++        pending = Provider(name="pending", type="OPENAI")
++        caller.add(pending)
++        transaction = caller.get_transaction()
++        draft = ordinary_definition()
++        draft["nodes"][1].update(type="llm", config={"provider_ref": "offline/chat"},
++                                  inputs={"user_prompt": "offline"}, outputs=[])
++        before = snippet_database.digest()
++        snippet_database.statements.clear()
++        result = export(caller, draft)
++        assert prepare(caller, draft, result.snippet).ready_to_apply
++        assert caller.get_transaction() is transaction and transaction is not None and transaction.is_active
++        assert pending in caller.new and provider in caller.dirty and pending.id is None and not provider.enabled
++        snippet_database.assert_readonly(before, "caller-pending")
++
++
++def test_pg_repeatable_snapshot_and_next_request_visibility(snippet_database: SnippetDatabase) -> None:  # noqa: F811
++    """Second connection commits after first read; current snapshot must retain old max pin."""
++    with Session(snippet_database.engine) as caller:
++        draft = child_draft(caller, child_version=2)
++        original = deepcopy(draft)
++        initial_digest = snippet_database.digest()
++        snippet_database.statements.clear()
++        fired = False
++
++        def commit_after_first_read(_conn: Any, _cursor: Any, sql: str, *_args: Any) -> None:
++            nonlocal fired
++            if fired or not sql.startswith("SELECT workflows.workflow_id"):
++                return
++            fired = True
++            with Session(snippet_database.engine) as writer:
++                old = writer.exec(select(WorkflowVersionAsset)).one()
++                body = old.body.replace("version: 2", "version: 3")
++                import_hash = hashlib.sha256(body.encode()).hexdigest()
++                writer.add(WorkflowVersionAsset(workflow_id="child", version=3, body=body, body_hash=import_hash))
++                writer.commit()
++
++        event.listen(snippet_database.engine, "after_cursor_execute", commit_after_first_read)
++        try:
++            first = export(caller, draft)
++        finally:
++            event.remove(snippet_database.engine, "after_cursor_execute", commit_after_first_read)
++        assert fired and first.snippet.nodes[0].config["version"] == 2
++        mixed_sql = list(snippet_database.statements)
++        before = snippet_database.digest()
++        assert before["workflow_version"]["count"] == initial_digest["workflow_version"]["count"] + 1
++        (EVIDENCE / f"snapshot-contrast-{snippet_database.schema}.json").write_text(json.dumps({
++            "phase": "explicit_second_connection_commit", "schema": snippet_database.schema,
++            "before": initial_digest, "after": before, "sql_verb_table": mixed_sql,
++            "first_request_snapshot_pin": first.snippet.nodes[0].config["version"], "later_committed_pin": 3,
++            "separate_from_later_zero_write_phase": True}, indent=2) + "\n")
++        snippet_database.statements.clear()
++        assert export(caller, draft).snippet.nodes[0].config["version"] == 3
++        prepared = prepare(caller, ordinary_definition(), first.snippet)
++        assert prepared.ready_to_apply and prepared.prepared.nodes[0].config["version"] == 2
++        assert draft == original
++        snippet_database.assert_readonly(before, "snapshot-next-pin")
++
++
++@pytest.mark.parametrize("case", ["success", "missing", "reject", "exception", "concurrent"])
++def test_pg_zero_write_across_outcomes(snippet_database: SnippetDatabase, monkeypatch: pytest.MonkeyPatch, case: str) -> None:  # noqa: F811
++    """Every snippet outcome leaves all seven tables and involved asset contents unchanged."""
++    with Session(snippet_database.engine) as caller:
++        draft = child_draft(caller)
++        copied = export(caller, draft).snippet
++        target = ordinary_definition()
++        before = snippet_database.digest()
++        snippet_database.statements.clear()
++        if case == "success":
++            assert prepare(caller, target, copied).ready_to_apply
++        elif case == "missing":
++            external = export(caller, ordinary_definition()).snippet
++            result = prepare(caller, target, external)
++            assert not result.ready_to_apply and result.prepared is None
++        elif case == "reject":
++            copied.nodes[0].config["version"] = 999
++            with pytest.raises(HTTPException) as caught:
++                prepare(caller, target, copied)
++            assert caught.value.status_code == 422
++        elif case == "exception":
++            def unavailable(*_args: Any, **_kwargs: Any) -> Any:
++                raise OperationalError("SELECT", {}, Exception("sanitized test failure"))
++            with monkeypatch.context() as patch:
++                patch.setattr(snippet_database.engine, "connect", unavailable)
++                with pytest.raises(HTTPException) as caught:
++                    prepare(caller, target, copied)
++                assert caught.value.status_code == 503
++        else:
++            def worker(_: int) -> Any:
++                with Session(snippet_database.engine) as own:
++                    exported = export(own, draft)
++                    return prepare(own, target, exported.snippet)
++            with ThreadPoolExecutor(max_workers=4) as pool:
++                results = list(pool.map(worker, range(8)))
++            assert all(result.ready_to_apply for result in results)
++        snippet_database.assert_readonly(before, case, require_transaction=case != "exception")
++
++
++def test_pg_deleted_pin_rejected_and_formal_save_revalidates(snippet_database: SnippetDatabase) -> None:  # noqa: F811
++    """A former successful export cannot authorize a deleted immutable fact."""
++    with Session(snippet_database.engine) as caller:
++        draft = child_draft(caller, pin=2)
++        document = export(caller, draft).snippet
++        row = caller.exec(select(WorkflowVersionAsset)).one()
++        caller.delete(row)
++        caller.commit()
++        before = snippet_database.digest()
++        snippet_database.statements.clear()
++        with pytest.raises(HTTPException) as caught:
++            prepare(caller, ordinary_definition(), document)
++        assert caught.value.status_code == 422
++        assert any(issue["code"] == "SUBWORKFLOW_NOT_FOUND" for issue in caught.value.detail)
++        snippet_database.assert_readonly(before, "deleted-pin")
+diff --git a/tests/integration/workflow/test_snippet_product_paths.py b/tests/integration/workflow/test_snippet_product_paths.py
+new file mode 100644
+index 00000000..105f0f96
+--- /dev/null
++++ b/tests/integration/workflow/test_snippet_product_paths.py
+@@ -0,0 +1,283 @@
++"""Actual ASGI export/prepare and formal validate/PUT/tasks generate frontend goldens."""
++
++import json
++import os
++from collections.abc import Iterator
++from copy import deepcopy
++from pathlib import Path
++from typing import Any
++
++import pytest
++from fastapi import FastAPI, HTTPException
++from fastapi.exceptions import RequestValidationError
++from fastapi.testclient import TestClient
++from langchain_core.language_models.fake_chat_models import FakeListChatModel
++from langchain_core.tools import StructuredTool
++from slowapi.errors import RateLimitExceeded
++from sqlmodel import Session, select
++from starlette.exceptions import HTTPException as StarletteHTTPException
++
++from app.api.error_handlers import http_exception_handler, rate_limit_exceeded_handler, validation_exception_handler
++from app.api.v1.auth import get_current_user
++from app.core.limiter import limiter
++from app.models.provider import Provider, ModelConfig
++from app.models.user import User
++from app.models.workflow_definition import WorkflowVersionAsset
++from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
++from app.services.workflow.db_run_recorder import DbRunRecorder
++from app.workflow import api, store
++from app.workflow.ports import NodeDeps
++from app.workflow.registry import WorkflowRegistry
++from tests.integration.workflow.p6_snippet_pg_fixtures import EVIDENCE, SnippetDatabase, snippet_database as snippet_database
++from tests.integration.workflow.test_p6_node_debug_product_chain import ProductToolChat
++from tests.unit.workflow.test_p6_debug_exploration import SDK, offline_sdk as offline_sdk
++from tests.unit.workflow.test_single_node_execution import SearchArgs
++
++pytestmark = pytest.mark.integration
++GOLDEN = Path(__file__).resolve().parents[3] / "agent-web/tests/fixtures/workflow-snippet.json"
++
++
++def llm(key: str, prompt: Any) -> dict[str, Any]:
++    """Generation is fake; node, graph, resolver and SDK callback remain real."""
++    return {"key": key, "type": "llm", "inputs": {"user_prompt": prompt}, "config": {"max_retries": 0, "provider_ref": "offline/chat"}}
++
++
++def draft(workflow_id: str, nodes: list[Any], outputs: list[Any], *, entry: str | None = None) -> dict[str, Any]:
++    """Fixed IDs and positions, no normalization of declarations."""
++    nodes = [{"name": "", "inputs": {}, "config": {}, "outputs": [], "is_answer": False, **node} for node in nodes]
++    return {"name": "", "description": "", "status": "draft", "version": 1, "max_cycles": 25,
++            "features": {"memory": None, "streaming": False, "timeout": 600, "allow_private_networks": True},
++            "schema_version": "2", "workflow_id": workflow_id, "kind": "task", "entry_point": entry or nodes[0]["key"],
++            "outputs": outputs, "nodes": nodes, "edges": [], "inputs": [], "secrets": {}, "state": {}, "config": {},
++            "ui_layout": {"nodes": {node["key"]: {"x": 10 + i * 100, "y": 20 + i * 40, "extra": {"default": None}}
++                                    for i, node in enumerate(nodes)}}}
++
++
++def editor_draft(value: dict[str, Any]) -> dict[str, Any]:
++    """Construct actual editor DTO shape while keeping default declaration presence exact."""
++    def fields(items: list[Any]) -> list[Any]:
++        return [{"type": "str", "required": True, "description": "", "fields": None, **item,
++                 **({"fields": fields(item["fields"])} if item.get("fields") is not None else {})} for item in items]
++    value = deepcopy(value)
++    value["inputs"] = fields(value["inputs"])
++    value["outputs"] = fields(value["outputs"])
++    for node in value["nodes"]:
++        node["outputs"] = fields(node["outputs"])
++    value["edges"] = [{"condition": None, "label": None, **edge} for edge in value["edges"]]
++    return value
++
++
++def cases(name: str) -> tuple[dict[str, Any], dict[str, Any], list[str], list[Any]]:
++    """Ordinary namespace collision, complete body expansion, and pinned child paths."""
++    target = draft("snippet_target_" + name, [llm("fetch", "target value")], [{"key": "response"}])
++    if name == "ordinary":
++        source = draft("snippet_source_ordinary", [llm("fetch", "${input.fetch}"), {
++            "key": "finish", "type": "react", "inputs": {"user_prompt": "${nodes.fetch.outputs.response}", "tools": ["ask_human"]},
++            "config": {"max_iterations": 3, "provider_ref": "offline/react"}}], [{"key": "result"}])
++        source["inputs"] = [{"key": "fetch"}]
++        source["edges"] = [{"source": "fetch", "target": "finish"}, {"source": "finish", "target": "END"}]
++        target["outputs"] = [{"key": "result"}]
++        return source, target, ["fetch", "finish"], [{"source": ["input", "fetch"], "target": ["nodes", "fetch", "outputs", "response"]}]
++    if name == "loop":
++        source = draft("snippet_source_loop", [{"key": "loop", "type": "loop", "config": {"items": ["https://offline.example/one", "https://offline.example/two"], "body": ["body"]}},
++                     {"key": "body", "type": "http", "inputs": {"url": "${sys.iteration_item}"}, "config": {"mock_enabled": True, "mock_responses": {"https://offline.example/one": '{"value":"one"}', "https://offline.example/two": '{"value":"two"}'}}}], [{"key": "collected", "type": "list"}])
++        source["edges"] = [{"source": "loop", "target": "END"}]
++        target["outputs"] = [{"key": "collected", "type": "list"}]
++        return source, target, ["body"], []
++    source = draft("snippet_source_child", [{"key": "call", "type": "subworkflow", "config": {
++        "workflow_id": "snippet_child", "inputs_mapping": {"prompt": {"ref": ["input", "fetch"]}}}}], [{"key": "response"}])
++    source["inputs"] = [{"key": "fetch"}]
++    source["edges"] = [{"source": "call", "target": "END"}]
++    return source, target, ["call"], [{"source": ["input", "fetch"], "target": ["nodes", "fetch", "outputs", "response"]}]
++
++
++@pytest.fixture()
++def product_client(snippet_database: SnippetDatabase, offline_sdk: SDK, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[TestClient]:  # noqa: F811
++    """Real routing/auth dependency chain and owned PG recorder, offline model/tool capabilities."""
++    with Session(snippet_database.engine) as setup:
++        provider = Provider(name="offline", type="OPENAI")
++        setup.add(provider)
++        setup.flush()
++        for name in ("chat", "react"):
++            setup.add(ModelConfig(provider_id=provider.id, name=name, model_id="fake_" + name))
++        setup.commit()
++    app = FastAPI()
++    tool = StructuredTool.from_function(lambda query: "offline tool result", name="ask_human", description="Offline tool", args_schema=SearchArgs)
++    recorder = DbRunRecorder(lambda: Session(snippet_database.engine))
++    deps = NodeDeps(chat_model_factory=lambda ref, _: ProductToolChat() if ref == "offline/react" else FakeListChatModel(responses=["offline reply"]),
++                    tool_resolver=lambda *_: [tool], recorder=recorder, callbacks=[offline_sdk.handler])
++    app.state.workflow_registry = WorkflowRegistry(deps=deps, recorder=recorder)
++    app.state.limiter = limiter
++    for cls, handler in [(HTTPException, http_exception_handler), (StarletteHTTPException, http_exception_handler),
++                         (RequestValidationError, validation_exception_handler), (RateLimitExceeded, rate_limit_exceeded_handler)]:
++        app.add_exception_handler(cls, handler)
++    app.include_router(api.router, prefix="/api/v1")
++
++    def session() -> Iterator[Session]:
++        with Session(snippet_database.engine) as caller:
++            yield caller
++
++    async def user() -> User:
++        return User(username="snippet_admin", email="snippet@example.test", hashed_password="")
++
++    app.dependency_overrides[api.get_db_session] = session
++    app.dependency_overrides[get_current_user] = user
++    monkeypatch.setattr(api.settings, "WORKFLOW_ADMIN_USERNAMES", ["snippet_admin"])
++    monkeypatch.setattr(limiter, "enabled", False)
++    monkeypatch.setattr(store, "user_workflow_dir", lambda: tmp_path)
++    with TestClient(app, headers={"Authorization": "Bearer offline-authorized"}) as client:
++        yield client
++
++
++def checked(response: Any, code: int = 200) -> dict[str, Any]:
++    """Keep complete backend envelopes; errors retain their own status semantics."""
++    assert response.status_code == code, response.text
++    value = response.json()
++    assert value["code"] == code and set(value) == {"code", "message", "data"}
++    return value
++
++
++def golden(name: str, value: dict[str, Any]) -> None:
++    """Only actual ASGI outputs generate fixtures; normal test mode compares exact bytes' objects."""
++    if os.environ.get("P6_WRITE_GOLDENS") == "1":
++        document = json.loads(GOLDEN.read_text()) if GOLDEN.exists() else {}
++        document[name] = value
++        GOLDEN.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n")
++    else:
++        assert GOLDEN.exists(), "backend-generated fixture has not been produced"
++        assert json.loads(GOLDEN.read_text())[name] == value
++
++
++def test_actual_http_wire_preserves_absence_through_frontend(product_client: TestClient, snippet_database: SnippetDatabase) -> None:  # noqa: F811
++    """Future plugin configuration and nested absence/null/defaults survive complete envelopes."""
++    fields = [{"key": "absent"}, {"key": "null", "default": None}, {"key": "object", "type": "object", "fields": [
++        {"key": "child"}, {"key": "nullchild", "default": None}, {"key": "literal", "default": "$${nodes.fetch.outputs.response}"}]}]
++    source = draft("snippet_source_wire", [{"key": "fetch", "type": "future_plugin", "config": {
++        "unknown": {"nested": [None, {"path": "nodes.fetch.outputs.response", "escaped": "$${input.fetch}"}], "precise": 123.5}}, "outputs": fields}], [])
++    target = draft("snippet_target_wire", [llm("fetch", "target")], [{"key": "response"}])
++    source, target = editor_draft(source), editor_draft(target)
++    before = snippet_database.digest()
++    snippet_database.statements.clear()
++    exported = checked(product_client.post(f'/api/v1/workflows/{source["workflow_id"]}/snippet', json={"definition": source, "node_keys": ["fetch"]}))
++    ready = checked(product_client.post(f'/api/v1/workflows/{target["workflow_id"]}/snippet/prepare', json={"definition": target, "snippet": exported["data"]["snippet"]}))
++    node = ready["data"]["prepared"]["nodes"][0]
++    assert "default" not in node["outputs"][0] and node["outputs"][1]["default"] is None
++    assert "default" not in node["outputs"][2]["fields"][0] and node["config"] == source["nodes"][0]["config"]
++    snippet_database.assert_readonly(before, "wire", require_transaction=False)
++    golden("wire", {"source": source, "target": target, "selection": ["fetch"], "bindings": [], "export": exported, "prepare": ready})
++
++
++@pytest.mark.parametrize("name", ["ordinary", "loop", "child"])
++def test_three_formal_product_paths(product_client: TestClient, snippet_database: SnippetDatabase, offline_sdk: SDK, name: str) -> None:  # noqa: F811
++    """Snippet permission never bypasses manual wiring, formal validation/save and audit execution."""
++    source, target, selection, bindings = cases(name)
++    if name == "child":
++        child = draft("snippet_child", [llm("emit", "${input.prompt}")], [{"key": "response"}])
++        child["inputs"] = [{"key": "prompt"}]
++        child["edges"] = [{"source": "emit", "target": "END"}]
++        checked(product_client.put('/api/v1/workflows/snippet_child', json=child))
++    source, target = editor_draft(source), editor_draft(target)
++    before = snippet_database.digest()
++    snippet_database.statements.clear()
++    exported = checked(product_client.post(f'/api/v1/workflows/{source["workflow_id"]}/snippet', json={"definition": source, "node_keys": selection}))
++    snippet = exported["data"]["snippet"]
++    missing = checked(product_client.post(f'/api/v1/workflows/{target["workflow_id"]}/snippet/prepare', json={"definition": target, "snippet": snippet}))
++    if bindings:
++        assert not missing["data"]["ready_to_apply"] and missing["data"]["prepared"] is None
++    ready = checked(product_client.post(f'/api/v1/workflows/{target["workflow_id"]}/snippet/prepare', json={"definition": target, "snippet": snippet, "bindings": bindings}))
++    assert ready["data"]["ready_to_apply"]
++    if name == "ordinary":
++        assert ready["data"]["key_mapping"]["fetch"] == "fetch_copy"
++        assert ready["data"]["prepared"]["nodes"][0]["inputs"]["user_prompt"] == "${nodes.fetch.outputs.response}"
++    if name == "child":
++        assert snippet["nodes"][0]["config"]["version"] == 1
++        assert "version" not in source["nodes"][0]["config"]
++    snippet_database.assert_readonly(before, name + "-prepare", require_transaction=name == "child")
++    formal_before = snippet_database.digest()
++    snippet_database.statements.clear()
++    patch = ready["data"]["prepared"]
++    applied = deepcopy(target)
++    applied["nodes"].extend(deepcopy(patch["nodes"]))
++    applied["edges"].extend(deepcopy(patch["edges"]))
++    positions = list(patch["layout"].values())
++    minx = min(p["x"] for p in positions)
++    miny = min(p["y"] for p in positions)
++    for key, position in patch["layout"].items():
++        applied["ui_layout"]["nodes"][key] = {**position, "x": position["x"] - minx + 400, "y": position["y"] - miny + 300}
++    initial = checked(product_client.post('/api/v1/workflows/validate', json=applied), 200 if name == "loop" else 422)
++    if name != "loop":
++        assert initial["data"]["metadata"]["issues"]
++    wired = deepcopy(applied)
++    entry = ready["data"]["key_mapping"][selection[0]] if name != "loop" else "loop"
++    wired["edges"].extend([{"source": "fetch", "target": entry}, {"source": patch["nodes"][-1]["key"] if name == "ordinary" else entry, "target": "END"}])
++    wired = editor_draft(wired)
++    validated = checked(product_client.post('/api/v1/workflows/validate', json=wired))
++    saved = checked(product_client.put(f'/api/v1/workflows/{target["workflow_id"]}', json=wired))
++    executed = checked(product_client.post(f'/api/v1/workflows/{target["workflow_id"]}/tasks', json={}))
++    result = executed["data"]
++    expected = {"result": "final answer"} if name == "ordinary" else {"response": "offline reply"} if name == "child" else {"collected": [
++        {"iteration_index": i, "outputs": {"body": {"response": {"value": label}, "url": "https://offline.example/" + label, "status_code": 200}}} for i, label in enumerate(("one", "two"))]}
++    assert result["outputs"] == expected
++    with Session(snippet_database.engine) as session:
++        runs = session.exec(select(WorkflowRun)).all()
++        nodes = session.exec(select(WorkflowNodeRunAsset)).all()
++        root = next(row for row in runs if row.run_id == result["run_id"])
++        assert root.status == "success" and root.workflow_id == target["workflow_id"]
++        assert all(row.status == "success" for row in runs + nodes)
++        assert nodes and all(row.meta.get("execution_id") for row in nodes)
++        if name == "child":
++            child_run = next(row for row in runs if row.workflow_id == "snippet_child")
++            assert child_run.parent_run_id == root.run_id and child_run.root_run_id == root.run_id and child_run.workflow_version == 1
++            call = next(row for row in nodes if row.node_key == "call")
++            assert call.sub_run_id == child_run.run_id
++        offline_sdk.provider.force_flush()
++        spans = offline_sdk.exporter.get_finished_spans()
++        span_ids = {f"{span.context.span_id:016x}" for span in spans}
++        llm_rows = [row for row in nodes if row.node_type == "llm"]
++        assert spans and llm_rows and all(row.span_id in span_ids for row in llm_rows), "formal LLM audit span linkage missing"
++        if name == "ordinary":
++            assert any(span.attributes.get("langfuse.observation.type") == "generation" for span in spans)
++            assert any("ask_human" in span.name for span in spans), "offline tool tracing missing"
++    formal_operations = list(snippet_database.statements)
++    formal_after = snippet_database.digest()
++    assert formal_after["workflow_runs"]["count"] > formal_before["workflow_runs"]["count"]
++    assert formal_after["workflow_node_runs"]["count"] > formal_before["workflow_node_runs"]["count"]
++    (EVIDENCE / f"formal-{name}-{snippet_database.schema}.json").write_text(json.dumps({
++        "phase": "formal_validate_save_task_audit_writes", "schema": snippet_database.schema,
++        "before": formal_before, "after": formal_after, "sql_verb_table": formal_operations,
++        "business_output_asserted": True, "audit_status_execution_links_asserted": True,
++        "llm_sdk_span_links_asserted": True, "sdk_span_count": len(spans),
++        "child_parent_root_pin_links_asserted": name == "child", "generation_and_tool_spans_asserted": name == "ordinary",
++    }, indent=2) + "\n")
++    stable_executed = deepcopy(executed)
++    # Only formal task identity and elapsed duration are nondeterministic; snippet envelopes are untouched.
++    stable_executed["data"]["run_id"] = "@formal_run_id"
++    stable_executed["data"]["duration_ms"] = "@elapsed"
++    golden(name, {"source": source, "target": target, "selection": selection, "bindings": bindings,
++                  "export": exported, "missing": missing, "prepare": ready, "applied": applied,
++                  "unwired_validation": initial, "wired": wired, "validate": validated, "save": saved,
++                  "tasks": stable_executed, "normalization": ["tasks.data.run_id", "tasks.data.duration_ms"]})
++
++
++
++def test_formal_save_revalidates_pin_after_ready_preview(product_client: TestClient, snippet_database: SnippetDatabase) -> None:  # noqa: F811
++    """Deleting a pin between preview and PUT cannot be bypassed by ready_to_apply or hashes."""
++    source, target, selection, bindings = cases("child")
++    source, target = editor_draft(source), editor_draft(target)
++    child = draft("snippet_child", [llm("emit", "${input.prompt}")], [{"key": "response"}])
++    child["inputs"] = [{"key": "prompt"}]
++    checked(product_client.put('/api/v1/workflows/snippet_child', json=child))
++    exported = checked(product_client.post(f'/api/v1/workflows/{source["workflow_id"]}/snippet', json={"definition": source, "node_keys": selection}))
++    prepared = checked(product_client.post(f'/api/v1/workflows/{target["workflow_id"]}/snippet/prepare', json={"definition": target, "snippet": exported["data"]["snippet"], "bindings": bindings}))
++    assert prepared["data"]["ready_to_apply"]
++    candidate = deepcopy(target)
++    candidate["nodes"].extend(prepared["data"]["prepared"]["nodes"])
++    candidate["edges"] = [{"source": "fetch", "target": "call"}, {"source": "call", "target": "END"}]
++    with Session(snippet_database.engine) as writer:
++        snapshot = writer.exec(select(WorkflowVersionAsset)).one()
++        writer.delete(snapshot)
++        writer.commit()
++    before = snippet_database.digest()
++    response = checked(product_client.put(f'/api/v1/workflows/{target["workflow_id"]}', json=candidate), 422)
++    assert any(issue["code"] == "SUBWORKFLOW_NOT_FOUND" for issue in response["data"]["metadata"]["issues"])
++    assert snippet_database.digest() == before
+diff --git a/tests/unit/workflow/test_snippet_performance.py b/tests/unit/workflow/test_snippet_performance.py
+new file mode 100644
+index 00000000..20278d8e
+--- /dev/null
++++ b/tests/unit/workflow/test_snippet_performance.py
+@@ -0,0 +1,158 @@
++"""Fixed-scale observations and capacity boundaries, not production SLO/RSS promises."""
++
++import json
++import time
++import tracemalloc
++from concurrent.futures import ThreadPoolExecutor
++from copy import deepcopy
++from pathlib import Path
++from typing import Any
++
++import pytest
++from rich.console import Console
++
++from app.workflow.snippet import _export_snippet, _prepare_snippet, _snippet_capacity
++from app.workflow.snippet_models import SnippetBinding, SnippetLimits, _snippet_wire
++from app.workflow import validation, api
++from app.workflow.validation import ValidationContext
++from tests.unit.workflow.snippet_fixtures import ordinary_definition, loop_definition, pinned_subworkflow_context
++from tests.unit.workflow.test_snippet_api import client as snippet_api_client  # noqa: F401 — pytest fixture discovery
++
++pytestmark = pytest.mark.unit
++EVIDENCE = Path(__file__).resolve().parents[3] / "docs/changelog/workflow-reimp/evidence/p6-03/task-6"
++
++
++def many_paths(size: int) -> dict[str, Any]:
++    """One selected node reads independently declared full paths, no duplicated graph per requirement."""
++    return {"schema_version": "2", "workflow_id": "many_paths", "entry_point": "copy", "inputs": [
++        {"key": f"field_{i}"} for i in range(size)], "nodes": [{"key": "copy", "type": "future_plugin", "inputs": {
++        f"field_{i}": {"ref": ["input", f"field_{i}"]} for i in range(size)}}], "edges": []}
++
++
++@pytest.mark.parametrize("name,size,repeats", [("ordinary", 3, 5), ("loop", 5, 5), ("many_paths", 128, 3)])
++def test_fixed_scale_prepare_concurrent_and_repeated_paste(name: str, size: int, repeats: int, monkeypatch: pytest.MonkeyPatch) -> None:
++    """Dropped dependencies or shared request mutation fails; timing is observational only."""
++    source = ordinary_definition() if name == "ordinary" else loop_definition() if name == "loop" else many_paths(size)
++    selection = ("copy",) if name != "loop" else ("body_a",)
++    exported = _export_snippet(source, node_keys=selection, ctx=ValidationContext(), limits=SnippetLimits())
++    assert exported.report.ok and exported.snippet is not None
++    snippet = _snippet_wire(exported.snippet)
++    target = deepcopy(source)
++    bindings = tuple(SnippetBinding(source=dep.path, target=dep.path) for dep in exported.snippet.dependencies)
++    if name == "ordinary":
++        bindings = (SnippetBinding(source=["nodes", "before", "outputs", "value"], target=["nodes", "before", "outputs", "value"]),)
++    original = deepcopy((target, snippet))
++    catalog_calls: list[int] = []
++    collect = validation._snippet_variables
++    def observed(*args: Any, **kwargs: Any) -> Any:
++        catalog_calls.append(1)
++        return collect(*args, **kwargs)
++    monkeypatch.setattr(validation, "_snippet_variables", observed)
++
++    def prepare(_: int) -> Any:
++        result = _prepare_snippet(target, snippet=snippet, bindings=bindings, ctx=ValidationContext(), limits=SnippetLimits())
++        assert result.ready_to_apply and result.prepared is not None, result.report
++        assert len(result.requirements) == len(exported.snippet.dependencies)
++        assert len(result.variables) >= len(result.requirements)
++        return result
++
++    tracemalloc.start()
++    started = time.perf_counter()
++    singles = [prepare(i) for i in range(repeats)]
++    single_seconds = time.perf_counter() - started
++    started = time.perf_counter()
++    with ThreadPoolExecutor(max_workers=4) as workers:
++        concurrent = list(workers.map(prepare, range(repeats * 2)))
++    concurrent_seconds = time.perf_counter() - started
++    _, peak = tracemalloc.get_traced_memory()
++    tracemalloc.stop()
++    assert len(catalog_calls) == repeats * 3
++    assert (target, snippet) == original
++    assert singles[0].key_mapping == concurrent[-1].key_mapping
++    first = singles[0]
++    target["nodes"].extend(_snippet_wire(first.prepared)["nodes"])
++    target["edges"].extend(_snippet_wire(first.prepared)["edges"])
++    second = prepare(0)
++    assert set(first.key_mapping.values()).isdisjoint(second.key_mapping.values())
++    observation = {"sample": name, "source_nodes": len(source["nodes"]), "source_edges": len(source["edges"]),
++                   "independent_paths": len(exported.snippet.dependencies), "single_requests": repeats,
++                   "concurrent_requests": repeats * 2, "workers": 4, "single_seconds": single_seconds,
++                   "concurrent_seconds": concurrent_seconds, "python_tracemalloc_peak_bytes": peak,
++                   "catalog_calls": len(catalog_calls), "catalog": "one collection per prepare request; no per-dependency graph copies", "production_slo_claim": False}
++    EVIDENCE.mkdir(parents=True, exist_ok=True)
++    (EVIDENCE / f"performance-{name}.json").write_text(json.dumps(observation, indent=2) + "\n")
++    Console().print(observation)
++
++
++@pytest.mark.parametrize("kind,limit", [("nodes", 8), ("edges", 12)])
++@pytest.mark.parametrize("delta", [-1, 0, 1])
++def test_graph_capacity_exact_boundary_before_semantic_analysis(kind: str, limit: int, delta: int) -> None:
++    """Size rejection has a structured limit issue before parsing deliberately invalid elements."""
++    raw = {kind: [None] * (limit + delta)}
++    limits = SnippetLimits(graph_nodes=limit if kind == "nodes" else 2048, graph_edges=limit if kind == "edges" else 8192)
++    report = _snippet_capacity(raw, limits)
++    assert report.ok is (delta <= 0)
++    if delta > 0:
++        assert report.issues[0].code == "SNIPPET_LIMIT_EXCEEDED"
++
++
++@pytest.mark.parametrize("delta", [-1, 0, 1])
++def test_json_container_depth_exact_boundary(delta: int) -> None:
++    """Root depth one and last accepted nested container are measured independently of fields depth."""
++    raw: Any = 0
++    for _ in range(8 + delta):
++        raw = {"value": raw}
++    assert _snippet_capacity(raw, SnippetLimits(json_depth=8)).ok is (delta <= 0)
++
++
++@pytest.mark.parametrize("delta", [-1, 0, 1])
++def test_selected_node_limit_exact_boundary(delta: int) -> None:
++    """Selection expansion rejects an extra node without a partial export."""
++    raw = {"schema_version": "2", "workflow_id": "scale", "entry_point": "n_0", "nodes": [
++        {"key": f"n_{i}", "type": "future_plugin"} for i in range(8 + delta)], "edges": []}
++    result = _export_snippet(raw, node_keys=tuple(node["key"] for node in raw["nodes"]), ctx=ValidationContext(), limits=SnippetLimits(nodes=8))
++    assert result.report.ok is (delta <= 0)
++    assert (result.snippet is not None) is (delta <= 0)
++
++
++@pytest.mark.parametrize("delta", [-1, 0, 1])
++def test_necessary_child_closure_cumulative_node_limit(delta: int) -> None:
++    """Small individual graphs still reject their cumulative necessary closure above the cap."""
++    raw = ordinary_definition()
++    raw["nodes"][1].update(type="subworkflow", inputs={}, config={"workflow_id": "child", "version": 2, "inputs_mapping": {}}, outputs=[])
++    result = _export_snippet(raw, node_keys=("copy",), ctx=pinned_subworkflow_context(), limits=SnippetLimits(graph_nodes=4 + delta))
++    assert result.report.ok is (delta >= 0)
++    if delta < 0:
++        assert result.snippet is None and any(issue.code == "SNIPPET_LIMIT_EXCEEDED" for issue in result.report.issues)
++
++
++@pytest.mark.parametrize("delta", [-1, 0, 1])
++def test_actual_request_byte_boundary(snippet_api_client: Any, monkeypatch: pytest.MonkeyPatch, delta: int) -> None:  # noqa: F811 — imported pytest fixture
++    """Exact incoming bytes cross the limit before JSON/DSL work, without a partial success."""
++    body = json.dumps({"definition": ordinary_definition(), "node_keys": ["copy"]}, ensure_ascii=False, separators=(",", ":")).encode()
++    monkeypatch.setattr(api.settings, "WORKFLOW_SNIPPET_MAX_REQUEST_BYTES", len(body) + delta)
++    response = snippet_api_client.post("/api/v1/workflows/source/snippet", content=body, headers={"Content-Type": "application/json"})
++    assert response.status_code == (413 if delta < 0 else 200)
++    if delta < 0:
++        assert "snippet" not in response.json()["data"]
++
++
++@pytest.mark.parametrize("delta", [-1, 0, 1])
++def test_actual_complete_response_byte_boundary(snippet_api_client: Any, monkeypatch: pytest.MonkeyPatch, delta: int) -> None:  # noqa: F811 — imported pytest fixture
++    """Response size includes limit metadata and the complete envelope, not just nodes."""
++    payload = {"definition": ordinary_definition(), "node_keys": ["copy"]}
++    observed = snippet_api_client.post("/api/v1/workflows/source/snippet", json=payload)
++    size = len(observed.content)
++    # Settle the deterministic size of the response's own response_bytes metadata.
++    for _ in range(3):
++        monkeypatch.setattr(api.settings, "WORKFLOW_SNIPPET_MAX_RESPONSE_BYTES", size + 100)
++        observed = snippet_api_client.post("/api/v1/workflows/source/snippet", json=payload)
++        assert observed.status_code == 200
++        size = len(observed.content)
++    monkeypatch.setattr(api.settings, "WORKFLOW_SNIPPET_MAX_RESPONSE_BYTES", size + delta)
++    response = snippet_api_client.post("/api/v1/workflows/source/snippet", json=payload)
++    assert response.status_code == (413 if delta < 0 else 200)
++    if delta < 0:
++        assert "snippet" not in response.json()["data"]
++    else:
++        assert len(response.content) == size
+diff --git a/agent-web/tests/fixtures/workflow-snippet.json b/agent-web/tests/fixtures/workflow-snippet.json
+new file mode 100644
+index 00000000..ff29b2f2
+--- /dev/null
++++ b/agent-web/tests/fixtures/workflow-snippet.json
+@@ -0,0 +1,5158 @@
++{
++  "wire": {
++    "source": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_source_wire",
++      "kind": "task",
++      "entry_point": "fetch",
++      "outputs": [],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {},
++          "config": {
++            "unknown": {
++              "nested": [
++                null,
++                {
++                  "path": "nodes.fetch.outputs.response",
++                  "escaped": "$${input.fetch}"
++                }
++              ],
++              "precise": 123.5
++            }
++          },
++          "outputs": [
++            {
++              "type": "str",
++              "required": true,
++              "description": "",
++              "fields": null,
++              "key": "absent"
++            },
++            {
++              "type": "str",
++              "required": true,
++              "description": "",
++              "fields": null,
++              "key": "null",
++              "default": null
++            },
++            {
++              "type": "object",
++              "required": true,
++              "description": "",
++              "fields": [
++                {
++                  "type": "str",
++                  "required": true,
++                  "description": "",
++                  "fields": null,
++                  "key": "child"
++                },
++                {
++                  "type": "str",
++                  "required": true,
++                  "description": "",
++                  "fields": null,
++                  "key": "nullchild",
++                  "default": null
++                },
++                {
++                  "type": "str",
++                  "required": true,
++                  "description": "",
++                  "fields": null,
++                  "key": "literal",
++                  "default": "$${nodes.fetch.outputs.response}"
++                }
++              ],
++              "key": "object"
++            }
++          ],
++          "is_answer": false,
++          "key": "fetch",
++          "type": "future_plugin"
++        }
++      ],
++      "edges": [],
++      "inputs": [],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "fetch": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "target": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_target_wire",
++      "kind": "task",
++      "entry_point": "fetch",
++      "outputs": [
++        {
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "response"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {
++            "user_prompt": "target"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "fetch",
++          "type": "llm"
++        }
++      ],
++      "edges": [],
++      "inputs": [],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "fetch": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "selection": [
++      "fetch"
++    ],
++    "bindings": [],
++    "export": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "snippet": {
++          "nodes": [
++            {
++              "key": "fetch",
++              "type": "future_plugin",
++              "name": "",
++              "inputs": {},
++              "config": {
++                "unknown": {
++                  "nested": [
++                    null,
++                    {
++                      "path": "nodes.fetch.outputs.response",
++                      "escaped": "$${input.fetch}"
++                    }
++                  ],
++                  "precise": 123.5
++                }
++              },
++              "outputs": [
++                {
++                  "key": "absent",
++                  "type": "str",
++                  "required": true,
++                  "description": "",
++                  "fields": null
++                },
++                {
++                  "key": "null",
++                  "type": "str",
++                  "required": true,
++                  "default": null,
++                  "description": "",
++                  "fields": null
++                },
++                {
++                  "key": "object",
++                  "type": "object",
++                  "required": true,
++                  "description": "",
++                  "fields": [
++                    {
++                      "key": "child",
++                      "type": "str",
++                      "required": true,
++                      "description": "",
++                      "fields": null
++                    },
++                    {
++                      "key": "nullchild",
++                      "type": "str",
++                      "required": true,
++                      "default": null,
++                      "description": "",
++                      "fields": null
++                    },
++                    {
++                      "key": "literal",
++                      "type": "str",
++                      "required": true,
++                      "default": "$${nodes.fetch.outputs.response}",
++                      "description": "",
++                      "fields": null
++                    }
++                  ]
++                }
++              ],
++              "is_answer": false
++            }
++          ],
++          "edges": [],
++          "layout": {
++            "fetch": {
++              "x": 10,
++              "y": 20,
++              "extra": {
++                "default": null
++              }
++            }
++          },
++          "format": "workflow-snippet",
++          "snippet_version": 1,
++          "schema_version": "2",
++          "source": {
++            "workflow_id": "snippet_source_wire",
++            "kind": "task"
++          },
++          "dependencies": []
++        },
++        "selected_node_keys": [
++          "fetch"
++        ],
++        "expanded_node_keys": [
++          "fetch"
++        ],
++        "omitted_edges": [],
++        "warnings": [],
++        "limits": {
++          "request_bytes": 4194304,
++          "response_bytes": 4194304,
++          "nodes": 512,
++          "graph_nodes": 2048,
++          "graph_edges": 8192,
++          "json_depth": 64
++        }
++      }
++    },
++    "prepare": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "ready_to_apply": true,
++        "prepared": {
++          "nodes": [
++            {
++              "key": "fetch_copy",
++              "type": "future_plugin",
++              "name": "",
++              "inputs": {},
++              "config": {
++                "unknown": {
++                  "nested": [
++                    null,
++                    {
++                      "path": "nodes.fetch.outputs.response",
++                      "escaped": "$${input.fetch}"
++                    }
++                  ],
++                  "precise": 123.5
++                }
++              },
++              "outputs": [
++                {
++                  "key": "absent",
++                  "type": "str",
++                  "required": true,
++                  "description": "",
++                  "fields": null
++                },
++                {
++                  "key": "null",
++                  "type": "str",
++                  "required": true,
++                  "default": null,
++                  "description": "",
++                  "fields": null
++                },
++                {
++                  "key": "object",
++                  "type": "object",
++                  "required": true,
++                  "description": "",
++                  "fields": [
++                    {
++                      "key": "child",
++                      "type": "str",
++                      "required": true,
++                      "description": "",
++                      "fields": null
++                    },
++                    {
++                      "key": "nullchild",
++                      "type": "str",
++                      "required": true,
++                      "default": null,
++                      "description": "",
++                      "fields": null
++                    },
++                    {
++                      "key": "literal",
++                      "type": "str",
++                      "required": true,
++                      "default": "$${nodes.fetch.outputs.response}",
++                      "description": "",
++                      "fields": null
++                    }
++                  ]
++                }
++              ],
++              "is_answer": false
++            }
++          ],
++          "edges": [],
++          "layout": {
++            "fetch_copy": {
++              "x": 10,
++              "y": 20,
++              "extra": {
++                "default": null
++              }
++            }
++          }
++        },
++        "key_mapping": {
++          "fetch": "fetch_copy"
++        },
++        "requirements": [],
++        "variables": [
++          {
++            "path": [
++              "sys",
++              "run_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "started_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "trace_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "response"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "model"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens"
++            ],
++            "type": "object",
++            "fields": [
++              {
++                "key": "in",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "out",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "total",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              }
++            ],
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "in"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "out"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "total"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "meta",
++              "finished_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          }
++        ],
++        "remaining_dependencies": [],
++        "blocking_issues": [],
++        "draft_issues": [],
++        "warnings": [],
++        "target_hash": "6922d2834ccbe488d31a6ec03ef471f4b1890258e09f30d3769c4a326b567f8f",
++        "snippet_hash": "02cc9514cfbaa9a5e1eaabda8a2dde6be56f6c745e62d5dcc2f837e50faf7ce0",
++        "limits": {
++          "request_bytes": 4194304,
++          "response_bytes": 4194304,
++          "nodes": 512,
++          "graph_nodes": 2048,
++          "graph_edges": 8192,
++          "json_depth": 64
++        }
++      }
++    }
++  },
++  "child": {
++    "source": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_source_child",
++      "kind": "task",
++      "entry_point": "call",
++      "outputs": [
++        {
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "response"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {},
++          "config": {
++            "workflow_id": "snippet_child",
++            "inputs_mapping": {
++              "prompt": {
++                "ref": [
++                  "input",
++                  "fetch"
++                ]
++              }
++            }
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "call",
++          "type": "subworkflow"
++        }
++      ],
++      "edges": [
++        {
++          "condition": null,
++          "label": null,
++          "source": "call",
++          "target": "END"
++        }
++      ],
++      "inputs": [
++        {
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "fetch"
++        }
++      ],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "call": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "target": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_target_child",
++      "kind": "task",
++      "entry_point": "fetch",
++      "outputs": [
++        {
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "response"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {
++            "user_prompt": "target value"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "fetch",
++          "type": "llm"
++        }
++      ],
++      "edges": [],
++      "inputs": [],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "fetch": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "selection": [
++      "call"
++    ],
++    "bindings": [
++      {
++        "source": [
++          "input",
++          "fetch"
++        ],
++        "target": [
++          "nodes",
++          "fetch",
++          "outputs",
++          "response"
++        ]
++      }
++    ],
++    "export": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "snippet": {
++          "nodes": [
++            {
++              "key": "call",
++              "type": "subworkflow",
++              "name": "",
++              "inputs": {},
++              "config": {
++                "workflow_id": "snippet_child",
++                "inputs_mapping": {
++                  "prompt": {
++                    "ref": [
++                      "input",
++                      "fetch"
++                    ]
++                  }
++                },
++                "version": 1
++              },
++              "outputs": [
++                {
++                  "key": "response",
++                  "type": "str",
++                  "required": true,
++                  "default": null,
++                  "description": "",
++                  "fields": null
++                }
++              ],
++              "is_answer": false
++            }
++          ],
++          "edges": [],
++          "layout": {
++            "call": {
++              "x": 10,
++              "y": 20,
++              "extra": {
++                "default": null
++              }
++            }
++          },
++          "format": "workflow-snippet",
++          "snippet_version": 1,
++          "schema_version": "2",
++          "source": {
++            "workflow_id": "snippet_source_child",
++            "kind": "task"
++          },
++          "dependencies": [
++            {
++              "path": [
++                "input",
++                "fetch"
++              ],
++              "type": "str",
++              "fields": null,
++              "uses": [
++                [
++                  "nodes",
++                  "0",
++                  "config",
++                  "inputs_mapping",
++                  "prompt"
++                ]
++              ]
++            }
++          ]
++        },
++        "selected_node_keys": [
++          "call"
++        ],
++        "expanded_node_keys": [
++          "call"
++        ],
++        "omitted_edges": [
++          {
++            "source": "call",
++            "target": "END",
++            "label": null,
++            "has_condition": false
++          }
++        ],
++        "warnings": [
++          {
++            "code": "SUBWORKFLOW_VERSION_PINNED",
++            "field": "nodes/0/config/version",
++            "message": "snippet validation: SUBWORKFLOW_VERSION_PINNED"
++          }
++        ],
++        "limits": {
++          "request_bytes": 4194304,
++          "response_bytes": 4194304,
++          "nodes": 512,
++          "graph_nodes": 2048,
++          "graph_edges": 8192,
++          "json_depth": 64
++        }
++      }
++    },
++    "missing": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "ready_to_apply": false,
++        "prepared": null,
++        "key_mapping": {
++          "call": "call"
++        },
++        "requirements": [
++          {
++            "path": [
++              "input",
++              "fetch"
++            ],
++            "type": "str",
++            "fields": null,
++            "uses": [
++              [
++                "nodes",
++                "0",
++                "config",
++                "inputs_mapping",
++                "prompt"
++              ]
++            ]
++          }
++        ],
++        "variables": [
++          {
++            "path": [
++              "sys",
++              "run_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "started_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "trace_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "response"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "model"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens"
++            ],
++            "type": "object",
++            "fields": [
++              {
++                "key": "in",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "out",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "total",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              }
++            ],
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "in"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "out"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "total"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "meta",
++              "finished_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          }
++        ],
++        "remaining_dependencies": [
++          [
++            "input",
++            "fetch"
++          ]
++        ],
++        "blocking_issues": [
++          {
++            "code": "SNIPPET_BINDING_MISSING",
++            "field": "bindings/input/fetch",
++            "message": "snippet validation: SNIPPET_BINDING_MISSING"
++          }
++        ],
++        "draft_issues": [
++          {
++            "code": "OUTPUT_KEY_UNPROJECTED",
++            "field": "outputs/0",
++            "message": "snippet validation: OUTPUT_KEY_UNPROJECTED"
++          }
++        ],
++        "warnings": [],
++        "target_hash": "4bd928bc136431bfc3ad3b8f04d1f6d812e9191e9a033c81daf4cf2cbd8e3399",
++        "snippet_hash": "7f87cb06c15a4f7095db6b97a3429c6eb65205cca2b6dc741829dbbf4e305c77",
++        "limits": {
++          "request_bytes": 4194304,
++          "response_bytes": 4194304,
++          "nodes": 512,
++          "graph_nodes": 2048,
++          "graph_edges": 8192,
++          "json_depth": 64
++        }
++      }
++    },
++    "prepare": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "ready_to_apply": true,
++        "prepared": {
++          "nodes": [
++            {
++              "key": "call",
++              "type": "subworkflow",
++              "name": "",
++              "inputs": {},
++              "config": {
++                "workflow_id": "snippet_child",
++                "version": 1,
++                "inputs_mapping": {
++                  "prompt": {
++                    "ref": [
++                      "nodes",
++                      "fetch",
++                      "outputs",
++                      "response"
++                    ]
++                  }
++                },
++                "timeout": 600
++              },
++              "outputs": [
++                {
++                  "key": "response",
++                  "type": "str",
++                  "required": true,
++                  "default": null,
++                  "description": "",
++                  "fields": null
++                }
++              ],
++              "is_answer": false
++            }
++          ],
++          "edges": [],
++          "layout": {
++            "call": {
++              "x": 10,
++              "y": 20,
++              "extra": {
++                "default": null
++              }
++            }
++          }
++        },
++        "key_mapping": {
++          "call": "call"
++        },
++        "requirements": [
++          {
++            "path": [
++              "input",
++              "fetch"
++            ],
++            "type": "str",
++            "fields": null,
++            "uses": [
++              [
++                "nodes",
++                "0",
++                "config",
++                "inputs_mapping",
++                "prompt"
++              ]
++            ]
++          }
++        ],
++        "variables": [
++          {
++            "path": [
++              "sys",
++              "run_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "started_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "trace_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "response"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "model"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens"
++            ],
++            "type": "object",
++            "fields": [
++              {
++                "key": "in",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "out",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "total",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              }
++            ],
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "in"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "out"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "total"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "meta",
++              "finished_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          }
++        ],
++        "remaining_dependencies": [],
++        "blocking_issues": [],
++        "draft_issues": [
++          {
++            "code": "OUTPUT_KEY_UNPROJECTED",
++            "field": "outputs/0",
++            "message": "snippet validation: OUTPUT_KEY_UNPROJECTED"
++          },
++          {
++            "code": "REF_SIBLING_INVISIBLE",
++            "field": "nodes/1/config/inputs_mapping/prompt",
++            "message": "snippet validation: REF_SIBLING_INVISIBLE"
++          }
++        ],
++        "warnings": [],
++        "target_hash": "4bd928bc136431bfc3ad3b8f04d1f6d812e9191e9a033c81daf4cf2cbd8e3399",
++        "snippet_hash": "7f87cb06c15a4f7095db6b97a3429c6eb65205cca2b6dc741829dbbf4e305c77",
++        "limits": {
++          "request_bytes": 4194304,
++          "response_bytes": 4194304,
++          "nodes": 512,
++          "graph_nodes": 2048,
++          "graph_edges": 8192,
++          "json_depth": 64
++        }
++      }
++    },
++    "applied": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_target_child",
++      "kind": "task",
++      "entry_point": "fetch",
++      "outputs": [
++        {
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "response"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {
++            "user_prompt": "target value"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "fetch",
++          "type": "llm"
++        },
++        {
++          "key": "call",
++          "type": "subworkflow",
++          "name": "",
++          "inputs": {},
++          "config": {
++            "workflow_id": "snippet_child",
++            "version": 1,
++            "inputs_mapping": {
++              "prompt": {
++                "ref": [
++                  "nodes",
++                  "fetch",
++                  "outputs",
++                  "response"
++                ]
++              }
++            },
++            "timeout": 600
++          },
++          "outputs": [
++            {
++              "key": "response",
++              "type": "str",
++              "required": true,
++              "default": null,
++              "description": "",
++              "fields": null
++            }
++          ],
++          "is_answer": false
++        }
++      ],
++      "edges": [],
++      "inputs": [],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "fetch": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          },
++          "call": {
++            "x": 400,
++            "y": 300,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "unwired_validation": {
++      "code": 422,
++      "message": "workflow validation failed: OUTPUT_KEY_UNPROJECTED",
++      "data": {
++        "metadata": {
++          "issues": [
++            {
++              "field": "outputs/0",
++              "message": "workflow validation failed: OUTPUT_KEY_UNPROJECTED",
++              "code": "OUTPUT_KEY_UNPROJECTED"
++            },
++            {
++              "field": "nodes/1/config/inputs_mapping/*",
++              "message": "workflow validation failed: REF_SIBLING_INVISIBLE",
++              "code": "REF_SIBLING_INVISIBLE"
++            }
++          ]
++        }
++      }
++    },
++    "wired": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_target_child",
++      "kind": "task",
++      "entry_point": "fetch",
++      "outputs": [
++        {
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "response"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {
++            "user_prompt": "target value"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "fetch",
++          "type": "llm"
++        },
++        {
++          "key": "call",
++          "type": "subworkflow",
++          "name": "",
++          "inputs": {},
++          "config": {
++            "workflow_id": "snippet_child",
++            "version": 1,
++            "inputs_mapping": {
++              "prompt": {
++                "ref": [
++                  "nodes",
++                  "fetch",
++                  "outputs",
++                  "response"
++                ]
++              }
++            },
++            "timeout": 600
++          },
++          "outputs": [
++            {
++              "type": "str",
++              "required": true,
++              "description": "",
++              "fields": null,
++              "key": "response",
++              "default": null
++            }
++          ],
++          "is_answer": false
++        }
++      ],
++      "edges": [
++        {
++          "condition": null,
++          "label": null,
++          "source": "fetch",
++          "target": "call"
++        },
++        {
++          "condition": null,
++          "label": null,
++          "source": "call",
++          "target": "END"
++        }
++      ],
++      "inputs": [],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "fetch": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          },
++          "call": {
++            "x": 400,
++            "y": 300,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "validate": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "definition": {
++          "schema_version": "2",
++          "workflow_id": "snippet_target_child",
++          "kind": "task",
++          "name": "",
++          "description": "",
++          "status": "draft",
++          "entry_point": "fetch",
++          "version": 1,
++          "inputs": [],
++          "outputs": [
++            {
++              "key": "response",
++              "type": "str",
++              "required": true,
++              "default": null,
++              "description": "",
++              "fields": null
++            }
++          ],
++          "features": {
++            "memory": null,
++            "streaming": false,
++            "timeout": 600,
++            "allow_private_networks": true
++          },
++          "config": {},
++          "secrets": {},
++          "state": {},
++          "max_cycles": 25,
++          "nodes": [
++            {
++              "key": "fetch",
++              "type": "llm",
++              "name": "",
++              "inputs": {
++                "user_prompt": "target value"
++              },
++              "config": {
++                "max_retries": 0,
++                "provider_ref": "offline/chat"
++              },
++              "outputs": [],
++              "is_answer": false
++            },
++            {
++              "key": "call",
++              "type": "subworkflow",
++              "name": "",
++              "inputs": {},
++              "config": {
++                "workflow_id": "snippet_child",
++                "version": 1,
++                "inputs_mapping": {
++                  "prompt": {
++                    "ref": [
++                      "nodes",
++                      "fetch",
++                      "outputs",
++                      "response"
++                    ]
++                  }
++                },
++                "timeout": 600
++              },
++              "outputs": [
++                {
++                  "key": "response",
++                  "type": "str",
++                  "required": true,
++                  "default": null,
++                  "description": "",
++                  "fields": null
++                }
++              ],
++              "is_answer": false
++            }
++          ],
++          "edges": [
++            {
++              "source": "fetch",
++              "target": "call",
++              "condition": null,
++              "label": null
++            },
++            {
++              "source": "call",
++              "target": "END",
++              "condition": null,
++              "label": null
++            }
++          ],
++          "ui_layout": {
++            "nodes": {
++              "fetch": {
++                "x": 10,
++                "y": 20,
++                "extra": {
++                  "default": null
++                }
++              },
++              "call": {
++                "x": 400,
++                "y": 300,
++                "extra": {
++                  "default": null
++                }
++              }
++            }
++          }
++        },
++        "catalog": {
++          "sys": [
++            {
++              "path": [
++                "sys",
++                "trace_id"
++              ],
++              "type": "str",
++              "description": ""
++            },
++            {
++              "path": [
++                "sys",
++                "run_id"
++              ],
++              "type": "str",
++              "description": ""
++            },
++            {
++              "path": [
++                "sys",
++                "started_at"
++              ],
++              "type": "str",
++              "description": ""
++            }
++          ],
++          "input": [],
++          "config": [],
++          "state": [],
++          "nodes": {
++            "fetch": {
++              "key": "fetch",
++              "kind": "llm",
++              "outputs": [
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "response"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "model"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens"
++                  ],
++                  "type": "object",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens",
++                    "in"
++                  ],
++                  "type": "int",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens",
++                    "out"
++                  ],
++                  "type": "int",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens",
++                    "total"
++                  ],
++                  "type": "int",
++                  "description": ""
++                }
++              ],
++              "meta": [
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "meta",
++                    "finished_at"
++                  ],
++                  "type": "str",
++                  "description": ""
++                }
++              ],
++              "scope": "global",
++              "loop_key": null
++            },
++            "call": {
++              "key": "call",
++              "kind": "subworkflow",
++              "outputs": [
++                {
++                  "path": [
++                    "nodes",
++                    "call",
++                    "outputs",
++                    "response"
++                  ],
++                  "type": "str",
++                  "description": ""
++                }
++              ],
++              "meta": [
++                {
++                  "path": [
++                    "nodes",
++                    "call",
++                    "meta",
++                    "finished_at"
++                  ],
++                  "type": "str",
++                  "description": ""
++                }
++              ],
++              "scope": "global",
++              "loop_key": null
++            }
++          }
++        },
++        "warnings": []
++      }
++    },
++    "save": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "schema_version": "2",
++        "workflow_id": "snippet_target_child",
++        "kind": "task",
++        "name": "",
++        "description": "",
++        "status": "draft",
++        "entry_point": "fetch",
++        "version": 1,
++        "inputs": [],
++        "outputs": [
++          {
++            "key": "response",
++            "type": "str",
++            "required": true,
++            "default": null,
++            "description": "",
++            "fields": null
++          }
++        ],
++        "features": {
++          "memory": null,
++          "streaming": false,
++          "timeout": 600,
++          "allow_private_networks": true
++        },
++        "config": {},
++        "secrets": {},
++        "state": {},
++        "max_cycles": 25,
++        "nodes": [
++          {
++            "key": "fetch",
++            "type": "llm",
++            "name": "",
++            "inputs": {
++              "user_prompt": "target value"
++            },
++            "config": {
++              "max_retries": 0,
++              "provider_ref": "offline/chat"
++            },
++            "outputs": [],
++            "is_answer": false
++          },
++          {
++            "key": "call",
++            "type": "subworkflow",
++            "name": "",
++            "inputs": {},
++            "config": {
++              "workflow_id": "snippet_child",
++              "version": 1,
++              "inputs_mapping": {
++                "prompt": {
++                  "ref": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "response"
++                  ]
++                }
++              },
++              "timeout": 600
++            },
++            "outputs": [
++              {
++                "key": "response",
++                "type": "str",
++                "required": true,
++                "default": null,
++                "description": "",
++                "fields": null
++              }
++            ],
++            "is_answer": false
++          }
++        ],
++        "edges": [
++          {
++            "source": "fetch",
++            "target": "call",
++            "condition": null,
++            "label": null
++          },
++          {
++            "source": "call",
++            "target": "END",
++            "condition": null,
++            "label": null
++          }
++        ],
++        "ui_layout": {
++          "nodes": {
++            "fetch": {
++              "x": 10,
++              "y": 20,
++              "extra": {
++                "default": null
++              }
++            },
++            "call": {
++              "x": 400,
++              "y": 300,
++              "extra": {
++                "default": null
++              }
++            }
++          }
++        },
++        "metadata": {}
++      }
++    },
++    "tasks": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "outputs": {
++          "response": "offline reply"
++        },
++        "run_id": "@formal_run_id",
++        "workflow_version": 1,
++        "duration_ms": "@elapsed"
++      }
++    },
++    "normalization": [
++      "tasks.data.run_id",
++      "tasks.data.duration_ms"
++    ]
++  },
++  "ordinary": {
++    "source": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_source_ordinary",
++      "kind": "task",
++      "entry_point": "fetch",
++      "outputs": [
++        {
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "result"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {
++            "user_prompt": "${input.fetch}"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "fetch",
++          "type": "llm"
++        },
++        {
++          "name": "",
++          "inputs": {
++            "user_prompt": "${nodes.fetch.outputs.response}",
++            "tools": [
++              "ask_human"
++            ]
++          },
++          "config": {
++            "max_iterations": 3,
++            "provider_ref": "offline/react"
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "finish",
++          "type": "react"
++        }
++      ],
++      "edges": [
++        {
++          "condition": null,
++          "label": null,
++          "source": "fetch",
++          "target": "finish"
++        },
++        {
++          "condition": null,
++          "label": null,
++          "source": "finish",
++          "target": "END"
++        }
++      ],
++      "inputs": [
++        {
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "fetch"
++        }
++      ],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "fetch": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          },
++          "finish": {
++            "x": 110,
++            "y": 60,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "target": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_target_ordinary",
++      "kind": "task",
++      "entry_point": "fetch",
++      "outputs": [
++        {
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "result"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {
++            "user_prompt": "target value"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "fetch",
++          "type": "llm"
++        }
++      ],
++      "edges": [],
++      "inputs": [],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "fetch": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "selection": [
++      "fetch",
++      "finish"
++    ],
++    "bindings": [
++      {
++        "source": [
++          "input",
++          "fetch"
++        ],
++        "target": [
++          "nodes",
++          "fetch",
++          "outputs",
++          "response"
++        ]
++      }
++    ],
++    "export": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "snippet": {
++          "nodes": [
++            {
++              "key": "fetch",
++              "type": "llm",
++              "name": "",
++              "inputs": {
++                "user_prompt": "${input.fetch}"
++              },
++              "config": {
++                "max_retries": 0,
++                "provider_ref": "offline/chat"
++              },
++              "outputs": [],
++              "is_answer": false
++            },
++            {
++              "key": "finish",
++              "type": "react",
++              "name": "",
++              "inputs": {
++                "user_prompt": "${nodes.fetch.outputs.response}",
++                "tools": [
++                  "ask_human"
++                ]
++              },
++              "config": {
++                "max_iterations": 3,
++                "provider_ref": "offline/react"
++              },
++              "outputs": [],
++              "is_answer": false
++            }
++          ],
++          "edges": [
++            {
++              "source": "fetch",
++              "target": "finish",
++              "condition": null,
++              "label": null
++            }
++          ],
++          "layout": {
++            "fetch": {
++              "x": 10,
++              "y": 20,
++              "extra": {
++                "default": null
++              }
++            },
++            "finish": {
++              "x": 110,
++              "y": 60,
++              "extra": {
++                "default": null
++              }
++            }
++          },
++          "format": "workflow-snippet",
++          "snippet_version": 1,
++          "schema_version": "2",
++          "source": {
++            "workflow_id": "snippet_source_ordinary",
++            "kind": "task"
++          },
++          "dependencies": [
++            {
++              "path": [
++                "input",
++                "fetch"
++              ],
++              "type": "str",
++              "fields": null,
++              "uses": [
++                [
++                  "nodes",
++                  "0",
++                  "inputs",
++                  "user_prompt"
++                ]
++              ]
++            }
++          ]
++        },
++        "selected_node_keys": [
++          "fetch",
++          "finish"
++        ],
++        "expanded_node_keys": [
++          "fetch",
++          "finish"
++        ],
++        "omitted_edges": [
++          {
++            "source": "finish",
++            "target": "END",
++            "label": null,
++            "has_condition": false
++          }
++        ],
++        "warnings": [],
++        "limits": {
++          "request_bytes": 4194304,
++          "response_bytes": 4194304,
++          "nodes": 512,
++          "graph_nodes": 2048,
++          "graph_edges": 8192,
++          "json_depth": 64
++        }
++      }
++    },
++    "missing": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "ready_to_apply": false,
++        "prepared": null,
++        "key_mapping": {
++          "fetch": "fetch_copy",
++          "finish": "finish"
++        },
++        "requirements": [
++          {
++            "path": [
++              "input",
++              "fetch"
++            ],
++            "type": "str",
++            "fields": null,
++            "uses": [
++              [
++                "nodes",
++                "0",
++                "inputs",
++                "user_prompt"
++              ]
++            ]
++          }
++        ],
++        "variables": [
++          {
++            "path": [
++              "sys",
++              "run_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "started_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "trace_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "response"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "model"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens"
++            ],
++            "type": "object",
++            "fields": [
++              {
++                "key": "in",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "out",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "total",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              }
++            ],
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "in"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "out"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "total"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "meta",
++              "finished_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          }
++        ],
++        "remaining_dependencies": [
++          [
++            "input",
++            "fetch"
++          ]
++        ],
++        "blocking_issues": [
++          {
++            "code": "SNIPPET_BINDING_MISSING",
++            "field": "bindings/input/fetch",
++            "message": "snippet validation: SNIPPET_BINDING_MISSING"
++          }
++        ],
++        "draft_issues": [
++          {
++            "code": "REF_NOT_GUARANTEED",
++            "field": "nodes/2/inputs/user_prompt",
++            "message": "snippet validation: REF_NOT_GUARANTEED"
++          }
++        ],
++        "warnings": [],
++        "target_hash": "f776fc0e0dec51350d30aeff2519890a1a070c4eeddbdd81c1afa89f7ac4a8cc",
++        "snippet_hash": "58c9e6d823e377342e0f584d624c56f202c352b134bee054bd1222a914b7f77e",
++        "limits": {
++          "request_bytes": 4194304,
++          "response_bytes": 4194304,
++          "nodes": 512,
++          "graph_nodes": 2048,
++          "graph_edges": 8192,
++          "json_depth": 64
++        }
++      }
++    },
++    "prepare": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "ready_to_apply": true,
++        "prepared": {
++          "nodes": [
++            {
++              "key": "fetch_copy",
++              "type": "llm",
++              "name": "",
++              "inputs": {
++                "user_prompt": "${nodes.fetch.outputs.response}"
++              },
++              "config": {
++                "max_retries": 0,
++                "provider_ref": "offline/chat"
++              },
++              "outputs": [],
++              "is_answer": false
++            },
++            {
++              "key": "finish",
++              "type": "react",
++              "name": "",
++              "inputs": {
++                "user_prompt": "${nodes.fetch_copy.outputs.response}",
++                "tools": [
++                  "ask_human"
++                ]
++              },
++              "config": {
++                "max_iterations": 3,
++                "provider_ref": "offline/react"
++              },
++              "outputs": [],
++              "is_answer": false
++            }
++          ],
++          "edges": [
++            {
++              "source": "fetch_copy",
++              "target": "finish",
++              "condition": null,
++              "label": null
++            }
++          ],
++          "layout": {
++            "fetch_copy": {
++              "x": 10,
++              "y": 20,
++              "extra": {
++                "default": null
++              }
++            },
++            "finish": {
++              "x": 110,
++              "y": 60,
++              "extra": {
++                "default": null
++              }
++            }
++          }
++        },
++        "key_mapping": {
++          "fetch": "fetch_copy",
++          "finish": "finish"
++        },
++        "requirements": [
++          {
++            "path": [
++              "input",
++              "fetch"
++            ],
++            "type": "str",
++            "fields": null,
++            "uses": [
++              [
++                "nodes",
++                "0",
++                "inputs",
++                "user_prompt"
++              ]
++            ]
++          }
++        ],
++        "variables": [
++          {
++            "path": [
++              "sys",
++              "run_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "started_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "trace_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "response"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "model"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens"
++            ],
++            "type": "object",
++            "fields": [
++              {
++                "key": "in",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "out",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "total",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              }
++            ],
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "in"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "out"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "total"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "meta",
++              "finished_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          }
++        ],
++        "remaining_dependencies": [],
++        "blocking_issues": [],
++        "draft_issues": [
++          {
++            "code": "REF_SIBLING_INVISIBLE",
++            "field": "nodes/1/inputs/user_prompt",
++            "message": "snippet validation: REF_SIBLING_INVISIBLE"
++          },
++          {
++            "code": "REF_NOT_GUARANTEED",
++            "field": "nodes/2/inputs/user_prompt",
++            "message": "snippet validation: REF_NOT_GUARANTEED"
++          }
++        ],
++        "warnings": [],
++        "target_hash": "f776fc0e0dec51350d30aeff2519890a1a070c4eeddbdd81c1afa89f7ac4a8cc",
++        "snippet_hash": "58c9e6d823e377342e0f584d624c56f202c352b134bee054bd1222a914b7f77e",
++        "limits": {
++          "request_bytes": 4194304,
++          "response_bytes": 4194304,
++          "nodes": 512,
++          "graph_nodes": 2048,
++          "graph_edges": 8192,
++          "json_depth": 64
++        }
++      }
++    },
++    "applied": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_target_ordinary",
++      "kind": "task",
++      "entry_point": "fetch",
++      "outputs": [
++        {
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "result"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {
++            "user_prompt": "target value"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "fetch",
++          "type": "llm"
++        },
++        {
++          "key": "fetch_copy",
++          "type": "llm",
++          "name": "",
++          "inputs": {
++            "user_prompt": "${nodes.fetch.outputs.response}"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false
++        },
++        {
++          "key": "finish",
++          "type": "react",
++          "name": "",
++          "inputs": {
++            "user_prompt": "${nodes.fetch_copy.outputs.response}",
++            "tools": [
++              "ask_human"
++            ]
++          },
++          "config": {
++            "max_iterations": 3,
++            "provider_ref": "offline/react"
++          },
++          "outputs": [],
++          "is_answer": false
++        }
++      ],
++      "edges": [
++        {
++          "source": "fetch_copy",
++          "target": "finish",
++          "condition": null,
++          "label": null
++        }
++      ],
++      "inputs": [],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "fetch": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          },
++          "fetch_copy": {
++            "x": 400,
++            "y": 300,
++            "extra": {
++              "default": null
++            }
++          },
++          "finish": {
++            "x": 500,
++            "y": 340,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "unwired_validation": {
++      "code": 422,
++      "message": "workflow validation failed: REF_SIBLING_INVISIBLE",
++      "data": {
++        "metadata": {
++          "issues": [
++            {
++              "field": "nodes/1/inputs/user_prompt",
++              "message": "workflow validation failed: REF_SIBLING_INVISIBLE",
++              "code": "REF_SIBLING_INVISIBLE"
++            },
++            {
++              "field": "nodes/2/inputs/user_prompt",
++              "message": "workflow validation failed: REF_NOT_GUARANTEED",
++              "code": "REF_NOT_GUARANTEED"
++            }
++          ]
++        }
++      }
++    },
++    "wired": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_target_ordinary",
++      "kind": "task",
++      "entry_point": "fetch",
++      "outputs": [
++        {
++          "type": "str",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "result"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {
++            "user_prompt": "target value"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "fetch",
++          "type": "llm"
++        },
++        {
++          "key": "fetch_copy",
++          "type": "llm",
++          "name": "",
++          "inputs": {
++            "user_prompt": "${nodes.fetch.outputs.response}"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false
++        },
++        {
++          "key": "finish",
++          "type": "react",
++          "name": "",
++          "inputs": {
++            "user_prompt": "${nodes.fetch_copy.outputs.response}",
++            "tools": [
++              "ask_human"
++            ]
++          },
++          "config": {
++            "max_iterations": 3,
++            "provider_ref": "offline/react"
++          },
++          "outputs": [],
++          "is_answer": false
++        }
++      ],
++      "edges": [
++        {
++          "condition": null,
++          "label": null,
++          "source": "fetch_copy",
++          "target": "finish"
++        },
++        {
++          "condition": null,
++          "label": null,
++          "source": "fetch",
++          "target": "fetch_copy"
++        },
++        {
++          "condition": null,
++          "label": null,
++          "source": "finish",
++          "target": "END"
++        }
++      ],
++      "inputs": [],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "fetch": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          },
++          "fetch_copy": {
++            "x": 400,
++            "y": 300,
++            "extra": {
++              "default": null
++            }
++          },
++          "finish": {
++            "x": 500,
++            "y": 340,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "validate": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "definition": {
++          "schema_version": "2",
++          "workflow_id": "snippet_target_ordinary",
++          "kind": "task",
++          "name": "",
++          "description": "",
++          "status": "draft",
++          "entry_point": "fetch",
++          "version": 1,
++          "inputs": [],
++          "outputs": [
++            {
++              "key": "result",
++              "type": "str",
++              "required": true,
++              "default": null,
++              "description": "",
++              "fields": null
++            }
++          ],
++          "features": {
++            "memory": null,
++            "streaming": false,
++            "timeout": 600,
++            "allow_private_networks": true
++          },
++          "config": {},
++          "secrets": {},
++          "state": {},
++          "max_cycles": 25,
++          "nodes": [
++            {
++              "key": "fetch",
++              "type": "llm",
++              "name": "",
++              "inputs": {
++                "user_prompt": "target value"
++              },
++              "config": {
++                "max_retries": 0,
++                "provider_ref": "offline/chat"
++              },
++              "outputs": [],
++              "is_answer": false
++            },
++            {
++              "key": "fetch_copy",
++              "type": "llm",
++              "name": "",
++              "inputs": {
++                "user_prompt": "${nodes.fetch.outputs.response}"
++              },
++              "config": {
++                "max_retries": 0,
++                "provider_ref": "offline/chat"
++              },
++              "outputs": [],
++              "is_answer": false
++            },
++            {
++              "key": "finish",
++              "type": "react",
++              "name": "",
++              "inputs": {
++                "user_prompt": "${nodes.fetch_copy.outputs.response}",
++                "tools": [
++                  "ask_human"
++                ]
++              },
++              "config": {
++                "max_iterations": 3,
++                "provider_ref": "offline/react"
++              },
++              "outputs": [],
++              "is_answer": false
++            }
++          ],
++          "edges": [
++            {
++              "source": "fetch_copy",
++              "target": "finish",
++              "condition": null,
++              "label": null
++            },
++            {
++              "source": "fetch",
++              "target": "fetch_copy",
++              "condition": null,
++              "label": null
++            },
++            {
++              "source": "finish",
++              "target": "END",
++              "condition": null,
++              "label": null
++            }
++          ],
++          "ui_layout": {
++            "nodes": {
++              "fetch": {
++                "x": 10,
++                "y": 20,
++                "extra": {
++                  "default": null
++                }
++              },
++              "fetch_copy": {
++                "x": 400,
++                "y": 300,
++                "extra": {
++                  "default": null
++                }
++              },
++              "finish": {
++                "x": 500,
++                "y": 340,
++                "extra": {
++                  "default": null
++                }
++              }
++            }
++          }
++        },
++        "catalog": {
++          "sys": [
++            {
++              "path": [
++                "sys",
++                "trace_id"
++              ],
++              "type": "str",
++              "description": ""
++            },
++            {
++              "path": [
++                "sys",
++                "run_id"
++              ],
++              "type": "str",
++              "description": ""
++            },
++            {
++              "path": [
++                "sys",
++                "started_at"
++              ],
++              "type": "str",
++              "description": ""
++            }
++          ],
++          "input": [],
++          "config": [],
++          "state": [],
++          "nodes": {
++            "fetch": {
++              "key": "fetch",
++              "kind": "llm",
++              "outputs": [
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "response"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "model"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens"
++                  ],
++                  "type": "object",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens",
++                    "in"
++                  ],
++                  "type": "int",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens",
++                    "out"
++                  ],
++                  "type": "int",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens",
++                    "total"
++                  ],
++                  "type": "int",
++                  "description": ""
++                }
++              ],
++              "meta": [
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "meta",
++                    "finished_at"
++                  ],
++                  "type": "str",
++                  "description": ""
++                }
++              ],
++              "scope": "global",
++              "loop_key": null
++            },
++            "fetch_copy": {
++              "key": "fetch_copy",
++              "kind": "llm",
++              "outputs": [
++                {
++                  "path": [
++                    "nodes",
++                    "fetch_copy",
++                    "outputs",
++                    "response"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch_copy",
++                    "outputs",
++                    "model"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch_copy",
++                    "outputs",
++                    "tokens"
++                  ],
++                  "type": "object",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch_copy",
++                    "outputs",
++                    "tokens",
++                    "in"
++                  ],
++                  "type": "int",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch_copy",
++                    "outputs",
++                    "tokens",
++                    "out"
++                  ],
++                  "type": "int",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch_copy",
++                    "outputs",
++                    "tokens",
++                    "total"
++                  ],
++                  "type": "int",
++                  "description": ""
++                }
++              ],
++              "meta": [
++                {
++                  "path": [
++                    "nodes",
++                    "fetch_copy",
++                    "meta",
++                    "finished_at"
++                  ],
++                  "type": "str",
++                  "description": ""
++                }
++              ],
++              "scope": "global",
++              "loop_key": null
++            },
++            "finish": {
++              "key": "finish",
++              "kind": "react",
++              "outputs": [
++                {
++                  "path": [
++                    "nodes",
++                    "finish",
++                    "outputs",
++                    "result"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "finish",
++                    "outputs",
++                    "messages"
++                  ],
++                  "type": "list",
++                  "description": ""
++                }
++              ],
++              "meta": [
++                {
++                  "path": [
++                    "nodes",
++                    "finish",
++                    "meta",
++                    "finished_at"
++                  ],
++                  "type": "str",
++                  "description": ""
++                }
++              ],
++              "scope": "global",
++              "loop_key": null
++            }
++          }
++        },
++        "warnings": []
++      }
++    },
++    "save": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "schema_version": "2",
++        "workflow_id": "snippet_target_ordinary",
++        "kind": "task",
++        "name": "",
++        "description": "",
++        "status": "draft",
++        "entry_point": "fetch",
++        "version": 1,
++        "inputs": [],
++        "outputs": [
++          {
++            "key": "result",
++            "type": "str",
++            "required": true,
++            "default": null,
++            "description": "",
++            "fields": null
++          }
++        ],
++        "features": {
++          "memory": null,
++          "streaming": false,
++          "timeout": 600,
++          "allow_private_networks": true
++        },
++        "config": {},
++        "secrets": {},
++        "state": {},
++        "max_cycles": 25,
++        "nodes": [
++          {
++            "key": "fetch",
++            "type": "llm",
++            "name": "",
++            "inputs": {
++              "user_prompt": "target value"
++            },
++            "config": {
++              "max_retries": 0,
++              "provider_ref": "offline/chat"
++            },
++            "outputs": [],
++            "is_answer": false
++          },
++          {
++            "key": "fetch_copy",
++            "type": "llm",
++            "name": "",
++            "inputs": {
++              "user_prompt": "${nodes.fetch.outputs.response}"
++            },
++            "config": {
++              "max_retries": 0,
++              "provider_ref": "offline/chat"
++            },
++            "outputs": [],
++            "is_answer": false
++          },
++          {
++            "key": "finish",
++            "type": "react",
++            "name": "",
++            "inputs": {
++              "user_prompt": "${nodes.fetch_copy.outputs.response}",
++              "tools": [
++                "ask_human"
++              ]
++            },
++            "config": {
++              "max_iterations": 3,
++              "provider_ref": "offline/react"
++            },
++            "outputs": [],
++            "is_answer": false
++          }
++        ],
++        "edges": [
++          {
++            "source": "fetch_copy",
++            "target": "finish",
++            "condition": null,
++            "label": null
++          },
++          {
++            "source": "fetch",
++            "target": "fetch_copy",
++            "condition": null,
++            "label": null
++          },
++          {
++            "source": "finish",
++            "target": "END",
++            "condition": null,
++            "label": null
++          }
++        ],
++        "ui_layout": {
++          "nodes": {
++            "fetch": {
++              "x": 10,
++              "y": 20,
++              "extra": {
++                "default": null
++              }
++            },
++            "fetch_copy": {
++              "x": 400,
++              "y": 300,
++              "extra": {
++                "default": null
++              }
++            },
++            "finish": {
++              "x": 500,
++              "y": 340,
++              "extra": {
++                "default": null
++              }
++            }
++          }
++        },
++        "metadata": {}
++      }
++    },
++    "tasks": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "outputs": {
++          "result": "final answer"
++        },
++        "run_id": "@formal_run_id",
++        "workflow_version": 1,
++        "duration_ms": "@elapsed"
++      }
++    },
++    "normalization": [
++      "tasks.data.run_id",
++      "tasks.data.duration_ms"
++    ]
++  },
++  "loop": {
++    "source": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_source_loop",
++      "kind": "task",
++      "entry_point": "loop",
++      "outputs": [
++        {
++          "type": "list",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "collected"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {},
++          "config": {
++            "items": [
++              "https://offline.example/one",
++              "https://offline.example/two"
++            ],
++            "body": [
++              "body"
++            ]
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "loop",
++          "type": "loop"
++        },
++        {
++          "name": "",
++          "inputs": {
++            "url": "${sys.iteration_item}"
++          },
++          "config": {
++            "mock_enabled": true,
++            "mock_responses": {
++              "https://offline.example/one": "{\"value\":\"one\"}",
++              "https://offline.example/two": "{\"value\":\"two\"}"
++            }
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "body",
++          "type": "http"
++        }
++      ],
++      "edges": [
++        {
++          "condition": null,
++          "label": null,
++          "source": "loop",
++          "target": "END"
++        }
++      ],
++      "inputs": [],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "loop": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          },
++          "body": {
++            "x": 110,
++            "y": 60,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "target": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_target_loop",
++      "kind": "task",
++      "entry_point": "fetch",
++      "outputs": [
++        {
++          "type": "list",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "collected"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {
++            "user_prompt": "target value"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "fetch",
++          "type": "llm"
++        }
++      ],
++      "edges": [],
++      "inputs": [],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "fetch": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "selection": [
++      "body"
++    ],
++    "bindings": [],
++    "export": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "snippet": {
++          "nodes": [
++            {
++              "key": "loop",
++              "type": "loop",
++              "name": "",
++              "inputs": {},
++              "config": {
++                "items": [
++                  "https://offline.example/one",
++                  "https://offline.example/two"
++                ],
++                "body": [
++                  "body"
++                ]
++              },
++              "outputs": [],
++              "is_answer": false
++            },
++            {
++              "key": "body",
++              "type": "http",
++              "name": "",
++              "inputs": {
++                "url": "${sys.iteration_item}"
++              },
++              "config": {
++                "mock_enabled": true,
++                "mock_responses": {
++                  "https://offline.example/one": "{\"value\":\"one\"}",
++                  "https://offline.example/two": "{\"value\":\"two\"}"
++                }
++              },
++              "outputs": [],
++              "is_answer": false
++            }
++          ],
++          "edges": [],
++          "layout": {
++            "loop": {
++              "x": 10,
++              "y": 20,
++              "extra": {
++                "default": null
++              }
++            },
++            "body": {
++              "x": 110,
++              "y": 60,
++              "extra": {
++                "default": null
++              }
++            }
++          },
++          "format": "workflow-snippet",
++          "snippet_version": 1,
++          "schema_version": "2",
++          "source": {
++            "workflow_id": "snippet_source_loop",
++            "kind": "task"
++          },
++          "dependencies": []
++        },
++        "selected_node_keys": [
++          "body"
++        ],
++        "expanded_node_keys": [
++          "loop",
++          "body"
++        ],
++        "omitted_edges": [
++          {
++            "source": "loop",
++            "target": "END",
++            "label": null,
++            "has_condition": false
++          }
++        ],
++        "warnings": [],
++        "limits": {
++          "request_bytes": 4194304,
++          "response_bytes": 4194304,
++          "nodes": 512,
++          "graph_nodes": 2048,
++          "graph_edges": 8192,
++          "json_depth": 64
++        }
++      }
++    },
++    "missing": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "ready_to_apply": true,
++        "prepared": {
++          "nodes": [
++            {
++              "key": "loop",
++              "type": "loop",
++              "name": "",
++              "inputs": {},
++              "config": {
++                "items": [
++                  "https://offline.example/one",
++                  "https://offline.example/two"
++                ],
++                "body": [
++                  "body"
++                ]
++              },
++              "outputs": [],
++              "is_answer": false
++            },
++            {
++              "key": "body",
++              "type": "http",
++              "name": "",
++              "inputs": {
++                "url": "${sys.iteration_item}"
++              },
++              "config": {
++                "mock_enabled": true,
++                "mock_responses": {
++                  "https://offline.example/one": "{\"value\":\"one\"}",
++                  "https://offline.example/two": "{\"value\":\"two\"}"
++                }
++              },
++              "outputs": [],
++              "is_answer": false
++            }
++          ],
++          "edges": [],
++          "layout": {
++            "loop": {
++              "x": 10,
++              "y": 20,
++              "extra": {
++                "default": null
++              }
++            },
++            "body": {
++              "x": 110,
++              "y": 60,
++              "extra": {
++                "default": null
++              }
++            }
++          }
++        },
++        "key_mapping": {
++          "loop": "loop",
++          "body": "body"
++        },
++        "requirements": [],
++        "variables": [
++          {
++            "path": [
++              "sys",
++              "run_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "started_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "trace_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "iteration_index"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "loop_body",
++            "loop_key": "loop"
++          },
++          {
++            "path": [
++              "sys",
++              "iteration_item"
++            ],
++            "type": "json",
++            "fields": null,
++            "scope": "loop_body",
++            "loop_key": "loop"
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "response"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "model"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens"
++            ],
++            "type": "object",
++            "fields": [
++              {
++                "key": "in",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "out",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "total",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              }
++            ],
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "in"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "out"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "total"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "meta",
++              "finished_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          }
++        ],
++        "remaining_dependencies": [],
++        "blocking_issues": [],
++        "draft_issues": [],
++        "warnings": [],
++        "target_hash": "d1cb4c88ead6f05fbaa82bc3b8545c2db0b4691d910e318959c3e714470b4f99",
++        "snippet_hash": "acb0d4544bad42f6dc9da4059580269337be1b1ae5dac2cca1b6e0241168216f",
++        "limits": {
++          "request_bytes": 4194304,
++          "response_bytes": 4194304,
++          "nodes": 512,
++          "graph_nodes": 2048,
++          "graph_edges": 8192,
++          "json_depth": 64
++        }
++      }
++    },
++    "prepare": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "ready_to_apply": true,
++        "prepared": {
++          "nodes": [
++            {
++              "key": "loop",
++              "type": "loop",
++              "name": "",
++              "inputs": {},
++              "config": {
++                "items": [
++                  "https://offline.example/one",
++                  "https://offline.example/two"
++                ],
++                "body": [
++                  "body"
++                ]
++              },
++              "outputs": [],
++              "is_answer": false
++            },
++            {
++              "key": "body",
++              "type": "http",
++              "name": "",
++              "inputs": {
++                "url": "${sys.iteration_item}"
++              },
++              "config": {
++                "mock_enabled": true,
++                "mock_responses": {
++                  "https://offline.example/one": "{\"value\":\"one\"}",
++                  "https://offline.example/two": "{\"value\":\"two\"}"
++                }
++              },
++              "outputs": [],
++              "is_answer": false
++            }
++          ],
++          "edges": [],
++          "layout": {
++            "loop": {
++              "x": 10,
++              "y": 20,
++              "extra": {
++                "default": null
++              }
++            },
++            "body": {
++              "x": 110,
++              "y": 60,
++              "extra": {
++                "default": null
++              }
++            }
++          }
++        },
++        "key_mapping": {
++          "loop": "loop",
++          "body": "body"
++        },
++        "requirements": [],
++        "variables": [
++          {
++            "path": [
++              "sys",
++              "run_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "started_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "trace_id"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "sys",
++              "iteration_index"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "loop_body",
++            "loop_key": "loop"
++          },
++          {
++            "path": [
++              "sys",
++              "iteration_item"
++            ],
++            "type": "json",
++            "fields": null,
++            "scope": "loop_body",
++            "loop_key": "loop"
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "response"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "model"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens"
++            ],
++            "type": "object",
++            "fields": [
++              {
++                "key": "in",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "out",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              },
++              {
++                "key": "total",
++                "type": "int",
++                "required": true,
++                "fields": null,
++                "description": ""
++              }
++            ],
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "in"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "out"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "outputs",
++              "tokens",
++              "total"
++            ],
++            "type": "int",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          },
++          {
++            "path": [
++              "nodes",
++              "fetch",
++              "meta",
++              "finished_at"
++            ],
++            "type": "str",
++            "fields": null,
++            "scope": "global",
++            "loop_key": null
++          }
++        ],
++        "remaining_dependencies": [],
++        "blocking_issues": [],
++        "draft_issues": [],
++        "warnings": [],
++        "target_hash": "d1cb4c88ead6f05fbaa82bc3b8545c2db0b4691d910e318959c3e714470b4f99",
++        "snippet_hash": "acb0d4544bad42f6dc9da4059580269337be1b1ae5dac2cca1b6e0241168216f",
++        "limits": {
++          "request_bytes": 4194304,
++          "response_bytes": 4194304,
++          "nodes": 512,
++          "graph_nodes": 2048,
++          "graph_edges": 8192,
++          "json_depth": 64
++        }
++      }
++    },
++    "applied": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_target_loop",
++      "kind": "task",
++      "entry_point": "fetch",
++      "outputs": [
++        {
++          "type": "list",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "collected"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {
++            "user_prompt": "target value"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "fetch",
++          "type": "llm"
++        },
++        {
++          "key": "loop",
++          "type": "loop",
++          "name": "",
++          "inputs": {},
++          "config": {
++            "items": [
++              "https://offline.example/one",
++              "https://offline.example/two"
++            ],
++            "body": [
++              "body"
++            ]
++          },
++          "outputs": [],
++          "is_answer": false
++        },
++        {
++          "key": "body",
++          "type": "http",
++          "name": "",
++          "inputs": {
++            "url": "${sys.iteration_item}"
++          },
++          "config": {
++            "mock_enabled": true,
++            "mock_responses": {
++              "https://offline.example/one": "{\"value\":\"one\"}",
++              "https://offline.example/two": "{\"value\":\"two\"}"
++            }
++          },
++          "outputs": [],
++          "is_answer": false
++        }
++      ],
++      "edges": [],
++      "inputs": [],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "fetch": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          },
++          "loop": {
++            "x": 400,
++            "y": 300,
++            "extra": {
++              "default": null
++            }
++          },
++          "body": {
++            "x": 500,
++            "y": 340,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "unwired_validation": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "definition": {
++          "schema_version": "2",
++          "workflow_id": "snippet_target_loop",
++          "kind": "task",
++          "name": "",
++          "description": "",
++          "status": "draft",
++          "entry_point": "fetch",
++          "version": 1,
++          "inputs": [],
++          "outputs": [
++            {
++              "key": "collected",
++              "type": "list",
++              "required": true,
++              "default": null,
++              "description": "",
++              "fields": null
++            }
++          ],
++          "features": {
++            "memory": null,
++            "streaming": false,
++            "timeout": 600,
++            "allow_private_networks": true
++          },
++          "config": {},
++          "secrets": {},
++          "state": {},
++          "max_cycles": 25,
++          "nodes": [
++            {
++              "key": "fetch",
++              "type": "llm",
++              "name": "",
++              "inputs": {
++                "user_prompt": "target value"
++              },
++              "config": {
++                "max_retries": 0,
++                "provider_ref": "offline/chat"
++              },
++              "outputs": [],
++              "is_answer": false
++            },
++            {
++              "key": "loop",
++              "type": "loop",
++              "name": "",
++              "inputs": {},
++              "config": {
++                "items": [
++                  "https://offline.example/one",
++                  "https://offline.example/two"
++                ],
++                "body": [
++                  "body"
++                ]
++              },
++              "outputs": [],
++              "is_answer": false
++            },
++            {
++              "key": "body",
++              "type": "http",
++              "name": "",
++              "inputs": {
++                "url": "${sys.iteration_item}"
++              },
++              "config": {
++                "mock_enabled": true,
++                "mock_responses": {
++                  "https://offline.example/one": "{\"value\":\"one\"}",
++                  "https://offline.example/two": "{\"value\":\"two\"}"
++                }
++              },
++              "outputs": [],
++              "is_answer": false
++            }
++          ],
++          "edges": [],
++          "ui_layout": {
++            "nodes": {
++              "fetch": {
++                "x": 10,
++                "y": 20,
++                "extra": {
++                  "default": null
++                }
++              },
++              "loop": {
++                "x": 400,
++                "y": 300,
++                "extra": {
++                  "default": null
++                }
++              },
++              "body": {
++                "x": 500,
++                "y": 340,
++                "extra": {
++                  "default": null
++                }
++              }
++            }
++          }
++        },
++        "catalog": {
++          "sys": [
++            {
++              "path": [
++                "sys",
++                "trace_id"
++              ],
++              "type": "str",
++              "description": ""
++            },
++            {
++              "path": [
++                "sys",
++                "run_id"
++              ],
++              "type": "str",
++              "description": ""
++            },
++            {
++              "path": [
++                "sys",
++                "started_at"
++              ],
++              "type": "str",
++              "description": ""
++            },
++            {
++              "path": [
++                "sys",
++                "iteration_index"
++              ],
++              "type": "int",
++              "description": ""
++            },
++            {
++              "path": [
++                "sys",
++                "iteration_item"
++              ],
++              "type": "json",
++              "description": ""
++            }
++          ],
++          "input": [],
++          "config": [],
++          "state": [],
++          "nodes": {
++            "fetch": {
++              "key": "fetch",
++              "kind": "llm",
++              "outputs": [
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "response"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "model"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens"
++                  ],
++                  "type": "object",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens",
++                    "in"
++                  ],
++                  "type": "int",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens",
++                    "out"
++                  ],
++                  "type": "int",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens",
++                    "total"
++                  ],
++                  "type": "int",
++                  "description": ""
++                }
++              ],
++              "meta": [
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "meta",
++                    "finished_at"
++                  ],
++                  "type": "str",
++                  "description": ""
++                }
++              ],
++              "scope": "global",
++              "loop_key": null
++            },
++            "loop": {
++              "key": "loop",
++              "kind": "loop",
++              "outputs": [
++                {
++                  "path": [
++                    "nodes",
++                    "loop",
++                    "outputs",
++                    "collected"
++                  ],
++                  "type": "list",
++                  "description": ""
++                }
++              ],
++              "meta": [
++                {
++                  "path": [
++                    "nodes",
++                    "loop",
++                    "meta",
++                    "finished_at"
++                  ],
++                  "type": "str",
++                  "description": ""
++                }
++              ],
++              "scope": "global",
++              "loop_key": null
++            },
++            "body": {
++              "key": "body",
++              "kind": "http",
++              "outputs": [
++                {
++                  "path": [
++                    "nodes",
++                    "body",
++                    "outputs",
++                    "status_code"
++                  ],
++                  "type": "int",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "body",
++                    "outputs",
++                    "url"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "body",
++                    "outputs",
++                    "response"
++                  ],
++                  "type": "json",
++                  "description": ""
++                }
++              ],
++              "meta": [
++                {
++                  "path": [
++                    "nodes",
++                    "body",
++                    "meta",
++                    "finished_at"
++                  ],
++                  "type": "str",
++                  "description": ""
++                }
++              ],
++              "scope": "loop_body",
++              "loop_key": "loop"
++            }
++          }
++        },
++        "warnings": []
++      }
++    },
++    "wired": {
++      "name": "",
++      "description": "",
++      "status": "draft",
++      "version": 1,
++      "max_cycles": 25,
++      "features": {
++        "memory": null,
++        "streaming": false,
++        "timeout": 600,
++        "allow_private_networks": true
++      },
++      "schema_version": "2",
++      "workflow_id": "snippet_target_loop",
++      "kind": "task",
++      "entry_point": "fetch",
++      "outputs": [
++        {
++          "type": "list",
++          "required": true,
++          "description": "",
++          "fields": null,
++          "key": "collected"
++        }
++      ],
++      "nodes": [
++        {
++          "name": "",
++          "inputs": {
++            "user_prompt": "target value"
++          },
++          "config": {
++            "max_retries": 0,
++            "provider_ref": "offline/chat"
++          },
++          "outputs": [],
++          "is_answer": false,
++          "key": "fetch",
++          "type": "llm"
++        },
++        {
++          "key": "loop",
++          "type": "loop",
++          "name": "",
++          "inputs": {},
++          "config": {
++            "items": [
++              "https://offline.example/one",
++              "https://offline.example/two"
++            ],
++            "body": [
++              "body"
++            ]
++          },
++          "outputs": [],
++          "is_answer": false
++        },
++        {
++          "key": "body",
++          "type": "http",
++          "name": "",
++          "inputs": {
++            "url": "${sys.iteration_item}"
++          },
++          "config": {
++            "mock_enabled": true,
++            "mock_responses": {
++              "https://offline.example/one": "{\"value\":\"one\"}",
++              "https://offline.example/two": "{\"value\":\"two\"}"
++            }
++          },
++          "outputs": [],
++          "is_answer": false
++        }
++      ],
++      "edges": [
++        {
++          "condition": null,
++          "label": null,
++          "source": "fetch",
++          "target": "loop"
++        },
++        {
++          "condition": null,
++          "label": null,
++          "source": "loop",
++          "target": "END"
++        }
++      ],
++      "inputs": [],
++      "secrets": {},
++      "state": {},
++      "config": {},
++      "ui_layout": {
++        "nodes": {
++          "fetch": {
++            "x": 10,
++            "y": 20,
++            "extra": {
++              "default": null
++            }
++          },
++          "loop": {
++            "x": 400,
++            "y": 300,
++            "extra": {
++              "default": null
++            }
++          },
++          "body": {
++            "x": 500,
++            "y": 340,
++            "extra": {
++              "default": null
++            }
++          }
++        }
++      }
++    },
++    "validate": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "definition": {
++          "schema_version": "2",
++          "workflow_id": "snippet_target_loop",
++          "kind": "task",
++          "name": "",
++          "description": "",
++          "status": "draft",
++          "entry_point": "fetch",
++          "version": 1,
++          "inputs": [],
++          "outputs": [
++            {
++              "key": "collected",
++              "type": "list",
++              "required": true,
++              "default": null,
++              "description": "",
++              "fields": null
++            }
++          ],
++          "features": {
++            "memory": null,
++            "streaming": false,
++            "timeout": 600,
++            "allow_private_networks": true
++          },
++          "config": {},
++          "secrets": {},
++          "state": {},
++          "max_cycles": 25,
++          "nodes": [
++            {
++              "key": "fetch",
++              "type": "llm",
++              "name": "",
++              "inputs": {
++                "user_prompt": "target value"
++              },
++              "config": {
++                "max_retries": 0,
++                "provider_ref": "offline/chat"
++              },
++              "outputs": [],
++              "is_answer": false
++            },
++            {
++              "key": "loop",
++              "type": "loop",
++              "name": "",
++              "inputs": {},
++              "config": {
++                "items": [
++                  "https://offline.example/one",
++                  "https://offline.example/two"
++                ],
++                "body": [
++                  "body"
++                ]
++              },
++              "outputs": [],
++              "is_answer": false
++            },
++            {
++              "key": "body",
++              "type": "http",
++              "name": "",
++              "inputs": {
++                "url": "${sys.iteration_item}"
++              },
++              "config": {
++                "mock_enabled": true,
++                "mock_responses": {
++                  "https://offline.example/one": "{\"value\":\"one\"}",
++                  "https://offline.example/two": "{\"value\":\"two\"}"
++                }
++              },
++              "outputs": [],
++              "is_answer": false
++            }
++          ],
++          "edges": [
++            {
++              "source": "fetch",
++              "target": "loop",
++              "condition": null,
++              "label": null
++            },
++            {
++              "source": "loop",
++              "target": "END",
++              "condition": null,
++              "label": null
++            }
++          ],
++          "ui_layout": {
++            "nodes": {
++              "fetch": {
++                "x": 10,
++                "y": 20,
++                "extra": {
++                  "default": null
++                }
++              },
++              "loop": {
++                "x": 400,
++                "y": 300,
++                "extra": {
++                  "default": null
++                }
++              },
++              "body": {
++                "x": 500,
++                "y": 340,
++                "extra": {
++                  "default": null
++                }
++              }
++            }
++          }
++        },
++        "catalog": {
++          "sys": [
++            {
++              "path": [
++                "sys",
++                "trace_id"
++              ],
++              "type": "str",
++              "description": ""
++            },
++            {
++              "path": [
++                "sys",
++                "run_id"
++              ],
++              "type": "str",
++              "description": ""
++            },
++            {
++              "path": [
++                "sys",
++                "started_at"
++              ],
++              "type": "str",
++              "description": ""
++            },
++            {
++              "path": [
++                "sys",
++                "iteration_index"
++              ],
++              "type": "int",
++              "description": ""
++            },
++            {
++              "path": [
++                "sys",
++                "iteration_item"
++              ],
++              "type": "json",
++              "description": ""
++            }
++          ],
++          "input": [],
++          "config": [],
++          "state": [],
++          "nodes": {
++            "fetch": {
++              "key": "fetch",
++              "kind": "llm",
++              "outputs": [
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "response"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "model"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens"
++                  ],
++                  "type": "object",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens",
++                    "in"
++                  ],
++                  "type": "int",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens",
++                    "out"
++                  ],
++                  "type": "int",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "outputs",
++                    "tokens",
++                    "total"
++                  ],
++                  "type": "int",
++                  "description": ""
++                }
++              ],
++              "meta": [
++                {
++                  "path": [
++                    "nodes",
++                    "fetch",
++                    "meta",
++                    "finished_at"
++                  ],
++                  "type": "str",
++                  "description": ""
++                }
++              ],
++              "scope": "global",
++              "loop_key": null
++            },
++            "loop": {
++              "key": "loop",
++              "kind": "loop",
++              "outputs": [
++                {
++                  "path": [
++                    "nodes",
++                    "loop",
++                    "outputs",
++                    "collected"
++                  ],
++                  "type": "list",
++                  "description": ""
++                }
++              ],
++              "meta": [
++                {
++                  "path": [
++                    "nodes",
++                    "loop",
++                    "meta",
++                    "finished_at"
++                  ],
++                  "type": "str",
++                  "description": ""
++                }
++              ],
++              "scope": "global",
++              "loop_key": null
++            },
++            "body": {
++              "key": "body",
++              "kind": "http",
++              "outputs": [
++                {
++                  "path": [
++                    "nodes",
++                    "body",
++                    "outputs",
++                    "status_code"
++                  ],
++                  "type": "int",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "body",
++                    "outputs",
++                    "url"
++                  ],
++                  "type": "str",
++                  "description": ""
++                },
++                {
++                  "path": [
++                    "nodes",
++                    "body",
++                    "outputs",
++                    "response"
++                  ],
++                  "type": "json",
++                  "description": ""
++                }
++              ],
++              "meta": [
++                {
++                  "path": [
++                    "nodes",
++                    "body",
++                    "meta",
++                    "finished_at"
++                  ],
++                  "type": "str",
++                  "description": ""
++                }
++              ],
++              "scope": "loop_body",
++              "loop_key": "loop"
++            }
++          }
++        },
++        "warnings": []
++      }
++    },
++    "save": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "schema_version": "2",
++        "workflow_id": "snippet_target_loop",
++        "kind": "task",
++        "name": "",
++        "description": "",
++        "status": "draft",
++        "entry_point": "fetch",
++        "version": 1,
++        "inputs": [],
++        "outputs": [
++          {
++            "key": "collected",
++            "type": "list",
++            "required": true,
++            "default": null,
++            "description": "",
++            "fields": null
++          }
++        ],
++        "features": {
++          "memory": null,
++          "streaming": false,
++          "timeout": 600,
++          "allow_private_networks": true
++        },
++        "config": {},
++        "secrets": {},
++        "state": {},
++        "max_cycles": 25,
++        "nodes": [
++          {
++            "key": "fetch",
++            "type": "llm",
++            "name": "",
++            "inputs": {
++              "user_prompt": "target value"
++            },
++            "config": {
++              "max_retries": 0,
++              "provider_ref": "offline/chat"
++            },
++            "outputs": [],
++            "is_answer": false
++          },
++          {
++            "key": "loop",
++            "type": "loop",
++            "name": "",
++            "inputs": {},
++            "config": {
++              "items": [
++                "https://offline.example/one",
++                "https://offline.example/two"
++              ],
++              "body": [
++                "body"
++              ]
++            },
++            "outputs": [],
++            "is_answer": false
++          },
++          {
++            "key": "body",
++            "type": "http",
++            "name": "",
++            "inputs": {
++              "url": "${sys.iteration_item}"
++            },
++            "config": {
++              "mock_enabled": true,
++              "mock_responses": {
++                "https://offline.example/one": "{\"value\":\"one\"}",
++                "https://offline.example/two": "{\"value\":\"two\"}"
++              }
++            },
++            "outputs": [],
++            "is_answer": false
++          }
++        ],
++        "edges": [
++          {
++            "source": "fetch",
++            "target": "loop",
++            "condition": null,
++            "label": null
++          },
++          {
++            "source": "loop",
++            "target": "END",
++            "condition": null,
++            "label": null
++          }
++        ],
++        "ui_layout": {
++          "nodes": {
++            "fetch": {
++              "x": 10,
++              "y": 20,
++              "extra": {
++                "default": null
++              }
++            },
++            "loop": {
++              "x": 400,
++              "y": 300,
++              "extra": {
++                "default": null
++              }
++            },
++            "body": {
++              "x": 500,
++              "y": 340,
++              "extra": {
++                "default": null
++              }
++            }
++          }
++        },
++        "metadata": {}
++      }
++    },
++    "tasks": {
++      "code": 200,
++      "message": "success",
++      "data": {
++        "outputs": {
++          "collected": [
++            {
++              "iteration_index": 0,
++              "outputs": {
++                "body": {
++                  "status_code": 200,
++                  "url": "https://offline.example/one",
++                  "response": {
++                    "value": "one"
++                  }
++                }
++              }
++            },
++            {
++              "iteration_index": 1,
++              "outputs": {
++                "body": {
++                  "status_code": 200,
++                  "url": "https://offline.example/two",
++                  "response": {
++                    "value": "two"
++                  }
++                }
++              }
++            }
++          ]
++        },
++        "run_id": "@formal_run_id",
++        "workflow_version": 1,
++        "duration_ms": "@elapsed"
++      }
++    },
++    "normalization": [
++      "tasks.data.run_id",
++      "tasks.data.duration_ms"
++    ]
++  }
++}
+diff --git a/agent-web/tests/views/workflow-snippet-cross-path.spec.ts b/agent-web/tests/views/workflow-snippet-cross-path.spec.ts
+new file mode 100644
+index 00000000..e6896728
+--- /dev/null
++++ b/agent-web/tests/views/workflow-snippet-cross-path.spec.ts
+@@ -0,0 +1,118 @@
++// @vitest-environment happy-dom
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
++import { VueFlow } from '@vue-flow/core'
++import { nextTick, type Component } from 'vue'
++import type { InternalAxiosRequestConfig } from 'axios'
++import request from '@/utils/request'
++import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
++import { exportWorkflowSnippet, prepareWorkflowSnippet, runTask } from '@/api/workflow'
++import type { WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
++import golden from '../fixtures/workflow-snippet.json'
++const mocks = vi.hoisted(() => ({ error: vi.fn(), route: { name: 'workflow-design', params: { workflowId: '' } } }))
++vi.mock('element-plus', () => ({ ElMessage: { error: mocks.error }, ElMessageBox: { confirm: vi.fn() } }))
++vi.mock('@/utils/authStorage', () => ({ getUserToken: () => 'offline', clearAuth: vi.fn() }))
++vi.mock('@/composables/useAuth', () => ({ refreshUserToken: vi.fn(), resetAuthState: vi.fn() }))
++vi.mock('vue-router', async () => { const { reactive } = await import('vue'); const r = reactive(mocks.route); return { useRoute: () => r, useRouter: () => ({ replace: vi.fn() }), onBeforeRouteLeave: vi.fn(), onBeforeRouteUpdate: vi.fn() } })
++import { useRoute } from 'vue-router'
++const originalAdapter = request.defaults.adapter
++const wrappers: VueWrapper[] = []
++const calls: InternalAxiosRequestConfig[] = []
++let style: HTMLStyleElement
++let selected: typeof golden.ordinary
++let currentDefinition: unknown
++function size(el: HTMLElement) { return el.classList.contains('vue-flow__node') ? { width: 100, height: 60 } : { width: 800, height: 600 } }
++class LayoutObserver {
++  constructor(private callback: ResizeObserverCallback) {}
++  observe(el: HTMLElement) { const { width, height } = size(el); const sizes = [{ inlineSize: width, blockSize: height }]; queueMicrotask(() => this.callback([{ target: el, contentRect: el.getBoundingClientRect(), borderBoxSize: sizes, contentBoxSize: sizes, devicePixelContentBoxSize: sizes }], this as unknown as ResizeObserver)) }
++  unobserve() {}; disconnect() {}
++}
++
++beforeEach(() => {
++  vi.clearAllMocks(); calls.length = 0
++  style = document.createElement('style'); style.textContent = '.vue-flow__pane { z-index: 1; }'; document.head.append(style)
++  vi.stubGlobal('ResizeObserver', LayoutObserver)
++  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function(this: HTMLElement) { const { width, height } = size(this); return { x: 0, y: 0, left: 0, top: 0, right: width, bottom: height, width, height, toJSON: () => ({}) } as DOMRect })
++  for (const name of ['offsetWidth', 'offsetHeight'] as const) vi.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(function(this: HTMLElement) { return size(this)[name === 'offsetWidth' ? 'width' : 'height'] })
++  request.defaults.adapter = async config => {
++    calls.push(config)
++    const raw = config.data ? JSON.parse(config.data) : null
++    let envelope: unknown
++    if (config.url?.endsWith('/capabilities')) envelope = { code: 200, message: 'success', data: { can_edit: true } }
++    else if (config.url?.endsWith('/snippet/prepare')) {
++      expect(raw.definition).toEqual(selected.target)
++      expect(raw.snippet).toEqual(selected.export.data.snippet)
++      envelope = !raw.bindings?.length && selected.bindings.length ? selected.missing : selected.prepare
++    } else if (config.url?.endsWith('/snippet')) {
++      expect(raw).toEqual({ definition: selected.source, node_keys: selected.selection })
++      envelope = selected.export
++    } else if (config.url === '/workflows/validate') { expect(raw).toEqual(selected.wired); envelope = selected.validate }
++    else if (config.method === 'put') { expect(raw).toEqual(selected.wired); envelope = selected.save; currentDefinition = selected.save.data }
++    else if (config.url?.endsWith('/tasks')) { expect(raw).toEqual({}); envelope = selected.tasks }
++    else if (config.url === '/workflows' || config.url?.includes('/runs') || config.url?.startsWith('/apps')) envelope = { code: 200, message: 'success', data: [] }
++    else envelope = { code: 200, message: 'success', data: currentDefinition }
++    return { config, status: 200, statusText: 'OK', headers: {}, data: JSON.stringify(envelope) }
++  }
++})
++afterEach(() => { wrappers.splice(0).forEach(w => w.unmount()); request.defaults.adapter = originalAdapter; vi.restoreAllMocks(); vi.unstubAllGlobals(); style.remove() })
++async function mounted(): Promise<VueWrapper> {
++  const w = mount(WorkflowDesignerView as Component, { attachTo: document.body, global: { stubs: { 'el-form': true, 'el-form-item': true, 'el-select': true, 'el-option': true, 'el-option-group': true, 'el-input-number': true, 'el-input': true, 'el-dialog': { props: ['modelValue'], template: '<section v-if="modelValue"><slot/><slot name="footer"/></section>' } } } })
++  wrappers.push(w); await flushPromises(); await vi.waitFor(() => expect(w.findComponent(VueFlow).emitted('init')).toBeTruthy()); return w
++}
++async function modifier(type: string): Promise<void> { document.dispatchEvent(new KeyboardEvent(type, { key: 'Control', code: 'ControlLeft', ctrlKey: type === 'keydown', bubbles: true })); await nextTick() }
++
++describe('backend generated complete envelopes through actual Axios and mounted editor', () => {
++  it('preserves absent/default null/nested/unknown static JSON over actual Axios and mounted application', async () => {
++    const wire = golden.wire
++    request.defaults.adapter = async config => ({ config, status: 200, statusText: 'OK', headers: {}, data: JSON.stringify(config.url?.endsWith('/snippet/prepare') ? wire.prepare : config.url?.endsWith('/snippet') ? wire.export : { code: 200, message: 'success', data: config.url?.endsWith('/capabilities') ? { can_edit: true } : wire.target }) })
++    const exported = await exportWorkflowSnippet(wire.source.workflow_id, wire.source as unknown as WorkflowDefinitionV2DTO, wire.selection)
++    expect(exported).toEqual(wire.export.data)
++    const prepared = await prepareWorkflowSnippet(wire.target.workflow_id, wire.target as unknown as WorkflowDefinitionV2DTO, exported.snippet, [])
++    expect(prepared).toEqual(wire.prepare.data)
++    const route = useRoute() as unknown as typeof mocks.route; route.params.workflowId = wire.target.workflow_id
++    const w = await mounted()
++    await w.get('[data-testid="snippet-paste-button"]').trigger('click'); await w.get('[data-testid="snippet-paste-text"]').setValue(JSON.stringify(exported.snippet))
++    await w.get('[data-testid="snippet-prepare"]').trigger('click'); await flushPromises(); await w.get('[data-testid="snippet-apply"]').trigger('click'); await flushPromises()
++    const applied = JSON.parse((w.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
++    const node = applied.nodes.find((item: { key: string }) => item.key === 'fetch_copy')
++    expect(node.outputs[0]).not.toHaveProperty('default'); expect(node.outputs[1]).toHaveProperty('default', null)
++    expect(node.outputs[2].fields[0]).not.toHaveProperty('default'); expect(node.outputs[2].fields[1]).toHaveProperty('default', null)
++    expect(node.outputs[2].fields[2].default).toBe('$${nodes.fetch.outputs.response}')
++    expect(node.config).toEqual(wire.source.nodes[0]!.config)
++  })
++  it.each(['ordinary', 'loop', 'child'] as const)('%s selects, exports, explicitly binds, atomically applies, manually wires and formally runs', async name => {
++    selected = golden[name] as unknown as typeof golden.ordinary
++    currentDefinition = selected.source
++    const route = useRoute() as unknown as typeof mocks.route
++    route.params.workflowId = selected.source.workflow_id
++    const w = await mounted()
++    await w.get(`[data-id="${selected.selection[0]}"]`).trigger('click')
++    if (selected.selection.length > 1) { await modifier('keydown'); for (const key of selected.selection.slice(1)) await w.get(`[data-id="${key}"]`).trigger('click', { ctrlKey: true }); await modifier('keyup') }
++    await w.get('[data-testid="snippet-copy-button"]').trigger('click'); await w.get('[data-testid="snippet-export"]').trigger('click'); await flushPromises()
++    const copied = (w.get('[data-testid="snippet-copy-text"]').element as HTMLTextAreaElement).value
++    expect(JSON.parse(copied)).toEqual(selected.export.data.snippet)
++    await w.get('[data-testid="snippet-close"]').trigger('click')
++    currentDefinition = selected.target; route.params.workflowId = selected.target.workflow_id; await flushPromises()
++    await w.get('[data-testid="snippet-paste-button"]').trigger('click'); await w.get('[data-testid="snippet-paste-text"]').setValue(copied)
++    await w.get('[data-testid="snippet-prepare"]').trigger('click'); await flushPromises()
++    if (selected.bindings.length) {
++      expect(w.get('[data-testid="snippet-apply"]').attributes('disabled')).toBeDefined()
++      for (let index = 0; index < selected.bindings.length; index++) await w.get(`[data-testid="snippet-binding-${index}"]`).setValue(JSON.stringify(selected.bindings[index]!.target))
++      await w.get('[data-testid="snippet-prepare"]').trigger('click'); await flushPromises()
++    }
++    await w.get('[data-testid="snippet-apply"]').trigger('click'); await flushPromises()
++    const applied = JSON.parse((w.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
++    expect(applied).toEqual(selected.applied)
++    expect(applied.entry_point).toBe(selected.target.entry_point)
++    expect(w.text()).toContain('未保存')
++    // A real JSON editor edit supplies the external edges; prepare never manufactures them.
++    await w.get('[data-testid="workflow-json"]').setValue(JSON.stringify(selected.wired)); await flushPromises()
++    await w.get('[data-testid="preflight-button"]').trigger('click'); await flushPromises()
++    await w.get('[data-testid="save-button"]').trigger('click'); await flushPromises()
++    expect(calls.some(call => call.url === '/workflows/validate')).toBe(true)
++    expect(calls.some(call => call.method === 'put')).toBe(true)
++    const run = await runTask(selected.target.workflow_id, {})
++    expect(run.outputs).toEqual(selected.tasks.data.outputs)
++    expect(run.run_id).toBe('@formal_run_id')
++  })
++})
+diff --git a/agent-web/tsconfig.test.json b/agent-web/tsconfig.test.json
+index f86b4c27..fd0efc21 100644
+--- a/agent-web/tsconfig.test.json
++++ b/agent-web/tsconfig.test.json
+@@ -22,5 +22,5 @@
+       "@/*": ["./src/*"]
+     }
+   },
+-  "include": ["tests/**/*.ts", "src/*.vue", "src/api/**/*.ts", "src/router/**/*.ts", "src/utils/**/*.ts", "src/types/**/*.ts", "src/workflow/**/*.ts", "src/composables/**/*.ts", "src/components/**/*.vue", "src/views/**/*.ts", "src/views/**/*.vue"]
++  "include": ["tests/**/*.ts", "tests/fixtures/*.json", "src/*.vue", "src/api/**/*.ts", "src/router/**/*.ts", "src/utils/**/*.ts", "src/types/**/*.ts", "src/workflow/**/*.ts", "src/composables/**/*.ts", "src/components/**/*.vue", "src/views/**/*.ts", "src/views/**/*.vue"]
+ }

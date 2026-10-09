@@ -1,0 +1,1930 @@
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:115: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:116: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:121: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:122: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:127: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:128: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:133: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:134: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:141: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:148: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:149: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:154: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:161: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:162: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:167: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:174: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:175: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:180: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:187: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:188: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:193: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:200: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:201: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:206: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:213: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:214: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:219: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:226: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:227: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:232: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:239: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:240: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:245: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:252: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:253: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:258: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:265: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:266: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:271: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:278: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:279: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:284: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:291: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:292: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:297: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:304: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:305: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:310: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:317: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:318: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:323: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:330: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:331: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:336: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:343: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:344: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:349: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:356: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:357: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:362: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:369: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:370: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:375: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:382: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:383: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:388: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:395: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:396: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:401: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:408: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:409: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:414: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:421: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:422: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:427: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:434: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:435: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:510: trailing whitespace.
++File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:512: trailing whitespace.
++All files          |   90.87 |    88.75 |   78.71 |   90.87 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:513: trailing whitespace.
++ src               |    87.2 |    77.27 |      40 |    87.2 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:514: trailing whitespace.
++  App.vue          |   93.75 |    79.06 |      50 |   93.75 | 34-44             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:515: trailing whitespace.
++  main.ts          |       0 |        0 |       0 |       0 | 1-17              
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:516: trailing whitespace.
++ src/api           |   58.84 |    98.55 |   50.42 |   58.84 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:517: trailing whitespace.
++  agentapps.ts     |   38.23 |      100 |    9.09 |   38.23 | ...79-180,184-185 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:518: trailing whitespace.
++  assets.ts        |   47.91 |      100 |   26.66 |   47.91 | ...08-209,213-214 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:519: trailing whitespace.
++  auth.ts          |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:520: trailing whitespace.
++  bundle.ts        |       0 |        0 |       0 |       0 | 1-89              
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:521: trailing whitespace.
++  chat.ts          |   61.36 |      100 |   71.42 |   61.36 | 65-73,77-84       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:522: trailing whitespace.
++  health.ts        |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:523: trailing whitespace.
++  mcp.ts           |   95.83 |      100 |   91.66 |   95.83 | 206-207           
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:524: trailing whitespace.
++  ...ion-groups.ts |   24.13 |      100 |       0 |   24.13 | ...83,87-91,95-96 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:525: trailing whitespace.
++  provider.ts      |   41.66 |      100 |   26.31 |   41.66 | ...75-276,302-309 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:526: trailing whitespace.
++  sessions.ts      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:527: trailing whitespace.
++  subagents.ts     |    19.6 |      100 |       0 |    19.6 | ...29-236,244-247 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:528: trailing whitespace.
++  workflow.ts      |   87.36 |      100 |    91.3 |   87.36 | 202-209,212-215   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:529: trailing whitespace.
++ src/components    |     100 |    97.43 |   93.33 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:530: trailing whitespace.
++  ...ormDialog.vue |     100 |    95.65 |   88.88 |     100 | 66                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:531: trailing whitespace.
++  ...gentTable.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:532: trailing whitespace.
++ src/composables   |   90.54 |    90.09 |   89.09 |   90.54 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:533: trailing whitespace.
++  useAuth.ts       |   92.77 |    86.95 |    87.5 |   92.77 | ...28,139,148-149 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:534: trailing whitespace.
++  useChatStream.ts |    92.7 |    85.81 |   96.42 |    92.7 | ...00,586-589,629 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:535: trailing whitespace.
++  useConfirm.ts    |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:536: trailing whitespace.
++  ...xecuteForm.ts |     100 |    95.08 |     100 |     100 | 61,68,131         
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:537: trailing whitespace.
++  useNodeDebug.ts  |     100 |    97.67 |     100 |     100 | 65                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:538: trailing whitespace.
++  ...iderModels.ts |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:539: trailing whitespace.
++  ...rectTarget.ts |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:540: trailing whitespace.
++  useRequest.ts    |     100 |    77.77 |     100 |     100 | 43,50             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:541: trailing whitespace.
++  ...pabilities.ts |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:542: trailing whitespace.
++  ...owDesigner.ts |   50.22 |    85.71 |   23.07 |   50.22 | ...10-211,252-264 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:543: trailing whitespace.
++  ...DesignerV2.ts |      98 |    90.85 |     100 |      98 | 223-225,298-300   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:544: trailing whitespace.
++  ...kflowGraph.ts |     100 |    97.91 |     100 |     100 | 66                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:545: trailing whitespace.
++  ...lowSnippet.ts |   98.93 |    86.44 |     100 |   98.93 | 92                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:546: trailing whitespace.
++ src/router        |     100 |      100 |   43.75 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:547: trailing whitespace.
++  index.ts         |     100 |      100 |   43.75 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:548: trailing whitespace.
++ src/types         |       0 |        0 |       0 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:549: trailing whitespace.
++  index.ts         |       0 |        0 |       0 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:550: trailing whitespace.
++ src/utils         |   93.85 |    89.32 |   96.22 |   93.85 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:551: trailing whitespace.
++  authStorage.ts   |   77.27 |    78.57 |    92.3 |   77.27 | ...31-133,137-138 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:552: trailing whitespace.
++  ...TaskCursor.ts |     100 |    88.88 |     100 |     100 | 13                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:553: trailing whitespace.
++  notify.ts        |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:554: trailing whitespace.
++  paginate.ts      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:555: trailing whitespace.
++  password.ts      |    91.3 |     92.3 |     100 |    91.3 | 32-33             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:556: trailing whitespace.
++  request.ts       |   93.33 |    83.69 |   88.88 |   93.33 | ...87,209,245-250 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:557: trailing whitespace.
++  s7Condition.ts   |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:558: trailing whitespace.
++  sse.ts           |     100 |    94.44 |     100 |     100 | 28,68             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:559: trailing whitespace.
++  ...flowErrors.ts |     100 |       96 |     100 |     100 | 54-57             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:560: trailing whitespace.
++ src/views/agent   |   98.17 |    82.62 |   79.43 |   98.17 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:561: trailing whitespace.
++  ...pOverview.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:562: trailing whitespace.
++  AgentList.vue    |     100 |    76.42 |   71.79 |     100 | ...16-419,471,488 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:563: trailing whitespace.
++  SubAgentList.vue |    97.4 |    87.71 |   79.48 |    97.4 | ...82,324-325,386 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:564: trailing whitespace.
++  ...estDialog.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:565: trailing whitespace.
++  ...ailDialog.vue |   94.02 |    73.43 |   85.71 |   94.02 | ...61-163,236-237 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:566: trailing whitespace.
++  ...oryDialog.vue |   94.89 |    95.83 |   88.88 |   94.89 | 70-72,92-93       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:567: trailing whitespace.
++ src/views/auth    |     100 |    90.47 |   88.88 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:568: trailing whitespace.
++  Login.vue        |     100 |     90.9 |     100 |     100 | 55,68             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:569: trailing whitespace.
++  Register.vue     |     100 |       90 |   83.33 |     100 | 68,91             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:570: trailing whitespace.
++ src/views/bundle  |       0 |      100 |     100 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:571: trailing whitespace.
++  ...ortExport.vue |       0 |      100 |     100 |       0 | 9-491             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:572: trailing whitespace.
++ src/views/chat    |   98.02 |    83.26 |   94.02 |   98.02 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:573: trailing whitespace.
++  ChatHilCard.vue  |     100 |      100 |      75 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:574: trailing whitespace.
++  ...ssageList.vue |     100 |    76.19 |     100 |     100 | 35,121-130        
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:575: trailing whitespace.
++  ...ssionView.vue |   98.07 |    91.52 |      80 |   98.07 | 143-145           
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:576: trailing whitespace.
++  ...RunDrawer.vue |     100 |    94.73 |     100 |     100 | 86                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:577: trailing whitespace.
++  ...aceDrawer.vue |   97.89 |    70.76 |     100 |   97.89 | 38,120,144,242    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:578: trailing whitespace.
++  ChatView.vue     |   96.19 |    85.48 |     100 |   96.19 | ...47-148,152-153 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:579: trailing whitespace.
++ src/views/mcp     |   85.98 |    76.99 |   56.47 |   85.98 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:580: trailing whitespace.
++  McpList.vue      |   83.95 |     73.6 |   53.03 |   83.95 | ...02,606-609,621 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:581: trailing whitespace.
++  ...allDialog.vue |   88.13 |    78.68 |      70 |   88.13 | ...81-182,186-188 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:582: trailing whitespace.
++  ...olsDialog.vue |   94.11 |    88.88 |   66.66 |   94.11 | 53,59-62,80-81    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:583: trailing whitespace.
++  ...og_stub__.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:584: trailing whitespace.
++ ...views/provider |     100 |    82.53 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:585: trailing whitespace.
++  ...verDialog.vue |     100 |     93.1 |   85.71 |     100 | 96,139            
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:586: trailing whitespace.
++  ProviderList.vue |     100 |    81.96 |      80 |     100 | ...84,220,253,334 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:587: trailing whitespace.
++  ...delDialog.vue |     100 |    86.36 |    64.7 |     100 | ...35-140,149-157 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:588: trailing whitespace.
++  ...ailDialog.vue |     100 |       50 |   22.22 |     100 | 70-157,174        
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:589: trailing whitespace.
++  ...TrashList.vue |     100 |    85.71 |   66.66 |     100 | 62,117,176-182    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:590: trailing whitespace.
++  connection.ts    |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:591: trailing whitespace.
++ ...views/settings |   99.53 |    88.67 |   93.75 |   99.53 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:592: trailing whitespace.
++  ...GroupList.vue |   99.53 |    88.67 |   93.75 |   99.53 | 175               
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:593: trailing whitespace.
++ src/views/skill   |   95.91 |    88.88 |   75.51 |   95.91 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:594: trailing whitespace.
++  ...entDialog.vue |   87.17 |     87.5 |      50 |   87.17 | 53-54,59-61       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:595: trailing whitespace.
++  ...ateDialog.vue |   92.13 |    83.33 |   42.85 |   92.13 | 61-62,76-81       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:596: trailing whitespace.
++  SkillList.vue    |   96.71 |    87.34 |   89.65 |   96.71 | ...53,256-257,295 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:597: trailing whitespace.
++  ...ortDialog.vue |     100 |      100 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:598: trailing whitespace.
++  ...yncDialog.vue |     100 |      100 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:599: trailing whitespace.
++ ...views/workflow |   98.75 |    90.54 |   84.74 |   98.75 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:600: trailing whitespace.
++  ...ActionsV2.vue |     100 |    90.62 |   88.23 |     100 | ...4,68,74,82,108 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:601: trailing whitespace.
++  ...ignerView.vue |     100 |    93.87 |   89.28 |     100 | ...40,248,350,360 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:602: trailing whitespace.
++  ...uteDialog.vue |     100 |    86.75 |   93.33 |     100 | ...56-257,262,270 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:603: trailing whitespace.
++  ...wListView.vue |   91.34 |    96.77 |   57.14 |   91.34 | 69-76,142-143     
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:604: trailing whitespace.
++  ...oryDialog.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:605: trailing whitespace.
++  ...petDialog.vue |     100 |    81.63 |   88.88 |     100 | ...30,36-37,48,51 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:606: trailing whitespace.
++  ...aceDrawer.vue |   94.54 |    88.88 |   66.66 |   94.54 | 31,39-40          
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:607: trailing whitespace.
++  ...iewDrawer.vue |   97.18 |     87.5 |      75 |   97.18 | 65-66             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:608: trailing whitespace.
++ ...orkflow/canvas |     100 |    89.37 |   88.88 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:609: trailing whitespace.
++  ...dgeDialog.vue |     100 |       95 |    87.5 |     100 | 11                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:610: trailing whitespace.
++  EndNode.vue      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:611: trailing whitespace.
++  NodePalette.vue  |     100 |       75 |     100 |     100 | 18                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:612: trailing whitespace.
++  ...lowCanvas.vue |     100 |    94.18 |      90 |     100 | 51,69,97-99,110   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:613: trailing whitespace.
++  WorkflowNode.vue |     100 |     92.3 |     100 |     100 | 25                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:614: trailing whitespace.
++  ...unOverlay.vue |     100 |    70.96 |      80 |     100 | 13,21,30,34-39    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:615: trailing whitespace.
++  nodeCatalog.ts   |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:616: trailing whitespace.
++ ...workflow/panel |   97.23 |    91.87 |   88.33 |   97.23 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:617: trailing whitespace.
++  ...reeEditor.vue |     100 |     92.3 |     100 |     100 | 13,19             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:618: trailing whitespace.
++  ...putFields.vue |     100 |      100 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:619: trailing whitespace.
++  ...DefEditor.vue |     100 |    91.93 |    90.9 |     100 | 64,88,95,103,120  
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:620: trailing whitespace.
++  HttpNodeForm.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:621: trailing whitespace.
++  LlmNodeForm.vue  |     100 |       90 |   83.33 |     100 | 52,75,79,93       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:622: trailing whitespace.
++  LoopNodeForm.vue |     100 |    89.36 |     100 |     100 | 13,16,20,27       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:623: trailing whitespace.
++  ...nfigPanel.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:624: trailing whitespace.
++  ...ebugPanel.vue |     100 |     92.4 |     100 |     100 | ...63,65,67,78,85 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:625: trailing whitespace.
++  ...rtsFormV2.vue |     100 |       95 |     100 |     100 | 15                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:626: trailing whitespace.
++  ...eFieldsV2.vue |     100 |     90.9 |    90.9 |     100 | 20,35,45,50       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:627: trailing whitespace.
++  ...nNodeForm.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:628: trailing whitespace.
++  ...tNodeForm.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:629: trailing whitespace.
++  ...hemaPanel.vue |   83.97 |    82.35 |   73.33 |   83.97 | ...98-112,123-125 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:630: trailing whitespace.
++  ...wNodeForm.vue |     100 |    96.42 |      90 |     100 | 15,42             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:631: trailing whitespace.
++  ...ePickerV2.vue |     100 |    89.13 |     100 |     100 | 11,25-28,31,33    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:632: trailing whitespace.
++  ...taPanelV2.vue |     100 |    89.91 |      70 |     100 | ...5-56,65,90,118 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:633: trailing whitespace.
++ src/workflow      |   96.94 |    93.44 |     100 |   96.94 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:634: trailing whitespace.
++  v2Graph.ts       |   94.66 |    92.07 |     100 |   94.66 | ...95,200,243-247 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:635: trailing whitespace.
++  v2Issues.ts      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:636: trailing whitespace.
++  v2Model.ts       |     100 |       75 |     100 |     100 | 74                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:637: trailing whitespace.
++  v2NodeDebug.ts   |       0 |        0 |       0 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:638: trailing whitespace.
++  v2Refs.ts        |     100 |    94.64 |     100 |     100 | 11,30,48          
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:639: trailing whitespace.
++  v2RunOverlay.ts  |     100 |    96.55 |     100 |     100 | 27                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fe-full-coverage.log:640: trailing whitespace.
++  v2Snippet.ts     |     100 |       95 |     100 |     100 | 49,61             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-build.log:19: trailing whitespace.
++[plugin vite:reporter] 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-build.log:22: trailing whitespace.
++[plugin vite:reporter] 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:112: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:119: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:120: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:125: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:132: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:133: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:138: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:145: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:146: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:151: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:158: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:159: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:164: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:171: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:172: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:177: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:184: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:185: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:190: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:197: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:198: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:203: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:210: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:211: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:216: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:223: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:224: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:229: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:236: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:237: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:242: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:249: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:250: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:255: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:262: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:263: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:268: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:275: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:276: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:281: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:288: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:289: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:294: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:301: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:302: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:307: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:314: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:315: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:320: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:327: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:328: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:333: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:340: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:341: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:346: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:353: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:354: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:359: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:366: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:367: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:372: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:379: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:380: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:385: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:392: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:393: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:398: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:405: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:406: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:412: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:413: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:418: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:419: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:424: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:425: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:430: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:431: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:509: trailing whitespace.
++File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:511: trailing whitespace.
++All files          |   90.87 |    88.75 |   78.71 |   90.87 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:512: trailing whitespace.
++ src               |    87.2 |    77.27 |      40 |    87.2 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:513: trailing whitespace.
++  App.vue          |   93.75 |    79.06 |      50 |   93.75 | 34-44             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:514: trailing whitespace.
++  main.ts          |       0 |        0 |       0 |       0 | 1-17              
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:515: trailing whitespace.
++ src/api           |   58.84 |    98.55 |   50.42 |   58.84 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:516: trailing whitespace.
++  agentapps.ts     |   38.23 |      100 |    9.09 |   38.23 | ...79-180,184-185 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:517: trailing whitespace.
++  assets.ts        |   47.91 |      100 |   26.66 |   47.91 | ...08-209,213-214 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:518: trailing whitespace.
++  auth.ts          |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:519: trailing whitespace.
++  bundle.ts        |       0 |        0 |       0 |       0 | 1-89              
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:520: trailing whitespace.
++  chat.ts          |   61.36 |      100 |   71.42 |   61.36 | 65-73,77-84       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:521: trailing whitespace.
++  health.ts        |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:522: trailing whitespace.
++  mcp.ts           |   95.83 |      100 |   91.66 |   95.83 | 206-207           
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:523: trailing whitespace.
++  ...ion-groups.ts |   24.13 |      100 |       0 |   24.13 | ...83,87-91,95-96 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:524: trailing whitespace.
++  provider.ts      |   41.66 |      100 |   26.31 |   41.66 | ...75-276,302-309 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:525: trailing whitespace.
++  sessions.ts      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:526: trailing whitespace.
++  subagents.ts     |    19.6 |      100 |       0 |    19.6 | ...29-236,244-247 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:527: trailing whitespace.
++  workflow.ts      |   87.36 |      100 |    91.3 |   87.36 | 202-209,212-215   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:528: trailing whitespace.
++ src/components    |     100 |    97.43 |   93.33 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:529: trailing whitespace.
++  ...ormDialog.vue |     100 |    95.65 |   88.88 |     100 | 66                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:530: trailing whitespace.
++  ...gentTable.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:531: trailing whitespace.
++ src/composables   |   90.54 |    90.09 |   89.09 |   90.54 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:532: trailing whitespace.
++  useAuth.ts       |   92.77 |    86.95 |    87.5 |   92.77 | ...28,139,148-149 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:533: trailing whitespace.
++  useChatStream.ts |    92.7 |    85.81 |   96.42 |    92.7 | ...00,586-589,629 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:534: trailing whitespace.
++  useConfirm.ts    |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:535: trailing whitespace.
++  ...xecuteForm.ts |     100 |    95.08 |     100 |     100 | 61,68,131         
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:536: trailing whitespace.
++  useNodeDebug.ts  |     100 |    97.67 |     100 |     100 | 65                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:537: trailing whitespace.
++  ...iderModels.ts |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:538: trailing whitespace.
++  ...rectTarget.ts |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:539: trailing whitespace.
++  useRequest.ts    |     100 |    77.77 |     100 |     100 | 43,50             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:540: trailing whitespace.
++  ...pabilities.ts |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:541: trailing whitespace.
++  ...owDesigner.ts |   50.22 |    85.71 |   23.07 |   50.22 | ...10-211,252-264 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:542: trailing whitespace.
++  ...DesignerV2.ts |      98 |    90.85 |     100 |      98 | 223-225,298-300   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:543: trailing whitespace.
++  ...kflowGraph.ts |     100 |    97.91 |     100 |     100 | 66                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:544: trailing whitespace.
++  ...lowSnippet.ts |   98.93 |    86.44 |     100 |   98.93 | 92                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:545: trailing whitespace.
++ src/router        |     100 |      100 |   43.75 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:546: trailing whitespace.
++  index.ts         |     100 |      100 |   43.75 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:547: trailing whitespace.
++ src/types         |       0 |        0 |       0 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:548: trailing whitespace.
++  index.ts         |       0 |        0 |       0 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:549: trailing whitespace.
++ src/utils         |   93.85 |    89.32 |   96.22 |   93.85 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:550: trailing whitespace.
++  authStorage.ts   |   77.27 |    78.57 |    92.3 |   77.27 | ...31-133,137-138 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:551: trailing whitespace.
++  ...TaskCursor.ts |     100 |    88.88 |     100 |     100 | 13                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:552: trailing whitespace.
++  notify.ts        |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:553: trailing whitespace.
++  paginate.ts      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:554: trailing whitespace.
++  password.ts      |    91.3 |     92.3 |     100 |    91.3 | 32-33             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:555: trailing whitespace.
++  request.ts       |   93.33 |    83.69 |   88.88 |   93.33 | ...87,209,245-250 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:556: trailing whitespace.
++  s7Condition.ts   |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:557: trailing whitespace.
++  sse.ts           |     100 |    94.44 |     100 |     100 | 28,68             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:558: trailing whitespace.
++  ...flowErrors.ts |     100 |       96 |     100 |     100 | 54-57             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:559: trailing whitespace.
++ src/views/agent   |   98.17 |    82.62 |   79.43 |   98.17 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:560: trailing whitespace.
++  ...pOverview.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:561: trailing whitespace.
++  AgentList.vue    |     100 |    76.42 |   71.79 |     100 | ...16-419,471,488 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:562: trailing whitespace.
++  SubAgentList.vue |    97.4 |    87.71 |   79.48 |    97.4 | ...82,324-325,386 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:563: trailing whitespace.
++  ...estDialog.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:564: trailing whitespace.
++  ...ailDialog.vue |   94.02 |    73.43 |   85.71 |   94.02 | ...61-163,236-237 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:565: trailing whitespace.
++  ...oryDialog.vue |   94.89 |    95.83 |   88.88 |   94.89 | 70-72,92-93       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:566: trailing whitespace.
++ src/views/auth    |     100 |    90.47 |   88.88 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:567: trailing whitespace.
++  Login.vue        |     100 |     90.9 |     100 |     100 | 55,68             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:568: trailing whitespace.
++  Register.vue     |     100 |       90 |   83.33 |     100 | 68,91             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:569: trailing whitespace.
++ src/views/bundle  |       0 |      100 |     100 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:570: trailing whitespace.
++  ...ortExport.vue |       0 |      100 |     100 |       0 | 9-491             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:571: trailing whitespace.
++ src/views/chat    |   98.02 |    83.26 |   94.02 |   98.02 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:572: trailing whitespace.
++  ChatHilCard.vue  |     100 |      100 |      75 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:573: trailing whitespace.
++  ...ssageList.vue |     100 |    76.19 |     100 |     100 | 35,121-130        
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:574: trailing whitespace.
++  ...ssionView.vue |   98.07 |    91.52 |      80 |   98.07 | 143-145           
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:575: trailing whitespace.
++  ...RunDrawer.vue |     100 |    94.73 |     100 |     100 | 86                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:576: trailing whitespace.
++  ...aceDrawer.vue |   97.89 |    70.76 |     100 |   97.89 | 38,120,144,242    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:577: trailing whitespace.
++  ChatView.vue     |   96.19 |    85.48 |     100 |   96.19 | ...47-148,152-153 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:578: trailing whitespace.
++ src/views/mcp     |   85.98 |    76.99 |   56.47 |   85.98 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:579: trailing whitespace.
++  McpList.vue      |   83.95 |     73.6 |   53.03 |   83.95 | ...02,606-609,621 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:580: trailing whitespace.
++  ...allDialog.vue |   88.13 |    78.68 |      70 |   88.13 | ...81-182,186-188 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:581: trailing whitespace.
++  ...olsDialog.vue |   94.11 |    88.88 |   66.66 |   94.11 | 53,59-62,80-81    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:582: trailing whitespace.
++  ...og_stub__.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:583: trailing whitespace.
++ ...views/provider |     100 |    82.53 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:584: trailing whitespace.
++  ...verDialog.vue |     100 |     93.1 |   85.71 |     100 | 96,139            
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:585: trailing whitespace.
++  ProviderList.vue |     100 |    81.96 |      80 |     100 | ...84,220,253,334 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:586: trailing whitespace.
++  ...delDialog.vue |     100 |    86.36 |    64.7 |     100 | ...35-140,149-157 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:587: trailing whitespace.
++  ...ailDialog.vue |     100 |       50 |   22.22 |     100 | 70-157,174        
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:588: trailing whitespace.
++  ...TrashList.vue |     100 |    85.71 |   66.66 |     100 | 62,117,176-182    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:589: trailing whitespace.
++  connection.ts    |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:590: trailing whitespace.
++ ...views/settings |   99.53 |    88.67 |   93.75 |   99.53 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:591: trailing whitespace.
++  ...GroupList.vue |   99.53 |    88.67 |   93.75 |   99.53 | 175               
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:592: trailing whitespace.
++ src/views/skill   |   95.91 |    88.88 |   75.51 |   95.91 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:593: trailing whitespace.
++  ...entDialog.vue |   87.17 |     87.5 |      50 |   87.17 | 53-54,59-61       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:594: trailing whitespace.
++  ...ateDialog.vue |   92.13 |    83.33 |   42.85 |   92.13 | 61-62,76-81       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:595: trailing whitespace.
++  SkillList.vue    |   96.71 |    87.34 |   89.65 |   96.71 | ...53,256-257,295 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:596: trailing whitespace.
++  ...ortDialog.vue |     100 |      100 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:597: trailing whitespace.
++  ...yncDialog.vue |     100 |      100 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:598: trailing whitespace.
++ ...views/workflow |   98.75 |    90.54 |   84.74 |   98.75 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:599: trailing whitespace.
++  ...ActionsV2.vue |     100 |    90.62 |   88.23 |     100 | ...4,68,74,82,108 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:600: trailing whitespace.
++  ...ignerView.vue |     100 |    93.87 |   89.28 |     100 | ...40,248,350,360 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:601: trailing whitespace.
++  ...uteDialog.vue |     100 |    86.75 |   93.33 |     100 | ...56-257,262,270 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:602: trailing whitespace.
++  ...wListView.vue |   91.34 |    96.77 |   57.14 |   91.34 | 69-76,142-143     
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:603: trailing whitespace.
++  ...oryDialog.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:604: trailing whitespace.
++  ...petDialog.vue |     100 |    81.63 |   88.88 |     100 | ...30,36-37,48,51 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:605: trailing whitespace.
++  ...aceDrawer.vue |   94.54 |    88.88 |   66.66 |   94.54 | 31,39-40          
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:606: trailing whitespace.
++  ...iewDrawer.vue |   97.18 |     87.5 |      75 |   97.18 | 65-66             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:607: trailing whitespace.
++ ...orkflow/canvas |     100 |    89.37 |   88.88 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:608: trailing whitespace.
++  ...dgeDialog.vue |     100 |       95 |    87.5 |     100 | 11                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:609: trailing whitespace.
++  EndNode.vue      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:610: trailing whitespace.
++  NodePalette.vue  |     100 |       75 |     100 |     100 | 18                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:611: trailing whitespace.
++  ...lowCanvas.vue |     100 |    94.18 |      90 |     100 | 51,69,97-99,110   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:612: trailing whitespace.
++  WorkflowNode.vue |     100 |     92.3 |     100 |     100 | 25                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:613: trailing whitespace.
++  ...unOverlay.vue |     100 |    70.96 |      80 |     100 | 13,21,30,34-39    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:614: trailing whitespace.
++  nodeCatalog.ts   |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:615: trailing whitespace.
++ ...workflow/panel |   97.23 |    91.88 |   88.33 |   97.23 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:616: trailing whitespace.
++  ...reeEditor.vue |     100 |     92.3 |     100 |     100 | 13,19             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:617: trailing whitespace.
++  ...putFields.vue |     100 |      100 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:618: trailing whitespace.
++  ...DefEditor.vue |     100 |    91.93 |    90.9 |     100 | 64,88,95,103,120  
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:619: trailing whitespace.
++  HttpNodeForm.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:620: trailing whitespace.
++  LlmNodeForm.vue  |     100 |       90 |   83.33 |     100 | 52,75,79,93       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:621: trailing whitespace.
++  LoopNodeForm.vue |     100 |    89.36 |     100 |     100 | 13,16,20,27       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:622: trailing whitespace.
++  ...nfigPanel.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:623: trailing whitespace.
++  ...ebugPanel.vue |     100 |    92.45 |     100 |     100 | ...63,65,67,78,85 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:624: trailing whitespace.
++  ...rtsFormV2.vue |     100 |       95 |     100 |     100 | 15                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:625: trailing whitespace.
++  ...eFieldsV2.vue |     100 |     90.9 |    90.9 |     100 | 20,35,45,50       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:626: trailing whitespace.
++  ...nNodeForm.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:627: trailing whitespace.
++  ...tNodeForm.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:628: trailing whitespace.
++  ...hemaPanel.vue |   83.97 |    82.35 |   73.33 |   83.97 | ...98-112,123-125 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:629: trailing whitespace.
++  ...wNodeForm.vue |     100 |    96.42 |      90 |     100 | 15,42             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:630: trailing whitespace.
++  ...ePickerV2.vue |     100 |    89.13 |     100 |     100 | 11,25-28,31,33    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:631: trailing whitespace.
++  ...taPanelV2.vue |     100 |    89.91 |      70 |     100 | ...5-56,65,90,118 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:632: trailing whitespace.
++ src/workflow      |   96.94 |    93.44 |     100 |   96.94 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:633: trailing whitespace.
++  v2Graph.ts       |   94.66 |    92.07 |     100 |   94.66 | ...95,200,243-247 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:634: trailing whitespace.
++  v2Issues.ts      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:635: trailing whitespace.
++  v2Model.ts       |     100 |       75 |     100 |     100 | 74                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:636: trailing whitespace.
++  v2NodeDebug.ts   |       0 |        0 |       0 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:637: trailing whitespace.
++  v2Refs.ts        |     100 |    94.64 |     100 |     100 | 11,30,48          
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:638: trailing whitespace.
++  v2RunOverlay.ts  |     100 |    96.55 |     100 |     100 | 27                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-full-coverage.log:639: trailing whitespace.
++  v2Snippet.ts     |     100 |       95 |     100 |     100 | 49,61             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/final2-fe-type.log:4: new blank line at EOF.
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-build.log:19: trailing whitespace.
++[plugin vite:reporter] 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-build.log:22: trailing whitespace.
++[plugin vite:reporter] 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:128: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:135: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:136: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:141: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:148: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:149: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:154: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:161: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:162: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:167: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:174: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:175: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:180: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:187: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:188: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:193: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:200: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:201: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:206: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:213: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:214: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:219: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:226: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:227: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:232: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:239: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:240: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:245: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:252: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:253: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:258: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:265: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:266: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:271: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:278: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:279: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:284: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:291: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:292: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:297: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:304: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:305: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:310: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:317: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:318: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:323: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:330: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:331: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:336: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:343: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:344: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:349: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:356: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:357: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:362: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:369: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:370: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:375: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:382: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:383: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:388: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:395: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:396: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:401: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:408: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:409: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:414: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:421: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:422: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:429: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:430: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:435: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:436: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:441: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:442: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:447: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:448: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:518: trailing whitespace.
++File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:520: trailing whitespace.
++All files          |   90.87 |    88.75 |   78.71 |   90.87 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:521: trailing whitespace.
++ src               |    87.2 |    77.27 |      40 |    87.2 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:522: trailing whitespace.
++  App.vue          |   93.75 |    79.06 |      50 |   93.75 | 34-44             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:523: trailing whitespace.
++  main.ts          |       0 |        0 |       0 |       0 | 1-17              
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:524: trailing whitespace.
++ src/api           |   58.84 |    98.55 |   50.42 |   58.84 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:525: trailing whitespace.
++  agentapps.ts     |   38.23 |      100 |    9.09 |   38.23 | ...79-180,184-185 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:526: trailing whitespace.
++  assets.ts        |   47.91 |      100 |   26.66 |   47.91 | ...08-209,213-214 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:527: trailing whitespace.
++  auth.ts          |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:528: trailing whitespace.
++  bundle.ts        |       0 |        0 |       0 |       0 | 1-89              
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:529: trailing whitespace.
++  chat.ts          |   61.36 |      100 |   71.42 |   61.36 | 65-73,77-84       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:530: trailing whitespace.
++  health.ts        |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:531: trailing whitespace.
++  mcp.ts           |   95.83 |      100 |   91.66 |   95.83 | 206-207           
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:532: trailing whitespace.
++  ...ion-groups.ts |   24.13 |      100 |       0 |   24.13 | ...83,87-91,95-96 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:533: trailing whitespace.
++  provider.ts      |   41.66 |      100 |   26.31 |   41.66 | ...75-276,302-309 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:534: trailing whitespace.
++  sessions.ts      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:535: trailing whitespace.
++  subagents.ts     |    19.6 |      100 |       0 |    19.6 | ...29-236,244-247 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:536: trailing whitespace.
++  workflow.ts      |   87.36 |      100 |    91.3 |   87.36 | 202-209,212-215   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:537: trailing whitespace.
++ src/components    |     100 |    97.43 |   93.33 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:538: trailing whitespace.
++  ...ormDialog.vue |     100 |    95.65 |   88.88 |     100 | 66                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:539: trailing whitespace.
++  ...gentTable.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:540: trailing whitespace.
++ src/composables   |   90.54 |    90.09 |   89.09 |   90.54 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:541: trailing whitespace.
++  useAuth.ts       |   92.77 |    86.95 |    87.5 |   92.77 | ...28,139,148-149 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:542: trailing whitespace.
++  useChatStream.ts |    92.7 |    85.81 |   96.42 |    92.7 | ...00,586-589,629 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:543: trailing whitespace.
++  useConfirm.ts    |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:544: trailing whitespace.
++  ...xecuteForm.ts |     100 |    95.08 |     100 |     100 | 61,68,131         
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:545: trailing whitespace.
++  useNodeDebug.ts  |     100 |    97.67 |     100 |     100 | 65                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:546: trailing whitespace.
++  ...iderModels.ts |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:547: trailing whitespace.
++  ...rectTarget.ts |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:548: trailing whitespace.
++  useRequest.ts    |     100 |    77.77 |     100 |     100 | 43,50             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:549: trailing whitespace.
++  ...pabilities.ts |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:550: trailing whitespace.
++  ...owDesigner.ts |   50.22 |    85.71 |   23.07 |   50.22 | ...10-211,252-264 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:551: trailing whitespace.
++  ...DesignerV2.ts |      98 |    90.85 |     100 |      98 | 223-225,298-300   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:552: trailing whitespace.
++  ...kflowGraph.ts |     100 |    97.91 |     100 |     100 | 66                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:553: trailing whitespace.
++  ...lowSnippet.ts |   98.93 |    86.44 |     100 |   98.93 | 92                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:554: trailing whitespace.
++ src/router        |     100 |      100 |   43.75 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:555: trailing whitespace.
++  index.ts         |     100 |      100 |   43.75 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:556: trailing whitespace.
++ src/types         |       0 |        0 |       0 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:557: trailing whitespace.
++  index.ts         |       0 |        0 |       0 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:558: trailing whitespace.
++ src/utils         |   93.85 |    89.32 |   96.22 |   93.85 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:559: trailing whitespace.
++  authStorage.ts   |   77.27 |    78.57 |    92.3 |   77.27 | ...31-133,137-138 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:560: trailing whitespace.
++  ...TaskCursor.ts |     100 |    88.88 |     100 |     100 | 13                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:561: trailing whitespace.
++  notify.ts        |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:562: trailing whitespace.
++  paginate.ts      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:563: trailing whitespace.
++  password.ts      |    91.3 |     92.3 |     100 |    91.3 | 32-33             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:564: trailing whitespace.
++  request.ts       |   93.33 |    83.69 |   88.88 |   93.33 | ...87,209,245-250 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:565: trailing whitespace.
++  s7Condition.ts   |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:566: trailing whitespace.
++  sse.ts           |     100 |    94.44 |     100 |     100 | 28,68             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:567: trailing whitespace.
++  ...flowErrors.ts |     100 |       96 |     100 |     100 | 54-57             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:568: trailing whitespace.
++ src/views/agent   |   98.17 |    82.62 |   79.43 |   98.17 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:569: trailing whitespace.
++  ...pOverview.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:570: trailing whitespace.
++  AgentList.vue    |     100 |    76.42 |   71.79 |     100 | ...16-419,471,488 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:571: trailing whitespace.
++  SubAgentList.vue |    97.4 |    87.71 |   79.48 |    97.4 | ...82,324-325,386 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:572: trailing whitespace.
++  ...estDialog.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:573: trailing whitespace.
++  ...ailDialog.vue |   94.02 |    73.43 |   85.71 |   94.02 | ...61-163,236-237 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:574: trailing whitespace.
++  ...oryDialog.vue |   94.89 |    95.83 |   88.88 |   94.89 | 70-72,92-93       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:575: trailing whitespace.
++ src/views/auth    |     100 |    90.47 |   88.88 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:576: trailing whitespace.
++  Login.vue        |     100 |     90.9 |     100 |     100 | 55,68             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:577: trailing whitespace.
++  Register.vue     |     100 |       90 |   83.33 |     100 | 68,91             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:578: trailing whitespace.
++ src/views/bundle  |       0 |      100 |     100 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:579: trailing whitespace.
++  ...ortExport.vue |       0 |      100 |     100 |       0 | 9-491             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:580: trailing whitespace.
++ src/views/chat    |   98.02 |    83.26 |   94.02 |   98.02 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:581: trailing whitespace.
++  ChatHilCard.vue  |     100 |      100 |      75 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:582: trailing whitespace.
++  ...ssageList.vue |     100 |    76.19 |     100 |     100 | 35,121-130        
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:583: trailing whitespace.
++  ...ssionView.vue |   98.07 |    91.52 |      80 |   98.07 | 143-145           
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:584: trailing whitespace.
++  ...RunDrawer.vue |     100 |    94.73 |     100 |     100 | 86                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:585: trailing whitespace.
++  ...aceDrawer.vue |   97.89 |    70.76 |     100 |   97.89 | 38,120,144,242    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:586: trailing whitespace.
++  ChatView.vue     |   96.19 |    85.48 |     100 |   96.19 | ...47-148,152-153 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:587: trailing whitespace.
++ src/views/mcp     |   85.98 |    76.99 |   56.47 |   85.98 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:588: trailing whitespace.
++  McpList.vue      |   83.95 |     73.6 |   53.03 |   83.95 | ...02,606-609,621 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:589: trailing whitespace.
++  ...allDialog.vue |   88.13 |    78.68 |      70 |   88.13 | ...81-182,186-188 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:590: trailing whitespace.
++  ...olsDialog.vue |   94.11 |    88.88 |   66.66 |   94.11 | 53,59-62,80-81    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:591: trailing whitespace.
++  ...og_stub__.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:592: trailing whitespace.
++ ...views/provider |     100 |    82.53 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:593: trailing whitespace.
++  ...verDialog.vue |     100 |     93.1 |   85.71 |     100 | 96,139            
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:594: trailing whitespace.
++  ProviderList.vue |     100 |    81.96 |      80 |     100 | ...84,220,253,334 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:595: trailing whitespace.
++  ...delDialog.vue |     100 |    86.36 |    64.7 |     100 | ...35-140,149-157 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:596: trailing whitespace.
++  ...ailDialog.vue |     100 |       50 |   22.22 |     100 | 70-157,174        
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:597: trailing whitespace.
++  ...TrashList.vue |     100 |    85.71 |   66.66 |     100 | 62,117,176-182    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:598: trailing whitespace.
++  connection.ts    |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:599: trailing whitespace.
++ ...views/settings |   99.53 |    88.67 |   93.75 |   99.53 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:600: trailing whitespace.
++  ...GroupList.vue |   99.53 |    88.67 |   93.75 |   99.53 | 175               
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:601: trailing whitespace.
++ src/views/skill   |   95.91 |    88.88 |   75.51 |   95.91 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:602: trailing whitespace.
++  ...entDialog.vue |   87.17 |     87.5 |      50 |   87.17 | 53-54,59-61       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:603: trailing whitespace.
++  ...ateDialog.vue |   92.13 |    83.33 |   42.85 |   92.13 | 61-62,76-81       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:604: trailing whitespace.
++  SkillList.vue    |   96.71 |    87.34 |   89.65 |   96.71 | ...53,256-257,295 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:605: trailing whitespace.
++  ...ortDialog.vue |     100 |      100 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:606: trailing whitespace.
++  ...yncDialog.vue |     100 |      100 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:607: trailing whitespace.
++ ...views/workflow |   98.75 |    90.54 |   84.74 |   98.75 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:608: trailing whitespace.
++  ...ActionsV2.vue |     100 |    90.62 |   88.23 |     100 | ...4,68,74,82,108 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:609: trailing whitespace.
++  ...ignerView.vue |     100 |    93.87 |   89.28 |     100 | ...40,248,350,360 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:610: trailing whitespace.
++  ...uteDialog.vue |     100 |    86.75 |   93.33 |     100 | ...56-257,262,270 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:611: trailing whitespace.
++  ...wListView.vue |   91.34 |    96.77 |   57.14 |   91.34 | 69-76,142-143     
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:612: trailing whitespace.
++  ...oryDialog.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:613: trailing whitespace.
++  ...petDialog.vue |     100 |    81.63 |   88.88 |     100 | ...30,36-37,48,51 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:614: trailing whitespace.
++  ...aceDrawer.vue |   94.54 |    88.88 |   66.66 |   94.54 | 31,39-40          
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:615: trailing whitespace.
++  ...iewDrawer.vue |   97.18 |     87.5 |      75 |   97.18 | 65-66             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:616: trailing whitespace.
++ ...orkflow/canvas |     100 |    89.37 |   88.88 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:617: trailing whitespace.
++  ...dgeDialog.vue |     100 |       95 |    87.5 |     100 | 11                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:618: trailing whitespace.
++  EndNode.vue      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:619: trailing whitespace.
++  NodePalette.vue  |     100 |       75 |     100 |     100 | 18                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:620: trailing whitespace.
++  ...lowCanvas.vue |     100 |    94.18 |      90 |     100 | 51,69,97-99,110   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:621: trailing whitespace.
++  WorkflowNode.vue |     100 |     92.3 |     100 |     100 | 25                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:622: trailing whitespace.
++  ...unOverlay.vue |     100 |    70.96 |      80 |     100 | 13,21,30,34-39    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:623: trailing whitespace.
++  nodeCatalog.ts   |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:624: trailing whitespace.
++ ...workflow/panel |   97.23 |    91.87 |   88.33 |   97.23 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:625: trailing whitespace.
++  ...reeEditor.vue |     100 |     92.3 |     100 |     100 | 13,19             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:626: trailing whitespace.
++  ...putFields.vue |     100 |      100 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:627: trailing whitespace.
++  ...DefEditor.vue |     100 |    91.93 |    90.9 |     100 | 64,88,95,103,120  
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:628: trailing whitespace.
++  HttpNodeForm.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:629: trailing whitespace.
++  LlmNodeForm.vue  |     100 |       90 |   83.33 |     100 | 52,75,79,93       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:630: trailing whitespace.
++  LoopNodeForm.vue |     100 |    89.36 |     100 |     100 | 13,16,20,27       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:631: trailing whitespace.
++  ...nfigPanel.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:632: trailing whitespace.
++  ...ebugPanel.vue |     100 |     92.4 |     100 |     100 | ...63,65,67,78,85 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:633: trailing whitespace.
++  ...rtsFormV2.vue |     100 |       95 |     100 |     100 | 15                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:634: trailing whitespace.
++  ...eFieldsV2.vue |     100 |     90.9 |    90.9 |     100 | 20,35,45,50       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:635: trailing whitespace.
++  ...nNodeForm.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:636: trailing whitespace.
++  ...tNodeForm.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:637: trailing whitespace.
++  ...hemaPanel.vue |   83.97 |    82.35 |   73.33 |   83.97 | ...98-112,123-125 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:638: trailing whitespace.
++  ...wNodeForm.vue |     100 |    96.42 |      90 |     100 | 15,42             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:639: trailing whitespace.
++  ...ePickerV2.vue |     100 |    89.13 |     100 |     100 | 11,25-28,31,33    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:640: trailing whitespace.
++  ...taPanelV2.vue |     100 |    89.91 |      70 |     100 | ...5-56,65,90,118 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:641: trailing whitespace.
++ src/workflow      |   96.94 |    93.44 |     100 |   96.94 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:642: trailing whitespace.
++  v2Graph.ts       |   94.66 |    92.07 |     100 |   94.66 | ...95,200,243-247 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:643: trailing whitespace.
++  v2Issues.ts      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:644: trailing whitespace.
++  v2Model.ts       |     100 |       75 |     100 |     100 | 74                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:645: trailing whitespace.
++  v2NodeDebug.ts   |       0 |        0 |       0 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:646: trailing whitespace.
++  v2Refs.ts        |     100 |    94.64 |     100 |     100 | 11,30,48          
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:647: trailing whitespace.
++  v2RunOverlay.ts  |     100 |    96.55 |     100 |     100 | 27                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-full-coverage.log:648: trailing whitespace.
++  v2Snippet.ts     |     100 |       95 |     100 |     100 | 49,61             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final-fe-type.log:4: new blank line at EOF.
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-build.log:19: trailing whitespace.
++[plugin vite:reporter] 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-build.log:22: trailing whitespace.
++[plugin vite:reporter] 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:119: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:126: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:127: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:132: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:139: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:140: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:145: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:152: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:153: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:158: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:165: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:166: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:171: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:178: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:179: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:184: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:191: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:192: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:197: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:204: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:205: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:210: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:217: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:218: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:223: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:230: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:231: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:236: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:243: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:244: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:249: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:256: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:257: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:262: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:269: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:270: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:275: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:282: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:283: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:288: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:295: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:296: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:301: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:308: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:309: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:314: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:321: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:322: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:327: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:334: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:335: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:340: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:347: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:348: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:353: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:360: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:361: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:366: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:373: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:374: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:379: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:386: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:387: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:392: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:399: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:400: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:405: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:412: trailing whitespace.
++] api=fn<api>  ... > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:413: trailing whitespace.
++  at <AgentAppOverview ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:428: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:429: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:434: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:435: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:440: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:441: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:446: trailing whitespace.
++If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:447: trailing whitespace.
++  at <App ref="VTU_COMPONENT" > 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:520: trailing whitespace.
++File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:522: trailing whitespace.
++All files          |   90.87 |    88.75 |   78.71 |   90.87 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:523: trailing whitespace.
++ src               |    87.2 |    77.27 |      40 |    87.2 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:524: trailing whitespace.
++  App.vue          |   93.75 |    79.06 |      50 |   93.75 | 34-44             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:525: trailing whitespace.
++  main.ts          |       0 |        0 |       0 |       0 | 1-17              
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:526: trailing whitespace.
++ src/api           |   58.84 |    98.55 |   50.42 |   58.84 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:527: trailing whitespace.
++  agentapps.ts     |   38.23 |      100 |    9.09 |   38.23 | ...79-180,184-185 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:528: trailing whitespace.
++  assets.ts        |   47.91 |      100 |   26.66 |   47.91 | ...08-209,213-214 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:529: trailing whitespace.
++  auth.ts          |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:530: trailing whitespace.
++  bundle.ts        |       0 |        0 |       0 |       0 | 1-89              
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:531: trailing whitespace.
++  chat.ts          |   61.36 |      100 |   71.42 |   61.36 | 65-73,77-84       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:532: trailing whitespace.
++  health.ts        |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:533: trailing whitespace.
++  mcp.ts           |   95.83 |      100 |   91.66 |   95.83 | 206-207           
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:534: trailing whitespace.
++  ...ion-groups.ts |   24.13 |      100 |       0 |   24.13 | ...83,87-91,95-96 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:535: trailing whitespace.
++  provider.ts      |   41.66 |      100 |   26.31 |   41.66 | ...75-276,302-309 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:536: trailing whitespace.
++  sessions.ts      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:537: trailing whitespace.
++  subagents.ts     |    19.6 |      100 |       0 |    19.6 | ...29-236,244-247 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:538: trailing whitespace.
++  workflow.ts      |   87.36 |      100 |    91.3 |   87.36 | 202-209,212-215   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:539: trailing whitespace.
++ src/components    |     100 |    97.43 |   93.33 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:540: trailing whitespace.
++  ...ormDialog.vue |     100 |    95.65 |   88.88 |     100 | 66                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:541: trailing whitespace.
++  ...gentTable.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:542: trailing whitespace.
++ src/composables   |   90.54 |    90.09 |   89.09 |   90.54 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:543: trailing whitespace.
++  useAuth.ts       |   92.77 |    86.95 |    87.5 |   92.77 | ...28,139,148-149 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:544: trailing whitespace.
++  useChatStream.ts |    92.7 |    85.81 |   96.42 |    92.7 | ...00,586-589,629 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:545: trailing whitespace.
++  useConfirm.ts    |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:546: trailing whitespace.
++  ...xecuteForm.ts |     100 |    95.08 |     100 |     100 | 61,68,131         
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:547: trailing whitespace.
++  useNodeDebug.ts  |     100 |    97.67 |     100 |     100 | 65                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:548: trailing whitespace.
++  ...iderModels.ts |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:549: trailing whitespace.
++  ...rectTarget.ts |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:550: trailing whitespace.
++  useRequest.ts    |     100 |    77.77 |     100 |     100 | 43,50             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:551: trailing whitespace.
++  ...pabilities.ts |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:552: trailing whitespace.
++  ...owDesigner.ts |   50.22 |    85.71 |   23.07 |   50.22 | ...10-211,252-264 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:553: trailing whitespace.
++  ...DesignerV2.ts |      98 |    90.85 |     100 |      98 | 223-225,298-300   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:554: trailing whitespace.
++  ...kflowGraph.ts |     100 |    97.91 |     100 |     100 | 66                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:555: trailing whitespace.
++  ...lowSnippet.ts |   98.93 |    86.44 |     100 |   98.93 | 92                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:556: trailing whitespace.
++ src/router        |     100 |      100 |   43.75 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:557: trailing whitespace.
++  index.ts         |     100 |      100 |   43.75 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:558: trailing whitespace.
++ src/types         |       0 |        0 |       0 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:559: trailing whitespace.
++  index.ts         |       0 |        0 |       0 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:560: trailing whitespace.
++ src/utils         |   93.85 |    89.32 |   96.22 |   93.85 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:561: trailing whitespace.
++  authStorage.ts   |   77.27 |    78.57 |    92.3 |   77.27 | ...31-133,137-138 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:562: trailing whitespace.
++  ...TaskCursor.ts |     100 |    88.88 |     100 |     100 | 13                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:563: trailing whitespace.
++  notify.ts        |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:564: trailing whitespace.
++  paginate.ts      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:565: trailing whitespace.
++  password.ts      |    91.3 |     92.3 |     100 |    91.3 | 32-33             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:566: trailing whitespace.
++  request.ts       |   93.33 |    83.69 |   88.88 |   93.33 | ...87,209,245-250 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:567: trailing whitespace.
++  s7Condition.ts   |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:568: trailing whitespace.
++  sse.ts           |     100 |    94.44 |     100 |     100 | 28,68             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:569: trailing whitespace.
++  ...flowErrors.ts |     100 |       96 |     100 |     100 | 54-57             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:570: trailing whitespace.
++ src/views/agent   |   98.17 |    82.62 |   79.43 |   98.17 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:571: trailing whitespace.
++  ...pOverview.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:572: trailing whitespace.
++  AgentList.vue    |     100 |    76.42 |   71.79 |     100 | ...16-419,471,488 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:573: trailing whitespace.
++  SubAgentList.vue |    97.4 |    87.71 |   79.48 |    97.4 | ...82,324-325,386 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:574: trailing whitespace.
++  ...estDialog.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:575: trailing whitespace.
++  ...ailDialog.vue |   94.02 |    73.43 |   85.71 |   94.02 | ...61-163,236-237 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:576: trailing whitespace.
++  ...oryDialog.vue |   94.89 |    95.83 |   88.88 |   94.89 | 70-72,92-93       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:577: trailing whitespace.
++ src/views/auth    |     100 |    90.47 |   88.88 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:578: trailing whitespace.
++  Login.vue        |     100 |     90.9 |     100 |     100 | 55,68             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:579: trailing whitespace.
++  Register.vue     |     100 |       90 |   83.33 |     100 | 68,91             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:580: trailing whitespace.
++ src/views/bundle  |       0 |      100 |     100 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:581: trailing whitespace.
++  ...ortExport.vue |       0 |      100 |     100 |       0 | 9-491             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:582: trailing whitespace.
++ src/views/chat    |   98.02 |    83.26 |   94.02 |   98.02 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:583: trailing whitespace.
++  ChatHilCard.vue  |     100 |      100 |      75 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:584: trailing whitespace.
++  ...ssageList.vue |     100 |    76.19 |     100 |     100 | 35,121-130        
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:585: trailing whitespace.
++  ...ssionView.vue |   98.07 |    91.52 |      80 |   98.07 | 143-145           
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:586: trailing whitespace.
++  ...RunDrawer.vue |     100 |    94.73 |     100 |     100 | 86                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:587: trailing whitespace.
++  ...aceDrawer.vue |   97.89 |    70.76 |     100 |   97.89 | 38,120,144,242    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:588: trailing whitespace.
++  ChatView.vue     |   96.19 |    85.48 |     100 |   96.19 | ...47-148,152-153 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:589: trailing whitespace.
++ src/views/mcp     |   85.98 |    76.99 |   56.47 |   85.98 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:590: trailing whitespace.
++  McpList.vue      |   83.95 |     73.6 |   53.03 |   83.95 | ...02,606-609,621 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:591: trailing whitespace.
++  ...allDialog.vue |   88.13 |    78.68 |      70 |   88.13 | ...81-182,186-188 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:592: trailing whitespace.
++  ...olsDialog.vue |   94.11 |    88.88 |   66.66 |   94.11 | 53,59-62,80-81    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:593: trailing whitespace.
++  ...og_stub__.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:594: trailing whitespace.
++ ...views/provider |     100 |    82.53 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:595: trailing whitespace.
++  ...verDialog.vue |     100 |     93.1 |   85.71 |     100 | 96,139            
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:596: trailing whitespace.
++  ProviderList.vue |     100 |    81.96 |      80 |     100 | ...84,220,253,334 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:597: trailing whitespace.
++  ...delDialog.vue |     100 |    86.36 |    64.7 |     100 | ...35-140,149-157 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:598: trailing whitespace.
++  ...ailDialog.vue |     100 |       50 |   22.22 |     100 | 70-157,174        
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:599: trailing whitespace.
++  ...TrashList.vue |     100 |    85.71 |   66.66 |     100 | 62,117,176-182    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:600: trailing whitespace.
++  connection.ts    |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:601: trailing whitespace.
++ ...views/settings |   99.53 |    88.67 |   93.75 |   99.53 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:602: trailing whitespace.
++  ...GroupList.vue |   99.53 |    88.67 |   93.75 |   99.53 | 175               
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:603: trailing whitespace.
++ src/views/skill   |   95.91 |    88.88 |   75.51 |   95.91 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:604: trailing whitespace.
++  ...entDialog.vue |   87.17 |     87.5 |      50 |   87.17 | 53-54,59-61       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:605: trailing whitespace.
++  ...ateDialog.vue |   92.13 |    83.33 |   42.85 |   92.13 | 61-62,76-81       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:606: trailing whitespace.
++  SkillList.vue    |   96.71 |    87.34 |   89.65 |   96.71 | ...53,256-257,295 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:607: trailing whitespace.
++  ...ortDialog.vue |     100 |      100 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:608: trailing whitespace.
++  ...yncDialog.vue |     100 |      100 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:609: trailing whitespace.
++ ...views/workflow |   98.75 |    90.54 |   84.74 |   98.75 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:610: trailing whitespace.
++  ...ActionsV2.vue |     100 |    90.62 |   88.23 |     100 | ...4,68,74,82,108 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:611: trailing whitespace.
++  ...ignerView.vue |     100 |    93.87 |   89.28 |     100 | ...40,248,350,360 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:612: trailing whitespace.
++  ...uteDialog.vue |     100 |    86.75 |   93.33 |     100 | ...56-257,262,270 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:613: trailing whitespace.
++  ...wListView.vue |   91.34 |    96.77 |   57.14 |   91.34 | 69-76,142-143     
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:614: trailing whitespace.
++  ...oryDialog.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:615: trailing whitespace.
++  ...petDialog.vue |     100 |    81.63 |   88.88 |     100 | ...30,36-37,48,51 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:616: trailing whitespace.
++  ...aceDrawer.vue |   94.54 |    88.88 |   66.66 |   94.54 | 31,39-40          
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:617: trailing whitespace.
++  ...iewDrawer.vue |   97.18 |     87.5 |      75 |   97.18 | 65-66             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:618: trailing whitespace.
++ ...orkflow/canvas |     100 |    89.37 |   88.88 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:619: trailing whitespace.
++  ...dgeDialog.vue |     100 |       95 |    87.5 |     100 | 11                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:620: trailing whitespace.
++  EndNode.vue      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:621: trailing whitespace.
++  NodePalette.vue  |     100 |       75 |     100 |     100 | 18                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:622: trailing whitespace.
++  ...lowCanvas.vue |     100 |    94.18 |      90 |     100 | 51,69,97-99,110   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:623: trailing whitespace.
++  WorkflowNode.vue |     100 |     92.3 |     100 |     100 | 25                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:624: trailing whitespace.
++  ...unOverlay.vue |     100 |    70.96 |      80 |     100 | 13,21,30,34-39    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:625: trailing whitespace.
++  nodeCatalog.ts   |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:626: trailing whitespace.
++ ...workflow/panel |   97.23 |    91.88 |   88.33 |   97.23 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:627: trailing whitespace.
++  ...reeEditor.vue |     100 |     92.3 |     100 |     100 | 13,19             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:628: trailing whitespace.
++  ...putFields.vue |     100 |      100 |   66.66 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:629: trailing whitespace.
++  ...DefEditor.vue |     100 |    91.93 |    90.9 |     100 | 64,88,95,103,120  
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:630: trailing whitespace.
++  HttpNodeForm.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:631: trailing whitespace.
++  LlmNodeForm.vue  |     100 |       90 |   83.33 |     100 | 52,75,79,93       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:632: trailing whitespace.
++  LoopNodeForm.vue |     100 |    89.36 |     100 |     100 | 13,16,20,27       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:633: trailing whitespace.
++  ...nfigPanel.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:634: trailing whitespace.
++  ...ebugPanel.vue |     100 |    92.45 |     100 |     100 | ...63,65,67,78,85 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:635: trailing whitespace.
++  ...rtsFormV2.vue |     100 |       95 |     100 |     100 | 15                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:636: trailing whitespace.
++  ...eFieldsV2.vue |     100 |     90.9 |    90.9 |     100 | 20,35,45,50       
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:637: trailing whitespace.
++  ...nNodeForm.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:638: trailing whitespace.
++  ...tNodeForm.vue |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:639: trailing whitespace.
++  ...hemaPanel.vue |   83.97 |    82.35 |   73.33 |   83.97 | ...98-112,123-125 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:640: trailing whitespace.
++  ...wNodeForm.vue |     100 |    96.42 |      90 |     100 | 15,42             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:641: trailing whitespace.
++  ...ePickerV2.vue |     100 |    89.13 |     100 |     100 | 11,25-28,31,33    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:642: trailing whitespace.
++  ...taPanelV2.vue |     100 |    89.91 |      70 |     100 | ...5-56,65,90,118 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:643: trailing whitespace.
++ src/workflow      |   96.94 |    93.44 |     100 |   96.94 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:644: trailing whitespace.
++  v2Graph.ts       |   94.66 |    92.07 |     100 |   94.66 | ...95,200,243-247 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:645: trailing whitespace.
++  v2Issues.ts      |     100 |      100 |     100 |     100 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:646: trailing whitespace.
++  v2Model.ts       |     100 |       75 |     100 |     100 | 74                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:647: trailing whitespace.
++  v2NodeDebug.ts   |       0 |        0 |       0 |       0 |                   
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:648: trailing whitespace.
++  v2Refs.ts        |     100 |    94.64 |     100 |     100 | 11,30,48          
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:649: trailing whitespace.
++  v2RunOverlay.ts  |     100 |    96.55 |     100 |     100 | 27                
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-full-coverage.log:650: trailing whitespace.
++  v2Snippet.ts     |     100 |       95 |     100 |     100 | 49,61             
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/final2-fe-type.log:4: new blank line at EOF.
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:14: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:139: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:151: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:167: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:168: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:173: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:205: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:212: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:215: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:248: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:249: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:269: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:270: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:282: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:309: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:310: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:379: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:380: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:421: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/initial-to-fix-source.diff:422: trailing whitespace.
++ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/sources/b4fcd4c97e6171db2a7f08862f2099416c88a3e6d9d61b56761823293127f479.txt:122: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/sources/f392844ab5cd048d62cee4faa8977939b7f305bb98940f71853d15146fdeb3b9.txt:74: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/sources/f392844ab5cd048d62cee4faa8977939b7f305bb98940f71853d15146fdeb3b9.txt:76: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/sources/f392844ab5cd048d62cee4faa8977939b7f305bb98940f71853d15146fdeb3b9.txt:108: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/sources/f392844ab5cd048d62cee4faa8977939b7f305bb98940f71853d15146fdeb3b9.txt:111: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/frontend-cross-canonical.log:10: new blank line at EOF.
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/frontend-cross-direct.log:825: new blank line at EOF.
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/frontend-cross-initial.log:4: new blank line at EOF.
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/performance-byte-boundaries.log:22: trailing whitespace.
++    'catalog': 'one collection per prepare request; no per-dependency graph 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/performance-byte-boundaries.log:39: trailing whitespace.
++    'catalog': 'one collection per prepare request; no per-dependency graph 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/performance-byte-boundaries.log:56: trailing whitespace.
++    'catalog': 'one collection per prepare request; no per-dependency graph 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/performance-catalog-boundaries.log:22: trailing whitespace.
++    'catalog': 'one collection per prepare request; no per-dependency graph 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/performance-catalog-boundaries.log:39: trailing whitespace.
++    'catalog': 'one collection per prepare request; no per-dependency graph 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/performance-catalog-boundaries.log:56: trailing whitespace.
++    'catalog': 'one collection per prepare request; no per-dependency graph 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-first-observation.log:106: trailing whitespace.
++tests/integration/workflow/test_snippet_product_paths.py:140: 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-first-observation.log:107: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-first-observation.log:176: trailing whitespace.
++tests/integration/workflow/test_snippet_product_paths.py:184: 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-first-observation.log:177: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-first-observation.log:330: trailing whitespace.
++tests/integration/workflow/test_snippet_product_paths.py:177: 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-first-observation.log:331: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-first-observation.log:393: trailing whitespace.
++tests/integration/workflow/test_snippet_product_paths.py:184: 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-first-observation.log:394: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:31: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:33: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:38: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:44: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:46: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:54: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:57: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:62: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:87: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:90: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:101: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:104: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:115: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:120: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:137: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:155: trailing whitespace.
++.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2115: 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:156: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:159: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:206: trailing whitespace.
++tests/integration/workflow/test_snippet_product_paths.py:85: 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:207: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:254: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:300: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:302: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:307: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:313: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:315: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:323: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:326: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:331: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:356: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:359: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:370: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:373: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:384: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:389: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:406: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:424: trailing whitespace.
++.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2115: 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:425: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:428: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:475: trailing whitespace.
++tests/integration/workflow/test_snippet_product_paths.py:85: 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:476: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:523: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:569: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:571: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:576: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:582: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:584: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:592: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:595: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:600: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:625: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:628: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:639: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:642: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:653: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:658: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:675: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:693: trailing whitespace.
++.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2115: 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:694: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:697: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:744: trailing whitespace.
++tests/integration/workflow/test_snippet_product_paths.py:85: 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:745: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:792: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:838: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:840: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:845: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:851: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:853: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:861: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:864: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:869: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:894: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:897: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:908: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:911: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:922: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:927: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:944: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:962: trailing whitespace.
++.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2115: 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:963: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:966: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:1013: trailing whitespace.
++tests/integration/workflow/test_snippet_product_paths.py:85: 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:1014: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/product-harness-corrected.log:1061: trailing whitespace.
++_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/sources/b4fcd4c97e6171db2a7f08862f2099416c88a3e6d9d61b56761823293127f479.txt:122: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/sources/f392844ab5cd048d62cee4faa8977939b7f305bb98940f71853d15146fdeb3b9.txt:74: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/sources/f392844ab5cd048d62cee4faa8977939b7f305bb98940f71853d15146fdeb3b9.txt:76: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/sources/f392844ab5cd048d62cee4faa8977939b7f305bb98940f71853d15146fdeb3b9.txt:108: trailing whitespace.
++    
+docs/changelog/workflow-reimp/evidence/p6-03/task-6/sources/f392844ab5cd048d62cee4faa8977939b7f305bb98940f71853d15146fdeb3b9.txt:111: trailing whitespace.
++    

@@ -1,0 +1,1097 @@
+Loading environment: Environment.TEST
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 4 items
+
+tests/integration/workflow/test_snippet_product_paths.py::test_actual_http_wire_preserves_absence_through_frontend ERROR
+tests/integration/workflow/test_snippet_product_paths.py::test_three_formal_product_paths[ordinary] ERROR
+tests/integration/workflow/test_snippet_product_paths.py::test_three_formal_product_paths[loop] ERROR
+tests/integration/workflow/test_snippet_product_paths.py::test_three_formal_product_paths[child] ERROR
+
+==================================== ERRORS ====================================
+__ ERROR at setup of test_actual_http_wire_preserves_absence_through_frontend __
+
+self = <sqlalchemy.engine.base.Connection object at 0x12d5bc650>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x12d3e7c50>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x12d539260>
+
+    def _exec_insertmany_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for an "insertmanyvalues"
+        operation, which will invoke DBAPI
+        cursor.execute() one or more times with individual log and
+        event hook calls.
+    
+        """
+    
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+        else:
+            generic_setinputsizes = None
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters = parameters
+    
+        engine_events = self._has_events or self.engine._has_events
+        if self.dialect._has_events:
+            do_execute_dispatch: Iterable[Any] = (
+                self.dialect.dispatch.do_execute
+            )
+        else:
+            do_execute_dispatch = ()
+    
+        if self._echo:
+            stats = context._get_cache_stats() + " (insertmanyvalues)"
+    
+        preserve_rowcount = context.execution_options.get(
+            "preserve_rowcount", False
+        )
+        rowcount = 0
+    
+        for imv_batch in dialect._deliver_insertmanyvalues_batches(
+            self,
+            cursor,
+            str_statement,
+            effective_parameters,
+            generic_setinputsizes,
+            context,
+        ):
+            if imv_batch.processed_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor,
+                        imv_batch.processed_setinputsizes,
+                        context,
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e,
+                        sql_util._long_statement(imv_batch.replaced_statement),
+                        imv_batch.replaced_parameters,
+                        None,
+                        context,
+                        is_sub_exec=True,
+                    )
+    
+            sub_stmt = imv_batch.replaced_statement
+            sub_params = imv_batch.replaced_parameters
+    
+            if engine_events:
+                for fn in self.dispatch.before_cursor_execute:
+                    sub_stmt, sub_params = fn(
+                        self,
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                        True,
+                    )
+    
+            if self._echo:
+                self._log_info(sql_util._long_statement(sub_stmt))
+    
+                imv_stats = f""" {imv_batch.batchnum}/{
+                            imv_batch.total_batches
+                } ({
+                    'ordered'
+                    if imv_batch.rows_sorted else 'unordered'
+                }{
+                    '; batch not supported'
+                    if imv_batch.is_downgraded
+                    else ''
+                })"""
+    
+                if imv_batch.batchnum == 1:
+                    stats += imv_stats
+                else:
+                    stats = f"insertmanyvalues{imv_stats}"
+    
+                if not self.engine.hide_parameters:
+                    self._log_info(
+                        "[%s] %r",
+                        stats,
+                        sql_util._repr_params(
+                            sub_params,
+                            batches=10,
+                            ismulti=False,
+                        ),
+                    )
+                else:
+                    self._log_info(
+                        "[%s] [SQL parameters hidden due to "
+                        "hide_parameters=True]",
+                        stats,
+                    )
+    
+            try:
+                for fn in do_execute_dispatch:
+                    if fn(
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                    ):
+                        break
+                else:
+>                   dialect.do_execute(
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                    )
+
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2115: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:945: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=127.0.0.1 port=15449 user=workflow_test database=workflow_fix01_test) at 0x12d2c7050>
+query = 'INSERT INTO model_config (created_at, provider_id, name, model_id, context_size, extra_params, enabled, deleted, crea... p2, p3, p4, p5, p6, p7, p8, p9, sen_counter) ORDER BY sen_counter RETURNING model_config.id, model_config.id AS id__1'
+params = {'context_size__0': None, 'context_size__1': None, 'created_at__0': datetime.datetime(2026, 10, 9, 7, 16, 35, 668774, ...e.timezone.utc), 'created_at__1': datetime.datetime(2026, 10, 9, 7, 16, 35, 668871, tzinfo=datetime.timezone.utc), ...}
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "uq_model_config_provider_model_id"
+E           DETAIL:  Key (provider_id, model_id)=(1, fake) already exists.
+
+.venv/lib/python3.13/site-packages/psycopg/cursor.py:117: UniqueViolation
+
+The above exception was the direct cause of the following exception:
+
+snippet_database = SnippetDatabase(engine=Engine(postgresql+psycopg://workflow_test:***@127.0.0.1:15449/workflow_fix01_test), schema='p6_...et_73e3e28524b44e4fb7028578afa9b11d', statements=[('INSERT', 'provider'), ('INSERT', 'model_config')], transactions=[])
+offline_sdk = SDK(exporter=<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x12d30aa50>, prov...racing.WorkflowCallbackHandler object at 0x12d598c20>, client=<langfuse._client.client.Langfuse object at 0x12d30b380>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12d33b360>
+tmp_path = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-164/test_actual_http_wire_preserve0')
+
+    @pytest.fixture()
+    def product_client(snippet_database: SnippetDatabase, offline_sdk: SDK, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[TestClient]:  # noqa: F811
+        """Real routing/auth dependency chain and owned PG recorder, offline model/tool capabilities."""
+        with Session(snippet_database.engine) as setup:
+            provider = Provider(name="offline", type="OPENAI")
+            setup.add(provider)
+            setup.flush()
+            for name in ("chat", "react"):
+                setup.add(ModelConfig(provider_id=provider.id, name=name, model_id="fake"))
+>           setup.commit()
+
+tests/integration/workflow/test_snippet_product_paths.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:2032: in commit
+    trans.commit(_to_root=True)
+<string>:2: in commit
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/state_changes.py:139: in _go
+    ret_value = fn(self, *arg, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:1313: in commit
+    self._prepare_impl()
+<string>:2: in _prepare_impl
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/state_changes.py:139: in _go
+    ret_value = fn(self, *arg, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:1288: in _prepare_impl
+    self.session.flush()
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:4353: in flush
+    self._flush(objects)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:4488: in _flush
+    with util.safe_reraise():
+.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:146: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:4449: in _flush
+    flush_context.execute()
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/unitofwork.py:466: in execute
+    rec.execute(self)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/unitofwork.py:642: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/persistence.py:93: in save_obj
+    _emit_insert_statements(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/persistence.py:1143: in _emit_insert_statements
+    result = connection.execute(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:1416: in execute
+    return meth(
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/elements.py:523: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:1638: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:1841: in _execute_context
+    return self._exec_insertmany_context(dialect, context)
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2123: in _exec_insertmany_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2352: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2115: in _exec_insertmany_context
+    dialect.do_execute(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:945: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=127.0.0.1 port=15449 user=workflow_test database=workflow_fix01_test) at 0x12d2c7050>
+query = 'INSERT INTO model_config (created_at, provider_id, name, model_id, context_size, extra_params, enabled, deleted, crea... p2, p3, p4, p5, p6, p7, p8, p9, sen_counter) ORDER BY sen_counter RETURNING model_config.id, model_config.id AS id__1'
+params = {'context_size__0': None, 'context_size__1': None, 'created_at__0': datetime.datetime(2026, 10, 9, 7, 16, 35, 668774, ...e.timezone.utc), 'created_at__1': datetime.datetime(2026, 10, 9, 7, 16, 35, 668871, tzinfo=datetime.timezone.utc), ...}
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.IntegrityError: (psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_model_config_provider_model_id"
+E           DETAIL:  Key (provider_id, model_id)=(1, fake) already exists.
+E           [SQL: INSERT INTO model_config (created_at, provider_id, name, model_id, context_size, extra_params, enabled, deleted, created_by, updated_at) SELECT p0::TIMESTAMP WITHOUT TIME ZONE, p1::INTEGER, p2::VARCHAR, p3::VARCHAR, p4::INTEGER, p5::JSON, p6::BOOLEAN ... 699 characters truncated ... 6, p7, p8, p9, sen_counter) ORDER BY sen_counter RETURNING model_config.id, model_config.id AS id__1]
+E           [SQL parameters hidden due to hide_parameters=True]
+E           (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv/lib/python3.13/site-packages/psycopg/cursor.py:117: IntegrityError
+_________ ERROR at setup of test_three_formal_product_paths[ordinary] __________
+
+self = <sqlalchemy.engine.base.Connection object at 0x12dbf82f0>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x12d84f890>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x12dbf4270>
+
+    def _exec_insertmany_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for an "insertmanyvalues"
+        operation, which will invoke DBAPI
+        cursor.execute() one or more times with individual log and
+        event hook calls.
+    
+        """
+    
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+        else:
+            generic_setinputsizes = None
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters = parameters
+    
+        engine_events = self._has_events or self.engine._has_events
+        if self.dialect._has_events:
+            do_execute_dispatch: Iterable[Any] = (
+                self.dialect.dispatch.do_execute
+            )
+        else:
+            do_execute_dispatch = ()
+    
+        if self._echo:
+            stats = context._get_cache_stats() + " (insertmanyvalues)"
+    
+        preserve_rowcount = context.execution_options.get(
+            "preserve_rowcount", False
+        )
+        rowcount = 0
+    
+        for imv_batch in dialect._deliver_insertmanyvalues_batches(
+            self,
+            cursor,
+            str_statement,
+            effective_parameters,
+            generic_setinputsizes,
+            context,
+        ):
+            if imv_batch.processed_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor,
+                        imv_batch.processed_setinputsizes,
+                        context,
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e,
+                        sql_util._long_statement(imv_batch.replaced_statement),
+                        imv_batch.replaced_parameters,
+                        None,
+                        context,
+                        is_sub_exec=True,
+                    )
+    
+            sub_stmt = imv_batch.replaced_statement
+            sub_params = imv_batch.replaced_parameters
+    
+            if engine_events:
+                for fn in self.dispatch.before_cursor_execute:
+                    sub_stmt, sub_params = fn(
+                        self,
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                        True,
+                    )
+    
+            if self._echo:
+                self._log_info(sql_util._long_statement(sub_stmt))
+    
+                imv_stats = f""" {imv_batch.batchnum}/{
+                            imv_batch.total_batches
+                } ({
+                    'ordered'
+                    if imv_batch.rows_sorted else 'unordered'
+                }{
+                    '; batch not supported'
+                    if imv_batch.is_downgraded
+                    else ''
+                })"""
+    
+                if imv_batch.batchnum == 1:
+                    stats += imv_stats
+                else:
+                    stats = f"insertmanyvalues{imv_stats}"
+    
+                if not self.engine.hide_parameters:
+                    self._log_info(
+                        "[%s] %r",
+                        stats,
+                        sql_util._repr_params(
+                            sub_params,
+                            batches=10,
+                            ismulti=False,
+                        ),
+                    )
+                else:
+                    self._log_info(
+                        "[%s] [SQL parameters hidden due to "
+                        "hide_parameters=True]",
+                        stats,
+                    )
+    
+            try:
+                for fn in do_execute_dispatch:
+                    if fn(
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                    ):
+                        break
+                else:
+>                   dialect.do_execute(
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                    )
+
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2115: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:945: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=127.0.0.1 port=15449 user=workflow_test database=workflow_fix01_test) at 0x12dbcd010>
+query = 'INSERT INTO model_config (created_at, provider_id, name, model_id, context_size, extra_params, enabled, deleted, crea... p2, p3, p4, p5, p6, p7, p8, p9, sen_counter) ORDER BY sen_counter RETURNING model_config.id, model_config.id AS id__1'
+params = {'context_size__0': None, 'context_size__1': None, 'created_at__0': datetime.datetime(2026, 10, 9, 7, 16, 38, 15650, t...me.timezone.utc), 'created_at__1': datetime.datetime(2026, 10, 9, 7, 16, 38, 15731, tzinfo=datetime.timezone.utc), ...}
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "uq_model_config_provider_model_id"
+E           DETAIL:  Key (provider_id, model_id)=(1, fake) already exists.
+
+.venv/lib/python3.13/site-packages/psycopg/cursor.py:117: UniqueViolation
+
+The above exception was the direct cause of the following exception:
+
+snippet_database = SnippetDatabase(engine=Engine(postgresql+psycopg://workflow_test:***@127.0.0.1:15449/workflow_fix01_test), schema='p6_...et_e899f88da65e4088af9a7d713f521e99', statements=[('INSERT', 'provider'), ('INSERT', 'model_config')], transactions=[])
+offline_sdk = SDK(exporter=<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x12dbfc550>, prov...racing.WorkflowCallbackHandler object at 0x12dbf2350>, client=<langfuse._client.client.Langfuse object at 0x12dbfd090>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12d596780>
+tmp_path = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-164/test_three_formal_product_path0')
+
+    @pytest.fixture()
+    def product_client(snippet_database: SnippetDatabase, offline_sdk: SDK, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[TestClient]:  # noqa: F811
+        """Real routing/auth dependency chain and owned PG recorder, offline model/tool capabilities."""
+        with Session(snippet_database.engine) as setup:
+            provider = Provider(name="offline", type="OPENAI")
+            setup.add(provider)
+            setup.flush()
+            for name in ("chat", "react"):
+                setup.add(ModelConfig(provider_id=provider.id, name=name, model_id="fake"))
+>           setup.commit()
+
+tests/integration/workflow/test_snippet_product_paths.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:2032: in commit
+    trans.commit(_to_root=True)
+<string>:2: in commit
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/state_changes.py:139: in _go
+    ret_value = fn(self, *arg, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:1313: in commit
+    self._prepare_impl()
+<string>:2: in _prepare_impl
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/state_changes.py:139: in _go
+    ret_value = fn(self, *arg, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:1288: in _prepare_impl
+    self.session.flush()
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:4353: in flush
+    self._flush(objects)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:4488: in _flush
+    with util.safe_reraise():
+.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:146: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:4449: in _flush
+    flush_context.execute()
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/unitofwork.py:466: in execute
+    rec.execute(self)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/unitofwork.py:642: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/persistence.py:93: in save_obj
+    _emit_insert_statements(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/persistence.py:1143: in _emit_insert_statements
+    result = connection.execute(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:1416: in execute
+    return meth(
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/elements.py:523: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:1638: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:1841: in _execute_context
+    return self._exec_insertmany_context(dialect, context)
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2123: in _exec_insertmany_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2352: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2115: in _exec_insertmany_context
+    dialect.do_execute(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:945: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=127.0.0.1 port=15449 user=workflow_test database=workflow_fix01_test) at 0x12dbcd010>
+query = 'INSERT INTO model_config (created_at, provider_id, name, model_id, context_size, extra_params, enabled, deleted, crea... p2, p3, p4, p5, p6, p7, p8, p9, sen_counter) ORDER BY sen_counter RETURNING model_config.id, model_config.id AS id__1'
+params = {'context_size__0': None, 'context_size__1': None, 'created_at__0': datetime.datetime(2026, 10, 9, 7, 16, 38, 15650, t...me.timezone.utc), 'created_at__1': datetime.datetime(2026, 10, 9, 7, 16, 38, 15731, tzinfo=datetime.timezone.utc), ...}
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.IntegrityError: (psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_model_config_provider_model_id"
+E           DETAIL:  Key (provider_id, model_id)=(1, fake) already exists.
+E           [SQL: INSERT INTO model_config (created_at, provider_id, name, model_id, context_size, extra_params, enabled, deleted, created_by, updated_at) SELECT p0::TIMESTAMP WITHOUT TIME ZONE, p1::INTEGER, p2::VARCHAR, p3::VARCHAR, p4::INTEGER, p5::JSON, p6::BOOLEAN ... 699 characters truncated ... 6, p7, p8, p9, sen_counter) ORDER BY sen_counter RETURNING model_config.id, model_config.id AS id__1]
+E           [SQL parameters hidden due to hide_parameters=True]
+E           (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv/lib/python3.13/site-packages/psycopg/cursor.py:117: IntegrityError
+___________ ERROR at setup of test_three_formal_product_paths[loop] ____________
+
+self = <sqlalchemy.engine.base.Connection object at 0x12dbad390>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x12ff2a0d0>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x12dbf5e10>
+
+    def _exec_insertmany_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for an "insertmanyvalues"
+        operation, which will invoke DBAPI
+        cursor.execute() one or more times with individual log and
+        event hook calls.
+    
+        """
+    
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+        else:
+            generic_setinputsizes = None
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters = parameters
+    
+        engine_events = self._has_events or self.engine._has_events
+        if self.dialect._has_events:
+            do_execute_dispatch: Iterable[Any] = (
+                self.dialect.dispatch.do_execute
+            )
+        else:
+            do_execute_dispatch = ()
+    
+        if self._echo:
+            stats = context._get_cache_stats() + " (insertmanyvalues)"
+    
+        preserve_rowcount = context.execution_options.get(
+            "preserve_rowcount", False
+        )
+        rowcount = 0
+    
+        for imv_batch in dialect._deliver_insertmanyvalues_batches(
+            self,
+            cursor,
+            str_statement,
+            effective_parameters,
+            generic_setinputsizes,
+            context,
+        ):
+            if imv_batch.processed_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor,
+                        imv_batch.processed_setinputsizes,
+                        context,
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e,
+                        sql_util._long_statement(imv_batch.replaced_statement),
+                        imv_batch.replaced_parameters,
+                        None,
+                        context,
+                        is_sub_exec=True,
+                    )
+    
+            sub_stmt = imv_batch.replaced_statement
+            sub_params = imv_batch.replaced_parameters
+    
+            if engine_events:
+                for fn in self.dispatch.before_cursor_execute:
+                    sub_stmt, sub_params = fn(
+                        self,
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                        True,
+                    )
+    
+            if self._echo:
+                self._log_info(sql_util._long_statement(sub_stmt))
+    
+                imv_stats = f""" {imv_batch.batchnum}/{
+                            imv_batch.total_batches
+                } ({
+                    'ordered'
+                    if imv_batch.rows_sorted else 'unordered'
+                }{
+                    '; batch not supported'
+                    if imv_batch.is_downgraded
+                    else ''
+                })"""
+    
+                if imv_batch.batchnum == 1:
+                    stats += imv_stats
+                else:
+                    stats = f"insertmanyvalues{imv_stats}"
+    
+                if not self.engine.hide_parameters:
+                    self._log_info(
+                        "[%s] %r",
+                        stats,
+                        sql_util._repr_params(
+                            sub_params,
+                            batches=10,
+                            ismulti=False,
+                        ),
+                    )
+                else:
+                    self._log_info(
+                        "[%s] [SQL parameters hidden due to "
+                        "hide_parameters=True]",
+                        stats,
+                    )
+    
+            try:
+                for fn in do_execute_dispatch:
+                    if fn(
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                    ):
+                        break
+                else:
+>                   dialect.do_execute(
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                    )
+
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2115: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:945: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=127.0.0.1 port=15449 user=workflow_test database=workflow_fix01_test) at 0x12dbcd550>
+query = 'INSERT INTO model_config (created_at, provider_id, name, model_id, context_size, extra_params, enabled, deleted, crea... p2, p3, p4, p5, p6, p7, p8, p9, sen_counter) ORDER BY sen_counter RETURNING model_config.id, model_config.id AS id__1'
+params = {'context_size__0': None, 'context_size__1': None, 'created_at__0': datetime.datetime(2026, 10, 9, 7, 16, 40, 382018, ...e.timezone.utc), 'created_at__1': datetime.datetime(2026, 10, 9, 7, 16, 40, 382094, tzinfo=datetime.timezone.utc), ...}
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "uq_model_config_provider_model_id"
+E           DETAIL:  Key (provider_id, model_id)=(1, fake) already exists.
+
+.venv/lib/python3.13/site-packages/psycopg/cursor.py:117: UniqueViolation
+
+The above exception was the direct cause of the following exception:
+
+snippet_database = SnippetDatabase(engine=Engine(postgresql+psycopg://workflow_test:***@127.0.0.1:15449/workflow_fix01_test), schema='p6_...et_88fea892e4a34d38b2f457f319b81117', statements=[('INSERT', 'provider'), ('INSERT', 'model_config')], transactions=[])
+offline_sdk = SDK(exporter=<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x12ff2a710>, prov...racing.WorkflowCallbackHandler object at 0x12dba0050>, client=<langfuse._client.client.Langfuse object at 0x12f844050>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12db3f1d0>
+tmp_path = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-164/test_three_formal_product_path1')
+
+    @pytest.fixture()
+    def product_client(snippet_database: SnippetDatabase, offline_sdk: SDK, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[TestClient]:  # noqa: F811
+        """Real routing/auth dependency chain and owned PG recorder, offline model/tool capabilities."""
+        with Session(snippet_database.engine) as setup:
+            provider = Provider(name="offline", type="OPENAI")
+            setup.add(provider)
+            setup.flush()
+            for name in ("chat", "react"):
+                setup.add(ModelConfig(provider_id=provider.id, name=name, model_id="fake"))
+>           setup.commit()
+
+tests/integration/workflow/test_snippet_product_paths.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:2032: in commit
+    trans.commit(_to_root=True)
+<string>:2: in commit
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/state_changes.py:139: in _go
+    ret_value = fn(self, *arg, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:1313: in commit
+    self._prepare_impl()
+<string>:2: in _prepare_impl
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/state_changes.py:139: in _go
+    ret_value = fn(self, *arg, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:1288: in _prepare_impl
+    self.session.flush()
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:4353: in flush
+    self._flush(objects)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:4488: in _flush
+    with util.safe_reraise():
+.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:146: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:4449: in _flush
+    flush_context.execute()
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/unitofwork.py:466: in execute
+    rec.execute(self)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/unitofwork.py:642: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/persistence.py:93: in save_obj
+    _emit_insert_statements(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/persistence.py:1143: in _emit_insert_statements
+    result = connection.execute(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:1416: in execute
+    return meth(
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/elements.py:523: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:1638: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:1841: in _execute_context
+    return self._exec_insertmany_context(dialect, context)
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2123: in _exec_insertmany_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2352: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2115: in _exec_insertmany_context
+    dialect.do_execute(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:945: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=127.0.0.1 port=15449 user=workflow_test database=workflow_fix01_test) at 0x12dbcd550>
+query = 'INSERT INTO model_config (created_at, provider_id, name, model_id, context_size, extra_params, enabled, deleted, crea... p2, p3, p4, p5, p6, p7, p8, p9, sen_counter) ORDER BY sen_counter RETURNING model_config.id, model_config.id AS id__1'
+params = {'context_size__0': None, 'context_size__1': None, 'created_at__0': datetime.datetime(2026, 10, 9, 7, 16, 40, 382018, ...e.timezone.utc), 'created_at__1': datetime.datetime(2026, 10, 9, 7, 16, 40, 382094, tzinfo=datetime.timezone.utc), ...}
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.IntegrityError: (psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_model_config_provider_model_id"
+E           DETAIL:  Key (provider_id, model_id)=(1, fake) already exists.
+E           [SQL: INSERT INTO model_config (created_at, provider_id, name, model_id, context_size, extra_params, enabled, deleted, created_by, updated_at) SELECT p0::TIMESTAMP WITHOUT TIME ZONE, p1::INTEGER, p2::VARCHAR, p3::VARCHAR, p4::INTEGER, p5::JSON, p6::BOOLEAN ... 699 characters truncated ... 6, p7, p8, p9, sen_counter) ORDER BY sen_counter RETURNING model_config.id, model_config.id AS id__1]
+E           [SQL parameters hidden due to hide_parameters=True]
+E           (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv/lib/python3.13/site-packages/psycopg/cursor.py:117: IntegrityError
+___________ ERROR at setup of test_three_formal_product_paths[child] ___________
+
+self = <sqlalchemy.engine.base.Connection object at 0x12dab2eb0>
+dialect = <sqlalchemy.dialects.postgresql.psycopg.PGDialect_psycopg object at 0x12dba39d0>
+context = <sqlalchemy.dialects.postgresql.psycopg.PGExecutionContext_psycopg object at 0x12dbf7350>
+
+    def _exec_insertmany_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for an "insertmanyvalues"
+        operation, which will invoke DBAPI
+        cursor.execute() one or more times with individual log and
+        event hook calls.
+    
+        """
+    
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+        else:
+            generic_setinputsizes = None
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters = parameters
+    
+        engine_events = self._has_events or self.engine._has_events
+        if self.dialect._has_events:
+            do_execute_dispatch: Iterable[Any] = (
+                self.dialect.dispatch.do_execute
+            )
+        else:
+            do_execute_dispatch = ()
+    
+        if self._echo:
+            stats = context._get_cache_stats() + " (insertmanyvalues)"
+    
+        preserve_rowcount = context.execution_options.get(
+            "preserve_rowcount", False
+        )
+        rowcount = 0
+    
+        for imv_batch in dialect._deliver_insertmanyvalues_batches(
+            self,
+            cursor,
+            str_statement,
+            effective_parameters,
+            generic_setinputsizes,
+            context,
+        ):
+            if imv_batch.processed_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor,
+                        imv_batch.processed_setinputsizes,
+                        context,
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e,
+                        sql_util._long_statement(imv_batch.replaced_statement),
+                        imv_batch.replaced_parameters,
+                        None,
+                        context,
+                        is_sub_exec=True,
+                    )
+    
+            sub_stmt = imv_batch.replaced_statement
+            sub_params = imv_batch.replaced_parameters
+    
+            if engine_events:
+                for fn in self.dispatch.before_cursor_execute:
+                    sub_stmt, sub_params = fn(
+                        self,
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                        True,
+                    )
+    
+            if self._echo:
+                self._log_info(sql_util._long_statement(sub_stmt))
+    
+                imv_stats = f""" {imv_batch.batchnum}/{
+                            imv_batch.total_batches
+                } ({
+                    'ordered'
+                    if imv_batch.rows_sorted else 'unordered'
+                }{
+                    '; batch not supported'
+                    if imv_batch.is_downgraded
+                    else ''
+                })"""
+    
+                if imv_batch.batchnum == 1:
+                    stats += imv_stats
+                else:
+                    stats = f"insertmanyvalues{imv_stats}"
+    
+                if not self.engine.hide_parameters:
+                    self._log_info(
+                        "[%s] %r",
+                        stats,
+                        sql_util._repr_params(
+                            sub_params,
+                            batches=10,
+                            ismulti=False,
+                        ),
+                    )
+                else:
+                    self._log_info(
+                        "[%s] [SQL parameters hidden due to "
+                        "hide_parameters=True]",
+                        stats,
+                    )
+    
+            try:
+                for fn in do_execute_dispatch:
+                    if fn(
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                    ):
+                        break
+                else:
+>                   dialect.do_execute(
+                        cursor,
+                        sub_stmt,
+                        sub_params,
+                        context,
+                    )
+
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2115: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:945: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=127.0.0.1 port=15449 user=workflow_test database=workflow_fix01_test) at 0x12dbcd850>
+query = 'INSERT INTO model_config (created_at, provider_id, name, model_id, context_size, extra_params, enabled, deleted, crea... p2, p3, p4, p5, p6, p7, p8, p9, sen_counter) ORDER BY sen_counter RETURNING model_config.id, model_config.id AS id__1'
+params = {'context_size__0': None, 'context_size__1': None, 'created_at__0': datetime.datetime(2026, 10, 9, 7, 16, 43, 464487, ...e.timezone.utc), 'created_at__1': datetime.datetime(2026, 10, 9, 7, 16, 43, 464737, tzinfo=datetime.timezone.utc), ...}
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "uq_model_config_provider_model_id"
+E           DETAIL:  Key (provider_id, model_id)=(1, fake) already exists.
+
+.venv/lib/python3.13/site-packages/psycopg/cursor.py:117: UniqueViolation
+
+The above exception was the direct cause of the following exception:
+
+snippet_database = SnippetDatabase(engine=Engine(postgresql+psycopg://workflow_test:***@127.0.0.1:15449/workflow_fix01_test), schema='p6_...et_e66ef5d8768340cdbc710fbe81554acc', statements=[('INSERT', 'provider'), ('INSERT', 'model_config')], transactions=[])
+offline_sdk = SDK(exporter=<opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x12f844d60>, prov...racing.WorkflowCallbackHandler object at 0x12da42c40>, client=<langfuse._client.client.Langfuse object at 0x12dbf67a0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12dbf6580>
+tmp_path = PosixPath('/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-164/test_three_formal_product_path2')
+
+    @pytest.fixture()
+    def product_client(snippet_database: SnippetDatabase, offline_sdk: SDK, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[TestClient]:  # noqa: F811
+        """Real routing/auth dependency chain and owned PG recorder, offline model/tool capabilities."""
+        with Session(snippet_database.engine) as setup:
+            provider = Provider(name="offline", type="OPENAI")
+            setup.add(provider)
+            setup.flush()
+            for name in ("chat", "react"):
+                setup.add(ModelConfig(provider_id=provider.id, name=name, model_id="fake"))
+>           setup.commit()
+
+tests/integration/workflow/test_snippet_product_paths.py:85: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:2032: in commit
+    trans.commit(_to_root=True)
+<string>:2: in commit
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/state_changes.py:139: in _go
+    ret_value = fn(self, *arg, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:1313: in commit
+    self._prepare_impl()
+<string>:2: in _prepare_impl
+    ???
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/state_changes.py:139: in _go
+    ret_value = fn(self, *arg, **kw)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:1288: in _prepare_impl
+    self.session.flush()
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:4353: in flush
+    self._flush(objects)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:4488: in _flush
+    with util.safe_reraise():
+.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:146: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:4449: in _flush
+    flush_context.execute()
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/unitofwork.py:466: in execute
+    rec.execute(self)
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/unitofwork.py:642: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/persistence.py:93: in save_obj
+    _emit_insert_statements(
+.venv/lib/python3.13/site-packages/sqlalchemy/orm/persistence.py:1143: in _emit_insert_statements
+    result = connection.execute(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:1416: in execute
+    return meth(
+.venv/lib/python3.13/site-packages/sqlalchemy/sql/elements.py:523: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:1638: in _execute_clauseelement
+    ret = self._execute_context(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:1841: in _execute_context
+    return self._exec_insertmany_context(dialect, context)
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2123: in _exec_insertmany_context
+    self._handle_dbapi_exception(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2352: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2115: in _exec_insertmany_context
+    dialect.do_execute(
+.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:945: in do_execute
+    cursor.execute(statement, parameters)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [closed] [IDLE] (host=127.0.0.1 port=15449 user=workflow_test database=workflow_fix01_test) at 0x12dbcd850>
+query = 'INSERT INTO model_config (created_at, provider_id, name, model_id, context_size, extra_params, enabled, deleted, crea... p2, p3, p4, p5, p6, p7, p8, p9, sen_counter) ORDER BY sen_counter RETURNING model_config.id, model_config.id AS id__1'
+params = {'context_size__0': None, 'context_size__1': None, 'created_at__0': datetime.datetime(2026, 10, 9, 7, 16, 43, 464487, ...e.timezone.utc), 'created_at__1': datetime.datetime(2026, 10, 9, 7, 16, 43, 464737, tzinfo=datetime.timezone.utc), ...}
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool | None = None,
+    ) -> Self:
+        """
+        Execute a query or command to the database.
+        """
+        try:
+            with self._conn.lock:
+                self._conn.wait(
+                    self._execute_gen(query, params, prepare=prepare, binary=binary)
+                )
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           sqlalchemy.exc.IntegrityError: (psycopg.errors.UniqueViolation) duplicate key value violates unique constraint "uq_model_config_provider_model_id"
+E           DETAIL:  Key (provider_id, model_id)=(1, fake) already exists.
+E           [SQL: INSERT INTO model_config (created_at, provider_id, name, model_id, context_size, extra_params, enabled, deleted, created_by, updated_at) SELECT p0::TIMESTAMP WITHOUT TIME ZONE, p1::INTEGER, p2::VARCHAR, p3::VARCHAR, p4::INTEGER, p5::JSON, p6::BOOLEAN ... 699 characters truncated ... 6, p7, p8, p9, sen_counter) ORDER BY sen_counter RETURNING model_config.id, model_config.id AS id__1]
+E           [SQL parameters hidden due to hide_parameters=True]
+E           (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv/lib/python3.13/site-packages/psycopg/cursor.py:117: IntegrityError
+=========================== short test summary info ============================
+ERROR tests/integration/workflow/test_snippet_product_paths.py::test_actual_http_wire_preserves_absence_through_frontend
+ERROR tests/integration/workflow/test_snippet_product_paths.py::test_three_formal_product_paths[ordinary]
+ERROR tests/integration/workflow/test_snippet_product_paths.py::test_three_formal_product_paths[loop]
+ERROR tests/integration/workflow/test_snippet_product_paths.py::test_three_formal_product_paths[child]
+============================== 4 errors in 11.27s ==============================

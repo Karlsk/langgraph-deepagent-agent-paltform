@@ -1,0 +1,4 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/views/workflow-snippet-cross-path.spec.ts --maxWorkers=2
+

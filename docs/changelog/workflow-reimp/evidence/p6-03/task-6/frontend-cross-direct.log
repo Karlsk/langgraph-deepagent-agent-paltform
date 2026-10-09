@@ -1,0 +1,825 @@
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ❯ tests/views/workflow-snippet-cross-path.spec.ts (4 tests | 4 failed) 316ms
+   × backend generated complete envelopes through actual Axios and mounted editor > preserves absent/default null/nested/unknown static JSON over actual Axios and mounted application 105ms
+     → Unable to get [data-testid="snippet-paste-text"] within: <div data-v-27942077="" class="workflow-designer-view">
+  <div data-v-27942077="" class="designer-toolbar"><label data-v-27942077="" data-workflow-draft="">工作流 ID <input data-v-27942077="" data-testid="workflow-id-input" disabled="" value=""></label><label data-v-27942077="" data-workflow-draft="">入口节点 <select data-v-27942077="" data-testid="entry-point-select" disabled="" value="">
+        <option data-v-27942077="" value="">选择入口节点</option>
+      </select></label>
+    <!--v-if-->
+    <div data-v-27942077="" class="designer-toolbar__actions"><button data-v-27942077="" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" disabled="">复制选区</button><button data-v-27942077="" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" disabled="">粘贴片段</button><button data-v-27942077="" data-testid="yaml-preview-button" class="designer-toolbar__btn">预览</button><button data-v-27942077="" data-testid="preflight-button" class="designer-toolbar__btn" disabled="">预检（不保存）</button><button data-v-27942077="" data-testid="catalog-button" class="designer-toolbar__btn">读取已保存目录</button><span data-v-27942077="" data-testid="catalog-status">暂定候选</span><button data-v-27942077="" data-testid="save-button" class="designer-toolbar__btn" disabled="">保存</button>
+      <!--v-if-->
+    </div>
+  </div>
+  <div data-v-27942077="" data-testid="field-errors" class="designer-field-errors">
+    <!--v-if-->
+    <!--v-if--><button data-v-27942077="" class="designer-field-errors__item">schema_version: 工作流不是可编辑的 v2 定义，或解析失败</button>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+  <div data-v-27942077="" class="designer-body">
+    <div data-v-d3a8f6a4="" data-v-27942077="" class="node-palette node-palette--readonly">
+      <div data-v-d3a8f6a4="" class="node-palette__title">节点类型</div><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--llm" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🤖</span><span data-v-d3a8f6a4="" class="node-palette__label">LLM 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--http" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🌐</span><span data-v-d3a8f6a4="" class="node-palette__label">HTTP 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--python" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🐍</span><span data-v-d3a8f6a4="" class="node-palette__label">Python 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--subworkflow" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🧩</span><span data-v-d3a8f6a4="" class="node-palette__label">子工作流节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--react" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🔄</span><span data-v-d3a8f6a4="" class="node-palette__label">React Agent 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--loop" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">↻</span><span data-v-d3a8f6a4="" class="node-palette__label">Loop 节点</span></button>
+    </div>
+    <div data-v-2e5b853e="" data-v-27942077="" class="workflow-canvas">
+      <aside data-v-2e5b853e="" class="workflow-canvas__topology">
+        <!--v-if-->
+        <!--v-if-->
+        <!--v-if-->
+      </aside>
+      <div data-v-2e5b853e="" class="vue-flow" connectable="false">
+        <div class="vue-flow__viewport vue-flow__container" style="-webkit-tap-highlight-color: rgba(0,0,0,0);">
+          <div class="vue-flow__pane vue-flow__container draggable">
+            <div class="vue-flow__transformationpane vue-flow__container" style="transform: translate(0px,0px) scale(1);"><svg class="vue-flow__marker vue-flow__container" aria-hidden="true">
+                <defs></defs>
+              </svg>
+              <!---->
+              <div class="vue-flow__edge-labels"></div>
+              <div class="vue-flow__nodes vue-flow__container"></div>
+            </div>
+            <!---->
+            <!---->
+          </div>
+        </div><svg data-v-2e5b853e="" class="vue-flow__background vue-flow__container" style="height: 100%; width: 100%;">
+          <pattern id="pattern-vue-flow-0" x="0" y="0" width="20" height="20" patternTransform="translate(-11,-11)" patternUnits="userSpaceOnUse">
+            <circle cx="0.5" cy="0.5" r="0.5" fill="#81818a"></circle>
+            <!---->
+          </pattern>
+          <rect x="0" y="0" width="100%" height="100%" fill="url(#pattern-vue-flow-0)"></rect>
+        </svg>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom left vue-flow__controls" style="pointer-events: all;"><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+              <path d="M32 18.133H18.133V32h-4.266V18.133H0v-4.266h13.867V0h4.266v13.867H32z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomout"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 5">
+              <path d="M0 0h32v4.2H0z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-fitview"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30">
+              <path d="M3.692 4.63c0-.53.4-.938.939-.938h5.215V0H4.708C2.13 0 0 2.054 0 4.63v5.216h3.692V4.631zM27.354 0h-5.2v3.692h5.17c.53 0 .984.4.984.939v5.215H32V4.631A4.624 4.624 0 0 0 27.354 0zm.954 24.83c0 .532-.4.94-.939.94h-5.215v3.768h5.215c2.577 0 4.631-2.13 4.631-4.707v-5.139h-3.692v5.139zm-23.677.94a.919.919 0 0 1-.939-.94v-5.138H0v5.139c0 2.577 2.13 4.707 4.708 4.707h5.138V25.77H4.631z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-interactive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 32">
+              <path d="M21.333 10.667H19.81V7.619C19.81 3.429 16.38 0 12.19 0c-4.114 1.828-1.37 2.133.305 2.438 1.676.305 4.42 2.59 4.42 5.181v3.048H3.047A3.056 3.056 0 0 0 0 13.714v15.238A3.056 3.056 0 0 0 3.048 32h18.285a3.056 3.056 0 0 0 3.048-3.048V13.714a3.056 3.056 0 0 0-3.048-3.047zM12.19 24.533a3.056 3.056 0 0 1-3.047-3.047 3.056 3.056 0 0 1 3.047-3.048 3.056 3.056 0 0 1 3.048 3.048 3.056 3.056 0 0 1-3.048 3.047z"></path>
+            </svg>
+            <!---->
+          </button></div>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom right vue-flow__minimap" style="pointer-events: all;"><svg width="200" height="150" viewBox="-20 -20 840 640" role="img" aria-labelledby="vue-flow__minimap-vue-flow-0">
+            <title id="vue-flow__minimap-vue-flow-0">Vue Flow mini map</title>
+            <path class="vue-flow__minimap-mask" d="
+    M-40,-40
+    h880
+    v680
+    h-880z
+    M0,0
+    h800
+    a0,0 0 0 1 0,0
+    v600
+    a0,0 0 0 1 -0,0
+    h-800
+    a0,0 0 0 1 -0,-0
+    v-600
+    a0,0 0 0 1 0,-0z" fill="rgb(240, 240, 240, 0.6)" stroke="none" stroke-width="1" fill-rule="evenodd"></path>
+          </svg></div>
+        <div id="vue-flow__node-desc-vue-flow-0" style="display: none;"> Press enter or space to select a node. You can then use the arrow keys to move the node around. You can then use the arrow keys to move the node around, press delete to remove it and press escape to cancel. </div>
+        <div id="vue-flow__edge-desc-vue-flow-0" style="display: none;"> Press enter or space to select an edge. You can then press delete to remove it or press escape to cancel. </div>
+        <div id="vue-flow__aria-live-vue-flow-0" aria-live="assertive" aria-atomic="true" style="position: absolute; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); clip-path: inset(100%);"></div>
+      </div>
+    </div>
+    <section data-v-27942077="" class="designer-json-panel" data-workflow-draft="">
+      <!--v-if-->
+      <h2 data-v-27942077="">工作流定义</h2>
+      <div data-v-27942077="">
+        <!--v-if-->
+      </div>
+      <!--v-if-->
+      <!--v-if-->
+      <!--v-if-->
+      <p data-v-27942077="">完整 DSL v2 JSON；状态和版本由服务器管理。</p><textarea data-v-27942077="" data-testid="workflow-json" spellcheck="false" value=""></textarea>
+    </section>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+</div>
+   × backend generated complete envelopes through actual Axios and mounted editor > ordinary selects, exports, explicitly binds, atomically applies, manually wires and formally runs 68ms
+     → Unable to get [data-id="fetch"] within: <div data-v-27942077="" class="workflow-designer-view">
+  <div data-v-27942077="" class="designer-toolbar"><label data-v-27942077="" data-workflow-draft="">工作流 ID <input data-v-27942077="" data-testid="workflow-id-input" disabled="" value=""></label><label data-v-27942077="" data-workflow-draft="">入口节点 <select data-v-27942077="" data-testid="entry-point-select" disabled="" value="">
+        <option data-v-27942077="" value="">选择入口节点</option>
+      </select></label>
+    <!--v-if-->
+    <div data-v-27942077="" class="designer-toolbar__actions"><button data-v-27942077="" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" disabled="">复制选区</button><button data-v-27942077="" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" disabled="">粘贴片段</button><button data-v-27942077="" data-testid="yaml-preview-button" class="designer-toolbar__btn">预览</button><button data-v-27942077="" data-testid="preflight-button" class="designer-toolbar__btn" disabled="">预检（不保存）</button><button data-v-27942077="" data-testid="catalog-button" class="designer-toolbar__btn">读取已保存目录</button><span data-v-27942077="" data-testid="catalog-status">暂定候选</span><button data-v-27942077="" data-testid="save-button" class="designer-toolbar__btn" disabled="">保存</button>
+      <!--v-if-->
+    </div>
+  </div>
+  <div data-v-27942077="" data-testid="field-errors" class="designer-field-errors">
+    <!--v-if-->
+    <!--v-if--><button data-v-27942077="" class="designer-field-errors__item">schema_version: 工作流不是可编辑的 v2 定义，或解析失败</button>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+  <div data-v-27942077="" class="designer-body">
+    <div data-v-d3a8f6a4="" data-v-27942077="" class="node-palette node-palette--readonly">
+      <div data-v-d3a8f6a4="" class="node-palette__title">节点类型</div><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--llm" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🤖</span><span data-v-d3a8f6a4="" class="node-palette__label">LLM 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--http" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🌐</span><span data-v-d3a8f6a4="" class="node-palette__label">HTTP 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--python" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🐍</span><span data-v-d3a8f6a4="" class="node-palette__label">Python 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--subworkflow" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🧩</span><span data-v-d3a8f6a4="" class="node-palette__label">子工作流节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--react" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🔄</span><span data-v-d3a8f6a4="" class="node-palette__label">React Agent 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--loop" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">↻</span><span data-v-d3a8f6a4="" class="node-palette__label">Loop 节点</span></button>
+    </div>
+    <div data-v-2e5b853e="" data-v-27942077="" class="workflow-canvas">
+      <aside data-v-2e5b853e="" class="workflow-canvas__topology">
+        <!--v-if-->
+        <!--v-if-->
+        <!--v-if-->
+      </aside>
+      <div data-v-2e5b853e="" class="vue-flow" connectable="false">
+        <div class="vue-flow__viewport vue-flow__container" style="-webkit-tap-highlight-color: rgba(0,0,0,0);">
+          <div class="vue-flow__pane vue-flow__container draggable">
+            <div class="vue-flow__transformationpane vue-flow__container" style="transform: translate(0px,0px) scale(1);"><svg class="vue-flow__marker vue-flow__container" aria-hidden="true">
+                <defs></defs>
+              </svg>
+              <!---->
+              <div class="vue-flow__edge-labels"></div>
+              <div class="vue-flow__nodes vue-flow__container"></div>
+            </div>
+            <!---->
+            <!---->
+          </div>
+        </div><svg data-v-2e5b853e="" class="vue-flow__background vue-flow__container" style="height: 100%; width: 100%;">
+          <pattern id="pattern-vue-flow-1" x="0" y="0" width="20" height="20" patternTransform="translate(-11,-11)" patternUnits="userSpaceOnUse">
+            <circle cx="0.5" cy="0.5" r="0.5" fill="#81818a"></circle>
+            <!---->
+          </pattern>
+          <rect x="0" y="0" width="100%" height="100%" fill="url(#pattern-vue-flow-1)"></rect>
+        </svg>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom left vue-flow__controls" style="pointer-events: all;"><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+              <path d="M32 18.133H18.133V32h-4.266V18.133H0v-4.266h13.867V0h4.266v13.867H32z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomout"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 5">
+              <path d="M0 0h32v4.2H0z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-fitview"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30">
+              <path d="M3.692 4.63c0-.53.4-.938.939-.938h5.215V0H4.708C2.13 0 0 2.054 0 4.63v5.216h3.692V4.631zM27.354 0h-5.2v3.692h5.17c.53 0 .984.4.984.939v5.215H32V4.631A4.624 4.624 0 0 0 27.354 0zm.954 24.83c0 .532-.4.94-.939.94h-5.215v3.768h5.215c2.577 0 4.631-2.13 4.631-4.707v-5.139h-3.692v5.139zm-23.677.94a.919.919 0 0 1-.939-.94v-5.138H0v5.139c0 2.577 2.13 4.707 4.708 4.707h5.138V25.77H4.631z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-interactive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 32">
+              <path d="M21.333 10.667H19.81V7.619C19.81 3.429 16.38 0 12.19 0c-4.114 1.828-1.37 2.133.305 2.438 1.676.305 4.42 2.59 4.42 5.181v3.048H3.047A3.056 3.056 0 0 0 0 13.714v15.238A3.056 3.056 0 0 0 3.048 32h18.285a3.056 3.056 0 0 0 3.048-3.048V13.714a3.056 3.056 0 0 0-3.048-3.047zM12.19 24.533a3.056 3.056 0 0 1-3.047-3.047 3.056 3.056 0 0 1 3.047-3.048 3.056 3.056 0 0 1 3.048 3.048 3.056 3.056 0 0 1-3.048 3.047z"></path>
+            </svg>
+            <!---->
+          </button></div>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom right vue-flow__minimap" style="pointer-events: all;"><svg width="200" height="150" viewBox="-20 -20 840 640" role="img" aria-labelledby="vue-flow__minimap-vue-flow-1">
+            <title id="vue-flow__minimap-vue-flow-1">Vue Flow mini map</title>
+            <path class="vue-flow__minimap-mask" d="
+    M-40,-40
+    h880
+    v680
+    h-880z
+    M0,0
+    h800
+    a0,0 0 0 1 0,0
+    v600
+    a0,0 0 0 1 -0,0
+    h-800
+    a0,0 0 0 1 -0,-0
+    v-600
+    a0,0 0 0 1 0,-0z" fill="rgb(240, 240, 240, 0.6)" stroke="none" stroke-width="1" fill-rule="evenodd"></path>
+          </svg></div>
+        <div id="vue-flow__node-desc-vue-flow-1" style="display: none;"> Press enter or space to select a node. You can then use the arrow keys to move the node around. You can then use the arrow keys to move the node around, press delete to remove it and press escape to cancel. </div>
+        <div id="vue-flow__edge-desc-vue-flow-1" style="display: none;"> Press enter or space to select an edge. You can then press delete to remove it or press escape to cancel. </div>
+        <div id="vue-flow__aria-live-vue-flow-1" aria-live="assertive" aria-atomic="true" style="position: absolute; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); clip-path: inset(100%);"></div>
+      </div>
+    </div>
+    <section data-v-27942077="" class="designer-json-panel" data-workflow-draft="">
+      <!--v-if-->
+      <h2 data-v-27942077="">工作流定义</h2>
+      <div data-v-27942077="">
+        <!--v-if-->
+      </div>
+      <!--v-if-->
+      <!--v-if-->
+      <!--v-if-->
+      <p data-v-27942077="">完整 DSL v2 JSON；状态和版本由服务器管理。</p><textarea data-v-27942077="" data-testid="workflow-json" spellcheck="false" value=""></textarea>
+    </section>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+</div>
+   × backend generated complete envelopes through actual Axios and mounted editor > loop selects, exports, explicitly binds, atomically applies, manually wires and formally runs 69ms
+     → Unable to get [data-id="body"] within: <div data-v-27942077="" class="workflow-designer-view">
+  <div data-v-27942077="" class="designer-toolbar"><label data-v-27942077="" data-workflow-draft="">工作流 ID <input data-v-27942077="" data-testid="workflow-id-input" disabled="" value=""></label><label data-v-27942077="" data-workflow-draft="">入口节点 <select data-v-27942077="" data-testid="entry-point-select" disabled="" value="">
+        <option data-v-27942077="" value="">选择入口节点</option>
+      </select></label>
+    <!--v-if-->
+    <div data-v-27942077="" class="designer-toolbar__actions"><button data-v-27942077="" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" disabled="">复制选区</button><button data-v-27942077="" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" disabled="">粘贴片段</button><button data-v-27942077="" data-testid="yaml-preview-button" class="designer-toolbar__btn">预览</button><button data-v-27942077="" data-testid="preflight-button" class="designer-toolbar__btn" disabled="">预检（不保存）</button><button data-v-27942077="" data-testid="catalog-button" class="designer-toolbar__btn">读取已保存目录</button><span data-v-27942077="" data-testid="catalog-status">暂定候选</span><button data-v-27942077="" data-testid="save-button" class="designer-toolbar__btn" disabled="">保存</button>
+      <!--v-if-->
+    </div>
+  </div>
+  <div data-v-27942077="" data-testid="field-errors" class="designer-field-errors">
+    <!--v-if-->
+    <!--v-if--><button data-v-27942077="" class="designer-field-errors__item">schema_version: 工作流不是可编辑的 v2 定义，或解析失败</button>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+  <div data-v-27942077="" class="designer-body">
+    <div data-v-d3a8f6a4="" data-v-27942077="" class="node-palette node-palette--readonly">
+      <div data-v-d3a8f6a4="" class="node-palette__title">节点类型</div><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--llm" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🤖</span><span data-v-d3a8f6a4="" class="node-palette__label">LLM 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--http" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🌐</span><span data-v-d3a8f6a4="" class="node-palette__label">HTTP 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--python" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🐍</span><span data-v-d3a8f6a4="" class="node-palette__label">Python 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--subworkflow" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🧩</span><span data-v-d3a8f6a4="" class="node-palette__label">子工作流节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--react" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🔄</span><span data-v-d3a8f6a4="" class="node-palette__label">React Agent 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--loop" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">↻</span><span data-v-d3a8f6a4="" class="node-palette__label">Loop 节点</span></button>
+    </div>
+    <div data-v-2e5b853e="" data-v-27942077="" class="workflow-canvas">
+      <aside data-v-2e5b853e="" class="workflow-canvas__topology">
+        <!--v-if-->
+        <!--v-if-->
+        <!--v-if-->
+      </aside>
+      <div data-v-2e5b853e="" class="vue-flow" connectable="false">
+        <div class="vue-flow__viewport vue-flow__container" style="-webkit-tap-highlight-color: rgba(0,0,0,0);">
+          <div class="vue-flow__pane vue-flow__container draggable">
+            <div class="vue-flow__transformationpane vue-flow__container" style="transform: translate(0px,0px) scale(1);"><svg class="vue-flow__marker vue-flow__container" aria-hidden="true">
+                <defs></defs>
+              </svg>
+              <!---->
+              <div class="vue-flow__edge-labels"></div>
+              <div class="vue-flow__nodes vue-flow__container"></div>
+            </div>
+            <!---->
+            <!---->
+          </div>
+        </div><svg data-v-2e5b853e="" class="vue-flow__background vue-flow__container" style="height: 100%; width: 100%;">
+          <pattern id="pattern-vue-flow-2" x="0" y="0" width="20" height="20" patternTransform="translate(-11,-11)" patternUnits="userSpaceOnUse">
+            <circle cx="0.5" cy="0.5" r="0.5" fill="#81818a"></circle>
+            <!---->
+          </pattern>
+          <rect x="0" y="0" width="100%" height="100%" fill="url(#pattern-vue-flow-2)"></rect>
+        </svg>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom left vue-flow__controls" style="pointer-events: all;"><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+              <path d="M32 18.133H18.133V32h-4.266V18.133H0v-4.266h13.867V0h4.266v13.867H32z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomout"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 5">
+              <path d="M0 0h32v4.2H0z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-fitview"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30">
+              <path d="M3.692 4.63c0-.53.4-.938.939-.938h5.215V0H4.708C2.13 0 0 2.054 0 4.63v5.216h3.692V4.631zM27.354 0h-5.2v3.692h5.17c.53 0 .984.4.984.939v5.215H32V4.631A4.624 4.624 0 0 0 27.354 0zm.954 24.83c0 .532-.4.94-.939.94h-5.215v3.768h5.215c2.577 0 4.631-2.13 4.631-4.707v-5.139h-3.692v5.139zm-23.677.94a.919.919 0 0 1-.939-.94v-5.138H0v5.139c0 2.577 2.13 4.707 4.708 4.707h5.138V25.77H4.631z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-interactive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 32">
+              <path d="M21.333 10.667H19.81V7.619C19.81 3.429 16.38 0 12.19 0c-4.114 1.828-1.37 2.133.305 2.438 1.676.305 4.42 2.59 4.42 5.181v3.048H3.047A3.056 3.056 0 0 0 0 13.714v15.238A3.056 3.056 0 0 0 3.048 32h18.285a3.056 3.056 0 0 0 3.048-3.048V13.714a3.056 3.056 0 0 0-3.048-3.047zM12.19 24.533a3.056 3.056 0 0 1-3.047-3.047 3.056 3.056 0 0 1 3.047-3.048 3.056 3.056 0 0 1 3.048 3.048 3.056 3.056 0 0 1-3.048 3.047z"></path>
+            </svg>
+            <!---->
+          </button></div>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom right vue-flow__minimap" style="pointer-events: all;"><svg width="200" height="150" viewBox="-20 -20 840 640" role="img" aria-labelledby="vue-flow__minimap-vue-flow-2">
+            <title id="vue-flow__minimap-vue-flow-2">Vue Flow mini map</title>
+            <path class="vue-flow__minimap-mask" d="
+    M-40,-40
+    h880
+    v680
+    h-880z
+    M0,0
+    h800
+    a0,0 0 0 1 0,0
+    v600
+    a0,0 0 0 1 -0,0
+    h-800
+    a0,0 0 0 1 -0,-0
+    v-600
+    a0,0 0 0 1 0,-0z" fill="rgb(240, 240, 240, 0.6)" stroke="none" stroke-width="1" fill-rule="evenodd"></path>
+          </svg></div>
+        <div id="vue-flow__node-desc-vue-flow-2" style="display: none;"> Press enter or space to select a node. You can then use the arrow keys to move the node around. You can then use the arrow keys to move the node around, press delete to remove it and press escape to cancel. </div>
+        <div id="vue-flow__edge-desc-vue-flow-2" style="display: none;"> Press enter or space to select an edge. You can then press delete to remove it or press escape to cancel. </div>
+        <div id="vue-flow__aria-live-vue-flow-2" aria-live="assertive" aria-atomic="true" style="position: absolute; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); clip-path: inset(100%);"></div>
+      </div>
+    </div>
+    <section data-v-27942077="" class="designer-json-panel" data-workflow-draft="">
+      <!--v-if-->
+      <h2 data-v-27942077="">工作流定义</h2>
+      <div data-v-27942077="">
+        <!--v-if-->
+      </div>
+      <!--v-if-->
+      <!--v-if-->
+      <!--v-if-->
+      <p data-v-27942077="">完整 DSL v2 JSON；状态和版本由服务器管理。</p><textarea data-v-27942077="" data-testid="workflow-json" spellcheck="false" value=""></textarea>
+    </section>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+</div>
+   × backend generated complete envelopes through actual Axios and mounted editor > child selects, exports, explicitly binds, atomically applies, manually wires and formally runs 73ms
+     → Unable to get [data-id="call"] within: <div data-v-27942077="" class="workflow-designer-view">
+  <div data-v-27942077="" class="designer-toolbar"><label data-v-27942077="" data-workflow-draft="">工作流 ID <input data-v-27942077="" data-testid="workflow-id-input" disabled="" value=""></label><label data-v-27942077="" data-workflow-draft="">入口节点 <select data-v-27942077="" data-testid="entry-point-select" disabled="" value="">
+        <option data-v-27942077="" value="">选择入口节点</option>
+      </select></label>
+    <!--v-if-->
+    <div data-v-27942077="" class="designer-toolbar__actions"><button data-v-27942077="" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" disabled="">复制选区</button><button data-v-27942077="" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" disabled="">粘贴片段</button><button data-v-27942077="" data-testid="yaml-preview-button" class="designer-toolbar__btn">预览</button><button data-v-27942077="" data-testid="preflight-button" class="designer-toolbar__btn" disabled="">预检（不保存）</button><button data-v-27942077="" data-testid="catalog-button" class="designer-toolbar__btn">读取已保存目录</button><span data-v-27942077="" data-testid="catalog-status">暂定候选</span><button data-v-27942077="" data-testid="save-button" class="designer-toolbar__btn" disabled="">保存</button>
+      <!--v-if-->
+    </div>
+  </div>
+  <div data-v-27942077="" data-testid="field-errors" class="designer-field-errors">
+    <!--v-if-->
+    <!--v-if--><button data-v-27942077="" class="designer-field-errors__item">schema_version: 工作流不是可编辑的 v2 定义，或解析失败</button>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+  <div data-v-27942077="" class="designer-body">
+    <div data-v-d3a8f6a4="" data-v-27942077="" class="node-palette node-palette--readonly">
+      <div data-v-d3a8f6a4="" class="node-palette__title">节点类型</div><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--llm" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🤖</span><span data-v-d3a8f6a4="" class="node-palette__label">LLM 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--http" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🌐</span><span data-v-d3a8f6a4="" class="node-palette__label">HTTP 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--python" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🐍</span><span data-v-d3a8f6a4="" class="node-palette__label">Python 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--subworkflow" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🧩</span><span data-v-d3a8f6a4="" class="node-palette__label">子工作流节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--react" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🔄</span><span data-v-d3a8f6a4="" class="node-palette__label">React Agent 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--loop" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">↻</span><span data-v-d3a8f6a4="" class="node-palette__label">Loop 节点</span></button>
+    </div>
+    <div data-v-2e5b853e="" data-v-27942077="" class="workflow-canvas">
+      <aside data-v-2e5b853e="" class="workflow-canvas__topology">
+        <!--v-if-->
+        <!--v-if-->
+        <!--v-if-->
+      </aside>
+      <div data-v-2e5b853e="" class="vue-flow" connectable="false">
+        <div class="vue-flow__viewport vue-flow__container" style="-webkit-tap-highlight-color: rgba(0,0,0,0);">
+          <div class="vue-flow__pane vue-flow__container draggable">
+            <div class="vue-flow__transformationpane vue-flow__container" style="transform: translate(0px,0px) scale(1);"><svg class="vue-flow__marker vue-flow__container" aria-hidden="true">
+                <defs></defs>
+              </svg>
+              <!---->
+              <div class="vue-flow__edge-labels"></div>
+              <div class="vue-flow__nodes vue-flow__container"></div>
+            </div>
+            <!---->
+            <!---->
+          </div>
+        </div><svg data-v-2e5b853e="" class="vue-flow__background vue-flow__container" style="height: 100%; width: 100%;">
+          <pattern id="pattern-vue-flow-3" x="0" y="0" width="20" height="20" patternTransform="translate(-11,-11)" patternUnits="userSpaceOnUse">
+            <circle cx="0.5" cy="0.5" r="0.5" fill="#81818a"></circle>
+            <!---->
+          </pattern>
+          <rect x="0" y="0" width="100%" height="100%" fill="url(#pattern-vue-flow-3)"></rect>
+        </svg>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom left vue-flow__controls" style="pointer-events: all;"><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+              <path d="M32 18.133H18.133V32h-4.266V18.133H0v-4.266h13.867V0h4.266v13.867H32z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomout"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 5">
+              <path d="M0 0h32v4.2H0z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-fitview"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30">
+              <path d="M3.692 4.63c0-.53.4-.938.939-.938h5.215V0H4.708C2.13 0 0 2.054 0 4.63v5.216h3.692V4.631zM27.354 0h-5.2v3.692h5.17c.53 0 .984.4.984.939v5.215H32V4.631A4.624 4.624 0 0 0 27.354 0zm.954 24.83c0 .532-.4.94-.939.94h-5.215v3.768h5.215c2.577 0 4.631-2.13 4.631-4.707v-5.139h-3.692v5.139zm-23.677.94a.919.919 0 0 1-.939-.94v-5.138H0v5.139c0 2.577 2.13 4.707 4.708 4.707h5.138V25.77H4.631z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-interactive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 32">
+              <path d="M21.333 10.667H19.81V7.619C19.81 3.429 16.38 0 12.19 0c-4.114 1.828-1.37 2.133.305 2.438 1.676.305 4.42 2.59 4.42 5.181v3.048H3.047A3.056 3.056 0 0 0 0 13.714v15.238A3.056 3.056 0 0 0 3.048 32h18.285a3.056 3.056 0 0 0 3.048-3.048V13.714a3.056 3.056 0 0 0-3.048-3.047zM12.19 24.533a3.056 3.056 0 0 1-3.047-3.047 3.056 3.056 0 0 1 3.047-3.048 3.056 3.056 0 0 1 3.048 3.048 3.056 3.056 0 0 1-3.048 3.047z"></path>
+            </svg>
+            <!---->
+          </button></div>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom right vue-flow__minimap" style="pointer-events: all;"><svg width="200" height="150" viewBox="-20 -20 840 640" role="img" aria-labelledby="vue-flow__minimap-vue-flow-3">
+            <title id="vue-flow__minimap-vue-flow-3">Vue Flow mini map</title>
+            <path class="vue-flow__minimap-mask" d="
+    M-40,-40
+    h880
+    v680
+    h-880z
+    M0,0
+    h800
+    a0,0 0 0 1 0,0
+    v600
+    a0,0 0 0 1 -0,0
+    h-800
+    a0,0 0 0 1 -0,-0
+    v-600
+    a0,0 0 0 1 0,-0z" fill="rgb(240, 240, 240, 0.6)" stroke="none" stroke-width="1" fill-rule="evenodd"></path>
+          </svg></div>
+        <div id="vue-flow__node-desc-vue-flow-3" style="display: none;"> Press enter or space to select a node. You can then use the arrow keys to move the node around. You can then use the arrow keys to move the node around, press delete to remove it and press escape to cancel. </div>
+        <div id="vue-flow__edge-desc-vue-flow-3" style="display: none;"> Press enter or space to select an edge. You can then press delete to remove it or press escape to cancel. </div>
+        <div id="vue-flow__aria-live-vue-flow-3" aria-live="assertive" aria-atomic="true" style="position: absolute; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); clip-path: inset(100%);"></div>
+      </div>
+    </div>
+    <section data-v-27942077="" class="designer-json-panel" data-workflow-draft="">
+      <!--v-if-->
+      <h2 data-v-27942077="">工作流定义</h2>
+      <div data-v-27942077="">
+        <!--v-if-->
+      </div>
+      <!--v-if-->
+      <!--v-if-->
+      <!--v-if-->
+      <p data-v-27942077="">完整 DSL v2 JSON；状态和版本由服务器管理。</p><textarea data-v-27942077="" data-testid="workflow-json" spellcheck="false" value=""></textarea>
+    </section>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+</div>
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-snippet-cross-path.spec.ts > backend generated complete envelopes through actual Axios and mounted editor > preserves absent/default null/nested/unknown static JSON over actual Axios and mounted application
+Error: Unable to get [data-testid="snippet-paste-text"] within: <div data-v-27942077="" class="workflow-designer-view">
+  <div data-v-27942077="" class="designer-toolbar"><label data-v-27942077="" data-workflow-draft="">工作流 ID <input data-v-27942077="" data-testid="workflow-id-input" disabled="" value=""></label><label data-v-27942077="" data-workflow-draft="">入口节点 <select data-v-27942077="" data-testid="entry-point-select" disabled="" value="">
+        <option data-v-27942077="" value="">选择入口节点</option>
+      </select></label>
+    <!--v-if-->
+    <div data-v-27942077="" class="designer-toolbar__actions"><button data-v-27942077="" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" disabled="">复制选区</button><button data-v-27942077="" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" disabled="">粘贴片段</button><button data-v-27942077="" data-testid="yaml-preview-button" class="designer-toolbar__btn">预览</button><button data-v-27942077="" data-testid="preflight-button" class="designer-toolbar__btn" disabled="">预检（不保存）</button><button data-v-27942077="" data-testid="catalog-button" class="designer-toolbar__btn">读取已保存目录</button><span data-v-27942077="" data-testid="catalog-status">暂定候选</span><button data-v-27942077="" data-testid="save-button" class="designer-toolbar__btn" disabled="">保存</button>
+      <!--v-if-->
+    </div>
+  </div>
+  <div data-v-27942077="" data-testid="field-errors" class="designer-field-errors">
+    <!--v-if-->
+    <!--v-if--><button data-v-27942077="" class="designer-field-errors__item">schema_version: 工作流不是可编辑的 v2 定义，或解析失败</button>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+  <div data-v-27942077="" class="designer-body">
+    <div data-v-d3a8f6a4="" data-v-27942077="" class="node-palette node-palette--readonly">
+      <div data-v-d3a8f6a4="" class="node-palette__title">节点类型</div><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--llm" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🤖</span><span data-v-d3a8f6a4="" class="node-palette__label">LLM 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--http" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🌐</span><span data-v-d3a8f6a4="" class="node-palette__label">HTTP 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--python" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🐍</span><span data-v-d3a8f6a4="" class="node-palette__label">Python 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--subworkflow" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🧩</span><span data-v-d3a8f6a4="" class="node-palette__label">子工作流节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--react" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🔄</span><span data-v-d3a8f6a4="" class="node-palette__label">React Agent 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--loop" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">↻</span><span data-v-d3a8f6a4="" class="node-palette__label">Loop 节点</span></button>
+    </div>
+    <div data-v-2e5b853e="" data-v-27942077="" class="workflow-canvas">
+      <aside data-v-2e5b853e="" class="workflow-canvas__topology">
+        <!--v-if-->
+        <!--v-if-->
+        <!--v-if-->
+      </aside>
+      <div data-v-2e5b853e="" class="vue-flow" connectable="false">
+        <div class="vue-flow__viewport vue-flow__container" style="-webkit-tap-highlight-color: rgba(0,0,0,0);">
+          <div class="vue-flow__pane vue-flow__container draggable">
+            <div class="vue-flow__transformationpane vue-flow__container" style="transform: translate(0px,0px) scale(1);"><svg class="vue-flow__marker vue-flow__container" aria-hidden="true">
+                <defs></defs>
+              </svg>
+              <!---->
+              <div class="vue-flow__edge-labels"></div>
+              <div class="vue-flow__nodes vue-flow__container"></div>
+            </div>
+            <!---->
+            <!---->
+          </div>
+        </div><svg data-v-2e5b853e="" class="vue-flow__background vue-flow__container" style="height: 100%; width: 100%;">
+          <pattern id="pattern-vue-flow-0" x="0" y="0" width="20" height="20" patternTransform="translate(-11,-11)" patternUnits="userSpaceOnUse">
+            <circle cx="0.5" cy="0.5" r="0.5" fill="#81818a"></circle>
+            <!---->
+          </pattern>
+          <rect x="0" y="0" width="100%" height="100%" fill="url(#pattern-vue-flow-0)"></rect>
+        </svg>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom left vue-flow__controls" style="pointer-events: all;"><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+              <path d="M32 18.133H18.133V32h-4.266V18.133H0v-4.266h13.867V0h4.266v13.867H32z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomout"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 5">
+              <path d="M0 0h32v4.2H0z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-fitview"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30">
+              <path d="M3.692 4.63c0-.53.4-.938.939-.938h5.215V0H4.708C2.13 0 0 2.054 0 4.63v5.216h3.692V4.631zM27.354 0h-5.2v3.692h5.17c.53 0 .984.4.984.939v5.215H32V4.631A4.624 4.624 0 0 0 27.354 0zm.954 24.83c0 .532-.4.94-.939.94h-5.215v3.768h5.215c2.577 0 4.631-2.13 4.631-4.707v-5.139h-3.692v5.139zm-23.677.94a.919.919 0 0 1-.939-.94v-5.138H0v5.139c0 2.577 2.13 4.707 4.708 4.707h5.138V25.77H4.631z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-interactive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 32">
+              <path d="M21.333 10.667H19.81V7.619C19.81 3.429 16.38 0 12.19 0c-4.114 1.828-1.37 2.133.305 2.438 1.676.305 4.42 2.59 4.42 5.181v3.048H3.047A3.056 3.056 0 0 0 0 13.714v15.238A3.056 3.056 0 0 0 3.048 32h18.285a3.056 3.056 0 0 0 3.048-3.048V13.714a3.056 3.056 0 0 0-3.048-3.047zM12.19 24.533a3.056 3.056 0 0 1-3.047-3.047 3.056 3.056 0 0 1 3.047-3.048 3.056 3.056 0 0 1 3.048 3.048 3.056 3.056 0 0 1-3.048 3.047z"></path>
+            </svg>
+            <!---->
+          </button></div>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom right vue-flow__minimap" style="pointer-events: all;"><svg width="200" height="150" viewBox="-20 -20 840 640" role="img" aria-labelledby="vue-flow__minimap-vue-flow-0">
+            <title id="vue-flow__minimap-vue-flow-0">Vue Flow mini map</title>
+            <path class="vue-flow__minimap-mask" d="
+    M-40,-40
+    h880
+    v680
+    h-880z
+    M0,0
+    h800
+    a0,0 0 0 1 0,0
+    v600
+    a0,0 0 0 1 -0,0
+    h-800
+    a0,0 0 0 1 -0,-0
+    v-600
+    a0,0 0 0 1 0,-0z" fill="rgb(240, 240, 240, 0.6)" stroke="none" stroke-width="1" fill-rule="evenodd"></path>
+          </svg></div>
+        <div id="vue-flow__node-desc-vue-flow-0" style="display: none;"> Press enter or space to select a node. You can then use the arrow keys to move the node around. You can then use the arrow keys to move the node around, press delete to remove it and press escape to cancel. </div>
+        <div id="vue-flow__edge-desc-vue-flow-0" style="display: none;"> Press enter or space to select an edge. You can then press delete to remove it or press escape to cancel. </div>
+        <div id="vue-flow__aria-live-vue-flow-0" aria-live="assertive" aria-atomic="true" style="position: absolute; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); clip-path: inset(100%);"></div>
+      </div>
+    </div>
+    <section data-v-27942077="" class="designer-json-panel" data-workflow-draft="">
+      <!--v-if-->
+      <h2 data-v-27942077="">工作流定义</h2>
+      <div data-v-27942077="">
+        <!--v-if-->
+      </div>
+      <!--v-if-->
+      <!--v-if-->
+      <!--v-if-->
+      <p data-v-27942077="">完整 DSL v2 JSON；状态和版本由服务器管理。</p><textarea data-v-27942077="" data-testid="workflow-json" spellcheck="false" value=""></textarea>
+    </section>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+</div>
+ ❯ VueWrapper.get node_modules/@vue/test-utils/dist/vue-test-utils.cjs.js:7182:15
+    7180|             return result;
+    7181|         }
+    7182|         throw new Error(`Unable to get ${selector} within: ${this.html…
+       |               ^
+    7183|     }
+    7184|     getComponent(selector) {
+ ❯ tests/views/workflow-snippet-cross-path.spec.ts:75:83
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/views/workflow-snippet-cross-path.spec.ts > backend generated complete envelopes through actual Axios and mounted editor > ordinary selects, exports, explicitly binds, atomically applies, manually wires and formally runs
+Error: Unable to get [data-id="fetch"] within: <div data-v-27942077="" class="workflow-designer-view">
+  <div data-v-27942077="" class="designer-toolbar"><label data-v-27942077="" data-workflow-draft="">工作流 ID <input data-v-27942077="" data-testid="workflow-id-input" disabled="" value=""></label><label data-v-27942077="" data-workflow-draft="">入口节点 <select data-v-27942077="" data-testid="entry-point-select" disabled="" value="">
+        <option data-v-27942077="" value="">选择入口节点</option>
+      </select></label>
+    <!--v-if-->
+    <div data-v-27942077="" class="designer-toolbar__actions"><button data-v-27942077="" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" disabled="">复制选区</button><button data-v-27942077="" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" disabled="">粘贴片段</button><button data-v-27942077="" data-testid="yaml-preview-button" class="designer-toolbar__btn">预览</button><button data-v-27942077="" data-testid="preflight-button" class="designer-toolbar__btn" disabled="">预检（不保存）</button><button data-v-27942077="" data-testid="catalog-button" class="designer-toolbar__btn">读取已保存目录</button><span data-v-27942077="" data-testid="catalog-status">暂定候选</span><button data-v-27942077="" data-testid="save-button" class="designer-toolbar__btn" disabled="">保存</button>
+      <!--v-if-->
+    </div>
+  </div>
+  <div data-v-27942077="" data-testid="field-errors" class="designer-field-errors">
+    <!--v-if-->
+    <!--v-if--><button data-v-27942077="" class="designer-field-errors__item">schema_version: 工作流不是可编辑的 v2 定义，或解析失败</button>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+  <div data-v-27942077="" class="designer-body">
+    <div data-v-d3a8f6a4="" data-v-27942077="" class="node-palette node-palette--readonly">
+      <div data-v-d3a8f6a4="" class="node-palette__title">节点类型</div><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--llm" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🤖</span><span data-v-d3a8f6a4="" class="node-palette__label">LLM 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--http" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🌐</span><span data-v-d3a8f6a4="" class="node-palette__label">HTTP 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--python" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🐍</span><span data-v-d3a8f6a4="" class="node-palette__label">Python 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--subworkflow" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🧩</span><span data-v-d3a8f6a4="" class="node-palette__label">子工作流节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--react" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🔄</span><span data-v-d3a8f6a4="" class="node-palette__label">React Agent 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--loop" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">↻</span><span data-v-d3a8f6a4="" class="node-palette__label">Loop 节点</span></button>
+    </div>
+    <div data-v-2e5b853e="" data-v-27942077="" class="workflow-canvas">
+      <aside data-v-2e5b853e="" class="workflow-canvas__topology">
+        <!--v-if-->
+        <!--v-if-->
+        <!--v-if-->
+      </aside>
+      <div data-v-2e5b853e="" class="vue-flow" connectable="false">
+        <div class="vue-flow__viewport vue-flow__container" style="-webkit-tap-highlight-color: rgba(0,0,0,0);">
+          <div class="vue-flow__pane vue-flow__container draggable">
+            <div class="vue-flow__transformationpane vue-flow__container" style="transform: translate(0px,0px) scale(1);"><svg class="vue-flow__marker vue-flow__container" aria-hidden="true">
+                <defs></defs>
+              </svg>
+              <!---->
+              <div class="vue-flow__edge-labels"></div>
+              <div class="vue-flow__nodes vue-flow__container"></div>
+            </div>
+            <!---->
+            <!---->
+          </div>
+        </div><svg data-v-2e5b853e="" class="vue-flow__background vue-flow__container" style="height: 100%; width: 100%;">
+          <pattern id="pattern-vue-flow-1" x="0" y="0" width="20" height="20" patternTransform="translate(-11,-11)" patternUnits="userSpaceOnUse">
+            <circle cx="0.5" cy="0.5" r="0.5" fill="#81818a"></circle>
+            <!---->
+          </pattern>
+          <rect x="0" y="0" width="100%" height="100%" fill="url(#pattern-vue-flow-1)"></rect>
+        </svg>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom left vue-flow__controls" style="pointer-events: all;"><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+              <path d="M32 18.133H18.133V32h-4.266V18.133H0v-4.266h13.867V0h4.266v13.867H32z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomout"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 5">
+              <path d="M0 0h32v4.2H0z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-fitview"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30">
+              <path d="M3.692 4.63c0-.53.4-.938.939-.938h5.215V0H4.708C2.13 0 0 2.054 0 4.63v5.216h3.692V4.631zM27.354 0h-5.2v3.692h5.17c.53 0 .984.4.984.939v5.215H32V4.631A4.624 4.624 0 0 0 27.354 0zm.954 24.83c0 .532-.4.94-.939.94h-5.215v3.768h5.215c2.577 0 4.631-2.13 4.631-4.707v-5.139h-3.692v5.139zm-23.677.94a.919.919 0 0 1-.939-.94v-5.138H0v5.139c0 2.577 2.13 4.707 4.708 4.707h5.138V25.77H4.631z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-interactive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 32">
+              <path d="M21.333 10.667H19.81V7.619C19.81 3.429 16.38 0 12.19 0c-4.114 1.828-1.37 2.133.305 2.438 1.676.305 4.42 2.59 4.42 5.181v3.048H3.047A3.056 3.056 0 0 0 0 13.714v15.238A3.056 3.056 0 0 0 3.048 32h18.285a3.056 3.056 0 0 0 3.048-3.048V13.714a3.056 3.056 0 0 0-3.048-3.047zM12.19 24.533a3.056 3.056 0 0 1-3.047-3.047 3.056 3.056 0 0 1 3.047-3.048 3.056 3.056 0 0 1 3.048 3.048 3.056 3.056 0 0 1-3.048 3.047z"></path>
+            </svg>
+            <!---->
+          </button></div>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom right vue-flow__minimap" style="pointer-events: all;"><svg width="200" height="150" viewBox="-20 -20 840 640" role="img" aria-labelledby="vue-flow__minimap-vue-flow-1">
+            <title id="vue-flow__minimap-vue-flow-1">Vue Flow mini map</title>
+            <path class="vue-flow__minimap-mask" d="
+    M-40,-40
+    h880
+    v680
+    h-880z
+    M0,0
+    h800
+    a0,0 0 0 1 0,0
+    v600
+    a0,0 0 0 1 -0,0
+    h-800
+    a0,0 0 0 1 -0,-0
+    v-600
+    a0,0 0 0 1 0,-0z" fill="rgb(240, 240, 240, 0.6)" stroke="none" stroke-width="1" fill-rule="evenodd"></path>
+          </svg></div>
+        <div id="vue-flow__node-desc-vue-flow-1" style="display: none;"> Press enter or space to select a node. You can then use the arrow keys to move the node around. You can then use the arrow keys to move the node around, press delete to remove it and press escape to cancel. </div>
+        <div id="vue-flow__edge-desc-vue-flow-1" style="display: none;"> Press enter or space to select an edge. You can then press delete to remove it or press escape to cancel. </div>
+        <div id="vue-flow__aria-live-vue-flow-1" aria-live="assertive" aria-atomic="true" style="position: absolute; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); clip-path: inset(100%);"></div>
+      </div>
+    </div>
+    <section data-v-27942077="" class="designer-json-panel" data-workflow-draft="">
+      <!--v-if-->
+      <h2 data-v-27942077="">工作流定义</h2>
+      <div data-v-27942077="">
+        <!--v-if-->
+      </div>
+      <!--v-if-->
+      <!--v-if-->
+      <!--v-if-->
+      <p data-v-27942077="">完整 DSL v2 JSON；状态和版本由服务器管理。</p><textarea data-v-27942077="" data-testid="workflow-json" spellcheck="false" value=""></textarea>
+    </section>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+</div>
+ ❯ VueWrapper.get node_modules/@vue/test-utils/dist/vue-test-utils.cjs.js:7182:15
+    7180|             return result;
+    7181|         }
+    7182|         throw new Error(`Unable to get ${selector} within: ${this.html…
+       |               ^
+    7183|     }
+    7184|     getComponent(selector) {
+ ❯ tests/views/workflow-snippet-cross-path.spec.ts:90:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/views/workflow-snippet-cross-path.spec.ts > backend generated complete envelopes through actual Axios and mounted editor > loop selects, exports, explicitly binds, atomically applies, manually wires and formally runs
+Error: Unable to get [data-id="body"] within: <div data-v-27942077="" class="workflow-designer-view">
+  <div data-v-27942077="" class="designer-toolbar"><label data-v-27942077="" data-workflow-draft="">工作流 ID <input data-v-27942077="" data-testid="workflow-id-input" disabled="" value=""></label><label data-v-27942077="" data-workflow-draft="">入口节点 <select data-v-27942077="" data-testid="entry-point-select" disabled="" value="">
+        <option data-v-27942077="" value="">选择入口节点</option>
+      </select></label>
+    <!--v-if-->
+    <div data-v-27942077="" class="designer-toolbar__actions"><button data-v-27942077="" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" disabled="">复制选区</button><button data-v-27942077="" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" disabled="">粘贴片段</button><button data-v-27942077="" data-testid="yaml-preview-button" class="designer-toolbar__btn">预览</button><button data-v-27942077="" data-testid="preflight-button" class="designer-toolbar__btn" disabled="">预检（不保存）</button><button data-v-27942077="" data-testid="catalog-button" class="designer-toolbar__btn">读取已保存目录</button><span data-v-27942077="" data-testid="catalog-status">暂定候选</span><button data-v-27942077="" data-testid="save-button" class="designer-toolbar__btn" disabled="">保存</button>
+      <!--v-if-->
+    </div>
+  </div>
+  <div data-v-27942077="" data-testid="field-errors" class="designer-field-errors">
+    <!--v-if-->
+    <!--v-if--><button data-v-27942077="" class="designer-field-errors__item">schema_version: 工作流不是可编辑的 v2 定义，或解析失败</button>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+  <div data-v-27942077="" class="designer-body">
+    <div data-v-d3a8f6a4="" data-v-27942077="" class="node-palette node-palette--readonly">
+      <div data-v-d3a8f6a4="" class="node-palette__title">节点类型</div><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--llm" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🤖</span><span data-v-d3a8f6a4="" class="node-palette__label">LLM 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--http" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🌐</span><span data-v-d3a8f6a4="" class="node-palette__label">HTTP 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--python" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🐍</span><span data-v-d3a8f6a4="" class="node-palette__label">Python 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--subworkflow" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🧩</span><span data-v-d3a8f6a4="" class="node-palette__label">子工作流节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--react" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🔄</span><span data-v-d3a8f6a4="" class="node-palette__label">React Agent 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--loop" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">↻</span><span data-v-d3a8f6a4="" class="node-palette__label">Loop 节点</span></button>
+    </div>
+    <div data-v-2e5b853e="" data-v-27942077="" class="workflow-canvas">
+      <aside data-v-2e5b853e="" class="workflow-canvas__topology">
+        <!--v-if-->
+        <!--v-if-->
+        <!--v-if-->
+      </aside>
+      <div data-v-2e5b853e="" class="vue-flow" connectable="false">
+        <div class="vue-flow__viewport vue-flow__container" style="-webkit-tap-highlight-color: rgba(0,0,0,0);">
+          <div class="vue-flow__pane vue-flow__container draggable">
+            <div class="vue-flow__transformationpane vue-flow__container" style="transform: translate(0px,0px) scale(1);"><svg class="vue-flow__marker vue-flow__container" aria-hidden="true">
+                <defs></defs>
+              </svg>
+              <!---->
+              <div class="vue-flow__edge-labels"></div>
+              <div class="vue-flow__nodes vue-flow__container"></div>
+            </div>
+            <!---->
+            <!---->
+          </div>
+        </div><svg data-v-2e5b853e="" class="vue-flow__background vue-flow__container" style="height: 100%; width: 100%;">
+          <pattern id="pattern-vue-flow-2" x="0" y="0" width="20" height="20" patternTransform="translate(-11,-11)" patternUnits="userSpaceOnUse">
+            <circle cx="0.5" cy="0.5" r="0.5" fill="#81818a"></circle>
+            <!---->
+          </pattern>
+          <rect x="0" y="0" width="100%" height="100%" fill="url(#pattern-vue-flow-2)"></rect>
+        </svg>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom left vue-flow__controls" style="pointer-events: all;"><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+              <path d="M32 18.133H18.133V32h-4.266V18.133H0v-4.266h13.867V0h4.266v13.867H32z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomout"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 5">
+              <path d="M0 0h32v4.2H0z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-fitview"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30">
+              <path d="M3.692 4.63c0-.53.4-.938.939-.938h5.215V0H4.708C2.13 0 0 2.054 0 4.63v5.216h3.692V4.631zM27.354 0h-5.2v3.692h5.17c.53 0 .984.4.984.939v5.215H32V4.631A4.624 4.624 0 0 0 27.354 0zm.954 24.83c0 .532-.4.94-.939.94h-5.215v3.768h5.215c2.577 0 4.631-2.13 4.631-4.707v-5.139h-3.692v5.139zm-23.677.94a.919.919 0 0 1-.939-.94v-5.138H0v5.139c0 2.577 2.13 4.707 4.708 4.707h5.138V25.77H4.631z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-interactive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 32">
+              <path d="M21.333 10.667H19.81V7.619C19.81 3.429 16.38 0 12.19 0c-4.114 1.828-1.37 2.133.305 2.438 1.676.305 4.42 2.59 4.42 5.181v3.048H3.047A3.056 3.056 0 0 0 0 13.714v15.238A3.056 3.056 0 0 0 3.048 32h18.285a3.056 3.056 0 0 0 3.048-3.048V13.714a3.056 3.056 0 0 0-3.048-3.047zM12.19 24.533a3.056 3.056 0 0 1-3.047-3.047 3.056 3.056 0 0 1 3.047-3.048 3.056 3.056 0 0 1 3.048 3.048 3.056 3.056 0 0 1-3.048 3.047z"></path>
+            </svg>
+            <!---->
+          </button></div>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom right vue-flow__minimap" style="pointer-events: all;"><svg width="200" height="150" viewBox="-20 -20 840 640" role="img" aria-labelledby="vue-flow__minimap-vue-flow-2">
+            <title id="vue-flow__minimap-vue-flow-2">Vue Flow mini map</title>
+            <path class="vue-flow__minimap-mask" d="
+    M-40,-40
+    h880
+    v680
+    h-880z
+    M0,0
+    h800
+    a0,0 0 0 1 0,0
+    v600
+    a0,0 0 0 1 -0,0
+    h-800
+    a0,0 0 0 1 -0,-0
+    v-600
+    a0,0 0 0 1 0,-0z" fill="rgb(240, 240, 240, 0.6)" stroke="none" stroke-width="1" fill-rule="evenodd"></path>
+          </svg></div>
+        <div id="vue-flow__node-desc-vue-flow-2" style="display: none;"> Press enter or space to select a node. You can then use the arrow keys to move the node around. You can then use the arrow keys to move the node around, press delete to remove it and press escape to cancel. </div>
+        <div id="vue-flow__edge-desc-vue-flow-2" style="display: none;"> Press enter or space to select an edge. You can then press delete to remove it or press escape to cancel. </div>
+        <div id="vue-flow__aria-live-vue-flow-2" aria-live="assertive" aria-atomic="true" style="position: absolute; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); clip-path: inset(100%);"></div>
+      </div>
+    </div>
+    <section data-v-27942077="" class="designer-json-panel" data-workflow-draft="">
+      <!--v-if-->
+      <h2 data-v-27942077="">工作流定义</h2>
+      <div data-v-27942077="">
+        <!--v-if-->
+      </div>
+      <!--v-if-->
+      <!--v-if-->
+      <!--v-if-->
+      <p data-v-27942077="">完整 DSL v2 JSON；状态和版本由服务器管理。</p><textarea data-v-27942077="" data-testid="workflow-json" spellcheck="false" value=""></textarea>
+    </section>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+</div>
+ ❯ VueWrapper.get node_modules/@vue/test-utils/dist/vue-test-utils.cjs.js:7182:15
+    7180|             return result;
+    7181|         }
+    7182|         throw new Error(`Unable to get ${selector} within: ${this.html…
+       |               ^
+    7183|     }
+    7184|     getComponent(selector) {
+ ❯ tests/views/workflow-snippet-cross-path.spec.ts:90:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/views/workflow-snippet-cross-path.spec.ts > backend generated complete envelopes through actual Axios and mounted editor > child selects, exports, explicitly binds, atomically applies, manually wires and formally runs
+Error: Unable to get [data-id="call"] within: <div data-v-27942077="" class="workflow-designer-view">
+  <div data-v-27942077="" class="designer-toolbar"><label data-v-27942077="" data-workflow-draft="">工作流 ID <input data-v-27942077="" data-testid="workflow-id-input" disabled="" value=""></label><label data-v-27942077="" data-workflow-draft="">入口节点 <select data-v-27942077="" data-testid="entry-point-select" disabled="" value="">
+        <option data-v-27942077="" value="">选择入口节点</option>
+      </select></label>
+    <!--v-if-->
+    <div data-v-27942077="" class="designer-toolbar__actions"><button data-v-27942077="" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" disabled="">复制选区</button><button data-v-27942077="" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" disabled="">粘贴片段</button><button data-v-27942077="" data-testid="yaml-preview-button" class="designer-toolbar__btn">预览</button><button data-v-27942077="" data-testid="preflight-button" class="designer-toolbar__btn" disabled="">预检（不保存）</button><button data-v-27942077="" data-testid="catalog-button" class="designer-toolbar__btn">读取已保存目录</button><span data-v-27942077="" data-testid="catalog-status">暂定候选</span><button data-v-27942077="" data-testid="save-button" class="designer-toolbar__btn" disabled="">保存</button>
+      <!--v-if-->
+    </div>
+  </div>
+  <div data-v-27942077="" data-testid="field-errors" class="designer-field-errors">
+    <!--v-if-->
+    <!--v-if--><button data-v-27942077="" class="designer-field-errors__item">schema_version: 工作流不是可编辑的 v2 定义，或解析失败</button>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+  <div data-v-27942077="" class="designer-body">
+    <div data-v-d3a8f6a4="" data-v-27942077="" class="node-palette node-palette--readonly">
+      <div data-v-d3a8f6a4="" class="node-palette__title">节点类型</div><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--llm" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🤖</span><span data-v-d3a8f6a4="" class="node-palette__label">LLM 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--http" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🌐</span><span data-v-d3a8f6a4="" class="node-palette__label">HTTP 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--python" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🐍</span><span data-v-d3a8f6a4="" class="node-palette__label">Python 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--subworkflow" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🧩</span><span data-v-d3a8f6a4="" class="node-palette__label">子工作流节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--react" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">🔄</span><span data-v-d3a8f6a4="" class="node-palette__label">React Agent 节点</span></button><button data-v-d3a8f6a4="" type="button" class="node-palette__item node-palette__item--loop" disabled=""><span data-v-d3a8f6a4="" class="node-palette__icon">↻</span><span data-v-d3a8f6a4="" class="node-palette__label">Loop 节点</span></button>
+    </div>
+    <div data-v-2e5b853e="" data-v-27942077="" class="workflow-canvas">
+      <aside data-v-2e5b853e="" class="workflow-canvas__topology">
+        <!--v-if-->
+        <!--v-if-->
+        <!--v-if-->
+      </aside>
+      <div data-v-2e5b853e="" class="vue-flow" connectable="false">
+        <div class="vue-flow__viewport vue-flow__container" style="-webkit-tap-highlight-color: rgba(0,0,0,0);">
+          <div class="vue-flow__pane vue-flow__container draggable">
+            <div class="vue-flow__transformationpane vue-flow__container" style="transform: translate(0px,0px) scale(1);"><svg class="vue-flow__marker vue-flow__container" aria-hidden="true">
+                <defs></defs>
+              </svg>
+              <!---->
+              <div class="vue-flow__edge-labels"></div>
+              <div class="vue-flow__nodes vue-flow__container"></div>
+            </div>
+            <!---->
+            <!---->
+          </div>
+        </div><svg data-v-2e5b853e="" class="vue-flow__background vue-flow__container" style="height: 100%; width: 100%;">
+          <pattern id="pattern-vue-flow-3" x="0" y="0" width="20" height="20" patternTransform="translate(-11,-11)" patternUnits="userSpaceOnUse">
+            <circle cx="0.5" cy="0.5" r="0.5" fill="#81818a"></circle>
+            <!---->
+          </pattern>
+          <rect x="0" y="0" width="100%" height="100%" fill="url(#pattern-vue-flow-3)"></rect>
+        </svg>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom left vue-flow__controls" style="pointer-events: all;"><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+              <path d="M32 18.133H18.133V32h-4.266V18.133H0v-4.266h13.867V0h4.266v13.867H32z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-zoomout"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 5">
+              <path d="M0 0h32v4.2H0z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-fitview"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30">
+              <path d="M3.692 4.63c0-.53.4-.938.939-.938h5.215V0H4.708C2.13 0 0 2.054 0 4.63v5.216h3.692V4.631zM27.354 0h-5.2v3.692h5.17c.53 0 .984.4.984.939v5.215H32V4.631A4.624 4.624 0 0 0 27.354 0zm.954 24.83c0 .532-.4.94-.939.94h-5.215v3.768h5.215c2.577 0 4.631-2.13 4.631-4.707v-5.139h-3.692v5.139zm-23.677.94a.919.919 0 0 1-.939-.94v-5.138H0v5.139c0 2.577 2.13 4.707 4.708 4.707h5.138V25.77H4.631z"></path>
+            </svg></button><button type="button" class="vue-flow__controls-button vue-flow__controls-interactive"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 32">
+              <path d="M21.333 10.667H19.81V7.619C19.81 3.429 16.38 0 12.19 0c-4.114 1.828-1.37 2.133.305 2.438 1.676.305 4.42 2.59 4.42 5.181v3.048H3.047A3.056 3.056 0 0 0 0 13.714v15.238A3.056 3.056 0 0 0 3.048 32h18.285a3.056 3.056 0 0 0 3.048-3.048V13.714a3.056 3.056 0 0 0-3.048-3.047zM12.19 24.533a3.056 3.056 0 0 1-3.047-3.047 3.056 3.056 0 0 1 3.047-3.048 3.056 3.056 0 0 1 3.048 3.048 3.056 3.056 0 0 1-3.048 3.047z"></path>
+            </svg>
+            <!---->
+          </button></div>
+        <div data-v-2e5b853e="" class="vue-flow__panel bottom right vue-flow__minimap" style="pointer-events: all;"><svg width="200" height="150" viewBox="-20 -20 840 640" role="img" aria-labelledby="vue-flow__minimap-vue-flow-3">
+            <title id="vue-flow__minimap-vue-flow-3">Vue Flow mini map</title>
+            <path class="vue-flow__minimap-mask" d="
+    M-40,-40
+    h880
+    v680
+    h-880z
+    M0,0
+    h800
+    a0,0 0 0 1 0,0
+    v600
+    a0,0 0 0 1 -0,0
+    h-800
+    a0,0 0 0 1 -0,-0
+    v-600
+    a0,0 0 0 1 0,-0z" fill="rgb(240, 240, 240, 0.6)" stroke="none" stroke-width="1" fill-rule="evenodd"></path>
+          </svg></div>
+        <div id="vue-flow__node-desc-vue-flow-3" style="display: none;"> Press enter or space to select a node. You can then use the arrow keys to move the node around. You can then use the arrow keys to move the node around, press delete to remove it and press escape to cancel. </div>
+        <div id="vue-flow__edge-desc-vue-flow-3" style="display: none;"> Press enter or space to select an edge. You can then press delete to remove it or press escape to cancel. </div>
+        <div id="vue-flow__aria-live-vue-flow-3" aria-live="assertive" aria-atomic="true" style="position: absolute; width: 1px; height: 1px; margin: -1px; border: 0px; padding: 0px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); clip-path: inset(100%);"></div>
+      </div>
+    </div>
+    <section data-v-27942077="" class="designer-json-panel" data-workflow-draft="">
+      <!--v-if-->
+      <h2 data-v-27942077="">工作流定义</h2>
+      <div data-v-27942077="">
+        <!--v-if-->
+      </div>
+      <!--v-if-->
+      <!--v-if-->
+      <!--v-if-->
+      <p data-v-27942077="">完整 DSL v2 JSON；状态和版本由服务器管理。</p><textarea data-v-27942077="" data-testid="workflow-json" spellcheck="false" value=""></textarea>
+    </section>
+  </div>
+  <!--v-if-->
+  <!--v-if-->
+  <!--v-if-->
+</div>
+ ❯ VueWrapper.get node_modules/@vue/test-utils/dist/vue-test-utils.cjs.js:7182:15
+    7180|             return result;
+    7181|         }
+    7182|         throw new Error(`Unable to get ${selector} within: ${this.html…
+       |               ^
+    7183|     }
+    7184|     getComponent(selector) {
+ ❯ tests/views/workflow-snippet-cross-path.spec.ts:90:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed (4)
+   Start at  15:22:31
+   Duration  1.39s (transform 528ms, setup 0ms, collect 688ms, tests 316ms, environment 161ms, prepare 41ms)
+

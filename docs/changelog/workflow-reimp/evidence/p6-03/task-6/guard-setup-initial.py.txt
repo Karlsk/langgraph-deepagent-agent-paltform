@@ -1,0 +1,49 @@
+import hashlib,json,shutil
+from pathlib import Path
+base=Path('/private/tmp/p6-03-guard'); target=Path('/private/tmp/p6-03-task6-guard'); target.mkdir(exist_ok=True)
+trust=json.loads((base/'trusted-launches.json').read_text()); trust['pythonpath']=str(target)+':'+trust['repo']; trust['paths']['docker']='/opt/homebrew/bin/docker'; trust['sha256']['docker']=hashlib.sha256(Path(trust['paths']['docker']).read_bytes()).hexdigest()
+(target/'trusted-launches.json').write_text(json.dumps(trust,indent=2)+'\n')
+source=(base/'sitecustomize.py').read_text().replace("Path('/private/tmp/p6-03-guard/trusted-launches.json')", "Path('/private/tmp/p6-03-task6-guard/trusted-launches.json')")
+start=source.index('def guarded_sync('); end=source.index('\nDNS_EVENTS',start)
+source=source[:start]+'''_native_sync = psycopg.Connection.connect.__func__
+_native_async = psycopg.AsyncConnection.connect.__func__
+_native_psycopg2 = psycopg2._connect
+
+def approved_connection(conninfo, kwargs):
+    from psycopg.conninfo import conninfo_to_dict
+    try:
+        facts = conninfo_to_dict(conninfo or '', **kwargs)
+    except Exception:
+        raise RuntimeError('snippet_guard_blocked_postgres_identity') from None
+    if os.environ.get('P6_ALLOW_PG') != '1' or (facts.get('host'),str(facts.get('port')),facts.get('dbname'),facts.get('user')) != ('127.0.0.1','15449','workflow_fix01_test','workflow_test') or facts.get('hostaddr', '127.0.0.1') != '127.0.0.1':
+        raise RuntimeError('snippet_guard_blocked_postgres_identity')
+
+def guarded_sync(cls, conninfo='', **kwargs):
+    approved_connection(conninfo, {k:v for k,v in kwargs.items() if k not in {'autocommit','prepare_threshold','context','row_factory','cursor_factory'}})
+    return _native_sync(cls, conninfo, **kwargs)
+
+async def guarded_async(cls, conninfo='', **kwargs):
+    approved_connection(conninfo, {k:v for k,v in kwargs.items() if k not in {'autocommit','prepare_threshold','context','row_factory','cursor_factory'}})
+    return await _native_async(cls, conninfo, **kwargs)
+
+def guarded_psycopg2(dsn, *args, **kwargs):
+    approved_connection(dsn, {})
+    return _native_psycopg2(dsn, *args, **kwargs)
+
+psycopg.Connection.connect = classmethod(guarded_sync)
+psycopg.AsyncConnection.connect = classmethod(guarded_async)
+psycopg.connect = psycopg.Connection.connect
+psycopg2._connect = guarded_psycopg2
+''' + source[end:]
+source=source.replace("    # Exact, hashed isolated worker", "    if executable in {'docker', PATHS['docker']} and argv in (['docker','inspect','codex-workflow-p6-db'], [PATHS['docker'],'inspect','codex-workflow-p6-db']) and identity('docker', PATHS['docker']) and child_environment(child_env):\n        return\n    # Exact, hashed isolated worker")
+(target/'sitecustomize.py').write_text(source)
+Path('/private/tmp/p6-03-task6-env.sh').write_text('''#!/bin/bash
+set -eu
+source /private/tmp/p6-01a-test-env.sh
+export APP_ENV=test LANGFUSE_TRACING_ENABLED=false UV_NO_SYNC=1 UV_OFFLINE=1 UV_CACHE_DIR=/private/tmp/p6-uv-cache
+export TIKTOKEN_CACHE_DIR=/Users/gaorenjie/.cache/uv/archive-v0/GV5Rq18WZ6osBZFwmmdFl/llama_index/core/_static/tiktoken_cache
+export NODE_OPTIONS="--require=/private/tmp/p6-03-guard/frontend-guard.cjs"
+export PYTHONPATH="/private/tmp/p6-03-task6-guard:/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent"
+export P6_ALLOW_PG=1
+if [ "$#" -gt 0 ]; then "$@"; fi
+''')

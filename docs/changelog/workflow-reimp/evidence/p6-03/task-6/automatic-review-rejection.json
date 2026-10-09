@@ -1,0 +1,7 @@
+{
+  "action": "guard smoke escalation",
+  "result": "rejected",
+  "reason": "docker start invocation was forbidden even as intended guarded refusal",
+  "container_action_occurred": false,
+  "correction": "native mutation probes replaced by direct sys.audit events; only read-only exact inspect invokes Docker"
+}

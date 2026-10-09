@@ -1,0 +1,35 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 15 items
+
+tests/integration/workflow/test_snippet_pg_contract.py::test_observer_rejects_bad_prepare_after_good_export[wrong-isolation] PASSED [  6%]
+tests/integration/workflow/test_snippet_pg_contract.py::test_observer_rejects_bad_prepare_after_good_export[missing-readonly] PASSED [ 13%]
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_caller_pending_new_dirty_and_transaction_preserved PASSED [ 20%]
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_repeatable_snapshot_and_next_request_visibility PASSED [ 26%]
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_zero_write_across_outcomes[success] PASSED [ 33%]
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_zero_write_across_outcomes[missing] PASSED [ 40%]
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_zero_write_across_outcomes[reject] PASSED [ 46%]
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_zero_write_across_outcomes[exception] PASSED [ 53%]
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_zero_write_across_outcomes[concurrent] PASSED [ 60%]
+tests/integration/workflow/test_snippet_pg_contract.py::test_pg_deleted_pin_rejected_and_formal_save_revalidates PASSED [ 66%]
+tests/integration/workflow/test_snippet_product_paths.py::test_actual_http_wire_preserves_absence_through_frontend PASSED [ 73%]
+tests/integration/workflow/test_snippet_product_paths.py::test_three_formal_product_paths[ordinary] PASSED [ 80%]
+tests/integration/workflow/test_snippet_product_paths.py::test_three_formal_product_paths[loop] PASSED [ 86%]
+tests/integration/workflow/test_snippet_product_paths.py::test_three_formal_product_paths[child] PASSED [ 93%]
+tests/integration/workflow/test_snippet_product_paths.py::test_formal_save_revalidates_pin_after_ready_preview PASSED [100%]
+
+=============================== warnings summary ===============================
+tests/integration/workflow/test_snippet_product_paths.py::test_three_formal_product_paths[ordinary]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py:132: LangGraphDeprecatedSinceV10: create_react_agent has been moved to `langchain.agents`. Please update your import to `from langchain.agents import create_agent`. Deprecated in LangGraph V1.0 to be removed in V2.0.
+    agent = create_react_agent(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.13.11-final-0 _______________
+
+Coverage JSON written to file docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/backend-final-coverage.json
+======================== 15 passed, 1 warning in 20.17s ========================

@@ -1,0 +1,106 @@
+"""Fixed-scale observations and capacity boundaries, not production SLO/RSS promises."""
+
+import json
+import time
+import tracemalloc
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from pathlib import Path
+from typing import Any
+
+import pytest
+from rich.console import Console
+
+from app.workflow.snippet import _export_snippet, _prepare_snippet, _snippet_capacity
+from app.workflow.snippet_models import SnippetBinding, SnippetLimits, _snippet_wire
+from app.workflow.validation import ValidationContext
+from tests.unit.workflow.snippet_fixtures import ordinary_definition, loop_definition
+
+pytestmark = pytest.mark.unit
+EVIDENCE = Path(__file__).resolve().parents[3] / "docs/changelog/workflow-reimp/evidence/p6-03/task-6"
+
+
+def many_paths(size: int) -> dict[str, Any]:
+    """One selected node reads independently declared full paths, no duplicated graph per requirement."""
+    return {"schema_version": "2", "workflow_id": "many_paths", "entry_point": "copy", "inputs": [
+        {"key": f"field_{i}"} for i in range(size)], "nodes": [{"key": "copy", "type": "future_plugin", "inputs": {
+        f"field_{i}": {"ref": ["input", f"field_{i}"]} for i in range(size)}}], "edges": []}
+
+
+@pytest.mark.parametrize("name,size,repeats", [("ordinary", 3, 5), ("loop", 5, 5), ("many_paths", 128, 3)])
+def test_fixed_scale_prepare_concurrent_and_repeated_paste(name: str, size: int, repeats: int) -> None:
+    """Dropped dependencies or shared request mutation fails; timing is observational only."""
+    source = ordinary_definition() if name == "ordinary" else loop_definition() if name == "loop" else many_paths(size)
+    selection = ("copy",) if name != "loop" else ("body_a",)
+    exported = _export_snippet(source, node_keys=selection, ctx=ValidationContext(), limits=SnippetLimits())
+    assert exported.report.ok and exported.snippet is not None
+    snippet = _snippet_wire(exported.snippet)
+    target = deepcopy(source)
+    bindings = tuple(SnippetBinding(source=dep.path, target=dep.path) for dep in exported.snippet.dependencies)
+    if name == "ordinary":
+        bindings = (SnippetBinding(source=["nodes", "before", "outputs", "value"], target=["nodes", "before", "outputs", "value"]),)
+    original = deepcopy((target, snippet))
+
+    def prepare(_: int) -> Any:
+        result = _prepare_snippet(target, snippet=snippet, bindings=bindings, ctx=ValidationContext(), limits=SnippetLimits())
+        assert result.ready_to_apply and result.prepared is not None, result.report
+        assert len(result.requirements) == len(exported.snippet.dependencies)
+        assert len(result.variables) >= len(result.requirements)
+        return result
+
+    tracemalloc.start()
+    started = time.perf_counter()
+    singles = [prepare(i) for i in range(repeats)]
+    single_seconds = time.perf_counter() - started
+    started = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        concurrent = list(workers.map(prepare, range(repeats * 2)))
+    concurrent_seconds = time.perf_counter() - started
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert (target, snippet) == original
+    assert singles[0].key_mapping == concurrent[-1].key_mapping
+    first = singles[0]
+    target["nodes"].extend(_snippet_wire(first.prepared)["nodes"])
+    target["edges"].extend(_snippet_wire(first.prepared)["edges"])
+    second = prepare(0)
+    assert set(first.key_mapping.values()).isdisjoint(second.key_mapping.values())
+    observation = {"sample": name, "source_nodes": len(source["nodes"]), "source_edges": len(source["edges"]),
+                   "independent_paths": len(exported.snippet.dependencies), "single_requests": repeats,
+                   "concurrent_requests": repeats * 2, "workers": 4, "single_seconds": single_seconds,
+                   "concurrent_seconds": concurrent_seconds, "python_tracemalloc_peak_bytes": peak,
+                   "catalog": "one response list; no per-dependency graph copies", "production_slo_claim": False}
+    EVIDENCE.mkdir(parents=True, exist_ok=True)
+    (EVIDENCE / f"performance-{name}.json").write_text(json.dumps(observation, indent=2) + "\n")
+    Console().print(observation)
+
+
+@pytest.mark.parametrize("kind,limit", [("nodes", 8), ("edges", 12)])
+@pytest.mark.parametrize("delta", [-1, 0, 1])
+def test_graph_capacity_exact_boundary_before_semantic_analysis(kind: str, limit: int, delta: int) -> None:
+    """Size rejection has a structured limit issue before parsing deliberately invalid elements."""
+    raw = {kind: [None] * (limit + delta)}
+    limits = SnippetLimits(graph_nodes=limit if kind == "nodes" else 2048, graph_edges=limit if kind == "edges" else 8192)
+    report = _snippet_capacity(raw, limits)
+    assert report.ok is (delta <= 0)
+    if delta > 0:
+        assert report.issues[0].code == "SNIPPET_LIMIT_EXCEEDED"
+
+
+@pytest.mark.parametrize("delta", [-1, 0, 1])
+def test_json_container_depth_exact_boundary(delta: int) -> None:
+    """Root depth one and last accepted nested container are measured independently of fields depth."""
+    raw: Any = 0
+    for _ in range(8 + delta):
+        raw = {"value": raw}
+    assert _snippet_capacity(raw, SnippetLimits(json_depth=8)).ok is (delta <= 0)
+
+
+@pytest.mark.parametrize("delta", [-1, 0, 1])
+def test_selected_node_limit_exact_boundary(delta: int) -> None:
+    """Selection expansion rejects an extra node without a partial export."""
+    raw = {"schema_version": "2", "workflow_id": "scale", "entry_point": "n_0", "nodes": [
+        {"key": f"n_{i}", "type": "future_plugin"} for i in range(8 + delta)], "edges": []}
+    result = _export_snippet(raw, node_keys=tuple(node["key"] for node in raw["nodes"]), ctx=ValidationContext(), limits=SnippetLimits(nodes=8))
+    assert result.report.ok is (delta <= 0)
+    assert (result.snippet is not None) is (delta <= 0)

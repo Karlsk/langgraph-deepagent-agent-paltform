@@ -1,0 +1,134 @@
+from pathlib import Path
+p=Path('tests/integration/workflow/test_snippet_pg_contract.py');s=p.read_text()
+s=s.replace('        before = snippet_database.digest()\n        snippet_database.statements.clear()\n\n        @contextmanager', '\n        @contextmanager',1)
+s=s.replace('''        with monkeypatch.context() as patch:
+            patch.setattr(service, "_snippet_fact_reader", faulty_reader)
+            assert prepare(caller, ordinary_definition(), document).ready_to_apply
+        with pytest.raises(AssertionError):
+            snippet_database.assert_readonly(before, "observer-counterexample-" + fault)''','''        with pytest.raises(AssertionError, match="wrong effective transaction state"):
+            with snippet_database.readonly_phase("observer-counterexample-" + fault):
+                with snippet_database.request("bad-prepare", facts_required=True), monkeypatch.context() as patch:
+                    patch.setattr(service, "_snippet_fact_reader", faulty_reader)
+                    assert prepare(caller, ordinary_definition(), document).ready_to_apply
+        failed = snippet_database.phases[-1]
+        states = {(r["isolation"], r["readonly"]) for r in failed["requests"][0]["effective_transactions"]}
+        assert states == {("read committed", "on")} if fault == "wrong-isolation" else states == {("repeatable read", "off")}
+        assert failed["status"] == "FAIL"''')
+s=s.replace('''        before = snippet_database.digest()
+        snippet_database.statements.clear()
+        result = export(caller, draft)
+        assert prepare(caller, draft, result.snippet).ready_to_apply
+        assert caller.get_transaction() is transaction and transaction is not None and transaction.is_active
+        assert pending in caller.new and provider in caller.dirty and pending.id is None and not provider.enabled
+        snippet_database.assert_readonly(before, "caller-pending")''','''        with snippet_database.readonly_phase("caller-pending"):
+            with snippet_database.request("export", facts_required=True):
+                result = export(caller, draft)
+            with snippet_database.request("prepare", facts_required=True):
+                assert prepare(caller, draft, result.snippet).ready_to_apply
+            assert caller.get_transaction() is transaction and transaction is not None and transaction.is_active
+            assert pending in caller.new and provider in caller.dirty and pending.id is None and not provider.enabled''')
+s=s.replace('''            with Session(snippet_database.engine) as writer:
+                old = writer.exec(select(WorkflowVersionAsset)).one()
+                body = old.body.replace("version: 2", "version: 3")
+                import_hash = hashlib.sha256(body.encode()).hexdigest()
+                writer.add(WorkflowVersionAsset(workflow_id="child", version=3, body=body, body_hash=import_hash))
+                writer.commit()''','''            with snippet_database.activity("contrast_writer"), Session(snippet_database.engine) as writer:
+                old = writer.exec(select(WorkflowVersionAsset)).one()
+                body = old.body.replace("version: 2", "version: 3")
+                import_hash = hashlib.sha256(body.encode()).hexdigest()
+                writer.add(WorkflowVersionAsset(workflow_id="child", version=3, body=body, body_hash=import_hash))
+                writer.commit()''')
+s=s.replace('''        try:
+            first = export(caller, draft)
+        finally:''','''        try:
+            with snippet_database.readonly_phase("snapshot-first", contrast_writer=True):
+                with snippet_database.request("export", facts_required=True):
+                    first = export(caller, draft)
+        finally:''')
+s=s.replace('''        snippet_database.statements.clear()
+        assert export(caller, draft).snippet.nodes[0].config["version"] == 3
+        prepared = prepare(caller, ordinary_definition(), first.snippet)
+        assert prepared.ready_to_apply and prepared.prepared.nodes[0].config["version"] == 2
+        assert draft == original
+        snippet_database.assert_readonly(before, "snapshot-next-pin")''','''        with snippet_database.readonly_phase("snapshot-next-pin"):
+            with snippet_database.request("next-export", facts_required=True):
+                assert export(caller, draft).snippet.nodes[0].config["version"] == 3
+            with snippet_database.request("old-pin-prepare", facts_required=True):
+                prepared = prepare(caller, ordinary_definition(), first.snippet)
+            assert prepared.ready_to_apply and prepared.prepared.nodes[0].config["version"] == 2
+            assert draft == original''')
+start=s.index('        before = snippet_database.digest()',s.index('def test_pg_zero_write'))
+end=s.index('\n\n\ndef test_pg_deleted',start)
+s=s[:start]+'''        with snippet_database.readonly_phase(case) as phase:
+            if case == "success":
+                with snippet_database.request("prepare", facts_required=True):
+                    assert prepare(caller, target, copied).ready_to_apply
+            elif case == "missing":
+                with snippet_database.request("ordinary-export-no-facts", facts_required=False):
+                    external = export(caller, ordinary_definition()).snippet
+                with snippet_database.request("missing-binding-prepare-no-facts", facts_required=False):
+                    result = prepare(caller, target, external)
+                assert not result.ready_to_apply and result.prepared is None
+            elif case == "reject":
+                copied.nodes[0].config["version"] = 999
+                with snippet_database.request("prepare", facts_required=True), pytest.raises(HTTPException) as caught:
+                    prepare(caller, target, copied)
+                assert caught.value.status_code == 422
+            elif case == "exception":
+                def unavailable(*_args: Any, **_kwargs: Any) -> Any:
+                    raise OperationalError("SELECT", {}, Exception("sanitized test failure"))
+                with snippet_database.request("prepare-connect-refused-no-start", facts_required=False), monkeypatch.context() as patch:
+                    patch.setattr(snippet_database.engine, "connect", unavailable)
+                    with pytest.raises(HTTPException) as caught:
+                        prepare(caller, target, copied)
+                    assert caught.value.status_code == 503
+            else:
+                def worker(index: int) -> Any:
+                    with Session(snippet_database.engine) as own:
+                        with snippet_database.request(f"export-{index}", facts_required=True, phase=phase):
+                            exported = export(own, draft)
+                        with snippet_database.request(f"prepare-{index}", facts_required=True, phase=phase):
+                            return prepare(own, target, exported.snippet)
+                with ThreadPoolExecutor(max_workers=4) as pool:
+                    results = list(pool.map(worker, range(8)))
+                assert all(result.ready_to_apply for result in results)
+''' + s[end:]
+s=s.replace('''        before = snippet_database.digest()
+        snippet_database.statements.clear()
+        with pytest.raises(HTTPException) as caught:
+            prepare(caller, ordinary_definition(), document)
+        assert caught.value.status_code == 422
+        assert any(issue["code"] == "SUBWORKFLOW_NOT_FOUND" for issue in caught.value.detail)
+        snippet_database.assert_readonly(before, "deleted-pin")''','''        with snippet_database.readonly_phase("deleted-pin"):
+            with snippet_database.request("prepare", facts_required=True), pytest.raises(HTTPException) as caught:
+                prepare(caller, ordinary_definition(), document)
+            assert caught.value.status_code == 422
+            assert any(issue["code"] == "SUBWORKFLOW_NOT_FOUND" for issue in caught.value.detail)''')
+p.write_text(s)
+# ASGI observation scopes cover each actual service request separately; golden remains unchanged.
+p=Path('tests/integration/workflow/test_snippet_product_paths.py');s=p.read_text()
+start=s.index('    before = snippet_database.digest()',s.index('def test_actual_http_wire'))
+end=s.index('    golden("wire"',start)
+block=s[start:end];block=block[block.index('    exported ='):];block=block.replace('    snippet_database.assert_readonly(before, "wire", require_transaction=False)\n','')
+lines=block.splitlines();wrapped=['    with snippet_database.readonly_phase("wire"):']
+for line in lines:
+    if line.startswith('    exported ='):
+        wrapped.extend(['        with snippet_database.request("export-no-facts", facts_required=False):','    '+line.replace('    exported','        exported',1)])
+    elif line.startswith('    ready ='):
+        wrapped.extend(['        with snippet_database.request("prepare-no-facts", facts_required=False):','    '+line.replace('    ready','        ready',1)])
+    else: wrapped.append('    '+line)
+s=s[:start]+'\n'.join(wrapped)+'\n'+s[end:]
+start=s.index('    before = snippet_database.digest()',s.index('def test_three_formal'))
+end=s.index('    formal_before =',start)
+block=s[start:end];block=block[block.index('    exported ='):];block=block.replace('    snippet_database.assert_readonly(before, name + "-prepare", require_transaction=name == "child")\n','')
+wrapped=['    with snippet_database.readonly_phase(name + "-prepare"):']
+for line in block.splitlines():
+    if line.startswith('    exported ='):
+        wrapped.extend(['        with snippet_database.request("export", facts_required=name != "loop"):', '    '+line.replace('    exported','        exported',1)])
+    elif line.startswith('    missing ='):
+        wrapped.extend(['        with snippet_database.request("initial-prepare-no-facts", facts_required=False):', '    '+line.replace('    missing','        missing',1)])
+    elif line.startswith('    ready ='):
+        wrapped.extend(['        with snippet_database.request("bound-prepare", facts_required=name != "loop"):', '    '+line.replace('    ready','        ready',1)])
+    else:wrapped.append('    '+line)
+s=s[:start]+'\n'.join(wrapped)+'\n'+s[end:]
+p.write_text(s)

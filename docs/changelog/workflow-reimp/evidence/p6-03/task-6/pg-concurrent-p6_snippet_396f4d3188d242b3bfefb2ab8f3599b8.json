@@ -1,0 +1,457 @@
+{
+  "phase": "snippet_readonly",
+  "label": "concurrent",
+  "schema": "p6_snippet_396f4d3188d242b3bfefb2ab8f3599b8",
+  "before": {
+    "agent_app": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "mcp_server_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "model_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "permission_group": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provider": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provider_health": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "refresh_token": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "session": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skill_asset": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user_agent_app_association": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_edges": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_node_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_nodes": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_reference": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_version": {
+      "count": 1,
+      "sha256": "6e993007c25ed9860b22e375512ff1e000f116d24dc8eee25b23f16f9a04aa32"
+    },
+    "workflows": {
+      "count": 1,
+      "sha256": "354ce74212d09f098bb8c8edae8b568600eb4bb8c75ef51e5660eaed204ea298"
+    }
+  },
+  "after": {
+    "agent_app": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "mcp_server_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "model_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "permission_group": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provider": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provider_health": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "refresh_token": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "session": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skill_asset": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user_agent_app_association": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_edges": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_node_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_nodes": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_reference": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_version": {
+      "count": 1,
+      "sha256": "6e993007c25ed9860b22e375512ff1e000f116d24dc8eee25b23f16f9a04aa32"
+    },
+    "workflows": {
+      "count": 1,
+      "sha256": "354ce74212d09f098bb8c8edae8b568600eb4bb8c75ef51e5660eaed204ea298"
+    }
+  },
+  "sql_verb_table": [
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ]
+  ],
+  "effective_transactions": [
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ],
+    [
+      "repeatable read",
+      "on"
+    ]
+  ]
+}

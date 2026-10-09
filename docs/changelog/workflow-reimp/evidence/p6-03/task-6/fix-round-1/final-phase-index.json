@@ -1,0 +1,724 @@
+{
+  "command": "final-pg-product-coverage.command.json",
+  "phase_count": 15,
+  "requests": 40,
+  "fact_requests_including_two_negative_counterexamples": 32,
+  "no_fact_requests": 8,
+  "phase_records": [
+    {
+      "file": "final-observations/pg-caller-pending-p6_snippet_70956356623b42a8afd9b7cd4f7172e3.json",
+      "label": "caller-pending",
+      "sha256": "7c8ee7ee863a5a4d91b0a9b037ba00eee76d1c98b72d26c9d460dfd3bc8cc796",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "export",
+          "facts_required": true,
+          "sql_count": 2,
+          "transaction_sample_count": 2,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "prepare",
+          "facts_required": true,
+          "sql_count": 2,
+          "transaction_sample_count": 2,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-child-prepare-p6_snippet_76c27d59787b4ee790903be41c1e5754.json",
+      "label": "child-prepare",
+      "sha256": "55d88dfb8c23429a4b027651c7b289bbeb5858888cebe1907834c0dd5e8842ec",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "export",
+          "facts_required": true,
+          "sql_count": 5,
+          "transaction_sample_count": 5,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "initial-prepare",
+          "facts_required": true,
+          "sql_count": 4,
+          "transaction_sample_count": 4,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "bound-prepare",
+          "facts_required": true,
+          "sql_count": 5,
+          "transaction_sample_count": 5,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-concurrent-p6_snippet_2ff9eef1794b4115b4d437ca9005fc37.json",
+      "label": "concurrent",
+      "sha256": "478d0bbb5e9bbe07c0d51bc3354afb971ccf69205f7e51ffb7211de9aa324cce",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "export-0",
+          "facts_required": true,
+          "sql_count": 4,
+          "transaction_sample_count": 4,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "export-1",
+          "facts_required": true,
+          "sql_count": 4,
+          "transaction_sample_count": 4,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "export-2",
+          "facts_required": true,
+          "sql_count": 4,
+          "transaction_sample_count": 4,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "export-3",
+          "facts_required": true,
+          "sql_count": 4,
+          "transaction_sample_count": 4,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "prepare-0",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "prepare-2",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "export-4",
+          "facts_required": true,
+          "sql_count": 4,
+          "transaction_sample_count": 4,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "prepare-1",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "prepare-3",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "export-5",
+          "facts_required": true,
+          "sql_count": 4,
+          "transaction_sample_count": 4,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "export-6",
+          "facts_required": true,
+          "sql_count": 4,
+          "transaction_sample_count": 4,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "export-7",
+          "facts_required": true,
+          "sql_count": 4,
+          "transaction_sample_count": 4,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "prepare-4",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "prepare-6",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "prepare-5",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "prepare-7",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-deleted-pin-p6_snippet_5cb8586042014c1a8bc00dc6c2d268b2.json",
+      "label": "deleted-pin",
+      "sha256": "10812899db3f5c210a11b7a4b176543df2eb1b53ac1351516cedcb312a0e4a89",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "prepare",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-exception-p6_snippet_f61099c5c4b7417c8fdca1656c3f64de.json",
+      "label": "exception",
+      "sha256": "4c2f23224989999d8d3daa0a56b1152688e1de85abf7bdb574c0844904792acd",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "prepare-connect-refused-no-start",
+          "facts_required": false,
+          "sql_count": 0,
+          "transaction_sample_count": 0,
+          "states": []
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-loop-prepare-p6_snippet_7d15853b4f014f6581a6f620f147c395.json",
+      "label": "loop-prepare",
+      "sha256": "19ba50de2d20fd5395a10f5ed982ece981eb97f4c592793cb5d4ea0295fc1278",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "export",
+          "facts_required": false,
+          "sql_count": 0,
+          "transaction_sample_count": 0,
+          "states": []
+        },
+        {
+          "name": "initial-prepare",
+          "facts_required": false,
+          "sql_count": 0,
+          "transaction_sample_count": 0,
+          "states": []
+        },
+        {
+          "name": "bound-prepare",
+          "facts_required": false,
+          "sql_count": 0,
+          "transaction_sample_count": 0,
+          "states": []
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-missing-p6_snippet_9582317cd40a4222a879c61fee0d12eb.json",
+      "label": "missing",
+      "sha256": "21b1c9056998fa9fa6383f591664c4e87e85d9b5079ab065507918862f39bbda",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "ordinary-export-no-facts",
+          "facts_required": false,
+          "sql_count": 0,
+          "transaction_sample_count": 0,
+          "states": []
+        },
+        {
+          "name": "missing-binding-prepare-no-facts",
+          "facts_required": false,
+          "sql_count": 0,
+          "transaction_sample_count": 0,
+          "states": []
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-observer-counterexample-missing-readonly-p6_snippet_d03f91b417c64ebd8118130aa5bfbc01.json",
+      "label": "observer-counterexample-missing-readonly",
+      "sha256": "bcbe678cb4ac74aad4674b665da8a581a5189b2c98058bc7b926bed6173c6104",
+      "status": "FAIL",
+      "expected_observer_counterexample": true,
+      "requests": [
+        {
+          "name": "bad-prepare",
+          "facts_required": true,
+          "sql_count": 2,
+          "transaction_sample_count": 2,
+          "states": [
+            [
+              "repeatable read",
+              "off"
+            ]
+          ]
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-observer-counterexample-wrong-isolation-p6_snippet_1c015076a4c34cbdb8099151aee670b8.json",
+      "label": "observer-counterexample-wrong-isolation",
+      "sha256": "81863d38aec66af8d0618e2f49c4dc0b7ed16ca9645815d95ead628a48089332",
+      "status": "FAIL",
+      "expected_observer_counterexample": true,
+      "requests": [
+        {
+          "name": "bad-prepare",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "read committed",
+              "on"
+            ]
+          ]
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-ordinary-prepare-p6_snippet_20b49ef301ec4074b98ccf5a5ba794ff.json",
+      "label": "ordinary-prepare",
+      "sha256": "a2f6f30563e13d7af8a6309a455f34211f8eda404c3a6a4e432a762fee9f6d61",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "export",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "initial-prepare",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "bound-prepare",
+          "facts_required": true,
+          "sql_count": 4,
+          "transaction_sample_count": 4,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-reject-p6_snippet_27108264b9b540379eacfb68bcd554a6.json",
+      "label": "reject",
+      "sha256": "7c008e030861c6a8b916728b27386f1985ef825931b8196a24ab229922105724",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "prepare",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-snapshot-first-p6_snippet_9062a9a47036425ba1ee79142c739876.json",
+      "label": "snapshot-first",
+      "sha256": "9d6352541a816e3fbab8ebd88476291281db0d6216914fc4cc9f1630a97dfa64",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "export",
+          "facts_required": true,
+          "sql_count": 4,
+          "transaction_sample_count": 4,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        }
+      ],
+      "auxiliary_roles": [
+        "contrast_writer",
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-snapshot-next-pin-p6_snippet_9062a9a47036425ba1ee79142c739876.json",
+      "label": "snapshot-next-pin",
+      "sha256": "2541b35d6c2dedc6f474245795a2b7bdd6d3f2be52ea680de4e3bc4ec6569f73",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "next-export",
+          "facts_required": true,
+          "sql_count": 4,
+          "transaction_sample_count": 4,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        },
+        {
+          "name": "old-pin-prepare",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-success-p6_snippet_14fdb0297899472f819b00b2a6b99bf9.json",
+      "label": "success",
+      "sha256": "7cee03fb6be1a2c6aa691fb8492dc6fd56a559690b3f3b2b2d2c1ed6ab94ba39",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "prepare",
+          "facts_required": true,
+          "sql_count": 3,
+          "transaction_sample_count": 3,
+          "states": [
+            [
+              "repeatable read",
+              "on"
+            ]
+          ]
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    },
+    {
+      "file": "final-observations/pg-wire-p6_snippet_386b48dc84ea4bc19dc3bffc148fcdd9.json",
+      "label": "wire",
+      "sha256": "7042256e9244b47935081436f9ae44422343d6735855b5e454b3cb3fbc716ddb",
+      "status": "PASS",
+      "expected_observer_counterexample": false,
+      "requests": [
+        {
+          "name": "export-no-facts",
+          "facts_required": false,
+          "sql_count": 0,
+          "transaction_sample_count": 0,
+          "states": []
+        },
+        {
+          "name": "prepare-no-facts",
+          "facts_required": false,
+          "sql_count": 0,
+          "transaction_sample_count": 0,
+          "states": []
+        }
+      ],
+      "auxiliary_roles": [
+        "observer_digest"
+      ]
+    }
+  ],
+  "public_schema_count": 15,
+  "public_records": [
+    {
+      "file": "final-observations/public-p6_snippet_14fdb0297899472f819b00b2a6b99bf9.json",
+      "sha256": "cbe778648ff820726297dd5fbf4e02d1e92c6477a23a707e5eb9e1ae13321c12",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_1c015076a4c34cbdb8099151aee670b8.json",
+      "sha256": "19792ded7857482124d70704f3ec25b8066022e791526fbe55cb0f76449aee77",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_20b49ef301ec4074b98ccf5a5ba794ff.json",
+      "sha256": "2e5fb768b5c84c71f3aeb2eb680765515867de09f52faf1aaf19678b77ea3298",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_27108264b9b540379eacfb68bcd554a6.json",
+      "sha256": "0b99817927b995ac7b6b5ca068a48a7419e0b0f99704432a10727ec27807c306",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_2ff9eef1794b4115b4d437ca9005fc37.json",
+      "sha256": "2fc47386ffb5ad6f54d3c7a8b7236d9de0ec52ea8977eb308ea6949a3686ab9c",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_386b48dc84ea4bc19dc3bffc148fcdd9.json",
+      "sha256": "6c958ef9be48861fd32a389ce6127e54a75b867ca56f82441eb0e0c043a187b9",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_3e51da48ec1f409aa5e2c469ab43e377.json",
+      "sha256": "d86d580e0c1f5787123c2dff1d62c99459154dfb48fbf1fd6c375e39262d2a98",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_5cb8586042014c1a8bc00dc6c2d268b2.json",
+      "sha256": "c2b35a5d9db563bdd1064434b11d42782f7c604b6dc13de7edfb15dbec5ae6d6",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_70956356623b42a8afd9b7cd4f7172e3.json",
+      "sha256": "39b008501fdc93f7ed2e3fddaf8157eaded94f8c0a23858c8b6439c60193b365",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_76c27d59787b4ee790903be41c1e5754.json",
+      "sha256": "3444477ca5c9eba7da7a23f4cd6294e4534e15cf3767d67c2aaf46b63fe82b73",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_7d15853b4f014f6581a6f620f147c395.json",
+      "sha256": "9afb0141c51de597b617645163c18460af0cd4667345070e5169d7b651395c6e",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_9062a9a47036425ba1ee79142c739876.json",
+      "sha256": "88ffb81cdad6a169fb57d879837e486a7435ae9c55746f055184617b9be788de",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_9582317cd40a4222a879c61fee0d12eb.json",
+      "sha256": "2b41efaed2cdc7a9a4c2e9169319a6fbcbce24cdc1a4a60c97a383261138ba6d",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_d03f91b417c64ebd8118130aa5bfbc01.json",
+      "sha256": "ee92b7dd1d087cc2cfe48e80e93c2c9240647f5dcb4a69673b830311748d0063",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    },
+    {
+      "file": "final-observations/public-p6_snippet_f61099c5c4b7417c8fdca1656c3f64de.json",
+      "sha256": "9ac3e9f1bc7f15cf6d830176568764c8a71730e03aa02c531bcc4d3ecbed2215",
+      "content_structure_unchanged": true,
+      "only_owned_schema_dropped": true
+    }
+  ],
+  "negative_observation_status_is_expected_test_assertion_not_product_failure": true
+}

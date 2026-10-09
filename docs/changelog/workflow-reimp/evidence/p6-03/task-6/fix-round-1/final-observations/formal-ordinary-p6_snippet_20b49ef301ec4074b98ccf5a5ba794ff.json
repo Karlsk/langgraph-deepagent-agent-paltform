@@ -1,0 +1,484 @@
+{
+  "phase": "formal_validate_save_task_audit_writes",
+  "schema": "p6_snippet_20b49ef301ec4074b98ccf5a5ba794ff",
+  "before": {
+    "agent_app": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "mcp_server_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "model_config": {
+      "count": 2,
+      "sha256": "5738a53e00117808a8d665b737f0d4da60fc90a4a8fcdb5d032ba583974b92eb"
+    },
+    "permission_group": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provider": {
+      "count": 1,
+      "sha256": "83e8d93108991f0ec7671c9c3271cc2cd93c993f3975ecc14a27e945a1dafcf4"
+    },
+    "provider_health": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "refresh_token": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "session": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skill_asset": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user_agent_app_association": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_edges": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_node_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_nodes": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_reference": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_version": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflows": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "after": {
+    "agent_app": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "mcp_server_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "model_config": {
+      "count": 2,
+      "sha256": "5738a53e00117808a8d665b737f0d4da60fc90a4a8fcdb5d032ba583974b92eb"
+    },
+    "permission_group": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provider": {
+      "count": 1,
+      "sha256": "83e8d93108991f0ec7671c9c3271cc2cd93c993f3975ecc14a27e945a1dafcf4"
+    },
+    "provider_health": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "refresh_token": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "session": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skill_asset": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user_agent_app_association": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_edges": {
+      "count": 3,
+      "sha256": "16c28799add01c9a7a2d15f6faa119445dfde918ba0c11a8ad8297e0926bd167"
+    },
+    "workflow_node_runs": {
+      "count": 3,
+      "sha256": "97e48c9592cd3870609951e0b559a857b89bb3489703b2184af34aa66e3da866"
+    },
+    "workflow_nodes": {
+      "count": 3,
+      "sha256": "fe44fc8ced70683627abaa66b259b9a1358b8f7e624b5d7dc5547a708efb7b85"
+    },
+    "workflow_reference": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_runs": {
+      "count": 1,
+      "sha256": "16932512846e4a4d786fd15650157a0dfe796faad49ecd6ab83bf8fd2248d4e4"
+    },
+    "workflow_version": {
+      "count": 1,
+      "sha256": "526431bf5365bee7f820af56ee61f1273d32e1caabdb83c2cfe139b98b844e05"
+    },
+    "workflows": {
+      "count": 1,
+      "sha256": "bff977a646b5669dccb02249443440787a4ddeb8a1a5d7dd6b306cae9aa6a4b2"
+    }
+  },
+  "sql_verb_table": [
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SET",
+      ""
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      ""
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      "provider"
+    ],
+    [
+      "SELECT",
+      "model_config"
+    ],
+    [
+      "SELECT",
+      ""
+    ],
+    [
+      "SELECT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "INSERT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_nodes"
+    ],
+    [
+      "SELECT",
+      "workflow_edges"
+    ],
+    [
+      "INSERT",
+      "workflow_edges"
+    ],
+    [
+      "INSERT",
+      "workflow_nodes"
+    ],
+    [
+      "INSERT",
+      "workflow_version"
+    ],
+    [
+      "SELECT",
+      "workflow_nodes"
+    ],
+    [
+      "SELECT",
+      "workflow_edges"
+    ],
+    [
+      "DELETE",
+      "workflow_reference"
+    ],
+    [
+      "SELECT",
+      ""
+    ],
+    [
+      "SELECT",
+      ""
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_nodes"
+    ],
+    [
+      "SELECT",
+      "workflow_edges"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_nodes"
+    ],
+    [
+      "SELECT",
+      "workflow_edges"
+    ],
+    [
+      "SELECT",
+      ""
+    ],
+    [
+      "SELECT",
+      ""
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_nodes"
+    ],
+    [
+      "SELECT",
+      "workflow_edges"
+    ],
+    [
+      "SELECT",
+      "workflows"
+    ],
+    [
+      "SELECT",
+      "workflow_nodes"
+    ],
+    [
+      "SELECT",
+      "workflow_edges"
+    ],
+    [
+      "SELECT",
+      ""
+    ],
+    [
+      "INSERT",
+      "workflow_runs"
+    ],
+    [
+      "INSERT",
+      "workflow_node_runs"
+    ],
+    [
+      "SELECT",
+      "workflow_node_runs"
+    ],
+    [
+      "SELECT",
+      "workflow_node_runs"
+    ],
+    [
+      "UPDATE",
+      "workflow_node_runs"
+    ],
+    [
+      "INSERT",
+      "workflow_node_runs"
+    ],
+    [
+      "SELECT",
+      "workflow_node_runs"
+    ],
+    [
+      "SELECT",
+      "workflow_node_runs"
+    ],
+    [
+      "UPDATE",
+      "workflow_node_runs"
+    ],
+    [
+      "INSERT",
+      "workflow_node_runs"
+    ],
+    [
+      "SELECT",
+      "workflow_node_runs"
+    ],
+    [
+      "SELECT",
+      "workflow_node_runs"
+    ],
+    [
+      "UPDATE",
+      "workflow_node_runs"
+    ],
+    [
+      "SELECT",
+      "workflow_runs"
+    ],
+    [
+      "UPDATE",
+      "workflow_runs"
+    ],
+    [
+      "SELECT",
+      "workflow_runs"
+    ],
+    [
+      "SELECT",
+      "workflow_node_runs"
+    ]
+  ],
+  "business_output_asserted": true,
+  "audit_status_execution_links_asserted": true,
+  "llm_sdk_span_links_asserted": true,
+  "sdk_span_count": 26,
+  "child_parent_root_pin_links_asserted": false,
+  "generation_and_tool_spans_asserted": true
+}

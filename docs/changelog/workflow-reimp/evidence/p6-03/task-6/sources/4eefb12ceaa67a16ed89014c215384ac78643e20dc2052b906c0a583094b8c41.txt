@@ -1,0 +1,20 @@
+import hashlib,json,subprocess,sys
+from pathlib import Path
+REPO=Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent'); ROOT=REPO/'docs/changelog/workflow-reimp/evidence/p6-03/task-6'; ROOT.mkdir(parents=True,exist_ok=True)
+label,cwd,*argv=sys.argv[1:]; assert not (ROOT/(label+'.log')).exists()
+files=[p for folder in ['app','tests','agent-web/src','agent-web/tests'] for p in (REPO/folder).rglob('*') if p.suffix in {'.py','.ts','.vue','.json'}]
+files += [REPO/p for p in ['AGENTS.md','agent-web/README.md','Makefile','pyproject.toml','uv.lock','agent-web/package.json','agent-web/package-lock.json','agent-web/vitest.config.ts','agent-web/tsconfig.test.json','agent-web/tsconfig.app.json','agent-web/tsconfig.json','docs/changelog/workflow-reimp/CONTRACT-v2.md','docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md']]
+files += [Path(p) for p in ['/private/tmp/p6-03-env.sh','/private/tmp/p6-03-guard/sitecustomize.py','/private/tmp/p6-03-guard/frontend-guard.cjs','/private/tmp/p6-03-guard/trusted-launches.json','/private/tmp/p6-03-guard/sandbox-bootstrap.py','/private/tmp/p6-03-task6-env.sh','/private/tmp/p6-03-task6-guard/sitecustomize.py','/private/tmp/p6-03-task6-guard/trusted-launches.json','/private/tmp/p6-03-task6-smoke.py','/private/tmp/p6-03-task6-coverage.ini',__file__]]
+manifest={}; (ROOT/'sources').mkdir(exist_ok=True)
+for p in files:
+    content=p.read_bytes(); sha=hashlib.sha256(content).hexdigest(); archive=ROOT/'sources'/(sha+'.txt')
+    if archive.exists(): assert archive.read_bytes()==content
+    else: archive.write_bytes(content)
+    manifest[str(p)]={'sha256':sha,'snapshot':str(archive.relative_to(ROOT))}
+meta={'argv':argv,'cwd':str(REPO/cwd),'baseline':'a62575e9c7d14929e8b4cb23d31d7669393558e8','sources':manifest}
+meta['private_env_sha256']=hashlib.sha256(Path('/private/tmp/p6-01a-test-env.sh').read_bytes()).hexdigest()
+meta['trusted_launchers']={k:hashlib.sha256(Path(v).read_bytes()).hexdigest() for k,v in json.loads(Path('/private/tmp/p6-03-task6-guard/trusted-launches.json').read_text())['paths'].items()}
+path=ROOT/(label+'.command.json'); path.write_text(json.dumps(meta,indent=2)+'\n')
+with (ROOT/(label+'.log')).open('w') as out:
+    r=subprocess.run(argv,cwd=REPO/cwd,stdout=out,stderr=subprocess.STDOUT,check=False)
+meta['exit_code']=r.returncode; meta['drift']={k:hashlib.sha256(Path(k).read_bytes()).hexdigest() for k,v in manifest.items() if hashlib.sha256(Path(k).read_bytes()).hexdigest()!=v['sha256']}; path.write_text(json.dumps(meta,indent=2)+'\n'); print(label,'exit',r.returncode,'drift',len(meta['drift']))

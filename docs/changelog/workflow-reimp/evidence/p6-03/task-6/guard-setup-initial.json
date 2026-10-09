@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "python3",
+    "/private/tmp/p6-03-task6-setup.py"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "exit_code": 1,
+  "failure": "FileNotFoundError: assumed /opt/homebrew/bin/docker; launcher then could not snapshot nonexistent dedicated env",
+  "classification": "harness/setup failure, not product RED",
+  "setup_sha256": "8c6a71ce97e092d9ef7e5b75e8786590efd7b0e67b0497e774e4e7cc400bea8e"
+}

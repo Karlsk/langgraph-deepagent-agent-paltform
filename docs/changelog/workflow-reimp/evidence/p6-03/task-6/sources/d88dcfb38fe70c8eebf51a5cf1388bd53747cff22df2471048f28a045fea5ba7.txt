@@ -1,0 +1,15 @@
+"""Read-only baseline/diff source inventory, separate from guarded checks."""
+import subprocess,json,hashlib
+from pathlib import Path
+repo=Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent');out=repo/'docs/changelog/workflow-reimp/evidence/p6-03/task-6';base='f7765fdc3596b72d45d38ce7370f485efa5b5628'
+commands=[]
+def git(*args):
+    argv=['git',*args]; r=subprocess.run(argv,cwd=repo,capture_output=True);commands.append({'argv':argv,'cwd':str(repo),'exit_code':r.returncode,'stdout_sha256':hashlib.sha256(r.stdout).hexdigest()});return r
+names=git('diff','--name-only',base,'--','app','agent-web/src').stdout.decode().splitlines()
+files={}
+for name in names+['app/workflow/ports.py','app/workflow/models.py']:
+    old=git('show',f'{base}:{name}')
+    diff=git('diff','--unified=0',base,'--',name)
+    files[name]={'baseline_text':old.stdout.decode() if old.returncode==0 else None,'diff':diff.stdout.decode(),'current_sha256':hashlib.sha256((repo/name).read_bytes()).hexdigest()}
+(out/'whole-scope-git-source-inventory.json').write_text(json.dumps({'baseline':base,'product_names':names,'files':files,'readonly_git_commands':commands},indent=2)+'\n')
+print('readonly baseline/product diff inventory',len(names),'files')

@@ -1,0 +1,251 @@
+diff --git a/app/workflow/api.py b/app/workflow/api.py
+index 9ff55690..9849d470 100644
+--- a/app/workflow/api.py
++++ b/app/workflow/api.py
+@@ -21,0 +22 @@ import json
++import math
+@@ -25 +26 @@ from collections.abc import AsyncIterator, Callable
+-from typing import Any, Literal
++from typing import Any, Literal, cast
+@@ -51,0 +53,3 @@ from app.schemas.base import PageResult
++from app.schemas.workflow_snippet import SnippetExportRequest, SnippetPrepareRequest
++from app.services.workflow.snippet import export_workflow_snippet, prepare_workflow_snippet
++from app.workflow.snippet_models import SnippetLimits, JsonObject, _snippet_wire
+@@ -79,0 +84 @@ from app.services.workflow.node_admission import (
++    _snippet_safe_issue_locator,
+@@ -115 +120 @@ from app.workflow.rules import MAX_DEPTH
+-from app.workflow.validation import ValidationIssue, ValidationReport
++from app.workflow.validation import ISSUE_CODES, ValidationIssue, ValidationReport
+@@ -1708,0 +1714,232 @@ async def execute_node_debug(
++
++
++def _snippet_limits() -> SnippetLimits:
++    return SnippetLimits(
++        request_bytes=settings.WORKFLOW_SNIPPET_MAX_REQUEST_BYTES,
++        response_bytes=settings.WORKFLOW_SNIPPET_MAX_RESPONSE_BYTES,
++        nodes=settings.WORKFLOW_SNIPPET_MAX_NODES,
++        graph_nodes=settings.WORKFLOW_SNIPPET_MAX_GRAPH_NODES,
++        graph_edges=settings.WORKFLOW_SNIPPET_MAX_GRAPH_EDGES,
++        json_depth=settings.WORKFLOW_SNIPPET_MAX_JSON_DEPTH,
++    )
++
++
++def _decode_snippet_request(body: bytes, *, limits: SnippetLimits) -> JsonObject:
++    """Reject original JSON ambiguity and capacity before any model/graph work."""
++
++    def reject(code: str, field: str, status: int = 422) -> None:
++        raise HTTPException(status, [{"code": code, "field": field}])
++
++    if len(body) > limits.request_bytes:
++        reject("SNIPPET_LIMIT_EXCEEDED", "request_bytes", 413)
++    try:
++        text_body = body.decode("utf-8", errors="strict")
++        depth, quoted, escaped = 0, False, False
++        for character in text_body:
++            if quoted:
++                if escaped:
++                    escaped = False
++                elif character == "\\":
++                    escaped = True
++                elif character == '"':
++                    quoted = False
++            elif character == '"':
++                quoted = True
++            elif character in "[{":
++                depth += 1
++                if depth > limits.json_depth:
++                    reject("SNIPPET_LIMIT_EXCEEDED", "json_depth", 413)
++            elif character in "]}":
++                depth -= 1
++
++        def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
++            result: dict[str, Any] = {}
++            for key, value in items:
++                if key in result:
++                    raise ValueError("duplicate JSON key")
++                result[key] = value
++            return result
++
++        def nonfinite(_value: str) -> Any:
++            raise ValueError("nonfinite JSON number")
++
++        result = json.loads(text_body, object_pairs_hook=pairs, parse_constant=nonfinite)
++        if not isinstance(result, dict):
++            raise ValueError("JSON object required")
++        pending: list[Any] = [result]
++        while pending:
++            item = pending.pop()
++            if isinstance(item, str):
++                item.encode("utf-8", errors="strict")
++            elif isinstance(item, float) and not math.isfinite(item):
++                raise ValueError("nonfinite JSON number")
++            elif isinstance(item, dict):
++                pending.extend(item.keys())
++                pending.extend(item.values())
++            elif isinstance(item, list):
++                pending.extend(item)
++    except (ValueError, UnicodeError, RecursionError):
++        reject("DSL_SHAPE_INVALID", "document")
++        raise AssertionError("unreachable")
++    for origin in ("definition", "snippet"):
++        graph = result.get(origin)
++        if not isinstance(graph, dict):
++            continue
++        for name, maximum in (
++            ("nodes", limits.nodes if origin == "snippet" else limits.graph_nodes),
++            ("edges", limits.graph_edges),
++        ):
++            values = graph.get(name)
++            if isinstance(values, list) and len(values) > maximum:
++                reject("SNIPPET_LIMIT_EXCEEDED", origin + "/" + name, 413)
++    return cast(JsonObject, result)
++
++
++def _snippet_http_response(status: int, data: Any, *, limits: SnippetLimits) -> JSONResponse:
++    content = {"code": status, "message": "success" if status == 200 else "snippet request rejected", "data": data}
++    response = JSONResponse(status_code=status, content=content)
++    if status in {500, 503} or len(response.body) <= limits.response_bytes:
++        return response
++    return JSONResponse(
++        status_code=413,
++        content={
++            "code": 413,
++            "message": "snippet limit exceeded",
++            "data": {
++                "metadata": {
++                    "issues": [
++                        {
++                            "code": "SNIPPET_LIMIT_EXCEEDED",
++                            "field": "response_bytes",
++                            "message": "snippet limit exceeded",
++                        }
++                    ]
++                }
++            },
++        },
++    )
++
++
++def _snippet_http_rejection(exc: HTTPException, *, limits: SnippetLimits) -> JSONResponse:
++    issues = []
++    if isinstance(exc.detail, list):
++        for item in exc.detail:
++            if not isinstance(item, dict):
++                continue
++            code = item.get("code", "DSL_SHAPE_INVALID")
++            if code not in ISSUE_CODES:
++                code = "DSL_SHAPE_INVALID"
++            raw_field = str(item.get("field", "document"))
++            prefix, separator, field = raw_field.partition("/")
++            if prefix in {"definition", "snippet"}:
++                field = prefix + ("/" + _snippet_safe_issue_locator(field) if separator else "")
++            elif prefix in {"bindings", "node_keys", "request_bytes", "response_bytes", "json_depth"}:
++                field = prefix
++                if separator and prefix == "bindings":
++                    index, _, side = raw_field[len(prefix) + 1 :].partition("/")
++                    if index.isdecimal():
++                        field += "/" + index
++                        if side in {"source", "target"}:
++                            field += "/" + side
++            else:
++                field = _snippet_safe_issue_locator(raw_field)
++            issues.append({"code": code, "field": field, "message": f"snippet validation failed: {code}"})
++    return _snippet_http_response(exc.status_code, {"metadata": {"issues": issues}} if issues else None, limits=limits)
++
++
++def _snippet_request_issue(exc: ValidationError, *, prepare: bool) -> HTTPException:
++    issues = []
++    for error in exc.errors(include_input=False, include_context=False, include_url=False):
++        loc = error["loc"]
++        code = "DSL_SHAPE_INVALID"
++        if not prepare and (not loc or loc[0] == "node_keys"):
++            code = "SNIPPET_SELECTION_INVALID"
++        if prepare and loc and loc[0] == "bindings":
++            code = "SNIPPET_BINDING_INVALID"
++        issues.append(
++            {
++                "code": code,
++                "field": str(loc[0])
++                if loc and loc[0] in {"definition", "snippet", "node_keys", "bindings"}
++                else "document",
++            }
++        )
++    return HTTPException(422, issues)
++
++
++async def _snippet_http_request(request: Request, workflow_id: str, db: DBSession, *, prepare: bool) -> JSONResponse:
++    limits = _snippet_limits()
++    try:
++        chunks = bytearray()
++        async for chunk in request.stream():
++            if len(chunks) + len(chunk) > limits.request_bytes:
++                raise HTTPException(413, [{"code": "SNIPPET_LIMIT_EXCEEDED", "field": "request_bytes"}])
++            chunks.extend(chunk)
++        raw = _decode_snippet_request(bytes(chunks), limits=limits)
++        try:
++            selection = (
++                SnippetPrepareRequest.model_validate(raw) if prepare else SnippetExportRequest.model_validate(raw)
++            )
++        except ValidationError as exc:
++            raise _snippet_request_issue(exc, prepare=prepare) from None
++        if selection.definition.get("workflow_id") != workflow_id:
++            raise HTTPException(422, [{"code": "SNIPPET_DEFINITION_MISMATCH", "field": "definition/workflow_id"}])
++        try:
++            _validate_workflow_id(workflow_id)
++        except ValueError:
++            raise HTTPException(
++                422, [{"code": "SNIPPET_DEFINITION_MISMATCH", "field": "definition/workflow_id"}]
++            ) from None
++        if isinstance(selection, SnippetPrepareRequest):
++            result = await run_in_threadpool(
++                prepare_workflow_snippet,
++                db,
++                selection,
++                limits=limits,
++                max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH,
++            )
++        else:
++            result = await run_in_threadpool(
++                export_workflow_snippet,
++                db,
++                selection,
++                limits=limits,
++                max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH,
++            )
++        return _snippet_http_response(200, _snippet_wire(result), limits=limits)
++    except HTTPException as exc:
++        return _snippet_http_rejection(exc, limits=limits)
++    except Exception:
++        logger.exception("workflow_snippet_request_failed")
++        return _snippet_http_response(500, None, limits=limits)
++
++
++async def _snippet_require_bearer(request: Request) -> None:
++    """Give missing credentials the snippet contract's 401 before HTTPBearer."""
++    scheme, _, credentials = request.headers.get("authorization", "").partition(" ")
++    if scheme.lower() != "bearer" or not credentials.strip():
++        raise HTTPException(401, "authentication required", headers={"WWW-Authenticate": "Bearer"})
++
++
++@router.post("/workflows/{workflow_id}/snippet", dependencies=[Depends(_snippet_require_bearer)])
++@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_snippet_export"][0])
++async def export_snippet(
++    request: Request,
++    workflow_id: str,
++    user: User = Depends(require_workflow_admin),
++    db: DBSession = Depends(get_db_session),
++) -> JSONResponse:
++    """Export an administrator's selected temporary draft without side effects."""
++    return await _snippet_http_request(request, workflow_id, db, prepare=False)
++
++
++@router.post("/workflows/{workflow_id}/snippet/prepare", dependencies=[Depends(_snippet_require_bearer)])
++@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_snippet_prepare"][0])
++async def prepare_snippet(
++    request: Request,
++    workflow_id: str,
++    user: User = Depends(require_workflow_admin),
++    db: DBSession = Depends(get_db_session),
++) -> JSONResponse:
++    """Prepare a portable patch; actual application remains a local edit."""
++    return await _snippet_http_request(request, workflow_id, db, prepare=True)

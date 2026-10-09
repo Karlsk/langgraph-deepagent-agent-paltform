@@ -1,0 +1,5 @@
+[run]
+source = app
+omit = app/workflow/config/*
+[report]
+show_missing = True

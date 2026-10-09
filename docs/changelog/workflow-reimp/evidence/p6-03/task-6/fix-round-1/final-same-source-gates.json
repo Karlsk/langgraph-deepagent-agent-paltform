@@ -1,0 +1,184 @@
+{
+  "status": "PASS",
+  "source_map_sha256": "3c49e983d20080e19d74ec67465d6f937860494c076e439a53706631848de37b",
+  "source_file_count": 602,
+  "gates": [
+    {
+      "label": "final2-be-unit-coverage",
+      "exit_code": 0,
+      "no_source_drift": true,
+      "source_map_sha256": "3c49e983d20080e19d74ec67465d6f937860494c076e439a53706631848de37b",
+      "command_sha256": "9d50179181fb5bf0ff4a37a67dc281b51e4cdb4c6026e104f268654f27cd510e",
+      "log_sha256": "98284cab61a450d811837473a166edaf11437480e780d1ea9f6519335f6a0eb2",
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "env",
+        "COVERAGE_FILE=/private/tmp/p6-03-task6-fix1-final.coverage",
+        "uv",
+        "run",
+        "python",
+        "/private/tmp/p6-03-task6-fix1-pytest-v2.py",
+        "-m",
+        "unit",
+        "--cov=app",
+        "--cov-config=/private/tmp/p6-03-task6-coverage.ini",
+        "--cov-report=json:docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/backend-final-unit-coverage.json",
+        "--tb=line"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent"
+    },
+    {
+      "label": "final2-fe-full-coverage",
+      "exit_code": 0,
+      "no_source_drift": true,
+      "source_map_sha256": "3c49e983d20080e19d74ec67465d6f937860494c076e439a53706631848de37b",
+      "command_sha256": "67da5b489d4cc8fa20532bb0c5e2990ecc6ac07ab6af03baa4c26d1bcbfbba3a",
+      "log_sha256": "05bafb8fe746751a12110e4d5540fd9a50dc715dba857f67964ec813fa859c4b",
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "/opt/homebrew/bin/node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--maxWorkers=2",
+        "--coverage",
+        "--coverage.provider=v8",
+        "--coverage.reporter=json",
+        "--coverage.reporter=text",
+        "--coverage.reportsDirectory=/private/tmp/p6-03-task6-fix1-fe-coverage"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web"
+    },
+    {
+      "label": "final2-be-lint",
+      "exit_code": 0,
+      "no_source_drift": true,
+      "source_map_sha256": "3c49e983d20080e19d74ec67465d6f937860494c076e439a53706631848de37b",
+      "command_sha256": "ab5ff62753c850d9fe1f5adc8190f6c8b36dbbf876bb1d0458748f5162b7f1c6",
+      "log_sha256": "d4407b9ac6db35ff6419b5907cf940b68df96b00a09243b4eb7736ac177442cc",
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "make",
+        "lint"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent"
+    },
+    {
+      "label": "final2-be-type",
+      "exit_code": 0,
+      "no_source_drift": true,
+      "source_map_sha256": "3c49e983d20080e19d74ec67465d6f937860494c076e439a53706631848de37b",
+      "command_sha256": "0891326ed6786d1add8514ec83c1999f7e631f527e9b1539c77589734e579a5b",
+      "log_sha256": "68199189f2d18e859b61b95710dde85ea799dfdf611fd4932de9c8338064b512",
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "make",
+        "typecheck"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent"
+    },
+    {
+      "label": "final2-be-compile",
+      "exit_code": 0,
+      "no_source_drift": true,
+      "source_map_sha256": "3c49e983d20080e19d74ec67465d6f937860494c076e439a53706631848de37b",
+      "command_sha256": "940cd2f9076a7576a3032a0c9022a4c59ceac0d43ef64d26526730a94472ebb6",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "uv",
+        "run",
+        "python",
+        "-m",
+        "compileall",
+        "-q",
+        "app"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent"
+    },
+    {
+      "label": "final2-fe-type",
+      "exit_code": 0,
+      "no_source_drift": true,
+      "source_map_sha256": "3c49e983d20080e19d74ec67465d6f937860494c076e439a53706631848de37b",
+      "command_sha256": "5785b99773284cbe96195dea9e61bebdccde8409d6dad160364593dd4bcca40b",
+      "log_sha256": "6767c11e54b592c78cb505e2231579ee1e6f897385801b77c6660eb28c78d5c4",
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "npm",
+        "run",
+        "type-check",
+        "--",
+        "--force"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web"
+    },
+    {
+      "label": "final2-fe-build",
+      "exit_code": 0,
+      "no_source_drift": true,
+      "source_map_sha256": "3c49e983d20080e19d74ec67465d6f937860494c076e439a53706631848de37b",
+      "command_sha256": "9bd200d9d2f544ba4b8e683860f2fec427422c0923ff87d7de832da02b0a5b32",
+      "log_sha256": "d22cf7a877f5d00f78a9efaec6919295f6c9968ea76e89dec633b0c51473654a",
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web"
+    },
+    {
+      "label": "final-pg-product-coverage",
+      "exit_code": 0,
+      "no_source_drift": true,
+      "source_map_sha256": "3c49e983d20080e19d74ec67465d6f937860494c076e439a53706631848de37b",
+      "command_sha256": "b668ec411633666d0fcb718a9fa08dece9334f785a0992c5fb342dd8b005f54a",
+      "log_sha256": "564555121e22ee993f2a4242c317bbdaf340861060186d16ce74f1b4ca2cede6",
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-task6-env.sh",
+        "env",
+        "COVERAGE_FILE=/private/tmp/p6-03-task6-fix1-final.coverage",
+        "uv",
+        "run",
+        "python",
+        "/private/tmp/p6-03-task6-fix1-pytest-v2.py",
+        "tests/integration/workflow/test_snippet_pg_contract.py",
+        "tests/integration/workflow/test_snippet_product_paths.py",
+        "-m",
+        "integration",
+        "-v",
+        "--tb=line",
+        "--cov=app",
+        "--cov-append",
+        "--cov-config=/private/tmp/p6-03-task6-coverage.ini",
+        "--cov-report=json:docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/backend-final-coverage.json"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent"
+    },
+    {
+      "label": "final-coverage-compatibility-ast",
+      "exit_code": 0,
+      "no_source_drift": true,
+      "source_map_sha256": "3c49e983d20080e19d74ec67465d6f937860494c076e439a53706631848de37b",
+      "command_sha256": "04b305498040eaaf245de87ca3928924bdbc8989ffd5223d1dc0925b4af3cbd4",
+      "log_sha256": "483f273113c75d4192c29d5f1cc70d4052c41b2c887330df4cea92448c723384",
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "uv",
+        "run",
+        "python",
+        "/private/tmp/p6-03-task6-fix1-audit.py"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent"
+    }
+  ]
+}

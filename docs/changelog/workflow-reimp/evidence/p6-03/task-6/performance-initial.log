@@ -1,0 +1,68 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 15 items
+
+tests/unit/workflow/test_snippet_performance.py::test_fixed_scale_prepare_concurrent_and_repeated_paste[ordinary-3-5] Loading environment: Environment.TEST
+{
+    'sample': 'ordinary',
+    'source_nodes': 3,
+    'source_edges': 3,
+    'independent_paths': 1,
+    'single_requests': 5,
+    'concurrent_requests': 10,
+    'workers': 4,
+    'single_seconds': 0.10712316699209623,
+    'concurrent_seconds': 0.1769297910068417,
+    'python_tracemalloc_peak_bytes': 4886744,
+    'catalog': 'one response list; no per-dependency graph copies',
+    'production_slo_claim': False
+}
+PASSED
+tests/unit/workflow/test_snippet_performance.py::test_fixed_scale_prepare_concurrent_and_repeated_paste[loop-5-5] {
+    'sample': 'loop',
+    'source_nodes': 5,
+    'source_edges': 4,
+    'independent_paths': 0,
+    'single_requests': 5,
+    'concurrent_requests': 10,
+    'workers': 4,
+    'single_seconds': 0.11951633299759123,
+    'concurrent_seconds': 0.20518245799758006,
+    'python_tracemalloc_peak_bytes': 3144381,
+    'catalog': 'one response list; no per-dependency graph copies',
+    'production_slo_claim': False
+}
+PASSED
+tests/unit/workflow/test_snippet_performance.py::test_fixed_scale_prepare_concurrent_and_repeated_paste[many_paths-128-3] {
+    'sample': 'many_paths',
+    'source_nodes': 1,
+    'source_edges': 0,
+    'independent_paths': 128,
+    'single_requests': 3,
+    'concurrent_requests': 6,
+    'workers': 4,
+    'single_seconds': 0.4552879160037264,
+    'concurrent_seconds': 0.8108434169989778,
+    'python_tracemalloc_peak_bytes': 4209586,
+    'catalog': 'one response list; no per-dependency graph copies',
+    'production_slo_claim': False
+}
+PASSED
+tests/unit/workflow/test_snippet_performance.py::test_graph_capacity_exact_boundary_before_semantic_analysis[-1-nodes-8] PASSED
+tests/unit/workflow/test_snippet_performance.py::test_graph_capacity_exact_boundary_before_semantic_analysis[-1-edges-12] PASSED
+tests/unit/workflow/test_snippet_performance.py::test_graph_capacity_exact_boundary_before_semantic_analysis[0-nodes-8] PASSED
+tests/unit/workflow/test_snippet_performance.py::test_graph_capacity_exact_boundary_before_semantic_analysis[0-edges-12] PASSED
+tests/unit/workflow/test_snippet_performance.py::test_graph_capacity_exact_boundary_before_semantic_analysis[1-nodes-8] PASSED
+tests/unit/workflow/test_snippet_performance.py::test_graph_capacity_exact_boundary_before_semantic_analysis[1-edges-12] PASSED
+tests/unit/workflow/test_snippet_performance.py::test_json_container_depth_exact_boundary[-1] PASSED
+tests/unit/workflow/test_snippet_performance.py::test_json_container_depth_exact_boundary[0] PASSED
+tests/unit/workflow/test_snippet_performance.py::test_json_container_depth_exact_boundary[1] PASSED
+tests/unit/workflow/test_snippet_performance.py::test_selected_node_limit_exact_boundary[-1] PASSED
+tests/unit/workflow/test_snippet_performance.py::test_selected_node_limit_exact_boundary[0] PASSED
+tests/unit/workflow/test_snippet_performance.py::test_selected_node_limit_exact_boundary[1] PASSED
+
+============================== 15 passed in 2.75s ==============================
