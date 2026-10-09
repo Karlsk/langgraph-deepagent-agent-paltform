@@ -129,6 +129,12 @@ def parse_http_date_from_env(env_key: str) -> datetime | None:
 class Settings:
     """Application settings without using pydantic."""
 
+    WORKFLOW_SNIPPET_MAX_REQUEST_BYTES: int
+    WORKFLOW_SNIPPET_MAX_RESPONSE_BYTES: int
+    WORKFLOW_SNIPPET_MAX_NODES: int
+    WORKFLOW_SNIPPET_MAX_GRAPH_NODES: int
+    WORKFLOW_SNIPPET_MAX_GRAPH_EDGES: int
+    WORKFLOW_SNIPPET_MAX_JSON_DEPTH: int
     WORKFLOW_NODE_DEBUG_MAX_TIMEOUT_SECONDS: int
     WORKFLOW_NODE_DEBUG_MAX_REQUEST_BYTES: int
     WORKFLOW_NODE_DEBUG_MAX_PROCESS_NODES: int
@@ -225,6 +231,22 @@ class Settings:
                 value = int(os.getenv(key, str(default)))
                 if value <= 0:
                     raise ValueError("nonpositive debug limit")
+            except ValueError as exc:
+                raise ValueError(f"{key} must be a positive integer") from exc
+            setattr(self, key, value)
+        for name, default in (
+            ("REQUEST_BYTES", 4194304),
+            ("RESPONSE_BYTES", 4194304),
+            ("NODES", 512),
+            ("GRAPH_NODES", 2048),
+            ("GRAPH_EDGES", 8192),
+            ("JSON_DEPTH", 64),
+        ):
+            key = "WORKFLOW_SNIPPET_MAX_" + name
+            try:
+                value = int(os.getenv(key, str(default)))
+                if value <= 0:
+                    raise ValueError("nonpositive snippet limit")
             except ValueError as exc:
                 raise ValueError(f"{key} must be a positive integer") from exc
             setattr(self, key, value)
@@ -345,6 +367,8 @@ class Settings:
             "workflows_detail": ["20 per minute"],
             "workflows_save": ["20 per minute"],
             "workflows_validate": ["20 per minute"],
+            "workflows_snippet_export": ["20 per minute"],
+            "workflows_snippet_prepare": ["20 per minute"],
             "workflows_node_debug_prepare": ["20 per minute"],
             "workflows_node_debug": ["20 per minute"],
             "workflows_sync": ["20 per minute"],

@@ -1,0 +1,57 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 34 items / 31 deselected / 3 selected
+
+tests/unit/workflow/test_snippet_service.py::test_http_formal_static_requirements_are_not_skipped[config0-inputs0] FAILED [ 33%]
+tests/unit/workflow/test_snippet_service.py::test_http_formal_static_requirements_are_not_skipped[config1-inputs1] FAILED [ 66%]
+tests/unit/workflow/test_snippet_service.py::test_http_formal_static_requirements_are_not_skipped[config2-inputs2] FAILED [100%]
+
+=================================== FAILURES ===================================
+____ test_http_formal_static_requirements_are_not_skipped[config0-inputs0] _____
+
+db = <sqlmodel.orm.session.Session object at 0x113a08440>, config = {}
+inputs = {}
+
+    @pytest.mark.parametrize("config,inputs", [({}, {}), ({}, {"url": "https://offline.example", "method": "WRONG"}), ({"mock_enabled": True}, {"url": "https://offline.example"})])
+    def test_http_formal_static_requirements_are_not_skipped(db: Session, config: Any, inputs: Any) -> None:
+        draft = ordinary_definition()
+        draft["nodes"][1].update(type="http", config=config, inputs=inputs, outputs=[])
+>       with pytest.raises(HTTPException) as caught:
+E       Failed: DID NOT RAISE <class 'fastapi.exceptions.HTTPException'>
+
+tests/unit/workflow/test_snippet_service.py:290: Failed
+____ test_http_formal_static_requirements_are_not_skipped[config1-inputs1] _____
+
+db = <sqlmodel.orm.session.Session object at 0x113a00cd0>, config = {}
+inputs = {'method': 'WRONG', 'url': 'https://offline.example'}
+
+    @pytest.mark.parametrize("config,inputs", [({}, {}), ({}, {"url": "https://offline.example", "method": "WRONG"}), ({"mock_enabled": True}, {"url": "https://offline.example"})])
+    def test_http_formal_static_requirements_are_not_skipped(db: Session, config: Any, inputs: Any) -> None:
+        draft = ordinary_definition()
+        draft["nodes"][1].update(type="http", config=config, inputs=inputs, outputs=[])
+>       with pytest.raises(HTTPException) as caught:
+E       Failed: DID NOT RAISE <class 'fastapi.exceptions.HTTPException'>
+
+tests/unit/workflow/test_snippet_service.py:290: Failed
+____ test_http_formal_static_requirements_are_not_skipped[config2-inputs2] _____
+
+db = <sqlmodel.orm.session.Session object at 0x113a03110>
+config = {'mock_enabled': True}, inputs = {'url': 'https://offline.example'}
+
+    @pytest.mark.parametrize("config,inputs", [({}, {}), ({}, {"url": "https://offline.example", "method": "WRONG"}), ({"mock_enabled": True}, {"url": "https://offline.example"})])
+    def test_http_formal_static_requirements_are_not_skipped(db: Session, config: Any, inputs: Any) -> None:
+        draft = ordinary_definition()
+        draft["nodes"][1].update(type="http", config=config, inputs=inputs, outputs=[])
+>       with pytest.raises(HTTPException) as caught:
+E       Failed: DID NOT RAISE <class 'fastapi.exceptions.HTTPException'>
+
+tests/unit/workflow/test_snippet_service.py:290: Failed
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_service.py::test_http_formal_static_requirements_are_not_skipped[config0-inputs0]
+FAILED tests/unit/workflow/test_snippet_service.py::test_http_formal_static_requirements_are_not_skipped[config1-inputs1]
+FAILED tests/unit/workflow/test_snippet_service.py::test_http_formal_static_requirements_are_not_skipped[config2-inputs2]
+======================= 3 failed, 31 deselected in 1.95s =======================

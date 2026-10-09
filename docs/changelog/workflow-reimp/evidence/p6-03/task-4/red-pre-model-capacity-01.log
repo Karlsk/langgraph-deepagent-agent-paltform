@@ -1,0 +1,40 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 37 items / 36 deselected / 1 selected
+
+tests/unit/workflow/test_snippet_api.py::test_graph_capacity_precedes_request_model_and_fact_work FAILED [100%]
+
+=================================== FAILURES ===================================
+___________ test_graph_capacity_precedes_request_model_and_fact_work ___________
+
+client = <starlette.testclient.TestClient object at 0x1144146e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10fed3bb0>
+
+    def test_graph_capacity_precedes_request_model_and_fact_work(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Graph capacity precedes request model and fact work."""
+        monkeypatch.setattr(api.settings, "WORKFLOW_SNIPPET_MAX_GRAPH_NODES", 1)
+        def expensive(*a: Any, **kw: Any) -> Any:
+            raise AssertionError("oversized model reached")
+        monkeypatch.setattr(api.SnippetExportRequest, "model_validate", expensive)
+        response = client.post(URL, json=body())
+>       assert response.status_code == 413 and "SNIPPET_LIMIT_EXCEEDED" in response.text
+E       assert (500 == 413)
+E        +  where 500 = <Response [500 Internal Server Error]>.status_code
+
+tests/unit/workflow/test_snippet_api.py:271: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.api:api.py:1901 {"event": "workflow_snippet_request_failed", "logger": "app.workflow.api", "level": "error", "timestamp": "2026-10-09T03:53:21.584684Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py\", line 1869, in _snippet_http_request\n    SnippetPrepareRequest.model_validate(raw) if prepare else SnippetExportRequest.model_validate(raw)\n                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_snippet_api.py\", line 268, in expens...(truncated)", "user_id": 1, "module": "api", "lineno": 1901, "func_name": "_snippet_http_request", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "filename": "api.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", line 1869, in _snippet_http_request
+    SnippetPrepareRequest.model_validate(raw) if prepare else SnippetExportRequest.model_validate(raw)
+                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_snippet_api.py", line 268, in expensive
+    raise AssertionError("oversized model reached")
+AssertionError: oversized model reached
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_api.py::test_graph_capacity_precedes_request_model_and_fact_work
+======================= 1 failed, 36 deselected in 2.18s =======================

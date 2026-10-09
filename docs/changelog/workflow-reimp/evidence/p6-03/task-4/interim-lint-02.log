@@ -1,0 +1,36 @@
+uv run ruff check .
+app/services/workflow/node_admission.py:276:21: E712 Avoid equality comparisons to `True`; use `if col(Provider.enabled):` for truth checks
+    |
+274 |                     col(Provider.name) == provider_name,
+275 |                     col(ModelConfig.name) == model_name,
+276 |                     col(Provider.enabled) == True,
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ E712
+277 |                     col(Provider.deleted) == False,  # noqa: E712
+278 |                     col(ModelConfig.enabled) == True,
+    |
+    = help: Replace with `col(Provider.enabled)`
+
+app/services/workflow/node_admission.py:278:21: E712 Avoid equality comparisons to `True`; use `if col(ModelConfig.enabled):` for truth checks
+    |
+276 |                     col(Provider.enabled) == True,
+277 |                     col(Provider.deleted) == False,  # noqa: E712
+278 |                     col(ModelConfig.enabled) == True,
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ E712
+279 |                     col(ModelConfig.deleted) == False,  # noqa: E712
+280 |                 )
+    |
+    = help: Replace with `col(ModelConfig.enabled)`
+
+tests/unit/workflow/test_snippet_api.py:130:36: S105 Possible hardcoded password assigned to: "unexpected_secret"
+    |
+128 |     assert response.status_code == 422 and "SNIPPET_DEFINITION_MISMATCH" in response.text
+129 |     payload["definition"]["workflow_id"] = "source"
+130 |     payload["unexpected_secret"] = "privatevalue"
+    |                                    ^^^^^^^^^^^^^^ S105
+131 |     response = client.post(URL + suffix, json=payload)
+132 |     assert response.status_code == 422 and "privatevalue" not in response.text
+    |
+
+Found 3 errors.
+No fixes available (2 hidden fixes can be enabled with the `--unsafe-fixes` option).
+make: *** [lint] Error 1

@@ -1,0 +1,92 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 28 items / 25 deselected / 3 selected
+
+tests/unit/workflow/test_snippet_api.py::test_actual_auth_and_success_schema FAILED [ 33%]
+tests/unit/workflow/test_snippet_api.py::test_request_depth_and_response_envelope_limits PASSED [ 66%]
+tests/unit/workflow/test_snippet_api.py::test_fixed_fallback_is_independently_bounded_and_preserves_fault_status FAILED [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_actual_auth_and_success_schema ______________________
+
+client = <starlette.testclient.TestClient object at 0x11eb10830>
+
+    def test_actual_auth_and_success_schema(client: TestClient) -> None:
+        response = client.post(URL, json=body())
+        assert response.status_code == 200, response.text
+        data = response.json()["data"]
+        assert response.json()["code"] == 200 and response.json()["message"] == "success"
+        assert data["expanded_node_keys"] == ["copy"]
+        assert "default" not in data["snippet"]["nodes"][0]["outputs"][0]
+        assert data["snippet"]["nodes"][0]["outputs"][1]["default"] is None
+        prepared = client.post(URL + "/prepare", json={"definition": ordinary_definition(), "snippet": data["snippet"]})
+        assert prepared.status_code == 200, prepared.text
+        assert prepared.json()["data"]["ready_to_apply"] is False
+        assert prepared.json()["data"]["prepared"] is None
+        assert prepared.json()["data"]["blocking_issues"][0]["code"] == "SNIPPET_BINDING_MISSING"
+        client.headers.pop("Authorization")
+>       assert client.post(URL, json=body()).status_code == 401
+E       AssertionError: assert 403 == 401
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+E        +    where <Response [403 Forbidden]> = post('/api/v1/workflows/source/snippet', json={'definition': {'config': {'opaque': {'value': 'host_value'}}, 'edges': [{'source': 'before', 'target': 'copy'}, {'source': 'copy', 'target': 'after'}, {'source': 'after', 'target': 'END'}], 'entry_point': 'before', 'inputs': [{'default': {'value': 'private'}, 'fields': [{'key': 'value'}], 'key': 'data', 'type': 'object'}], ...}, 'node_keys': ['copy']})
+E        +      where post = <starlette.testclient.TestClient object at 0x11eb10830>.post
+E        +      and   {'definition': {'config': {'opaque': {'value': 'host_value'}}, 'edges': [{'source': 'before', 'target': 'copy'}, {'source': 'copy', 'target': 'after'}, {'source': 'after', 'target': 'END'}], 'entry_point': 'before', 'inputs': [{'default': {'value': 'private'}, 'fields': [{'key': 'value'}], 'key': 'data', 'type': 'object'}], ...}, 'node_keys': ['copy']} = body()
+
+tests/unit/workflow/test_snippet_api.py:74: AssertionError
+___ test_fixed_fallback_is_independently_bounded_and_preserves_fault_status ____
+
+client = <starlette.testclient.TestClient object at 0x11ef939d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x11ebefbf0>
+
+    def test_fixed_fallback_is_independently_bounded_and_preserves_fault_status(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(api.settings, "WORKFLOW_SNIPPET_MAX_RESPONSE_BYTES", 1)
+        rejected = client.post(URL, json=body())
+        assert rejected.status_code == 413 and len(rejected.content) < 256
+        expected = rejected.content
+        payload = body()
+        payload["definition"]["nodes"][1]["config"] = {str(i): "privatevalue" for i in range(500)}
+        payload["definition"]["nodes"][1]["type"] = "llm"
+        assert client.post(URL, json=payload).content == expected
+        def fail(*a: Any, **kw: Any) -> Any:
+            raise RuntimeError("privatevalue")
+        monkeypatch.setattr(api, "export_workflow_snippet", fail)
+        fault = client.post(URL, json=body())
+>       assert fault.status_code == 500 and len(fault.content) < 256
+E       assert (413 == 500)
+E        +  where 413 = <Response [413 Request Entity Too Large]>.status_code
+
+tests/unit/workflow/test_snippet_api.py:179: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.api:api.py:1857 {"event": "workflow_snippet_request_failed", "logger": "app.workflow.api", "level": "error", "timestamp": "2026-10-09T03:43:27.670575Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py\", line 1851, in _snippet_http_request\n    result = await run_in_threadpool(export_workflow_snippet, db, selection, limits=limits,\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                                     max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH)\n                                     ^^^^^^^^^^^^^^^^^^^^...(truncated)", "user_id": 1, "module": "api", "func_name": "_snippet_http_request", "lineno": 1857, "filename": "api.py", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", line 1851, in _snippet_http_request
+    result = await run_in_threadpool(export_workflow_snippet, db, selection, limits=limits,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                     max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH)
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/starlette/concurrency.py", line 37, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/to_thread.py", line 56, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py", line 2470, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py", line 967, in run
+    result = context.run(func, *args)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/tests/unit/workflow/test_snippet_api.py", line 176, in fail
+    raise RuntimeError("privatevalue")
+RuntimeError: privatevalue
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_api.py::test_actual_auth_and_success_schema
+FAILED tests/unit/workflow/test_snippet_api.py::test_fixed_fallback_is_independently_bounded_and_preserves_fault_status
+================== 2 failed, 1 passed, 25 deselected in 2.09s ==================

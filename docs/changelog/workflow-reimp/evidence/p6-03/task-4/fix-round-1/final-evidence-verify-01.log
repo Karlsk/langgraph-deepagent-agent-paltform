@@ -1,0 +1,7 @@
+verified 9 commands / 575 source references; six owned final files match all final gates; 791 previous evidence files byte-immutable; initial Task4 archives unchanged; existing host functions AST unchanged
+app/services/workflow/snippet.py 161 / 173 93.06%
+app/services/workflow/node_admission.py 101 / 107 94.39%
+app/workflow/api.py 142 / 149 95.30%
+app/core/config.py 15 / 15 100.00%
+total 419 / 444 94.37%
+initial Task4 evidence files immutable: 202 ; unaffected initial candidate files: 205

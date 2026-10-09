@@ -1,0 +1,84 @@
+"""Check raw archive provenance, immutable baseline and final coverage denominator."""
+import ast
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+BASE = '7c35148ffe9ae93026ad636b34bec5e1fa1204e9'
+ROOT = Path('docs/changelog/workflow-reimp/evidence/p6-03/task-4')
+OWNED = ['app/services/workflow/snippet.py', 'app/services/workflow/node_admission.py', 'app/workflow/api.py', 'app/core/config.py', 'tests/unit/workflow/test_snippet_service.py', 'tests/unit/workflow/test_snippet_api.py']
+FINAL = ['final-lint-02', 'final-typecheck-02', 'final-unit-coverage-01', 'final-host-envelopes-02', 'final-compatibility-02']
+sha = lambda raw: hashlib.sha256(raw).hexdigest()
+commands = {}
+references = 0
+for path in sorted(ROOT.glob('*.command.json')):
+    meta = json.loads(path.read_text())
+    label = path.name.removesuffix('.command.json')
+    assert meta['baseline'] == BASE, label
+    if label != 'final-evidence-verify-01':
+        assert 'exit_code' in meta, label
+        if label.startswith('format-'):
+            assert set(meta['source_changed_during_command']) <= set(OWNED), label
+        else:
+            assert meta['source_changed_during_command'] == {}, label
+    for source, record in meta['probe_sources'].items():
+        if record.get('exists') is False:
+            continue
+        assert sha((ROOT / record['snapshot']).read_bytes()) == record['sha256'], (label, source)
+        references += 1
+    commands[label] = {'argv': meta['argv'], 'cwd': meta['cwd'], 'exit_code': meta.get('exit_code'), 'source_changes': meta.get('source_changed_during_command'), 'log_sha256': sha((ROOT / (label + '.log')).read_bytes())}
+current = {source: sha(Path(source).read_bytes()) for source in OWNED}
+for label in FINAL:
+    meta = json.loads((ROOT / (label + '.command.json')).read_text())
+    assert meta['exit_code'] == 0, label
+    assert {source: meta['probe_sources'][source]['sha256'] for source in OWNED} == current, label
+unchanged = {}
+for source in ['app/workflow/api.py', 'app/services/workflow/node_admission.py']:
+    old = ast.parse(subprocess.check_output(['git', 'show', f'{BASE}:{source}'], text=True))
+    new = ast.parse(Path(source).read_text())
+    declarations = lambda tree: {n.name: ast.dump(n, include_attributes=False) for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+    old_defs, new_defs = declarations(old), declarations(new)
+    assert all(new_defs.get(name) == definition for name, definition in old_defs.items()), source
+    unchanged[source] = sorted(old_defs)
+for source in OWNED:
+    tree = ast.parse(Path(source).read_text())
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            assert not any(isinstance(child, (ast.Import, ast.ImportFrom)) for child in ast.walk(node)), (source, node.name)
+frozen = {}
+for source in ['app/workflow/dsl.py', 'app/workflow/snippet.py', 'app/workflow/snippet_models.py', 'app/workflow/validation.py', 'app/workflow/topology.py', 'app/workflow/catalog.py', 'app/workflow/value_resolver.py', 'app/schemas/workflow_snippet.py', 'app/workflow/store.py', 'app/workflow/auth.py', 'app/workflow/nodes/llm_node.py', 'app/workflow/nodes/http_node.py', 'app/workflow/nodes/python_node.py', 'app/workflow/nodes/react_node.py', 'app/workflow/nodes/factory.py', 'app/api/v1/auth.py', 'app/api/error_handlers.py', 'app/workflow/models.py', 'app/workflow/nodes/base.py', 'app/workflow/registry.py', 'pyproject.toml', 'uv.lock']:
+    original = subprocess.check_output(['git', 'show', f'{BASE}:{source}'])
+    assert Path(source).read_bytes() == original, source
+    frozen[source] = sha(original)
+prior = {}
+for source in subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', BASE, 'docs/changelog/workflow-reimp/evidence/p6-03'], text=True).splitlines():
+    original = subprocess.check_output(['git', 'show', f'{BASE}:{source}'])
+    assert Path(source).read_bytes() == original, source
+    prior[source] = sha(original)
+raw_coverage = json.loads((ROOT / 'coverage-final.json').read_text())['files']
+coverage = {}
+for source in OWNED:
+    record = raw_coverage[source]
+    statements = set(record['executed_lines']) | set(record['missing_lines'])
+    baseline = subprocess.run(['git', 'cat-file', '-e', f'{BASE}:{source}'], capture_output=True)
+    if baseline.returncode:
+        changed = set(range(1, len(Path(source).read_text().splitlines()) + 1))
+    else:
+        diff = subprocess.check_output(['git', 'diff', '--unified=0', BASE, '--', source], text=True)
+        changed = set()
+        for start, count in re.findall(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@', diff, re.M):
+            changed.update(range(int(start), int(start) + (int(count) if count else 1)))
+    relevant = statements & changed
+    covered = relevant & set(record['executed_lines'])
+    coverage[source] = {'changed_executable_lines': sorted(relevant), 'covered': sorted(covered), 'uncovered': sorted(relevant - covered), 'covered_count': len(covered), 'denominator': len(relevant), 'percentage': len(covered) * 100 / len(relevant) if relevant else 100}
+coverage['total'] = {'covered_count': sum(row['covered_count'] for row in coverage.values()), 'denominator': sum(row['denominator'] for row in coverage.values())}
+coverage['total']['percentage'] = coverage['total']['covered_count'] * 100 / coverage['total']['denominator']
+assert all(row['percentage'] >= 80 for row in coverage.values()), coverage
+(ROOT / 'changed-line-coverage-final.json').write_text(json.dumps(coverage, indent=2) + '\n')
+result = {'baseline': BASE, 'completed_commands': {key: value for key, value in commands.items() if key != 'final-evidence-verify-01'}, 'snapshot_references': references, 'final_owned_sha256': current, 'existing_host_function_ast_unchanged': unchanged, 'frozen_modules_unchanged_sha256': frozen, 'prior_evidence_unchanged_sha256': prior, 'coverage': coverage}
+(ROOT / 'final-integrity.json').write_text(json.dumps(result, indent=2) + '\n')
+print(f'verified {len(result["completed_commands"])} commands / {references} source references; six owned final files match all final gates; {len(prior)} previous evidence files byte-immutable; existing host functions AST unchanged')
+for source, row in coverage.items():
+    print(source, row['covered_count'], '/', row['denominator'], f"{row['percentage']:.2f}%")

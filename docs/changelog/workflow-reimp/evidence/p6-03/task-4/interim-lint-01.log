@@ -1,0 +1,296 @@
+uv run ruff check .
+app/services/workflow/snippet.py:154:5: S101 Use of `assert` detected
+    |
+152 |     definition, report = _snippet_parse_source(request.definition)
+153 |     _reject(report)
+154 |     assert definition is not None
+    |     ^^^^^^ S101
+155 |     keys = frozenset(selected)
+156 |     sites = [site for site in _snippet_ref_sites(definition, keys, ValidationContext(), preliminary=True)
+    |
+
+app/services/workflow/snippet.py:172:13: S101 Use of `assert` detected
+    |
+170 |             result = _export_snippet(request.definition, node_keys=tuple(request.node_keys), ctx=ctx, limits=limits)
+171 |             _reject(result.report)
+172 |             assert result.snippet is not None
+    |             ^^^^^^ S101
+173 |             return SnippetExportResponse(snippet=result.snippet, selected_node_keys=result.selected_node_keys,
+174 |                 expanded_node_keys=result.expanded_node_keys, omitted_edges=result.omitted_edges,
+    |
+
+app/services/workflow/snippet.py:188:5: S101 Use of `assert` detected
+    |
+186 |     components, report = _snippet_target_components(request.definition)
+187 |     _reject(report)
+188 |     assert components is not None
+    |     ^^^^^^ S101
+189 |     try:
+190 |         document = SnippetDocument.model_validate(request.snippet)
+    |
+
+tests/unit/workflow/test_snippet_api.py:30:5: D103 Missing docstring in public function
+   |
+29 | @pytest.fixture()
+30 | def anyio_backend() -> str:
+   |     ^^^^^^^^^^^^^ D103
+31 |     return "asyncio"
+   |
+
+tests/unit/workflow/test_snippet_api.py:35:5: D103 Missing docstring in public function
+   |
+34 | @pytest.fixture()
+35 | def client(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+   |     ^^^^^^ D103
+36 |     engine = create_engine(f"sqlite:///{tmp_path / 'api.sqlite'}", connect_args={"check_same_thread": False})
+37 |     SQLModel.metadata.create_all(engine)
+   |
+
+tests/unit/workflow/test_snippet_api.py:58:5: D103 Missing docstring in public function
+   |
+58 | def body() -> dict[str, Any]:
+   |     ^^^^ D103
+59 |     return {"definition": ordinary_definition(), "node_keys": ["copy"]}
+   |
+
+tests/unit/workflow/test_snippet_api.py:62:5: D103 Missing docstring in public function
+   |
+62 | def test_actual_auth_and_success_schema(client: TestClient) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+63 |     response = client.post(URL, json=body())
+64 |     assert response.status_code == 200, response.text
+   |
+
+tests/unit/workflow/test_snippet_api.py:81:5: D103 Missing docstring in public function
+   |
+81 | def test_limiter_is_independent_for_both_routes(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+82 |     monkeypatch.setattr(limiter, "enabled", True)
+83 |     limiter.reset()
+   |
+
+tests/unit/workflow/test_snippet_api.py:95:5: D103 Missing docstring in public function
+   |
+93 |     b'{"x":NaN}', b'{"x":Infinity}', b'{"x":-Infinity}', b'\xff', b'{"x":"\\ud800"}', b'[]', b'{',
+94 | ])
+95 | def test_invalid_json_is_not_normalized_away(client: TestClient, raw: bytes) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+96 |     response = client.post(URL, content=raw)
+97 |     assert response.status_code == 422, response.text
+   |
+
+tests/unit/workflow/test_snippet_api.py:102:5: D103 Missing docstring in public function
+    |
+101 | @pytest.mark.parametrize("suffix", ["", "/prepare"])
+102 | def test_identity_mismatch_and_bad_schema_are_located(client: TestClient, suffix: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+103 |     payload = body()
+104 |     if suffix:
+    |
+
+tests/unit/workflow/test_snippet_api.py:111:36: S105 Possible hardcoded password assigned to: "unexpected_secret"
+    |
+109 |     assert response.status_code == 422 and "SNIPPET_DEFINITION_MISMATCH" in response.text
+110 |     payload["definition"]["workflow_id"] = "source"
+111 |     payload["unexpected_secret"] = "privatevalue"
+    |                                    ^^^^^^^^^^^^^^ S105
+112 |     response = client.post(URL + suffix, json=payload)
+113 |     assert response.status_code == 422 and "privatevalue" not in response.text
+    |
+
+tests/unit/workflow/test_snippet_api.py:116:5: D103 Missing docstring in public function
+    |
+116 | def test_request_depth_and_response_envelope_limits(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+117 |     monkeypatch.setattr(api.settings, "WORKFLOW_SNIPPET_MAX_JSON_DEPTH", 2)
+118 |     assert client.post(URL, json=body()).status_code == 413
+    |
+
+tests/unit/workflow/test_snippet_api.py:133:11: D103 Missing docstring in public function
+    |
+132 | @pytest.mark.anyio
+133 | async def test_actual_stream_bytes_and_whole_envelope_limits(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+134 |     payload = body()
+135 |     payload["definition"]["name"] = "汉字"
+    |
+
+tests/unit/workflow/test_snippet_api.py:148:5: D103 Missing docstring in public function
+    |
+148 | def test_service_runs_in_worker_and_unknown_failure_is_safe(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+149 |     main_thread = threading.get_ident()
+150 |     original = api.export_workflow_snippet
+    |
+
+tests/unit/workflow/test_snippet_api.py:162:5: D103 Missing docstring in public function
+    |
+160 | @pytest.mark.parametrize("name", ["REQUEST_BYTES", "RESPONSE_BYTES", "NODES", "GRAPH_NODES", "GRAPH_EDGES", "JSON_DEPTH"])
+161 | @pytest.mark.parametrize("value", ["0", "-1"])
+162 | def test_nonpositive_settings_reject_startup(monkeypatch: pytest.MonkeyPatch, name: str, value: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+163 |     monkeypatch.setenv("WORKFLOW_SNIPPET_MAX_" + name, value)
+164 |     with pytest.raises(ValueError, match="must be a positive integer"):
+    |
+
+tests/unit/workflow/test_snippet_api.py:168:5: D103 Missing docstring in public function
+    |
+168 | def test_fixed_fallback_is_independently_bounded_and_preserves_fault_status(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> N…
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+169 |     monkeypatch.setattr(api.settings, "WORKFLOW_SNIPPET_MAX_RESPONSE_BYTES", 1)
+170 |     rejected = client.post(URL, json=body())
+    |
+
+tests/unit/workflow/test_snippet_api.py:185:5: D103 Missing docstring in public function
+    |
+184 | @pytest.mark.parametrize("header", [None, "", "Basic wrong", "Bearer", "Bearer invalid", "Bearer invalid.signature.token", "expired"])
+185 | def test_real_bearer_auth_failure_and_legacy_behavior(client: TestClient, header: str | None) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+186 |     if header is None:
+187 |         client.headers.pop("Authorization", None)
+    |
+
+tests/unit/workflow/test_snippet_service.py:33:5: D103 Missing docstring in public function
+   |
+32 | @pytest.fixture()
+33 | def db(tmp_path: Any) -> Iterator[Session]:
+   |     ^^ D103
+34 |     engine = create_engine(f"sqlite:///{tmp_path / 'snippet.sqlite'}", connect_args={"check_same_thread": False})
+35 |     SQLModel.metadata.create_all(engine)
+   |
+
+tests/unit/workflow/test_snippet_service.py:41:5: D103 Missing docstring in public function
+   |
+41 | def export(db: Session, definition: dict[str, Any], keys: list[str] | None = None, **kw: Any) -> Any:
+   |     ^^^^^^ D103
+42 |     return service.export_workflow_snippet(
+43 |         db, SnippetExportRequest(definition=definition, node_keys=keys or ["copy"]),
+   |
+
+tests/unit/workflow/test_snippet_service.py:48:5: D103 Missing docstring in public function
+   |
+48 | def prepare(db: Session, definition: dict[str, Any], snippet: Any, bindings: list[Any] | None = None) -> Any:
+   |     ^^^^^^^ D103
+49 |     return service.prepare_workflow_snippet(
+50 |         db, SnippetPrepareRequest(definition=definition, snippet=_snippet_wire(snippet), bindings=bindings or []),
+   |
+
+tests/unit/workflow/test_snippet_service.py:55:5: D103 Missing docstring in public function
+   |
+55 | def test_fact_reader_ignores_pending_and_preserves_caller(db: Session) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+56 |     db.add(Provider(name="committed", type="OPENAI"))
+57 |     db.commit()
+   |
+
+tests/unit/workflow/test_snippet_service.py:72:5: D103 Missing docstring in public function
+   |
+72 | def test_connection_bound_reader_does_not_close_caller(db: Session) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+73 |     connection = db.get_bind().connect()
+74 |     transaction = connection.begin()
+   |
+
+tests/unit/workflow/test_snippet_service.py:86:5: D103 Missing docstring in public function
+   |
+86 | def test_needed_facts_only_and_no_runtime_clients(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+87 |     draft = ordinary_definition()
+88 |     draft["nodes"].append({"key": "unrelated", "type": "llm", "config": {"provider_ref": "bad/missing", "temperature": 99}})
+   |
+
+tests/unit/workflow/test_snippet_service.py:109:5: D103 Missing docstring in public function
+    |
+107 |     ("react", {"max_iterations": 0}, {"user_prompt": "x", "tools": ["ask_human"]}),
+108 | ])
+109 | def test_related_formal_static_admission_rejects(db: Session, kind: str, config: Any, inputs: Any) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+110 |     draft = ordinary_definition()
+111 |     draft["nodes"][1].update(type=kind, config=config, inputs=inputs, outputs=[])
+    |
+
+tests/unit/workflow/test_snippet_service.py:118:5: D103 Missing docstring in public function
+    |
+118 | def test_required_provider_committed_fact_and_pending_ignored(db: Session) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+119 |     provider = Provider(name="p", type="OPENAI", auth_config={"api_key": "must-not-read"})
+120 |     db.add(provider)
+    |
+
+tests/unit/workflow/test_snippet_service.py:139:5: D103 Missing docstring in public function
+    |
+139 | def test_necessary_facts_failure_is_503(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+140 |     draft = ordinary_definition()
+141 |     draft["nodes"][1].update(type="llm", config={"provider_ref": "p/m"}, inputs={"user_prompt": "x"})
+    |
+
+tests/unit/workflow/test_snippet_service.py:150:5: D103 Missing docstring in public function
+    |
+150 | def test_concurrent_copies_are_detached(db: Session) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+151 |     raw = ordinary_definition()
+152 |     original = deepcopy(raw)
+    |
+
+tests/unit/workflow/test_snippet_service.py:160:5: D103 Missing docstring in public function
+    |
+160 | def child_draft(db: Session, *, pin: int | None = None, child_version: int = 2) -> dict[str, Any]:
+    |     ^^^^^^^^^^^ D103
+161 |     child = WorkflowDefinition.model_validate({"workflow_id": "child", "version": child_version, "status": "draft", "entry_point": "w…
+162 |     body = _render_dsl_body(child)
+    |
+
+tests/unit/workflow/test_snippet_service.py:173:5: D103 Missing docstring in public function
+    |
+173 | def test_subworkflow_pins_committed_snapshot_and_never_current_body(db: Session) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+174 |     draft = child_draft(db)
+175 |     original = deepcopy(draft)
+    |
+
+tests/unit/workflow/test_snippet_service.py:189:5: D103 Missing docstring in public function
+    |
+188 | @pytest.mark.parametrize("failure", ["missing_current", "missing_snapshot", "corrupt_snapshot", "missing_pin"])
+189 | def test_subworkflow_unavailable_is_located_without_fallback(db: Session, failure: str) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+190 |     draft = child_draft(db, pin=1 if failure == "missing_snapshot" else 2)
+191 |     if failure == "missing_current":
+    |
+
+tests/unit/workflow/test_snippet_service.py:212:5: D103 Missing docstring in public function
+    |
+212 | def test_child_closure_is_bounded_and_static_admission_checked(db: Session) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+213 |     draft = child_draft(db)
+214 |     with pytest.raises(HTTPException) as caught:
+    |
+
+tests/unit/workflow/test_snippet_service.py:228:5: D103 Missing docstring in public function
+    |
+228 | def test_prepare_required_target_facts_and_duplicate_bindings_are_local(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+229 |     copied = export(db, ordinary_definition()).snippet
+230 |     target = ordinary_definition()
+    |
+
+tests/unit/workflow/test_snippet_service.py:252:5: D103 Missing docstring in public function
+    |
+250 |     ({"ref": ["config", "tools"]}, [], 200),
+251 | ])
+252 | def test_react_static_tools_never_read_credentials(db: Session, tools: Any, servers: list[str], status: int) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+253 |     db.add(McpServerConfig(name="mcp", content_hash="test", transport="stdio", command="offline", env={"TOKEN": "${PRIVATE_SECRET}"}))
+254 |     db.commit()
+    |
+
+tests/unit/workflow/test_snippet_service.py:266:5: D103 Missing docstring in public function
+    |
+266 | def test_no_dns_env_secret_client_registration_or_write_ports(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+267 |     def forbidden(*a: Any, **kw: Any) -> Any:
+268 |         raise AssertionError("forbidden operation")
+    |
+
+Found 34 errors.
+make: *** [lint] Error 1

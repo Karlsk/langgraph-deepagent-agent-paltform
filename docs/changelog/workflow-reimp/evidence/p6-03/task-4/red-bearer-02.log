@@ -1,0 +1,115 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 34 items / 28 deselected / 6 selected
+
+tests/unit/workflow/test_snippet_api.py::test_real_bearer_auth_failure_and_legacy_behavior[None] FAILED [ 16%]
+tests/unit/workflow/test_snippet_api.py::test_real_bearer_auth_failure_and_legacy_behavior[] FAILED [ 33%]
+tests/unit/workflow/test_snippet_api.py::test_real_bearer_auth_failure_and_legacy_behavior[Basic wrong] FAILED [ 50%]
+tests/unit/workflow/test_snippet_api.py::test_real_bearer_auth_failure_and_legacy_behavior[Bearer] FAILED [ 66%]
+tests/unit/workflow/test_snippet_api.py::test_real_bearer_auth_failure_and_legacy_behavior[Bearer invalid] FAILED [ 83%]
+tests/unit/workflow/test_snippet_api.py::test_real_bearer_auth_failure_and_legacy_behavior[expired] PASSED [100%]
+
+=================================== FAILURES ===================================
+___________ test_real_bearer_auth_failure_and_legacy_behavior[None] ____________
+
+client = <starlette.testclient.TestClient object at 0x113b10830>, header = None
+
+    @pytest.mark.parametrize("header", [None, "", "Basic wrong", "Bearer", "Bearer invalid", "expired"])
+    def test_real_bearer_auth_failure_and_legacy_behavior(client: TestClient, header: str | None) -> None:
+        if header is None:
+            client.headers.pop("Authorization", None)
+        else:
+            client.headers["Authorization"] = header if header != "expired" else "Bearer " + create_access_token("1", expires_delta=timedelta(seconds=-10)).access_token
+        response = client.post(URL, json=body())
+>       assert response.status_code == 401
+E       assert 403 == 401
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+
+tests/unit/workflow/test_snippet_api.py:191: AssertionError
+_____________ test_real_bearer_auth_failure_and_legacy_behavior[] ______________
+
+client = <starlette.testclient.TestClient object at 0x113bdbb10>, header = ''
+
+    @pytest.mark.parametrize("header", [None, "", "Basic wrong", "Bearer", "Bearer invalid", "expired"])
+    def test_real_bearer_auth_failure_and_legacy_behavior(client: TestClient, header: str | None) -> None:
+        if header is None:
+            client.headers.pop("Authorization", None)
+        else:
+            client.headers["Authorization"] = header if header != "expired" else "Bearer " + create_access_token("1", expires_delta=timedelta(seconds=-10)).access_token
+        response = client.post(URL, json=body())
+>       assert response.status_code == 401
+E       assert 403 == 401
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+
+tests/unit/workflow/test_snippet_api.py:191: AssertionError
+________ test_real_bearer_auth_failure_and_legacy_behavior[Basic wrong] ________
+
+client = <starlette.testclient.TestClient object at 0x113eef890>
+header = 'Basic wrong'
+
+    @pytest.mark.parametrize("header", [None, "", "Basic wrong", "Bearer", "Bearer invalid", "expired"])
+    def test_real_bearer_auth_failure_and_legacy_behavior(client: TestClient, header: str | None) -> None:
+        if header is None:
+            client.headers.pop("Authorization", None)
+        else:
+            client.headers["Authorization"] = header if header != "expired" else "Bearer " + create_access_token("1", expires_delta=timedelta(seconds=-10)).access_token
+        response = client.post(URL, json=body())
+>       assert response.status_code == 401
+E       assert 403 == 401
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+
+tests/unit/workflow/test_snippet_api.py:191: AssertionError
+__________ test_real_bearer_auth_failure_and_legacy_behavior[Bearer] ___________
+
+client = <starlette.testclient.TestClient object at 0x113f50e90>
+header = 'Bearer'
+
+    @pytest.mark.parametrize("header", [None, "", "Basic wrong", "Bearer", "Bearer invalid", "expired"])
+    def test_real_bearer_auth_failure_and_legacy_behavior(client: TestClient, header: str | None) -> None:
+        if header is None:
+            client.headers.pop("Authorization", None)
+        else:
+            client.headers["Authorization"] = header if header != "expired" else "Bearer " + create_access_token("1", expires_delta=timedelta(seconds=-10)).access_token
+        response = client.post(URL, json=body())
+>       assert response.status_code == 401
+E       assert 403 == 401
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+
+tests/unit/workflow/test_snippet_api.py:191: AssertionError
+______ test_real_bearer_auth_failure_and_legacy_behavior[Bearer invalid] _______
+
+client = <starlette.testclient.TestClient object at 0x113b0b6f0>
+header = 'Bearer invalid'
+
+    @pytest.mark.parametrize("header", [None, "", "Basic wrong", "Bearer", "Bearer invalid", "expired"])
+    def test_real_bearer_auth_failure_and_legacy_behavior(client: TestClient, header: str | None) -> None:
+        if header is None:
+            client.headers.pop("Authorization", None)
+        else:
+            client.headers["Authorization"] = header if header != "expired" else "Bearer " + create_access_token("1", expires_delta=timedelta(seconds=-10)).access_token
+        response = client.post(URL, json=body())
+>       assert response.status_code == 401
+E       assert 422 == 401
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/unit/workflow/test_snippet_api.py:191: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  app.core.logging:auth.py:79 {"event": "token_suspicious_format", "logger": "app.core.logging", "level": "warning", "timestamp": "2026-10-09T03:44:24.589225Z", "lineno": 79, "module": "auth", "func_name": "verify_token", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/utils/auth.py", "filename": "auth.py", "environment": "test"}
+ERROR    app.core.logging:auth.py:144 {"error": "Token format is invalid - expected JWT format", "event": "token_validation_failed", "logger": "app.core.logging", "level": "error", "timestamp": "2026-10-09T03:44:24.589373Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/api/v1/auth.py\", line 119, in get_current_user\n    user_id_str = verify_token(token)\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/utils/auth.py\", line 80, in verify_token\n    raise ValueError(\"Token format is invalid - expected JWT format\")\nValueError: Token format is invalid - expected JWT format", "lineno": 144, "module": "auth", "func_name": "get_current_user", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/api/v1/auth.py", "filename": "auth.py", "environment": "test"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/api/v1/auth.py", line 119, in get_current_user
+    user_id_str = verify_token(token)
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/utils/auth.py", line 80, in verify_token
+    raise ValueError("Token format is invalid - expected JWT format")
+ValueError: Token format is invalid - expected JWT format
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_api.py::test_real_bearer_auth_failure_and_legacy_behavior[None]
+FAILED tests/unit/workflow/test_snippet_api.py::test_real_bearer_auth_failure_and_legacy_behavior[]
+FAILED tests/unit/workflow/test_snippet_api.py::test_real_bearer_auth_failure_and_legacy_behavior[Basic wrong]
+FAILED tests/unit/workflow/test_snippet_api.py::test_real_bearer_auth_failure_and_legacy_behavior[Bearer]
+FAILED tests/unit/workflow/test_snippet_api.py::test_real_bearer_auth_failure_and_legacy_behavior[Bearer invalid]
+================== 5 failed, 1 passed, 28 deselected in 2.25s ==================

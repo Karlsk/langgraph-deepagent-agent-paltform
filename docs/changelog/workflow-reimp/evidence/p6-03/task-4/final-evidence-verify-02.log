@@ -1,0 +1,8 @@
+verified 43 commands / 1606 source references; six owned final files match all final gates; 791 previous evidence files byte-immutable; existing host functions AST unchanged
+app/services/workflow/snippet.py 161 / 173 93.06%
+app/services/workflow/node_admission.py 99 / 106 93.40%
+app/workflow/api.py 142 / 149 95.30%
+app/core/config.py 15 / 15 100.00%
+tests/unit/workflow/test_snippet_service.py 238 / 241 98.76%
+tests/unit/workflow/test_snippet_api.py 231 / 233 99.14%
+total 886 / 917 96.62%

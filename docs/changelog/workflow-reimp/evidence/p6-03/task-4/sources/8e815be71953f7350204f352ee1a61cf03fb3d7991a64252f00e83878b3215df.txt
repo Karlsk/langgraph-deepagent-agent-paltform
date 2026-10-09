@@ -1,0 +1,155 @@
+"""Committed independent SQLite seam; real PostgreSQL isolation is Task 6."""
+
+from collections.abc import Iterator
+from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any
+from importlib import import_module
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import event
+from sqlalchemy.exc import OperationalError
+from sqlmodel import Session, SQLModel, create_engine, select
+
+from app.models.provider import Provider, ModelConfig
+from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
+from app.schemas.workflow_snippet import SnippetExportRequest, SnippetPrepareRequest
+from app.workflow import api
+try:
+    service = import_module("app.services.workflow.snippet")
+except ModuleNotFoundError:
+    service = None
+from app.workflow.snippet_models import SnippetLimits, _snippet_wire
+from tests.unit.workflow.snippet_fixtures import ordinary_definition
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.fixture()
+def db(tmp_path: Any) -> Iterator[Session]:
+    assert service is not None, "Task4 readonly snippet service is missing"
+    engine = create_engine(f"sqlite:///{tmp_path / 'snippet.sqlite'}", connect_args={"check_same_thread": False})
+    SQLModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        yield session
+    engine.dispose()
+
+
+def export(db: Session, definition: dict[str, Any], keys: list[str] | None = None, **kw: Any) -> Any:
+    return service.export_workflow_snippet(
+        db, SnippetExportRequest(definition=definition, node_keys=keys or ["copy"]),
+        limits=kw.get("limits", SnippetLimits()), max_nesting_depth=3,
+    )
+
+
+def prepare(db: Session, definition: dict[str, Any], snippet: Any, bindings: list[Any] | None = None) -> Any:
+    return service.prepare_workflow_snippet(
+        db, SnippetPrepareRequest(definition=definition, snippet=_snippet_wire(snippet), bindings=bindings or []),
+        limits=SnippetLimits(), max_nesting_depth=3,
+    )
+
+
+def test_fact_reader_ignores_pending_and_preserves_caller(db: Session) -> None:
+    db.add(Provider(name="committed", type="OPENAI"))
+    db.commit()
+    row = db.exec(select(Provider)).one()
+    row.enabled = False
+    pending = Provider(name="pending", type="OPENAI")
+    db.add(pending)
+    transaction = db.get_transaction()
+    with service._snippet_fact_reader(db) as reader:
+        assert reader is not db and reader.autoflush is False
+        facts = reader.exec(select(Provider)).all()
+        assert len(facts) == 1 and facts[0].enabled is True
+    assert db.get_transaction() is transaction and transaction is not None and transaction.is_active
+    assert pending in db.new and row in db.dirty and row.enabled is False
+    assert pending.id is None
+
+
+def test_connection_bound_reader_does_not_close_caller(db: Session) -> None:
+    connection = db.get_bind().connect()
+    transaction = connection.begin()
+    try:
+        with Session(connection) as caller:
+            with service._snippet_fact_reader(caller) as reader:
+                assert reader.get_bind() is not connection
+                reader.exec(select(Provider)).all()
+            assert not connection.closed and transaction.is_active
+    finally:
+        transaction.rollback()
+        connection.close()
+
+
+def test_needed_facts_only_and_no_runtime_clients(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    draft = ordinary_definition()
+    draft["nodes"].append({"key": "unrelated", "type": "llm", "config": {"provider_ref": "bad/missing", "temperature": 99}})
+    def forbidden(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("forbidden side effect")
+    monkeypatch.setattr(db.get_bind(), "connect", forbidden)
+    monkeypatch.setattr(api, "_refresh_current_definition", forbidden)
+    copied = export(db, draft)
+    assert copied.expanded_node_keys == ["copy"]
+    assert draft == ordinary_definition() | {"nodes": draft["nodes"]}
+    result = prepare(db, ordinary_definition(), copied.snippet)
+    assert result.ready_to_apply is False and result.prepared is None
+
+
+@pytest.mark.parametrize("kind,config,inputs", [
+    ("llm", {"temperature": 99}, {"user_prompt": "x"}),
+    ("llm", {"model_name": ""}, {"user_prompt": "x"}),
+    ("llm", {}, {}),
+    ("llm", {}, {"messages": [{"role": "not-a-role", "content": "x"}]}),
+    ("http", {"timeout": -1}, {"url": "https://example.test"}),
+    ("http", {}, {"url": "file:///private"}),
+    ("react", {"max_iterations": 0}, {"user_prompt": "x", "tools": ["ask_human"]}),
+])
+def test_related_formal_static_admission_rejects(db: Session, kind: str, config: Any, inputs: Any) -> None:
+    draft = ordinary_definition()
+    draft["nodes"][1].update(type=kind, config=config, inputs=inputs, outputs=[])
+    with pytest.raises(HTTPException) as caught:
+        export(db, draft)
+    assert caught.value.status_code == 422
+    assert "NODE_POLICY_INVALID" in str(caught.value.detail)
+
+
+def test_required_provider_committed_fact_and_pending_ignored(db: Session) -> None:
+    provider = Provider(name="p", type="OPENAI", auth_config={"api_key": "must-not-read"})
+    db.add(provider)
+    db.commit()
+    assert provider.id is not None
+    db.add(ModelConfig(provider_id=provider.id, name="m", model_id="m"))
+    db.commit()
+    provider.enabled = False
+    draft = ordinary_definition()
+    draft["nodes"][1].update(type="llm", config={"provider_ref": "p/m"}, inputs={"user_prompt": "x"}, outputs=[])
+    sql: list[str] = []
+    event.listen(db.get_bind(), "before_cursor_execute", lambda _c, _u, statement, *_a: sql.append(statement))
+    assert export(db, draft).snippet.nodes[0].type == "llm"
+    assert provider in db.dirty and not provider.enabled
+    assert not any("auth_config" in query or "UPDATE" in query for query in sql)
+    draft["nodes"][1]["config"]["provider_ref"] = "p/missing"
+    with pytest.raises(HTTPException) as caught:
+        export(db, draft)
+    assert caught.value.status_code == 422
+
+
+def test_necessary_facts_failure_is_503(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    draft = ordinary_definition()
+    draft["nodes"][1].update(type="llm", config={"provider_ref": "p/m"}, inputs={"user_prompt": "x"})
+    def unavailable(*a: Any, **k: Any) -> Any:
+        raise OperationalError("SELECT", {}, Exception("private credential"))
+    monkeypatch.setattr(db.get_bind(), "connect", unavailable)
+    with pytest.raises(HTTPException) as caught:
+        export(db, draft)
+    assert caught.value.status_code == 503 and "private credential" not in str(caught.value.detail)
+
+
+def test_concurrent_copies_are_detached(db: Session) -> None:
+    raw = ordinary_definition()
+    original = deepcopy(raw)
+    with ThreadPoolExecutor(2) as workers:
+        results = list(workers.map(lambda _: export(db, raw), range(2)))
+    results[0].snippet.nodes[0].config["opaque"] = "changed"
+    assert results[1].snippet.nodes[0].config["opaque"] == "$${nodes.before.outputs.value}"
+    assert raw == original

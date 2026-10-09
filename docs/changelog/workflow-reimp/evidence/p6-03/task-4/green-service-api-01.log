@@ -1,0 +1,101 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 40 items
+
+tests/unit/workflow/test_snippet_service.py::test_fact_reader_ignores_pending_and_preserves_caller PASSED [  2%]
+tests/unit/workflow/test_snippet_service.py::test_connection_bound_reader_does_not_close_caller PASSED [  5%]
+tests/unit/workflow/test_snippet_service.py::test_needed_facts_only_and_no_runtime_clients PASSED [  7%]
+tests/unit/workflow/test_snippet_service.py::test_related_formal_static_admission_rejects[llm-config0-inputs0] PASSED [ 10%]
+tests/unit/workflow/test_snippet_service.py::test_related_formal_static_admission_rejects[llm-config1-inputs1] PASSED [ 12%]
+tests/unit/workflow/test_snippet_service.py::test_related_formal_static_admission_rejects[llm-config2-inputs2] PASSED [ 15%]
+tests/unit/workflow/test_snippet_service.py::test_related_formal_static_admission_rejects[llm-config3-inputs3] PASSED [ 17%]
+tests/unit/workflow/test_snippet_service.py::test_related_formal_static_admission_rejects[http-config4-inputs4] PASSED [ 20%]
+tests/unit/workflow/test_snippet_service.py::test_related_formal_static_admission_rejects[http-config5-inputs5] PASSED [ 22%]
+tests/unit/workflow/test_snippet_service.py::test_related_formal_static_admission_rejects[react-config6-inputs6] PASSED [ 25%]
+tests/unit/workflow/test_snippet_service.py::test_required_provider_committed_fact_and_pending_ignored PASSED [ 27%]
+tests/unit/workflow/test_snippet_service.py::test_necessary_facts_failure_is_503 PASSED [ 30%]
+tests/unit/workflow/test_snippet_service.py::test_concurrent_copies_are_detached PASSED [ 32%]
+tests/unit/workflow/test_snippet_api.py::test_actual_auth_and_success_schema FAILED [ 35%]
+tests/unit/workflow/test_snippet_api.py::test_limiter_is_independent_for_both_routes PASSED [ 37%]
+tests/unit/workflow/test_snippet_api.py::test_invalid_json_is_not_normalized_away[{"definition":{},"definition":{},"node_keys":["copy"]}] PASSED [ 40%]
+tests/unit/workflow/test_snippet_api.py::test_invalid_json_is_not_normalized_away[{"x":NaN}] PASSED [ 42%]
+tests/unit/workflow/test_snippet_api.py::test_invalid_json_is_not_normalized_away[{"x":Infinity}] PASSED [ 45%]
+tests/unit/workflow/test_snippet_api.py::test_invalid_json_is_not_normalized_away[{"x":-Infinity}] PASSED [ 47%]
+tests/unit/workflow/test_snippet_api.py::test_invalid_json_is_not_normalized_away[\xff] PASSED [ 50%]
+tests/unit/workflow/test_snippet_api.py::test_invalid_json_is_not_normalized_away[{"x":"\ud800"}] PASSED [ 52%]
+tests/unit/workflow/test_snippet_api.py::test_invalid_json_is_not_normalized_away[[]] PASSED [ 55%]
+tests/unit/workflow/test_snippet_api.py::test_invalid_json_is_not_normalized_away[{] PASSED [ 57%]
+tests/unit/workflow/test_snippet_api.py::test_identity_mismatch_and_bad_schema_are_located[] PASSED [ 60%]
+tests/unit/workflow/test_snippet_api.py::test_identity_mismatch_and_bad_schema_are_located[/prepare] PASSED [ 62%]
+tests/unit/workflow/test_snippet_api.py::test_request_depth_and_response_envelope_limits FAILED [ 65%]
+tests/unit/workflow/test_snippet_api.py::test_actual_stream_bytes_and_whole_envelope_limits PASSED [ 67%]
+tests/unit/workflow/test_snippet_api.py::test_service_runs_in_worker_and_unknown_failure_is_safe PASSED [ 70%]
+tests/unit/workflow/test_snippet_api.py::test_nonpositive_settings_reject_startup[0-REQUEST_BYTES] PASSED [ 72%]
+tests/unit/workflow/test_snippet_api.py::test_nonpositive_settings_reject_startup[0-RESPONSE_BYTES] PASSED [ 75%]
+tests/unit/workflow/test_snippet_api.py::test_nonpositive_settings_reject_startup[0-NODES] PASSED [ 77%]
+tests/unit/workflow/test_snippet_api.py::test_nonpositive_settings_reject_startup[0-GRAPH_NODES] PASSED [ 80%]
+tests/unit/workflow/test_snippet_api.py::test_nonpositive_settings_reject_startup[0-GRAPH_EDGES] PASSED [ 82%]
+tests/unit/workflow/test_snippet_api.py::test_nonpositive_settings_reject_startup[0-JSON_DEPTH] PASSED [ 85%]
+tests/unit/workflow/test_snippet_api.py::test_nonpositive_settings_reject_startup[-1-REQUEST_BYTES] PASSED [ 87%]
+tests/unit/workflow/test_snippet_api.py::test_nonpositive_settings_reject_startup[-1-RESPONSE_BYTES] PASSED [ 90%]
+tests/unit/workflow/test_snippet_api.py::test_nonpositive_settings_reject_startup[-1-NODES] PASSED [ 92%]
+tests/unit/workflow/test_snippet_api.py::test_nonpositive_settings_reject_startup[-1-GRAPH_NODES] PASSED [ 95%]
+tests/unit/workflow/test_snippet_api.py::test_nonpositive_settings_reject_startup[-1-GRAPH_EDGES] PASSED [ 97%]
+tests/unit/workflow/test_snippet_api.py::test_nonpositive_settings_reject_startup[-1-JSON_DEPTH] PASSED [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_actual_auth_and_success_schema ______________________
+
+client = <starlette.testclient.TestClient object at 0x12682dfd0>
+
+    def test_actual_auth_and_success_schema(client: TestClient) -> None:
+        response = client.post(URL, json=body())
+        assert response.status_code == 200, response.text
+        data = response.json()["data"]
+        assert response.json()["code"] == 200 and response.json()["message"] == "success"
+        assert data["expanded_node_keys"] == ["copy"]
+        assert "default" not in data["snippet"]["nodes"][0]["outputs"][0]
+        assert data["snippet"]["nodes"][0]["outputs"][1]["default"] is None
+        prepared = client.post(URL + "/prepare", json={"definition": ordinary_definition(), "snippet": data["snippet"]})
+        assert prepared.status_code == 200, prepared.text
+        assert prepared.json()["data"]["ready_to_apply"] is False
+        assert prepared.json()["data"]["prepared"] is None
+        assert prepared.json()["data"]["blocking_issues"][0]["code"] == "SNIPPET_BINDING_MISSING"
+        client.headers.pop("Authorization")
+>       assert client.post(URL, json=body()).status_code == 401
+E       AssertionError: assert 403 == 401
+E        +  where 403 = <Response [403 Forbidden]>.status_code
+E        +    where <Response [403 Forbidden]> = post('/api/v1/workflows/source/snippet', json={'definition': {'config': {'opaque': {'value': 'host_value'}}, 'edges': [{'source': 'before', 'target': 'copy'}, {'source': 'copy', 'target': 'after'}, {'source': 'after', 'target': 'END'}], 'entry_point': 'before', 'inputs': [{'default': {'value': 'private'}, 'fields': [{'key': 'value'}], 'key': 'data', 'type': 'object'}], ...}, 'node_keys': ['copy']})
+E        +      where post = <starlette.testclient.TestClient object at 0x12682dfd0>.post
+E        +      and   {'definition': {'config': {'opaque': {'value': 'host_value'}}, 'edges': [{'source': 'before', 'target': 'copy'}, {'source': 'copy', 'target': 'after'}, {'source': 'after', 'target': 'END'}], 'entry_point': 'before', 'inputs': [{'default': {'value': 'private'}, 'fields': [{'key': 'value'}], 'key': 'data', 'type': 'object'}], ...}, 'node_keys': ['copy']} = body()
+
+tests/unit/workflow/test_snippet_api.py:74: AssertionError
+_______________ test_request_depth_and_response_envelope_limits ________________
+
+client = <starlette.testclient.TestClient object at 0x12703b350>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x126f46570>
+
+    def test_request_depth_and_response_envelope_limits(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(api.settings, "WORKFLOW_SNIPPET_MAX_JSON_DEPTH", 2)
+        assert client.post(URL, json=body()).status_code == 413
+        monkeypatch.setattr(api.settings, "WORKFLOW_SNIPPET_MAX_JSON_DEPTH", 64)
+        response = client.post(URL, json=body())
+        length = len(response.content)
+        monkeypatch.setattr(api.settings, "WORKFLOW_SNIPPET_MAX_RESPONSE_BYTES", length)
+>       assert len(client.post(URL, json=body()).content) == length
+E       assert 1111 == 1114
+E        +  where 1111 = len(b'{"code":200,"message":"success","data":{"snippet":{"nodes":[{"key":"copy","type":"future_plugin","name":"","inputs":{"data":{"ref":["nodes","before","outputs","value"]}},"config":{"opaque":"$${nodes.before.outputs.value}","default":null},"outputs":[{"key":"absent","type":"str","required":true,"description":"","fields":null},{"key":"null","type":"str","required":true,"default":null,"description":"","fields":null}],"is_answer":false}],"edges":[],"layout":{"copy":{"x":10,"y":20,"extra":{"default":null}}},"format":"workflow-snippet","snippet_version":1,"schema_version":"2","source":{"workflow_id":"source","kind":"task"},"dependencies":[{"path":["nodes","before","outputs","value"],"type":"str","fields":null,"uses":[["nodes","0","inputs","data"]]}]},"selected_node_keys":["copy"],"expanded_node_keys":["copy"],"omitted_edges":[{"source":"before","target":"copy","label":null,"has_condition":false},{"source":"copy","target":"after","label":null,"has_condition":false}],"warnings":[],"limits":{"request_bytes":4194304,"response_bytes":1114,"nodes":512,"graph_nodes":2048,"graph_edges":8192,"json_depth":64}}}')
+E        +    where b'{"code":200,"message":"success","data":{"snippet":{"nodes":[{"key":"copy","type":"future_plugin","name":"","inputs":{"data":{"ref":["nodes","before","outputs","value"]}},"config":{"opaque":"$${nodes.before.outputs.value}","default":null},"outputs":[{"key":"absent","type":"str","required":true,"description":"","fields":null},{"key":"null","type":"str","required":true,"default":null,"description":"","fields":null}],"is_answer":false}],"edges":[],"layout":{"copy":{"x":10,"y":20,"extra":{"default":null}}},"format":"workflow-snippet","snippet_version":1,"schema_version":"2","source":{"workflow_id":"source","kind":"task"},"dependencies":[{"path":["nodes","before","outputs","value"],"type":"str","fields":null,"uses":[["nodes","0","inputs","data"]]}]},"selected_node_keys":["copy"],"expanded_node_keys":["copy"],"omitted_edges":[{"source":"before","target":"copy","label":null,"has_condition":false},{"source":"copy","target":"after","label":null,"has_condition":false}],"warnings":[],"limits":{"request_bytes":4194304,"response_bytes":1114,"nodes":512,"graph_nodes":2048,"graph_edges":8192,"json_depth":64}}}' = <Response [200 OK]>.content
+E        +      where <Response [200 OK]> = post('/api/v1/workflows/source/snippet', json={'definition': {'config': {'opaque': {'value': 'host_value'}}, 'edges': [{'source': 'before', 'target': 'copy'}, {'source': 'copy', 'target': 'after'}, {'source': 'after', 'target': 'END'}], 'entry_point': 'before', 'inputs': [{'default': {'value': 'private'}, 'fields': [{'key': 'value'}], 'key': 'data', 'type': 'object'}], ...}, 'node_keys': ['copy']})
+E        +        where post = <starlette.testclient.TestClient object at 0x12703b350>.post
+E        +        and   {'definition': {'config': {'opaque': {'value': 'host_value'}}, 'edges': [{'source': 'before', 'target': 'copy'}, {'source': 'copy', 'target': 'after'}, {'source': 'after', 'target': 'END'}], 'entry_point': 'before', 'inputs': [{'default': {'value': 'private'}, 'fields': [{'key': 'value'}], 'key': 'data', 'type': 'object'}], ...}, 'node_keys': ['copy']} = body()
+
+tests/unit/workflow/test_snippet_api.py:121: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_api.py::test_actual_auth_and_success_schema
+FAILED tests/unit/workflow/test_snippet_api.py::test_request_depth_and_response_envelope_limits
+========================= 2 failed, 38 passed in 7.47s =========================
