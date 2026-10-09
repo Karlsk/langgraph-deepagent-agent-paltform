@@ -1,6 +1,6 @@
 # Spec-P6-03 · snippet 复制与粘贴
 
-> 状态：**书面稿 v0.1 已批准（2026-10-08，`ed8c65a1`），契约已同步；独立计划已另获批准、Task 0 技术门禁 CLOSED，Task 1/2 已完成，进入 Task 3；产品整体未交付**。
+> 状态：**书面稿 v0.1 已批准（2026-10-08，`ed8c65a1`），契约已同步；独立计划已另获批准、Task 0 技术门禁 CLOSED，Task 1/2/3 已完成，进入 Task 4；产品整体未交付**。
 > 用户已逐项确认九项产品决策、架构 A 与五部分设计，并批准本稿、设计和定向增补；实际实施计划 `effdf1b7` 已另获批准。
 > 当前最高权威：[CONTRACT-v2](CONTRACT-v2.md) v2.6.3。本稿涉及的新增接口、局部校验与片段改写语义已据[获批增补](p6-03-contract-amendment.md)定向同步；计划批准、EXP 关闭后方可编码。
 > 配套：[设计](../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md)、[决策与进度](p6-progress.md)、[原 P6 候选清单](spec-p6-streaming-debug-snippet.md)。[独立实施计划](../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md)已按实际提交 `effdf1b7` 获批。
@@ -264,13 +264,13 @@ EXP-P6-03 使用当前已安装的真实 VueFlow/DSL/Pydantic 依赖做最小离
 2. 证明缺失/显式 null/default/嵌套 fields/未知 config 的完整 wire 往返，以及空目标组件解析后再组装；不复用任意 selector serializer。
 3. 证明节点命名空间、转义、内部改名与外部 target 的一次改写边界；保留旧 helper 行为对照，不把已知旧行为说成合格片段改写。
 
-在 docs/workflow-reimpl-plan/spec/api-exploration-1x.md 登记结果；本轮拟写 p6-03-exploration.md 和 evidence/p6-03/exp。EXP 关闭仅证明配方可行，不代替产品验收。Task 0 当前已执行并关闭，见[技术门禁收口](evidence/p6-03/controller/task-0-closure.md)；TC-01/02 已完成，其余产品卡与整体验收仍待推进。
+在 docs/workflow-reimpl-plan/spec/api-exploration-1x.md 登记结果；本轮拟写 p6-03-exploration.md 和 evidence/p6-03/exp。EXP 关闭仅证明配方可行，不代替产品验收。Task 0 当前已执行并关闭，见[技术门禁收口](evidence/p6-03/controller/task-0-closure.md)；TC-01/02/03 已完成，其余产品卡与整体验收仍待推进。
 
 | 原任务/子卡 | 交付范围 | RED/验收重点 | 当前状态 |
 | --- | --- | --- | --- |
 | TC-P6-03-01 | 共用模型、严格片段/HTTP结构、声明保真与容量输入 | 格式版本/错误定位/默认存在性/深度与空目标 | 已完成（6025ac9c，两席批准） |
 | TC-P6-03-02 | 选区 loop 闭包、源局部校验、导出片段/依赖/pin | 原作用域、无关错误、边界提示、完整 loop、子 pin | 已完成（4273fff5 + fa447a08，两席修复复审通过） |
-| TC-P6-03-03 | 确定性改名、完整路径绑定、私有引用改写和准备结果 | 同名命名空间/转义/级联/黑盒/非法绑定/草稿分类 | 待实施 |
+| TC-P6-03-03 | 确定性改名、完整路径绑定、私有引用改写和准备结果 | 同名命名空间/转义/级联/黑盒/非法绑定/草稿分类 | 已完成（6bdc36cf，两席修复复审通过） |
 | TC-P6-03-04 | 宿主只读事实、两个 async 管理员接口/限流/限额 | 已提交事实/事务所有权/无写入/实际字节/503 | 待实施 |
 | TC-P6-03-05 | 前端多选/复制/绑定/预览/一次应用及失效 | 实际 API DTO、取消/失败/迟到响应、焦点与布局 | 待实施 |
 | TC-P6-03-06 | 整体产品链、隔离实库、性能/覆盖率、最终复核与收口 | 三条完整复制链、后续正式执行、七维验收 | 待实施 |
@@ -323,3 +323,5 @@ EXP-P6-03 使用当前已安装的真实 VueFlow/DSL/Pydantic 依赖做最小离
 2026-10-08 TC-P6-03-01 收口：共享模型/DTO/六码已实现，79专项/3700unit及lint/typecheck通过，新增168/168语句覆盖；两席独立复核批准。见[Task1收口](evidence/p6-03/controller/task-1-closure.md)。两项Minor保留，Task2–6与组合DoD继续待完成。
 
 2026-10-09 TC-P6-03-02 收口：原作用域/选区闭包/导出已实现；两席初审发现实际画布布局层错配 I1，经 fa447a08 的真实 RED/GREEN 修复及两席限定复审关闭。最终 65 专项/3765 unit、lint/typecheck 通过，累计变更可执行行 277/292（94.86%）；旧证据保持原字节。见[Task2 收口](evidence/p6-03/controller/task-2-closure.md)。既有 React 告警及两个 source-adapter 分支补测建议保留；Task4 正式配置准入义务、Task3–6 和整体七维验收均未据此完成。
+
+2026-10-09 TC-P6-03-03 收口：纯准备源码 6bdc36cf，经两席独立初审、两个 Important 的真实 RED/GREEN 修复及两席限定复审闭环；3844 unit、lint/typecheck、748 覆盖率回归同源通过，累计 430/448（95.98%）。见[Task3 收口](evidence/p6-03/controller/task-3-closure.md)。配置准入、HTTP/已提交事实、UI、正式产品链及整体七维验收继续待完成，进入 Task4。

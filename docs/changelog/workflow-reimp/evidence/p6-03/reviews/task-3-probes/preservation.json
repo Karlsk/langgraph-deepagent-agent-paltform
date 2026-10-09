@@ -1,0 +1,40 @@
+{
+  "timing": "post-probe preservation of original files, not fabricated pre-run snapshots",
+  "records": [
+    {
+      "original": "/private/tmp/p603-spec-collision-probe.py",
+      "archive": "spec-collision-probe.py.txt",
+      "sha256": "1adb50bdaa047e333336dbcfc06ffc694deb21fbea0eb063ab9988187455fd0b"
+    },
+    {
+      "original": "/private/tmp/p603-spec-collision.command.json",
+      "archive": "spec-collision.command.json",
+      "sha256": "da24e31ef49163b839b5357d76f5009143015be898832f49a562f43a69a7d22e"
+    },
+    {
+      "original": "/private/tmp/p603-spec-collision.log",
+      "archive": "spec-collision.log",
+      "sha256": "c6d8701e84f18d358c6b0804a80b075015a46c5fe6f59aa06c03548bfec13f9e"
+    },
+    {
+      "original": "/private/tmp/p603-quality/answer-probe.py",
+      "archive": "quality-answer-probe.py.txt",
+      "sha256": "e7e97a1962e0b9b6f0653ef11b84c33cc6544f52d4aebb0aeea7c141d10e975a"
+    },
+    {
+      "original": "/private/tmp/p603-quality/answer-probe.command.json",
+      "archive": "quality-answer-probe.command.json",
+      "sha256": "09e9657a165b7a2f03edc81007792d0011f591ce9676ed440cbb06e6ca63a761"
+    },
+    {
+      "original": "/private/tmp/p603-quality/answer-probe.log",
+      "archive": "quality-answer-probe.log",
+      "sha256": "aedc61742819bf2f7e62b888bbf6b2c0b27949d4e2f739a5a944270651fb377c"
+    }
+  ],
+  "scripts_match_original_before_hash": true,
+  "spec_raw_log_matches_recorded_hash": true,
+  "scope": "single reviewer probes proving defects; not passing product gates",
+  "bootstrap_limit": "SPEC nested-shell bootstrap was rejected before product probe; original report retains that event, no retrospective raw stdout is fabricated",
+  "archive_extension_note": "Original probe scripts preserved byte-for-byte as .py.txt archival evidence; extension-only rename prevents repository Ruff from treating verbatim reviewer experiments as maintained source. Initial fix-round-1 lint failure was caused by controller archival filenames, not product source; raw failure log retained."
+}

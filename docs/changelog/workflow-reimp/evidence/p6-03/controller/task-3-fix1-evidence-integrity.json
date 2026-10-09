@@ -1,0 +1,237 @@
+{
+  "baseline": "fd9f1e56f95a3abb97f8ddf31b737038fb18ec69",
+  "commands": {
+    "coverage-final-01.command.json": {
+      "exit_code": 0,
+      "log_sha256": "29410e0b71379f17d848e6d16a32d12d375505d60744dcf88ced9b3d20db7096"
+    },
+    "coverage-final-02.command.json": {
+      "exit_code": 0,
+      "log_sha256": "960ac9bae4a39f3c00af1c3fa5a47ec92eadcc38c055f951ce01206eee4cfc6e"
+    },
+    "coverage-final-03.command.json": {
+      "exit_code": 0,
+      "log_sha256": "fc295cf5eecedb688fd12e6ec2bf6814ebccc0ad3af1a92f91cfb67017d2624d"
+    },
+    "final-evidence-verify-01.command.json": {
+      "exit_code": 0,
+      "log_sha256": "34560adfc9bcaeb93e04a734612dcba37ad4b16bd550d3146348b8c2b35b3413"
+    },
+    "final-lint-01.command.json": {
+      "exit_code": 2,
+      "log_sha256": "e9edb65478fe1114774bb7c640f5d602ab40ede033da9d56bc2cdff84c9dfe23"
+    },
+    "final-lint-02.command.json": {
+      "exit_code": 0,
+      "log_sha256": "d4407b9ac6db35ff6419b5907cf940b68df96b00a09243b4eb7736ac177442cc"
+    },
+    "final-typecheck-01.command.json": {
+      "exit_code": 2,
+      "log_sha256": "0374640a4550a6e0c187588434ecd513c72e3dea99554cfb7c5d9f56e5a9e209"
+    },
+    "final-typecheck-02.command.json": {
+      "exit_code": 2,
+      "log_sha256": "fb5ecc09bb4de053d921a428c495fcaa9489ce4a76838dd78d3627dd32642c2c"
+    },
+    "final-typecheck-03.command.json": {
+      "exit_code": 0,
+      "log_sha256": "68199189f2d18e859b61b95710dde85ea799dfdf611fd4932de9c8338064b512"
+    },
+    "final-unit-01.command.json": {
+      "exit_code": 0,
+      "log_sha256": "dbb7d361e236809faf98332f847345497b38c6622624611b9352b727f3d878df"
+    },
+    "final-unit-02.command.json": {
+      "exit_code": 0,
+      "log_sha256": "22a9f45a4688a88cc607e0568c161ff597d8d7a26b03ed30bda8df74a0f7b477"
+    },
+    "final-unit-03.command.json": {
+      "exit_code": 0,
+      "log_sha256": "f756ee87dd6875f87214d9c3cc1e55b10e0d7e28e31abcd0262f0fd2c194db85"
+    },
+    "green-fix-focused-01.command.json": {
+      "exit_code": 0,
+      "log_sha256": "41bd27b4e3f882951f9c98a1b07a6166d24c09c7c3759416e101dae16c3431ff"
+    },
+    "green-origin-collision-01.command.json": {
+      "exit_code": 0,
+      "log_sha256": "8dc34c96abe2bd71baa728741bb7f65673d64105043229b95e46c34bb7845f98"
+    },
+    "red-copied-answer-01.command.json": {
+      "exit_code": 1,
+      "log_sha256": "e9e3e2d33783af5a8e599a8f4569ba0df17371aec97b03c481969ba3dae68019"
+    },
+    "red-origin-collision-01.command.json": {
+      "exit_code": 1,
+      "log_sha256": "5564c24c0aa36b980c508e724e6e58edbb7b4148ed79f49060fab3f0421a515a"
+    }
+  },
+  "snapshot_references": 408,
+  "current_owned_sha256": {
+    "app/workflow/snippet.py": "d307a5f52e33f7c225fae016e60a8187d94457312223d0cec472cce22ebc1a66",
+    "app/workflow/topology.py": "de48a8b95bbb062b6406386377f206df8cef23799d97e42ad38813dc1ad9d10e",
+    "app/workflow/validation.py": "9ffd31b857960dc9fa941cac657aecf45e21137af56314cbce202442c73ed243",
+    "app/workflow/value_resolver.py": "862f431318e5fe9c2bbecf4ffd00ac1619b9c7254fa794cf3ff90398bcf12606",
+    "tests/unit/workflow/test_snippet_prepare.py": "74ec7de230c66c311a7b4b57a8a6d16e60267fc73cea6428dabf98a194dc3c07",
+    "tests/unit/workflow/test_snippet_rewrite.py": "9618ae5baabd522daf82778e7c80d5bd681a6e1691d314a459a5f97528c21797"
+  },
+  "original_task3_evidence_unchanged_sha256": {
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/README.md": "7808ae971288c9b596d01dc31c8b19b9a9de25c1d26e333edaa27d8603449649",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/changed-line-coverage-final.json": "ede7a069713258d8d6a7dad61919fcb2d6a2d793805661390960d047371b19cc",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/changed-line-coverage.json": "c4ad85c8177c74eb353fd4e1bc5589ed2b67486796162234d442f233963b9984",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/coverage-final-01.command.json": "734966ab5164c5d77d1aa327ad1a699b60717e2f0a535bca762532b7c6312d3b",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/coverage-final-01.log": "7a5b760b1d6973a6e17578f7a74315b1a10ee1fec88b6b76e5a90afaf6e02160",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/coverage-final-02.command.json": "21532abf857dc17581225ead1dc00a558720a79ccde1b98017c5f79a5ef73bfc",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/coverage-final-02.json": "1875ec4d4ac1fcc44f77709347b2442008e13532e45a2dc5de804056718e0d47",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/coverage-final-02.log": "74442b6f30e8de2d82b05215b1629acf227ae66a0da3b7015a83e4931cc8f24c",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/coverage-final.json": "c7cd5b057fc130f198cdcf2c2c999412eead293995f6f04fe4dde8b18054983d",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-evidence-verify-01.command.json": "5db500572d2d06c9291f06570f56d0bb30fb6bb14f7a10471769430899ea4442",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-evidence-verify-01.log": "2d9c307166cbbea1e97c21333d50c42f4548e43ba7fbc210f1fc094d5180248d",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-integrity.json": "c4a876b23d527bfa08046d7ec83bb8f9fca833d25398e96e27a46d65d55852e4",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-lint-01.command.json": "d1a682950312c4fb4705feabdf7a64d5d607eb2434685926ec9352ed9b16ce22",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-lint-01.log": "d4407b9ac6db35ff6419b5907cf940b68df96b00a09243b4eb7736ac177442cc",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-lint-02.command.json": "6a9d0b5f6665d112b6bbc87eeb6298da110b7df3a931d26de0ace56c7c4122ee",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-lint-02.log": "d4407b9ac6db35ff6419b5907cf940b68df96b00a09243b4eb7736ac177442cc",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-typecheck-01.command.json": "01d3d8ffb662105695b353225f48a6f058a2ae00ac9e0a138dbcda449c0dfc0d",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-typecheck-01.log": "68199189f2d18e859b61b95710dde85ea799dfdf611fd4932de9c8338064b512",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-typecheck-02.command.json": "09d8b854be319739f59e379e43ff7e74aa91c8f42e8bd322351084f942a360a4",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-typecheck-02.log": "68199189f2d18e859b61b95710dde85ea799dfdf611fd4932de9c8338064b512",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-unit-01.command.json": "03e3e615f08361adb57e707af4bc97a90528b589c48594e5f54134be04fab2a8",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-unit-01.log": "55e04e226da84693ef959c14fde55bb10d29f1dab8091974e392082e06dfdab9",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-unit-02.command.json": "3ab5caebb8f021855f36d7ca181fe41213a6261db358da3667ffa78ea5d028a2",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/final-unit-02.log": "a7dbe196fd4c79a083469d605fcab7aadb48885c5554f1a54e930852b10b2eb3",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/green-memory-metadata-01.command.json": "69fa9dd7bf456d271bb5abb5ce21705243ed71410e158849fb9edef17c440af1",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/green-memory-metadata-01.log": "874c0ab037ce54746f0d178af2af6214f52182b97c1b051ef29a61665bbdaa34",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/green-needed-scope-01.command.json": "1800f1a1726a8225b411bee1be94770344a61b1c7abac3055291b2010ceb2548",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/green-needed-scope-01.log": "a903e4d716bfb0d602ec54673246393042e4695e5ab41be7d07ab6efa805d1f3",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/green-original-ref-shape-01.command.json": "40f0dce3bd087db5af42c71ef774d97986a36e09c4dd22ebae2b5b3f8f6fcfb5",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/green-original-ref-shape-01.log": "0398e8ba854b8bf38e4269d8ac13afb2336e4cbc11a1b422cd5a10c567c5680d",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/green-prepare-01.command.json": "bb87655ef63b8321ef5ff9c04a59298c76659d4dcff73bfcaaa989eeceffb135",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/green-prepare-01.log": "1569197e4dce21f3901fa80767812655b7b8e4aeeceb80f554c5d211886b1599",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/green-rewrite-01.command.json": "4c2101aef8e94858c3236878d49ab5b5420d4d81938d37c7c40ecfd2bae702f3",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/green-rewrite-01.log": "a4824aa52873c77dc2fa06c9cc9b0b15bec0856e998a67de51f40ead0430a1c9",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/green-same-site-target-shape-01.command.json": "134a0f8bf6f243b931816c71c751818bb963163d1a5fc2c83f2bc1985cd915ed",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/green-same-site-target-shape-01.log": "8b6346a9199eb7560f289acc4fdedf27c6ed95739431aee0eb4e901b90b12232",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/implementation-report.md": "6a489106e539aa1f2bacee83e30674cb3f8860e8b6248412309326bdc96a0c72",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/interim-lint-01.command.json": "848b250b5f567c9891f5bef8f830d90345bb556332a33ee4a1d514a8e47672fe",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/interim-lint-01.log": "2320a69411b8ae187586afc342834304ff78608f487453e346a83fa73ac6551e",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/interim-typecheck-01.command.json": "6b68138286a269b7db5c7e70c011eda5619ba7b7b4fe2a641fe99fbd138df892",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/interim-typecheck-01.log": "68199189f2d18e859b61b95710dde85ea799dfdf611fd4932de9c8338064b512",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-deep-metadata-01.command.json": "fba8ae89e9ad0424d43c4ff2766ecbb99e80e9119c05f1f52a73add1932f5890",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-deep-metadata-01.log": "42ba4c74de0b598b40f2c250e8709f096ce704811bea730009c644436cf50ca6",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-memory-rule-01.command.json": "69370a16d9a6a18036db7f432a689e131942c04cce24f355d8e13c0c08efd6f0",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-memory-rule-01.log": "c3dca6ea61b5ed92b357e541193a24b2973ad7ff9200b66dac697d005a69fa94",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-memory-rule-02.command.json": "90da5e401673d4c69a22012706ea0630c41fcd08ccc0a126e6dd8eff97b3d8eb",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-memory-rule-02.log": "5843790251c4814584f6c9122c830cc4461a4e9153d937708ba468edc61b902a",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-needed-scope-01.command.json": "d3241ed5c82ca0373f5732eba3588cad7806c1fcaf47d5f591827214c2910fa7",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-needed-scope-01.log": "210a9a1cab7ce0de803727859cebb4d4db14e4cb3a4e0ef86fb1cbfb7969f544",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-original-ref-shape-01.command.json": "7b5d6625a4365697dd6aa1604d98d9758ee816897e7bf9bd37eeb9891f5a3a64",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-original-ref-shape-01.log": "82909bb9703207e6a93e3ed804bb4e5ff02f4f4134bccce81c78042a5458688c",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-prepare-rewrite-01.command.json": "828545b9b13799381508261091ecdb71a9d160bef9703422d525d8c43f8d4118",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-prepare-rewrite-01.log": "55425b2f292fedd3d3c98e712036920bc41f2ff4d79a048e99d4fd349a17539b",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-same-site-target-shape-01.command.json": "79aaa809e1567a274cefe0e16eaf58bb6b795afe2ea07c9c76490922a18a9027",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/red-same-site-target-shape-01.log": "039c47f56c21bb3fb1776eaf0b6f4c8ac0d448f222fdb043445f9119bf6ba14b",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/0d04ec6a71ee0896a26b9b5af9086466f56de2647a04634fd63c013f20c19080.txt": "0d04ec6a71ee0896a26b9b5af9086466f56de2647a04634fd63c013f20c19080",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/0dece15b74d8bd8885de8ec840c096bf12cae4e3233a9c0590e037fef928b032.txt": "0dece15b74d8bd8885de8ec840c096bf12cae4e3233a9c0590e037fef928b032",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/0e6dc001c6c269db22372d71b5225b3b31b3ec1b49b1efd6b8f42a76ce85aeca.txt": "0e6dc001c6c269db22372d71b5225b3b31b3ec1b49b1efd6b8f42a76ce85aeca",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/0e8b46ea8af330f56eb48b908872c1478797b7757705e29b649bb2b01afd1c87.txt": "0e8b46ea8af330f56eb48b908872c1478797b7757705e29b649bb2b01afd1c87",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/0f55c89a5f4e40e640ee58d69f86f34c7c0eb0d8d374cce818fad951ac4d8f0d.txt": "0f55c89a5f4e40e640ee58d69f86f34c7c0eb0d8d374cce818fad951ac4d8f0d",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/1f1d046c7a2619767e142f582afac9d0d34596a869cf0b7d20e5dc29414d3db3.txt": "1f1d046c7a2619767e142f582afac9d0d34596a869cf0b7d20e5dc29414d3db3",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/21748667b76edf7f6243872639ded589b6d125ca642a2bb6a7eac30aeb063c62.txt": "21748667b76edf7f6243872639ded589b6d125ca642a2bb6a7eac30aeb063c62",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/26950501724406df5fe309395fde02ba433dadb76dee364eb7bd14b922452ff0.txt": "26950501724406df5fe309395fde02ba433dadb76dee364eb7bd14b922452ff0",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/2edb78cb874ccbce46cf74dcc538ccbf9238fd0a087fc8f2cc6d0867007fd5af.txt": "2edb78cb874ccbce46cf74dcc538ccbf9238fd0a087fc8f2cc6d0867007fd5af",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/2fbeef50b897d4d162ef6ac27f0118d066653aeb8a936706a4e243acae64553b.txt": "2fbeef50b897d4d162ef6ac27f0118d066653aeb8a936706a4e243acae64553b",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/354f4944754f6a3d32d8a7be07cffb8705e8fc8d708c271b6eb790c1efa8f226.txt": "354f4944754f6a3d32d8a7be07cffb8705e8fc8d708c271b6eb790c1efa8f226",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/3890c4d7dd882c9366f9b084edfdc63d75b13f44a2cca506ff25d2b6ac187ad0.txt": "3890c4d7dd882c9366f9b084edfdc63d75b13f44a2cca506ff25d2b6ac187ad0",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/3a0c8bbeea9cee6a25bddba0660194e242f7cf808d4e6864c960347d6ec4fb2d.txt": "3a0c8bbeea9cee6a25bddba0660194e242f7cf808d4e6864c960347d6ec4fb2d",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/3b156ca3f52b1dec7d0a702f13d183d8684d83c273c51ba892e5355f38d199e4.txt": "3b156ca3f52b1dec7d0a702f13d183d8684d83c273c51ba892e5355f38d199e4",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/3c8800d212251419a277f84f62d98d7e516543733b1c7838ace60b2b46bd9f39.txt": "3c8800d212251419a277f84f62d98d7e516543733b1c7838ace60b2b46bd9f39",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/3d7b1942732360a55e23434a5b46219c6861e0d4b0fca4c46d8eb711f7d48fba.txt": "3d7b1942732360a55e23434a5b46219c6861e0d4b0fca4c46d8eb711f7d48fba",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/3da487d688362a505197a8e98da103cbf8e369627eb06f428fa8b514fde43b14.txt": "3da487d688362a505197a8e98da103cbf8e369627eb06f428fa8b514fde43b14",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/3e1d88e9ddfabeeac37cc51d40105740c51a8cf49f19ac19d17d55a4e251bd05.txt": "3e1d88e9ddfabeeac37cc51d40105740c51a8cf49f19ac19d17d55a4e251bd05",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/45b490c9e748547dc0df7d15f5687f2dd725fa6a84139528656335d664c1f329.txt": "45b490c9e748547dc0df7d15f5687f2dd725fa6a84139528656335d664c1f329",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/50fc6a267164cc19d517f448231bf00d7f30199adf9a822122ed289c59d1858f.txt": "50fc6a267164cc19d517f448231bf00d7f30199adf9a822122ed289c59d1858f",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/519094889eabe896f694810dc43fce8cae300626a47cd5eb63159cac99769a32.txt": "519094889eabe896f694810dc43fce8cae300626a47cd5eb63159cac99769a32",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/611c3ba5651f75965fd746f04702d17f26872718172f8d155c38d777a4461d59.txt": "611c3ba5651f75965fd746f04702d17f26872718172f8d155c38d777a4461d59",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/65bce72c8d473f2780c4c5c89f732cde174ebb867866a8eedab729657792a9db.txt": "65bce72c8d473f2780c4c5c89f732cde174ebb867866a8eedab729657792a9db",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/6804a82321c59d7b9d48f7b4d599c83d47079c58e4d51d372657df93c77b0cd6.txt": "6804a82321c59d7b9d48f7b4d599c83d47079c58e4d51d372657df93c77b0cd6",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/69478ac2f48f2ef97ea5d40674ecaba1255400d6f5080b161c74322877b609ae.txt": "69478ac2f48f2ef97ea5d40674ecaba1255400d6f5080b161c74322877b609ae",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/6983dace98b7c1846997898cd8ccb12ee6314996e701de03038b683b99334d19.txt": "6983dace98b7c1846997898cd8ccb12ee6314996e701de03038b683b99334d19",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/6bff59457a5982c18e5c66ab0f009ac54614cc8d30f9dbbb3ce4fb47d4a33df2.txt": "6bff59457a5982c18e5c66ab0f009ac54614cc8d30f9dbbb3ce4fb47d4a33df2",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/7838230828c2528ea249b9a1dea4ea0f7ab3b417c6a2d04f827e025d53e41dc4.txt": "7838230828c2528ea249b9a1dea4ea0f7ab3b417c6a2d04f827e025d53e41dc4",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/7f22f7af451bbd938874a6d54c4779683ac0bb999df46ecb8274d709d6cf062e.txt": "7f22f7af451bbd938874a6d54c4779683ac0bb999df46ecb8274d709d6cf062e",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/84de635f92f380b9982be72fd2006a4da961f5c3c543475a7494fe213e7c2ade.txt": "84de635f92f380b9982be72fd2006a4da961f5c3c543475a7494fe213e7c2ade",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/862f431318e5fe9c2bbecf4ffd00ac1619b9c7254fa794cf3ff90398bcf12606.txt": "862f431318e5fe9c2bbecf4ffd00ac1619b9c7254fa794cf3ff90398bcf12606",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/8b0b05c37480ba0b236e46a070ab95ede6d2f135ebbeca03a27c55fdfce8364b.txt": "8b0b05c37480ba0b236e46a070ab95ede6d2f135ebbeca03a27c55fdfce8364b",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/9618ae5baabd522daf82778e7c80d5bd681a6e1691d314a459a5f97528c21797.txt": "9618ae5baabd522daf82778e7c80d5bd681a6e1691d314a459a5f97528c21797",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/96c21689a396a5207c4a8c358604185ee173eadb183b1544f07b7db39a309c96.txt": "96c21689a396a5207c4a8c358604185ee173eadb183b1544f07b7db39a309c96",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/9e0866b44299372e19202f2e0220ccc4ef127bfc6e3b59fe9e3e1c6ab0c04961.txt": "9e0866b44299372e19202f2e0220ccc4ef127bfc6e3b59fe9e3e1c6ab0c04961",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/9f81824926ef27d2919173b3afcc37ed42727e4f1d9d61f8aa6cf0e7c9956a68.txt": "9f81824926ef27d2919173b3afcc37ed42727e4f1d9d61f8aa6cf0e7c9956a68",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/aeef16a55c2fac63a44775fdd73b5764dcc7fc19c33a1d7acc4641ceaed8a624.txt": "aeef16a55c2fac63a44775fdd73b5764dcc7fc19c33a1d7acc4641ceaed8a624",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/b0a714517c12716a4b3af53041a8f748c459d8a3a4580112ee31666f3aa651b6.txt": "b0a714517c12716a4b3af53041a8f748c459d8a3a4580112ee31666f3aa651b6",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/b12dc711a5d55343dc1a669d7b2eed9ebf88f607e5104b59f3ce17c2a2fb3b6f.txt": "b12dc711a5d55343dc1a669d7b2eed9ebf88f607e5104b59f3ce17c2a2fb3b6f",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/b596ea20a212915305424b2afc6b20fc9027792da013ba5964a628c56b82a03e.txt": "b596ea20a212915305424b2afc6b20fc9027792da013ba5964a628c56b82a03e",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/b9edc883b0d5d94ff70875d7b67781cdecd7ca0f04985ad077ae85f732512ce5.txt": "b9edc883b0d5d94ff70875d7b67781cdecd7ca0f04985ad077ae85f732512ce5",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/c81ed3e3173c6fd54dfa5427e5b97b00e7f5f119433b590ac7ffc19b9b0203c0.txt": "c81ed3e3173c6fd54dfa5427e5b97b00e7f5f119433b590ac7ffc19b9b0203c0",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/d156f93c15344f0e755384dcaf2de5dfb1ee55c85897caeb63fc65441069180f.txt": "d156f93c15344f0e755384dcaf2de5dfb1ee55c85897caeb63fc65441069180f",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/d307a5f52e33f7c225fae016e60a8187d94457312223d0cec472cce22ebc1a66.txt": "d307a5f52e33f7c225fae016e60a8187d94457312223d0cec472cce22ebc1a66",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/de48a8b95bbb062b6406386377f206df8cef23799d97e42ad38813dc1ad9d10e.txt": "de48a8b95bbb062b6406386377f206df8cef23799d97e42ad38813dc1ad9d10e",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/dedd05fb966945d6cf1a05e61d6ebd49d0ce7a95483c9e143520a2fa90f46c64.txt": "dedd05fb966945d6cf1a05e61d6ebd49d0ce7a95483c9e143520a2fa90f46c64",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/e0541e4d8fa919c8da038e9750c2d9c1fe1db87814e0b8e82107aafbd2e7c2ee.txt": "e0541e4d8fa919c8da038e9750c2d9c1fe1db87814e0b8e82107aafbd2e7c2ee",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/e9d8625cd94971d496fc13830040a3c14be87f3fb6b9fdcb42e5ca332e9f4a8e.txt": "e9d8625cd94971d496fc13830040a3c14be87f3fb6b9fdcb42e5ca332e9f4a8e",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/f68eba89a0757c0e6c389007d8d5283c3181e53540ccfe0d0170f47f2651ea5d.txt": "f68eba89a0757c0e6c389007d8d5283c3181e53540ccfe0d0170f47f2651ea5d",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/fb2a58f48a75b6edb449f8d03e1eab523f54dcc8495def89c5cc54a527e750a4.txt": "fb2a58f48a75b6edb449f8d03e1eab523f54dcc8495def89c5cc54a527e750a4",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/fc5d581da2ecefb0cf2ceb55c9a32b0aa2848cb86d705d6af07ee1208aadb21c.txt": "fc5d581da2ecefb0cf2ceb55c9a32b0aa2848cb86d705d6af07ee1208aadb21c",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-3/sources/fd614fa7864379006c11903acdba8c5e1e7656a25dde0401633622e89a4b1021.txt": "fd614fa7864379006c11903acdba8c5e1e7656a25dde0401633622e89a4b1021"
+  },
+  "immutable_candidate_verified_files": 113,
+  "prior_tracked_evidence_diff_empty": true,
+  "public_ast_unchanged": {
+    "app/workflow/snippet.py": [],
+    "app/workflow/topology.py": [
+      "BodyTopology",
+      "BranchRegion",
+      "JoinRegion",
+      "TopologyAnalysis",
+      "TopologyEdge",
+      "TopologyIssue",
+      "analyze_topology",
+      "guaranteed_completion_groups"
+    ],
+    "app/workflow/validation.py": [
+      "Phase",
+      "Severity",
+      "ValidationContext",
+      "ValidationIssue",
+      "ValidationReport",
+      "WorkflowMeta",
+      "check_contracts",
+      "check_nesting",
+      "check_publish_gate",
+      "check_refs",
+      "check_structure",
+      "effective_outputs",
+      "raw_loop_bodies",
+      "validate_definition"
+    ],
+    "app/workflow/value_resolver.py": [
+      "extract_ref_paths",
+      "parse_ref_string",
+      "render_template",
+      "resolve_value",
+      "rewrite_ref_paths"
+    ]
+  },
+  "coverage": {
+    "repair": {
+      "covered": 13,
+      "denominator": 13,
+      "percentage": 100.0
+    },
+    "cumulative": {
+      "covered": 430,
+      "denominator": 448,
+      "percentage": 95.98214285714286
+    }
+  }
+}

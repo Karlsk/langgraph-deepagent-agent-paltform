@@ -1,0 +1,20 @@
+{
+    'is_answer': False,
+    'ready': True,
+    'blockers': [],
+    'draft': [
+        ('ENTRY_MISSING', ('entry_point',)),
+        ('ANSWER_OUTLET_MISSING', ('outputs',))
+    ],
+    'formal': [('ANSWER_OUTLET_MISSING', ('outputs',))]
+}
+{
+    'is_answer': True,
+    'ready': True,
+    'blockers': [],
+    'draft': [
+        ('ENTRY_MISSING', ('entry_point',)),
+        ('ANSWER_OUTLET_INVALID', ('nodes', '0', 'is_answer'))
+    ],
+    'formal': [('ANSWER_OUTLET_INVALID', ('nodes', '0', 'is_answer'))]
+}

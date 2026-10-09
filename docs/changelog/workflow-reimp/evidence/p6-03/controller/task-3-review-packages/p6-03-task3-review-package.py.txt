@@ -1,0 +1,63 @@
+"""Controller-only frozen working-tree package for approved review-before-commit."""
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+BASE = "fd9f1e56f95a3abb97f8ddf31b737038fb18ec69"
+WORKSPACE = Path(".superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste")
+EVIDENCE = Path("docs/changelog/workflow-reimp/evidence/p6-03/task-3")
+PRODUCT = [
+    "app/workflow/snippet.py",
+    "app/workflow/validation.py",
+    "app/workflow/value_resolver.py",
+    "app/workflow/topology.py",
+]
+TESTS = [
+    "tests/unit/workflow/test_snippet_prepare.py",
+    "tests/unit/workflow/test_snippet_rewrite.py",
+]
+
+
+def git(*args: str) -> bytes:
+    return subprocess.check_output(["git", *args])
+
+
+assert git("rev-parse", "HEAD").decode().strip() == BASE
+files = sorted(PRODUCT + TESTS + [str(p) for p in EVIDENCE.rglob("*") if p.is_file()])
+hashes = {name: hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in files}
+identity = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+new_files = git("ls-files", "--others", "--exclude-standard", "--", *TESTS, str(EVIDENCE)).decode().splitlines()
+tracked = git("diff", "-U10", BASE, "--", *PRODUCT, *TESTS, str(EVIDENCE)).decode()
+parts = [
+    f"# Task3 frozen working-tree review package: {BASE}..working-tree\n",
+    f"Candidate SHA256 identity: {identity}\n",
+    "Approved Step7 review-before-commit: no candidate commit yet.\n",
+    "Root-owned boundary document and unrelated files are excluded.\n",
+    "## Changed tracked files\n",
+    git("diff", "--stat", BASE, "--", *PRODUCT, *TESTS, str(EVIDENCE)).decode(),
+    "## Full tracked diff\n",
+    tracked,
+    "## Untracked Task3-owned files\n",
+]
+for name in sorted(new_files):
+    result = subprocess.run(["git", "diff", "--no-index", "-U10", "--", "/dev/null", name], capture_output=True)
+    assert result.returncode in (0, 1), (name, result.stderr.decode())
+    parts.append(result.stdout.decode())
+assert hashes == {name: hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in files}
+package = WORKSPACE / "review-task-3-frozen-working-tree.diff"
+package.write_text("\n".join(parts))
+manifest = {
+    "baseline": BASE,
+    "candidate_kind": "frozen_uncommitted_working_tree",
+    "candidate_identity_sha256": identity,
+    "owned_file_sha256": hashes,
+    "new_files": sorted(new_files),
+    "package": str(package),
+    "package_sha256": hashlib.sha256(package.read_bytes()).hexdigest(),
+    "package_bytes": package.stat().st_size,
+    "snapshot_changed_during_packaging": False,
+    "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+}
+(WORKSPACE / "task-3-review-candidate.json").write_text(json.dumps(manifest, indent=2) + "\n")
+print(json.dumps({"package": str(package.resolve()), "bytes": manifest["package_bytes"], "owned_files": len(files), "identity": identity}))

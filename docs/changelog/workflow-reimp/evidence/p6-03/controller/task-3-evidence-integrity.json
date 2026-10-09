@@ -1,0 +1,145 @@
+{
+  "baseline": "fd9f1e56f95a3abb97f8ddf31b737038fb18ec69",
+  "candidate_kind": "frozen_uncommitted_working_tree",
+  "candidate_identity_sha256": "bc2b625532047c423b9d3d000eec97c4b43be2c7078f861ac5a51b321744e0ce",
+  "package_sha256": "9ddce115108139f5ca053ee9ce829cd5c2d592b581334953d4f3531ed2a7b9f3",
+  "owned_files": 113,
+  "completed_commands": 24,
+  "source_references_checked": 601,
+  "snapshot_mismatches": [],
+  "runs": [
+    {
+      "manifest": "coverage-final-01.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "coverage-final-02.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "final-evidence-verify-01.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "final-lint-01.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "final-lint-02.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "final-typecheck-01.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "final-typecheck-02.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "final-unit-01.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "final-unit-02.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "green-memory-metadata-01.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "green-needed-scope-01.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "green-original-ref-shape-01.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "green-prepare-01.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "green-rewrite-01.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "green-same-site-target-shape-01.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "interim-lint-01.command.json",
+      "exit_code": 2,
+      "source_changes": {}
+    },
+    {
+      "manifest": "interim-typecheck-01.command.json",
+      "exit_code": 0,
+      "source_changes": {}
+    },
+    {
+      "manifest": "red-deep-metadata-01.command.json",
+      "exit_code": 1,
+      "source_changes": {}
+    },
+    {
+      "manifest": "red-memory-rule-01.command.json",
+      "exit_code": 1,
+      "source_changes": {}
+    },
+    {
+      "manifest": "red-memory-rule-02.command.json",
+      "exit_code": 1,
+      "source_changes": {}
+    },
+    {
+      "manifest": "red-needed-scope-01.command.json",
+      "exit_code": 1,
+      "source_changes": {}
+    },
+    {
+      "manifest": "red-original-ref-shape-01.command.json",
+      "exit_code": 1,
+      "source_changes": {}
+    },
+    {
+      "manifest": "red-prepare-rewrite-01.command.json",
+      "exit_code": 2,
+      "source_changes": {}
+    },
+    {
+      "manifest": "red-same-site-target-shape-01.command.json",
+      "exit_code": 1,
+      "source_changes": {}
+    }
+  ],
+  "current_six_final_sources_match": true,
+  "public_function_class_ast_unchanged": [
+    "app/workflow/snippet.py",
+    "app/workflow/validation.py",
+    "app/workflow/topology.py",
+    "app/workflow/value_resolver.py"
+  ],
+  "prior_tracked_evidence_byte_unchanged": [
+    "docs/changelog/workflow-reimp/evidence/p6-03/exp",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-1",
+    "docs/changelog/workflow-reimp/evidence/p6-03/task-2"
+  ],
+  "scope": "metadata/provenance/public AST integrity; not semantic code review"
+}

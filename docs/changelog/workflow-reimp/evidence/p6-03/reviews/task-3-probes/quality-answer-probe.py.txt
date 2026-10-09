@@ -1,0 +1,15 @@
+from copy import deepcopy
+from rich import print
+from app.workflow.dsl import WorkflowDefinition
+from app.workflow.snippet import _prepare_snippet
+from app.workflow.snippet_models import SnippetLimits
+from app.workflow.validation import ValidationContext, validate_definition
+base={"workflow_id":"target","entry_point":"","nodes":[],"edges":[],"kind":"chat"}
+snippet={"format":"workflow-snippet","snippet_version":1,"schema_version":"2","source":{"workflow_id":"source","kind":"chat"},"nodes":[{"key":"copy","type":"future_plugin","is_answer":True}],"edges":[],"layout":{},"dependencies":[]}
+before=deepcopy((base,snippet))
+for marker in (False,True):
+    snippet["nodes"][0]["is_answer"]=marker
+    result=_prepare_snippet(base,snippet=snippet,bindings=(),ctx=ValidationContext(),limits=SnippetLimits())
+    candidate=WorkflowDefinition.model_validate({**base,"entry_point":"copy","nodes":snippet["nodes"]})
+    print({"is_answer":marker,"ready":result.ready_to_apply,"blockers":[(i.code,i.path) for i in result.report.issues],"draft":[(i.code,i.path) for i in result.draft_report.issues],"formal":[(i.code,i.path) for i in validate_definition(candidate,ValidationContext()).issues]})
+assert (base,snippet)==before

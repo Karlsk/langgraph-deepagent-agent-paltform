@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-08）：实际计划 `effdf1b7` 已获用户单独批准；Task 0 已闭环，EXP CLOSED；Task 1 已完成；Task 2–6 尚未完成。** 用户批准的是 `ed8c65a1` 的实际 spec/设计/增补，最高契约已同步为 v2.6.3；书面批准与本次计划批准分别记录；EXP 已 CLOSED，产品尚未实现。
+> **状态（2026-10-09）：实际计划 `effdf1b7` 已获用户单独批准；Task 0 已闭环，EXP CLOSED；Task 1/2/3 已完成；进入 Task 4，Task 4–6 尚未完成。** 用户批准的是 `ed8c65a1` 的实际 spec/设计/增补，最高契约已同步为 v2.6.3；书面批准与本次计划批准分别记录；EXP 已 CLOSED，纯模型/导出/准备卡已完成，产品尚未整体验收。
 
 **Goal:** 从当前未保存 DSL v2 草稿复制节点片段，在目标显式绑定外部路径后原子加入独立副本，保留完整 loop、子流 pin、声明与字面量，继续由正式入口验证并运行。
 
@@ -116,13 +116,13 @@ assert wire["nodes"][0]["config"] == original_unknown_config
 
 **Interfaces:** Consumes Task 1/2。Produces resolver `_rewrite_snippet_value(value: JsonValue, mapping: Mapping[RefPath,RefPath]) -> JsonValue`，只接受预构建的完整原路径表。Produces validation frozen `_SnippetImportScope(report: ValidationReport, draft_report: ValidationReport, variables: list[SnippetVariable])` 与 `_validate_snippet_import(definition: JsonObject, *, patch: SnippetPatch, requirements: tuple[SnippetDependency,...], bindings: tuple[SnippetBinding,...], ctx: ValidationContext) -> _SnippetImportScope`。Produces snippet frozen `_SnippetPrepareResult(ready_to_apply: bool, prepared: SnippetPatch | None, key_mapping: dict[str,str], requirements: list[SnippetDependency], variables: list[SnippetVariable], remaining_dependencies: list[list[str]], report: ValidationReport, draft_report: ValidationReport, target_hash: str, snippet_hash: str)`、`_prepare_snippet(definition: JsonObject, *, snippet: JsonObject, bindings: tuple[SnippetBinding,...], ctx: ValidationContext, limits: SnippetLimits) -> _SnippetPrepareResult`。report 承载 blockers/warnings，不新造异常族；宿主统一投影正式 issue。
 
-- [ ] **Step 1: 写失败改写用例。** `test_binding_target_is_not_renamed_twice`：internal fetch→fetch_copy；external input.fetch→target nodes.fetch.outputs.response 保持 fetch。`test_namespace_escape_static_and_original_keys_reserved` 覆盖 input/config/state/secrets 同名、所有原 key 提前保留、后缀跳号/128上限、嵌套对象/list/多模板、转义原字节、代码/静态/default/label 不动；旧 rewrite_ref_paths 全部原断言仍 PASS。
-- [ ] **Step 2: 写失败 prepare 用例。** `test_draft_classification_uses_cause_not_code` 对空目标/待接线 vs 非法端点/跨 body 分别 draft/block；`test_missing_bindings_returns_no_patch`、`test_metadata_cannot_hide_real_dependencies`、`test_bindings_validate_full_path_type_and_sys_scope`、`test_prepare_never_upgrades_pin_and_checks_target_cycle`。重复/多余/source生成字段/非法目标拒绝，父子独立且不推断前缀；候选 secrets 只含声明路径；类型/黑盒/实际使用位置按正式规则。
-- [ ] **Step 3: 运行 RED。** `P6_ALLOW_PG=0 uv run pytest tests/unit/workflow/test_snippet_prepare.py tests/unit/workflow/test_snippet_rewrite.py -m unit -v`；期望新 private 接口缺失或行为 FAIL。
-- [ ] **Step 4: 实现改名表、完整路径表和私有改写。** structural rename 与原路径表分开；复用 TEMPLATE_RE/extract/parse，escape 返回原 match，无二次串改/求值。只扫描正式运行位置，不遍历任意 config 猜引用。
-- [ ] **Step 5: 实现 `_prepare_snippet` 与唯一 import 适配。** 以 SnippetDocument 严格解析 raw snippet，但保留原始 JSON 单独计算 hash（不能对已补默认值的 model_dump 计算）；重建 refs/uses 核对依赖 pathset；组件级解析空目标后组装真实候选，不插 fake 节点/入口。分类按原因和范围；vars 一次收集。缺绑定无补丁，非法已填绑定 report→422；hash 按原 canonical JSON，完整候选与闭包也有界，target ID 纳入子流证明。
-- [ ] **Step 6: 运行 GREEN 及每卡 unit/lint/typecheck。** 加固定 canonical hash/数组顺序/default 存在性断言，以及不修改 target/snippet/ctx、旧 resolver/catalog/validation 回归；归档新增变更行覆盖率。
-- [ ] **Step 7: 独立 SPEC/QUALITY 闭环后显式提交。** `git commit -m "feat(workflow): prepare bound snippet patches"`。
+- [x] **Step 1: 写失败改写用例。** `test_binding_target_is_not_renamed_twice`：internal fetch→fetch_copy；external input.fetch→target nodes.fetch.outputs.response 保持 fetch。`test_namespace_escape_static_and_original_keys_reserved` 覆盖 input/config/state/secrets 同名、所有原 key 提前保留、后缀跳号/128上限、嵌套对象/list/多模板、转义原字节、代码/静态/default/label 不动；旧 rewrite_ref_paths 全部原断言仍 PASS。
+- [x] **Step 2: 写失败 prepare 用例。** `test_draft_classification_uses_cause_not_code` 对空目标/待接线 vs 非法端点/跨 body 分别 draft/block；`test_missing_bindings_returns_no_patch`、`test_metadata_cannot_hide_real_dependencies`、`test_bindings_validate_full_path_type_and_sys_scope`、`test_prepare_never_upgrades_pin_and_checks_target_cycle`。重复/多余/source生成字段/非法目标拒绝，父子独立且不推断前缀；候选 secrets 只含声明路径；类型/黑盒/实际使用位置按正式规则。
+- [x] **Step 3: 运行 RED。** `P6_ALLOW_PG=0 uv run pytest tests/unit/workflow/test_snippet_prepare.py tests/unit/workflow/test_snippet_rewrite.py -m unit -v`；期望新 private 接口缺失或行为 FAIL。
+- [x] **Step 4: 实现改名表、完整路径表和私有改写。** structural rename 与原路径表分开；复用 TEMPLATE_RE/extract/parse，escape 返回原 match，无二次串改/求值。只扫描正式运行位置，不遍历任意 config 猜引用。
+- [x] **Step 5: 实现 `_prepare_snippet` 与唯一 import 适配。** 以 SnippetDocument 严格解析 raw snippet，但保留原始 JSON 单独计算 hash（不能对已补默认值的 model_dump 计算）；重建 refs/uses 核对依赖 pathset；组件级解析空目标后组装真实候选，不插 fake 节点/入口。分类按原因和范围；vars 一次收集。缺绑定无补丁，非法已填绑定 report→422；hash 按原 canonical JSON，完整候选与闭包也有界，target ID 纳入子流证明。
+- [x] **Step 6: 运行 GREEN 及每卡 unit/lint/typecheck。** 加固定 canonical hash/数组顺序/default 存在性断言，以及不修改 target/snippet/ctx、旧 resolver/catalog/validation 回归；归档新增变更行覆盖率。
+- [x] **Step 7: 独立 SPEC/QUALITY 闭环后显式提交。** `git commit -m "feat(workflow): prepare bound snippet patches"`。
 
 ### Task 4: TC-P6-03-04 已提交只读事实与 HTTP
 
