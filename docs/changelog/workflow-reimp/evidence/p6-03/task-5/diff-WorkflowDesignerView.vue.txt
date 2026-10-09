@@ -1,0 +1,38 @@
+diff --git a/agent-web/src/views/workflow/WorkflowDesignerView.vue b/agent-web/src/views/workflow/WorkflowDesignerView.vue
+index 0db662a4..ba035dc1 100644
+--- a/agent-web/src/views/workflow/WorkflowDesignerView.vue
++++ b/agent-web/src/views/workflow/WorkflowDesignerView.vue
+@@ -4,0 +5,2 @@ import { ElMessageBox } from 'element-plus'
++import { useWorkflowSnippet } from '@/composables/useWorkflowSnippet'
++import WorkflowSnippetDialog from './WorkflowSnippetDialog.vue'
+@@ -46 +48,5 @@ watch(completedRunId, () => { completedInstances.value = [] })
+-watch([() => definition.value?.workflow_id, () => definition.value?.version, isDirty], () => { completedRunId.value = null; completedInstances.value = [] })
++let applyingSnippet = false
++watch([() => definition.value?.workflow_id, () => definition.value?.version, isDirty], () => {
++  if (applyingSnippet) return
++  completedRunId.value = null; completedInstances.value = []
++}, { flush: 'sync' })
+@@ -58,0 +65,12 @@ const topologyReadonly = computed(() => !canEdit.value || !definition.value || i
++const selectedNodeKeys = ref<string[]>([])
++const canvas = ref<InstanceType<typeof WorkflowCanvas> | null>(null)
++const snippetInputReady = computed(() => !topologyReadonly.value && !edgeDialogOpen.value && !isValidating.value && !designer.graphConflict.value)
++const snippet = useWorkflowSnippet({
++  capture: () => definition.value ? { definition: definition.value, selectedNodeKeys: selectedNodeKeys.value, canEdit: canEdit.value,
++    inputReady: snippetInputReady.value, anchor: canvas.value?.getAnchor?.() ?? { x: 0, y: 0 } } : null,
++  applyPatch: (patch, anchor) => {
++    applyingSnippet = true
++    try { designer.applySnippetPatch(patch, anchor) } finally { applyingSnippet = false }
++  },
++})
++function onSelectionChange(keys: string[]): void { selectedNodeKeys.value = keys.filter(key => key !== 'END' && definition.value?.nodes.some(node => node.key === key)) }
+@@ -84 +102 @@ watch(selectedNodeId, closeDebug, { flush: 'sync' })
+-watch(() => [route.name, route.params.workflowId], closeDebug, { flush: 'sync' })
++watch(() => [route.name, route.params.workflowId], () => { closeDebug(); snippet.close(); selectedNodeKeys.value = [] }, { flush: 'sync' })
+@@ -268,0 +287,2 @@ onMounted(() => { void refreshCapabilities() })
++        <button v-if="canEdit" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady || !selectedNodeKeys.length" @click="snippet.open('copy')">复制选区</button>
++        <button v-if="canEdit" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady" @click="snippet.open('paste')">粘贴片段</button>
+@@ -289 +309 @@ onMounted(() => { void refreshCapabilities() })
+-      <WorkflowCanvas :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
++      <WorkflowCanvas ref="canvas" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
+@@ -319,0 +340 @@ onMounted(() => { void refreshCapabilities() })
++    <WorkflowSnippetDialog :state="snippet" />

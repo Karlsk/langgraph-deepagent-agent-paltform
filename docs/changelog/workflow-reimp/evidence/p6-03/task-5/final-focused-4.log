@@ -1,0 +1,15 @@
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:3974) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/composables/use-workflow-snippet.spec.ts (42 tests) 96ms
+ ✓ tests/components/workflow-snippet-dialog.spec.ts (3 tests) 37ms
+ ✓ tests/workflow/v2-snippet.spec.ts (23 tests) 12ms
+ ✓ tests/views/workflow-snippet-real-flow.spec.ts (25 tests) 1126ms
+
+ Test Files  4 passed (4)
+      Tests  93 passed (93)
+   Start at  13:41:50
+   Duration  2.32s (transform 702ms, setup 0ms, collect 1.23s, tests 1.27s, environment 461ms, prepare 165ms)
+

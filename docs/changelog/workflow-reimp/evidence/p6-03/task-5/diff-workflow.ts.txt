@@ -1,0 +1,23 @@
+diff --git a/agent-web/src/api/workflow.ts b/agent-web/src/api/workflow.ts
+index 4a29bb50..4f8569d0 100644
+--- a/agent-web/src/api/workflow.ts
++++ b/agent-web/src/api/workflow.ts
+@@ -12,0 +13,2 @@
++import { getUserToken } from '@/utils/authStorage'
++import { parseSnippetJson, type SnippetDocumentDTO, type SnippetBindingDTO, type SnippetExportResponseDTO, type SnippetPrepareResponseDTO } from '@/workflow/v2Snippet'
+@@ -237,0 +240,15 @@ export function executeNodeDebug(id: string, key: string, request: DebugExecuteR
++
++/** Read-only snippet requests never replay authentication or normalize unsafe raw JSON. */
++function snippetRequestConfig(signal?: AbortSignal) {
++  const token = getUserToken()
++  return { signal, allowAuthReplay: false, authReplayMessage: '认证已过期，请重新登录后重新预览片段。', isCurrent: () => getUserToken() === token,
++    transformResponse: [(data: unknown) => signal?.aborted || getUserToken() !== token ? data : typeof data === 'string' ? parseSnippetJson(data) : data] }
++}
++
++export function exportWorkflowSnippet(workflowId: string, definition: WorkflowDefinitionV2DTO, nodeKeys: string[], signal?: AbortSignal): Promise<SnippetExportResponseDTO> {
++  return post<SnippetExportResponseDTO>('/workflows/' + workflowId + '/snippet', { definition, node_keys: nodeKeys }, snippetRequestConfig(signal))
++}
++
++export function prepareWorkflowSnippet(workflowId: string, definition: WorkflowDefinitionV2DTO, snippet: SnippetDocumentDTO, bindings: SnippetBindingDTO[], signal?: AbortSignal): Promise<SnippetPrepareResponseDTO> {
++  return post<SnippetPrepareResponseDTO>('/workflows/' + workflowId + '/snippet/prepare', { definition, snippet, bindings }, snippetRequestConfig(signal))
++}

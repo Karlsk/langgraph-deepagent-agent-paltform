@@ -2,7 +2,8 @@ import { computed, ref, shallowRef } from 'vue'
 import { getWorkflow, getWorkflowCatalog, saveWorkflow, validateWorkflow } from '@/api/workflow'
 import { notifySuccess } from '@/utils/notify'
 import { applyV2Graph, definitionToV2Graph, type V2GraphEdge, type V2GraphNode } from '@/workflow/v2Graph'
-import { cloneWorkflow, createBlankWorkflow, type VariableCatalogDTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import type { SnippetPatchDTO } from '@/workflow/v2Snippet'
+import { cloneV2Value, cloneWorkflow, createBlankWorkflow, type VariableCatalogDTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { renameNodeKey } from '@/workflow/v2Refs'
 import { issuesFromV2Error, mapV2Issues, type LocatedV2Issue } from '@/workflow/v2Issues'
 
@@ -164,6 +165,48 @@ export function useWorkflowDesignerV2() {
     }
   }
 
+  function applySnippetPatch(patch: SnippetPatchDTO, anchor: { x: number; y: number }): void {
+    if (!definition.value || isSaving.value || isLoading.value || isValidating.value || graphConflict.value) throw new Error('当前编辑状态不可应用片段，请重新预览。')
+    if (!Number.isFinite(anchor.x) || !Number.isFinite(anchor.y)) throw new Error('片段布局位置无效。')
+    const next = cloneWorkflow(definition.value)
+    const isolated = cloneV2Value(patch)
+    const keys = new Set(next.nodes.map(node => node.key))
+    for (const node of isolated.nodes) {
+      if (keys.has(node.key) || node.key === 'END') throw new Error('片段预览已失效，请重新准备。')
+      keys.add(node.key)
+    }
+    if (!isolated.nodes.length) throw new Error('片段没有节点。')
+    next.nodes.push(...isolated.nodes)
+    next.edges.push(...isolated.edges)
+    // Existing projection owns fallback positions. Fill each missing axis from it.
+    const fallback = definitionToV2Graph(next)
+    const positions = isolated.nodes.map(node => {
+      const position = fallback.nodes.find(item => item.id === node.key)!.position
+      const record = Object.hasOwn(isolated.layout, node.key) ? isolated.layout[node.key] : {}
+      return { key: node.key, record, x: record.x === undefined ? position.x : record.x, y: record.y === undefined ? position.y : record.y }
+    })
+    if (positions.some(position => typeof position.x !== 'number' || typeof position.y !== 'number' || !Number.isFinite(position.x) || !Number.isFinite(position.y))) throw new Error('片段布局位置无效。')
+    const minX = Math.min(...positions.map(position => position.x as number))
+    const minY = Math.min(...positions.map(position => position.y as number))
+    const layout = { ...(next.ui_layout.nodes ?? {}) }
+    for (const position of positions) {
+      const x = anchor.x + (position.x as number) - minX
+      const y = anchor.y + (position.y as number) - minY
+      if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('片段布局位置超出范围。')
+      layout[position.key] = { ...position.record, x, y }
+    }
+    next.ui_layout = { ...next.ui_layout, nodes: layout }
+    const graph = definitionToV2Graph(next)
+    const document = cloneWorkflow(next)
+    // All fallible construction is complete before mutating any editor state.
+    invalidateCatalog()
+    definition.value = document
+    nodes.value = graph.nodes
+    edges.value = graph.edges
+    baseline.value = graph.baseline
+    isDirty.value = true
+  }
+
   function updateNodes(value: V2GraphNode[]): void { applyGraph(value, edges.value) }
   function updateEdges(value: V2GraphEdge[]): void { applyGraph(nodes.value, value) }
 
@@ -277,6 +320,6 @@ export function useWorkflowDesignerV2() {
   }
 
   return { catalog, previewDefinition, previewWarnings, isValidating, invalidateCatalog, preflight, loadCatalog, definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
-    isSaving, fieldIssues, canSave, startNew, load, save, updateDefinition, replaceDefinition,
-    updateNodes, updateEdges, renameNode, updateNodeJson }
+    isSaving, fieldIssues, graphConflict, canSave, startNew, load, save, updateDefinition, replaceDefinition,
+    updateNodes, updateEdges, renameNode, updateNodeJson, applySnippetPatch }
 }

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
+import { useWorkflowSnippet } from '@/composables/useWorkflowSnippet'
+import WorkflowSnippetDialog from './WorkflowSnippetDialog.vue'
 import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
 import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
@@ -43,7 +45,11 @@ function updateLive(state: { instances: CanvasExecution[]; runId: string | null;
   liveActive.value = state.active
 }
 watch(completedRunId, () => { completedInstances.value = [] })
-watch([() => definition.value?.workflow_id, () => definition.value?.version, isDirty], () => { completedRunId.value = null; completedInstances.value = [] })
+let applyingSnippet = false
+watch([() => definition.value?.workflow_id, () => definition.value?.version, isDirty], () => {
+  if (applyingSnippet) return
+  completedRunId.value = null; completedInstances.value = []
+}, { flush: 'sync' })
 const actionsBusy = ref(false)
 const isSaving = computed(() => saving.value || isLoading.value || actionsBusy.value)
 const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
@@ -56,8 +62,24 @@ const nodeFormInvalid = ref(false)
 const nodeKeyDraft = ref<string | null>(null)
 const edgeDialogOpen = ref(false)
 const topologyReadonly = computed(() => !canEdit.value || !definition.value || isSaving.value || nodeFormInvalid.value || nodeJsonInvalid.value || jsonInvalid.value || metaInvalid.value || nodeKeyDraft.value !== null)
+const pendingSourceInputs = shallowRef(new Set<Element>())
+let sourceInputTarget: Element | null = null
+function pruneSourceInputs(): void { pendingSourceInputs.value = new Set([...pendingSourceInputs.value].filter(element => element.isConnected)) }
+const selectedNodeKeys = ref<string[]>([])
+const canvas = ref<InstanceType<typeof WorkflowCanvas> | null>(null)
+const snippetInputReady = computed(() => !topologyReadonly.value && !edgeDialogOpen.value && !isValidating.value && !designer.graphConflict.value && !pendingSourceInputs.value.size)
+const snippet = useWorkflowSnippet({
+  capture: () => definition.value ? { definition: definition.value, selectedNodeKeys: selectedNodeKeys.value, canEdit: canEdit.value,
+    inputReady: snippetInputReady.value, anchor: canvas.value?.getAnchor?.() ?? { x: 0, y: 0 } } : null,
+  applyPatch: (patch, anchor) => {
+    applyingSnippet = true
+    try { designer.applySnippetPatch(patch, anchor) } finally { applyingSnippet = false }
+  },
+})
+function onSelectionChange(keys: string[]): void { selectedNodeKeys.value = keys.filter(key => key !== 'END' && definition.value?.nodes.some(node => node.key === key)) }
 const selectedEdgeId = ref<string | null>(null)
 const selectedNode = computed(() => definition.value?.nodes.find((node) => node.key === selectedNodeId.value) ?? null)
+const selectedNodeIssues = computed(() => fieldIssues.value.filter(issue => issue.nodeKey === selectedNode.value?.key))
 const selectedEdge = computed(() => {
   const index = selectedEdgeId.value?.match(/^v2-edge-(\d+)$/)?.[1]
   return index === undefined ? null : definition.value?.edges[Number(index)] ?? null
@@ -68,22 +90,37 @@ const debugVisible = ref(false)
 const debugPanel = ref<InstanceType<typeof NodeDebugPanel> | null>(null)
 function invalidateDebug(): void { debugPanel.value?.invalidate() }
 function closeDebug(): void { invalidateDebug(); debugVisible.value = false }
+function onMetaValidity(invalid: boolean): void { metaInvalid.value = invalid; if (invalid) invalidateCatalog() }
 function onDraftChange(): void { invalidateDebug(); invalidateCatalog() }
 function onDraftInputCapture(event: Event): void {
   const target = event.target
   if (!(target instanceof Element) || !target.closest('[data-workflow-draft]') || target.closest('[data-node-debug]')) return
   // Capture precedes child handlers, including staged/invalid text that never updates the DSL.
   invalidateDebug()
+  snippet.close()
+  const pending = new Set([...pendingSourceInputs.value].filter(element => element.isConnected))
+  if (event.type === 'input' && target.matches('textarea, input:not([type=checkbox]):not([type=radio])')) {
+    pending.add(target)
+    sourceInputTarget = target
+    queueMicrotask(() => { if (sourceInputTarget === target) sourceInputTarget = null })
+  } else if (event.type === 'change') pending.delete(target)
+  pendingSourceInputs.value = pending
   if (event.type === 'input' && target.getAttribute('data-testid') === 'node-key') {
     const value = (target as HTMLInputElement).value
     nodeKeyDraft.value = value === selectedNode.value?.key ? null : value
   }
 }
-watch(definition, invalidateDebug, { deep: true, flush: 'sync' })
-watch(selectedNodeId, closeDebug, { flush: 'sync' })
-watch(() => [route.name, route.params.workflowId], closeDebug, { flush: 'sync' })
+watch(definition, () => {
+  invalidateDebug()
+  // A synchronous input handler already committed this element; @change-only fields wait.
+  if (sourceInputTarget) {
+    const pending = new Set(pendingSourceInputs.value); pending.delete(sourceInputTarget); pendingSourceInputs.value = pending
+  }
+}, { deep: true, flush: 'sync' })
+watch(selectedNodeId, () => { closeDebug(); void nextTick(pruneSourceInputs) }, { flush: 'sync' })
+watch(() => [route.name, route.params.workflowId], () => { closeDebug(); snippet.close(); selectedNodeKeys.value = []; pendingSourceInputs.value = new Set(); sourceInputTarget = null }, { flush: 'sync' })
 watch(canEdit, invalidateDebug, { flush: 'sync' })
-onBeforeUnmount(closeDebug)
+onBeforeUnmount(() => { closeDebug(); pendingSourceInputs.value = new Set(); sourceInputTarget = null })
 
 watch(definition, (value) => { if (!jsonInvalid.value) jsonText.value = value ? JSON.stringify(value, null, 2) : '' }, { immediate: true })
 watch(selectedNode, (value) => {
@@ -266,6 +303,8 @@ onMounted(() => { void refreshCapabilities() })
       </label>
       <span v-if="definition" class="designer-toolbar__version">{{ definition.status }} · v{{ definition.version }}</span>
       <div class="designer-toolbar__actions">
+        <button v-if="canEdit" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady || !selectedNodeKeys.length" @click="snippet.open('copy')">复制选区</button>
+        <button v-if="canEdit" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady" @click="snippet.open('paste')">粘贴片段</button>
         <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="previewVisible = !previewVisible">预览</button>
         <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
         <button v-if="!isNewMode" data-testid="catalog-button" class="designer-toolbar__btn" :disabled="edgeDialogOpen || isDirty || isSaving || isValidating || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="loadCatalog">读取已保存目录</button>
@@ -286,7 +325,7 @@ onMounted(() => { void refreshCapabilities() })
     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" @loaded="completedInstances = $event" @select-node="onSelectNode" />
     <div class="designer-body">
       <NodePalette :readonly="topologyReadonly || edgeDialogOpen" @add-node="onAddNode" />
-      <WorkflowCanvas :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
+      <WorkflowCanvas ref="canvas" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
       <section class="designer-json-panel" data-workflow-draft>
         <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
           <strong>边 · 按声明顺序</strong>
@@ -307,8 +346,8 @@ onMounted(() => { void refreshCapabilities() })
           </ol>
         </nav>
         <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
-        <WorkflowMetaPanelV2 v-if="definition" v-show="!selectedNode && !selectedEdge" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="metaInvalid = $event; $event && invalidateCatalog()" />
-        <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="fieldIssues.filter(issue => issue.nodeKey === selectedNode?.key)" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="debugVisible = true" />
+        <div v-show="!selectedNode && !selectedEdge"><WorkflowMetaPanelV2 v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="onMetaValidity" /></div>
+        <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="debugVisible = true" />
         <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null || edgeDialogOpen" @close="closeDebug" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
         <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
@@ -317,6 +356,7 @@ onMounted(() => { void refreshCapabilities() })
         <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onDocumentInput" />
       </section>
     </div>
+    <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" />
     <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :node-names="definition?.nodes.map(n => n.key) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
     <div v-if="previewVisible" class="designer-preview" data-testid="workflow-preview"><pre>{{ jsonText }}</pre></div>
   </div>

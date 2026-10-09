@@ -1,0 +1,50 @@
+"""Archive-only product diff intersection of actual V8 executable statement lines."""
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+REPO=Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+ARCHIVE=REPO/'docs/changelog/workflow-reimp/evidence/p6-03/task-5/final-coverage'
+ARCHIVE.mkdir(exist_ok=True)
+(ARCHIVE/'sources').mkdir(exist_ok=True)
+BASE='97929fb1748d74350fa48e0b1899b4bc0fe695c3'
+FILES=['agent-web/src/api/workflow.ts','agent-web/src/composables/useWorkflowDesignerV2.ts','agent-web/src/composables/useWorkflowSnippet.ts','agent-web/src/utils/request.ts','agent-web/src/views/workflow/WorkflowDesignerView.vue','agent-web/src/views/workflow/WorkflowSnippetDialog.vue','agent-web/src/views/workflow/canvas/WorkflowCanvas.vue','agent-web/src/workflow/v2Snippet.ts']
+raw=Path('/private/tmp/p6-03-task5-coverage-final/coverage-final.json').read_bytes()
+(ARCHIVE/'coverage-final.json').write_bytes(raw)
+coverage=json.loads(raw)
+rows=[]
+for name in FILES:
+    path=REPO/name
+    known=subprocess.run(['git','cat-file','-e',f'{BASE}:{name}'],cwd=REPO,capture_output=True).returncode==0
+    added=set()
+    if known:
+        baseline=subprocess.check_output(['git','show',f'{BASE}:{name}'],cwd=REPO)
+        baseline_sha=hashlib.sha256(baseline).hexdigest()
+        (ARCHIVE/'sources'/(baseline_sha+'.txt')).write_bytes(baseline)
+        diff=subprocess.check_output(['git','diff','--unified=0',BASE,'--',name],cwd=REPO,text=True)
+        line=0
+        for text in diff.splitlines():
+            match=re.match(r'@@ .* \+(\d+)(?:,\d+)? @@',text)
+            if match: line=int(match[1])
+            elif text.startswith('+') and not text.startswith('+++'): added.add(line);line+=1
+            elif not text.startswith(('-','\\')): line+=1
+    else:
+        baseline_sha=None
+        added=set(range(1,len(path.read_text().splitlines())+1))
+        diff=subprocess.run(['git','diff','--no-index','--unified=0','--','/dev/null',str(path)],cwd=REPO,text=True,capture_output=True).stdout
+    (ARCHIVE/('diff-'+path.name+'.txt')).write_text(diff)
+    data=coverage.get(str(path),{'statementMap':{},'s':{}})
+    hits={}
+    for key,statement in data['statementMap'].items():
+        line=statement['start']['line']; hits[line]=max(hits.get(line,0),data['s'][key])
+    executable=sorted(added & hits.keys())
+    missing=[line for line in executable if not hits[line]]
+    rows.append({'file':name,'baseline_sha256':baseline_sha,'final_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'added_lines':sorted(added),'executable_changed_lines':executable,'denominator':len(executable),'covered':len(executable)-len(missing),'missing_lines':missing,'coverage_percent':round(100*(len(executable)-len(missing))/len(executable),2) if executable else None})
+total=sum(row['denominator'] for row in rows); covered=sum(row['covered'] for row in rows)
+result={'baseline':BASE,'coverage_sha256':hashlib.sha256(raw).hexdigest(),'method':'Product-only BASE-to-working-tree added/new lines intersect actual V8/Istanbul statementMap.start.line, taking max hits where multiple executable statements map to one source line. Tests, removed lines, and type/comment-only unmapped lines are excluded. This counts changed executable source lines, not full-file or whole-suite percentages.','files':rows,'denominator':total,'covered':covered,'coverage_percent':round(100*covered/total,2),'backend_product_changed_lines':0}
+(ARCHIVE/'coverage-audit.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+for row in rows: print(row['file'],row['covered'],row['denominator'],row['coverage_percent'],'missing',row['missing_lines'])
+print('total',covered,total,result['coverage_percent'])
+assert result['coverage_percent']>=80
+assert all(row['coverage_percent'] is None or row['coverage_percent']>=80 for row in rows)

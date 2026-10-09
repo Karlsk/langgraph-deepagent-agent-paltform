@@ -1,0 +1,59 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import VariablePickerV2 from '@/views/workflow/panel/VariablePickerV2.vue'
+import { createBlankWorkflow, type VariableCatalogDTO } from '@/workflow/v2Model'
+const field = { key: 'question', type: 'str' as const, required: true, default: null, description: '' }
+const definition = { ...createBlankWorkflow('new', 'task'), inputs: [field], config: { limit: 4 } }
+const catalog: VariableCatalogDTO = { sys: [], input: [{ path: ['input', 'verified'], type: 'str', description: 'verified' }], config: [], state: [], nodes: {} }
+describe('v2 variable picker', () => {
+  it('offers draft candidates before preview and emits canonical ref and template', async () => {
+    const wrapper = mount(VariablePickerV2, { props: { definition, catalog: null } })
+    expect(wrapper.text()).toContain('暂定')
+    await wrapper.get('[data-testid="variable-path"]').setValue('["input","question"]')
+    await wrapper.get('[data-testid="insert-ref"]').trigger('click')
+    expect(wrapper.emitted('select')?.[0]).toEqual([{ ref: ['input', 'question'] }])
+    await wrapper.get('[data-testid="insert-template"]').trigger('click')
+    expect(wrapper.emitted('select')?.[1]).toEqual(['${input.question}'])
+  })
+  it('switches to server catalog and never labels provisional items authoritative', async () => {
+    const wrapper = mount(VariablePickerV2, { props: { definition, catalog: null } })
+    await wrapper.setProps({ catalog })
+    expect(wrapper.text()).toContain('权威')
+    expect(wrapper.text()).toContain('input.verified')
+    expect(wrapper.text()).not.toContain('input.question')
+    await wrapper.setProps({ catalog: null })
+    expect(wrapper.text()).toContain('暂定')
+    expect(wrapper.text()).toContain('input.question')
+  })
+  it('expands object fields but never JSON internals or secrets', () => {
+    const wrapper = mount(VariablePickerV2, { props: { catalog: null, definition: { ...definition, inputs: [{ ...field, type: 'object', fields: [{ ...field, key: 'child' }] }, { ...field, key: 'raw', type: 'json' }], secrets: { token: { env: 'TOKEN' } } } } })
+    expect(wrapper.text()).toContain('input.question.child')
+    expect(wrapper.text()).toContain('input.raw')
+    expect(wrapper.text()).not.toContain('secrets.token')
+  })
+})
+it('does not create ambiguous templates for a config key containing dots', async () => {
+  const wrapper = mount(VariablePickerV2, { props: { definition: { ...definition, config: { 'a.b': 1 } }, catalog: null } })
+  await wrapper.get('[data-testid="variable-path"]').setValue('["config","a.b"]')
+  expect(wrapper.get('[data-testid="insert-template"]').attributes('disabled')).toBeDefined()
+  await wrapper.get('[data-testid="insert-ref"]').trigger('click')
+  expect(wrapper.emitted('select')?.[0]).toEqual([{ ref: ['config', 'a.b'] }])
+})
+it('draft chat/loop candidates expose history, cursor, declared state and default node outputs', () => {
+  const wrapper = mount(VariablePickerV2, { props: { catalog: null, definition: {
+    ...definition, kind: 'chat', state: { rows: { type: 'list', default: [], reducer: 'add' } },
+    nodes: [
+      { key: 'loop_a', type: 'loop', name: '', inputs: {}, config: {}, outputs: [], is_answer: false },
+      { key: 'model', type: 'llm', name: '', inputs: {}, config: {}, outputs: [], is_answer: false },
+    ],
+  } } })
+  for (const candidate of ['input.query', 'sys.history', 'sys.iteration_index', 'sys.iteration_item', 'state.rows', 'nodes.model.outputs.tokens.in', 'nodes.loop_a.outputs.collected', 'nodes.model.meta.finished_at']) expect(wrapper.text()).toContain(candidate)
+  expect(wrapper.text()).not.toContain('input.question')
+})
+it('uses authoritative node metadata and makes readonly selection nonmutating', async () => {
+  const wrapper = mount(VariablePickerV2, { props: { definition, readonly: true, catalog: { ...catalog, nodes: { upstream: { key: 'upstream', kind: 'custom', outputs: [{ path: ['nodes', 'upstream', 'outputs', 'data'], type: 'json', description: '' }], meta: [{ path: ['nodes', 'upstream', 'meta', 'finished_at'], type: 'str', description: '' }], scope: 'global', loop_key: null } } } } })
+  expect(wrapper.text()).toContain('nodes.upstream.meta.finished_at')
+  await wrapper.get('[data-testid="insert-ref"]').trigger('click')
+  expect(wrapper.emitted('select')).toBeUndefined()
+})

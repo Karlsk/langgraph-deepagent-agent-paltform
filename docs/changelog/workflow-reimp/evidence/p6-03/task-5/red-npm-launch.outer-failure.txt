@@ -1,0 +1,1 @@
+Outer .venv/bin/python archive runner failed before child command: RuntimeError verification_guard_blocked_subprocess; runner process exit 1. Prior metadata and empty log preserved. No npm/Vitest launch occurred; not behavioral RED.

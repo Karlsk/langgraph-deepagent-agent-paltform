@@ -1,0 +1,8 @@
+diff --git a/agent-web/src/workflow/v2Graph.ts b/agent-web/src/workflow/v2Graph.ts
+index ae3a2b22..070c4ded 100644
+--- a/agent-web/src/workflow/v2Graph.ts
++++ b/agent-web/src/workflow/v2Graph.ts
+@@ -156 +156,2 @@ export function definitionToV2Graph(def: WorkflowDefinitionV2DTO): { nodes: V2Gr
+-    const stored = def.ui_layout.nodes?.[dto.key]
++    const layout = def.ui_layout.nodes
++    const stored = layout && Object.hasOwn(layout, dto.key) ? layout[dto.key] : undefined

@@ -1,0 +1,59 @@
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:2855) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/composables/use-workflow-snippet.spec.ts (42 tests) 95ms
+ ✓ tests/components/workflow-snippet-dialog.spec.ts (3 tests) 38ms
+ ✓ tests/workflow/v2-snippet.spec.ts (23 tests) 11ms
+ ❯ tests/views/workflow-snippet-real-flow.spec.ts (24 tests | 1 failed) 1015ms
+   ✓ actual designer, VueFlow and Axios snippet flow > modifier multiselection excludes END, stays separate from focus, and does not dirty DSL 158ms
+   ✓ actual designer, VueFlow and Axios snippet flow > box selection leaves config focus and draft separate, real drag changes layout only 84ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while meta has unsynchronized input 33ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while json has unsynchronized input 28ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while node-json has unsynchronized input 29ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while key has unsynchronized input 41ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while form has unsynchronized input 31ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while edge has unsynchronized input 44ms
+   ✓ actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 200 before change commits 59ms
+   ✓ actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 422 before change commits 33ms
+   ✓ actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 401 before change commits 30ms
+   ✓ actual designer, VueFlow and Axios snippet flow > staged source input consumes a ready preview without clearing the source form 36ms
+   ✓ actual designer, VueFlow and Axios snippet flow > synchronous input edits and native select/checkbox changes do not strand snippet readiness 26ms
+   × actual designer, VueFlow and Axios snippet flow > gates a staged meta name until change and prunes a disconnected node form 32ms
+     → expected 'Rich' to be 'staged workflow' // Object.is equality
+   ✓ actual designer, VueFlow and Axios snippet flow > keeps a staged output declaration key visible until the normal change handler commits it 30ms
+   ✓ actual designer, VueFlow and Axios snippet flow > same-name explicit binding produces a local append preserving entry and global fields 35ms
+   ✓ actual designer, VueFlow and Axios snippet flow > uses a panned and zoomed real viewport as the group anchor 29ms
+   ✓ actual designer, VueFlow and Axios snippet flow > keeps old live and completed run identities and instances when appending a snippet 40ms
+   ✓ actual designer, VueFlow and Axios snippet flow > keeps normal debug invalidation for a late 200 preparation after snippet apply 37ms
+   ✓ actual designer, VueFlow and Axios snippet flow > keeps normal debug invalidation for a late 422 preparation after snippet apply 41ms
+   ✓ actual designer, VueFlow and Axios snippet flow > route switch invalidates late 200 before shared request prompts 42ms
+   ✓ actual designer, VueFlow and Axios snippet flow > route switch invalidates late 422 before shared request prompts 34ms
+   ✓ actual designer, VueFlow and Axios snippet flow > route switch invalidates late 401 before shared request prompts 41ms
+   ✓ actual designer, VueFlow and Axios snippet flow > permission changes disable preparation and cancel a pending copy 22ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-snippet-real-flow.spec.ts > actual designer, VueFlow and Axios snippet flow > gates a staged meta name until change and prunes a disconnected node form
+AssertionError: expected 'Rich' to be 'staged workflow' // Object.is equality
+
+Expected: "staged workflow"
+Received: "Rich"
+
+ ❯ tests/views/workflow-snippet-real-flow.spec.ts:133:150
+    131|     const w = await mounted(); const metaName = w.findComponent({ name…
+    132|     (metaName.element as HTMLInputElement).value = 'staged workflow'; …
+    133|     expect(w.get('[data-testid="snippet-paste-button"]').attributes('d…
+       |                                                                                                                                                      ^
+    134|     await metaName.trigger('change'); expect(w.get('[data-testid="snip…
+    135|     await w.get('[data-id="fetch"]').trigger('click'); const name = w.…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 91 passed (92)
+   Start at  13:35:00
+   Duration  2.13s (transform 661ms, setup 0ms, collect 1.17s, tests 1.16s, environment 498ms, prepare 156ms)
+

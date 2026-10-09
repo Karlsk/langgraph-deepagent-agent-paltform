@@ -4,7 +4,7 @@ import { VueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
 import { MiniMap } from '@vue-flow/minimap'
-import type { Node, Edge, Connection, NodeMouseEvent, EdgeMouseEvent, NodeChange, EdgeChange } from '@vue-flow/core'
+import type { Node, Edge, Connection, NodeMouseEvent, EdgeMouseEvent, NodeChange, EdgeChange, VueFlowStore } from '@vue-flow/core'
 import { cloneV2Value } from '@/workflow/v2Model'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 import WorkflowNode from './WorkflowNode.vue'
@@ -20,6 +20,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   readonly: false,
 })
+const flow = shallowRef<VueFlowStore | null>(null)
 const localNodes = shallowRef<Node[]>(cloneV2Value(props.nodes))
 const localEdges = shallowRef<Edge[]>(cloneV2Value(props.edges))
 watch(() => props.nodes, (value) => { localNodes.value = cloneV2Value(value) })
@@ -28,12 +29,23 @@ watch(() => props.edges, (value) => { localEdges.value = cloneV2Value(value) })
 const emit = defineEmits<{
   'update:nodes': [nodes: Node[]]
   'update:edges': [edges: Edge[]]
+  'selection-change': [keys: string[]]
   'select-node': [id: string | null]
   'select-edge': [id: string]
   'connect': [edge: { source: string; target: string }]
   'remove-node': [id: string]
   'remove-edge': [id: string]
 }>()
+
+watch(() => flow.value?.getSelectedNodes.value.map(node => node.id) ?? [], (keys) => {
+  emit('selection-change', keys.filter(key => key !== 'END' && props.nodes.some(node => node.id === key)))
+}, { flush: 'sync' })
+function getAnchor(): { x: number; y: number } {
+  if (!flow.value) return { x: 0, y: 0 }
+  const { width, height } = flow.value.dimensions.value
+  return flow.value.project({ x: width / 2, y: height / 2 })
+}
+defineExpose({ getAnchor })
 
 const loops = computed(() => props.nodes.filter(n => n.data?.node?.type === 'loop').map(n => {
   const body: string[] = Array.isArray(n.data.node.config.body) ? n.data.node.config.body.filter((k: unknown): k is string => typeof k === 'string') : []
@@ -116,6 +128,8 @@ function onEdgesChange(changes: EdgeChange[]): void {
       <p v-if="loops.length">body 成员由显式列表决定，位置不改变边界；拓扑有效性以服务端预检为准。</p>
     </aside>
     <VueFlow
+      @init="flow = $event"
+      multi-selection-key-code="Control"
       :nodes="displayNodes"
       :edges="localEdges"
       :node-types="nodeTypes"

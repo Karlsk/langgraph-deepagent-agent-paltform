@@ -1,0 +1,2 @@
+const axios=require(process.cwd()+'/node_modules/axios/dist/node/axios.cjs');
+(async()=>{const raw='{ "code":200,"message":"ok","data":{"config":{"n":9007199254740993},"layout":{"x":9007199254740993}}}';const r=await axios.create({adapter:async config=>({config,status:200,statusText:'OK',headers:{},data:raw})}).post('/offline',{});console.log(JSON.stringify({input_literal:'9007199254740993',axios_n:r.data.data.config.n,cloned_n:JSON.parse(JSON.stringify(r.data)).data.config.n,changed:String(r.data.data.config.n)!=='9007199254740993'}));})();

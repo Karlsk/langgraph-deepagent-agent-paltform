@@ -5,11 +5,14 @@ import { clearAuth, getUserToken } from '@/utils/authStorage'
 import { refreshUserToken, resetAuthState } from '@/composables/useAuth'
 
 declare module 'axios' {
-  interface AxiosRequestConfig { allowAuthReplay?: boolean }
+  interface AxiosRequestConfig { allowAuthReplay?: boolean; isCurrent?: () => boolean; authReplayMessage?: string }
 }
 
 /** Signals also guard work queued by an interceptor after Axios delivered a response. */
-function stale(config?: AxiosRequestConfig): boolean { return config?.signal?.aborted === true }
+function stale(config?: AxiosRequestConfig): boolean {
+  if (config?.signal?.aborted === true) return true
+  try { return config?.isCurrent?.() === false } catch { return true }
+}
 
 /**
  * 统一 axios 实例：后端 API 前缀为 /api/v1（开发态经 Vite 代理转发，无 rewrite）。
@@ -119,7 +122,7 @@ request.interceptors.response.use(
       if (status === 401) {
         // Debug never invokes refreshUserToken: that function itself writes global auth state.
         if (originalConfig?.allowAuthReplay === false) {
-          ElMessage.error('认证已过期，请重新登录后重新准备调试，由你再次发起执行')
+          ElMessage.error(originalConfig.authReplayMessage ?? '认证已过期，请重新登录后重新准备调试，由你再次发起执行')
           return Promise.reject(error)
         }
         // refresh 端点自身 401：直接走清空 + 跳 login，**不**触发递归 refresh。

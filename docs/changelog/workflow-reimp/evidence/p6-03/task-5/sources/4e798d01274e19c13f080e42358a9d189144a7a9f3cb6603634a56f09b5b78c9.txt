@@ -1,0 +1,43 @@
+"""Task5 owned before-launch snapshots and source drift provenance."""
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+REPO = Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+ROOT = REPO/'docs/changelog/workflow-reimp/evidence/p6-03/task-5'
+ROOT.mkdir(parents=True, exist_ok=True)
+label, cwd, *command = sys.argv[1:]
+assert not (ROOT/(label+'.log')).exists(), label
+files = list((REPO/'agent-web/src').rglob('*.ts')) + list((REPO/'agent-web/src').rglob('*.vue')) + list((REPO/'agent-web/tests').rglob('*.ts'))
+files += [REPO/x for x in ['AGENTS.md','agent-web/README.md','agent-web/package.json','agent-web/package-lock.json','agent-web/vitest.config.ts','pyproject.toml','uv.lock','docs/changelog/workflow-reimp/CONTRACT-v2.md','docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md']]
+files += list((REPO/'app').rglob('*.py'))
+files += [Path(x) for x in ['/private/tmp/p6-03-env.sh','/private/tmp/p6-03-guard/frontend-guard.cjs','/private/tmp/p6-03-guard/sitecustomize.py','/private/tmp/p6-03-guard/trusted-launches.json','/private/tmp/p6-03-guard/sandbox-bootstrap.py','/private/tmp/p6-03-task5-run-command.py','/private/tmp/p6-03-task5-number-probe.cjs']]
+manifest={}
+(ROOT/'sources').mkdir(exist_ok=True)
+for file in files:
+    name=str(file.relative_to(REPO)) if file.is_relative_to(REPO) else str(file)
+    if not file.exists():
+        manifest[name]={'exists':False}
+        continue
+    content=file.read_bytes(); sha=hashlib.sha256(content).hexdigest()
+    archive=ROOT/'sources'/(sha+'.txt')
+    if archive.exists(): assert archive.read_bytes()==content
+    else: archive.write_bytes(content)
+    manifest[name]={'sha256':sha,'snapshot':str(archive.relative_to(ROOT))}
+trust=json.loads(Path('/private/tmp/p6-03-guard/trusted-launches.json').read_text())
+binaries={k:hashlib.sha256(Path(v).read_bytes()).hexdigest() for k,v in trust['paths'].items()}
+assert binaries==trust['sha256']
+meta={'argv':command,'cwd':str(REPO/cwd),'baseline':'97929fb1748d74350fa48e0b1899b4bc0fe695c3','probe_sources':manifest,'trusted_binary_sha256':binaries}
+metadata=ROOT/(label+'.command.json'); metadata.write_text(json.dumps(meta,indent=2)+'\n')
+with (ROOT/(label+'.log')).open('w') as output:
+    try:
+        result=subprocess.run(command,cwd=REPO/cwd,stdout=output,stderr=subprocess.STDOUT,check=False)
+    except Exception as error:
+        output.write(type(error).__name__+': '+str(error)+'\n')
+        meta['launcher_exception']=type(error).__name__+': '+str(error)
+        result=subprocess.CompletedProcess(command, 126)
+meta['exit_code']=result.returncode
+meta['source_changed_during_command']={name:hashlib.sha256((REPO/name).read_bytes()).hexdigest() for name, record in manifest.items() if record.get('exists') is not False and hashlib.sha256((REPO/name).read_bytes()).hexdigest()!=record['sha256']}
+metadata.write_text(json.dumps(meta,indent=2)+'\n')
+print(label, 'exit', result.returncode, 'source_changes',len(meta['source_changed_during_command']))

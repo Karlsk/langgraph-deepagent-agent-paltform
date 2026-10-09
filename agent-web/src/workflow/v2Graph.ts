@@ -153,7 +153,8 @@ function findCurrentEdge(original: EdgeV2DTO, current: EdgeV2DTO[], used: Set<nu
 export function definitionToV2Graph(def: WorkflowDefinitionV2DTO): { nodes: V2GraphNode[]; edges: V2GraphEdge[]; baseline: WorkflowDefinitionV2DTO } {
   const originalNodeKeys = def.nodes.map((node) => node.key)
   const nodes: V2GraphNode[] = def.nodes.map((dto, index) => {
-    const stored = def.ui_layout.nodes?.[dto.key]
+    const layout = def.ui_layout.nodes
+    const stored = layout && Object.hasOwn(layout, dto.key) ? layout[dto.key] : undefined
     const position = stored ?? defaultPosition(index)
     return {
       id: dto.key, type: 'workflow', position: { ...position },

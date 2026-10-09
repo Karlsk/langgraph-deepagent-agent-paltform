@@ -1,0 +1,16 @@
+diff --git a/agent-web/src/utils/request.ts b/agent-web/src/utils/request.ts
+index d90bfaea..92d16ef7 100644
+--- a/agent-web/src/utils/request.ts
++++ b/agent-web/src/utils/request.ts
+@@ -8 +8 @@ declare module 'axios' {
+-  interface AxiosRequestConfig { allowAuthReplay?: boolean }
++  interface AxiosRequestConfig { allowAuthReplay?: boolean; isCurrent?: () => boolean; authReplayMessage?: string }
+@@ -12 +12,4 @@ declare module 'axios' {
+-function stale(config?: AxiosRequestConfig): boolean { return config?.signal?.aborted === true }
++function stale(config?: AxiosRequestConfig): boolean {
++  if (config?.signal?.aborted === true) return true
++  try { return config?.isCurrent?.() === false } catch { return true }
++}
+@@ -122 +125 @@ request.interceptors.response.use(
+-          ElMessage.error('认证已过期，请重新登录后重新准备调试，由你再次发起执行')
++          ElMessage.error(originalConfig.authReplayMessage ?? '认证已过期，请重新登录后重新准备调试，由你再次发起执行')

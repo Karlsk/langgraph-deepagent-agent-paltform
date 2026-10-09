@@ -1,0 +1,73 @@
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:612) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/composables/use-workflow-snippet.spec.ts (42 tests) 85ms
+ ✓ tests/components/workflow-snippet-dialog.spec.ts (3 tests) 40ms
+ ✓ tests/workflow/v2-snippet.spec.ts (23 tests) 12ms
+ ❯ tests/views/workflow-snippet-real-flow.spec.ts (13 tests | 2 failed) 585ms
+   × actual designer, VueFlow and Axios snippet flow > modifier multiselection excludes END, stays separate from focus, and does not dirty DSL 96ms
+     → expected undefined to deeply equal [ 'fetch', 'loop_a' ]
+   × actual designer, VueFlow and Axios snippet flow > box selection leaves config focus and draft separate, real drag changes layout only 87ms
+     → expected { x: 96.25, y: 86.25 } to deeply equal { x: 100, y: 90 }
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while meta has unsynchronized input 33ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while json has unsynchronized input 28ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while node-json has unsynchronized input 29ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while key has unsynchronized input 38ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while form has unsynchronized input 25ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while edge has unsynchronized input 47ms
+   ✓ actual designer, VueFlow and Axios snippet flow > same-name explicit binding produces a local append preserving entry and global fields 39ms
+   ✓ actual designer, VueFlow and Axios snippet flow > route switch invalidates late 200 before shared request prompts 61ms
+   ✓ actual designer, VueFlow and Axios snippet flow > route switch invalidates late 422 before shared request prompts 37ms
+   ✓ actual designer, VueFlow and Axios snippet flow > route switch invalidates late 401 before shared request prompts 40ms
+   ✓ actual designer, VueFlow and Axios snippet flow > permission changes disable preparation and cancel a pending copy 25ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-snippet-real-flow.spec.ts > actual designer, VueFlow and Axios snippet flow > modifier multiselection excludes END, stays separate from focus, and does not dirty DSL
+AssertionError: expected undefined to deeply equal [ 'fetch', 'loop_a' ]
+
+- Expected: 
+[
+  "fetch",
+  "loop_a",
+]
+
++ Received: 
+undefined
+
+ ❯ tests/views/workflow-snippet-real-flow.spec.ts:50:125
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/views/workflow-snippet-real-flow.spec.ts > actual designer, VueFlow and Axios snippet flow > box selection leaves config focus and draft separate, real drag changes layout only
+AssertionError: expected { x: 96.25, y: 86.25 } to deeply equal { x: 100, y: 90 }
+
+- Expected
++ Received
+
+  {
+-   "x": 100,
+-   "y": 90,
++   "x": 96.25,
++   "y": 86.25,
+  }
+
+ ❯ tests/views/workflow-snippet-real-flow.spec.ts:74:109
+     72|     expect(w.text()).toContain('未保存')
+     73|     await w.get('[data-testid="snippet-copy-button"]').trigger('click'…
+     74|     expect(JSON.parse(calls.find(c => c.url?.endsWith('/snippet'))!.da…
+       |                                                                                                             ^
+     75|   })
+     76|   it.each(['meta', 'json', 'node-json', 'key', 'form', 'edge'] as cons…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  2 failed | 79 passed (81)
+   Start at  13:17:44
+   Duration  1.64s (transform 638ms, setup 0ms, collect 1.09s, tests 722ms, environment 448ms, prepare 154ms)
+

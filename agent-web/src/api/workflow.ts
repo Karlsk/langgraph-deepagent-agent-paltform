@@ -10,6 +10,9 @@
  *   schema 对齐）；
  * - task 端点可能长时间运行，timeout 透传 600s（10 分钟）。
  */
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import { getUserToken } from '@/utils/authStorage'
+import { parseSnippetJson, type SnippetDocumentDTO, type SnippetBindingDTO, type SnippetExportResponseDTO, type SnippetPrepareResponseDTO } from '@/workflow/v2Snippet'
 import type { DebugExecuteRequest, DebugPrepareResponse, DebugResult } from '@/workflow/v2NodeDebug'
 import { del, get, post, put } from '@/utils/request'
 import { sseFetch } from '@/utils/sse'
@@ -234,4 +237,23 @@ export function prepareNodeDebug(id: string, key: string, definition: WorkflowDe
 
 export function executeNodeDebug(id: string, key: string, request: DebugExecuteRequest, timeoutSeconds: number, signal?: AbortSignal): Promise<DebugResult> {
   return post(`/workflows/${encodeURIComponent(id)}/nodes/${encodeURIComponent(key)}/debug`, request, { timeout: (timeoutSeconds + 15) * 1000, signal, allowAuthReplay: false })
+}
+
+/** Read-only snippet requests never replay authentication or normalize unsafe raw JSON. */
+function snippetRequestConfig(signal?: AbortSignal) {
+  const token = getUserToken()
+  return { signal, allowAuthReplay: false, authReplayMessage: '认证已过期，请重新登录后重新预览片段。', isCurrent: () => getUserToken() === token,
+    transformResponse: [function(this: InternalAxiosRequestConfig, data: unknown) {
+      if (signal?.aborted || getUserToken() !== token || typeof data !== 'string') return data
+      try { return parseSnippetJson(data) }
+      catch (reason) { throw AxiosError.from(reason, AxiosError.ERR_BAD_RESPONSE, this) }
+    }] }
+}
+
+export function exportWorkflowSnippet(workflowId: string, definition: WorkflowDefinitionV2DTO, nodeKeys: string[], signal?: AbortSignal): Promise<SnippetExportResponseDTO> {
+  return post<SnippetExportResponseDTO>('/workflows/' + workflowId + '/snippet', { definition, node_keys: nodeKeys }, snippetRequestConfig(signal))
+}
+
+export function prepareWorkflowSnippet(workflowId: string, definition: WorkflowDefinitionV2DTO, snippet: SnippetDocumentDTO, bindings: SnippetBindingDTO[], signal?: AbortSignal): Promise<SnippetPrepareResponseDTO> {
+  return post<SnippetPrepareResponseDTO>('/workflows/' + workflowId + '/snippet/prepare', { definition, snippet, bindings }, snippetRequestConfig(signal))
 }

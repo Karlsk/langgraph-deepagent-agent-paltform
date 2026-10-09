@@ -1,0 +1,75 @@
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ❯ tests/workflow/v2-snippet.spec.ts (25 tests | 2 failed) 19ms
+   ✓ snippet isolated atomic append > appends only patch components, translates the group, retains defaults and layout attributes 5ms
+   ✓ snippet isolated atomic append > uses projection fallback per missing axis before one group translation, preserving extras 0ms
+   × snippet isolated atomic append > uses real projection fallback for the valid constructor key with absent layout 5ms
+     → expected {} to deeply equal { x: +0, y: +0 }
+   × snippet isolated atomic append > preserves own constructor layout records, missing-axis fallback and unknown config literals 1ms
+     → 片段布局位置无效。
+   ✓ snippet isolated atomic append > projection failure leaves all state unchanged including catalog, dirty, baseline and revision 1ms
+   ✓ snippet isolated atomic append > refuses applying during saving lock 0ms
+   ✓ snippet isolated atomic append > refuses applying during loading lock 0ms
+   ✓ snippet isolated atomic append > refuses applying during validating lock 1ms
+   ✓ snippet isolated atomic append > refuses applying during conflict lock 1ms
+   ✓ pasted snippet JSON fidelity > retains representable nested literals and absence/null independently 1ms
+   ✓ pasted snippet JSON fidelity > rejects numeric input 9007199254740993 before a lossy conversion 0ms
+   ✓ pasted snippet JSON fidelity > rejects numeric input -9007199254740993 before a lossy conversion 0ms
+   ✓ pasted snippet JSON fidelity > rejects numeric input 9007199254740993.0 before a lossy conversion 1ms
+   ✓ pasted snippet JSON fidelity > rejects numeric input -9007199254740993.00 before a lossy conversion 0ms
+   ✓ pasted snippet JSON fidelity > rejects numeric input 9.007199254740993e15 before a lossy conversion 0ms
+   ✓ pasted snippet JSON fidelity > rejects numeric input 900719925474099300e-2 before a lossy conversion 0ms
+   ✓ pasted snippet JSON fidelity > rejects numeric input 1e999 before a lossy conversion 0ms
+   ✓ pasted snippet JSON fidelity > rejects numeric input NaN before a lossy conversion 0ms
+   ✓ pasted snippet JSON fidelity > rejects numeric input Infinity before a lossy conversion 0ms
+   ✓ pasted snippet JSON fidelity > rejects duplicate keys and invalid Unicode instead of normalizing {"x":1,"x":2} 0ms
+   ✓ pasted snippet JSON fidelity > rejects duplicate keys and invalid Unicode instead of normalizing {"config":{"x":1,"\u0078":2}} 0ms
+   ✓ pasted snippet JSON fidelity > rejects duplicate keys and invalid Unicode instead of normalizing {"x":"\ud800"} 0ms
+   ✓ pasted snippet JSON fidelity > rejects duplicate keys and invalid Unicode instead of normalizing {"x":"\udfff"} 0ms
+   ✓ pasted snippet JSON fidelity > allows independent nested keys and valid escaped surrogate pairs 0ms
+   ✓ pasted snippet JSON fidelity > does not treat digits in escaped strings as number tokens 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/workflow/v2-snippet.spec.ts > snippet isolated atomic append > uses real projection fallback for the valid constructor key with absent layout
+AssertionError: expected {} to deeply equal { x: +0, y: +0 }
+
+- Expected
++ Received
+
+- {
+-   "x": 0,
+-   "y": 0,
+- }
++ {}
+
+ ❯ tests/workflow/v2-snippet.spec.ts:47:73
+     45|     const patch = document(); patch.nodes[0].key = 'constructor'; patc…
+     46|     const candidate = createBlankWorkflow('empty', 'task'); candidate.…
+     47|     expect(projection.definitionToV2Graph(candidate).nodes[0].position…
+       |                                                                         ^
+     48|     s.applySnippetPatch(patch, { x: 100, y: 200 })
+     49|     expect(Object.hasOwn(s.definition.value!.ui_layout.nodes!, 'constr…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/workflow/v2-snippet.spec.ts > snippet isolated atomic append > preserves own constructor layout records, missing-axis fallback and unknown config literals
+Error: 片段布局位置无效。
+ ❯ Object.applySnippetPatch src/composables/useWorkflowDesignerV2.ts:188:173
+    186|       return { key: node.key, record, x: record.x === undefined ? posi…
+    187|     })
+    188|     if (positions.some(position => typeof position.x !== 'number' || t…
+       |                                                                                                                                                                             ^
+    189|     const minX = Math.min(...positions.map(position => position.x as n…
+    190|     const minY = Math.min(...positions.map(position => position.y as n…
+ ❯ tests/workflow/v2-snippet.spec.ts:55:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 23 passed (25)
+   Start at  13:44:45
+   Duration  397ms (transform 89ms, setup 0ms, collect 135ms, tests 19ms, environment 0ms, prepare 52ms)
+

@@ -1,0 +1,292 @@
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+stderr | tests/views/workflow-snippet-real-flow.spec.ts > actual designer, VueFlow and Axios snippet flow > synchronous input edits and native select/checkbox changes do not strand snippet readiness
+[Vue warn]: Unhandled error during execution of render function 
+  at <WorkflowActionsV2 key=2 definition= {
+  schema_version: '2',
+  workflow_id: 'rich',
+  kind: 'chat',
+  name: 'Rich',
+  description: 'description',
+  status: 'published',
+  version: 7,
+  entry_point: 'fetch',
+  inputs: [
+    {
+      key: 'query',
+      type: 'object',
+      required: true,
+      default: [Object],
+      description: 'query',
+      fields: [Array]
+    }
+  ],
+  outputs: [
+    {
+      key: 'answer',
+      type: 'str',
+      required: true,
+      default: null,
+      description: ''
+    }
+  ],
+  features: {
+    memory: { enabled: true, strategy: 'window', window: 3 },
+    streaming: true,
+    timeout: 30,
+    allow_private_networks: false
+  },
+  config: { region: 'test' },
+  secrets: { token: { env: 'API_TOKEN', provider: null } },
+  state: { rows: { type: 'list', default: [], reducer: 'add' } },
+  max_cycles: 12,
+  nodes: [
+    {
+      key: 'fetch',
+      type: 'future_plugin',
+      name: 'Shared',
+      inputs: [Object],
+      config: [Object],
+      outputs: [Array],
+      is_answer: false
+    },
+    {
+      key: 'loop_a',
+      type: 'loop',
+      name: 'Shared',
+      inputs: {},
+      config: [Object],
+      outputs: [],
+      is_answer: false
+    },
+    {
+      key: 'body_a',
+      type: 'llm',
+      name: 'Body',
+      inputs: [Object],
+      config: {},
+      outputs: [],
+      is_answer: false
+    }
+  ],
+  edges: [
+    {
+      source: 'fetch',
+      target: 'loop_a',
+      condition: [Object],
+      label: 'yes'
+    },
+    {
+      source: 'fetch',
+      target: 'loop_a',
+      condition: [Object],
+      label: 'no'
+    },
+    { source: 'loop_a', target: 'END', condition: null, label: 'end' }
+  ],
+  ui_layout: {
+    nodes: { fetch: [Object], loop_a: [Object], body_a: [Object] },
+    zoom: 0.8
+  }
+} can-edit=true  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Unhandled error during execution of component update 
+  at <WorkflowActionsV2 key=2 definition= {
+  schema_version: '2',
+  workflow_id: 'rich',
+  kind: 'chat',
+  name: 'Rich',
+  description: 'description',
+  status: 'published',
+  version: 7,
+  entry_point: 'fetch',
+  inputs: [
+    {
+      key: 'query',
+      type: 'object',
+      required: true,
+      default: [Object],
+      description: 'query',
+      fields: [Array]
+    }
+  ],
+  outputs: [
+    {
+      key: 'answer',
+      type: 'str',
+      required: true,
+      default: null,
+      description: ''
+    }
+  ],
+  features: {
+    memory: { enabled: true, strategy: 'window', window: 3 },
+    streaming: true,
+    timeout: 30,
+    allow_private_networks: false
+  },
+  config: { region: 'test' },
+  secrets: { token: { env: 'API_TOKEN', provider: null } },
+  state: { rows: { type: 'list', default: [], reducer: 'add' } },
+  max_cycles: 12,
+  nodes: [
+    {
+      key: 'fetch',
+      type: 'future_plugin',
+      name: 'Shared',
+      inputs: [Object],
+      config: [Object],
+      outputs: [Array],
+      is_answer: false
+    },
+    {
+      key: 'loop_a',
+      type: 'loop',
+      name: 'Shared',
+      inputs: {},
+      config: [Object],
+      outputs: [],
+      is_answer: false
+    },
+    {
+      key: 'body_a',
+      type: 'llm',
+      name: 'Body',
+      inputs: [Object],
+      config: {},
+      outputs: [],
+      is_answer: false
+    }
+  ],
+  edges: [
+    {
+      source: 'fetch',
+      target: 'loop_a',
+      condition: [Object],
+      label: 'yes'
+    },
+    {
+      source: 'fetch',
+      target: 'loop_a',
+      condition: [Object],
+      label: 'no'
+    },
+    { source: 'loop_a', target: 'END', condition: null, label: 'end' }
+  ],
+  ui_layout: {
+    nodes: { fetch: [Object], loop_a: [Object], body_a: [Object] },
+    zoom: 0.8
+  }
+} can-edit=true  ... > 
+  at <WorkflowDesignerView ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+ ❯ tests/views/workflow-snippet-real-flow.spec.ts (22 tests | 4 failed) 955ms
+   ✓ actual designer, VueFlow and Axios snippet flow > modifier multiselection excludes END, stays separate from focus, and does not dirty DSL 155ms
+   ✓ actual designer, VueFlow and Axios snippet flow > box selection leaves config focus and draft separate, real drag changes layout only 72ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while meta has unsynchronized input 31ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while json has unsynchronized input 26ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while node-json has unsynchronized input 31ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while key has unsynchronized input 41ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while form has unsynchronized input 37ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while edge has unsynchronized input 45ms
+   × actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 200 before change commits 30ms
+     → expected false to be true // Object.is equality
+   × actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 422 before change commits 41ms
+     → expected false to be true // Object.is equality
+   × actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 401 before change commits 22ms
+     → expected false to be true // Object.is equality
+   × actual designer, VueFlow and Axios snippet flow > staged source input consumes a ready preview without clearing the source form 24ms
+     → expected true to be false // Object.is equality
+   ✓ actual designer, VueFlow and Axios snippet flow > synchronous input edits and native select/checkbox changes do not strand snippet readiness 24ms
+   ✓ actual designer, VueFlow and Axios snippet flow > same-name explicit binding produces a local append preserving entry and global fields 36ms
+   ✓ actual designer, VueFlow and Axios snippet flow > uses a panned and zoomed real viewport as the group anchor 48ms
+   ✓ actual designer, VueFlow and Axios snippet flow > keeps old live and completed run identities and instances when appending a snippet 32ms
+   ✓ actual designer, VueFlow and Axios snippet flow > keeps normal debug invalidation for a late 200 preparation after snippet apply 48ms
+   ✓ actual designer, VueFlow and Axios snippet flow > keeps normal debug invalidation for a late 422 preparation after snippet apply 36ms
+   ✓ actual designer, VueFlow and Axios snippet flow > route switch invalidates late 200 before shared request prompts 47ms
+   ✓ actual designer, VueFlow and Axios snippet flow > route switch invalidates late 422 before shared request prompts 45ms
+   ✓ actual designer, VueFlow and Axios snippet flow > route switch invalidates late 401 before shared request prompts 48ms
+   ✓ actual designer, VueFlow and Axios snippet flow > permission changes disable preparation and cancel a pending copy 36ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-snippet-real-flow.spec.ts > actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 200 before change commits
+ FAIL  tests/views/workflow-snippet-real-flow.spec.ts > actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 422 before change commits
+ FAIL  tests/views/workflow-snippet-real-flow.spec.ts > actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 401 before change commits
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/views/workflow-snippet-real-flow.spec.ts:106:37
+    104|     await w.get('[data-testid="snippet-copy-button"]').trigger('click'…
+    105|     const name = w.get('[data-testid="node-name"]'); (name.element as …
+    106|     expect(pending.signal?.aborted).toBe(true)
+       |                                     ^
+    107|     expect(w.get('[data-testid="snippet-copy-button"]').attributes('di…
+    108|     release(); await flushPromises(); expect(mocks.error).not.toHaveBe…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/views/workflow-snippet-real-flow.spec.ts > actual designer, VueFlow and Axios snippet flow > staged source input consumes a ready preview without clearing the source form
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/views/workflow-snippet-real-flow.spec.ts:120:62
+    118|     expect(w.get('[data-testid="snippet-apply"]').attributes('disabled…
+    119|     const name = w.get('[data-testid="node-name"]'); (name.element as …
+    120|     expect(w.find('[data-testid="snippet-apply"]').exists()).toBe(fals…
+       |                                                              ^
+    121|     expect(w.get('[data-testid="snippet-paste-button"]').attributes('d…
+    122|     await name.trigger('change'); expect(w.get('[data-testid="snippet-…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+TypeError: apps.value.filter is not a function
+ ❯ ComputedRefImpl.fn src/views/workflow/WorkflowActionsV2.vue:28:45
+     26| const appError = ref('')
+     27| const sessionLoading = ref(false)
+     28| const readyApps = computed(() => apps.value.filter(app => app.engine =…
+       |                                             ^
+     29|   && app.workflow_id === props.definition.workflow_id && app.status ==…
+     30|   && Number.isInteger(app.workflow_version) && (app.workflow_version ?…
+ ❯ refreshComputed node_modules/@vue/reactivity/dist/reactivity.cjs.js:422:28
+ ❯ ComputedRefImpl.get value [as value] node_modules/@vue/reactivity/dist/reactivity.cjs.js:1743:5
+ ❯ unref node_modules/@vue/reactivity/dist/reactivity.cjs.js:1568:45
+ ❯ Object.get node_modules/@vue/reactivity/dist/reactivity.cjs.js:1574:64
+ ❯ Proxy._sfc_render src/views/workflow/WorkflowActionsV2.vue:117:38
+ ❯ renderComponentRoot node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:4629:16
+ ❯ ReactiveEffect.componentUpdateFn [as fn] node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:6240:26
+ ❯ ReactiveEffect.run node_modules/@vue/reactivity/dist/reactivity.cjs.js:268:19
+ ❯ ReactiveEffect.runIfDirty node_modules/@vue/reactivity/dist/reactivity.cjs.js:306:12
+
+This error originated in "tests/views/workflow-snippet-real-flow.spec.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The latest test that might've caused the error is "same-name explicit binding produces a local append preserving entry and global fields". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 18 passed (22)
+     Errors  1 error
+   Start at  13:31:50
+   Duration  2.03s (transform 508ms, setup 0ms, collect 684ms, tests 955ms, environment 170ms, prepare 44ms)
+

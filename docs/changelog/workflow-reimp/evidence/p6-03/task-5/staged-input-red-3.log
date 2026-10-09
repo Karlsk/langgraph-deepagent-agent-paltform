@@ -1,0 +1,79 @@
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ❯ tests/views/workflow-snippet-real-flow.spec.ts (22 tests | 4 failed) 861ms
+   ✓ actual designer, VueFlow and Axios snippet flow > modifier multiselection excludes END, stays separate from focus, and does not dirty DSL 148ms
+   ✓ actual designer, VueFlow and Axios snippet flow > box selection leaves config focus and draft separate, real drag changes layout only 68ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while meta has unsynchronized input 31ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while json has unsynchronized input 26ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while node-json has unsynchronized input 27ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while key has unsynchronized input 36ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while form has unsynchronized input 25ms
+   ✓ actual designer, VueFlow and Axios snippet flow > locks copy while edge has unsynchronized input 36ms
+   × actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 200 before change commits 29ms
+     → expected false to be true // Object.is equality
+   × actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 422 before change commits 40ms
+     → expected false to be true // Object.is equality
+   × actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 401 before change commits 22ms
+     → expected false to be true // Object.is equality
+   × actual designer, VueFlow and Axios snippet flow > staged source input consumes a ready preview without clearing the source form 24ms
+     → expected true to be false // Object.is equality
+   ✓ actual designer, VueFlow and Axios snippet flow > synchronous input edits and native select/checkbox changes do not strand snippet readiness 22ms
+   ✓ actual designer, VueFlow and Axios snippet flow > same-name explicit binding produces a local append preserving entry and global fields 33ms
+   ✓ actual designer, VueFlow and Axios snippet flow > uses a panned and zoomed real viewport as the group anchor 36ms
+   ✓ actual designer, VueFlow and Axios snippet flow > keeps old live and completed run identities and instances when appending a snippet 32ms
+   ✓ actual designer, VueFlow and Axios snippet flow > keeps normal debug invalidation for a late 200 preparation after snippet apply 40ms
+   ✓ actual designer, VueFlow and Axios snippet flow > keeps normal debug invalidation for a late 422 preparation after snippet apply 35ms
+   ✓ actual designer, VueFlow and Axios snippet flow > route switch invalidates late 200 before shared request prompts 49ms
+   ✓ actual designer, VueFlow and Axios snippet flow > route switch invalidates late 422 before shared request prompts 40ms
+   ✓ actual designer, VueFlow and Axios snippet flow > route switch invalidates late 401 before shared request prompts 33ms
+   ✓ actual designer, VueFlow and Axios snippet flow > permission changes disable preparation and cancel a pending copy 28ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-snippet-real-flow.spec.ts > actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 200 before change commits
+ FAIL  tests/views/workflow-snippet-real-flow.spec.ts > actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 422 before change commits
+ FAIL  tests/views/workflow-snippet-real-flow.spec.ts > actual designer, VueFlow and Axios snippet flow > staged name input invalidates pending snippet 401 before change commits
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/views/workflow-snippet-real-flow.spec.ts:106:37
+    104|     await w.get('[data-testid="snippet-copy-button"]').trigger('click'…
+    105|     const name = w.get('[data-testid="node-name"]'); (name.element as …
+    106|     expect(pending.signal?.aborted).toBe(true)
+       |                                     ^
+    107|     expect(w.get('[data-testid="snippet-copy-button"]').attributes('di…
+    108|     release(); await flushPromises(); expect(mocks.error).not.toHaveBe…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/views/workflow-snippet-real-flow.spec.ts > actual designer, VueFlow and Axios snippet flow > staged source input consumes a ready preview without clearing the source form
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/views/workflow-snippet-real-flow.spec.ts:120:62
+    118|     expect(w.get('[data-testid="snippet-apply"]').attributes('disabled…
+    119|     const name = w.get('[data-testid="node-name"]'); (name.element as …
+    120|     expect(w.find('[data-testid="snippet-apply"]').exists()).toBe(fals…
+       |                                                              ^
+    121|     expect(w.get('[data-testid="snippet-paste-button"]').attributes('d…
+    122|     await name.trigger('change'); expect(w.get('[data-testid="snippet-…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 18 passed (22)
+   Start at  13:32:25
+   Duration  1.83s (transform 473ms, setup 0ms, collect 628ms, tests 861ms, environment 142ms, prepare 36ms)
+
