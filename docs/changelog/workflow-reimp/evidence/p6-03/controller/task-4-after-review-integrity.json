@@ -1,0 +1,14 @@
+{
+  "candidate": "6549d74230e91e61444253352fe95a9625d859cf6087b94c6bcc21da6a458866",
+  "owned_files_match": 297,
+  "package_sha256_match": "db44947095efdee82cc3bdb1819f9bf60bbda75ee451a39898f1888bb645ec72",
+  "reviews": {
+    "task-4-fix1-spec-review.md": "0e861809e8c147c79f54aa1b5142481f0eacd1bcb4ec8f11671d9965053f0be9",
+    "task-4-fix1-quality-review.md": "d4870912cf7a33b1c61a6b91f812b7406698c5c3da131ad0f685d179c6d41461"
+  },
+  "product_coverage": {
+    "covered": 419,
+    "denominator": 444,
+    "percentage": 94.36936936936937
+  }
+}

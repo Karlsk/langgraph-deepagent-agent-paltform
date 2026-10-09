@@ -1,0 +1,17 @@
+{
+  "initial.diff": {
+    "original": ".superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste/review-task-4-frozen-working-tree.diff",
+    "sha256": "7411bf3202fc99c69b4aac1457e88c23bd2d61f3995ce7c9ddc910baf5000665",
+    "bytes": 143687
+  },
+  "initial-candidate.json": {
+    "original": ".superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste/task-4-review-candidate.json",
+    "sha256": "3929d2b0a95a097c2000b0a75c28a3fdb91f1ad01c1004a2933efd1508bfe87b",
+    "bytes": 60717
+  },
+  "initial-packager.py.txt": {
+    "original": "/private/tmp/p6-03-task4-controller-package.py",
+    "sha256": "79cca8f9769fa291fc3e11062adaf89761cc6fb35e8acbe315d3beec805a51ab",
+    "bytes": 5507
+  }
+}

@@ -1,6 +1,6 @@
 # 工作流引擎 · 编码契约 v2（CONTRACT v2）
 
-> 状态：**v2.6.3（2026-10-08）：P6-03 三份实际书面稿 `ed8c65a1` 获用户批准，定向增补已生效；独立实施计划 `effdf1b7` 已另获批准、EXP-P6-03 已 CLOSED，Task 1/2/3 已实施/独立复核，进入 Task 4；产品尚未整体验收。** P6-02 v2.6.2 获批范围已实施、独立复核并完成[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞 Minor 保留。P6-01A/01B及P3/P4/P5/Fix-01验收仍有效；旧日期条目保留历史边界，以头部/§13当前记录为准。
+> 状态：**v2.6.3（2026-10-08）：P6-03 三份实际书面稿 `ed8c65a1` 获用户批准，定向增补已生效；独立实施计划 `effdf1b7` 已另获批准、EXP-P6-03 已 CLOSED，Task 1/2/3/4 已实施/独立复核，进入 Task 5；产品尚未整体验收。** P6-02 v2.6.2 获批范围已实施、独立复核并完成[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞 Minor 保留。P6-01A/01B及P3/P4/P5/Fix-01验收仍有效；旧日期条目保留历史边界，以头部/§13当前记录为准。
 > 八项裁决及提交 `518c22b` 的完整书面稿已批准；后续方案 B 已另获批准，修复提交 `2dc51bc` 经独立限定复核通过，P4 获批范围已完成正式验收。详见 [验收记录](p4-acceptance.md)。
 > 裁决见 [P4 进度记录](p4-progress.md)，完整设计见 [P4 spec](spec-p4-subworkflow-contract.md)。
 > 获批 P3 范围已实现并验收（最终源码 `963faa4`），见 [P3 验收记录](p3-acceptance.md)；本次交付不改变已验收的 Fix-01 结论。
@@ -1830,3 +1830,5 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 - **2026-10-09 P6-03 TC-02 状态收口**：源码 4273fff5 + 布局修复 fa447a08 经两席限定复审通过；65 专项/3765 unit、lint/typecheck 同源通过，累计变更覆盖 277/292。仅完成纯导出卡，不改变冻结语义；配置准入及后续 HTTP/DB/UI/七维验收继续待完成，见[收口](evidence/p6-03/controller/task-2-closure.md)。
 
 - **2026-10-09 P6-03 TC-03 状态收口**：纯准备源码 6bdc36cf 经两个 Important 修复及两席限定复审通过；3844 unit、lint/typecheck、748 覆盖率回归同源通过，累计变更覆盖 430/448。仅完成纯准备卡，冻结接口/语义不变；配置准入及后续 HTTP/DB/UI/七维验收仍待完成，见[收口](evidence/p6-03/controller/task-3-closure.md)。
+
+- **2026-10-09 P6-03 TC-04 闭环**：已提交只读事实与两个管理员接口源码 `2f369cf7` 经两席独立初审、HTTP mock 归一化 I1 修复及两席限定复审闭环；106专项/3950unit/lint/typecheck 同源通过，产品419/444（94.37%）。[主控记录](evidence/p6-03/controller/task-4-closure.md)保存全部失败、原字节证据及九项工程裁决；冻结接口/业务规则未改。真实PG/前端/三条产品链与整体七维验收留TC05/06。

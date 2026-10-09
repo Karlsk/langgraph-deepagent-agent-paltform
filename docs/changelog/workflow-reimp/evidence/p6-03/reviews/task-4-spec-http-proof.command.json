@@ -1,0 +1,30 @@
+{
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "argv": [
+    "/bin/bash",
+    "-c",
+    "source /private/tmp/p6-03-env.sh; P6_ALLOW_PG=0 uv run python /private/tmp/p6-03-task4-spec-http-proof.py"
+  ],
+  "exit_code": 0,
+  "candidate_identity_sha256": "ee2dc513eeb4645c2e1ee671e75ce5946e6d7234d9ab5a90978bad7738f18b89",
+  "probe_source_sha256": "21db750889acf61af078f8ff9ca0f4746a371a1fc1f178fa83acb95ea9ddc63f",
+  "probe_source_archive": "task-4-spec-http-proof.py.txt",
+  "source_fingerprint_origin": "Exact apply_patch source created immediately before invocation; frozen candidate manifest was dispatched before invocation. Metadata and transcript were archived after tool completion; no probe rerun.",
+  "pre_run_candidate_executable_sha256": {
+    "app/core/config.py": "8a01ff2be0cc38d2507ba3074bcf48fe343d6e3fbc32beb3de67328043bd5c73",
+    "app/services/workflow/node_admission.py": "215da156e8bbc5b7470e46329edd1b4436b62f43a2ebdfb3c9dbe76fd70328bb",
+    "app/services/workflow/snippet.py": "65892b2f409e1a94d6f6a92c56add97e7aa8c9132b28b83ab6c495aab7768093",
+    "app/workflow/api.py": "74ad7bfa8e900bf81efc5cbff58b89873e013b98f6149a98b9fc45ee0ef94819",
+    "tests/unit/workflow/test_snippet_api.py": "e0ca6f57f3690cde5a3c28a183e711dec4afc68b396df71086781ea2317921d5",
+    "tests/unit/workflow/test_snippet_service.py": "81becff6aebd2ebcecf49864d05a5ba87a13ca7bd571f30ecfbc21de55efc1f9"
+  },
+  "post_run_all_207_candidate_files_match": true,
+  "guard_sources_sha256": {
+    "/private/tmp/p6-03-env.sh": "3da487d688362a505197a8e98da103cbf8e369627eb06f428fa8b514fde43b14",
+    "/private/tmp/p6-03-guard/sitecustomize.py": "b0a714517c12716a4b3af53041a8f748c459d8a3a4580112ee31666f3aa651b6"
+  },
+  "stdout_origin": "Verbatim functions.exec exec_command output transcript, chunk5b3158; not regenerated",
+  "stderr": "Included in captured tool output; no independent stderr stream returned",
+  "probe_limit": "Service export/prepare focused contrast; no real PG, no ASGI rerun, no suite rerun",
+  "archive_rename_note": "Archival extension changed from .py to .py.txt after review at controller request to exclude evidence from repository Python lint; exact executed source bytes preserved. Executed tmp path remains .py."
+}

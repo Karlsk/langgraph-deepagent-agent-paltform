@@ -1,0 +1,138 @@
+{
+  "baseline": "7c35148ffe9ae93026ad636b34bec5e1fa1204e9",
+  "before_candidate": "ee2dc513eeb4645c2e1ee671e75ce5946e6d7234d9ab5a90978bad7738f18b89",
+  "commands": [
+    {
+      "name": "baseline-readonly-01.command.json",
+      "exit": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-coverage-json-01.command.json",
+      "exit": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-evidence-verify-01.command.json",
+      "exit": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-focused-01.command.json",
+      "exit": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-lint-01.command.json",
+      "exit": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-package-check-01.command.json",
+      "exit": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-typecheck-01.command.json",
+      "exit": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-unit-coverage-01.command.json",
+      "exit": 0,
+      "drift": {}
+    },
+    {
+      "name": "format-owned-01.command.json",
+      "exit": 0,
+      "drift": {
+        "tests/unit/workflow/test_snippet_service.py": "795aa69714124e871d33e1baf4b24de6db7cdd0b5383b57074e4b9f3ff935ef3"
+      }
+    },
+    {
+      "name": "green-http-normalized-01.command.json",
+      "exit": 0,
+      "drift": {
+        "tests/unit/workflow/test_snippet_service.py": "795aa69714124e871d33e1baf4b24de6db7cdd0b5383b57074e4b9f3ff935ef3"
+      }
+    },
+    {
+      "name": "red-http-normalized-01.command.json",
+      "exit": 1,
+      "drift": {}
+    }
+  ],
+  "snapshot_references": 636,
+  "original_evidence_byte_immutable": 201,
+  "public_AST_unchanged": {
+    "app/workflow/api.py": 68,
+    "app/services/workflow/node_admission.py": 5
+  },
+  "current_owned_SHA256": {
+    "app/core/config.py": "8a01ff2be0cc38d2507ba3074bcf48fe343d6e3fbc32beb3de67328043bd5c73",
+    "app/services/workflow/node_admission.py": "ea3d50f24c1ebfa2f1be3e193e0a53eae289aa5f98ffabe6732ce4920198969b",
+    "app/services/workflow/snippet.py": "65892b2f409e1a94d6f6a92c56add97e7aa8c9132b28b83ab6c495aab7768093",
+    "app/workflow/api.py": "74ad7bfa8e900bf81efc5cbff58b89873e013b98f6149a98b9fc45ee0ef94819",
+    "tests/unit/workflow/test_snippet_api.py": "e0ca6f57f3690cde5a3c28a183e711dec4afc68b396df71086781ea2317921d5",
+    "tests/unit/workflow/test_snippet_service.py": "795aa69714124e871d33e1baf4b24de6db7cdd0b5383b57074e4b9f3ff935ef3"
+  },
+  "changed_coverage": {
+    "app/core/config.py": {
+      "covered": 15,
+      "denominator": 15,
+      "percentage": 100.0,
+      "uncovered": []
+    },
+    "app/services/workflow/node_admission.py": {
+      "covered": 101,
+      "denominator": 107,
+      "percentage": 94.39252336448598,
+      "uncovered": [
+        225,
+        280,
+        281,
+        323,
+        324,
+        341
+      ]
+    },
+    "app/services/workflow/snippet.py": {
+      "covered": 161,
+      "denominator": 173,
+      "percentage": 93.0635838150289,
+      "uncovered": [
+        61,
+        64,
+        114,
+        139,
+        155,
+        157,
+        205,
+        236,
+        262,
+        275,
+        281,
+        309
+      ]
+    },
+    "app/workflow/api.py": {
+      "covered": 142,
+      "denominator": 149,
+      "percentage": 95.30201342281879,
+      "uncovered": [
+        1734,
+        1783,
+        1828,
+        1831,
+        1858,
+        1889,
+        1890
+      ]
+    }
+  },
+  "product_total": {
+    "covered": 419,
+    "denominator": 444,
+    "percentage": 94.36936936936937
+  }
+}

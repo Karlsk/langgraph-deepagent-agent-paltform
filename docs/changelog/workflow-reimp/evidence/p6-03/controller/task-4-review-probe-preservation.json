@@ -1,0 +1,8 @@
+{
+  "executed_source": "/private/tmp/p6-03-task4-spec-http-proof.py",
+  "archive": "docs/changelog/workflow-reimp/evidence/p6-03/reviews/task-4-spec-http-proof.py.txt",
+  "archive_sha256": "21db750889acf61af078f8ff9ca0f4746a371a1fc1f178fa83acb95ea9ddc63f",
+  "extension_only_archival_rename": true,
+  "quality_report_reference": "The earlier QUALITY report points at the historical .py archive; actual exact bytes retained as .py.txt to exclude archival sources from product lint. No report or raw log overwritten.",
+  "candidate_files_unchanged_after_two_reviews": 207
+}

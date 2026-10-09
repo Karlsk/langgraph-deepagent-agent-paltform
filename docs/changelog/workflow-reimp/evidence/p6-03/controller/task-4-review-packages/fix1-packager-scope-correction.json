@@ -1,0 +1,7 @@
+{
+  "initial_script_sha256": "d0b4671e6eb1293b2566aac364490c46c6f83c8c5af9c885af2be4eb9e1fbb2b",
+  "actual_exit": 1,
+  "actual_error": "KeyError: tests/unit/workflow/test_snippet_api.py",
+  "cause": "Controller assumed test modules instrumented; fix1 coverage intentionally scopes FOUR product modules. Corrected controller calculation to product-only files. Product/tests/raw archives unchanged; not product RED.",
+  "output_source": "functions.exec exec_command chunk25d609 preceding full fix1report output; actual traceback preserved in conversation transcript"
+}

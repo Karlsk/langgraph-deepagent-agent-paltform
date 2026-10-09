@@ -1,0 +1,64 @@
+import ast
+import difflib
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+BASE='7c35148ffe9ae93026ad636b34bec5e1fa1204e9'
+W=Path('.superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste')
+E=Path('docs/changelog/workflow-reimp/evidence/p6-03/task-4')
+C=E.parent/'controller'
+def sha(b): return hashlib.sha256(b).hexdigest()
+def git(*a):return subprocess.check_output(['git',*a])
+assert git('rev-parse','HEAD').decode().strip()==BASE
+original=json.loads((W/'task-4-review-candidate.json').read_text()); old=original['owned_file_sha256']; cache=W/'frozen-candidates'/original['candidate_identity_sha256']
+for p,h in old.items():
+ assert sha((cache/p).read_bytes())==h
+ if p.startswith(str(E)):assert Path(p).read_bytes()==(cache/p).read_bytes(),p
+fix=E/'fix-round-1';commands=[];refs=0
+for p in sorted(fix.glob('*.command.json')):
+ d=json.loads(p.read_text());assert isinstance(d['exit_code'],int)
+ assert p.with_suffix('').with_suffix('.log').exists()
+ for source,f in d['probe_sources'].items():
+  if 'snapshot' in f:
+   assert sha((fix/f['snapshot']).read_bytes())==f['sha256'],(p,source);refs+=1
+ if p.stem.startswith('final-') and d['exit_code']==0:
+  assert not d['source_changed_during_command']
+ commands.append({'name':p.name,'exit':d['exit_code'],'drift':d['source_changed_during_command']})
+owned=[p for p in old if not p.startswith(str(E))];hashesnow={p:sha(Path(p).read_bytes()) for p in owned}
+for label in ['final-focused-01','final-lint-01','final-typecheck-01','final-unit-coverage-01']:
+ d=json.loads((fix/f'{label}.command.json').read_text());assert d['exit_code']==0
+ for p,h in hashesnow.items():assert d['probe_sources'][p]['sha256']==h,(label,p)
+astcounts={}
+for p in ['app/workflow/api.py','app/services/workflow/node_admission.py']:
+ prior={n.name:ast.dump(n,include_attributes=False) for n in ast.parse(git('show',f'{BASE}:{p}')).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))}
+ now={n.name:ast.dump(n,include_attributes=False) for n in ast.parse(Path(p).read_text()).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))}
+ assert all(now[k]==v for k,v in prior.items());astcounts[p]=len(prior)
+raw=json.loads((fix/'coverage-final.json').read_text())['files']; changed={}
+for p in owned:
+ if git('ls-files','--',p).decode().strip():
+  lines=set()
+  for m in re.finditer(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@',git('diff','-U0',BASE,'--',p).decode(),re.M):
+   start=int(m[1]);count=int(m[2]) if m[2] is not None else 1;lines.update(range(start,start+count))
+ else:lines=set(range(1,len(Path(p).read_text().splitlines())+1))
+ covered=set(raw[p]['executed_lines'])&lines;missing=set(raw[p]['missing_lines'])&lines;den=len(covered|missing)
+ assert not den or len(covered)/den>=.8
+ changed[p]={'covered':len(covered),'denominator':den,'percentage':100*len(covered)/den if den else None,'uncovered':sorted(missing)}
+product={p:v for p,v in changed.items() if p.startswith('app/')};den=sum(v['denominator'] for v in product.values());covered=sum(v['covered'] for v in product.values())
+audit={'baseline':BASE,'before_candidate':original['candidate_identity_sha256'],'commands':commands,'snapshot_references':refs,'original_evidence_byte_immutable':sum(p.startswith(str(E)) for p in old),'public_AST_unchanged':astcounts,'current_owned_SHA256':hashesnow,'changed_coverage':changed,'product_total':{'covered':covered,'denominator':den,'percentage':100*covered/den}}
+(C/'task-4-fix1-integrity.json').write_text(json.dumps(audit,indent=2)+'\n')
+files=sorted(owned+[str(p) for p in E.rglob('*') if p.is_file()]);hashes={p:sha(Path(p).read_bytes()) for p in files};identity=sha(json.dumps(hashes,sort_keys=True).encode())
+parts=[f'# Task4 fix1 scoped UNCOMMITTED review\nBASE {BASE}\nBefore frozen candidate {original["candidate_identity_sha256"]}\nFix candidate {identity}\nExplicit Step7 review BEFORE commit. Root docs/reviews excluded.\n']
+for p in owned:
+ before=(cache/p).read_text();after=Path(p).read_text()
+ if before!=after:parts.append(''.join(difflib.unified_diff(before.splitlines(True),after.splitlines(True),fromfile=f'before/{p}',tofile=f'after/{p}',n=50)))
+new={p:h for p,h in hashes.items() if p not in old};parts.append('## New evidence exact SHA census\n'+json.dumps(new,indent=2))
+package=W/'review-task-4-fix1-frozen-working-tree.diff';package.write_text('\n'.join(parts))
+manifest={'baseline':BASE,'candidate_kind':'frozen_uncommitted_fix1','before_candidate_identity':original['candidate_identity_sha256'],'candidate_identity_sha256':identity,'owned_file_sha256':hashes,'changed_files':[p for p,h in hashes.items() if old.get(p)!=h],'new_files':sorted(new),'package':str(package),'package_sha256':sha(package.read_bytes()),'package_bytes':package.stat().st_size,'snapshot_changed_during_packaging':False,'product_coverage_gate':audit['product_total']}
+(W/'task-4-fix1-review-candidate.json').write_text(json.dumps(manifest,indent=2)+'\n')
+newcache=W/'frozen-candidates'/identity;newcache.mkdir(parents=True,exist_ok=False)
+for p in files:
+ dest=newcache/p;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(Path(p).read_bytes())
+(newcache/'candidate-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n');assert hashes=={p:sha(Path(p).read_bytes()) for p in files}
+print(json.dumps({'commands':len(commands),'snapshotrefs':refs,'old_evidence':audit['original_evidence_byte_immutable'],'product_coverage':audit['product_total'],'files':len(files),'identity':identity,'package_bytes':package.stat().st_size}))

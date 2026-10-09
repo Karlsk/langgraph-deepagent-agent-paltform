@@ -1,0 +1,12 @@
+{
+  "commit": "2f369cf7cf024c02ae13ecea8328cd7a6ae6b002",
+  "parent": "7c35148ffe9ae93026ad636b34bec5e1fa1204e9",
+  "exact_reviewed_paths": 297,
+  "all_git_blobs_and_current_bytes_match": true,
+  "candidate_identity": "6549d74230e91e61444253352fe95a9625d859cf6087b94c6bcc21da6a458866",
+  "product_coverage": {
+    "covered": 419,
+    "denominator": 444,
+    "percentage": 94.36936936936937
+  }
+}

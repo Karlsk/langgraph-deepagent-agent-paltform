@@ -8,7 +8,7 @@
 > 状态：三项经用户选择已立项（2026-09-28）；本文件仍是原候选清单，不等于各项已实施。
 > P6-01 扩展为完整 v2 编辑器与 SSE 两个独立验收单元：
 > [01A 完整 v2 编辑器（已验收）](spec-p6-01a-v2-editor.md) → 01B SSE（[独立 spec](spec-p6-01b-sse.md)与[实施计划](../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md)已获批执行，实施/独立复核/七维技术验证完成；最终收口结论见[报告](evidence/p6-01b/verification-report.md)）；
-> P6-02[独立spec](spec-p6-02-single-node-debug.md)、设计/计划及v2.6.2增补均获批准，获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留。P6-03九项决策、架构A和五部分设计已确认；[独立spec](spec-p6-03-snippet-copy-paste.md)、[设计](../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md)及[契约增补](p6-03-contract-amendment.md)已按ed8c65a1获批，最高契约已同步v2.6.3；[独立实施计划](../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md)已按实际提交 `effdf1b7` 另获批准，EXP CLOSED、Task 1/2/3 完成、进入 Task 4，产品整体未交付；裁决见[P6进度](p6-progress.md)。
+> P6-02[独立spec](spec-p6-02-single-node-debug.md)、设计/计划及v2.6.2增补均获批准，获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留。P6-03九项决策、架构A和五部分设计已确认；[独立spec](spec-p6-03-snippet-copy-paste.md)、[设计](../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md)及[契约增补](p6-03-contract-amendment.md)已按ed8c65a1获批，最高契约已同步v2.6.3；[独立实施计划](../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md)已按实际提交 `effdf1b7` 另获批准，EXP CLOSED、Task 1/2/3/4 完成、进入 Task 5，产品整体未交付；裁决见[P6进度](p6-progress.md)。
 
 ## 1. 阶段定位
 
@@ -76,7 +76,7 @@ class EventSink(Protocol):       # ports.py 扩展
 
 ### 3.3 TC-P6-03 snippet 复制复用
 
-以下为原候选摘要；2026-10-08已逐项确认九项决策、架构A与五部分设计，并生成[独立书面稿](spec-p6-03-snippet-copy-paste.md)及[增补](p6-03-contract-amendment.md)，实际书面提交ed8c65a1已获批准并同步最高契约；独立计划已另获批准、EXP CLOSED、Task 1/2/3 完成、进入 Task 4；实施遵循独立 spec 与计划。
+以下为原候选摘要；2026-10-08已逐项确认九项决策、架构A与五部分设计，并生成[独立书面稿](spec-p6-03-snippet-copy-paste.md)及[增补](p6-03-contract-amendment.md)，实际书面提交ed8c65a1已获批准并同步最高契约；独立计划已另获批准、EXP CLOSED、Task 1/2/3/4 完成、进入 Task 5；实施遵循独立 spec 与计划。
 
 - 范围：选区节点复制为可粘贴片段（Dify snippet 同款），**复制而非引用**
   （不做跨流共享依赖，避免引入新治理面）
