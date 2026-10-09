@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 67 items / 61 deselected / 6 selected
+
+tests/unit/workflow/test_snippet_prepare.py::test_template_reads_at_same_site_validate_each_binding PASSED [ 16%]
+tests/unit/workflow/test_snippet_prepare.py::test_missing_binding_does_not_inspect_same_named_child_provider PASSED [ 33%]
+tests/unit/workflow/test_snippet_prepare.py::test_filled_binding_equal_to_missing_original_keeps_its_own_proof[False-${input.one}/${input.two}] PASSED [ 50%]
+tests/unit/workflow/test_snippet_prepare.py::test_filled_binding_equal_to_missing_original_keeps_its_own_proof[False-${input.two}/${input.one}] PASSED [ 66%]
+tests/unit/workflow/test_snippet_prepare.py::test_filled_binding_equal_to_missing_original_keeps_its_own_proof[True-${input.one}/${input.two}] PASSED [ 83%]
+tests/unit/workflow/test_snippet_prepare.py::test_filled_binding_equal_to_missing_original_keeps_its_own_proof[True-${input.two}/${input.one}] PASSED [100%]
+
+======================= 6 passed, 61 deselected in 1.23s =======================

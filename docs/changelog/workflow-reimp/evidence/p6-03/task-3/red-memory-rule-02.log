@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 52 items / 51 deselected / 1 selected
+
+tests/unit/workflow/test_snippet_prepare.py::test_used_chat_memory_rule_is_blocker FAILED [100%]
+
+=================================== FAILURES ===================================
+____________________ test_used_chat_memory_rule_is_blocker _____________________
+
+    def test_used_chat_memory_rule_is_blocker() -> None:
+        """Reading history requires its formal chat memory rule to be valid."""
+        draft = target()
+        draft["kind"] = "chat"
+        draft["features"] = {"memory": {"enabled": True, "strategy": "window", "window": 0}}
+        result = prepare(draft, external(["input", "old"]), [(["input", "old"], ["sys", "history"])])
+>       assert "MEMORY_WINDOW_INVALID" in codes(result.report) and result.prepared is None
+E       assert ('MEMORY_WINDOW_INVALID' in set())
+E        +  where set() = codes(ValidationReport(issues=[]))
+E        +    where ValidationReport(issues=[]) = _SnippetPrepareResult(ready_to_apply=True, prepared=SnippetPatch(nodes=[Node(key='copy', type='future_plugin', name='', inputs={'value': {'ref': ['sys', 'history']}}, config={}, outputs=[], is_answer=False)], edges=[], layout={}), key_mapping={'copy': 'copy'}, requirements=[SnippetDependency(path=['input', 'old'], type=<FieldType.str: 'str'>, fields=None, uses=[['nodes', '0', 'inputs', 'value']])], variables=[SnippetVariable(path=['sys', 'history'], type=<FieldType.list: 'list'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'history_text'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'run_id'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'started_at'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'trace_id'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['input', 'query'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None)], remaining_dependencies=[], report=ValidationReport(issues=[]), draft_report=ValidationReport(issues=[ValidationIssue(code='ENTRY_MISSING', message="节点 ''（entry_point）：入口节点不存在", path=('entry_point',), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>), ValidationIssue(code='ANSWER_OUTLET_MISSING', message='chat requires an Answer outlet', path=('outputs',), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>), ValidationIssue(code='MEMORY_WINDOW_INVALID', message='features.memory.strategy=window 时 window 必填且必须大于 0', path=('features', 'memory', 'window'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]), target_hash='d587de82ce97acf9a51897c0e41b1b16510627b9696a95ccf0e6a8bda0a5d9a3', snippet_hash='33a6ee5f468948e556a6d696a493a6ccf0712d0d85fa2cd242d2bbc8c00e9c46').report
+
+tests/unit/workflow/test_snippet_prepare.py:377: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+Loading environment: Environment.TEST
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_prepare.py::test_used_chat_memory_rule_is_blocker
+======================= 1 failed, 51 deselected in 1.12s =======================

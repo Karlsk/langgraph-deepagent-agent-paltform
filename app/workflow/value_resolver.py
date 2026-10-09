@@ -8,7 +8,10 @@ time collects every path via :func:`extract_ref_paths` into ``check_refs``.
 
 import json
 import re
+from collections.abc import Mapping
 from typing import Any
+
+from pydantic import JsonValue
 
 from app.workflow.models import InvalidRefError
 from app.workflow.var_pool import RefPath, VarPool
@@ -155,3 +158,29 @@ def _stringify(value: Any) -> str:
     if isinstance(value, (dict, list)):
         return json.dumps(value, ensure_ascii=False)
     return str(value)
+
+
+def _rewrite_snippet_value(value: JsonValue, mapping: Mapping[RefPath, RefPath]) -> JsonValue:
+    """Redirect each original full path once, preserving escaped placeholder bytes."""
+    # Use the formal extractor to reject invalid leaves before conversion.
+    extract_ref_paths(value)
+
+    def placeholder(match: re.Match[str]) -> str:
+        if match.group(1):
+            return match.group(0)
+        path = parse_ref_string(match.group(2))
+        return "${" + ".".join(mapping.get(path, path)) + "}"
+
+    def rewrite(item: JsonValue) -> JsonValue:
+        if isinstance(item, dict) and set(item) == {REF_KEY}:
+            path = _ref_segments(item)
+            return {REF_KEY: list(mapping.get(path, path))}
+        if isinstance(item, str):
+            return TEMPLATE_RE.sub(placeholder, item)
+        if isinstance(item, list):
+            return [rewrite(child) for child in item]
+        if isinstance(item, dict):
+            return {key: rewrite(child) for key, child in item.items()}
+        return item
+
+    return rewrite(value)

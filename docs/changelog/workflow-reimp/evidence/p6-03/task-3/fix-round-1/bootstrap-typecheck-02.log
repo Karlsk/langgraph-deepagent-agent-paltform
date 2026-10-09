@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/private/tmp/p6-03-task3-fix1-run-command.py", line 24, in <module>
+    assert target.read_bytes()==content
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

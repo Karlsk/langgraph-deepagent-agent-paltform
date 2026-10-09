@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "python",
+    "/private/tmp/p6-03-task3-fix1-run-command.py",
+    "final-typecheck-02",
+    ".",
+    "/bin/bash",
+    "-c",
+    "source /private/tmp/p6-03-env.sh; P6_ALLOW_PG=0 make typecheck"
+  ],
+  "exit_code": 1,
+  "product_command_started": false,
+  "cause": "concurrent content-addressed source file write observed before completion; all snapshots subsequently hash-verified; retry archival sequentially",
+  "before_source_inventory": "bootstrap failed during archive before complete manifest; no retrospective before-source claim",
+  "raw_output_file": "bootstrap-typecheck-02.log"
+}

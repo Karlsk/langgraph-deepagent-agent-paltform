@@ -1,7 +1,9 @@
-"""Pure bounded selection and source-scope export for portable workflow snippets."""
+"""Pure bounded export and binding preparation for portable workflow snippets."""
 
 from __future__ import annotations
 
+import hashlib
+import json
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, cast
@@ -11,31 +13,45 @@ from pydantic import BaseModel, ValidationError
 from app.workflow.dsl import FieldDef, WorkflowDefinition
 from app.workflow.snippet_models import (
     JsonObject,
+    SnippetBinding,
     SnippetDependency,
     SnippetDocument,
     SnippetFieldShape,
     SnippetLimits,
     SnippetOmittedEdge,
+    SnippetPatch,
+    SnippetVariable,
     _snippet_wire,
 )
 from app.workflow.validation import (
     SYS_BOOTSTRAP_KEYS,
     SYS_LOOP_KEYS,
     ValidationContext,
+    ValidationIssue,
     ValidationReport,
+    _RefPhase,
     _RefSite,
     _SnippetRefUse,
     _debug_definition_issues,
     _debug_field,
+    _debug_json_safe,
+    _node_ref_sites,
+    _prepare_subworkflows,
+    _ref_shape_issue,
+    _selected_child,
+    _sites_in,
     _snippet_expand_keys,
+    _snippet_import_ref_sites,
     _snippet_issue,
     _snippet_needed_keys,
     _snippet_parse_source,
     _snippet_ref_sites,
+    _snippet_target_components,
     _subworkflow_config,
-    _selected_child,
+    _validate_snippet_import,
     _validate_snippet_source,
 )
+from app.workflow.value_resolver import _rewrite_snippet_value
 from app.workflow.var_pool import RefPath
 
 
@@ -95,13 +111,19 @@ def _snippet_selection(
 
 
 def _snippet_closure_capacity(
-    definition: WorkflowDefinition, selected: frozenset[str], ctx: ValidationContext, limits: SnippetLimits
+    definition: WorkflowDefinition,
+    selected: frozenset[str],
+    ctx: ValidationContext,
+    limits: SnippetLimits,
+    *,
+    allow_pin: bool = True,
+    needed_keys: frozenset[str] | None = None,
 ) -> ValidationReport:
     """Bound necessary pinned facts before formal recursive nesting validation."""
     sites = [
         site for site in _snippet_ref_sites(definition, selected, ctx, preliminary=True) if isinstance(site, _RefSite)
     ]
-    needed = _snippet_needed_keys(definition, sites, selected)
+    needed = needed_keys if needed_keys is not None else _snippet_needed_keys(definition, sites, selected)
     pending: list[tuple[WorkflowDefinition, frozenset[str], tuple[str, ...], bool]] = [
         (definition, needed, (definition.workflow_id,), True)
     ]
@@ -115,7 +137,7 @@ def _snippet_closure_capacity(
             config = _subworkflow_config(node, source_only=root and node.key not in selected)
             if config is None:
                 continue  # Formal preparation owns config diagnostics.
-            if root and config.version is None:
+            if root and config.version is None and allow_pin:
                 meta = ctx.known_workflows.get(config.workflow_id)
                 config.version = max(meta.versions, default=None) if meta else None
             child = _selected_child(config, ctx)
@@ -246,3 +268,304 @@ def _export_snippet(
     return _SnippetExportResult(
         snippet, list(source.selected_keys), list(source.expanded_keys), omitted, source.report
     )
+
+
+@dataclass(frozen=True)
+class _SnippetPrepareResult:
+    """Isolated patch readiness with blockers independent of real-draft completeness."""
+
+    ready_to_apply: bool
+    prepared: SnippetPatch | None
+    key_mapping: dict[str, str]
+    requirements: list[SnippetDependency]
+    variables: list[SnippetVariable]
+    remaining_dependencies: list[list[str]]
+    report: ValidationReport
+    draft_report: ValidationReport
+    target_hash: str
+    snippet_hash: str
+
+
+def _snippet_import_issue(code: str, path: tuple[str, ...]) -> ValidationIssue:
+    """Sanitized import diagnostics never include submitted values."""
+    return ValidationIssue(
+        code=code,
+        path=path,
+        message={
+            "SNIPPET_FORMAT_UNSUPPORTED": "片段格式或版本不支持",
+            "SNIPPET_BINDING_INVALID": "绑定必须唯一对应实际完整外部引用，不能重绑生成字段",
+            "SNIPPET_BINDING_MISSING": "实际外部路径尚未显式绑定",
+            "GRAPH_TOPOLOGY_INVALID": "片段边端点必须属于实际片段节点",
+            "FIELDS_DEPTH_INVALID": "片段声明超过正式字段深度上限",
+            "NODE_KEY_INVALID": "片段原节点 key 超过正式格式或长度限制",
+            "NODE_KEY_DUP": "片段节点 key 必须唯一",
+            "REF_INVALID": "片段引用不符合正式路径形态",
+        }[code],
+    )
+
+
+def _snippet_raw_hash(value: JsonObject) -> str:
+    return hashlib.sha256(
+        json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+    ).hexdigest()
+
+
+def _snippet_actual_requirements(
+    document: SnippetDocument, ctx: ValidationContext
+) -> tuple[list[SnippetDependency], dict[RefPath, RefPath], ValidationReport]:
+    """Rebuild uses from actual formal sites; source hints cannot authorize reads."""
+    nodes = frozenset(node.key for node in document.nodes)
+    sites: list[_RefSite | ValidationIssue] = []
+    for index, node in enumerate(document.nodes):
+        sites.extend(_node_ref_sites(node, index, ctx, mapping_without_child=True))
+    for index, edge in enumerate(document.edges):
+        if edge.condition is not None:
+            for side in ("left", "right"):
+                sites.extend(
+                    _sites_in(
+                        getattr(edge.condition, side),
+                        ("edges", str(index), "condition", side),
+                        edge.source,
+                        None,
+                        phase=_RefPhase.after_node,
+                    )
+                )
+    report = ValidationReport()
+    locations: dict[RefPath, list[list[str]]] = {}
+    paths: dict[RefPath, RefPath] = {}
+    for site in sites:
+        if isinstance(site, ValidationIssue):
+            report.issues.append(site)
+            continue
+        path = site.ref
+        paths[path] = path
+        invalid = _ref_shape_issue(site)
+        if invalid is not None:
+            report.issues.append(invalid)
+            continue
+        if (
+            path[0] == "nodes"
+            and path[1] in nodes
+            or path[0] == "sys"
+            and path[1] in SYS_BOOTSTRAP_KEYS | SYS_LOOP_KEYS
+        ):
+            continue
+        uses = locations.setdefault(path, [])
+        location = list(site.path)
+        if location not in uses:
+            uses.append(location)
+    metadata = {tuple(dependency.path): dependency for dependency in document.dependencies}
+    if len(metadata) != len(document.dependencies) or metadata.keys() != locations.keys():
+        report.issues.append(_snippet_import_issue("SNIPPET_BINDING_INVALID", ("snippet", "dependencies")))
+    requirements = [
+        SnippetDependency(
+            path=list(path),
+            type=metadata[path].type if path in metadata else None,
+            fields=deepcopy(metadata[path].fields) if path in metadata else None,
+            uses=uses,
+        )
+        for path, uses in locations.items()
+    ]
+    return requirements, paths, report
+
+
+def _snippet_key_mapping(document: SnippetDocument, target_keys: frozenset[str]) -> dict[str, str]:
+    reserved = set(target_keys) | {node.key for node in document.nodes}
+    mapping: dict[str, str] = {}
+    for node in document.nodes:
+        key = node.key
+        if key not in target_keys:
+            mapping[key] = key
+            continue
+        number = 1
+        while True:
+            suffix = "_copy" if number == 1 else f"_copy_{number}"
+            renamed = key[: 128 - len(suffix)] + suffix
+            if renamed not in reserved:
+                mapping[key] = renamed
+                reserved.add(renamed)
+                break
+            number += 1
+    return mapping
+
+
+def _snippet_rewrite_patch(
+    document: SnippetDocument, key_mapping: dict[str, str], paths: dict[RefPath, RefPath]
+) -> SnippetPatch:
+    """Only official runtime value locations consume the original full-path table."""
+    payload = cast(dict[str, Any], _snippet_wire(document))
+    for node in payload["nodes"]:
+        node["key"] = key_mapping[node["key"]]
+        node["inputs"] = _rewrite_snippet_value(node["inputs"], paths)
+        config = node["config"]
+        if node["type"] == "subworkflow" and "inputs_mapping" in config:
+            config["inputs_mapping"] = _rewrite_snippet_value(config["inputs_mapping"], paths)
+        if node["type"] == "loop":
+            if isinstance(config.get("body"), list):
+                config["body"] = [key_mapping.get(key, key) if isinstance(key, str) else key for key in config["body"]]
+            for name in ("items", "while", "exit_when"):
+                if name not in config:
+                    continue
+                if name == "items":
+                    config[name] = _rewrite_snippet_value(config[name], paths)
+                elif isinstance(config[name], dict):
+                    _snippet_rewrite_condition(config[name], paths)
+    for edge in payload["edges"]:
+        edge["source"], edge["target"] = key_mapping[edge["source"]], key_mapping[edge["target"]]
+        if edge.get("condition") is not None:
+            _snippet_rewrite_condition(edge["condition"], paths)
+    return SnippetPatch(
+        nodes=payload["nodes"],
+        edges=payload["edges"],
+        layout={key_mapping[key]: record for key, record in payload["layout"].items()},
+    )
+
+
+def _snippet_rewrite_condition(condition: dict[str, Any], paths: dict[RefPath, RefPath]) -> None:
+    # Only the formal ConditionTree operands are runtime value positions.
+    for side in ("left", "right"):
+        if side in condition:
+            condition[side] = _rewrite_snippet_value(condition[side], paths)
+
+
+def _prepare_snippet(
+    definition: JsonObject,
+    *,
+    snippet: JsonObject,
+    bindings: tuple[SnippetBinding, ...],
+    ctx: ValidationContext,
+    limits: SnippetLimits,
+) -> _SnippetPrepareResult:
+    report, draft = ValidationReport(), ValidationReport()
+    mapping: dict[str, str] = {}
+    requirements: list[SnippetDependency] = []
+    variables: list[SnippetVariable] = []
+    remaining: list[list[str]] = []
+    target_hash, snippet_hash = "", ""
+
+    def result(patch: SnippetPatch | None = None) -> _SnippetPrepareResult:
+        ready = patch is not None and report.ok and not remaining
+        return _SnippetPrepareResult(
+            ready,
+            patch if ready else None,
+            mapping,
+            requirements,
+            variables,
+            remaining,
+            report,
+            draft,
+            target_hash,
+            snippet_hash,
+        )
+
+    for raw in (definition, snippet):
+        bounded = _snippet_capacity(raw, limits)
+        report.issues.extend(bounded.issues)
+    if not report.ok:
+        return result()
+    if not _debug_json_safe(definition) or not _debug_json_safe(snippet):
+        report.issues.append(_snippet_issue("DSL_SHAPE_INVALID", ("snippet",)))
+        return result()
+    target_hash, snippet_hash = _snippet_raw_hash(definition), _snippet_raw_hash(snippet)
+    components, component_report = _snippet_target_components(definition)
+    report.issues.extend(component_report.issues)
+    if components is None:
+        return result()
+    try:
+        document = SnippetDocument.model_validate(snippet)
+    except ValidationError as exc:
+        code = "DSL_SHAPE_INVALID"
+        if (
+            snippet.get("format") != "workflow-snippet"
+            or snippet.get("schema_version") != "2"
+            or type(snippet.get("snippet_version")) is not int
+            or snippet.get("snippet_version") != 1
+        ):
+            code = "SNIPPET_FORMAT_UNSUPPORTED"
+        else:
+            for error in exc.errors(include_input=False):
+                message = error["msg"]
+                for known in ("GRAPH_TOPOLOGY_INVALID", "NODE_KEY_INVALID", "NODE_KEY_DUP", "FIELDS_DEPTH_INVALID"):
+                    if known in message:
+                        code = known
+                        break
+        report.issues.append(
+            _snippet_import_issue(code, ("snippet",))
+            if code != "DSL_SHAPE_INVALID"
+            else _snippet_issue(code, ("snippet",))
+        )
+        return result()
+    if (
+        len(document.nodes) > limits.nodes
+        or len(components["nodes"]) + len(document.nodes) > limits.graph_nodes
+        or len(components["edges"]) + len(document.edges) > limits.graph_edges
+    ):
+        report.issues.append(_snippet_issue("SNIPPET_LIMIT_EXCEEDED", ("snippet", "nodes")))
+        return result()
+    requirements, paths, actual_report = _snippet_actual_requirements(document, ctx)
+    report.issues.extend(actual_report.issues)
+    mapping = _snippet_key_mapping(document, frozenset(node.key for node in components["nodes"]))
+    expected = {tuple(requirement.path) for requirement in requirements}
+    selected: dict[RefPath, RefPath] = {}
+    for index, binding in enumerate(bindings):
+        source = tuple(binding.source)
+        if source not in expected or source in selected:
+            report.issues.append(_snippet_import_issue("SNIPPET_BINDING_INVALID", ("bindings", str(index), "source")))
+            continue
+        if binding.target[0] == "nodes" and (
+            len(binding.target) < 2 or binding.target[1] not in {node.key for node in components["nodes"]}
+        ):
+            report.issues.append(_snippet_import_issue("SNIPPET_BINDING_INVALID", ("bindings", str(index), "target")))
+            continue
+        selected[source] = tuple(binding.target)
+    remaining = [requirement.path[:] for requirement in requirements if tuple(requirement.path) not in selected]
+    for path in paths:
+        if path[0] == "nodes" and path[1] in mapping:
+            paths[path] = (path[0], mapping[path[1]], *path[2:])
+        elif path in selected:
+            paths[path] = selected[path]
+    if not report.ok:
+        return result()
+    patch = _snippet_rewrite_patch(document, mapping, paths)
+    candidate = WorkflowDefinition.model_validate(
+        {**components, "nodes": [*components["nodes"], *patch.nodes], "edges": [*components["edges"], *patch.edges]}
+    )
+    bounded = _snippet_capacity(candidate, limits)
+    report.issues.extend(bounded.issues)
+    if report.ok:
+        selected_keys = frozenset(mapping.values())
+        sites = [
+            site
+            for site in _snippet_import_ref_sites(
+                candidate,
+                selected_keys,
+                tuple(requirements),
+                bindings,
+                ctx,
+                node_offset=len(components["nodes"]),
+                edge_offset=len(components["edges"]),
+                preliminary=True,
+            )
+            if isinstance(site, _RefSite)
+        ]
+        needed = _snippet_needed_keys(candidate, sites, selected_keys)
+        report.issues.extend(
+            _snippet_closure_capacity(
+                candidate, selected_keys, ctx, limits, allow_pin=False, needed_keys=needed
+            ).issues
+        )
+    if not report.ok:
+        return result()
+    imported = _validate_snippet_import(
+        definition, patch=patch, requirements=tuple(requirements), bindings=bindings, ctx=ctx
+    )
+    report.issues.extend(imported.report.issues)
+    draft, variables = imported.draft_report, imported.variables
+    for path in remaining:
+        report.issues.append(_snippet_import_issue("SNIPPET_BINDING_MISSING", ("bindings", *path)))
+    if not report.ok:
+        return result()
+    # Synchronize only selected immutable outputs, never upgrade pins or add globals.
+    proved, _issues = _prepare_subworkflows(candidate, ctx, node_keys=frozenset(mapping.values()), allow_pin=False)
+    patch = SnippetPatch(nodes=proved.nodes[len(components["nodes"]) :], edges=patch.edges, layout=patch.layout)
+    return result(patch)

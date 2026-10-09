@@ -1,0 +1,6 @@
+uv run pyright
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py:2614:17 - error: Index -1 is out of range for type tuple[()] (reportGeneralTypeIssues)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py:2615:37 - error: Index 1 is out of range for type tuple[()] (reportGeneralTypeIssues)
+2 errors, 0 warnings, 0 informations
+make: *** [typecheck] Error 1

@@ -1,0 +1,7 @@
+uv run pyright
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py:2612:13 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py:2613:17 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py:2614:37 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+3 errors, 0 warnings, 0 informations
+make: *** [typecheck] Error 1

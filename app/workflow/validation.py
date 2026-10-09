@@ -20,9 +20,9 @@ from copy import deepcopy
 from dataclasses import dataclass, replace
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from enum import StrEnum
-from typing import Any, Literal, NamedTuple
+from typing import Annotated, Any, Literal, NamedTuple
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from pydantic_core import to_json
 
 from app.workflow.dsl import (
@@ -43,7 +43,9 @@ from app.workflow.outputs_contract import (
     _state_var_default,
 )
 from app.workflow.value_resolver import extract_ref_paths
-from app.workflow.snippet_models import JsonObject
+from app.workflow.snippet_models import (
+    JsonObject, SnippetBinding, SnippetDependency, SnippetFieldShape, SnippetPatch, SnippetVariable,
+)
 from app.workflow.var_pool import RESERVED_ROOTS, RefPath, VarPool, channel_name_for
 
 MAX_FIELDS_DEPTH = 3  # nested FieldDef depth cap, aligned with ref MAX_DEPTH (§4.3)
@@ -1289,16 +1291,45 @@ _WALK_DETAIL: dict[str, tuple[str, str]] = {
 }
 
 
+def _ref_shape_issue(site: _RefSite, *, root_only: bool = False) -> ValidationIssue | None:
+    """Declaration-independent formal path shape, shared with untrusted snippets."""
+    ref, root = site.ref, site.ref[0]
+    if root not in RESERVED_ROOTS:
+        return _issue("REF_NOT_FOUND", site, "的引用根非法（保留根见 RESERVED_ROOTS）", "规则1")
+    if root_only:
+        return None
+    if root == "sys":
+        if len(ref) != 2:
+            return _issue("REF_DEPTH_EXCEEDED", site, "sys 只暴露一层键", "规则1")
+        if ref[1] not in SYS_BOOTSTRAP_KEYS | SYS_CHAT_KEYS | SYS_LOOP_KEYS:
+            allowed = sorted(SYS_BOOTSTRAP_KEYS | SYS_CHAT_KEYS | SYS_LOOP_KEYS)
+            return _issue("REF_NOT_FOUND", site, f"不是 sys 的合法键（封闭集：{allowed}）", "规则1")
+    if root == "state" and len(ref) != 2:
+        return _issue("REF_DEPTH_EXCEEDED", site, "只支持 state.<var> 一层（受限全局变量无子字段契约）", "规则1")
+    if root in {"input", "output"} and len(ref) < 2:
+        return _issue("REF_NOT_FOUND", site, "路径不完整（需 <root>.<key>）", "规则1")
+    if root in {"config", "secrets"} and len(ref) < 2:
+        return _issue("REF_NOT_FOUND", site, f"不是已声明的 {root} 键", "规则1")
+    if root == "nodes":
+        if len(ref) < 3:
+            return _issue("REF_NOT_FOUND", site, "路径不完整（需 nodes.<key>.<outputs|meta>.<field>）", "规则1")
+        if ref[2] not in {"outputs", "meta"}:
+            return _issue("REF_NOT_FOUND", site, f"第三段必须是 outputs|meta，实际为 {ref[2]!r}", "规则1")
+    return None
+
+
 def _check_ref_site(
     defn: WorkflowDefinition,
     scope: _RefScope,
     site: _RefSite,
+    *, check_visibility: bool = True,
 ) -> list[ValidationIssue]:
     root = site.ref[0]
-    if root not in RESERVED_ROOTS:
-        return [_issue("REF_NOT_FOUND", site, "的引用根非法（保留根见 RESERVED_ROOTS）", "规则1")]
+    invalid = _ref_shape_issue(site, root_only=True)
+    if invalid is not None:
+        return [invalid]
     if root == "nodes":
-        return _check_node_ref(defn, scope, site)
+        return _check_node_ref(defn, scope, site, check_visibility=check_visibility)
     if root == "sys":
         return _check_sys_ref(defn, scope, site)
     if root in {"input", "output"}:
@@ -1309,7 +1340,7 @@ def _check_ref_site(
             detail, rule = _WALK_DETAIL[code]
             return [_issue(code, site, detail, rule)]
         contract = defn.inputs if root == "input" else defn.outputs
-        return _check_typed_root(defn, scope, site, contract)
+        return _check_typed_root(defn, scope, site, contract, check_visibility=check_visibility)
     if root == "state":
         return _check_state_ref(defn, scope, site)
     return _check_flat_root(defn, site, root)
@@ -1320,15 +1351,17 @@ def _check_typed_root(
     scope: _RefScope,
     site: _RefSite,
     contract: list[FieldDef],
+    *, check_visibility: bool = True,
 ) -> list[ValidationIssue]:
-    if len(site.ref) < 2:
-        return [_issue("REF_NOT_FOUND", site, "路径不完整（需 <root>.<key>）", "规则1")]
+    invalid = _ref_shape_issue(site)
+    if invalid is not None:
+        return [invalid]
     leaf, code = _walk_fields(contract, site.ref[1:])
     if code is not None:
         detail, rule = _WALK_DETAIL[code]
         return [_issue(code, site, detail, rule)]
     issues = _check_param_type(defn, scope, site, leaf.type if leaf is not None else None)
-    if issues or site.ref[0] != "output":
+    if issues or site.ref[0] != "output" or not check_visibility:
         return issues
     providers = [
         node.key
@@ -1344,8 +1377,9 @@ def _check_state_ref(
     scope: _RefScope,
     site: _RefSite,
 ) -> list[ValidationIssue]:
-    if len(site.ref) != 2:
-        return [_issue("REF_DEPTH_EXCEEDED", site, "只支持 state.<var> 一层（受限全局变量无子字段契约）", "规则1")]
+    invalid = _ref_shape_issue(site)
+    if invalid is not None:
+        return [invalid]
     var = defn.state.get(site.ref[1])
     if var is None:
         return [_issue("REF_NOT_FOUND", site, "不是已声明的 state 变量", "规则1")]
@@ -1355,7 +1389,10 @@ def _check_state_ref(
 def _check_flat_root(defn: WorkflowDefinition, site: _RefSite, root: str) -> list[ValidationIssue]:
     """Config / secrets: only the top-level key is a contract (values are host-owned)."""
     declared: Mapping[str, Any] = defn.config if root == "config" else defn.secrets
-    if len(site.ref) < 2 or site.ref[1] not in declared:
+    invalid = _ref_shape_issue(site)
+    if invalid is not None:
+        return [invalid]
+    if site.ref[1] not in declared:
         return [_issue("REF_NOT_FOUND", site, f"不是已声明的 {root} 键", "规则1")]
     return []
 
@@ -1366,8 +1403,9 @@ def _check_sys_ref(
     site: _RefSite,
 ) -> list[ValidationIssue]:
     """Closed key set: bootstrap keys, chat history (V-12), loop cursor keys."""
-    if len(site.ref) != 2:
-        return [_issue("REF_DEPTH_EXCEEDED", site, "sys 只暴露一层键", "规则1")]
+    invalid = _ref_shape_issue(site)
+    if invalid is not None:
+        return [invalid]
     key = site.ref[1]
     if key in SYS_BOOTSTRAP_KEYS:
         return []
@@ -1391,18 +1429,19 @@ def _check_sys_ref(
         if site.late or scope.body_of.get(site.owner) is not None:
             return []
         return [_issue("REF_LOOP_SCOPE", site, "仅在 loop body 作用域内可见（iteration_overlay 注入）", "规则4")]
-    allowed = sorted(SYS_BOOTSTRAP_KEYS | SYS_CHAT_KEYS | SYS_LOOP_KEYS)
-    return [_issue("REF_NOT_FOUND", site, f"不是 sys 的合法键（封闭集：{allowed}）", "规则1")]
+    return []  # The shared shape guard already rejected unknown closed keys.
 
 
 def _check_node_ref(
     defn: WorkflowDefinition,
     scope: _RefScope,
     site: _RefSite,
+    *, check_visibility: bool = True,
 ) -> list[ValidationIssue]:
     ref = site.ref
     if len(ref) < 3:
-        return [_issue("REF_NOT_FOUND", site, "路径不完整（需 nodes.<key>.<outputs|meta>.<field>）", "规则1")]
+        invalid = _ref_shape_issue(site)
+        return [invalid] if invalid is not None else []
     key = ref[1]
     if key not in scope.positions:
         return [_issue("REF_NOT_FOUND", site, "指向不存在的节点", "规则1")]
@@ -1418,9 +1457,10 @@ def _check_node_ref(
                 return [_issue(code, site, detail, rule)]
             leaf_type = leaf.type if leaf is not None else None
     else:
-        return [_issue("REF_NOT_FOUND", site, f"第三段必须是 outputs|meta，实际为 {ref[2]!r}", "规则1")]
+        invalid = _ref_shape_issue(site)
+        return [invalid] if invalid is not None else []
     issues = _check_param_type(defn, scope, site, leaf_type)
-    return issues or _check_visibility(scope, site, key)
+    return issues or (_check_visibility(scope, site, key) if check_visibility else [])
 
 
 def _check_param_type(
@@ -2343,3 +2383,343 @@ def _validate_snippet_source(
         for site in sites
     )
     return _SnippetSourceScope(prepared, selected, expanded, uses, report)
+
+
+@dataclass(frozen=True)
+class _SnippetImportScope:
+    """Application blockers, separate real-draft diagnostics, and one metadata list."""
+
+    report: ValidationReport
+    draft_report: ValidationReport
+    variables: list[SnippetVariable]
+
+
+def _snippet_target_components(definition: JsonObject) -> tuple[dict[str, Any] | None, ValidationReport]:
+    """Parse actual DSL field annotations, allowing only the ordinary empty edit state."""
+    if not _debug_json_safe(definition):
+        return None, ValidationReport(issues=[_snippet_issue("DSL_SHAPE_INVALID", ("definition",))])
+    if any(field.is_required() and name not in definition for name, field in WorkflowDefinition.model_fields.items()):
+        return None, ValidationReport(issues=[_snippet_issue("DSL_SHAPE_INVALID", ("definition",))])
+    try:
+        components = {
+            name: TypeAdapter(Annotated[field.annotation, field]).validate_python(definition[name])
+            if name in definition
+            else field.get_default(call_default_factory=True)
+            for name, field in WorkflowDefinition.model_fields.items()
+        }
+    except ValidationError:
+        return None, ValidationReport(issues=[_snippet_issue("DSL_SHAPE_INVALID", ("definition",))])
+    if (
+        not isinstance(components["workflow_id"], str)
+        or re.fullmatch(r"[A-Za-z0-9_-]{1,64}", components["workflow_id"]) is None
+    ):
+        return None, ValidationReport(issues=[_snippet_issue("DSL_SHAPE_INVALID", ("definition", "workflow_id"))])
+    keys = [node.key for node in components["nodes"]]
+    if len(keys) != len(set(keys)):
+        return None, ValidationReport(
+            issues=[
+                ValidationIssue(code="NODE_KEY_DUP", path=("definition", "nodes"), message="目标节点 key 必须唯一")
+            ]
+        )
+    return components, ValidationReport()
+
+
+def _snippet_shape(field: FieldDef, *, depth: int = 1) -> SnippetFieldShape:
+    """Pure declaration metadata, excluding every value and default."""
+    return SnippetFieldShape(
+        key=field.key,
+        type=field.type,
+        required=field.required,
+        description=field.description,
+        fields=[_snippet_shape(child, depth=depth + 1) for child in field.fields]
+        if field.fields is not None and depth < MAX_FIELDS_DEPTH
+        else None,
+    )
+
+
+def _snippet_variables(definition: WorkflowDefinition, scope: _RefScope) -> list[SnippetVariable]:
+    """Collect declared target candidates once using the formal field traversal."""
+    variables: list[SnippetVariable] = []
+
+    def add(path: RefPath, field: FieldDef | None, loop: str | None = None, *, depth: int = 1) -> None:
+        variables.append(
+            SnippetVariable(
+                path=list(path),
+                type=field.type if field else None,
+                fields=[_snippet_shape(child, depth=depth + 1) for child in field.fields]
+                if field is not None and field.fields and depth < MAX_FIELDS_DEPTH
+                else None,
+                scope="loop_body" if loop else "global",
+                loop_key=loop,
+            )
+        )
+
+    def fields(items: list[FieldDef], prefix: RefPath, loop: str | None = None) -> None:
+        for root in items:
+            paths: dict[tuple[str, ...], RefPath] = {}
+            for locator, field, depth in _walk_field_defs(root, (), 1):
+                if depth > MAX_FIELDS_DEPTH:
+                    continue
+                parent = paths.get(locator[:-2], prefix) if locator else prefix
+                path = (*parent, field.key)
+                paths[locator] = path
+                add(path, field, loop, depth=depth)
+
+    for key in sorted(SYS_BOOTSTRAP_KEYS | (SYS_CHAT_KEYS if definition.kind == "chat" else set())):
+        path = ("sys", key)
+        add(path, _debug_field(definition, path))
+    for loop in (node for node in definition.nodes if node.type == "loop"):
+        for key in sorted(SYS_LOOP_KEYS):
+            if key == "iteration_item" and loop.config.get("while") is not None:
+                continue
+            path = ("sys", key)
+            add(path, _debug_field(definition, path), loop.key)
+    if definition.kind == "chat":
+        add(("input", "query"), FieldDef(key="query"))
+    else:
+        fields(definition.inputs, ("input",))
+    for key in definition.config:
+        add(("config", key), None)
+    for key in definition.secrets:
+        add(("secrets", key), None)
+    for key, var in definition.state.items():
+        add(("state", key), FieldDef(key=key, type=var.type))
+    for node in definition.nodes:
+        loop = scope.body_of.get(node.key)
+        fields(effective_outputs(node), ("nodes", node.key, "outputs"), loop)
+        add(("nodes", node.key, "meta", "finished_at"), FieldDef(key="finished_at"), loop)
+    return variables
+
+
+def _snippet_import_ref_sites(
+    candidate: WorkflowDefinition,
+    keys: frozenset[str],
+    requirements: tuple[SnippetDependency, ...],
+    bindings: tuple[SnippetBinding, ...],
+    ctx: ValidationContext,
+    *,
+    node_offset: int,
+    edge_offset: int,
+    preliminary: bool = False,
+) -> Iterator[_RefSite | ValidationIssue]:
+    """Only explicitly bound external reads may contribute target proof facts."""
+    redirects = {tuple(binding.source): tuple(binding.target) for binding in bindings}
+    missing = {
+        (tuple(location), tuple(requirement.path))
+        for requirement in requirements
+        if tuple(requirement.path) not in redirects
+        for location in requirement.uses
+    }
+    filled = {
+        (tuple(location), redirects[tuple(requirement.path)])
+        for requirement in requirements
+        if tuple(requirement.path) in redirects
+        for location in requirement.uses
+    }
+    for site in _snippet_ref_sites(candidate, keys, ctx, preliminary=preliminary):
+        if isinstance(site, _RefSite):
+            offset = node_offset if site.path[0] == "nodes" else edge_offset
+            location = (site.path[0], str(int(site.path[1]) - offset), *site.path[2:])
+            if (location, site.ref) in missing and (location, site.ref) not in filled:
+                continue
+        yield site
+
+
+def _validate_snippet_import(
+    definition: JsonObject,
+    *,
+    patch: SnippetPatch,
+    requirements: tuple[SnippetDependency, ...],
+    bindings: tuple[SnippetBinding, ...],
+    ctx: ValidationContext,
+) -> _SnippetImportScope:
+    """Prove copied components, explicit reads, and actual target draft separately."""
+    components, report = _snippet_target_components(definition)
+    draft = ValidationReport()
+    if components is None:
+        return _SnippetImportScope(report, draft, [])
+    original_count, original_edges = len(components["nodes"]), len(components["edges"])
+    keys = frozenset(node.key for node in patch.nodes)
+    # Both views contain actual components only. No entry/edge/node is invented.
+    candidate = WorkflowDefinition.model_validate(
+        {**components, "nodes": [*components["nodes"], *patch.nodes], "edges": [*components["edges"], *patch.edges]}
+    )
+    local = WorkflowDefinition.model_validate({**components, "nodes": patch.nodes, "edges": patch.edges})
+    bound = {tuple(binding.source) for binding in bindings}
+    redirects = {tuple(binding.source): tuple(binding.target) for binding in bindings}
+    # A redirected path is not an original-read identity: several originals
+    # at the same value site may converge, including a still-missing read.
+    uses: dict[tuple[tuple[str, ...], RefPath], list[RefPath]] = {}
+    for requirement in requirements:
+        original = tuple(requirement.path)
+        for location in requirement.uses:
+            identity = (tuple(location), redirects.get(original, original))
+            uses.setdefault(identity, []).append(original)
+    preliminary = [
+        site
+        for site in _snippet_import_ref_sites(
+            candidate,
+            keys,
+            requirements,
+            bindings,
+            ctx,
+            node_offset=original_count,
+            edge_offset=original_edges,
+            preliminary=True,
+        )
+        if isinstance(site, _RefSite)
+    ]
+    needed = _snippet_needed_keys(candidate, preliminary, keys)
+    candidate, child_issues = _prepare_subworkflows(
+        candidate, ctx, node_keys=needed, source_only=needed - keys, allow_pin=False
+    )
+    report.issues.extend(child_issues)
+    local, local_children = _prepare_subworkflows(local, ctx, node_keys=keys, allow_pin=False)
+    report.issues.extend(issue for issue in local_children if issue not in report.issues)
+    facts = _analyze_topology(candidate)
+    scope = _RefScope.build(candidate, facts=facts)
+    local_facts = _analyze_topology(local, component_sources=True)
+    local_scope = _RefScope.build(local, facts=local_facts)
+    # Component proof has no root-entry obligation; every other structural
+    # diagnosis arises from actual copied endpoints/body/round/join facts.
+    for issue in local_facts.issues:
+        if issue.path == ("entry_point",):
+            continue
+        path = issue.path
+        if path and path[0] in {"nodes", "edges"}:
+            offset = original_count if path[0] == "nodes" else original_edges
+            path = (path[0], str(int(path[1]) + offset), *path[2:])
+        report.issues.append(ValidationIssue(code=issue.code, message=issue.message, path=path))
+    for issue in facts.issues:
+        # Actual endpoint invalidity is a structural blocker regardless of
+        # which diagnostic code the topology analyzer uses.
+        endpoint = issue.path and issue.path[0] == "edges" and issue.path[-1] in {"source", "target"}
+        (report if endpoint else draft).issues.append(
+            ValidationIssue(code=issue.code, message=issue.message, path=issue.path)
+        )
+    related = _debug_components(candidate, set(needed))
+    relevant_facts = _analyze_topology(candidate, related)
+    report.issues.extend(
+        ValidationIssue(code=issue.code, message=issue.message, path=issue.path)
+        for issue in relevant_facts.issues
+        if issue.path != ("entry_point",)
+    )
+    report.issues.extend(_check_loop_configs(candidate, node_keys=related))
+    report.issues.extend(_check_node_keys(candidate, node_keys=needed))
+    draft.issues.extend(_check_kind_contracts(candidate))
+    for issue in _check_answer_outlets(candidate):
+        path = issue.path
+        copied_marker = (
+            path is not None
+            and path[:1] == ("nodes",)
+            and path[-1] == "is_answer"
+            and candidate.nodes[int(path[1])].key in keys
+        )
+        (report if copied_marker else draft).issues.append(issue)
+    (
+        report if any(site.ref[:2] in {("sys", "history"), ("sys", "history_text")} for site in preliminary) else draft
+    ).issues.extend(_check_memory(candidate))
+    report.issues.extend(_check_secrets(candidate))
+    draft.issues.extend(_check_output_projection(candidate))
+    for index, node in enumerate(candidate.nodes):
+        destination = report if node.key in keys else draft
+        destination.issues.extend(_check_inputs_registry(node, index))
+        if node.type == "python":
+            destination.issues.extend(_check_python_contract(node, index))
+    for path, _field, depth in _iter_declared_fields(candidate):
+        if depth > MAX_FIELDS_DEPTH:
+            used = path[0] == "nodes" and candidate.nodes[int(path[1])].key in needed
+            if path[0] in {"inputs", "outputs"}:
+                root = "input" if path[0] == "inputs" else "output"
+                declared = candidate.inputs if root == "input" else candidate.outputs
+                used = any(site.ref[:2] == (root, declared[int(path[1])].key) for site in preliminary)
+            destination = report if used else draft
+            destination.issues.append(
+                ValidationIssue(code="FIELDS_DEPTH_INVALID", message="相关声明超过字段深度上限", path=path)
+            )
+    for site in _snippet_ref_sites(candidate, keys, ctx):
+        if isinstance(site, ValidationIssue):
+            report.issues.append(site)
+            continue
+        offset = original_count if site.path[0] == "nodes" else original_edges
+        location = (site.path[0], str(int(site.path[1]) - offset), *site.path[2:])
+        external = uses.get((location, site.ref))
+        if external is not None and not any(original in bound for original in external):
+            continue  # Missing reads have no target and cannot fall back by name.
+        if external is None:
+            local_site = site._replace(path=location)
+            report.issues.extend(
+                issue.model_copy(update={"path": site.path})
+                for issue in _check_ref_site(local, local_scope, local_site)
+            )
+        else:
+            report.issues.extend(_check_ref_site(candidate, scope, site, check_visibility=False))
+        if site.ref[0] in {"nodes", "output"}:
+            targets = (
+                [site.ref[1]]
+                if site.ref[0] == "nodes" and len(site.ref) > 1
+                else [
+                    node.key
+                    for node in _terminal_nodes(candidate)
+                    if len(site.ref) > 1 and any(field.key == site.ref[1] for field in effective_outputs(node))
+                ]
+            )
+            for target in targets:
+                visibility = _check_visibility(scope, site, target)
+                if external is None:
+                    draft.issues.extend(visibility)
+                    continue
+                body = scope.body_of.get(target)
+                cycle = scope.cycle_of.get(target)
+                hard_scope = (
+                    (body is not None and scope.body_of.get(site.owner) != body)
+                    or target == site.owner
+                    or scope.body_of.get(site.owner) == target
+                    or (cycle is not None and target not in scope.cycle_exits.get(cycle, frozenset()))
+                )
+                (report if hard_scope else draft).issues.extend(visibility)
+        if site.ref == ("sys", "iteration_item"):
+            owner = scope.body_of.get(site.owner, site.owner if site.late else None)
+            loop = next((node for node in candidate.nodes if node.key == owner), None)
+            if loop is not None and loop.config.get("while") is not None:
+                report.issues.append(_issue("REF_LOOP_SCOPE", site, "while body 没有 iteration_item", "V-16"))
+    # Existing target semantics are draft diagnostics, selected before checks;
+    # they never authorize copied refs or contribute to local guarantees.
+    for index, node in enumerate(candidate.nodes[:original_count]):
+        for site in _node_ref_sites(node, index, ctx, mapping_without_child=True):
+            draft.issues.extend(
+                [site] if isinstance(site, ValidationIssue) else _check_ref_site(candidate, scope, site)
+            )
+    for index, edge in enumerate(candidate.edges[:original_edges]):
+        if edge.condition is not None:
+            for side in ("left", "right"):
+                for site in _sites_in(
+                    getattr(edge.condition, side),
+                    ("edges", str(index), "condition", side),
+                    edge.source,
+                    None,
+                    phase=_RefPhase.after_node,
+                ):
+                    draft.issues.extend(
+                        [site] if isinstance(site, ValidationIssue) else _check_ref_site(candidate, scope, site)
+                    )
+    for index, node in enumerate(candidate.nodes):
+        if node.type != "subworkflow":
+            continue
+        destination = report if node.key in keys else draft
+        if node.key not in needed:
+            _unused, issues = _prepare_subworkflows(candidate, ctx, node_keys=frozenset({node.key}), allow_pin=False)
+            destination.issues.extend(issues)
+        if node.key not in keys:
+            continue
+        for issue in check_nesting(candidate.model_copy(update={"nodes": [node]}), ctx):
+            path = issue.path
+            destination.issues.append(
+                issue.model_copy(update={"path": ("nodes", str(index), *path[2:]) if path else path})
+            )
+    variables = [
+        variable
+        for variable in _snippet_variables(candidate, scope)
+        if variable.path[0] != "nodes" or variable.path[1] not in keys
+    ]
+    return _SnippetImportScope(report, draft, variables)

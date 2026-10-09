@@ -1,0 +1,54 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 53 items / 52 deselected / 1 selected
+
+tests/unit/workflow/test_snippet_prepare.py::test_unrelated_very_deep_declaration_does_not_escape_projection FAILED [100%]
+
+=================================== FAILURES ===================================
+_______ test_unrelated_very_deep_declaration_does_not_escape_projection ________
+
+    def test_unrelated_very_deep_declaration_does_not_escape_projection() -> None:
+        """Even invalid unused declaration chains only produce bounded draft metadata."""
+        draft = target()
+        field: dict[str, Any] = {"key": "leaf"}
+        for key in ["d", "c", "b", "a"]:
+            field = {"key": key, "type": "object", "fields": [field]}
+        draft["inputs"] = [field]
+>       result = prepare(draft, document())
+
+tests/unit/workflow/test_snippet_prepare.py:485: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/workflow/test_snippet_prepare.py:33: in prepare
+    return _prepare_snippet(draft, snippet=snippet, bindings=tuple(SnippetBinding(source=a, target=b) for a, b in pairs or []), ctx=ctx or ValidationContext(), limits=limits or SnippetLimits())
+app/workflow/snippet.py:471: in _prepare_snippet
+    imported = _validate_snippet_import(definition, patch=patch, requirements=tuple(requirements), bindings=bindings, ctx=ctx)
+app/workflow/validation.py:2583: in _validate_snippet_import
+    variables = [variable for variable in _snippet_variables(candidate, scope)
+app/workflow/validation.py:2422: in _snippet_variables
+    fields(definition.inputs, ("input",))
+app/workflow/validation.py:2408: in fields
+    add(path, field, loop)
+app/workflow/validation.py:2396: in add
+    fields=[_snippet_shape(child) for child in field.fields] if field is not None and field.fields else None,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+field = FieldDef(key='b', type=<FieldType.object: 'object'>, required=True, default=None, description='', fields=[FieldDef(key...elds=[FieldDef(key='leaf', type=<FieldType.str: 'str'>, required=True, default=None, description='', fields=None)])])])
+
+    def _snippet_shape(field: FieldDef) -> SnippetFieldShape:
+        """Pure declaration metadata, excluding every value and default."""
+>       return SnippetFieldShape(key=field.key, type=field.type, required=field.required, description=field.description,
+            fields=[_snippet_shape(child) for child in field.fields] if field.fields is not None else None)
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for SnippetFieldShape
+E         Value error, FIELDS_DEPTH_INVALID: declaration depth exceeds 3 [type=value_error, input_value={'key': 'b', 'type': <Fie...='')], description='')]}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/value_error
+
+app/workflow/validation.py:2386: ValidationError
+---------------------------- Captured stdout setup -----------------------------
+Loading environment: Environment.TEST
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_prepare.py::test_unrelated_very_deep_declaration_does_not_escape_projection
+======================= 1 failed, 52 deselected in 1.41s =======================

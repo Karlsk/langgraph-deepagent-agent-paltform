@@ -1,0 +1,45 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 67 items / 63 deselected / 4 selected
+
+tests/unit/workflow/test_snippet_prepare.py::test_filled_binding_equal_to_missing_original_keeps_its_own_proof[False-${input.one}/${input.two}] FAILED [ 25%]
+tests/unit/workflow/test_snippet_prepare.py::test_filled_binding_equal_to_missing_original_keeps_its_own_proof[False-${input.two}/${input.one}] PASSED [ 50%]
+tests/unit/workflow/test_snippet_prepare.py::test_filled_binding_equal_to_missing_original_keeps_its_own_proof[True-${input.one}/${input.two}] PASSED [ 75%]
+tests/unit/workflow/test_snippet_prepare.py::test_filled_binding_equal_to_missing_original_keeps_its_own_proof[True-${input.two}/${input.one}] PASSED [100%]
+
+=================================== FAILURES ===================================
+_ test_filled_binding_equal_to_missing_original_keeps_its_own_proof[False-${input.one}/${input.two}] _
+
+template = '${input.one}/${input.two}', target_declared = False
+
+    @pytest.mark.parametrize("template", ["${input.one}/${input.two}", "${input.two}/${input.one}"])
+    @pytest.mark.parametrize("target_declared", [False, True])
+    def test_filled_binding_equal_to_missing_original_keeps_its_own_proof(
+        template: str, target_declared: bool
+    ) -> None:
+        """Missing original input.two cannot erase filled input.one -> input.two."""
+        draft = target()
+        if target_declared:
+            draft["inputs"] = [{"key": "two", "type": "str"}]
+        snippet = external(["input", "one"])
+        snippet["nodes"][0]["inputs"]["value"] = template
+        snippet["dependencies"].append({"path": ["input", "two"], "type": None, "fields": None, "uses": []})
+        before = deepcopy((draft, snippet))
+        result = prepare(draft, snippet, [(["input", "one"], ["input", "two"])])
+        assert result.remaining_dependencies == [["input", "two"]]
+        assert "SNIPPET_BINDING_MISSING" in codes(result.report)
+>       assert ("REF_NOT_FOUND" in codes(result.report)) is (not target_declared)
+E       assert ('REF_NOT_FOUND' in {'SNIPPET_BINDING_MISSING'}) is not False
+E        +  where {'SNIPPET_BINDING_MISSING'} = codes(ValidationReport(issues=[ValidationIssue(code='SNIPPET_BINDING_MISSING', message='实际外部路径尚未显式绑定', path=('bindings', 'input', 'two'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]))
+E        +    where ValidationReport(issues=[ValidationIssue(code='SNIPPET_BINDING_MISSING', message='实际外部路径尚未显式绑定', path=('bindings', 'input', 'two'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]) = _SnippetPrepareResult(ready_to_apply=False, prepared=None, key_mapping={'copy': 'copy'}, requirements=[SnippetDependency(path=['input', 'one'], type=<FieldType.str: 'str'>, fields=None, uses=[['nodes', '0', 'inputs', 'value']]), SnippetDependency(path=['input', 'two'], type=None, fields=None, uses=[['nodes', '0', 'inputs', 'value']])], variables=[SnippetVariable(path=['sys', 'run_id'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'started_at'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'trace_id'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None)], remaining_dependencies=[['input', 'two']], report=ValidationReport(issues=[ValidationIssue(code='SNIPPET_BINDING_MISSING', message='实际外部路径尚未显式绑定', path=('bindings', 'input', 'two'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]), draft_report=ValidationReport(issues=[ValidationIssue(code='ENTRY_MISSING', message="节点 ''（entry_point）：入口节点不存在", path=('entry_point',), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>), ValidationIssue(code='KIND_OUTPUTS_REQUIRED', message='kind=task 必须声明非空 outputs（类型化输出契约）', path=('outputs',), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]), target_hash='8238da44894135ce990c8e1c7f5d585dca467f2bad09bb51856bed480ea096fd', snippet_hash='c3f258a565933728b923112fa29b6440811119663492befd3e68aa4cc9fda9f4').report
+
+tests/unit/workflow/test_snippet_prepare.py:743: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+Loading environment: Environment.TEST
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_prepare.py::test_filled_binding_equal_to_missing_original_keeps_its_own_proof[False-${input.one}/${input.two}]
+================== 1 failed, 3 passed, 63 deselected in 2.67s ==================

@@ -1,0 +1,115 @@
+"""Task 0 offline guard: fixed launch forms and pre-I/O transport refusals."""
+import hashlib
+import json
+import os
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+import psycopg
+import psycopg2
+
+TRUST_FILE = Path('/private/tmp/p6-03-guard/trusted-launches.json')
+TRUST = json.loads(TRUST_FILE.read_text())
+TRUST_SHA = hashlib.sha256(TRUST_FILE.read_bytes()).hexdigest()
+PATHS = TRUST['paths']
+PYTHON_ENV = {key: value for key, value in os.environ.items() if key.startswith('PYTHON') or key.startswith('DYLD_') or key in {'LD_PRELOAD', 'NODE_OPTIONS', 'ENV', 'BASH_ENV'}}
+SOURCE_SHA = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+NODE_SOURCE = Path('/private/tmp/p6-03-guard/frontend-guard.cjs')
+NODE_SHA = hashlib.sha256(NODE_SOURCE.read_bytes()).hexdigest()
+BOOTSTRAP_SHA = hashlib.sha256(Path(TRUST['bootstrap']).read_bytes()).hexdigest()
+
+
+def guarded_sync(cls, conninfo='', **kwargs):
+    raise RuntimeError('verification_guard_blocked_postgres')
+
+
+async def guarded_async(cls, conninfo='', **kwargs):
+    raise RuntimeError('verification_guard_blocked_postgres')
+
+
+def guarded_psycopg2(dsn, *args, **kwargs):
+    raise RuntimeError('verification_guard_blocked_postgres')
+
+
+psycopg.Connection.connect = classmethod(guarded_sync)
+psycopg.AsyncConnection.connect = classmethod(guarded_async)
+psycopg.connect = psycopg.Connection.connect
+psycopg2._connect = guarded_psycopg2
+
+DNS_EVENTS = frozenset({'socket.getaddrinfo', 'socket.gethostbyname', 'socket.gethostbyaddr', 'socket.getnameinfo'})
+TRANSPORT_EVENTS = frozenset({'socket.connect', 'socket.sendto', 'socket.sendmsg', 'p6_guard.socket_send'})
+
+
+def network_audit(event, args):
+    if event in DNS_EVENTS:
+        raise RuntimeError('verification_guard_blocked_dns')
+    if event in TRANSPORT_EVENTS:
+        sock = args[0]
+        if sock.family != socket.AF_UNIX:
+            raise RuntimeError('verification_guard_blocked_socket_transport')
+    if event in {'os.system', 'os.posix_spawn', 'os.exec'}:
+        raise RuntimeError('verification_guard_blocked_subprocess')
+
+
+sys.addaudithook(network_audit)
+
+# send/sendall lack CPython audit events; emit one before reaching their native entry.
+def guarded_sender(original):
+    def guarded_socket_send(self, *args, **kwargs):
+        sys.audit('p6_guard.socket_send', self)
+        return original(self, *args, **kwargs)
+    guarded_socket_send.p6_offline_guard = True
+    return guarded_socket_send
+
+
+for method in ('send', 'sendall', 'sendto', 'sendmsg'):
+    if hasattr(socket.socket, method):
+        setattr(socket.socket, method, guarded_sender(getattr(socket.socket, method)))
+
+
+def identity(name, file):
+    return file == PATHS[name] and hashlib.sha256(Path(file).read_bytes()).hexdigest() == TRUST['sha256'][name]
+
+
+def child_environment(env):
+    controls = {key: value for key, value in env.items() if key.startswith('PYTHON') or key.startswith('DYLD_') or key in {'LD_PRELOAD', 'NODE_OPTIONS', 'ENV', 'BASH_ENV'}}
+    return controls == PYTHON_ENV and env.get('PYTHONPATH') == TRUST['pythonpath'] and env.get('NODE_OPTIONS') == TRUST['node_options'] and hashlib.sha256(TRUST_FILE.read_bytes()).hexdigest() == TRUST_SHA and hashlib.sha256(Path(__file__).read_bytes()).hexdigest() == SOURCE_SHA and hashlib.sha256(NODE_SOURCE.read_bytes()).hexdigest() == NODE_SHA
+
+
+def subprocess_audit(event, args):
+    if event != 'subprocess.Popen':
+        return
+    executable, argv, cwd, env = args
+    argv = list(argv)
+    child_env = os.environ if env is None else env
+    # Exact, hashed isolated worker is the only interpreter-option exception.
+    if identity('python', executable) or identity('python3', executable):
+        if argv == [executable, '-I', TRUST['bootstrap'], PATHS['worker']] and env == {'PATH': '/usr/bin:/bin'}:
+            if hashlib.sha256(Path(TRUST['bootstrap']).read_bytes()).hexdigest() == BOOTSTRAP_SHA and identity('worker', PATHS['worker']):
+                return
+        # No flag parsing/blacklist: only the ordinary guarded -c form exists.
+        if len(argv) == 3 and argv[0] == executable and argv[1] == '-c' and child_environment(child_env):
+            return
+    if (identity('node', executable) or identity('node_real', executable)) and child_environment(child_env):
+        if argv == [executable, PATHS['pyright']] and identity('pyright', argv[1]):
+            return
+    raise RuntimeError('verification_guard_blocked_subprocess')
+
+
+sys.addaudithook(subprocess_audit)
+_original_popen_init = subprocess.Popen.__init__
+
+
+def instrumented_popen(self, args, *positional, **kwargs):
+    if kwargs.get('shell') or positional:
+        raise RuntimeError('verification_guard_blocked_subprocess')
+    if isinstance(args, list) and len(args) == 3 and args[1:] == ['-I', PATHS['worker']] and kwargs.get('env') == {'PATH': '/usr/bin:/bin'} and (identity('python', args[0]) or identity('python3', args[0])):
+        if not identity('worker', args[2]):
+            raise RuntimeError('verification_guard_blocked_worker_source')
+        args = [args[0], '-I', TRUST['bootstrap'], args[2]]
+    return _original_popen_init(self, args, **kwargs)
+
+
+subprocess.Popen.__init__ = instrumented_popen

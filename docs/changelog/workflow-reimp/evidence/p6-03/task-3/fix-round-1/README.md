@@ -1,0 +1,3 @@
+# Task3 fix round 1 evidence
+
+[implementation-report.md](implementation-report.md) contains both Important finding repairs, actual RED/GREEN/static failures/interim/final gates, repair and cumulative coverage, source identities and limits. Original parent Task3 archive remains immutable. Raw `.log` files are never whitespace-normalized; `*.command.json` records exact source inventory/exit/drift. `bootstrap-typecheck-02.*` is a separate pre-product runner diagnostic with no complete before-source inventory claim. Final acceptance labels are final-unit-03, final-lint-02, final-typecheck-03 and coverage-final-03. Both coverage intersections and final-integrity.json are round-local. Candidate remains uncommitted for scoped independent re-review.

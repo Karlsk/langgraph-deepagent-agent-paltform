@@ -460,7 +460,9 @@ def analyze_topology(defn: WorkflowDefinition) -> TopologyAnalysis:
     return _analyze_topology(defn)
 
 
-def _analyze_topology(defn: WorkflowDefinition, relevant: frozenset[str] | None = None) -> TopologyAnalysis:
+def _analyze_topology(
+    defn: WorkflowDefinition, relevant: frozenset[str] | None = None, *, component_sources: bool = False
+) -> TopologyAnalysis:
     """Shared original facts, optionally scoped to a closed reverse dependency cone."""
     declared = frozenset(node.key for node in defn.nodes)
     nodes = frozenset(node.key for node in defn.nodes if relevant is None or node.key in relevant)
@@ -517,14 +519,23 @@ def _analyze_topology(defn: WorkflowDefinition, relevant: frozenset[str] | None 
     # Declarations outside the entry's reachable graph are editable draft
     # structure, not activated producers. In particular an unreachable split
     # cannot manufacture an AND barrier when execution starts inside one arm.
-    active = (descendants.get(defn.entry_point, frozenset()) | {defn.entry_point}) & outer
+    if component_sources:
+        # Snippet-only conditional proof starts at actual natural sources of
+        # each retained round component. The ordinary root entry stays intact.
+        component_graph = _adjacency(frozenset(outer), round_edges)
+        sources = outer - {edge.target for edge in round_edges if edge.target in outer}
+        active = frozenset(key for source in sources for key in _reach(component_graph, source) | {source})
+    else:
+        active = (descendants.get(defn.entry_point, frozenset()) | {defn.entry_point}) & outer
     active_edges = tuple(
         edge for edge in round_edges if edge.source in active and (edge.target in active or edge.target == "END")
     )
     structural_joins = _join_regions(defn, frozenset(outer), round_edges, issues, scoped=relevant is not None)
     joins = tuple(region for region in structural_joins if region.source in active)
     guaranteed = dict.fromkeys(nodes, frozenset[str]())
-    guaranteed.update(_guarantees(frozenset(active), active_edges, joins, defn.entry_point))
+    guaranteed.update(
+        _guarantees(frozenset(active), active_edges, joins, None if component_sources else defn.entry_point)
+    )
     round_graph = _adjacency(nodes, round_edges + tuple(edge for body in bodies.values() for edge in body.edges))
     round_descendants = {key: _reach(round_graph, key) for key in nodes}
     for key, body in bodies.items():

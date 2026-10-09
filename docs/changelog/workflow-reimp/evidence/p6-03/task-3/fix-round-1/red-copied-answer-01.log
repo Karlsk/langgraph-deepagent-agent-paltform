@@ -1,0 +1,68 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 73 items / 67 deselected / 6 selected
+
+tests/unit/workflow/test_snippet_prepare.py::test_copied_answer_marker_uses_actual_target_kind_and_node_offset[chat-future_plugin] FAILED [ 16%]
+tests/unit/workflow/test_snippet_prepare.py::test_copied_answer_marker_uses_actual_target_kind_and_node_offset[chat-python] FAILED [ 33%]
+tests/unit/workflow/test_snippet_prepare.py::test_copied_answer_marker_uses_actual_target_kind_and_node_offset[task-future_plugin] PASSED [ 50%]
+tests/unit/workflow/test_snippet_prepare.py::test_copied_answer_marker_uses_actual_target_kind_and_node_offset[task-python] PASSED [ 66%]
+tests/unit/workflow/test_snippet_prepare.py::test_unmarked_copy_keeps_root_and_existing_answer_diagnostics_as_draft[False] PASSED [ 83%]
+tests/unit/workflow/test_snippet_prepare.py::test_unmarked_copy_keeps_root_and_existing_answer_diagnostics_as_draft[True] PASSED [100%]
+
+=================================== FAILURES ===================================
+_ test_copied_answer_marker_uses_actual_target_kind_and_node_offset[chat-future_plugin] _
+
+node_type = 'future_plugin', kind = 'chat'
+
+    @pytest.mark.parametrize("node_type", ["future_plugin", "python"])
+    @pytest.mark.parametrize("kind", ["chat", "task"])
+    def test_copied_answer_marker_uses_actual_target_kind_and_node_offset(node_type: str, kind: str) -> None:
+        """Copied non-LLM/react markers block only where the formal chat rule applies."""
+        draft = {**target(), "kind": kind, "nodes": [{"key": "copy", "type": "future_plugin"}]}
+        copied: dict[str, Any] = {"key": "copy", "type": node_type, "is_answer": True}
+        if node_type == "python":
+            copied["config"] = {"code": "def main():\n    return {}"}
+        snippet = document([copied])
+        snippet["source"]["kind"] = "task" if kind == "chat" else "chat"
+        before = deepcopy((draft, snippet))
+        result = prepare(draft, snippet)
+        marker = ("nodes", "1", "is_answer")
+        if kind == "chat":
+>           assert not result.ready_to_apply and result.prepared is None
+E           assert (not True)
+E            +  where True = _SnippetPrepareResult(ready_to_apply=True, prepared=SnippetPatch(nodes=[Node(key='copy_copy', type='future_plugin', name='', inputs={}, config={}, outputs=[], is_answer=True)], edges=[], layout={}), key_mapping={'copy': 'copy_copy'}, requirements=[], variables=[SnippetVariable(path=['sys', 'history'], type=<FieldType.list: 'list'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'history_text'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'run_id'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'started_at'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'trace_id'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['input', 'query'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['nodes', 'copy', 'meta', 'finished_at'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None)], remaining_dependencies=[], report=ValidationReport(issues=[]), draft_report=ValidationReport(issues=[ValidationIssue(code='ENTRY_MISSING', message="节点 ''（entry_point）：入口节点不存在", path=('entry_point',), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>), ValidationIssue(code='ANSWER_OUTLET_INVALID', message='is_answer requires an llm or react node', path=('nodes', '1', 'is_answer'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]), target_hash='c44d8e701212262ea1206d730d32c49ac0e91323d04045eecd323dfe0703db4f', snippet_hash='8a23f203ad0b77a7a13a961c8e2ba869335c910d376bdf02cc8d7e58ce59d5b1').ready_to_apply
+
+tests/unit/workflow/test_snippet_prepare.py:762: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+Loading environment: Environment.TEST
+_ test_copied_answer_marker_uses_actual_target_kind_and_node_offset[chat-python] _
+
+node_type = 'python', kind = 'chat'
+
+    @pytest.mark.parametrize("node_type", ["future_plugin", "python"])
+    @pytest.mark.parametrize("kind", ["chat", "task"])
+    def test_copied_answer_marker_uses_actual_target_kind_and_node_offset(node_type: str, kind: str) -> None:
+        """Copied non-LLM/react markers block only where the formal chat rule applies."""
+        draft = {**target(), "kind": kind, "nodes": [{"key": "copy", "type": "future_plugin"}]}
+        copied: dict[str, Any] = {"key": "copy", "type": node_type, "is_answer": True}
+        if node_type == "python":
+            copied["config"] = {"code": "def main():\n    return {}"}
+        snippet = document([copied])
+        snippet["source"]["kind"] = "task" if kind == "chat" else "chat"
+        before = deepcopy((draft, snippet))
+        result = prepare(draft, snippet)
+        marker = ("nodes", "1", "is_answer")
+        if kind == "chat":
+>           assert not result.ready_to_apply and result.prepared is None
+E           assert (not True)
+E            +  where True = _SnippetPrepareResult(ready_to_apply=True, prepared=SnippetPatch(nodes=[Node(key='copy_copy', type='python', name='', inputs={}, config={'code': 'def main():\n    return {}'}, outputs=[], is_answer=True)], edges=[], layout={}), key_mapping={'copy': 'copy_copy'}, requirements=[], variables=[SnippetVariable(path=['sys', 'history'], type=<FieldType.list: 'list'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'history_text'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'run_id'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'started_at'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['sys', 'trace_id'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['input', 'query'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None), SnippetVariable(path=['nodes', 'copy', 'meta', 'finished_at'], type=<FieldType.str: 'str'>, fields=None, scope='global', loop_key=None)], remaining_dependencies=[], report=ValidationReport(issues=[]), draft_report=ValidationReport(issues=[ValidationIssue(code='ENTRY_MISSING', message="节点 ''（entry_point）：入口节点不存在", path=('entry_point',), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>), ValidationIssue(code='ANSWER_OUTLET_INVALID', message='is_answer requires an llm or react node', path=('nodes', '1', 'is_answer'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]), target_hash='c44d8e701212262ea1206d730d32c49ac0e91323d04045eecd323dfe0703db4f', snippet_hash='86c536f2837137ce38a999b5f33c1c9692d79dc13d941f8ef495effb25baa1af').ready_to_apply
+
+tests/unit/workflow/test_snippet_prepare.py:762: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_prepare.py::test_copied_answer_marker_uses_actual_target_kind_and_node_offset[chat-future_plugin]
+FAILED tests/unit/workflow/test_snippet_prepare.py::test_copied_answer_marker_uses_actual_target_kind_and_node_offset[chat-python]
+================== 2 failed, 4 passed, 67 deselected in 1.02s ==================

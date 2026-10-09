@@ -1,0 +1,58 @@
+"""Verify archived commands, current final candidate, and prior evidence bytes."""
+import ast
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+BASE = 'fd9f1e56f95a3abb97f8ddf31b737038fb18ec69'
+ROOT = Path('docs/changelog/workflow-reimp/evidence/p6-03/task-3')
+OWNED = ['app/workflow/snippet.py', 'app/workflow/validation.py', 'app/workflow/value_resolver.py', 'app/workflow/topology.py', 'tests/unit/workflow/test_snippet_prepare.py', 'tests/unit/workflow/test_snippet_rewrite.py']
+FINAL = ['final-unit-02', 'final-lint-02', 'final-typecheck-02', 'coverage-final-02']
+sha = lambda raw: hashlib.sha256(raw).hexdigest()
+commands = {}
+references = 0
+for path in sorted(ROOT.glob('*.command.json')):
+    meta = json.loads(path.read_text())
+    label = path.name.removesuffix('.command.json')
+    assert meta['baseline'] == BASE, label
+    if label != 'final-evidence-verify-01':
+        assert 'exit_code' in meta, label
+        assert meta['source_changed_during_command'] == {}, label
+    for source, record in meta['probe_sources'].items():
+        if record.get('exists') is False:
+            continue
+        assert sha((ROOT / record['snapshot']).read_bytes()) == record['sha256'], (label, source)
+        references += 1
+    commands[label] = {'exit_code': meta.get('exit_code'), 'log_sha256': sha((ROOT / (label + '.log')).read_bytes())}
+current = {source: sha(Path(source).read_bytes()) for source in OWNED}
+for label in FINAL:
+    meta = json.loads((ROOT / (label + '.command.json')).read_text())
+    assert meta['exit_code'] == 0, label
+    assert {source: meta['probe_sources'][source]['sha256'] for source in OWNED} == current, label
+public = {}
+for source in OWNED[:4]:
+    old = ast.parse(subprocess.check_output(['git', 'show', f'{BASE}:{source}'], text=True))
+    new = ast.parse(Path(source).read_text())
+    declarations = lambda tree: {n.name: ast.dump(n, include_attributes=False) for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not n.name.startswith('_')}
+    assert declarations(old) == declarations(new), source
+    public[source] = sorted(declarations(new))
+    # No runtime registration or composition root import is introduced.
+    imported = [n.module or '' for n in ast.walk(new) if isinstance(n, ast.ImportFrom)]
+    assert not any(name.startswith(('app.core', 'app.workflow.nodes', 'app.services')) for name in imported), source
+old_tree = ast.parse(subprocess.check_output(['git', 'show', f'{BASE}:app/workflow/value_resolver.py'], text=True))
+new_tree = ast.parse(Path('app/workflow/value_resolver.py').read_text())
+function = lambda tree: next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'rewrite_ref_paths')
+assert ast.dump(function(old_tree)) == ast.dump(function(new_tree))
+prior = {}
+for source in subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', BASE, 'docs/changelog/workflow-reimp/evidence/p6-03'], text=True).splitlines():
+    if '/task-3/' in source:
+        continue
+    original = subprocess.check_output(['git', 'show', f'{BASE}:{source}'])
+    assert Path(source).read_bytes() == original, source
+    prior[source] = sha(original)
+coverage = json.loads((ROOT / 'changed-line-coverage-final.json').read_text())
+assert all(record['percentage'] >= 80 for record in coverage.values())
+result = {'baseline': BASE, 'completed_commands': {key: value for key, value in commands.items() if key != 'final-evidence-verify-01'}, 'snapshot_references': references, 'final_owned_sha256': current, 'public_ast_unchanged': public, 'prior_evidence_unchanged_sha256': prior, 'coverage': coverage['total']}
+(ROOT / 'final-integrity.json').write_text(json.dumps(result, indent=2) + '\n')
+print(f'verified {len(result["completed_commands"])} completed commands / {references} source snapshot references; {len(current)} final owned files match all final gates; {len(prior)} prior evidence files unchanged; public AST and old rewrite unchanged')
