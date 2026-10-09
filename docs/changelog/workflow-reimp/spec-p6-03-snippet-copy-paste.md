@@ -1,6 +1,6 @@
 # Spec-P6-03 · snippet 复制与粘贴
 
-> 状态：**书面稿 v0.1 已批准（2026-10-08，`ed8c65a1`），契约已同步；独立计划已另获批准、Task 0 技术门禁 CLOSED，Task 1/2/3/4 已完成，进入 Task 5；产品整体未交付**。
+> 状态：**书面稿 v0.1 已批准（2026-10-08，`ed8c65a1`），契约已同步；独立计划已另获批准、Task 0 技术门禁 CLOSED，Task 1/2/3/4/5 已完成，进入 Task 6；产品整体未交付**。
 > 用户已逐项确认九项产品决策、架构 A 与五部分设计，并批准本稿、设计和定向增补；实际实施计划 `effdf1b7` 已另获批准。
 > 当前最高权威：[CONTRACT-v2](CONTRACT-v2.md) v2.6.3。本稿涉及的新增接口、局部校验与片段改写语义已据[获批增补](p6-03-contract-amendment.md)定向同步；计划批准、EXP 关闭后方可编码。
 > 配套：[设计](../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md)、[决策与进度](p6-progress.md)、[原 P6 候选清单](spec-p6-streaming-debug-snippet.md)。[独立实施计划](../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md)已按实际提交 `effdf1b7` 获批。
@@ -272,7 +272,7 @@ EXP-P6-03 使用当前已安装的真实 VueFlow/DSL/Pydantic 依赖做最小离
 | TC-P6-03-02 | 选区 loop 闭包、源局部校验、导出片段/依赖/pin | 原作用域、无关错误、边界提示、完整 loop、子 pin | 已完成（4273fff5 + fa447a08，两席修复复审通过） |
 | TC-P6-03-03 | 确定性改名、完整路径绑定、私有引用改写和准备结果 | 同名命名空间/转义/级联/黑盒/非法绑定/草稿分类 | 已完成（6bdc36cf，两席修复复审通过） |
 | TC-P6-03-04 | 宿主只读事实、两个 async 管理员接口/限流/限额 | 已提交事实/事务所有权/无写入/实际字节/503 | 已完成（2f369cf7，两席修复复审通过；实库验收留TC06） |
-| TC-P6-03-05 | 前端多选/复制/绑定/预览/一次应用及失效 | 实际 API DTO、取消/失败/迟到响应、焦点与布局 | 待实施 |
+| TC-P6-03-05 | 前端多选/复制/绑定/预览/一次应用及失效 | 实际 API DTO、取消/失败/迟到响应、焦点与布局 | 已完成（863529ed，两席修复复审通过；完整产品链/实库留TC06） |
 | TC-P6-03-06 | 整体产品链、隔离实库、性能/覆盖率、最终复核与收口 | 三条完整复制链、后续正式执行、七维验收 | 待实施 |
 
 拟定文件范围：上述引擎 snippet_models.py/snippet.py，validation.py/value_resolver.py/topology.py/catalog.py/dsl.py 仅按需共享纯逻辑；宿主 schema/service、组合根 API/config；前端 api/workflow.ts、workflow/v2Snippet.ts、片段面板/composable、WorkflowCanvas/Designer 和现有 v2 projection；AD-08 后端测试、agent-web/tests 与固定 JSON 样例。
@@ -327,3 +327,5 @@ EXP-P6-03 使用当前已安装的真实 VueFlow/DSL/Pydantic 依赖做最小离
 2026-10-09 TC-P6-03-03 收口：纯准备源码 6bdc36cf，经两席独立初审、两个 Important 的真实 RED/GREEN 修复及两席限定复审闭环；3844 unit、lint/typecheck、748 覆盖率回归同源通过，累计 430/448（95.98%）。见[Task3 收口](evidence/p6-03/controller/task-3-closure.md)。配置准入、HTTP/已提交事实、UI、正式产品链及整体七维验收继续待完成，进入 Task4。
 
 2026-10-09 TC-P6-03-04 收口：宿主接口源码 `2f369cf7`；独立初审的 HTTP mock 字符串归一化 I1 经实际 RED/GREEN 修复，两席限定复审全项 ADDRESSED，无新增 Critical/Important；输入不变性断言一并补强。最终 106 专项、3950 unit（442 deselected、4 条既有 React 告警）、lint/typecheck 同源通过，产品变更行419/444（94.37%）；297 个审查文件与提交字节一致。见[Task4 收口](evidence/p6-03/controller/task-4-closure.md)。只读 SQLite seam/HTTP 边界已验证；真实 PostgreSQL、前端、完整产品链/性能与整体七维验收继续待完成，进入Task5。
+
+2026-10-09 TC-P6-03-05 收口：前端源码 `863529ed`；两席初审发现解析异常丢失请求上下文的 I1，经真实 RED（16FAIL/67PASS）修复和两席限定复审关闭，无新增 Critical/Important。最终 137 专项、1108 前端全量、3950 后端 unit（442 deselected、4 条既有告警）、强制前端类型/构建和后端 lint/typecheck 同源通过，修复产品行6/6、累计321/323（99.38%）；1421个提交文件与复核字节一致。见[Task5收口](evidence/p6-03/controller/task-5-closure.md)。原 Minor 证据缺口和浏览器数值限制保留到最终复核；额外全原始证据空白检查 FAIL 与当前14源码检查 PASS 分开记录。真实PG、后端生成golden、完整产品链/性能和整体七维验收继续待完成，进入Task6。

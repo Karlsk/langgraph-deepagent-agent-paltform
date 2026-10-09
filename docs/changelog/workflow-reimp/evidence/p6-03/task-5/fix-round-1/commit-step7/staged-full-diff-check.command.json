@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "git",
+    "diff",
+    "--cached",
+    "--check"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "exit_code": 2,
+  "classification": "Immutable archived raw log/source whitespace, not product test failure; no cleanup authorized or performed",
+  "output_bytes": 2946708
+}

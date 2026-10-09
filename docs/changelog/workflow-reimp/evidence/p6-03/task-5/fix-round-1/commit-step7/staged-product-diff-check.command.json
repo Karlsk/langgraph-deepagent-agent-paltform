@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "git",
+    "diff",
+    "--cached",
+    "--check",
+    "--",
+    "agent-web/src/api/workflow.ts",
+    "agent-web/src/composables/useWorkflowDesignerV2.ts",
+    "agent-web/src/composables/useWorkflowSnippet.ts",
+    "agent-web/src/utils/request.ts",
+    "agent-web/src/views/workflow/WorkflowDesignerView.vue",
+    "agent-web/src/views/workflow/WorkflowSnippetDialog.vue",
+    "agent-web/src/views/workflow/canvas/WorkflowCanvas.vue",
+    "agent-web/src/workflow/v2Graph.ts",
+    "agent-web/src/workflow/v2Snippet.ts",
+    "agent-web/tests/components/workflow-snippet-dialog.spec.ts",
+    "agent-web/tests/composables/use-workflow-snippet.spec.ts",
+    "agent-web/tests/fixtures/snippet.ts",
+    "agent-web/tests/views/workflow-snippet-real-flow.spec.ts",
+    "agent-web/tests/workflow/v2-snippet.spec.ts"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "exit_code": 0
+}

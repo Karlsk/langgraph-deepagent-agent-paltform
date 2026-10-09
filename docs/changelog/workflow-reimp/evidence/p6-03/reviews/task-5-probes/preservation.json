@@ -1,0 +1,29 @@
+{
+  "method": "Root post-execution byte-identical preservation of actual QUALITY reviewer probe; original sources/log/command metadata stay unchanged; archival Python suffix .py.txt avoids ruff traversal. Not retrospective contemporaneous source reconstruction.",
+  "files": [
+    {
+      "original_path": "/private/tmp/p603-quality-transform-probe.cjs",
+      "durable_path": "docs/changelog/workflow-reimp/evidence/p6-03/reviews/task-5-probes/p603-quality-transform-probe.cjs",
+      "sha256": "095020ee1c479d6648de32077d0deb9504bdc35662886944cc97500703038224",
+      "bytes": 3041
+    },
+    {
+      "original_path": "/private/tmp/p603-quality-transform-runner.py",
+      "durable_path": "docs/changelog/workflow-reimp/evidence/p6-03/reviews/task-5-probes/p603-quality-transform-runner.py.txt",
+      "sha256": "e0d0d5cfc041c3a0af7f6840a4f123e93c64260c32277080b4d76993eb6d5c30",
+      "bytes": 1326
+    },
+    {
+      "original_path": "/private/tmp/p603-quality-transform-probe.log",
+      "durable_path": "docs/changelog/workflow-reimp/evidence/p6-03/reviews/task-5-probes/p603-quality-transform-probe.log",
+      "sha256": "1b0be2dc2887e60e2d4b4e5b5119b9228ae7d6de252772acb9da8a9f8748ac94",
+      "bytes": 1638
+    },
+    {
+      "original_path": "/private/tmp/p603-quality-transform-probe.command.json",
+      "durable_path": "docs/changelog/workflow-reimp/evidence/p6-03/reviews/task-5-probes/p603-quality-transform-probe.command.json",
+      "sha256": "4154b31e7def70708adfbf32012353452a404d2c38d7f24b85ef59f2ee102797",
+      "bytes": 1563
+    }
+  ]
+}

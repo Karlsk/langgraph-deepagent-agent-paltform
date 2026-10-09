@@ -1,6 +1,6 @@
 # P6 立项与实施进度
 
-> 当前状态：P6-01A/01B已独立交付；P6-02获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留；P6-03实际书面稿ed8c65a1已获批准，CONTRACT已同步v2.6.3；独立实施计划effdf1b7已另获批准；Task0经a610992c守卫修复和两席独立限定复审闭环，EXP CLOSED；Task1共享模型已于6025ac9c通过两席复核；Task2导出（4273fff5/fa447a08）与Task3准备（6bdc36cf）均经两席修复复审闭环；Task4宿主接口（2f369cf7）经两席修复复审闭环，进入Task5，产品整体未交付。批准与历史过程保留在下文。
+> 当前状态：P6-01A/01B已独立交付；P6-02获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留；P6-03实际书面稿ed8c65a1已获批准，CONTRACT已同步v2.6.3；独立实施计划effdf1b7已另获批准；Task0经a610992c守卫修复和两席独立限定复审闭环，EXP CLOSED；Task1共享模型已于6025ac9c通过两席复核；Task2导出（4273fff5/fa447a08）与Task3准备（6bdc36cf）均经两席修复复审闭环；Task4宿主接口（2f369cf7）经两席修复复审闭环，Task5前端（863529ed）经两席修复复审闭环，进入Task6，产品整体未交付。批准与历史过程保留在下文。
 > 开工基准（历史）：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。01A 最终产品及测试修正截至 `aa57009`。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
@@ -210,3 +210,5 @@ TC-02 源作用域证明、完整 loop 闭包、pin/依赖和纯导出源码 427
 TC-03 纯准备源码 6bdc36cf；初审 I1 引用碰撞/I2 复制节点 Answer 分类经真实回归修复，两席限定复审全项 ADDRESSED，无新增 Critical/Important。最终同源 3844 unit/lint/typecheck、748 覆盖率回归通过，修复 13/13、累计 430/448（95.98%）。[收口记录](evidence/p6-03/controller/task-3-closure.md)保留两次审查包、原始失败和提交前后字节证据；六项工程裁决及误判成本已持久化。既有告警和前序 Minor/来源边界保留，Task4 配置准入/只读事实/HTTP、Task5 UI 和 Task6 产品链/实库/整体七维验收继续推进。
 
 2026-10-09 TC-P6-03-04 收口：宿主接口源码 `2f369cf7`；独立初审的 HTTP mock 字符串归一化 I1 经实际 RED/GREEN 修复，两席限定复审全项 ADDRESSED，无新增 Critical/Important；输入不变性断言一并补强。最终 106 专项、3950 unit（442 deselected、4 条既有 React 告警）、lint/typecheck 同源通过，产品变更行419/444（94.37%）；297 个审查文件与提交字节一致。见[Task4 收口](evidence/p6-03/controller/task-4-closure.md)。只读 SQLite seam/HTTP 边界已验证；真实 PostgreSQL、前端、完整产品链/性能与整体七维验收继续待完成，进入Task5。
+
+2026-10-09 TC-P6-03-05 收口：前端源码 `863529ed`；两席初审发现解析异常丢失请求上下文的 I1，经真实 RED（16FAIL/67PASS）修复和两席限定复审关闭，无新增 Critical/Important。最终 137 专项、1108 前端全量、3950 后端 unit（442 deselected、4 条既有告警）、强制前端类型/构建和后端 lint/typecheck 同源通过，修复产品行6/6、累计321/323（99.38%）；1421个提交文件与复核字节一致。见[Task5收口](evidence/p6-03/controller/task-5-closure.md)。原 Minor 证据缺口和浏览器数值限制保留到最终复核；额外全原始证据空白检查 FAIL 与当前14源码检查 PASS 分开记录。真实PG、后端生成golden、完整产品链/性能和整体七维验收继续待完成，进入Task6。

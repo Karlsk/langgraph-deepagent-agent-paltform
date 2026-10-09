@@ -1,0 +1,19 @@
+{
+  "shell_command": "source /private/tmp/p6-03-env.sh\ngit commit -m 'feat(web): add workflow snippet copy and paste' > docs/changelog/workflow-reimp/evidence/p6-03/task-5/fix-round-1/commit-step7/commit.log 2>&1",
+  "git_argv": [
+    "git",
+    "commit",
+    "-m",
+    "feat(web): add workflow snippet copy and paste"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "parent_expected": "97929fb1748d74350fa48e0b1899b4bc0fe695c3",
+  "exact_staged_count": 1421,
+  "exit_code": 0,
+  "original_offline_wrapper_sourced": true,
+  "hook_bypass": false,
+  "push_merge_reset": false,
+  "commit": "863529ed93c2cdb385b1ccffb093298f9739c663",
+  "approval_review_rejected": false,
+  "raw_log_sha256": "c921ba73789fd9cb75b25ae648093038dc359c5e01ae360920006739fc96afe9"
+}

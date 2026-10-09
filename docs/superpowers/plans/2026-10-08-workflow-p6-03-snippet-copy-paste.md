@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-09）：实际计划 `effdf1b7` 已获用户单独批准；Task 0 已闭环，EXP CLOSED；Task 1/2/3/4 已完成；进入 Task 5，Task 5–6 尚未完成。** 用户批准的是 `ed8c65a1` 的实际 spec/设计/增补，最高契约已同步为 v2.6.3；书面批准与本次计划批准分别记录；EXP 已 CLOSED，纯模型/导出/准备及宿主接口卡已完成，产品尚未整体验收。
+> **状态（2026-10-09）：实际计划 `effdf1b7` 已获用户单独批准；Task 0 已闭环，EXP CLOSED；Task 1/2/3/4/5 已完成；进入 Task 6，产品链/实库与整体七维验收尚未完成。** 用户批准的是 `ed8c65a1` 的实际 spec/设计/增补，最高契约已同步为 v2.6.3；书面批准与本次计划批准分别记录；EXP 已 CLOSED，纯模型/导出/准备及宿主接口卡已完成，产品尚未整体验收。
 
 **Goal:** 从当前未保存 DSL v2 草稿复制节点片段，在目标显式绑定外部路径后原子加入独立副本，保留完整 loop、子流 pin、声明与字面量，继续由正式入口验证并运行。
 
@@ -144,13 +144,13 @@ assert wire["nodes"][0]["config"] == original_unknown_config
 
 **Interfaces:** v2Snippet.ts 导出 `SnippetDocumentDTO`、`SnippetBindingDTO`、`SnippetLimitsDTO`、`SnippetPatchDTO`、`SnippetExportResponseDTO`、`SnippetPrepareResponseDTO` 等与 Task 1 wire 对应；复用 WorkflowDefinitionV2DTO 的 Node/Edge/Field 类型。api/workflow.ts 新 `exportWorkflowSnippet(workflowId: string, definition: WorkflowDefinitionV2DTO, nodeKeys: string[], signal?: AbortSignal): Promise<SnippetExportResponseDTO>`、`prepareWorkflowSnippet(workflowId: string, definition: WorkflowDefinitionV2DTO, snippet: SnippetDocumentDTO, bindings: SnippetBindingDTO[], signal?: AbortSignal): Promise<SnippetPrepareResponseDTO>`。Designer 新 `applySnippetPatch(patch: SnippetPatchDTO, anchor: {x:number;y:number}): void`。composable 导出 `useWorkflowSnippet(options: WorkflowSnippetOptions)`，options 定义为 `capture: () => {definition: WorkflowDefinitionV2DTO; selectedNodeKeys: string[]; canEdit: boolean; inputReady: boolean; anchor: {x:number;y:number}} | null` 与 `applyPatch: (patch: SnippetPatchDTO, anchor:{x:number;y:number}) => void`；返回 `open(mode:'copy'|'paste')`、`close()`、`exportSelection()`、`prepare()`、`apply()`、`copyJson()` 和面板所用内存 refs；exportSelection/prepare/copyJson 为 Promise<void>，open/close/apply 为 void。Canvas 新 `selection-change(keys: string[])` emit，与原 select-node 焦点事件并存。
 
-- [ ] **Step 1: 写 mounted/实际请求层 RED 用例。** `stale callbacks do not change draft or notify` 参数化草稿/布局/片段/binding/选择/权限/close/unmount/route；success和422/401晚回均无旧提示/状态污染，不依赖服务器 hash。`projection failure leaves all state unchanged` 对 definition/nodes/edges/baseline 深比较；`applying one preview twice adds only once`。真实Axios wire测试继承现有request认证策略，不引入自动执行或跨语言hash比较。
-- [ ] **Step 2: 写真实 VueFlow 流程 RED 用例。** 多选/框选/drag 与配置焦点独立，END不加入，选择不dirty；未同步非法表单/JSON/key draft/graphconflict禁复制，不相关后端semantic issue可复制；loop自动扩选preview、显式同名binding、缺binding无apply、clipboard拒绝手动复制、缺位置fallback/整体相对平移/附加布局保留、失败/取消不改草稿。
-- [ ] **Step 3: 运行 RED。** `npm test -- tests/workflow/v2-snippet.spec.ts tests/composables/use-workflow-snippet.spec.ts tests/components/workflow-snippet-dialog.spec.ts tests/views/workflow-snippet-real-flow.spec.ts --maxWorkers=2`；期望新模块/交互断言 FAIL，保存证据。
-- [ ] **Step 4: 实现 DTO/API/composable。** 所有HTTP走统一 request.ts，复用其只读认证策略；用 generation+raw snapshot 与 abort/失效处理保护旧success/error，bindings每次显式确认，close清空内存，无browserstorage/URL/serverhistory；剪贴板仅明确用户动作。
-- [ ] **Step 5: 实现 Designer 原子 patch 与真实 Canvas/dialog 接线。** 在隔离 next 中追加节点/边/layout，先完整投影再一起赋值四份状态；更新revision/catalog失效/dirty，oldglobal/entry/status/version不覆盖。按viewport anchor整体平移，缺位置用旧投影；保留run/debug状态及已有编辑锁，应用只消费当前预览一次。
-- [ ] **Step 6: 运行 GREEN 和每卡前后端门禁。** 上述focused PASS；`npm test -- --maxWorkers=2`、`./node_modules/.bin/vue-tsc -b --force`、`npm run build`；根目录后端全量 unit/lint/typecheck。无现有前端 lint script，不虚报此门禁；归档变更可执行行覆盖率。
-- [ ] **Step 7: 独立 SPEC/QUALITY 闭环后显式提交。** `git commit -m "feat(web): add workflow snippet copy and paste"`。
+- [x] **Step 1: 写 mounted/实际请求层 RED 用例。** `stale callbacks do not change draft or notify` 参数化草稿/布局/片段/binding/选择/权限/close/unmount/route；success和422/401晚回均无旧提示/状态污染，不依赖服务器 hash。`projection failure leaves all state unchanged` 对 definition/nodes/edges/baseline 深比较；`applying one preview twice adds only once`。真实Axios wire测试继承现有request认证策略，不引入自动执行或跨语言hash比较。
+- [x] **Step 2: 写真实 VueFlow 流程 RED 用例。** 多选/框选/drag 与配置焦点独立，END不加入，选择不dirty；未同步非法表单/JSON/key draft/graphconflict禁复制，不相关后端semantic issue可复制；loop自动扩选preview、显式同名binding、缺binding无apply、clipboard拒绝手动复制、缺位置fallback/整体相对平移/附加布局保留、失败/取消不改草稿。
+- [x] **Step 3: 运行 RED。** `npm test -- tests/workflow/v2-snippet.spec.ts tests/composables/use-workflow-snippet.spec.ts tests/components/workflow-snippet-dialog.spec.ts tests/views/workflow-snippet-real-flow.spec.ts --maxWorkers=2`；期望新模块/交互断言 FAIL，保存证据。
+- [x] **Step 4: 实现 DTO/API/composable。** 所有HTTP走统一 request.ts，复用其只读认证策略；用 generation+raw snapshot 与 abort/失效处理保护旧success/error，bindings每次显式确认，close清空内存，无browserstorage/URL/serverhistory；剪贴板仅明确用户动作。
+- [x] **Step 5: 实现 Designer 原子 patch 与真实 Canvas/dialog 接线。** 在隔离 next 中追加节点/边/layout，先完整投影再一起赋值四份状态；更新revision/catalog失效/dirty，oldglobal/entry/status/version不覆盖。按viewport anchor整体平移，缺位置用旧投影；保留run/debug状态及已有编辑锁，应用只消费当前预览一次。
+- [x] **Step 6: 运行 GREEN 和每卡前后端门禁。** 上述focused PASS；`npm test -- --maxWorkers=2`、`./node_modules/.bin/vue-tsc -b --force`、`npm run build`；根目录后端全量 unit/lint/typecheck。无现有前端 lint script，不虚报此门禁；归档变更可执行行覆盖率。
+- [x] **Step 7: 独立 SPEC/QUALITY 闭环后显式提交。** `git commit -m "feat(web): add workflow snippet copy and paste"`。
 
 ### Task 6: TC-P6-03-06 产品链、实库隔离、最终审查与收口
 
@@ -173,3 +173,5 @@ assert wire["nodes"][0]["config"] == original_unknown_config
 2026-10-08，主代理本人自查，不派发子代理：spec §1/4→Task2/3，§2/3/6→Task1/4，§5→Task5，§7→Task0及六卡，§8→Task6，§9→本审批边界。五项 Review Focus 均有具名用例；跨任务纯类型/adapter/result/API/composable接口统一，host DTO不反向进入引擎。最危险的 caller transaction/snapshot 已落实独立连接读视图；空目标仍组件解析后组装；既有helper/M7不被本轮偷改。计划明确实际请求/信封边界和真实PG所有权，不通过泛化filter/旧fixture伪造证明。
 
 本文件已按实际提交 `effdf1b7` 获用户批准（2026-10-08）。保留既有“当前分支、逐任务子代理实施和独立复核”选择，不重复询问。现从 Task 0 离线EXP开始；CLOSED 后才派 Task 1 产品实施。此前计划批准前仅文档检查与提交；本次批准后允许按顺序执行，不提前越过EXP门禁。
+
+2026-10-09 TC-P6-03-05 收口：前端源码 `863529ed`；两席初审发现解析异常丢失请求上下文的 I1，经真实 RED（16FAIL/67PASS）修复和两席限定复审关闭，无新增 Critical/Important。最终 137 专项、1108 前端全量、3950 后端 unit（442 deselected、4 条既有告警）、强制前端类型/构建和后端 lint/typecheck 同源通过，修复产品行6/6、累计321/323（99.38%）；1421个提交文件与复核字节一致。见[Task5收口](../../changelog/workflow-reimp/evidence/p6-03/controller/task-5-closure.md)。原 Minor 证据缺口和浏览器数值限制保留到最终复核；额外全原始证据空白检查 FAIL 与当前14源码检查 PASS 分开记录。真实PG、后端生成golden、完整产品链/性能和整体七维验收继续待完成，进入Task6。

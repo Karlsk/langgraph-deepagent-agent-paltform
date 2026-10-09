@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "git",
+    "add",
+    "--pathspec-from-file=/private/tmp/p6-03-task5-step7-paths.nul",
+    "--pathspec-file-nul"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "baseline": "97929fb1748d74350fa48e0b1899b4bc0fe695c3",
+  "manifest_sha256": "36ade179a37e6522ca369eeeab23942cca76328bd4be280c4b94204f665e8c32",
+  "exit_code": 128,
+  "classification": "Sandbox .git write restriction; no Git stage occurred; not behavioral failure or approval-review rejection"
+}

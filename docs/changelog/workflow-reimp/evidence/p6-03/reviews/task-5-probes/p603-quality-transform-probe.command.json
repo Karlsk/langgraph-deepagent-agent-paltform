@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/opt/homebrew/bin/node",
+    "/private/tmp/p603-quality-transform-probe.cjs"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "P6_ALLOW_PG": "0",
+  "source_sha256": {
+    "/private/tmp/p603-quality-transform-probe.cjs": "095020ee1c479d6648de32077d0deb9504bdc35662886944cc97500703038224",
+    "/private/tmp/p603-quality-transform-runner.py": "e0d0d5cfc041c3a0af7f6840a4f123e93c64260c32277080b4d76993eb6d5c30",
+    "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/utils/request.ts": "f91203e6ed850443760971c6123fb7ddf9904617c2c0b1b72c7fd5b4fff6c823",
+    "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/api/workflow.ts": "24b1b7d8d4e376cd7d505ad7ce863c42f1bd4c55de4c52536f18923fbddf3cf9",
+    "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/workflow/v2Snippet.ts": "0f885a77217df208fd3d68358686aa0b68e8fe8a70cf1ce040b889b8dcc2e464",
+    "/private/tmp/p6-03-env.sh": "3da487d688362a505197a8e98da103cbf8e369627eb06f428fa8b514fde43b14",
+    "/private/tmp/p6-03-guard/frontend-guard.cjs": "519094889eabe896f694810dc43fce8cae300626a47cd5eb63159cac99769a32",
+    "/private/tmp/p6-03-guard/sitecustomize.py": "b0a714517c12716a4b3af53041a8f748c459d8a3a4580112ee31666f3aa651b6",
+    "/private/tmp/p6-03-guard/trusted-launches.json": "84de635f92f380b9982be72fd2006a4da961f5c3c543475a7494fe213e7c2ade",
+    "/opt/homebrew/bin/node": "37b13b63da3c59714eeabc9422575c7a7a44f0af45762d51e8094f6c94e60ff9"
+  },
+  "exit_code": 0,
+  "drift": {}
+}

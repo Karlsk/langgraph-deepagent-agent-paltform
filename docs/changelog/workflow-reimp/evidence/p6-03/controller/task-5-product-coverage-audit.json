@@ -1,0 +1,72 @@
+{
+  "baseline": "97929fb1748d74350fa48e0b1899b4bc0fe695c3",
+  "method": "Independent git hunk added lines intersect actual V8/Istanbul statement-start mapped executable source lines; max hit count per source line; PRODUCT only, excluding tests/unmapped comments/types/deleted lines. Executable-line coverage, not branch completeness.",
+  "coverage_sha256": "4f3ebd0caa8eefedc1d6f61f4c9debfe952054bf1957e63906f03283dd261830",
+  "files": {
+    "agent-web/src/api/workflow.ts": {
+      "covered": 13,
+      "denominator": 13,
+      "missing_lines": [],
+      "actual_source_sha256": "24b1b7d8d4e376cd7d505ad7ce863c42f1bd4c55de4c52536f18923fbddf3cf9"
+    },
+    "agent-web/src/composables/useWorkflowDesignerV2.ts": {
+      "covered": 42,
+      "denominator": 42,
+      "missing_lines": [],
+      "actual_source_sha256": "0a1b7ac1298fc3e4f8a2af7cc599feca0a675c606a73347e5fb216771ac3fcd0"
+    },
+    "agent-web/src/composables/useWorkflowSnippet.ts": {
+      "covered": 93,
+      "denominator": 94,
+      "missing_lines": [
+        92
+      ],
+      "actual_source_sha256": "fff054079c94db9ce0a8c858883ef6c057e9d56ca6a2a2123152b6f6458f646e"
+    },
+    "agent-web/src/utils/request.ts": {
+      "covered": 5,
+      "denominator": 5,
+      "missing_lines": [],
+      "actual_source_sha256": "f91203e6ed850443760971c6123fb7ddf9904617c2c0b1b72c7fd5b4fff6c823"
+    },
+    "agent-web/src/views/workflow/WorkflowDesignerView.vue": {
+      "covered": 48,
+      "denominator": 48,
+      "missing_lines": [],
+      "actual_source_sha256": "16cffeed4d9be8fa82cac9085ccd6cdb2c44b94cda74ca72de256fdcdf4bf7a9"
+    },
+    "agent-web/src/views/workflow/WorkflowSnippetDialog.vue": {
+      "covered": 59,
+      "denominator": 60,
+      "missing_lines": [
+        14
+      ],
+      "actual_source_sha256": "b335acd39bf559c56a049315865597b2760c5108bb85e7d848b1abc43584189d"
+    },
+    "agent-web/src/views/workflow/canvas/WorkflowCanvas.vue": {
+      "covered": 12,
+      "denominator": 12,
+      "missing_lines": [],
+      "actual_source_sha256": "2ada3a53390a80e36004e95730b38c06a197c705a099e7c548e42919b9670226"
+    },
+    "agent-web/src/workflow/v2Snippet.ts": {
+      "covered": 42,
+      "denominator": 42,
+      "missing_lines": [],
+      "actual_source_sha256": "0f885a77217df208fd3d68358686aa0b68e8fe8a70cf1ce040b889b8dcc2e464"
+    },
+    "agent-web/src/workflow/v2Graph.ts": {
+      "covered": 2,
+      "denominator": 2,
+      "missing_lines": [],
+      "actual_source_sha256": "a525529019e3828f9e408ab044c378a23d51c662a1b7020a0a446c7d530bb748"
+    }
+  },
+  "total": {
+    "covered": 316,
+    "denominator": 318,
+    "percentage": 99.37106918238993
+  },
+  "nine_current_product_hashes_match": true,
+  "gate": true
+}

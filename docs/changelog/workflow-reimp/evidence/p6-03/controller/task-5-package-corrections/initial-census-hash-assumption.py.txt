@@ -1,0 +1,120 @@
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+BASE = '97929fb1748d74350fa48e0b1899b4bc0fe695c3'
+W = Path('.superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste')
+E = Path('docs/changelog/workflow-reimp/evidence/p6-03/task-5')
+C = E.parent / 'controller'
+def sha(value):
+    return hashlib.sha256(value).hexdigest()
+def git(*args):
+    return subprocess.check_output(['git', *args])
+assert git('rev-parse', 'HEAD').decode().strip() == BASE
+assert not git('diff', '--cached', '--name-only')
+manifest_path = E / 'owned-files.json'
+worker = json.loads(manifest_path.read_text())
+owned = worker['final_owned_sha256']
+assert worker['baseline'] == BASE
+assert sha(json.dumps(owned, sort_keys=True).encode()) == worker['candidate_identity_sha256']
+assert all(sha(Path(p).read_bytes()) == h for p, h in owned.items())
+assert Path(worker['workspace_report_not_for_commit']).read_bytes() == (E / 'implementation-report.md').read_bytes()
+assert sha((E / 'implementation-report.md').read_bytes()) == worker['report_sha256']
+source = json.loads((E / 'source-freeze-final-2.json').read_text())['source_files']
+assert len(source) == 14
+for p, info in source.items():
+    assert info['final_sha256'] == owned[p]
+    assert sha((E / info['snapshot']).read_bytes()) == info['final_sha256']
+    if info['baseline_sha256'] is not None:
+        assert sha(git('show', f'{BASE}:{p}')) == info['baseline_sha256']
+records = []
+refs = 0
+snapshot_hashes = {}
+trusted = json.loads(Path('/private/tmp/p6-03-guard/trusted-launches.json').read_text())
+for name, p in trusted['paths'].items():
+    assert sha(Path(p).read_bytes()) == trusted['sha256'][name], name
+for p in sorted(E.glob('*.command.json')):
+    data = json.loads(p.read_text())
+    assert data['baseline'] == BASE
+    assert data['trusted_binary_sha256'] == trusted['sha256']
+    log = p.with_name(p.name.replace('.command.json', '.log'))
+    assert log.exists()
+    code = data.get('exit_code')
+    if code is None:
+        assert p.name == 'red-npm-launch.command.json'
+        assert (E / 'red-npm-launch.outer-failure.txt').exists()
+    else:
+        assert isinstance(code, int)
+    for name, info in data['probe_sources'].items():
+        if 'snapshot' in info:
+            snap = str(E / info['snapshot'])
+            if snap not in snapshot_hashes:
+                snapshot_hashes[snap] = sha(Path(snap).read_bytes())
+            assert snapshot_hashes[snap] == info['sha256'], (p.name, name)
+            refs += 1
+    records.append({'name': p.name, 'exit': code, 'drift': data.get('source_changed_during_command')})
+gates = json.loads((E / 'final-gates-integrity.json').read_text())
+assert len(gates['gates']) == 9
+for gate in gates['gates']:
+    p = E / (gate['label'] + '.command.json')
+    log = E / (gate['label'] + '.log')
+    assert sha(p.read_bytes()) == gate['metadata_sha256']
+    assert sha(log.read_bytes()) == gate['log_sha256']
+    data = json.loads(p.read_text())
+    assert data['exit_code'] == 0 and not data['source_changed_during_command']
+    for name, info in source.items():
+        assert data['probe_sources'][name]['sha256'] == info['final_sha256']
+# One read-only Git batch verifies every prior tracked evidence byte, without printing row/source content.
+old = git('ls-files', '--', 'docs/changelog/workflow-reimp/evidence/p6-03').decode().splitlines()
+raw = subprocess.run(['git', 'cat-file', '--batch'], input=''.join(f'{BASE}:{p}\n' for p in old).encode(), capture_output=True, check=True).stdout
+pos = 0
+for p in old:
+    end = raw.index(b'\n', pos)
+    header = raw[pos:end].split()
+    assert len(header) == 3 and header[1] == b'blob'
+    size = int(header[2]); pos = end + 1
+    assert Path(p).read_bytes() == raw[pos:pos + size], p
+    pos += size
+    assert raw[pos:pos + 1] == b'\n'; pos += 1
+assert pos == len(raw)
+assert not git('diff', BASE, '--', 'app', 'tests', 'pyproject.toml', 'uv.lock')
+assert Path('agent-web/src/workflow/v2Model.ts').read_bytes() == git('show', f'{BASE}:agent-web/src/workflow/v2Model.ts')
+# Reuse root's independently recomputed, current nine-file V8 line audit, verify its source scope again.
+cov = json.loads((C / 'task-5-product-coverage-audit.json').read_text())
+assert cov['total']['covered'] == 316 and cov['total']['denominator'] == 318
+assert len(cov['files']) == 9
+for p, item in cov['files'].items():
+    assert sha(Path(p).read_bytes()) == item['actual_source_sha256']
+current_evidence = {str(p) for p in E.rglob('*') if p.is_file()}
+assert current_evidence == {p for p in worker['commit_eligible_owned_paths'] if p.startswith(str(E) + '/')}
+files = sorted(set(owned) | {str(manifest_path)})
+hashes = {p: sha(Path(p).read_bytes()) for p in files}
+identity = sha(json.dumps(hashes, sort_keys=True).encode())
+parts = [f'# Task5 frozen uncommitted review candidate\nBASE {BASE}\nIDENTITY {identity}\nAll14 product/test/fixture source files and exact evidence census; root controller/status excluded.\n', git('diff', '--stat', BASE, '--', *source).decode(), git('diff', '-U80', BASE, '--', *source).decode()]
+new_source = set(git('ls-files', '--others', '--exclude-standard', '--', *source).decode().splitlines())
+for p in sorted(new_source):
+    run = subprocess.run(['git', 'diff', '--no-index', '-U80', '--', '/dev/null', p], capture_output=True)
+    assert run.returncode in (0, 1)
+    parts.append(run.stdout.decode())
+parts.append('## Exact owned evidence census\n' + json.dumps({p: h for p, h in hashes.items() if p not in source}, indent=2))
+package = W / 'review-task-5-frozen-working-tree.diff'
+assert not package.exists()
+package.write_text('\n'.join(parts))
+audit = {'baseline': BASE, 'completed_commands': sum(x['exit'] is not None for x in records), 'incomplete_launcher': [x for x in records if x['exit'] is None], 'commands': records, 'snapshot_references': refs, 'unique_snapshot_files': len(snapshot_hashes), 'prior_tracked_evidence_unchanged': len(old), 'installed_trusted_launch_identities_match': len(trusted['paths']), 'source_files': len(source), 'same_source_final_gates': len(gates['gates']), 'backend_dependencies_and_shared_DTO_unchanged': True, 'product_coverage': cov['total'], 'all_worker_owned_hashes_match': len(owned)}
+(C / 'task-5-initial-integrity.json').write_text(json.dumps(audit, indent=2) + '\n')
+review = {'baseline': BASE, 'candidate_kind': 'frozen_uncommitted_working_tree', 'candidate_identity_sha256': identity, 'implementer_census_identity_sha256': worker['candidate_identity_sha256'], 'owned_file_sha256': hashes, 'source_files': list(source), 'commit_eligible_owned_paths': worker['commit_eligible_owned_paths'], 'workspace_report_excluded_from_commit': worker['workspace_report_not_for_commit'], 'manifest_self_hash_included_by_root': str(manifest_path), 'package': str(package), 'package_sha256': sha(package.read_bytes()), 'package_bytes': package.stat().st_size, 'snapshot_changed_during_packaging': False, 'evidence_representation': 'exact owned SHA census; all raw paths accessible; executable/test files full U80 diff', 'product_coverage_gate': cov['total']}
+(W / 'task-5-review-candidate.json').write_text(json.dumps(review, indent=2) + '\n')
+cache = W / 'frozen-candidates' / identity
+cache.mkdir(parents=True, exist_ok=False)
+for p in files:
+    target = cache / p; target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes(Path(p).read_bytes())
+(cache / 'candidate-manifest.json').write_text(json.dumps(review, indent=2) + '\n')
+assert hashes == {p: sha(Path(p).read_bytes()) for p in files}
+archive = C / 'task-5-review-packages'
+archive.mkdir(exist_ok=False)
+(archive / 'initial.diff').write_bytes(package.read_bytes())
+(archive / 'initial-candidate.json').write_text(json.dumps(review, indent=2) + '\n')
+(archive / 'initial-packager.py.txt').write_bytes(Path(__file__).read_bytes())
+print(json.dumps({'owned_files': len(files), 'commit_eligible': len(worker['commit_eligible_owned_paths']), 'source_files': len(source), 'commands': len(records), 'snapshot_references': refs, 'prior_evidence_unchanged': len(old), 'identity': identity, 'package_bytes': package.stat().st_size, 'product_coverage': cov['total']}))

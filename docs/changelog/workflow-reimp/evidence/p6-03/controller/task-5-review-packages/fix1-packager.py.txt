@@ -1,0 +1,103 @@
+import difflib
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+W = Path('.superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste')
+E = Path('docs/changelog/workflow-reimp/evidence/p6-03/task-5/fix-round-1')
+C = E.parent.parent / 'controller'
+initial = json.loads((W / 'task-5-review-candidate.json').read_text())
+manifest = E / 'owned-files.json'
+worker = json.loads(manifest.read_text())
+sha = lambda b: hashlib.sha256(b).hexdigest()
+git = lambda *args: subprocess.check_output(['git', *args])
+assert git('rev-parse', 'HEAD').decode().strip() == initial['baseline'] == worker['baseline']
+assert not git('diff', '--cached', '--name-only')
+owned = worker['final_owned_sha256']
+assert sha(json.dumps(owned, sort_keys=True, separators=(',', ':')).encode()) == worker['candidate_identity_sha256']
+assert all(sha(Path(p).read_bytes()) == h for p, h in owned.items())
+assert (W / 'task-5-fix1-report.md').read_bytes() == (E / 'implementation-report.md').read_bytes()
+assert sha((E / 'implementation-report.md').read_bytes()) == worker['report_sha256']
+source = json.loads((E / 'source-freeze.json').read_text())
+changed = [p for p in initial['source_files'] if sha(Path(p).read_bytes()) != initial['owned_file_sha256'][p]]
+assert changed == source['changed_from_initial']
+assert set(changed) == {'agent-web/src/api/workflow.ts', 'agent-web/tests/composables/use-workflow-snippet.spec.ts'}
+old_unchanged = {p: h for p, h in initial['owned_file_sha256'].items() if p not in changed}
+assert all(sha(Path(p).read_bytes()) == h for p, h in old_unchanged.items())
+assert (W / 'task-5-report.md').read_bytes() == (E.parent / 'implementation-report.md').read_bytes()
+assert not git('diff', initial['baseline'], '--', 'app', 'tests', 'pyproject.toml', 'uv.lock')
+assert Path('agent-web/src/workflow/v2Model.ts').read_bytes() == git('show', initial['baseline'] + ':agent-web/src/workflow/v2Model.ts')
+trusted = json.loads(Path('/private/tmp/p6-03-guard/trusted-launches.json').read_text())
+assert all(sha(Path(p).read_bytes()) == trusted['sha256'][name] for name, p in trusted['paths'].items())
+records = []
+cache = {}
+refs = 0
+for p in sorted(E.glob('*.command.json')):
+    d = json.loads(p.read_text())
+    assert d['baseline'] == initial['baseline']
+    assert d['trusted_binary_sha256'] == trusted['sha256']
+    assert isinstance(d['exit_code'], int)
+    assert not d['source_changed_during_command']
+    for name, info in d['probe_sources'].items():
+        if 'snapshot' in info:
+            q = str(E / info['snapshot'])
+            if q not in cache:
+                cache[q] = sha(Path(q).read_bytes())
+            assert cache[q] == info['sha256'], (p.name, name)
+            refs += 1
+    records.append({'name': p.name, 'exit_code': d['exit_code']})
+gates = json.loads((E / 'final-gates-integrity.json').read_text())['final_gates']
+assert len(gates) == 9
+for label, info in gates.items():
+    command = E / (label + '.command.json')
+    d = json.loads(command.read_text())
+    assert sha(command.read_bytes()) == info['command_sha256']
+    assert sha((E / (label + '.log')).read_bytes()) == info['log_sha256']
+    assert d['exit_code'] == 0 and not d['source_changed_during_command']
+    for p, item in source['source_files'].items():
+        assert item['final_sha256'] == owned[p] == d['probe_sources'][p]['sha256']
+        assert sha((E / item['snapshot']).read_bytes()) == item['final_sha256']
+red = json.loads((E / 'red-parser-race.command.json').read_text())
+assert red['exit_code'] == 1 and not red['source_changed_during_command']
+for p in initial['source_files']:
+    if p != 'agent-web/tests/composables/use-workflow-snippet.spec.ts':
+        assert red['probe_sources'][p]['sha256'] == initial['owned_file_sha256'][p]
+coverage = json.loads((C / 'task-5-fix1-product-coverage-audit.json').read_text())
+assert coverage['final_source_identity'] == source['source_identity_sha256']
+for p, info in coverage['cumulative'].items():
+    assert info['actual_source_sha256'] == owned[p]
+all_paths = sorted(set(owned) | {str(manifest)})
+hashes = {p: sha(Path(p).read_bytes()) for p in all_paths}
+identity = sha(json.dumps(hashes, sort_keys=True).encode())
+commit_paths = worker['commit_eligible_owned_paths']
+assert set(commit_paths) == set(all_paths) - set(worker['workspace_reports_not_for_commit'])
+assert {str(p) for p in E.parent.rglob('*') if p.is_file()} == {p for p in commit_paths if p.startswith(str(E.parent) + '/')}
+parts = [f'# Task5 fix1 scoped frozen uncommitted review\nBASE {initial["baseline"]}\nFIX_BASE_CANDIDATE {initial["candidate_identity_sha256"]}\nFIX_CANDIDATE {identity}\nOnly two changed source files; all original candidate archives preserved; exact new evidence census follows.\n']
+for p in changed:
+    before = (W / 'frozen-candidates' / initial['candidate_identity_sha256'] / p).read_bytes()
+    assert sha(before) == initial['owned_file_sha256'][p]
+    parts.append(''.join(difflib.unified_diff(before.decode().splitlines(keepends=True), Path(p).read_text().splitlines(keepends=True), fromfile='initial/' + p, tofile='repair/' + p, n=80)))
+new_census = {p: h for p, h in hashes.items() if p not in initial['owned_file_sha256']}
+parts.append('## Exact new evidence census\n' + json.dumps(new_census, indent=2))
+package = W / 'review-task-5-fix1-frozen-working-tree.diff'
+assert not package.exists()
+package.write_text('\n'.join(parts))
+review = {'baseline': initial['baseline'], 'fix_base_candidate_identity_sha256': initial['candidate_identity_sha256'], 'candidate_kind': 'frozen_uncommitted_working_tree', 'candidate_identity_sha256': identity, 'implementer_candidate_identity_sha256': worker['candidate_identity_sha256'], 'owned_file_sha256': hashes, 'source_files': initial['source_files'], 'changed_source_files': changed, 'commit_eligible_owned_paths': commit_paths, 'workspace_reports_excluded_from_commit': worker['workspace_reports_not_for_commit'], 'manifest_self_hash_included_by_root': str(manifest), 'package': str(package), 'package_sha256': sha(package.read_bytes()), 'package_bytes': package.stat().st_size, 'initial_owned_bytes_unchanged_except_two_source_files': len(old_unchanged), 'product_coverage': {'cumulative': coverage['cumulative_total'], 'repair': coverage['repair_total']}}
+(W / 'task-5-fix1-review-candidate.json').write_text(json.dumps(review, indent=2) + '\n')
+freeze_cache = W / 'frozen-candidates' / identity
+freeze_cache.mkdir(parents=True, exist_ok=False)
+for p in all_paths:
+    q = freeze_cache / p
+    q.parent.mkdir(parents=True, exist_ok=True)
+    q.write_bytes(Path(p).read_bytes())
+(freeze_cache / 'candidate-manifest.json').write_text(json.dumps(review, indent=2) + '\n')
+assert all(sha(Path(p).read_bytes()) == h for p, h in hashes.items())
+audit = {'baseline': initial['baseline'], 'candidate_identity_sha256': identity, 'current_owned_files_checked': len(hashes), 'initial_owned_files_unchanged_except_repaired_sources': len(old_unchanged), 'changed_source_files': changed, 'new_commands': records, 'snapshot_references': refs, 'unique_snapshot_files': len(cache), 'same_source_final_gates': len(gates), 'RED_products_equal_initial': True, 'installed_trusted_identities_match': len(trusted['paths']), 'backend_dependencies_shared_models_unchanged': True, 'report_mirrors_equal': True, 'index_empty': True, 'product_coverage': review['product_coverage']}
+(C / 'task-5-fix1-integrity.json').write_text(json.dumps(audit, indent=2) + '\n')
+archive = C / 'task-5-review-packages'
+for name, data in [('fix1.diff', package.read_bytes()), ('fix1-candidate.json', json.dumps(review, indent=2).encode() + b'\n'), ('fix1-packager.py.txt', Path(__file__).read_bytes())]:
+    p = archive / name
+    assert not p.exists()
+    p.write_bytes(data)
+print(json.dumps({'candidate_identity_sha256': identity, 'owned_files': len(hashes), 'commit_eligible': len(commit_paths), 'changed_sources': changed, 'package_bytes': package.stat().st_size, 'new_commands': len(records), 'snapshot_references': refs, 'original_unchanged': len(old_unchanged)}))
