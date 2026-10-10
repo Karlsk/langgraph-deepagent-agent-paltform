@@ -8,7 +8,7 @@ import pytest
 from app.workflow.snippet import _prepare_snippet
 from app.workflow.snippet_models import SnippetBinding, SnippetLimits, _snippet_wire
 from app.workflow.validation import ValidationContext
-from tests.unit.workflow.snippet_fixtures import pinned_subworkflow_context
+from tests.unit.workflow.snippet_fixtures import loop_definition, pinned_subworkflow_context
 
 pytestmark = pytest.mark.unit
 
@@ -784,3 +784,84 @@ def test_unmarked_copy_keeps_root_and_existing_answer_diagnostics_as_draft(exist
         assert any(issue.path == ("outputs", "0") for issue in result.draft_report.issues)
     else:
         assert "ANSWER_OUTLET_MISSING" in codes(result.draft_report)
+
+
+def scope_document(case: str) -> dict[str, Any]:
+    """Actual copied value positions, deliberately misleading incoming uses metadata."""
+    if case == "ordinary":
+        return external(["input", "old"])
+    loop = {"key": "loop", "type": "loop", "config": {"body": ["body"], "items": [1]}}
+    body = {"key": "body", "type": "future_plugin", "inputs": {"value": {"ref": ["input", "old"]}}}
+    nodes: list[dict[str, Any]] = [loop, body]
+    edges: list[dict[str, Any]] = []
+    paths = [["input", "old"]]
+    if case == "edge":
+        body["inputs"] = {}
+        nodes.append({"key": "last", "type": "future_plugin"})
+        loop["config"]["body"].append("last")
+        edges.append({"source": "body", "target": "last", "condition": {"op": "truthy", "left": {"ref": paths[0]}}})
+    elif case in {"boundary", "prebody", "prebody_false", "items"}:
+        body["inputs"] = {}
+        if case == "items":
+            loop["config"]["items"] = {"ref": paths[0]}
+        else:
+            loop["config"]["exit_when"] = {"op": "truthy", "left": {"ref": paths[0]}}
+            if case in {"prebody", "prebody_false"}:
+                loop["config"]["check_before_first"] = True if case == "prebody" else "false"
+    elif case == "whilebody":
+        loop["config"] = {"body": ["body"], "while": {"op": "truthy", "left": True}, "max_iterations": 2}
+    elif case == "mixed":
+        nodes.append({"key": "outside", "type": "future_plugin", "inputs": {"value": {"ref": paths[0]}}})
+    elif case == "separate":
+        paths.append(["input", "outer"])
+        nodes.append({"key": "outside", "type": "future_plugin", "inputs": {"value": {"ref": paths[1]}}})
+    elif case == "multiple":
+        body["inputs"]["again"] = "${input.old}:${input.old}"
+    elif case == "two_loops":
+        nodes.extend([
+            {"key": "second", "type": "loop", "config": {"body": ["second_body"], "items": [2]}},
+            {"key": "second_body", "type": "future_plugin", "inputs": {"value": {"ref": paths[0]}}},
+        ])
+    snippet = document(nodes, edges)
+    snippet["dependencies"] = [{"path": path, "type": None, "fields": None, "uses": [["nodes", "999", "inputs", "forged"]]} for path in paths]
+    return snippet
+
+
+def test_binding_candidates_exclude_foreign_body_but_keep_global_pending_paths() -> None:
+    """I1 exact trigger: a displayed target body output cannot become a pasted outside read."""
+    draft = loop_definition()
+    result = prepare(draft, scope_document("ordinary"))
+    assert result.remaining_dependencies == [["input", "old"]]
+    assert not any(variable.scope == "loop_body" for variable in result.variables)
+    assert any(variable.path == ["nodes", "before", "outputs", "value"] for variable in result.variables)
+    rejected = prepare(draft, scope_document("ordinary"), [(["input", "old"], ["nodes", "body_a", "outputs", "value"])])
+    assert "REF_LOOP_SCOPE" in codes(rejected.report) and rejected.prepared is None
+    accepted = prepare(draft, scope_document("ordinary"), [(["input", "old"], ["nodes", "before", "outputs", "value"])])
+    assert accepted.ready_to_apply and "REF_SIBLING_INVISIBLE" in codes(accepted.draft_report)
+
+
+@pytest.mark.parametrize("case", ["body", "edge", "boundary", "prebody", "prebody_false", "items", "whilebody", "mixed", "separate", "multiple", "two_loops"])
+def test_cursor_candidates_follow_rebuilt_all_use_phase_and_copied_owners(case: str) -> None:
+    """Current overlays remain available exactly where every use can read them."""
+    draft = loop_definition()
+    snippet = scope_document(case)
+    result = prepare(draft, snippet)
+    assert codes(result.report) == {"SNIPPET_BINDING_MISSING"}
+    assert all("999" not in location for requirement in result.requirements for location in requirement.uses)
+    assert not any(variable.path[:2] in [["nodes", "body_a"], ["nodes", "body_b"]] for variable in result.variables)
+    cursors = {(tuple(variable.path), variable.loop_key) for variable in result.variables if variable.path[:1] == ["sys"] and variable.scope == "loop_body"}
+    eligible = case not in {"prebody", "items", "mixed"}
+    owners = {"loop_copy", "second"} if case == "two_loops" else {"loop_copy"}
+    names = {"iteration_index"} if case == "whilebody" else {"iteration_index", "iteration_item"}
+    expected = {(("sys", name), owner) for name in names for owner in owners} if eligible else set()
+    assert cursors == expected
+    if eligible and case != "separate":
+        accepted = prepare(draft, snippet, [(["input", "old"], ["sys", "iteration_index"])])
+        assert accepted.ready_to_apply, accepted.report
+    else:
+        pairs = [(["input", "old"], ["sys", "iteration_index"])]
+        if case == "separate":
+            pairs.append((["input", "outer"], ["sys", "iteration_index"]))
+        rejected = prepare(draft, snippet, pairs)
+        assert not rejected.ready_to_apply and rejected.prepared is None
+        assert codes(rejected.report) & {"REF_LOOP_SCOPE", "CHECK_BEFORE_FIRST_SCOPE"}

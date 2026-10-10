@@ -1,0 +1,14 @@
+{
+  "argv": [
+    ".venv/bin/python",
+    "/private/tmp/p6-03-final-fix-commit-step7.py"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "tool_sha256": "26b90e918009df3139a2899e2e3c73a92b1569eb51a009bc807340195ff38599",
+  "tool_archive": "tool-source.txt",
+  "manifest_sha256": "0aeb10751393cd301acd98d58277060f0b049c41f839aa3d1443d8dd2bff3f2d",
+  "review_sha256": "82ee5dc5c600166f16f3536de604ee3f02a4a1f70c4ffee9ff726d78e9b2ee23",
+  "root_after_review_audit_sha256": "57b1a05e5ece92e0f0a362b29324c2fae438b2887d6f316b6f12b027d1611100",
+  "authorization": "Root explicit after ONE scoped review: only1514 frozen commit_eligible paths plus new commit-step7 evidence; conventional local commit; no push or source edits",
+  "tool_bytes_archived_before_launch": true
+}

@@ -1,0 +1,10 @@
+"""Guarded pytest; route already collected modules without early app imports."""
+import importlib.util
+import sys
+import pytest
+
+spec = importlib.util.spec_from_file_location("p6_final_fix_artifacts", "/private/tmp/p6-03-final-fix-artifacts-v2.py")
+assert spec is not None and spec.loader is not None
+plugin = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(plugin)
+raise SystemExit(pytest.main(sys.argv[1:], plugins=[plugin]))

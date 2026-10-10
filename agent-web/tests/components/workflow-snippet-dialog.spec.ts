@@ -8,6 +8,7 @@ import WorkflowSnippetDialog from '@/views/workflow/WorkflowSnippetDialog.vue'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import { richWorkflow } from '../fixtures/workflow-v2'
 import { document, exported, prepared } from '../fixtures/snippet'
+import golden from '../fixtures/workflow-snippet.json'
 vi.mock('element-plus', () => ({ ElMessage: { error: vi.fn() } }))
 vi.mock('@/utils/authStorage', () => ({ getUserToken: () => 'offline', clearAuth: vi.fn() }))
 vi.mock('@/composables/useAuth', () => ({ refreshUserToken: vi.fn(), resetAuthState: vi.fn() }))
@@ -50,5 +51,33 @@ describe('snippet panel user interactions', () => {
     expect(h.wrapper.text()).toMatch(/JSON|片段/); expect(h.applied).toEqual([])
     await h.wrapper.get('[data-testid="snippet-close"]').trigger('click')
     expect(h.state.visible.value).toBe(false); expect(h.state.pasteText.value).toBe('')
+  })
+})
+
+
+describe('actual backend received candidate eligibility', () => {
+  it.each(['ordinary', 'body', 'edge', 'boundary', 'prebody', 'prebody_false', 'items', 'whilebody', 'mixed', 'separate', 'multiple', 'two_loops'] as const)('%s offers legal complete-path options at every rebuilt use', async name => {
+    const received = golden.eligibility[name]
+    request.defaults.adapter = async config => ({ config, status: 200, statusText: 'OK', headers: {}, data: JSON.stringify(received.missing) })
+    const h = mounted('paste')
+    await h.wrapper.get('[data-testid="snippet-paste-text"]').setValue(JSON.stringify(received.snippet))
+    await h.wrapper.get('[data-testid="snippet-prepare"]').trigger('click'); await flushPromises()
+    for (const [index, requirement] of received.missing.data.requirements.entries()) {
+      const options = h.wrapper.get(`[data-testid="snippet-binding-${index}"]`).findAll('option')
+      const paths = options.map(option => option.attributes('value'))
+      expect(paths).not.toContain(JSON.stringify(['nodes', 'body_a', 'outputs', 'value']))
+      expect(paths).not.toContain(JSON.stringify(['nodes', 'body_b', 'meta', 'finished_at']))
+      expect(paths).toContain(JSON.stringify(['nodes', 'before', 'outputs', 'value']))
+      const eligible = !['ordinary', 'prebody', 'items', 'mixed'].includes(name) && requirement.path[1] !== 'outer'
+      const indexOptions = options.filter(option => option.attributes('value') === JSON.stringify(['sys', 'iteration_index']))
+      const itemOptions = options.filter(option => option.attributes('value') === JSON.stringify(['sys', 'iteration_item']))
+      expect(indexOptions).toHaveLength(eligible ? 1 : 0)
+      expect(itemOptions).toHaveLength(eligible && name !== 'whilebody' ? 1 : 0)
+      if (eligible) {
+        expect(indexOptions[0]!.text()).toContain('loop_copy')
+        expect(indexOptions[0]!.text()).not.toMatch(/loop_body loop$/)
+        if (name === 'two_loops') expect(indexOptions[0]!.text()).toContain('second')
+      }
+    }
   })
 })

@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/private/tmp/p6-03-final-fix-report.py", line 78, in <module>
+    raise AssertionError(path.name)
+AssertionError: snapshot-contrast-p6_snippet_e491ad48d6df4787936562abc80f42d7.json

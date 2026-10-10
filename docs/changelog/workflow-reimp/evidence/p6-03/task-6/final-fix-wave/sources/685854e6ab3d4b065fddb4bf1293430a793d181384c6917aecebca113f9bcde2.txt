@@ -1,0 +1,6 @@
+"""Guarded pytest entry with artifact-only destination routing."""
+import sys
+import pytest
+import p6_snippet_fix1_artifacts
+
+raise SystemExit(pytest.main(sys.argv[1:], plugins=[p6_snippet_fix1_artifacts]))

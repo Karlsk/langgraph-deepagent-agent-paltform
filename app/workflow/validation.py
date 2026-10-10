@@ -2491,6 +2491,32 @@ def _snippet_variables(definition: WorkflowDefinition, scope: _RefScope) -> list
     return variables
 
 
+def _snippet_cursor_owners(
+    definition: WorkflowDefinition,
+    scope: _RefScope,
+    uses: dict[RefPath, list[_RefSite]],
+) -> dict[str, set[str]]:
+    """A current cursor can be redirected only if every actual use can read it."""
+    owners: dict[str, set[str]] = {key: set() for key in SYS_LOOP_KEYS}
+    loops = {node.key: node for node in definition.nodes if node.type == "loop"}
+    for sites in uses.values():
+        for key in SYS_LOOP_KEYS:
+            readable: set[str] = set()
+            for site in sites:
+                loop_key = scope.body_of.get(site.owner, site.owner if site.late else None)
+                loop = loops.get(loop_key or "")
+                if (
+                    loop is None
+                    or _check_sys_ref(definition, scope, site._replace(ref=("sys", key)))
+                    or (key == "iteration_item" and loop.config.get("while") is not None)
+                ):
+                    break
+                readable.add(loop.key)
+            else:
+                owners[key].update(readable)
+    return owners
+
+
 def _snippet_import_ref_sites(
     candidate: WorkflowDefinition,
     keys: frozenset[str],
@@ -2637,6 +2663,7 @@ def _validate_snippet_import(
             destination.issues.append(
                 ValidationIssue(code="FIELDS_DEPTH_INVALID", message="相关声明超过字段深度上限", path=path)
             )
+    external_sites: dict[RefPath, list[_RefSite]] = {}
     for site in _snippet_ref_sites(candidate, keys, ctx):
         if isinstance(site, ValidationIssue):
             report.issues.append(site)
@@ -2644,6 +2671,8 @@ def _validate_snippet_import(
         offset = original_count if site.path[0] == "nodes" else original_edges
         location = (site.path[0], str(int(site.path[1]) - offset), *site.path[2:])
         external = uses.get((location, site.ref))
+        for original in external or []:
+            external_sites.setdefault(original, []).append(site)
         if external is not None and not any(original in bound for original in external):
             continue  # Missing reads have no target and cannot fall back by name.
         if external is None:
@@ -2717,9 +2746,18 @@ def _validate_snippet_import(
             destination.issues.append(
                 issue.model_copy(update={"path": ("nodes", str(index), *path[2:]) if path else path})
             )
+    cursor_owners = _snippet_cursor_owners(candidate, scope, external_sites)
     variables = [
         variable
         for variable in _snippet_variables(candidate, scope)
-        if variable.path[0] != "nodes" or variable.path[1] not in keys
+        if (variable.path[0] != "nodes" or variable.path[1] not in keys)
+        and (
+            variable.scope == "global"
+            or (
+                variable.path[0] == "sys"
+                and variable.loop_key in keys
+                and variable.loop_key in cursor_owners.get(variable.path[1], set())
+            )
+        )
     ]
     return _SnippetImportScope(report, draft, variables)

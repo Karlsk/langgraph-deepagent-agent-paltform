@@ -32,6 +32,8 @@ from tests.integration.workflow.p6_snippet_pg_fixtures import EVIDENCE, SnippetD
 from tests.integration.workflow.test_p6_node_debug_product_chain import ProductToolChat
 from tests.unit.workflow.test_p6_debug_exploration import SDK, offline_sdk as offline_sdk
 from tests.unit.workflow.test_single_node_execution import SearchArgs
+from tests.unit.workflow.snippet_fixtures import loop_definition
+from tests.unit.workflow.test_snippet_prepare import scope_document
 
 pytestmark = pytest.mark.integration
 GOLDEN = Path(__file__).resolve().parents[3] / "agent-web/tests/fixtures/workflow-snippet.json"
@@ -282,3 +284,21 @@ def test_formal_save_revalidates_pin_after_ready_preview(product_client: TestCli
     response = checked(product_client.put(f'/api/v1/workflows/{target["workflow_id"]}', json=candidate), 422)
     assert any(issue["code"] == "SUBWORKFLOW_NOT_FOUND" for issue in response["data"]["metadata"]["issues"])
     assert snippet_database.digest() == before
+
+
+def test_actual_http_candidate_scope_goldens(product_client: TestClient, snippet_database: SnippetDatabase) -> None:  # noqa: F811
+    """I1 responses are produced by real routing/prepare, never a repaired fake DTO."""
+    target = loop_definition()
+    cases = {}
+    for name in ("ordinary", "body", "edge", "boundary", "prebody", "prebody_false", "items", "whilebody", "mixed", "separate", "multiple", "two_loops"):
+        snippet = scope_document(name)
+        with snippet_database.readonly_phase("eligibility-" + name):
+            with snippet_database.request("prepare-missing-no-facts", facts_required=False):
+                response = checked(product_client.post(f'/api/v1/workflows/{target["workflow_id"]}/snippet/prepare', json={"definition": target, "snippet": snippet}))
+            assert response["data"]["prepared"] is None and not response["data"]["ready_to_apply"]
+            assert all("999" not in use for requirement in response["data"]["requirements"] for use in requirement["uses"])
+        cases[name] = {"target": target, "snippet": snippet, "missing": response}
+    # Generation occurs before the assertion to preserve old-source received DTOs for mounted RED.
+    golden("eligibility", cases)
+    for case in cases.values():
+        assert not any(variable["path"][:2] in [["nodes", "body_a"], ["nodes", "body_b"]] for variable in case["missing"]["data"]["variables"])

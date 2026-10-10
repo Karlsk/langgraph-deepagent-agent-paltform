@@ -1,0 +1,144 @@
+"""Authorized exact owned staging and local commit; immutable candidate verification."""
+import hashlib
+import json
+import subprocess
+import time
+from pathlib import Path
+from rich.console import Console
+
+REPO = Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+TOP = REPO / 'docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave'
+E = TOP / 'commit-step7'
+BASE = 'dd88d088db79b435a0a602b5bc59fc6f0c630ae9'
+MESSAGE = 'fix(workflow): filter snippet binding candidates by scope'
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def read(path):
+    return json.loads(path.read_text())
+
+def write(name, value):
+    path = E / name
+    assert not path.exists(), path
+    path.write_text(json.dumps(value, indent=2) + '\n')
+    return path
+
+def run(label, argv, input_raw=None):
+    start = time.monotonic()
+    result = subprocess.run(argv, cwd=REPO, input=input_raw, capture_output=True)
+    log = E / (label + '.log')
+    assert not log.exists()
+    log.write_bytes(result.stdout + result.stderr)
+    write(label + '.command.json', {'argv': argv, 'cwd': str(REPO), 'exit_code': result.returncode, 'elapsed_seconds': time.monotonic() - start, 'raw_sha256': sha(log.read_bytes()), 'source_sha256': sha(Path(__file__).read_bytes()), 'stdin_kind': 'exact authorized NUL path list' if input_raw else 'none'})
+    return result
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=REPO)
+
+manifest_path = TOP / 'owned-file-manifest.json'
+manifest = read(manifest_path)
+pre = read(E / 'prelaunch.json')
+assert sha(Path(__file__).read_bytes()) == pre['tool_sha256']
+assert Path(__file__).read_bytes() == (E / pre['tool_archive']).read_bytes()
+assert sha(manifest_path.read_bytes()) == pre['manifest_sha256']
+owned = manifest['commit_eligible_paths']
+assert len(owned) == 1514 and len(set(owned)) == 1514
+rows = manifest['files'] + [{'path': str(manifest_path), 'sha256': pre['manifest_sha256'], 'bytes': manifest_path.stat().st_size}]
+def verify_frozen():
+    for row in rows:
+        path = Path(row['path'])
+        assert sha(path.read_bytes()) == row['sha256'], path
+        assert path.stat().st_size == row['bytes'], path
+verify_frozen()
+assert git('rev-parse', 'HEAD').decode().strip() == BASE
+assert git('branch', '--show-current').decode().strip() == 'workflow-reimp'
+assert not git('diff', '--cached', '--name-only')
+assert set(git('diff', '--name-only').decode().splitlines()) == set(manifest['owned_current_amendments'])
+hook_path = Path(git('rev-parse', '--git-path', 'hooks/pre-commit').decode().strip())
+if not hook_path.is_absolute():
+    hook_path = REPO / hook_path
+hook_config = subprocess.run(['git', 'config', '--get', 'core.hooksPath'], cwd=REPO, capture_output=True)
+write('preflight.json', {'head': BASE, 'branch': 'workflow-reimp', 'index_empty': True, 'candidate_files_byte_equal': len(rows), 'candidate_manifest_sha256': pre['manifest_sha256'], 'review_sha256': pre['review_sha256'], 'root_after_review_audit_sha256': pre['root_after_review_audit_sha256'], 'source_identity': manifest['source_identity'], 'configured_hooks_path_exit': hook_config.returncode, 'configured_hooks_path_output': hook_config.stdout.decode(), 'resolved_precommit_hook_path': str(hook_path), 'resolved_precommit_hook_exists': hook_path.exists(), 'hook_bypass': False, 'new_step7_directory_only': True})
+initial_extra = ['tool-source.txt', 'prelaunch.json', 'preflight.json']
+initial_paths = owned + [str(E / name) for name in initial_extra]
+stage = run('stage-owned', ['git', 'add', '--pathspec-from-file=-', '--pathspec-file-nul'], b''.join(str(Path(p).relative_to(REPO)).encode() + b'\0' for p in initial_paths))
+assert stage.returncode == 0
+six = manifest['owned_current_amendments']
+source_check = run('cached-six-source-whitespace', ['git', 'diff', '--cached', '--check', '--', *six])
+assert source_check.returncode == 0
+all_check = run('cached-all-whitespace', ['git', 'diff', '--cached', '--check'])
+verify_frozen()
+
+entries = git('ls-files', '--stage', '-z').split(b'\0')
+object_by_path = {}
+for entry in entries:
+    if entry:
+        info, path = entry.split(b'\t', 1)
+        mode, oid, stage_number = info.split()
+        assert stage_number == b'0'
+        object_by_path[path.decode()] = (mode.decode(), oid.decode())
+batch = subprocess.Popen(['git', 'cat-file', '--batch'], cwd=REPO, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+proof = []
+for name in owned:
+    path = Path(name)
+    relative = str(path.relative_to(REPO))
+    mode, oid = object_by_path[relative]
+    batch.stdin.write(oid.encode() + b'\n')
+    batch.stdin.flush()
+    header = batch.stdout.readline().split()
+    assert header[0].decode() == oid and header[1] == b'blob'
+    content = batch.stdout.read(int(header[2]))
+    assert batch.stdout.read(1) == b'\n'
+    assert content == path.read_bytes(), relative
+    proof.append({'path': relative, 'git_mode': mode, 'git_blob_oid': oid, 'git_blob_bytes': len(content), 'git_blob_sha256': sha(content), 'current_sha256': sha(path.read_bytes()), 'equal': True})
+batch.stdin.close()
+assert batch.wait() == 0
+write('staged-owned-blob-proof.json', {'method': 'Actual git cat-file --batch bytes compared with current file bytes and SHA-256 for every authorized owned path', 'owned_paths': len(proof), 'files': proof})
+write('commit-intent.json', {'argv': ['git', 'commit', '-m', MESSAGE], 'cwd': str(REPO), 'expected_parent': BASE, 'conventional_message': MESSAGE, 'six_source_cached_diff_check_exit': source_check.returncode, 'all_cached_diff_check_exit': all_check.returncode, 'all_cached_whitespace_raw_preserved': True, 'no_hooks_bypass': True, 'no_source_or_frozen_evidence_edits': True, 'no_suite_reruns': True, 'push_merge_deploy': False})
+extra = sorted(str(p.relative_to(REPO)) for p in E.iterdir() if p.is_file())
+stage_extra_argv = ['git', 'add', '--pathspec-from-file=-', '--pathspec-file-nul']
+stage_extra_input = b''.join(p.encode() + b'\0' for p in extra)
+stage_extra_start = time.monotonic()
+stage_extra = subprocess.run(stage_extra_argv, cwd=REPO, input=stage_extra_input, capture_output=True)
+stage_extra_elapsed = time.monotonic() - stage_extra_start
+assert stage_extra.returncode == 0, stage_extra.stderr
+expected = {str(Path(p).relative_to(REPO)) for p in owned} | set(extra)
+actual = set(git('diff', '--cached', '--name-only', '-z').decode().rstrip('\0').split('\0'))
+assert actual == expected
+verify_frozen()
+
+commit_result = run('actual-commit', ['git', 'commit', '-m', MESSAGE])
+(E / 'stage-step7.log').write_bytes(stage_extra.stdout + stage_extra.stderr)
+write('stage-step7.command.json', {'argv': stage_extra_argv, 'cwd': str(REPO), 'exit_code': stage_extra.returncode, 'elapsed_seconds': stage_extra_elapsed, 'raw_sha256': sha((E / 'stage-step7.log').read_bytes()), 'source_sha256': sha(Path(__file__).read_bytes()), 'stdin_sha256': sha(stage_extra_input), 'stdin_kind': 'explicit extra Step7 NUL path list', 'exact_extra_paths': extra, 'record_written_after_commit_to_avoid_recursive_staging': True})
+head = git('rev-parse', 'HEAD').decode().strip()
+post_status = git('status', '--short', '--untracked-files=all').decode()
+(E / 'postcommit-status.log').write_text(post_status)
+post_checks = {'commit_exit': commit_result.returncode, 'head': head, 'expected_parent': BASE, 'index_empty': not bool(git('diff', '--cached', '--name-only')), 'frozen_candidate_files': len(rows), 'frozen_candidate_byte_check': 'PASS', 'source_identity': manifest['source_identity'], 'committed_step7_extra_paths': extra, 'all_cached_whitespace_exit': all_check.returncode, 'six_source_cached_whitespace_exit': source_check.returncode, 'actual_staged_set_equal_authorized': True}
+verify_frozen()
+if commit_result.returncode == 0:
+    assert head != BASE
+    assert git('rev-parse', 'HEAD^').decode().strip() == BASE
+    changed = set(git('diff-tree', '--no-commit-id', '--name-only', '-r', '-z', 'HEAD').decode().rstrip('\0').split('\0'))
+    assert changed == expected
+    post_checks['committed_path_count'] = len(changed)
+    for name in owned:
+        relative = str(Path(name).relative_to(REPO))
+        oid = git('rev-parse', 'HEAD:' + relative).decode().strip()
+        assert oid == object_by_path[relative][1], relative
+    post_checks['committed_owned_blob_ids_equal_precommit_proof'] = True
+    assert post_checks['index_empty']
+    assert not git('diff', '--name-only')
+write('postcommit-byte-checks.json', post_checks)
+phases = [read(p) | {'record': p.name} for p in sorted(E.glob('*.command.json'))]
+post_files = sorted(str(p.relative_to(REPO)) for p in E.iterdir() if p.is_file() and str(p.relative_to(REPO)) not in extra)
+report = ['# P6-03 final repair — Step7 authorized local commit', '', 'Root sole scoped review: SPEC PASS / QUALITY APPROVED / I1 ADDRESSED; M1–M8 retained. Root authorized only the frozen manifest 1514 commit-eligible paths plus the explicit new Step7 files below. Prior 1515 candidate files remained byte-exact. No product/test/helper/report/manifest/gate edits, suites rerun, hook bypass, push, merge, PR, deploy, reset or cleanup.', '', f'Actual commit exit: **{commit_result.returncode}**. HEAD **`{head}`**; parent **`{BASE}`**. Message `{MESSAGE}`.', '', f'Six actual-source cached diff --check: **exit {source_check.returncode}**. All cached whitespace check: **exit {all_check.returncode}**, preserved unchanged in cached-all-whitespace.log; historical/new evidence whitespace was not rewritten.', '', f'Exact authorized staged set: {len(expected)} paths =1514 frozen owned +{len(extra)} explicit Step7 extras. Actual Git blob bytes/current SHA-256 proof covers all1514 owned paths; after commit their object IDs agree with committed blobs. Candidate 1515 bytes unchanged; index empty and tracked worktree clean after successful commit.', '', '## Actual phase records', '']
+for phase in phases:
+    report.append(f'- `{phase["record"]}`: exit {phase["exit_code"]}, {phase["elapsed_seconds"]} seconds; argv `{phase["argv"]}`; raw SHA-256 `{phase["raw_sha256"]}`.')
+report += ['', '## Explicit additional committed Step7 paths', ''] + ['- `' + p + '`' for p in extra]
+report += ['', '## Post-commit evidence pending root documentation commit', '', 'These files are created after the local repair commit and are intentionally not amended into it. Root owns the subsequent acceptance/documentation commit.', ''] + ['- `' + p + '`' for p in post_files + [str((E/'step7-report.md').relative_to(REPO)), str((E/'step7-file-manifest.json').relative_to(REPO))]]
+(E / 'step7-report.md').write_text('\n'.join(report) + '\n')
+file_rows = [{'path': str(p.relative_to(REPO)), 'bytes': p.stat().st_size, 'sha256': sha(p.read_bytes()), 'in_repair_commit': str(p.relative_to(REPO)) in extra} for p in sorted(E.iterdir()) if p.is_file()]
+write('step7-file-manifest.json', {'head': head, 'parent': BASE, 'explicit_additional_committed_paths': extra, 'postcommit_files_pending_root': post_files + [str((E/'step7-report.md').relative_to(REPO)), str((E/'step7-file-manifest.json').relative_to(REPO))], 'self_hash_excluded': True, 'files': file_rows})
+Console().print(post_checks)
+assert commit_result.returncode == 0, 'Commit failed; actual output retained, no bypass or retry performed.'

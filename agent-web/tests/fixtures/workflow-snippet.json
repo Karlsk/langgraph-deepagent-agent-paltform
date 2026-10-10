@@ -3712,26 +3712,6 @@
           },
           {
             "path": [
-              "sys",
-              "iteration_index"
-            ],
-            "type": "int",
-            "fields": null,
-            "scope": "loop_body",
-            "loop_key": "loop"
-          },
-          {
-            "path": [
-              "sys",
-              "iteration_item"
-            ],
-            "type": "json",
-            "fields": null,
-            "scope": "loop_body",
-            "loop_key": "loop"
-          },
-          {
-            "path": [
               "nodes",
               "fetch",
               "outputs",
@@ -3951,26 +3931,6 @@
             "fields": null,
             "scope": "global",
             "loop_key": null
-          },
-          {
-            "path": [
-              "sys",
-              "iteration_index"
-            ],
-            "type": "int",
-            "fields": null,
-            "scope": "loop_body",
-            "loop_key": "loop"
-          },
-          {
-            "path": [
-              "sys",
-              "iteration_item"
-            ],
-            "type": "json",
-            "fields": null,
-            "scope": "loop_body",
-            "loop_key": "loop"
           },
           {
             "path": [
@@ -5154,5 +5114,5242 @@
       "tasks.data.run_id",
       "tasks.data.duration_ms"
     ]
+  },
+  "eligibility": {
+    "ordinary": {
+      "target": {
+        "schema_version": "2",
+        "workflow_id": "source",
+        "entry_point": "before",
+        "inputs": [
+          {
+            "key": "data",
+            "type": "object",
+            "default": {
+              "value": "private"
+            },
+            "fields": [
+              {
+                "key": "value"
+              }
+            ]
+          }
+        ],
+        "config": {
+          "opaque": {
+            "value": "host_value"
+          }
+        },
+        "state": {
+          "counter": {
+            "type": "int",
+            "default": 0,
+            "reducer": "last"
+          }
+        },
+        "secrets": {
+          "token": {
+            "env": "PRIVATE_HOST_SECRET"
+          }
+        },
+        "nodes": [
+          {
+            "key": "before",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body_a",
+                "body_b"
+              ],
+              "items": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "key": "body_b",
+            "type": "future_plugin",
+            "inputs": {
+              "item": {
+                "ref": [
+                  "sys",
+                  "iteration_item"
+                ]
+              },
+              "a": {
+                "ref": [
+                  "nodes",
+                  "body_a",
+                  "outputs",
+                  "value"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body_a",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "after",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "before",
+            "target": "loop"
+          },
+          {
+            "source": "body_a",
+            "target": "body_b",
+            "label": "internal"
+          },
+          {
+            "source": "loop",
+            "target": "after"
+          },
+          {
+            "source": "after",
+            "target": "END"
+          }
+        ],
+        "ui_layout": {
+          "nodes": {
+            "before": {
+              "x": 0,
+              "y": 0
+            },
+            "loop": {
+              "x": 100,
+              "y": 20,
+              "extra": {
+                "collapsed": false
+              }
+            },
+            "body_b": {
+              "x": 240,
+              "y": 140
+            },
+            "body_a": {
+              "x": 120,
+              "y": 100
+            },
+            "after": {
+              "x": 400,
+              "y": 20
+            }
+          },
+          "viewport": {
+            "zoom": 0.8
+          }
+        }
+      },
+      "snippet": {
+        "format": "workflow-snippet",
+        "snippet_version": 1,
+        "schema_version": "2",
+        "source": {
+          "workflow_id": "source",
+          "kind": "task"
+        },
+        "nodes": [
+          {
+            "key": "copy",
+            "type": "future_plugin",
+            "inputs": {
+              "value": {
+                "ref": [
+                  "input",
+                  "old"
+                ]
+              }
+            }
+          }
+        ],
+        "edges": [],
+        "layout": {},
+        "dependencies": [
+          {
+            "path": [
+              "input",
+              "old"
+            ],
+            "type": "str",
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "0",
+                "inputs",
+                "value"
+              ]
+            ]
+          }
+        ]
+      },
+      "missing": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "ready_to_apply": false,
+          "prepared": null,
+          "key_mapping": {
+            "copy": "copy"
+          },
+          "requirements": [
+            {
+              "path": [
+                "input",
+                "old"
+              ],
+              "type": "str",
+              "fields": null,
+              "uses": [
+                [
+                  "nodes",
+                  "0",
+                  "inputs",
+                  "value"
+                ]
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "path": [
+                "sys",
+                "run_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "started_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "trace_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data"
+              ],
+              "type": "object",
+              "fields": [
+                {
+                  "key": "value",
+                  "type": "str",
+                  "required": true,
+                  "fields": null,
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "config",
+                "opaque"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "secrets",
+                "token"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "state",
+                "counter"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "outputs",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ],
+              "type": "list",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "after",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            }
+          ],
+          "remaining_dependencies": [
+            [
+              "input",
+              "old"
+            ]
+          ],
+          "blocking_issues": [
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/old",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            }
+          ],
+          "draft_issues": [
+            {
+              "code": "KIND_OUTPUTS_REQUIRED",
+              "field": "outputs",
+              "message": "snippet validation: KIND_OUTPUTS_REQUIRED"
+            }
+          ],
+          "warnings": [],
+          "target_hash": "59ac5c0dbfc41f0b7c6432ae59c827b2a4af8ae5029e4a3552ace69e194eaf2f",
+          "snippet_hash": "33a6ee5f468948e556a6d696a493a6ccf0712d0d85fa2cd242d2bbc8c00e9c46",
+          "limits": {
+            "request_bytes": 4194304,
+            "response_bytes": 4194304,
+            "nodes": 512,
+            "graph_nodes": 2048,
+            "graph_edges": 8192,
+            "json_depth": 64
+          }
+        }
+      }
+    },
+    "body": {
+      "target": {
+        "schema_version": "2",
+        "workflow_id": "source",
+        "entry_point": "before",
+        "inputs": [
+          {
+            "key": "data",
+            "type": "object",
+            "default": {
+              "value": "private"
+            },
+            "fields": [
+              {
+                "key": "value"
+              }
+            ]
+          }
+        ],
+        "config": {
+          "opaque": {
+            "value": "host_value"
+          }
+        },
+        "state": {
+          "counter": {
+            "type": "int",
+            "default": 0,
+            "reducer": "last"
+          }
+        },
+        "secrets": {
+          "token": {
+            "env": "PRIVATE_HOST_SECRET"
+          }
+        },
+        "nodes": [
+          {
+            "key": "before",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body_a",
+                "body_b"
+              ],
+              "items": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "key": "body_b",
+            "type": "future_plugin",
+            "inputs": {
+              "item": {
+                "ref": [
+                  "sys",
+                  "iteration_item"
+                ]
+              },
+              "a": {
+                "ref": [
+                  "nodes",
+                  "body_a",
+                  "outputs",
+                  "value"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body_a",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "after",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "before",
+            "target": "loop"
+          },
+          {
+            "source": "body_a",
+            "target": "body_b",
+            "label": "internal"
+          },
+          {
+            "source": "loop",
+            "target": "after"
+          },
+          {
+            "source": "after",
+            "target": "END"
+          }
+        ],
+        "ui_layout": {
+          "nodes": {
+            "before": {
+              "x": 0,
+              "y": 0
+            },
+            "loop": {
+              "x": 100,
+              "y": 20,
+              "extra": {
+                "collapsed": false
+              }
+            },
+            "body_b": {
+              "x": 240,
+              "y": 140
+            },
+            "body_a": {
+              "x": 120,
+              "y": 100
+            },
+            "after": {
+              "x": 400,
+              "y": 20
+            }
+          },
+          "viewport": {
+            "zoom": 0.8
+          }
+        }
+      },
+      "snippet": {
+        "format": "workflow-snippet",
+        "snippet_version": 1,
+        "schema_version": "2",
+        "source": {
+          "workflow_id": "source",
+          "kind": "task"
+        },
+        "nodes": [
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body"
+              ],
+              "items": [
+                1
+              ]
+            }
+          },
+          {
+            "key": "body",
+            "type": "future_plugin",
+            "inputs": {
+              "value": {
+                "ref": [
+                  "input",
+                  "old"
+                ]
+              }
+            }
+          }
+        ],
+        "edges": [],
+        "layout": {},
+        "dependencies": [
+          {
+            "path": [
+              "input",
+              "old"
+            ],
+            "type": null,
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "999",
+                "inputs",
+                "forged"
+              ]
+            ]
+          }
+        ]
+      },
+      "missing": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "ready_to_apply": false,
+          "prepared": null,
+          "key_mapping": {
+            "loop": "loop_copy",
+            "body": "body"
+          },
+          "requirements": [
+            {
+              "path": [
+                "input",
+                "old"
+              ],
+              "type": null,
+              "fields": null,
+              "uses": [
+                [
+                  "nodes",
+                  "1",
+                  "inputs",
+                  "value"
+                ]
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "path": [
+                "sys",
+                "run_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "started_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "trace_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_index"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_item"
+              ],
+              "type": "json",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "input",
+                "data"
+              ],
+              "type": "object",
+              "fields": [
+                {
+                  "key": "value",
+                  "type": "str",
+                  "required": true,
+                  "fields": null,
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "config",
+                "opaque"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "secrets",
+                "token"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "state",
+                "counter"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "outputs",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ],
+              "type": "list",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "after",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            }
+          ],
+          "remaining_dependencies": [
+            [
+              "input",
+              "old"
+            ]
+          ],
+          "blocking_issues": [
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/old",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            }
+          ],
+          "draft_issues": [
+            {
+              "code": "KIND_OUTPUTS_REQUIRED",
+              "field": "outputs",
+              "message": "snippet validation: KIND_OUTPUTS_REQUIRED"
+            }
+          ],
+          "warnings": [],
+          "target_hash": "59ac5c0dbfc41f0b7c6432ae59c827b2a4af8ae5029e4a3552ace69e194eaf2f",
+          "snippet_hash": "2f45ba1141c92f7800638716ee087583887bfe400e6866d64d44863729fd7e4f",
+          "limits": {
+            "request_bytes": 4194304,
+            "response_bytes": 4194304,
+            "nodes": 512,
+            "graph_nodes": 2048,
+            "graph_edges": 8192,
+            "json_depth": 64
+          }
+        }
+      }
+    },
+    "edge": {
+      "target": {
+        "schema_version": "2",
+        "workflow_id": "source",
+        "entry_point": "before",
+        "inputs": [
+          {
+            "key": "data",
+            "type": "object",
+            "default": {
+              "value": "private"
+            },
+            "fields": [
+              {
+                "key": "value"
+              }
+            ]
+          }
+        ],
+        "config": {
+          "opaque": {
+            "value": "host_value"
+          }
+        },
+        "state": {
+          "counter": {
+            "type": "int",
+            "default": 0,
+            "reducer": "last"
+          }
+        },
+        "secrets": {
+          "token": {
+            "env": "PRIVATE_HOST_SECRET"
+          }
+        },
+        "nodes": [
+          {
+            "key": "before",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body_a",
+                "body_b"
+              ],
+              "items": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "key": "body_b",
+            "type": "future_plugin",
+            "inputs": {
+              "item": {
+                "ref": [
+                  "sys",
+                  "iteration_item"
+                ]
+              },
+              "a": {
+                "ref": [
+                  "nodes",
+                  "body_a",
+                  "outputs",
+                  "value"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body_a",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "after",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "before",
+            "target": "loop"
+          },
+          {
+            "source": "body_a",
+            "target": "body_b",
+            "label": "internal"
+          },
+          {
+            "source": "loop",
+            "target": "after"
+          },
+          {
+            "source": "after",
+            "target": "END"
+          }
+        ],
+        "ui_layout": {
+          "nodes": {
+            "before": {
+              "x": 0,
+              "y": 0
+            },
+            "loop": {
+              "x": 100,
+              "y": 20,
+              "extra": {
+                "collapsed": false
+              }
+            },
+            "body_b": {
+              "x": 240,
+              "y": 140
+            },
+            "body_a": {
+              "x": 120,
+              "y": 100
+            },
+            "after": {
+              "x": 400,
+              "y": 20
+            }
+          },
+          "viewport": {
+            "zoom": 0.8
+          }
+        }
+      },
+      "snippet": {
+        "format": "workflow-snippet",
+        "snippet_version": 1,
+        "schema_version": "2",
+        "source": {
+          "workflow_id": "source",
+          "kind": "task"
+        },
+        "nodes": [
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body",
+                "last"
+              ],
+              "items": [
+                1
+              ]
+            }
+          },
+          {
+            "key": "body",
+            "type": "future_plugin",
+            "inputs": {}
+          },
+          {
+            "key": "last",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "body",
+            "target": "last",
+            "condition": {
+              "op": "truthy",
+              "left": {
+                "ref": [
+                  "input",
+                  "old"
+                ]
+              }
+            }
+          }
+        ],
+        "layout": {},
+        "dependencies": [
+          {
+            "path": [
+              "input",
+              "old"
+            ],
+            "type": null,
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "999",
+                "inputs",
+                "forged"
+              ]
+            ]
+          }
+        ]
+      },
+      "missing": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "ready_to_apply": false,
+          "prepared": null,
+          "key_mapping": {
+            "loop": "loop_copy",
+            "body": "body",
+            "last": "last"
+          },
+          "requirements": [
+            {
+              "path": [
+                "input",
+                "old"
+              ],
+              "type": null,
+              "fields": null,
+              "uses": [
+                [
+                  "edges",
+                  "0",
+                  "condition",
+                  "left"
+                ]
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "path": [
+                "sys",
+                "run_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "started_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "trace_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_index"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_item"
+              ],
+              "type": "json",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "input",
+                "data"
+              ],
+              "type": "object",
+              "fields": [
+                {
+                  "key": "value",
+                  "type": "str",
+                  "required": true,
+                  "fields": null,
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "config",
+                "opaque"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "secrets",
+                "token"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "state",
+                "counter"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "outputs",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ],
+              "type": "list",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "after",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            }
+          ],
+          "remaining_dependencies": [
+            [
+              "input",
+              "old"
+            ]
+          ],
+          "blocking_issues": [
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/old",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            }
+          ],
+          "draft_issues": [
+            {
+              "code": "KIND_OUTPUTS_REQUIRED",
+              "field": "outputs",
+              "message": "snippet validation: KIND_OUTPUTS_REQUIRED"
+            }
+          ],
+          "warnings": [],
+          "target_hash": "59ac5c0dbfc41f0b7c6432ae59c827b2a4af8ae5029e4a3552ace69e194eaf2f",
+          "snippet_hash": "7aee292bf850004c5e4dd1aba74b471cac3f5e2f30eedc3f378acbc331d2d44a",
+          "limits": {
+            "request_bytes": 4194304,
+            "response_bytes": 4194304,
+            "nodes": 512,
+            "graph_nodes": 2048,
+            "graph_edges": 8192,
+            "json_depth": 64
+          }
+        }
+      }
+    },
+    "boundary": {
+      "target": {
+        "schema_version": "2",
+        "workflow_id": "source",
+        "entry_point": "before",
+        "inputs": [
+          {
+            "key": "data",
+            "type": "object",
+            "default": {
+              "value": "private"
+            },
+            "fields": [
+              {
+                "key": "value"
+              }
+            ]
+          }
+        ],
+        "config": {
+          "opaque": {
+            "value": "host_value"
+          }
+        },
+        "state": {
+          "counter": {
+            "type": "int",
+            "default": 0,
+            "reducer": "last"
+          }
+        },
+        "secrets": {
+          "token": {
+            "env": "PRIVATE_HOST_SECRET"
+          }
+        },
+        "nodes": [
+          {
+            "key": "before",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body_a",
+                "body_b"
+              ],
+              "items": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "key": "body_b",
+            "type": "future_plugin",
+            "inputs": {
+              "item": {
+                "ref": [
+                  "sys",
+                  "iteration_item"
+                ]
+              },
+              "a": {
+                "ref": [
+                  "nodes",
+                  "body_a",
+                  "outputs",
+                  "value"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body_a",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "after",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "before",
+            "target": "loop"
+          },
+          {
+            "source": "body_a",
+            "target": "body_b",
+            "label": "internal"
+          },
+          {
+            "source": "loop",
+            "target": "after"
+          },
+          {
+            "source": "after",
+            "target": "END"
+          }
+        ],
+        "ui_layout": {
+          "nodes": {
+            "before": {
+              "x": 0,
+              "y": 0
+            },
+            "loop": {
+              "x": 100,
+              "y": 20,
+              "extra": {
+                "collapsed": false
+              }
+            },
+            "body_b": {
+              "x": 240,
+              "y": 140
+            },
+            "body_a": {
+              "x": 120,
+              "y": 100
+            },
+            "after": {
+              "x": 400,
+              "y": 20
+            }
+          },
+          "viewport": {
+            "zoom": 0.8
+          }
+        }
+      },
+      "snippet": {
+        "format": "workflow-snippet",
+        "snippet_version": 1,
+        "schema_version": "2",
+        "source": {
+          "workflow_id": "source",
+          "kind": "task"
+        },
+        "nodes": [
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body"
+              ],
+              "items": [
+                1
+              ],
+              "exit_when": {
+                "op": "truthy",
+                "left": {
+                  "ref": [
+                    "input",
+                    "old"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "key": "body",
+            "type": "future_plugin",
+            "inputs": {}
+          }
+        ],
+        "edges": [],
+        "layout": {},
+        "dependencies": [
+          {
+            "path": [
+              "input",
+              "old"
+            ],
+            "type": null,
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "999",
+                "inputs",
+                "forged"
+              ]
+            ]
+          }
+        ]
+      },
+      "missing": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "ready_to_apply": false,
+          "prepared": null,
+          "key_mapping": {
+            "loop": "loop_copy",
+            "body": "body"
+          },
+          "requirements": [
+            {
+              "path": [
+                "input",
+                "old"
+              ],
+              "type": null,
+              "fields": null,
+              "uses": [
+                [
+                  "nodes",
+                  "0",
+                  "config",
+                  "exit_when",
+                  "left"
+                ]
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "path": [
+                "sys",
+                "run_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "started_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "trace_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_index"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_item"
+              ],
+              "type": "json",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "input",
+                "data"
+              ],
+              "type": "object",
+              "fields": [
+                {
+                  "key": "value",
+                  "type": "str",
+                  "required": true,
+                  "fields": null,
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "config",
+                "opaque"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "secrets",
+                "token"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "state",
+                "counter"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "outputs",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ],
+              "type": "list",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "after",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            }
+          ],
+          "remaining_dependencies": [
+            [
+              "input",
+              "old"
+            ]
+          ],
+          "blocking_issues": [
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/old",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            }
+          ],
+          "draft_issues": [
+            {
+              "code": "KIND_OUTPUTS_REQUIRED",
+              "field": "outputs",
+              "message": "snippet validation: KIND_OUTPUTS_REQUIRED"
+            }
+          ],
+          "warnings": [],
+          "target_hash": "59ac5c0dbfc41f0b7c6432ae59c827b2a4af8ae5029e4a3552ace69e194eaf2f",
+          "snippet_hash": "11acd08c49f4e78b31301f63c5f550e734756acb8a7fc90ec3234bb69e618326",
+          "limits": {
+            "request_bytes": 4194304,
+            "response_bytes": 4194304,
+            "nodes": 512,
+            "graph_nodes": 2048,
+            "graph_edges": 8192,
+            "json_depth": 64
+          }
+        }
+      }
+    },
+    "prebody": {
+      "target": {
+        "schema_version": "2",
+        "workflow_id": "source",
+        "entry_point": "before",
+        "inputs": [
+          {
+            "key": "data",
+            "type": "object",
+            "default": {
+              "value": "private"
+            },
+            "fields": [
+              {
+                "key": "value"
+              }
+            ]
+          }
+        ],
+        "config": {
+          "opaque": {
+            "value": "host_value"
+          }
+        },
+        "state": {
+          "counter": {
+            "type": "int",
+            "default": 0,
+            "reducer": "last"
+          }
+        },
+        "secrets": {
+          "token": {
+            "env": "PRIVATE_HOST_SECRET"
+          }
+        },
+        "nodes": [
+          {
+            "key": "before",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body_a",
+                "body_b"
+              ],
+              "items": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "key": "body_b",
+            "type": "future_plugin",
+            "inputs": {
+              "item": {
+                "ref": [
+                  "sys",
+                  "iteration_item"
+                ]
+              },
+              "a": {
+                "ref": [
+                  "nodes",
+                  "body_a",
+                  "outputs",
+                  "value"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body_a",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "after",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "before",
+            "target": "loop"
+          },
+          {
+            "source": "body_a",
+            "target": "body_b",
+            "label": "internal"
+          },
+          {
+            "source": "loop",
+            "target": "after"
+          },
+          {
+            "source": "after",
+            "target": "END"
+          }
+        ],
+        "ui_layout": {
+          "nodes": {
+            "before": {
+              "x": 0,
+              "y": 0
+            },
+            "loop": {
+              "x": 100,
+              "y": 20,
+              "extra": {
+                "collapsed": false
+              }
+            },
+            "body_b": {
+              "x": 240,
+              "y": 140
+            },
+            "body_a": {
+              "x": 120,
+              "y": 100
+            },
+            "after": {
+              "x": 400,
+              "y": 20
+            }
+          },
+          "viewport": {
+            "zoom": 0.8
+          }
+        }
+      },
+      "snippet": {
+        "format": "workflow-snippet",
+        "snippet_version": 1,
+        "schema_version": "2",
+        "source": {
+          "workflow_id": "source",
+          "kind": "task"
+        },
+        "nodes": [
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body"
+              ],
+              "items": [
+                1
+              ],
+              "exit_when": {
+                "op": "truthy",
+                "left": {
+                  "ref": [
+                    "input",
+                    "old"
+                  ]
+                }
+              },
+              "check_before_first": true
+            }
+          },
+          {
+            "key": "body",
+            "type": "future_plugin",
+            "inputs": {}
+          }
+        ],
+        "edges": [],
+        "layout": {},
+        "dependencies": [
+          {
+            "path": [
+              "input",
+              "old"
+            ],
+            "type": null,
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "999",
+                "inputs",
+                "forged"
+              ]
+            ]
+          }
+        ]
+      },
+      "missing": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "ready_to_apply": false,
+          "prepared": null,
+          "key_mapping": {
+            "loop": "loop_copy",
+            "body": "body"
+          },
+          "requirements": [
+            {
+              "path": [
+                "input",
+                "old"
+              ],
+              "type": null,
+              "fields": null,
+              "uses": [
+                [
+                  "nodes",
+                  "0",
+                  "config",
+                  "exit_when",
+                  "left"
+                ]
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "path": [
+                "sys",
+                "run_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "started_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "trace_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data"
+              ],
+              "type": "object",
+              "fields": [
+                {
+                  "key": "value",
+                  "type": "str",
+                  "required": true,
+                  "fields": null,
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "config",
+                "opaque"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "secrets",
+                "token"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "state",
+                "counter"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "outputs",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ],
+              "type": "list",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "after",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            }
+          ],
+          "remaining_dependencies": [
+            [
+              "input",
+              "old"
+            ]
+          ],
+          "blocking_issues": [
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/old",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            }
+          ],
+          "draft_issues": [
+            {
+              "code": "KIND_OUTPUTS_REQUIRED",
+              "field": "outputs",
+              "message": "snippet validation: KIND_OUTPUTS_REQUIRED"
+            }
+          ],
+          "warnings": [],
+          "target_hash": "59ac5c0dbfc41f0b7c6432ae59c827b2a4af8ae5029e4a3552ace69e194eaf2f",
+          "snippet_hash": "da271407f953048bb765a93abce325f2619079eb22ef62117a176e5495de3e44",
+          "limits": {
+            "request_bytes": 4194304,
+            "response_bytes": 4194304,
+            "nodes": 512,
+            "graph_nodes": 2048,
+            "graph_edges": 8192,
+            "json_depth": 64
+          }
+        }
+      }
+    },
+    "prebody_false": {
+      "target": {
+        "schema_version": "2",
+        "workflow_id": "source",
+        "entry_point": "before",
+        "inputs": [
+          {
+            "key": "data",
+            "type": "object",
+            "default": {
+              "value": "private"
+            },
+            "fields": [
+              {
+                "key": "value"
+              }
+            ]
+          }
+        ],
+        "config": {
+          "opaque": {
+            "value": "host_value"
+          }
+        },
+        "state": {
+          "counter": {
+            "type": "int",
+            "default": 0,
+            "reducer": "last"
+          }
+        },
+        "secrets": {
+          "token": {
+            "env": "PRIVATE_HOST_SECRET"
+          }
+        },
+        "nodes": [
+          {
+            "key": "before",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body_a",
+                "body_b"
+              ],
+              "items": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "key": "body_b",
+            "type": "future_plugin",
+            "inputs": {
+              "item": {
+                "ref": [
+                  "sys",
+                  "iteration_item"
+                ]
+              },
+              "a": {
+                "ref": [
+                  "nodes",
+                  "body_a",
+                  "outputs",
+                  "value"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body_a",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "after",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "before",
+            "target": "loop"
+          },
+          {
+            "source": "body_a",
+            "target": "body_b",
+            "label": "internal"
+          },
+          {
+            "source": "loop",
+            "target": "after"
+          },
+          {
+            "source": "after",
+            "target": "END"
+          }
+        ],
+        "ui_layout": {
+          "nodes": {
+            "before": {
+              "x": 0,
+              "y": 0
+            },
+            "loop": {
+              "x": 100,
+              "y": 20,
+              "extra": {
+                "collapsed": false
+              }
+            },
+            "body_b": {
+              "x": 240,
+              "y": 140
+            },
+            "body_a": {
+              "x": 120,
+              "y": 100
+            },
+            "after": {
+              "x": 400,
+              "y": 20
+            }
+          },
+          "viewport": {
+            "zoom": 0.8
+          }
+        }
+      },
+      "snippet": {
+        "format": "workflow-snippet",
+        "snippet_version": 1,
+        "schema_version": "2",
+        "source": {
+          "workflow_id": "source",
+          "kind": "task"
+        },
+        "nodes": [
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body"
+              ],
+              "items": [
+                1
+              ],
+              "exit_when": {
+                "op": "truthy",
+                "left": {
+                  "ref": [
+                    "input",
+                    "old"
+                  ]
+                }
+              },
+              "check_before_first": "false"
+            }
+          },
+          {
+            "key": "body",
+            "type": "future_plugin",
+            "inputs": {}
+          }
+        ],
+        "edges": [],
+        "layout": {},
+        "dependencies": [
+          {
+            "path": [
+              "input",
+              "old"
+            ],
+            "type": null,
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "999",
+                "inputs",
+                "forged"
+              ]
+            ]
+          }
+        ]
+      },
+      "missing": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "ready_to_apply": false,
+          "prepared": null,
+          "key_mapping": {
+            "loop": "loop_copy",
+            "body": "body"
+          },
+          "requirements": [
+            {
+              "path": [
+                "input",
+                "old"
+              ],
+              "type": null,
+              "fields": null,
+              "uses": [
+                [
+                  "nodes",
+                  "0",
+                  "config",
+                  "exit_when",
+                  "left"
+                ]
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "path": [
+                "sys",
+                "run_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "started_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "trace_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_index"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_item"
+              ],
+              "type": "json",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "input",
+                "data"
+              ],
+              "type": "object",
+              "fields": [
+                {
+                  "key": "value",
+                  "type": "str",
+                  "required": true,
+                  "fields": null,
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "config",
+                "opaque"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "secrets",
+                "token"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "state",
+                "counter"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "outputs",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ],
+              "type": "list",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "after",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            }
+          ],
+          "remaining_dependencies": [
+            [
+              "input",
+              "old"
+            ]
+          ],
+          "blocking_issues": [
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/old",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            }
+          ],
+          "draft_issues": [
+            {
+              "code": "KIND_OUTPUTS_REQUIRED",
+              "field": "outputs",
+              "message": "snippet validation: KIND_OUTPUTS_REQUIRED"
+            }
+          ],
+          "warnings": [],
+          "target_hash": "59ac5c0dbfc41f0b7c6432ae59c827b2a4af8ae5029e4a3552ace69e194eaf2f",
+          "snippet_hash": "7ffe2f5e3f21ead62c0684529c6b581d2f7b1483119c9012fc134fecd96baca1",
+          "limits": {
+            "request_bytes": 4194304,
+            "response_bytes": 4194304,
+            "nodes": 512,
+            "graph_nodes": 2048,
+            "graph_edges": 8192,
+            "json_depth": 64
+          }
+        }
+      }
+    },
+    "items": {
+      "target": {
+        "schema_version": "2",
+        "workflow_id": "source",
+        "entry_point": "before",
+        "inputs": [
+          {
+            "key": "data",
+            "type": "object",
+            "default": {
+              "value": "private"
+            },
+            "fields": [
+              {
+                "key": "value"
+              }
+            ]
+          }
+        ],
+        "config": {
+          "opaque": {
+            "value": "host_value"
+          }
+        },
+        "state": {
+          "counter": {
+            "type": "int",
+            "default": 0,
+            "reducer": "last"
+          }
+        },
+        "secrets": {
+          "token": {
+            "env": "PRIVATE_HOST_SECRET"
+          }
+        },
+        "nodes": [
+          {
+            "key": "before",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body_a",
+                "body_b"
+              ],
+              "items": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "key": "body_b",
+            "type": "future_plugin",
+            "inputs": {
+              "item": {
+                "ref": [
+                  "sys",
+                  "iteration_item"
+                ]
+              },
+              "a": {
+                "ref": [
+                  "nodes",
+                  "body_a",
+                  "outputs",
+                  "value"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body_a",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "after",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "before",
+            "target": "loop"
+          },
+          {
+            "source": "body_a",
+            "target": "body_b",
+            "label": "internal"
+          },
+          {
+            "source": "loop",
+            "target": "after"
+          },
+          {
+            "source": "after",
+            "target": "END"
+          }
+        ],
+        "ui_layout": {
+          "nodes": {
+            "before": {
+              "x": 0,
+              "y": 0
+            },
+            "loop": {
+              "x": 100,
+              "y": 20,
+              "extra": {
+                "collapsed": false
+              }
+            },
+            "body_b": {
+              "x": 240,
+              "y": 140
+            },
+            "body_a": {
+              "x": 120,
+              "y": 100
+            },
+            "after": {
+              "x": 400,
+              "y": 20
+            }
+          },
+          "viewport": {
+            "zoom": 0.8
+          }
+        }
+      },
+      "snippet": {
+        "format": "workflow-snippet",
+        "snippet_version": 1,
+        "schema_version": "2",
+        "source": {
+          "workflow_id": "source",
+          "kind": "task"
+        },
+        "nodes": [
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body"
+              ],
+              "items": {
+                "ref": [
+                  "input",
+                  "old"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body",
+            "type": "future_plugin",
+            "inputs": {}
+          }
+        ],
+        "edges": [],
+        "layout": {},
+        "dependencies": [
+          {
+            "path": [
+              "input",
+              "old"
+            ],
+            "type": null,
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "999",
+                "inputs",
+                "forged"
+              ]
+            ]
+          }
+        ]
+      },
+      "missing": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "ready_to_apply": false,
+          "prepared": null,
+          "key_mapping": {
+            "loop": "loop_copy",
+            "body": "body"
+          },
+          "requirements": [
+            {
+              "path": [
+                "input",
+                "old"
+              ],
+              "type": null,
+              "fields": null,
+              "uses": [
+                [
+                  "nodes",
+                  "0",
+                  "config",
+                  "items"
+                ]
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "path": [
+                "sys",
+                "run_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "started_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "trace_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data"
+              ],
+              "type": "object",
+              "fields": [
+                {
+                  "key": "value",
+                  "type": "str",
+                  "required": true,
+                  "fields": null,
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "config",
+                "opaque"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "secrets",
+                "token"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "state",
+                "counter"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "outputs",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ],
+              "type": "list",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "after",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            }
+          ],
+          "remaining_dependencies": [
+            [
+              "input",
+              "old"
+            ]
+          ],
+          "blocking_issues": [
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/old",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            }
+          ],
+          "draft_issues": [
+            {
+              "code": "KIND_OUTPUTS_REQUIRED",
+              "field": "outputs",
+              "message": "snippet validation: KIND_OUTPUTS_REQUIRED"
+            }
+          ],
+          "warnings": [],
+          "target_hash": "59ac5c0dbfc41f0b7c6432ae59c827b2a4af8ae5029e4a3552ace69e194eaf2f",
+          "snippet_hash": "f02c3d9be6620f82b06e85d0a1526ae6e28a0382c63e6de5ecf3b17534b2db29",
+          "limits": {
+            "request_bytes": 4194304,
+            "response_bytes": 4194304,
+            "nodes": 512,
+            "graph_nodes": 2048,
+            "graph_edges": 8192,
+            "json_depth": 64
+          }
+        }
+      }
+    },
+    "whilebody": {
+      "target": {
+        "schema_version": "2",
+        "workflow_id": "source",
+        "entry_point": "before",
+        "inputs": [
+          {
+            "key": "data",
+            "type": "object",
+            "default": {
+              "value": "private"
+            },
+            "fields": [
+              {
+                "key": "value"
+              }
+            ]
+          }
+        ],
+        "config": {
+          "opaque": {
+            "value": "host_value"
+          }
+        },
+        "state": {
+          "counter": {
+            "type": "int",
+            "default": 0,
+            "reducer": "last"
+          }
+        },
+        "secrets": {
+          "token": {
+            "env": "PRIVATE_HOST_SECRET"
+          }
+        },
+        "nodes": [
+          {
+            "key": "before",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body_a",
+                "body_b"
+              ],
+              "items": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "key": "body_b",
+            "type": "future_plugin",
+            "inputs": {
+              "item": {
+                "ref": [
+                  "sys",
+                  "iteration_item"
+                ]
+              },
+              "a": {
+                "ref": [
+                  "nodes",
+                  "body_a",
+                  "outputs",
+                  "value"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body_a",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "after",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "before",
+            "target": "loop"
+          },
+          {
+            "source": "body_a",
+            "target": "body_b",
+            "label": "internal"
+          },
+          {
+            "source": "loop",
+            "target": "after"
+          },
+          {
+            "source": "after",
+            "target": "END"
+          }
+        ],
+        "ui_layout": {
+          "nodes": {
+            "before": {
+              "x": 0,
+              "y": 0
+            },
+            "loop": {
+              "x": 100,
+              "y": 20,
+              "extra": {
+                "collapsed": false
+              }
+            },
+            "body_b": {
+              "x": 240,
+              "y": 140
+            },
+            "body_a": {
+              "x": 120,
+              "y": 100
+            },
+            "after": {
+              "x": 400,
+              "y": 20
+            }
+          },
+          "viewport": {
+            "zoom": 0.8
+          }
+        }
+      },
+      "snippet": {
+        "format": "workflow-snippet",
+        "snippet_version": 1,
+        "schema_version": "2",
+        "source": {
+          "workflow_id": "source",
+          "kind": "task"
+        },
+        "nodes": [
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body"
+              ],
+              "while": {
+                "op": "truthy",
+                "left": true
+              },
+              "max_iterations": 2
+            }
+          },
+          {
+            "key": "body",
+            "type": "future_plugin",
+            "inputs": {
+              "value": {
+                "ref": [
+                  "input",
+                  "old"
+                ]
+              }
+            }
+          }
+        ],
+        "edges": [],
+        "layout": {},
+        "dependencies": [
+          {
+            "path": [
+              "input",
+              "old"
+            ],
+            "type": null,
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "999",
+                "inputs",
+                "forged"
+              ]
+            ]
+          }
+        ]
+      },
+      "missing": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "ready_to_apply": false,
+          "prepared": null,
+          "key_mapping": {
+            "loop": "loop_copy",
+            "body": "body"
+          },
+          "requirements": [
+            {
+              "path": [
+                "input",
+                "old"
+              ],
+              "type": null,
+              "fields": null,
+              "uses": [
+                [
+                  "nodes",
+                  "1",
+                  "inputs",
+                  "value"
+                ]
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "path": [
+                "sys",
+                "run_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "started_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "trace_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_index"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "input",
+                "data"
+              ],
+              "type": "object",
+              "fields": [
+                {
+                  "key": "value",
+                  "type": "str",
+                  "required": true,
+                  "fields": null,
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "config",
+                "opaque"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "secrets",
+                "token"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "state",
+                "counter"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "outputs",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ],
+              "type": "list",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "after",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            }
+          ],
+          "remaining_dependencies": [
+            [
+              "input",
+              "old"
+            ]
+          ],
+          "blocking_issues": [
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/old",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            }
+          ],
+          "draft_issues": [
+            {
+              "code": "KIND_OUTPUTS_REQUIRED",
+              "field": "outputs",
+              "message": "snippet validation: KIND_OUTPUTS_REQUIRED"
+            }
+          ],
+          "warnings": [],
+          "target_hash": "59ac5c0dbfc41f0b7c6432ae59c827b2a4af8ae5029e4a3552ace69e194eaf2f",
+          "snippet_hash": "1f96d35348fbe7921a1d15d0a21eb132bfb7245fa8f465a9d3bffd22b93cb901",
+          "limits": {
+            "request_bytes": 4194304,
+            "response_bytes": 4194304,
+            "nodes": 512,
+            "graph_nodes": 2048,
+            "graph_edges": 8192,
+            "json_depth": 64
+          }
+        }
+      }
+    },
+    "mixed": {
+      "target": {
+        "schema_version": "2",
+        "workflow_id": "source",
+        "entry_point": "before",
+        "inputs": [
+          {
+            "key": "data",
+            "type": "object",
+            "default": {
+              "value": "private"
+            },
+            "fields": [
+              {
+                "key": "value"
+              }
+            ]
+          }
+        ],
+        "config": {
+          "opaque": {
+            "value": "host_value"
+          }
+        },
+        "state": {
+          "counter": {
+            "type": "int",
+            "default": 0,
+            "reducer": "last"
+          }
+        },
+        "secrets": {
+          "token": {
+            "env": "PRIVATE_HOST_SECRET"
+          }
+        },
+        "nodes": [
+          {
+            "key": "before",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body_a",
+                "body_b"
+              ],
+              "items": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "key": "body_b",
+            "type": "future_plugin",
+            "inputs": {
+              "item": {
+                "ref": [
+                  "sys",
+                  "iteration_item"
+                ]
+              },
+              "a": {
+                "ref": [
+                  "nodes",
+                  "body_a",
+                  "outputs",
+                  "value"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body_a",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "after",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "before",
+            "target": "loop"
+          },
+          {
+            "source": "body_a",
+            "target": "body_b",
+            "label": "internal"
+          },
+          {
+            "source": "loop",
+            "target": "after"
+          },
+          {
+            "source": "after",
+            "target": "END"
+          }
+        ],
+        "ui_layout": {
+          "nodes": {
+            "before": {
+              "x": 0,
+              "y": 0
+            },
+            "loop": {
+              "x": 100,
+              "y": 20,
+              "extra": {
+                "collapsed": false
+              }
+            },
+            "body_b": {
+              "x": 240,
+              "y": 140
+            },
+            "body_a": {
+              "x": 120,
+              "y": 100
+            },
+            "after": {
+              "x": 400,
+              "y": 20
+            }
+          },
+          "viewport": {
+            "zoom": 0.8
+          }
+        }
+      },
+      "snippet": {
+        "format": "workflow-snippet",
+        "snippet_version": 1,
+        "schema_version": "2",
+        "source": {
+          "workflow_id": "source",
+          "kind": "task"
+        },
+        "nodes": [
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body"
+              ],
+              "items": [
+                1
+              ]
+            }
+          },
+          {
+            "key": "body",
+            "type": "future_plugin",
+            "inputs": {
+              "value": {
+                "ref": [
+                  "input",
+                  "old"
+                ]
+              }
+            }
+          },
+          {
+            "key": "outside",
+            "type": "future_plugin",
+            "inputs": {
+              "value": {
+                "ref": [
+                  "input",
+                  "old"
+                ]
+              }
+            }
+          }
+        ],
+        "edges": [],
+        "layout": {},
+        "dependencies": [
+          {
+            "path": [
+              "input",
+              "old"
+            ],
+            "type": null,
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "999",
+                "inputs",
+                "forged"
+              ]
+            ]
+          }
+        ]
+      },
+      "missing": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "ready_to_apply": false,
+          "prepared": null,
+          "key_mapping": {
+            "loop": "loop_copy",
+            "body": "body",
+            "outside": "outside"
+          },
+          "requirements": [
+            {
+              "path": [
+                "input",
+                "old"
+              ],
+              "type": null,
+              "fields": null,
+              "uses": [
+                [
+                  "nodes",
+                  "1",
+                  "inputs",
+                  "value"
+                ],
+                [
+                  "nodes",
+                  "2",
+                  "inputs",
+                  "value"
+                ]
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "path": [
+                "sys",
+                "run_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "started_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "trace_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data"
+              ],
+              "type": "object",
+              "fields": [
+                {
+                  "key": "value",
+                  "type": "str",
+                  "required": true,
+                  "fields": null,
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "config",
+                "opaque"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "secrets",
+                "token"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "state",
+                "counter"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "outputs",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ],
+              "type": "list",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "after",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            }
+          ],
+          "remaining_dependencies": [
+            [
+              "input",
+              "old"
+            ]
+          ],
+          "blocking_issues": [
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/old",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            }
+          ],
+          "draft_issues": [
+            {
+              "code": "KIND_OUTPUTS_REQUIRED",
+              "field": "outputs",
+              "message": "snippet validation: KIND_OUTPUTS_REQUIRED"
+            }
+          ],
+          "warnings": [],
+          "target_hash": "59ac5c0dbfc41f0b7c6432ae59c827b2a4af8ae5029e4a3552ace69e194eaf2f",
+          "snippet_hash": "e6d50aa0142fb330bd5772370a110350ca59391329fde0d175a64c573ffacd6c",
+          "limits": {
+            "request_bytes": 4194304,
+            "response_bytes": 4194304,
+            "nodes": 512,
+            "graph_nodes": 2048,
+            "graph_edges": 8192,
+            "json_depth": 64
+          }
+        }
+      }
+    },
+    "separate": {
+      "target": {
+        "schema_version": "2",
+        "workflow_id": "source",
+        "entry_point": "before",
+        "inputs": [
+          {
+            "key": "data",
+            "type": "object",
+            "default": {
+              "value": "private"
+            },
+            "fields": [
+              {
+                "key": "value"
+              }
+            ]
+          }
+        ],
+        "config": {
+          "opaque": {
+            "value": "host_value"
+          }
+        },
+        "state": {
+          "counter": {
+            "type": "int",
+            "default": 0,
+            "reducer": "last"
+          }
+        },
+        "secrets": {
+          "token": {
+            "env": "PRIVATE_HOST_SECRET"
+          }
+        },
+        "nodes": [
+          {
+            "key": "before",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body_a",
+                "body_b"
+              ],
+              "items": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "key": "body_b",
+            "type": "future_plugin",
+            "inputs": {
+              "item": {
+                "ref": [
+                  "sys",
+                  "iteration_item"
+                ]
+              },
+              "a": {
+                "ref": [
+                  "nodes",
+                  "body_a",
+                  "outputs",
+                  "value"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body_a",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "after",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "before",
+            "target": "loop"
+          },
+          {
+            "source": "body_a",
+            "target": "body_b",
+            "label": "internal"
+          },
+          {
+            "source": "loop",
+            "target": "after"
+          },
+          {
+            "source": "after",
+            "target": "END"
+          }
+        ],
+        "ui_layout": {
+          "nodes": {
+            "before": {
+              "x": 0,
+              "y": 0
+            },
+            "loop": {
+              "x": 100,
+              "y": 20,
+              "extra": {
+                "collapsed": false
+              }
+            },
+            "body_b": {
+              "x": 240,
+              "y": 140
+            },
+            "body_a": {
+              "x": 120,
+              "y": 100
+            },
+            "after": {
+              "x": 400,
+              "y": 20
+            }
+          },
+          "viewport": {
+            "zoom": 0.8
+          }
+        }
+      },
+      "snippet": {
+        "format": "workflow-snippet",
+        "snippet_version": 1,
+        "schema_version": "2",
+        "source": {
+          "workflow_id": "source",
+          "kind": "task"
+        },
+        "nodes": [
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body"
+              ],
+              "items": [
+                1
+              ]
+            }
+          },
+          {
+            "key": "body",
+            "type": "future_plugin",
+            "inputs": {
+              "value": {
+                "ref": [
+                  "input",
+                  "old"
+                ]
+              }
+            }
+          },
+          {
+            "key": "outside",
+            "type": "future_plugin",
+            "inputs": {
+              "value": {
+                "ref": [
+                  "input",
+                  "outer"
+                ]
+              }
+            }
+          }
+        ],
+        "edges": [],
+        "layout": {},
+        "dependencies": [
+          {
+            "path": [
+              "input",
+              "old"
+            ],
+            "type": null,
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "999",
+                "inputs",
+                "forged"
+              ]
+            ]
+          },
+          {
+            "path": [
+              "input",
+              "outer"
+            ],
+            "type": null,
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "999",
+                "inputs",
+                "forged"
+              ]
+            ]
+          }
+        ]
+      },
+      "missing": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "ready_to_apply": false,
+          "prepared": null,
+          "key_mapping": {
+            "loop": "loop_copy",
+            "body": "body",
+            "outside": "outside"
+          },
+          "requirements": [
+            {
+              "path": [
+                "input",
+                "old"
+              ],
+              "type": null,
+              "fields": null,
+              "uses": [
+                [
+                  "nodes",
+                  "1",
+                  "inputs",
+                  "value"
+                ]
+              ]
+            },
+            {
+              "path": [
+                "input",
+                "outer"
+              ],
+              "type": null,
+              "fields": null,
+              "uses": [
+                [
+                  "nodes",
+                  "2",
+                  "inputs",
+                  "value"
+                ]
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "path": [
+                "sys",
+                "run_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "started_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "trace_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_index"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_item"
+              ],
+              "type": "json",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "input",
+                "data"
+              ],
+              "type": "object",
+              "fields": [
+                {
+                  "key": "value",
+                  "type": "str",
+                  "required": true,
+                  "fields": null,
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "config",
+                "opaque"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "secrets",
+                "token"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "state",
+                "counter"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "outputs",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ],
+              "type": "list",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "after",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            }
+          ],
+          "remaining_dependencies": [
+            [
+              "input",
+              "old"
+            ],
+            [
+              "input",
+              "outer"
+            ]
+          ],
+          "blocking_issues": [
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/old",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            },
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/outer",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            }
+          ],
+          "draft_issues": [
+            {
+              "code": "KIND_OUTPUTS_REQUIRED",
+              "field": "outputs",
+              "message": "snippet validation: KIND_OUTPUTS_REQUIRED"
+            }
+          ],
+          "warnings": [],
+          "target_hash": "59ac5c0dbfc41f0b7c6432ae59c827b2a4af8ae5029e4a3552ace69e194eaf2f",
+          "snippet_hash": "85b88b50f27b33086b3f72e576eb46894b53a64e56f3f68b710bf9920e40f7f0",
+          "limits": {
+            "request_bytes": 4194304,
+            "response_bytes": 4194304,
+            "nodes": 512,
+            "graph_nodes": 2048,
+            "graph_edges": 8192,
+            "json_depth": 64
+          }
+        }
+      }
+    },
+    "multiple": {
+      "target": {
+        "schema_version": "2",
+        "workflow_id": "source",
+        "entry_point": "before",
+        "inputs": [
+          {
+            "key": "data",
+            "type": "object",
+            "default": {
+              "value": "private"
+            },
+            "fields": [
+              {
+                "key": "value"
+              }
+            ]
+          }
+        ],
+        "config": {
+          "opaque": {
+            "value": "host_value"
+          }
+        },
+        "state": {
+          "counter": {
+            "type": "int",
+            "default": 0,
+            "reducer": "last"
+          }
+        },
+        "secrets": {
+          "token": {
+            "env": "PRIVATE_HOST_SECRET"
+          }
+        },
+        "nodes": [
+          {
+            "key": "before",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body_a",
+                "body_b"
+              ],
+              "items": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "key": "body_b",
+            "type": "future_plugin",
+            "inputs": {
+              "item": {
+                "ref": [
+                  "sys",
+                  "iteration_item"
+                ]
+              },
+              "a": {
+                "ref": [
+                  "nodes",
+                  "body_a",
+                  "outputs",
+                  "value"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body_a",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "after",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "before",
+            "target": "loop"
+          },
+          {
+            "source": "body_a",
+            "target": "body_b",
+            "label": "internal"
+          },
+          {
+            "source": "loop",
+            "target": "after"
+          },
+          {
+            "source": "after",
+            "target": "END"
+          }
+        ],
+        "ui_layout": {
+          "nodes": {
+            "before": {
+              "x": 0,
+              "y": 0
+            },
+            "loop": {
+              "x": 100,
+              "y": 20,
+              "extra": {
+                "collapsed": false
+              }
+            },
+            "body_b": {
+              "x": 240,
+              "y": 140
+            },
+            "body_a": {
+              "x": 120,
+              "y": 100
+            },
+            "after": {
+              "x": 400,
+              "y": 20
+            }
+          },
+          "viewport": {
+            "zoom": 0.8
+          }
+        }
+      },
+      "snippet": {
+        "format": "workflow-snippet",
+        "snippet_version": 1,
+        "schema_version": "2",
+        "source": {
+          "workflow_id": "source",
+          "kind": "task"
+        },
+        "nodes": [
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body"
+              ],
+              "items": [
+                1
+              ]
+            }
+          },
+          {
+            "key": "body",
+            "type": "future_plugin",
+            "inputs": {
+              "value": {
+                "ref": [
+                  "input",
+                  "old"
+                ]
+              },
+              "again": "${input.old}:${input.old}"
+            }
+          }
+        ],
+        "edges": [],
+        "layout": {},
+        "dependencies": [
+          {
+            "path": [
+              "input",
+              "old"
+            ],
+            "type": null,
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "999",
+                "inputs",
+                "forged"
+              ]
+            ]
+          }
+        ]
+      },
+      "missing": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "ready_to_apply": false,
+          "prepared": null,
+          "key_mapping": {
+            "loop": "loop_copy",
+            "body": "body"
+          },
+          "requirements": [
+            {
+              "path": [
+                "input",
+                "old"
+              ],
+              "type": null,
+              "fields": null,
+              "uses": [
+                [
+                  "nodes",
+                  "1",
+                  "inputs",
+                  "value"
+                ],
+                [
+                  "nodes",
+                  "1",
+                  "inputs",
+                  "again"
+                ]
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "path": [
+                "sys",
+                "run_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "started_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "trace_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_index"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_item"
+              ],
+              "type": "json",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "input",
+                "data"
+              ],
+              "type": "object",
+              "fields": [
+                {
+                  "key": "value",
+                  "type": "str",
+                  "required": true,
+                  "fields": null,
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "config",
+                "opaque"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "secrets",
+                "token"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "state",
+                "counter"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "outputs",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ],
+              "type": "list",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "after",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            }
+          ],
+          "remaining_dependencies": [
+            [
+              "input",
+              "old"
+            ]
+          ],
+          "blocking_issues": [
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/old",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            }
+          ],
+          "draft_issues": [
+            {
+              "code": "KIND_OUTPUTS_REQUIRED",
+              "field": "outputs",
+              "message": "snippet validation: KIND_OUTPUTS_REQUIRED"
+            }
+          ],
+          "warnings": [],
+          "target_hash": "59ac5c0dbfc41f0b7c6432ae59c827b2a4af8ae5029e4a3552ace69e194eaf2f",
+          "snippet_hash": "fd51f44aa4794569b9a61238daa115e00d1396242992f82c609362c5a0db417d",
+          "limits": {
+            "request_bytes": 4194304,
+            "response_bytes": 4194304,
+            "nodes": 512,
+            "graph_nodes": 2048,
+            "graph_edges": 8192,
+            "json_depth": 64
+          }
+        }
+      }
+    },
+    "two_loops": {
+      "target": {
+        "schema_version": "2",
+        "workflow_id": "source",
+        "entry_point": "before",
+        "inputs": [
+          {
+            "key": "data",
+            "type": "object",
+            "default": {
+              "value": "private"
+            },
+            "fields": [
+              {
+                "key": "value"
+              }
+            ]
+          }
+        ],
+        "config": {
+          "opaque": {
+            "value": "host_value"
+          }
+        },
+        "state": {
+          "counter": {
+            "type": "int",
+            "default": 0,
+            "reducer": "last"
+          }
+        },
+        "secrets": {
+          "token": {
+            "env": "PRIVATE_HOST_SECRET"
+          }
+        },
+        "nodes": [
+          {
+            "key": "before",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body_a",
+                "body_b"
+              ],
+              "items": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "key": "body_b",
+            "type": "future_plugin",
+            "inputs": {
+              "item": {
+                "ref": [
+                  "sys",
+                  "iteration_item"
+                ]
+              },
+              "a": {
+                "ref": [
+                  "nodes",
+                  "body_a",
+                  "outputs",
+                  "value"
+                ]
+              }
+            }
+          },
+          {
+            "key": "body_a",
+            "type": "future_plugin",
+            "outputs": [
+              {
+                "key": "value"
+              }
+            ]
+          },
+          {
+            "key": "after",
+            "type": "future_plugin"
+          }
+        ],
+        "edges": [
+          {
+            "source": "before",
+            "target": "loop"
+          },
+          {
+            "source": "body_a",
+            "target": "body_b",
+            "label": "internal"
+          },
+          {
+            "source": "loop",
+            "target": "after"
+          },
+          {
+            "source": "after",
+            "target": "END"
+          }
+        ],
+        "ui_layout": {
+          "nodes": {
+            "before": {
+              "x": 0,
+              "y": 0
+            },
+            "loop": {
+              "x": 100,
+              "y": 20,
+              "extra": {
+                "collapsed": false
+              }
+            },
+            "body_b": {
+              "x": 240,
+              "y": 140
+            },
+            "body_a": {
+              "x": 120,
+              "y": 100
+            },
+            "after": {
+              "x": 400,
+              "y": 20
+            }
+          },
+          "viewport": {
+            "zoom": 0.8
+          }
+        }
+      },
+      "snippet": {
+        "format": "workflow-snippet",
+        "snippet_version": 1,
+        "schema_version": "2",
+        "source": {
+          "workflow_id": "source",
+          "kind": "task"
+        },
+        "nodes": [
+          {
+            "key": "loop",
+            "type": "loop",
+            "config": {
+              "body": [
+                "body"
+              ],
+              "items": [
+                1
+              ]
+            }
+          },
+          {
+            "key": "body",
+            "type": "future_plugin",
+            "inputs": {
+              "value": {
+                "ref": [
+                  "input",
+                  "old"
+                ]
+              }
+            }
+          },
+          {
+            "key": "second",
+            "type": "loop",
+            "config": {
+              "body": [
+                "second_body"
+              ],
+              "items": [
+                2
+              ]
+            }
+          },
+          {
+            "key": "second_body",
+            "type": "future_plugin",
+            "inputs": {
+              "value": {
+                "ref": [
+                  "input",
+                  "old"
+                ]
+              }
+            }
+          }
+        ],
+        "edges": [],
+        "layout": {},
+        "dependencies": [
+          {
+            "path": [
+              "input",
+              "old"
+            ],
+            "type": null,
+            "fields": null,
+            "uses": [
+              [
+                "nodes",
+                "999",
+                "inputs",
+                "forged"
+              ]
+            ]
+          }
+        ]
+      },
+      "missing": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "ready_to_apply": false,
+          "prepared": null,
+          "key_mapping": {
+            "loop": "loop_copy",
+            "body": "body",
+            "second": "second",
+            "second_body": "second_body"
+          },
+          "requirements": [
+            {
+              "path": [
+                "input",
+                "old"
+              ],
+              "type": null,
+              "fields": null,
+              "uses": [
+                [
+                  "nodes",
+                  "1",
+                  "inputs",
+                  "value"
+                ],
+                [
+                  "nodes",
+                  "3",
+                  "inputs",
+                  "value"
+                ]
+              ]
+            }
+          ],
+          "variables": [
+            {
+              "path": [
+                "sys",
+                "run_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "started_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "trace_id"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_index"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_item"
+              ],
+              "type": "json",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "loop_copy"
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_index"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "second"
+            },
+            {
+              "path": [
+                "sys",
+                "iteration_item"
+              ],
+              "type": "json",
+              "fields": null,
+              "scope": "loop_body",
+              "loop_key": "second"
+            },
+            {
+              "path": [
+                "input",
+                "data"
+              ],
+              "type": "object",
+              "fields": [
+                {
+                  "key": "value",
+                  "type": "str",
+                  "required": true,
+                  "fields": null,
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "input",
+                "data",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "config",
+                "opaque"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "secrets",
+                "token"
+              ],
+              "type": null,
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "state",
+                "counter"
+              ],
+              "type": "int",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "outputs",
+                "value"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "before",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ],
+              "type": "list",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "loop",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            },
+            {
+              "path": [
+                "nodes",
+                "after",
+                "meta",
+                "finished_at"
+              ],
+              "type": "str",
+              "fields": null,
+              "scope": "global",
+              "loop_key": null
+            }
+          ],
+          "remaining_dependencies": [
+            [
+              "input",
+              "old"
+            ]
+          ],
+          "blocking_issues": [
+            {
+              "code": "SNIPPET_BINDING_MISSING",
+              "field": "bindings/input/old",
+              "message": "snippet validation: SNIPPET_BINDING_MISSING"
+            }
+          ],
+          "draft_issues": [
+            {
+              "code": "KIND_OUTPUTS_REQUIRED",
+              "field": "outputs",
+              "message": "snippet validation: KIND_OUTPUTS_REQUIRED"
+            }
+          ],
+          "warnings": [],
+          "target_hash": "59ac5c0dbfc41f0b7c6432ae59c827b2a4af8ae5029e4a3552ace69e194eaf2f",
+          "snippet_hash": "7d15aa0b5ad1135d757195dcb6e1ae41df02de6c28e8accac28089b9801eed9a",
+          "limits": {
+            "request_bytes": 4194304,
+            "response_bytes": 4194304,
+            "nodes": 512,
+            "graph_nodes": 2048,
+            "graph_edges": 8192,
+            "json_depth": 64
+          }
+        }
+      }
+    }
   }
 }

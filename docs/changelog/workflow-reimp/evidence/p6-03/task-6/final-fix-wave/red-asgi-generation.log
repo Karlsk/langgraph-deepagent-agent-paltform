@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 6 items / 5 deselected / 1 selected
+
+tests/integration/workflow/test_snippet_product_paths.py::test_actual_http_candidate_scope_goldens ERROR [100%]
+
+==================================== ERRORS ====================================
+__________ ERROR at setup of test_actual_http_candidate_scope_goldens __________
+E   subprocess.CalledProcessError: Command '['/Applications/Docker.app/Contents/Resources/bin/docker', 'inspect', 'codex-workflow-p6-db']' returned non-zero exit status 1.
+---------------------------- Captured stderr setup -----------------------------
+permission denied while trying to connect to the docker API at unix:///Users/gaorenjie/.docker/run/docker.sock
+=========================== short test summary info ============================
+ERROR tests/integration/workflow/test_snippet_product_paths.py::test_actual_http_candidate_scope_goldens
+======================== 5 deselected, 1 error in 2.04s ========================

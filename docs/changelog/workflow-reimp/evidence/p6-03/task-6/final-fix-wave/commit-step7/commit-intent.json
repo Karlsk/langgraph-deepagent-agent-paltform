@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "git",
+    "commit",
+    "-m",
+    "fix(workflow): filter snippet binding candidates by scope"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "expected_parent": "dd88d088db79b435a0a602b5bc59fc6f0c630ae9",
+  "conventional_message": "fix(workflow): filter snippet binding candidates by scope",
+  "six_source_cached_diff_check_exit": 0,
+  "all_cached_diff_check_exit": 2,
+  "all_cached_whitespace_raw_preserved": true,
+  "no_hooks_bypass": true,
+  "no_source_or_frozen_evidence_edits": true,
+  "no_suite_reruns": true,
+  "push_merge_deploy": false
+}

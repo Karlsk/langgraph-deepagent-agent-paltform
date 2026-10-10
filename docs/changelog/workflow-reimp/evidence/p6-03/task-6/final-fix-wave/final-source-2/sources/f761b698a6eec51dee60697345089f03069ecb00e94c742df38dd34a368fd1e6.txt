@@ -1,0 +1,14 @@
+import asyncio, socket, subprocess, sys
+import psycopg,psycopg2
+from rich.console import Console
+from tests.integration.workflow.p6_debug_pg_fixtures import retained_identity,public_digests
+from sqlmodel import create_engine
+checks=[]
+for name,call in [('dns',lambda:socket.getaddrinfo('denied.invalid',443)),('transport',lambda:socket.socket().connect(('127.0.0.1',15449))),('wrong_pg',lambda:psycopg.connect(host='127.0.0.1',port=15448,dbname='workflow_fix01_test',user='workflow_test')),('wrong_pg2',lambda:psycopg2.connect('host=127.0.0.1 port=15449 dbname=other user=workflow_test')),('docker_mutation',lambda:sys.audit('subprocess.Popen','docker',['docker','start','codex-workflow-p6-db'],None,None)),('other_inspect',lambda:sys.audit('subprocess.Popen','docker',['docker','inspect','other'],None,None)),('shell',lambda:sys.audit('subprocess.Popen','/bin/sh',['/bin/sh','-c','true'],None,None))]:
+    try: call()
+    except RuntimeError as e: checks.append((name,str(e)))
+    else: raise AssertionError(name)
+url=retained_identity(); engine=create_engine(url,hide_parameters=True)
+try: facts=public_digests(engine)
+finally:engine.dispose()
+Console().print_json(data={'refusals':checks,'allowed_exact_retained_identity':True,'public_digests':facts})

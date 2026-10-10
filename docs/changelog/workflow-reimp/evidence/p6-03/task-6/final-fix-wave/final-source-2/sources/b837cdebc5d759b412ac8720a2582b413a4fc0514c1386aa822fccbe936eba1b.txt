@@ -1,0 +1,18 @@
+"""Archive actual baseline/current product sources and zero-context diffs for offline audit."""
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+REPO = Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+OUT = REPO / 'docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave'
+BASE = 'f7765fdc3596b72d45d38ce7370f485efa5b5628'
+names = subprocess.check_output(['git', 'diff', '--name-only', BASE, '--', 'app', 'agent-web/src'], cwd=REPO).decode().splitlines()
+files = {}
+for name in sorted(set(names) | {'app/workflow/models.py', 'app/workflow/ports.py', 'app/workflow/value_resolver.py'}):
+    path = REPO / name
+    old = subprocess.run(['git', 'show', f'{BASE}:{name}'], cwd=REPO, capture_output=True)
+    diff = subprocess.check_output(['git', 'diff', '--no-ext-diff', '--no-color', '-U0', BASE, '--', name], cwd=REPO).decode()
+    files[name] = {'baseline_text': old.stdout.decode() if old.returncode == 0 else None, 'baseline_sha256': hashlib.sha256(old.stdout).hexdigest() if old.returncode == 0 else None, 'current_sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'diff': diff}
+(OUT / 'git-source-inventory.json').write_text(json.dumps({'baseline': BASE, 'product_names': names, 'files': files}, indent=2) + '\n')
+print('actual baseline-to-current product inventory', len(names))

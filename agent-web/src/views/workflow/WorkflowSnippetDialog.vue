@@ -1,15 +1,51 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { useWorkflowSnippet } from '@/composables/useWorkflowSnippet'
-import type { SnippetDependencyDTO, SnippetVariableDTO } from '@/workflow/v2Snippet'
+import { parseSnippetJson, type SnippetDependencyDTO, type SnippetDocumentDTO, type SnippetVariableDTO } from '@/workflow/v2Snippet'
 const props = defineProps<{ state: ReturnType<typeof useWorkflowSnippet> }>()
 const { visible, mode, pasteText, bindings, exported, prepared, copyText, manualCopy, loading, error, fieldIssues, inputReady, canApply } = props.state
 // Retain catalog metadata while editing bindings invalidates the applicable preview.
 const requirements = ref<SnippetDependencyDTO[]>([])
 const variables = ref<SnippetVariableDTO[]>([])
-watch(prepared, value => { if (value) { requirements.value = value.requirements; variables.value = value.variables } })
-watch(pasteText, () => { requirements.value = []; variables.value = []; bindings.value = [] })
-watch(visible, value => { if (!value) { requirements.value = []; variables.value = [] } })
+const keyMapping = ref<Record<string, string>>({})
+watch(prepared, value => { if (value) { requirements.value = value.requirements; variables.value = value.variables; keyMapping.value = value.key_mapping } })
+watch(pasteText, () => { requirements.value = []; variables.value = []; keyMapping.value = {}; bindings.value = [] })
+watch(visible, value => { if (!value) { requirements.value = []; variables.value = []; keyMapping.value = {} } })
+// Rebuilt response uses identify actual value sites; incoming dependency metadata is ignored.
+const bindingOptions = computed(() => {
+  let snippet: SnippetDocumentDTO
+  try { snippet = parseSnippetJson(pasteText.value) as SnippetDocumentDTO }
+  catch { return [] }
+  const loops = new Map(snippet.nodes.filter(node => node.type === 'loop').map(node => [node.key, node]))
+  const bodyOwners = new Map<string, string>()
+  for (const loop of loops.values()) {
+    for (const key of loop.config.body as string[]) bodyOwners.set(key, loop.key)
+  }
+  return requirements.value.map(requirement => {
+    const owners = requirement.uses.map(use => {
+      const node = use[0] === 'nodes' ? snippet.nodes[Number(use[1])] : undefined
+      const source = node?.key ?? snippet.edges[Number(use[1])]?.source
+      const late = node?.type === 'loop' && use[2] === 'config' && ['exit_when', 'while'].includes(use[3] ?? '')
+      const owner = late ? node.key : bodyOwners.get(source ?? '')
+      const loop = loops.get(owner ?? '')
+      const checkBefore = loop?.config.check_before_first
+      const preBody = checkBefore === true || checkBefore === 1 || typeof checkBefore === 'string' && ['1', 'true', 't', 'yes', 'y', 'on'].includes(checkBefore.toLowerCase())
+      return loop && !(late && preBody) ? loop : null
+    })
+    const options = new Map<string, { variable: SnippetVariableDTO; owners: string[] }>()
+    for (const variable of variables.value) {
+      if (variable.scope === 'loop_body' && (
+        variable.path[0] !== 'sys' || !owners.length || owners.some(loop => !loop || variable.path[1] === 'iteration_item' && loop.config.while != null) ||
+        !owners.some(loop => loop && keyMapping.value[loop.key] === variable.loop_key)
+      )) continue
+      const key = JSON.stringify(variable.path)
+      const option = options.get(key) ?? { variable, owners: [] }
+      if (variable.loop_key && !option.owners.includes(variable.loop_key)) option.owners.push(variable.loop_key)
+      options.set(key, option)
+    }
+    return [...options.values()]
+  })
+})
 const notices = computed(() => [...(prepared.value?.blocking_issues ?? []), ...(prepared.value?.draft_issues ?? []), ...(prepared.value?.warnings ?? [])])
 function onDialogUpdate(value: boolean): void { if (!value) props.state.close() }
 function bindingValue(path: string[]): string {
@@ -48,7 +84,7 @@ function bind(path: string[], event: Event): void {
           {{ requirement.path.join('/') }} · {{ requirement.type ?? '未知类型' }}
           <select :data-testid="`snippet-binding-${index}`" :value="bindingValue(requirement.path)" :disabled="!inputReady" @change="bind(requirement.path, $event)">
             <option value="">请选择完整目标路径</option>
-            <option v-for="variable in variables" :key="JSON.stringify(variable.path)" :value="JSON.stringify(variable.path)">{{ variable.path.join('/') }} · {{ variable.type ?? '未知类型' }} · {{ variable.scope }} {{ variable.loop_key ?? '' }}</option>
+            <option v-for="option in bindingOptions[index]" :key="JSON.stringify(option.variable.path)" :value="JSON.stringify(option.variable.path)">{{ option.variable.path.join('/') }} · {{ option.variable.type ?? '未知类型' }} · {{ option.variable.scope }} {{ option.owners.join(', ') }}</option>
           </select>
         </label>
         <button data-testid="snippet-prepare" class="app-btn app-btn--secondary" :disabled="loading || !inputReady || !pasteText.trim()" @click="state.prepare()">准备并预览</button>

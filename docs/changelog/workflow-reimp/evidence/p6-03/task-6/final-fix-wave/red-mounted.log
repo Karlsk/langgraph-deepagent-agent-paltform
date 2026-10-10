@@ -1,0 +1,93 @@
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ❯ tests/components/workflow-snippet-dialog.spec.ts (14 tests | 11 failed) 95ms
+   ✓ snippet panel user interactions > shows expansion, omitted edges, dependencies, pin warnings and manual clipboard fallback 24ms
+   ✓ snippet panel user interactions > requires an explicit same-name full-path selection, re-prepares, and applies once 12ms
+   ✓ snippet panel user interactions > local invalid JSON and cancellation never change the draft 7ms
+   × actual backend received candidate eligibility > ordinary offers legal complete-path options at every rebuilt use 9ms
+     → expected [ '', '["sys","run_id"]', …(17) ] to not include '["nodes","body_a","outputs","value"]'
+   × actual backend received candidate eligibility > body offers legal complete-path options at every rebuilt use 4ms
+     → expected [ '', '["sys","run_id"]', …(19) ] to not include '["nodes","body_a","outputs","value"]'
+   × actual backend received candidate eligibility > edge offers legal complete-path options at every rebuilt use 4ms
+     → expected [ '', '["sys","run_id"]', …(19) ] to not include '["nodes","body_a","outputs","value"]'
+   × actual backend received candidate eligibility > boundary offers legal complete-path options at every rebuilt use 4ms
+     → expected [ '', '["sys","run_id"]', …(19) ] to not include '["nodes","body_a","outputs","value"]'
+   × actual backend received candidate eligibility > prebody offers legal complete-path options at every rebuilt use 3ms
+     → expected [ '', '["sys","run_id"]', …(19) ] to not include '["nodes","body_a","outputs","value"]'
+   × actual backend received candidate eligibility > items offers legal complete-path options at every rebuilt use 4ms
+     → expected [ '', '["sys","run_id"]', …(19) ] to not include '["nodes","body_a","outputs","value"]'
+   × actual backend received candidate eligibility > whilebody offers legal complete-path options at every rebuilt use 5ms
+     → expected [ '', '["sys","run_id"]', …(18) ] to not include '["nodes","body_a","outputs","value"]'
+   × actual backend received candidate eligibility > mixed offers legal complete-path options at every rebuilt use 5ms
+     → expected [ '', '["sys","run_id"]', …(19) ] to not include '["nodes","body_a","outputs","value"]'
+   × actual backend received candidate eligibility > separate offers legal complete-path options at every rebuilt use 5ms
+     → expected [ '', '["sys","run_id"]', …(19) ] to not include '["nodes","body_a","outputs","value"]'
+   × actual backend received candidate eligibility > multiple offers legal complete-path options at every rebuilt use 4ms
+     → expected [ '', '["sys","run_id"]', …(19) ] to not include '["nodes","body_a","outputs","value"]'
+   × actual backend received candidate eligibility > two_loops offers legal complete-path options at every rebuilt use 4ms
+     → expected [ '', '["sys","run_id"]', …(21) ] to not include '["nodes","body_a","outputs","value"]'
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/components/workflow-snippet-dialog.spec.ts > actual backend received candidate eligibility > ordinary offers legal complete-path options at every rebuilt use
+AssertionError: expected [ '', '["sys","run_id"]', …(17) ] to not include '["nodes","body_a","outputs","value"]'
+ ❯ tests/components/workflow-snippet-dialog.spec.ts:68:25
+     66|       const options = h.wrapper.get(`[data-testid="snippet-binding-${i…
+     67|       const paths = options.map(option => option.attributes('value'))
+     68|       expect(paths).not.toContain(JSON.stringify(['nodes', 'body_a', '…
+       |                         ^
+     69|       expect(paths).not.toContain(JSON.stringify(['nodes', 'body_b', '…
+     70|       expect(paths).toContain(JSON.stringify(['nodes', 'before', 'outp…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  tests/components/workflow-snippet-dialog.spec.ts > actual backend received candidate eligibility > body offers legal complete-path options at every rebuilt use
+ FAIL  tests/components/workflow-snippet-dialog.spec.ts > actual backend received candidate eligibility > edge offers legal complete-path options at every rebuilt use
+ FAIL  tests/components/workflow-snippet-dialog.spec.ts > actual backend received candidate eligibility > boundary offers legal complete-path options at every rebuilt use
+ FAIL  tests/components/workflow-snippet-dialog.spec.ts > actual backend received candidate eligibility > prebody offers legal complete-path options at every rebuilt use
+ FAIL  tests/components/workflow-snippet-dialog.spec.ts > actual backend received candidate eligibility > items offers legal complete-path options at every rebuilt use
+ FAIL  tests/components/workflow-snippet-dialog.spec.ts > actual backend received candidate eligibility > mixed offers legal complete-path options at every rebuilt use
+ FAIL  tests/components/workflow-snippet-dialog.spec.ts > actual backend received candidate eligibility > separate offers legal complete-path options at every rebuilt use
+ FAIL  tests/components/workflow-snippet-dialog.spec.ts > actual backend received candidate eligibility > multiple offers legal complete-path options at every rebuilt use
+AssertionError: expected [ '', '["sys","run_id"]', …(19) ] to not include '["nodes","body_a","outputs","value"]'
+ ❯ tests/components/workflow-snippet-dialog.spec.ts:68:25
+     66|       const options = h.wrapper.get(`[data-testid="snippet-binding-${i…
+     67|       const paths = options.map(option => option.attributes('value'))
+     68|       expect(paths).not.toContain(JSON.stringify(['nodes', 'body_a', '…
+       |                         ^
+     69|       expect(paths).not.toContain(JSON.stringify(['nodes', 'body_b', '…
+     70|       expect(paths).toContain(JSON.stringify(['nodes', 'before', 'outp…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  tests/components/workflow-snippet-dialog.spec.ts > actual backend received candidate eligibility > whilebody offers legal complete-path options at every rebuilt use
+AssertionError: expected [ '', '["sys","run_id"]', …(18) ] to not include '["nodes","body_a","outputs","value"]'
+ ❯ tests/components/workflow-snippet-dialog.spec.ts:68:25
+     66|       const options = h.wrapper.get(`[data-testid="snippet-binding-${i…
+     67|       const paths = options.map(option => option.attributes('value'))
+     68|       expect(paths).not.toContain(JSON.stringify(['nodes', 'body_a', '…
+       |                         ^
+     69|       expect(paths).not.toContain(JSON.stringify(['nodes', 'body_b', '…
+     70|       expect(paths).toContain(JSON.stringify(['nodes', 'before', 'outp…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  tests/components/workflow-snippet-dialog.spec.ts > actual backend received candidate eligibility > two_loops offers legal complete-path options at every rebuilt use
+AssertionError: expected [ '', '["sys","run_id"]', …(21) ] to not include '["nodes","body_a","outputs","value"]'
+ ❯ tests/components/workflow-snippet-dialog.spec.ts:68:25
+     66|       const options = h.wrapper.get(`[data-testid="snippet-binding-${i…
+     67|       const paths = options.map(option => option.attributes('value'))
+     68|       expect(paths).not.toContain(JSON.stringify(['nodes', 'body_a', '…
+       |                         ^
+     69|       expect(paths).not.toContain(JSON.stringify(['nodes', 'body_b', '…
+     70|       expect(paths).toContain(JSON.stringify(['nodes', 'before', 'outp…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  11 failed | 3 passed (14)
+   Start at  17:48:37
+   Duration  690ms (transform 112ms, setup 0ms, collect 210ms, tests 95ms, environment 162ms, prepare 42ms)
+

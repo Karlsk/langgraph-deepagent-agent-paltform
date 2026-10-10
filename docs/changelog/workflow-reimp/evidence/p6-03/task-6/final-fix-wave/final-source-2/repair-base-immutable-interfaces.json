@@ -1,0 +1,84 @@
+{
+  "baseline": "dd88d088db79b435a0a602b5bc59fc6f0c630ae9",
+  "post_execution_readonly_git_audit": true,
+  "files": [
+    {
+      "file": "app/workflow/dsl.py",
+      "repair_base_sha256": "e0541e4d8fa919c8da038e9750c2d9c1fe1db87814e0b8e82107aafbd2e7c2ee",
+      "current_sha256": "e0541e4d8fa919c8da038e9750c2d9c1fe1db87814e0b8e82107aafbd2e7c2ee",
+      "byte_unchanged": true
+    },
+    {
+      "file": "app/workflow/catalog.py",
+      "repair_base_sha256": "9f81824926ef27d2919173b3afcc37ed42727e4f1d9d61f8aa6cf0e7c9956a68",
+      "current_sha256": "9f81824926ef27d2919173b3afcc37ed42727e4f1d9d61f8aa6cf0e7c9956a68",
+      "byte_unchanged": true
+    },
+    {
+      "file": "app/workflow/snippet_models.py",
+      "repair_base_sha256": "c81ed3e3173c6fd54dfa5427e5b97b00e7f5f119433b590ac7ffc19b9b0203c0",
+      "current_sha256": "c81ed3e3173c6fd54dfa5427e5b97b00e7f5f119433b590ac7ffc19b9b0203c0",
+      "byte_unchanged": true
+    },
+    {
+      "file": "app/workflow/topology.py",
+      "repair_base_sha256": "de48a8b95bbb062b6406386377f206df8cef23799d97e42ad38813dc1ad9d10e",
+      "current_sha256": "de48a8b95bbb062b6406386377f206df8cef23799d97e42ad38813dc1ad9d10e",
+      "byte_unchanged": true
+    },
+    {
+      "file": "app/workflow/value_resolver.py",
+      "repair_base_sha256": "862f431318e5fe9c2bbecf4ffd00ac1619b9c7254fa794cf3ff90398bcf12606",
+      "current_sha256": "862f431318e5fe9c2bbecf4ffd00ac1619b9c7254fa794cf3ff90398bcf12606",
+      "byte_unchanged": true
+    },
+    {
+      "file": "app/workflow/models.py",
+      "repair_base_sha256": "5b2e92533ca93aeb01ecc2c24e97e510eb034997a2d3bd61431e31275cca6d11",
+      "current_sha256": "5b2e92533ca93aeb01ecc2c24e97e510eb034997a2d3bd61431e31275cca6d11",
+      "byte_unchanged": true
+    },
+    {
+      "file": "app/workflow/ports.py",
+      "repair_base_sha256": "bfe2712707339166b53592d2442fde4bf275863a81cb27119cfa5c14800e1bd1",
+      "current_sha256": "bfe2712707339166b53592d2442fde4bf275863a81cb27119cfa5c14800e1bd1",
+      "byte_unchanged": true
+    },
+    {
+      "file": "agent-web/src/workflow/v2Snippet.ts",
+      "repair_base_sha256": "0f885a77217df208fd3d68358686aa0b68e8fe8a70cf1ce040b889b8dcc2e464",
+      "current_sha256": "0f885a77217df208fd3d68358686aa0b68e8fe8a70cf1ce040b889b8dcc2e464",
+      "byte_unchanged": true
+    },
+    {
+      "file": "agent-web/src/composables/useWorkflowSnippet.ts",
+      "repair_base_sha256": "fff054079c94db9ce0a8c858883ef6c057e9d56ca6a2a2123152b6f6458f646e",
+      "current_sha256": "fff054079c94db9ce0a8c858883ef6c057e9d56ca6a2a2123152b6f6458f646e",
+      "byte_unchanged": true
+    },
+    {
+      "file": "pyproject.toml",
+      "repair_base_sha256": "1bbffe05e89d3043922ee63bed7d729197f63781c5aefcdad06d745de7f34a8f",
+      "current_sha256": "1bbffe05e89d3043922ee63bed7d729197f63781c5aefcdad06d745de7f34a8f",
+      "byte_unchanged": true
+    },
+    {
+      "file": "uv.lock",
+      "repair_base_sha256": "79a3639d7f89f533dfa30fffbca847257652d11b07d1fc633e66c9f37e3ca109",
+      "current_sha256": "79a3639d7f89f533dfa30fffbca847257652d11b07d1fc633e66c9f37e3ca109",
+      "byte_unchanged": true
+    },
+    {
+      "file": "agent-web/package.json",
+      "repair_base_sha256": "74f8c914d12dca3b237069e0b72a7a4a7830c64205cbf747de8d3c31cd313738",
+      "current_sha256": "74f8c914d12dca3b237069e0b72a7a4a7830c64205cbf747de8d3c31cd313738",
+      "byte_unchanged": true
+    },
+    {
+      "file": "agent-web/package-lock.json",
+      "repair_base_sha256": "ad38578dd8675356d8649820e2d67d07fb56bcbf510b02ed3552568680589f9d",
+      "current_sha256": "ad38578dd8675356d8649820e2d67d07fb56bcbf510b02ed3552568680589f9d",
+      "byte_unchanged": true
+    }
+  ]
+}
