@@ -87,9 +87,15 @@ const selectedEdge = computed(() => {
 const selectedNodeText = ref('')
 const previewVisible = ref(false)
 const debugVisible = ref(false)
+const panelTab = ref<'settings' | 'lastrun'>('settings')
 const debugPanel = ref<InstanceType<typeof NodeDebugPanel> | null>(null)
 function invalidateDebug(): void { debugPanel.value?.invalidate() }
-function closeDebug(): void { invalidateDebug(); debugVisible.value = false }
+function closeDebug(): void { invalidateDebug(); debugVisible.value = false; panelTab.value = 'settings' }
+function onOpenDebug(): void { debugVisible.value = true; panelTab.value = 'lastrun' }
+function onPanelTab(tab: 'settings' | 'lastrun'): void {
+  panelTab.value = tab
+  if (tab === 'lastrun' && !isNewMode.value) debugVisible.value = true
+}
 function onMetaValidity(invalid: boolean): void { metaInvalid.value = invalid; if (invalid) invalidateCatalog() }
 function onDraftChange(): void { invalidateDebug(); invalidateCatalog() }
 function onDraftInputCapture(event: Event): void {
@@ -347,8 +353,11 @@ onMounted(() => { void refreshCapabilities() })
         </nav>
         <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
         <div v-show="!selectedNode && !selectedEdge"><WorkflowMetaPanelV2 v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="onMetaValidity" /></div>
-        <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="debugVisible = true" />
-        <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null || edgeDialogOpen" @close="closeDebug" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+        <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :lastrun-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
+          <template #lastrun>
+            <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null || edgeDialogOpen" @close="closeDebug" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+          </template>
+        </NodeConfigPanel>
         <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
         <textarea v-if="selectedNode" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onNodeInput" />

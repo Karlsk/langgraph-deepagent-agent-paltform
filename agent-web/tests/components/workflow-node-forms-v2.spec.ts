@@ -14,7 +14,7 @@ function panel(type: string, extra: Partial<NodeV2DTO> = {}) {
 describe('v2 node forms', () => {
   it.each(['llm', 'react'])('%s writes prompt to inputs, preserves config, and edits Answer', async type => {
     const wrapper = panel(type, { config: { model_name: 'custom', extra_params: { seed: 4 } }, inputs: { user_prompt: 'before' } })
-    await wrapper.get('[data-testid="inputs-user_prompt"]').setValue('"hello ${input.query}"')
+    await wrapper.get('[data-testid="inputs-user_prompt"]').setValue('hello ${input.query}')
     await wrapper.get('[data-testid="node-is-answer"]').setValue(true)
     const node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
     expect(node.inputs.user_prompt).toBe('hello ${input.query}')
@@ -34,10 +34,11 @@ describe('v2 node forms', () => {
   it('Python edits named inputs, code, sandboxed and typed output without dropping config', async () => {
     const wrapper = panel('python', { config: { code: 'def main(x): return {"result": x}', sandboxed: true }, inputs: { x: 2 }, outputs: [{ key: 'result', type: 'int', required: true, default: null, description: '' }] })
     await wrapper.get('[data-testid="inputs-x"]').setValue('{"ref":["input",""]}')
-    await wrapper.get('[data-testid="config-code"]').setValue('"def main(x): return {\\"result\\": x + 1}"')
+    await wrapper.get('[data-testid="config-code"]').setValue('def main(x): return {"result": x + 1}')
     await wrapper.get('[data-testid="field-node-output-result-type"]').setValue('json')
     const node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
     expect(node.inputs.x).toEqual({ ref: ['input', ''] })
+    expect(node.config.code).toBe('def main(x): return {"result": x + 1}')
     expect(node.config.sandboxed).toBe(true)
     expect(node.config).not.toHaveProperty('inputs')
     expect(node.outputs[0].type).toBe('json')

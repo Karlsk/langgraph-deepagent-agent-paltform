@@ -16,7 +16,7 @@ describe('v2 node panel', () => {
   it('emits isolated input patches and leaves transport config unchanged', async () => {
     const value = node()
     const wrapper = panel(value)
-    await wrapper.get('[data-testid="inputs-url"]').setValue('"https://new.example.test"')
+    await wrapper.get('[data-testid="inputs-url"]').setValue('https://new.example.test')
     expect(wrapper.emitted('update:node')?.[0]).toEqual([{ inputs: { url: 'https://new.example.test' } }])
     expect(value.inputs.url).toBe('https://example.test')
     expect(value.config).toEqual({ timeout: 12 })
@@ -33,7 +33,7 @@ describe('v2 node panel', () => {
     const wrapper = panel(node(), true)
     expect(wrapper.get('[data-testid="node-name"]').attributes('disabled')).toBeDefined()
     expect(wrapper.find('.node-config-panel__delete-btn').exists()).toBe(false)
-    await wrapper.get('[data-testid="inputs-url"]').setValue('"changed"')
+    await wrapper.get('[data-testid="inputs-url"]').setValue('changed')
     expect(wrapper.emitted('update:node')).toBeUndefined()
   })
 })

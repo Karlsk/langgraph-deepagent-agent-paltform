@@ -1,21 +1,32 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import { isStringField } from '@/workflow/v2ParamTypes'
+import PromptTextarea from './PromptTextarea.vue'
 import VariablePickerV2 from './VariablePickerV2.vue'
 const props = withDefaults(defineProps<{
   modelValue: Record<string, unknown>; keys: string[]; section: 'inputs' | 'config';
+  nodeType?: string;
   defaults?: Record<string, unknown>; readonly?: boolean; dynamic?: boolean;
   definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null;
-}>(), { readonly: false, dynamic: false, defaults: () => ({}), catalog: null })
+}>(), { nodeType: '', readonly: false, dynamic: false, defaults: () => ({}), catalog: null })
 const emit = defineEmits<{ 'update:modelValue': [value: Record<string, unknown>]; 'draft-validity': [invalid: boolean]; 'draft-change': [] }>()
 const drafts = ref<Record<string, string>>({})
 const invalid = ref<Record<string, boolean>>({})
+const childInvalid = ref<Record<string, boolean>>({})
 const newKey = ref('')
 const target = ref('')
 const insertionError = ref('')
 const keys = computed(() => [...new Set([...props.keys, ...Object.keys(props.modelValue)])])
+function stringMode(key: string): boolean { return isStringField(props.nodeType, props.section, key) }
 function text(key: string): string { return drafts.value[key] ?? JSON.stringify(props.modelValue[key] === undefined ? props.defaults[key] : props.modelValue[key], null, 2) ?? '' }
-function notify(): void { emit('draft-validity', Object.values(invalid.value).some(Boolean)) }
+function notify(): void {
+  emit('draft-validity', Object.values(invalid.value).some(Boolean) || Object.values(childInvalid.value).some(Boolean))
+}
+function childValidity(key: string, value: boolean): void {
+  childInvalid.value[key] = value
+  notify()
+}
 function update(key: string, value: unknown): void {
   if (props.readonly) return
   delete drafts.value[key]
@@ -61,9 +72,22 @@ function insert(value: { ref: string[] } | string): void {
 </script>
 <template>
   <fieldset :disabled="readonly" class="node-value-fields-v2">
-    <legend>{{ section }} · JSON 值（字符串加双引号）</legend>
+    <legend>{{ section }} · 字符串字段直接输入文本；其余为 JSON 值</legend>
     <div v-for="key in keys" :key="key">
-      <label>{{ key }} <span v-if="!Object.hasOwn(modelValue, key)">未设置</span>
+      <PromptTextarea
+        v-if="stringMode(key)"
+        :model-value="modelValue[key] === undefined ? defaults[key] : modelValue[key]"
+        :title="key"
+        :test-id="`${section}-${key}`"
+        :readonly="readonly"
+        :show-picker="false"
+        @update:model-value="update(key, $event)"
+        @draft-change="emit('draft-change')"
+        @draft-validity="childValidity(key, $event)"
+      >
+        <template #title>{{ key }} <span v-if="!Object.hasOwn(modelValue, key)">未设置</span></template>
+      </PromptTextarea>
+      <label v-else>{{ key }} <span v-if="!Object.hasOwn(modelValue, key)">未设置</span>
         <textarea :data-testid="`${section}-${key}`" :value="text(key)" :readonly="readonly" spellcheck="false" @focus="target = key" @input="input(key, $event)" />
       </label>
       <p v-if="invalid[key]" role="alert">请输入有效 JSON；草稿已保留。</p>

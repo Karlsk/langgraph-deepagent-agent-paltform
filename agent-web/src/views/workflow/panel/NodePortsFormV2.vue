@@ -19,7 +19,7 @@ function updateConfig(value: Record<string, unknown>): void {
 </script>
 <template>
   <div>
-    <NodeValueFieldsV2 :model-value="inputs" :keys="inputKeys" section="inputs" :defaults="DEFAULT_INPUTS[type]" :dynamic="type === 'python'" :readonly="readonly" :definition="definition" :catalog="catalog" @update:model-value="emit('update:inputs', $event)" @draft-validity="validity('inputs', $event)" @draft-change="emit('draft-change')" />
-    <NodeValueFieldsV2 :model-value="config" :keys="configKeys" section="config" :defaults="DEFAULT_CONFIGS[type]" :readonly="readonly" @update:model-value="updateConfig" @draft-validity="validity('config', $event)" @draft-change="emit('draft-change')" />
+    <NodeValueFieldsV2 :model-value="inputs" :keys="inputKeys" section="inputs" :node-type="type" :defaults="DEFAULT_INPUTS[type]" :dynamic="type === 'python'" :readonly="readonly" :definition="definition" :catalog="catalog" @update:model-value="emit('update:inputs', $event)" @draft-validity="validity('inputs', $event)" @draft-change="emit('draft-change')" />
+    <NodeValueFieldsV2 :model-value="config" :keys="configKeys" section="config" :node-type="type" :defaults="DEFAULT_CONFIGS[type]" :readonly="readonly" @update:model-value="updateConfig" @draft-validity="validity('config', $event)" @draft-change="emit('draft-change')" />
   </div>
 </template>

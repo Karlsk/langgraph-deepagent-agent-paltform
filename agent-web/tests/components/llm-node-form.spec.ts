@@ -275,7 +275,8 @@ describe('LlmNodeForm 回填', () => {
     const wrapper = mountForm({ model_name: 'gpt-4o-mini' })
 
     expect(modelSelect(wrapper)!.attributes('data-no-data-text')).toContain('暂无可用模型')
-    expect(wrapper.find('.el-form-stub').exists()).toBe(true)
+    expect(wrapper.findAllComponents(ElOptionGroupStub)).toHaveLength(0)
+    expect(wrapper.find('.llm-node-form').exists()).toBe(true)
   })
 })
 
@@ -318,9 +319,13 @@ describe('LlmNodeForm config 完整性与门禁', () => {
     expect(llmTypeSelect(wrapper)!.attributes('data-disabled')).not.toBe('true')
   })
 
-  it('readonly=true → 整个表单禁用', () => {
+  it('readonly=true → 模型/类型下拉禁用、prompt 只读、按钮禁用', () => {
     const wrapper = mountForm({ llm_type: 'openai', model_name: 'gpt-4o-mini' }, true)
-    expect(wrapper.find('.el-form-stub').attributes('data-disabled')).toBe('true')
+    expect(modelSelect(wrapper)!.attributes('data-disabled')).toBe('true')
+    expect(llmTypeSelect(wrapper)!.attributes('data-disabled')).toBe('true')
+    expect(wrapper.get('[data-testid="inputs-system_prompt"]').attributes('readonly')).toBeDefined()
+    expect(wrapper.get('[data-testid="inputs-user_prompt"]').attributes('readonly')).toBeDefined()
+    expect(wrapper.get('[data-testid="llm-add-message"]').attributes('disabled')).toBeDefined()
   })
 
   it('props.config 外部变化 → 表单同步（切换节点）', async () => {

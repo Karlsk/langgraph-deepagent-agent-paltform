@@ -46,7 +46,7 @@ onMounted(async () => { try { workflows.value = await listWorkflows() } catch { 
     <p v-if="failed" role="alert">目录或版本加载失败；已保存配置保留。</p>
     <p>version 为空时，预检显示自动钉选预览，保存时再次选择最新已提交快照并固化。显式 pin 不自动升级。</p>
     <p>历史版本接口仅提供摘要；输入映射按所选版本由服务端校验，outputs 保存时自动同步。task 草稿快照可用于保存，发布还须检查依赖的 published 状态。</p>
-    <NodeValueFieldsV2 :model-value="fields" :keys="['inputs_mapping', 'timeout']" :defaults="{ inputs_mapping: {}, timeout: 600 }" section="config" :readonly="readonly" @update:model-value="emit('update:config', { workflow_id: config.workflow_id, version: config.version, ...$event })" @draft-validity="emit('draft-validity', $event)" @draft-change="emit('draft-change')" />
+    <NodeValueFieldsV2 :model-value="fields" :keys="['inputs_mapping', 'timeout']" :defaults="{ inputs_mapping: {}, timeout: 600 }" section="config" node-type="subworkflow" :readonly="readonly" @update:model-value="emit('update:config', { workflow_id: config.workflow_id, version: config.version, ...$event })" @draft-validity="emit('draft-validity', $event)" @draft-change="emit('draft-change')" />
     <p>映射值使用 JSON 字面量、{ref:[…]} 或 ${…} 模板。不会隐式继承父输入。timeout 在节点边界检查，不能强制终止已启动的同步代码。</p>
   </div>
 </template>

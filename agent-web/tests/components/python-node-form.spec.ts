@@ -6,7 +6,7 @@ const code = 'def main(x):\n    return {"result": x}'
 describe('Python v2 ports', () => {
   it('edits code and preserves sandboxed config without a legacy input mapping', async () => {
     const wrapper = mount(PythonNodeForm, { props: { config: { code, sandboxed: true }, inputs: { x: { ref: ['input', 'x'] } } } })
-    await wrapper.get('[data-testid="config-code"]').setValue(JSON.stringify(code + '\n'))
+    await wrapper.get('[data-testid="config-code"]').setValue(code + '\n')
     expect(wrapper.emitted('update:config')?.[0]).toEqual([{ code: code + '\n', sandboxed: true }])
     expect(wrapper.find('[data-testid="config-entry"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="config-inputs"]').exists()).toBe(false)
@@ -30,8 +30,8 @@ describe('Python v2 ports', () => {
   it('synchronizes code and prevents readonly mutations', async () => {
     const wrapper = mount(PythonNodeForm, { props: { config: { code }, readonly: true } })
     await wrapper.setProps({ config: { code: 'def main(): return {}' } })
-    expect(JSON.parse((wrapper.get('[data-testid="config-code"]').element as HTMLTextAreaElement).value)).toBe('def main(): return {}')
-    await wrapper.get('[data-testid="config-code"]').setValue('"changed"')
+    expect((wrapper.get('[data-testid="config-code"]').element as HTMLTextAreaElement).value).toBe('def main(): return {}')
+    await wrapper.get('[data-testid="config-code"]').setValue('changed')
     expect(wrapper.emitted('update:config')).toBeUndefined()
   })
 })
