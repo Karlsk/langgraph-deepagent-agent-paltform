@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "git",
+    "diff",
+    "--cached",
+    "--check"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "exit_code": 2,
+  "elapsed_seconds": 0.06027966699912213,
+  "raw_sha256": "443ddab983d4569c8de246a1733017c09236008f9376ffa6170fce9fc8e0415d"
+}

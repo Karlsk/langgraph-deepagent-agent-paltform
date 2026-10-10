@@ -1,6 +1,6 @@
 # P6 立项与实施进度
 
-> 当前状态：P6-01A/01B已独立交付；P6-02获批范围已于2026-10-08完成实施、独立复核和[七维验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留；P6-03实际书面稿ed8c65a1已获批准，CONTRACT已同步v2.6.3；独立实施计划effdf1b7已另获批准；Task0经a610992c守卫修复和两席独立限定复审闭环，EXP CLOSED；Task1共享模型已于6025ac9c通过两席复核；Task2导出（4273fff5/fa447a08）与Task3准备（6bdc36cf）均经两席修复复审闭环；Task4宿主接口（2f369cf7）经两席修复复审闭环，Task5前端（863529ed）经两席修复复审闭环，进入Task6，产品整体未交付。批准与历史过程保留在下文。
+> 当前状态：P6-01A/01B、P6-02已独立交付，02六项非阻塞Minor保留；P6-03 获批范围已实现、独立复核并完成七维验收与文档收口（2026-10-10，最终修复 `2334c51b`），8项非阻塞Minor保留。见[报告](evidence/p6-03/verification-report.md)及[交接](p6-03-acceptance.md)。批准与历史过程保留在下文；旧日期记录不代表当前状态。
 > 开工基准（历史）：`workflow-reimp` 分支 `ec4f3a7e793b3b207e67de50529753f76c04c6c9`；预检开始时工作区干净。01A 最终产品及测试修正截至 `aa57009`。
 > 来源：[P6 候选清单](spec-p6-streaming-debug-snippet.md)、[上位契约](CONTRACT-v2.md)。
 
@@ -212,3 +212,7 @@ TC-03 纯准备源码 6bdc36cf；初审 I1 引用碰撞/I2 复制节点 Answer �
 2026-10-09 TC-P6-03-04 收口：宿主接口源码 `2f369cf7`；独立初审的 HTTP mock 字符串归一化 I1 经实际 RED/GREEN 修复，两席限定复审全项 ADDRESSED，无新增 Critical/Important；输入不变性断言一并补强。最终 106 专项、3950 unit（442 deselected、4 条既有 React 告警）、lint/typecheck 同源通过，产品变更行419/444（94.37%）；297 个审查文件与提交字节一致。见[Task4 收口](evidence/p6-03/controller/task-4-closure.md)。只读 SQLite seam/HTTP 边界已验证；真实 PostgreSQL、前端、完整产品链/性能与整体七维验收继续待完成，进入Task5。
 
 2026-10-09 TC-P6-03-05 收口：前端源码 `863529ed`；两席初审发现解析异常丢失请求上下文的 I1，经真实 RED（16FAIL/67PASS）修复和两席限定复审关闭，无新增 Critical/Important。最终 137 专项、1108 前端全量、3950 后端 unit（442 deselected、4 条既有告警）、强制前端类型/构建和后端 lint/typecheck 同源通过，修复产品行6/6、累计321/323（99.38%）；1421个提交文件与复核字节一致。见[Task5收口](evidence/p6-03/controller/task-5-closure.md)。原 Minor 证据缺口和浏览器数值限制保留到最终复核；额外全原始证据空白检查 FAIL 与当前14源码检查 PASS 分开记录。真实PG、后端生成golden、完整产品链/性能和整体七维验收继续待完成，进入Task6。
+
+## 2026-10-10 P6-03 当前交接
+
+2026-10-10 TC-P6-03-06 技术收口：产品链/观察器测试提交 `dd88d088`，最终作用域修复 `2334c51b`；原 Task6 产品 RED NOT_OBTAINED、推测产品修复 N/A，观察器与最终 I1 有各自真实 RED/GREEN，未制造失败。一次整段最终审查与唯一限定复核闭环，I1 ADDRESSED、SPEC PASS/QUALITY APPROVED，8项非阻塞Minor保留。final-source-2九门禁同源通过：3986后端unit、1124前端、16native；变更产品执行行BE1317/1367（96.34%）、FE358/359（99.72%），19文件各自≥80%。1515冻结候选及1525修复提交blob字节经主控独立核对；613输入冻结快照身份不变。详见[七维报告](evidence/p6-03/verification-report.md)和[交接](p6-03-acceptance.md)。文档候选8份/265本地链接及21冻结Python块核对通过；5462份本轮workspace文件已逐字节持久归档并仅清理本计划目录；P6-02既有Minor及P7/P8保持独立边界。

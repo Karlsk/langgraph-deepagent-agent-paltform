@@ -1,0 +1,212 @@
+{
+  "baseline": "f7765fdc3596b72d45d38ce7370f485efa5b5628",
+  "method": "Independent actual Git U0/current source and raw Python/Istanbul line counters; no suite rerun; combined Python executable set and unit execution inclusion verified. This checks measured line coverage, not branch completeness.",
+  "claim_sha256": "10537f679d48345e6418ec0cf8e99c3d8d807873956724af4f3a15fb3202958c",
+  "backend_raw_sha256": "bf9d492dffc5fb04378536f4721ec802584ca6a434198bd807744f96b79a020e",
+  "frontend_raw_sha256": "41af87f2cacc1e34fe09284cad61f69890f6fbf472ea7ecb8e4b1e416fdb33e3",
+  "backend_unit_raw_sha256": "36cd0fdf20cb9ad4fefcf222431bc4bf1ece293d1ae291c1eeb310f810bf50c5",
+  "files": [
+    {
+      "file": "app/core/config.py",
+      "source_sha256": "8a01ff2be0cc38d2507ba3074bcf48fe343d6e3fbc32beb3de67328043bd5c73",
+      "covered": 15,
+      "denominator": 15,
+      "missing_lines": []
+    },
+    {
+      "file": "app/schemas/workflow_snippet.py",
+      "source_sha256": "7f22f7af451bbd938874a6d54c4779683ac0bb999df46ecb8274d709d6cf062e",
+      "covered": 36,
+      "denominator": 36,
+      "missing_lines": []
+    },
+    {
+      "file": "app/services/workflow/node_admission.py",
+      "source_sha256": "ea3d50f24c1ebfa2f1be3e193e0a53eae289aa5f98ffabe6732ce4920198969b",
+      "covered": 101,
+      "denominator": 107,
+      "missing_lines": [
+        225,
+        280,
+        281,
+        323,
+        324,
+        341
+      ]
+    },
+    {
+      "file": "app/services/workflow/snippet.py",
+      "source_sha256": "65892b2f409e1a94d6f6a92c56add97e7aa8c9132b28b83ab6c495aab7768093",
+      "covered": 164,
+      "denominator": 173,
+      "missing_lines": [
+        114,
+        139,
+        155,
+        157,
+        205,
+        236,
+        262,
+        275,
+        281
+      ]
+    },
+    {
+      "file": "app/workflow/api.py",
+      "source_sha256": "74ad7bfa8e900bf81efc5cbff58b89873e013b98f6149a98b9fc45ee0ef94819",
+      "covered": 142,
+      "denominator": 149,
+      "missing_lines": [
+        1734,
+        1783,
+        1828,
+        1831,
+        1858,
+        1889,
+        1890
+      ]
+    },
+    {
+      "file": "app/workflow/snippet.py",
+      "source_sha256": "d307a5f52e33f7c225fae016e60a8187d94457312223d0cec472cce22ebc1a66",
+      "covered": 324,
+      "denominator": 329,
+      "missing_lines": [
+        139,
+        219,
+        265,
+        266,
+        267
+      ]
+    },
+    {
+      "file": "app/workflow/snippet_models.py",
+      "source_sha256": "c81ed3e3173c6fd54dfa5427e5b97b00e7f5f119433b590ac7ffc19b9b0203c0",
+      "covered": 132,
+      "denominator": 132,
+      "missing_lines": []
+    },
+    {
+      "file": "app/workflow/topology.py",
+      "source_sha256": "de48a8b95bbb062b6406386377f206df8cef23799d97e42ad38813dc1ad9d10e",
+      "covered": 7,
+      "denominator": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app/workflow/validation.py",
+      "source_sha256": "05f34346608525580193de49baee11b0d8e7acfc2d29e9ded6b27d4ed0572622",
+      "covered": 375,
+      "denominator": 398,
+      "missing_lines": [
+        1394,
+        1432,
+        2273,
+        2274,
+        2289,
+        2292,
+        2319,
+        2328,
+        2333,
+        2334,
+        2350,
+        2400,
+        2410,
+        2411,
+        2416,
+        2419,
+        2566,
+        2669,
+        2670,
+        2714,
+        2724,
+        2725,
+        2732
+      ]
+    },
+    {
+      "file": "app/workflow/value_resolver.py",
+      "source_sha256": "862f431318e5fe9c2bbecf4ffd00ac1619b9c7254fa794cf3ff90398bcf12606",
+      "covered": 21,
+      "denominator": 21,
+      "missing_lines": []
+    },
+    {
+      "file": "agent-web/src/api/workflow.ts",
+      "source_sha256": "a145b288312bdac62057405fe1805e11ecdf0292fb9c065555dfe081d096bc50",
+      "covered": 18,
+      "denominator": 18,
+      "missing_lines": []
+    },
+    {
+      "file": "agent-web/src/composables/useWorkflowDesignerV2.ts",
+      "source_sha256": "0a1b7ac1298fc3e4f8a2af7cc599feca0a675c606a73347e5fb216771ac3fcd0",
+      "covered": 42,
+      "denominator": 42,
+      "missing_lines": []
+    },
+    {
+      "file": "agent-web/src/composables/useWorkflowSnippet.ts",
+      "source_sha256": "fff054079c94db9ce0a8c858883ef6c057e9d56ca6a2a2123152b6f6458f646e",
+      "covered": 93,
+      "denominator": 94,
+      "missing_lines": [
+        92
+      ]
+    },
+    {
+      "file": "agent-web/src/utils/request.ts",
+      "source_sha256": "f91203e6ed850443760971c6123fb7ddf9904617c2c0b1b72c7fd5b4fff6c823",
+      "covered": 5,
+      "denominator": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "agent-web/src/views/workflow/WorkflowDesignerView.vue",
+      "source_sha256": "16cffeed4d9be8fa82cac9085ccd6cdb2c44b94cda74ca72de256fdcdf4bf7a9",
+      "covered": 48,
+      "denominator": 48,
+      "missing_lines": []
+    },
+    {
+      "file": "agent-web/src/views/workflow/WorkflowSnippetDialog.vue",
+      "source_sha256": "df186dca8d5a499b5bfc69aa63155fb1fb0f88485e6c2a52a4a9372996eb8166",
+      "covered": 96,
+      "denominator": 96,
+      "missing_lines": []
+    },
+    {
+      "file": "agent-web/src/views/workflow/canvas/WorkflowCanvas.vue",
+      "source_sha256": "2ada3a53390a80e36004e95730b38c06a197c705a099e7c548e42919b9670226",
+      "covered": 12,
+      "denominator": 12,
+      "missing_lines": []
+    },
+    {
+      "file": "agent-web/src/workflow/v2Graph.ts",
+      "source_sha256": "a525529019e3828f9e408ab044c378a23d51c662a1b7020a0a446c7d530bb748",
+      "covered": 2,
+      "denominator": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "agent-web/src/workflow/v2Snippet.ts",
+      "source_sha256": "0f885a77217df208fd3d68358686aa0b68e8fe8a70cf1ce040b889b8dcc2e464",
+      "covered": 42,
+      "denominator": 42,
+      "missing_lines": []
+    }
+  ],
+  "backend_total": {
+    "denominator": 1367,
+    "covered": 1317,
+    "coverage_percent": 96.34
+  },
+  "frontend_total": {
+    "denominator": 359,
+    "covered": 358,
+    "coverage_percent": 99.72
+  },
+  "zero_denominators": [],
+  "all_actual_changed_product_paths_accounted_for": 19
+}

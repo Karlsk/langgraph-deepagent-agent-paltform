@@ -1,0 +1,92 @@
+# P6-03 七维验收报告（工作稿）
+
+**当前结论：未通过。** 一次完整最终审查已完成（C0/I1/M8），报告与反例已归档；I1 的唯一修复波次取得真实 RED 和专项 GREEN，新的同源全量门禁、限定复核及文档收口仍待完成。以下旧快照证据有历史边界，不能替代修复后门禁或掩盖未关闭的契约问题。
+
+**对象**：[Spec-P6-03](../../spec-p6-03-snippet-copy-paste.md)、[CONTRACT-v2](../../CONTRACT-v2.md)、获批计划及 AGENTS.md。
+**日期**：2026-10-09。**范围基线**：`f7765fdc3596b72d45d38ce7370f485efa5b5628`；**当前实现提交**：`dd88d088db79b435a0a602b5bc59fc6f0c630ae9`。
+
+最终采纳的是 Task6 fix1 的九条同源命令，不是原观察器证据，也不是因提前导入而失败的覆盖率测量。602 项输入映射指纹为 `3c49e983d20080e19d74ec67465d6f937860494c076e439a53706631848de37b`；源码、依赖、配置及归档来源已核对，均无执行期间漂移。当前 Git 提交与已复核源码相同；[提交核对](controller/task-6-committed-integrity.json)可复核全部提交字节。
+
+| 原条目 | 要求 | 实现/检查 | 证据 | 状态与边界 |
+|---|---|---|---|---|
+| §8 编译 | lint/typecheck/Python 编译及 FE 强制 type/build | make lint、make typecheck、compileall -q app、npm type-check -- --force、npm build | [九门禁](task-6/fix-round-1/final-same-source-gates.json) | PASS，全部 exit0；不存在的 FE lint script 不冒充已运行 |
+| §8 单元 | 每卡与最终全量，严格 marker、无真实外网/LLM | 最终 BE3974PASS/457deselected，FE99文件1112PASS；pyproject addopts 含 --strict-markers | [BE](task-6/fix-round-1/final2-be-unit-coverage.log)、[FE](task-6/fix-round-1/final2-fe-full-coverage.log)、各卡 closure | PASS；319BE警告仍存在，不是无警告通过 |
+| §8 功能 | 普通/loop/钉选子流三条完整链及反例 | 三条已执行链通过，但独立无DB探针确认非法loop-body候选被提供给普通节点 | [15 PG/product](task-6/fix-round-1/final-pg-product-coverage.log)、[候选反例](reviews/final-probes/catalog-probe.log) | FAIL：作用域候选义务尚未达到；已有链通过不抵消该缺陷 |
+| §8 接口 | 权限/限流/限额/信封/严格JSON/未完成补丁 | 401/403/429/422/413/503/500、缺绑定200、实际字节边界与完整后端golden | Task4/5 closure、最终全量与 product raw | PASS；已提供但格式非法的 Bearer 沿用422，小型控制413信封可超极小配置限额 |
+| §8 覆盖率 | 基线至当前产品变更执行行，BE/FE总计及非零文件≥80% | BE1298/1349=96.22%，FE322/323=99.69%，19文件全部达标 | [独立核算](controller/task-6-fix1-product-coverage-audit.json)、[Python](task-6/fix-round-1/backend-final-coverage.json)、[V8](task-6/fix-round-1/frontend-final-coverage.json) | PASS；执行行/statement-start测量，不宣称分支完整 |
+| §8 向后兼容 | 冻结 public/models/Phase/helper/异常/依赖及既有入口/UI | 95既有public成员独立核对、模型原字节、Phase及旧rewrite完整AST、15兼容/依赖检查，正式入口/旧UI全量回归 | [root契约](controller/task-6-root-public-contract-audit.json)、[AST](task-6/fix-round-1/compatibility-dependency-ast.json)、最终全量 | PASS；不执行有宿主初始化副作用的 app.main 导入，静态/隔离实际入口与全量回归给出范围内证明，不声称真实部署联通 |
+| §8 性能 | 固定规模、并发/重复、±1容量边界，真实时间/资源观测 | ordinary/loop/128paths、4workers；request/whole-response/nodes/edges/depth/必要子闭包，目录每请求一次收集 | [普通](task-6/fix-round-1/final-observations/performance-ordinary.json)、[loop](task-6/fix-round-1/final-observations/performance-loop.json)、[多路径](task-6/fix-round-1/final-observations/performance-many_paths.json)、test_snippet_performance.py | PASS；计时/tracemalloc观测，不是生产SLO/RSS硬限额 |
+| TC06 最终整段审查 | 一次最有能力独立review、所有Minor裁决、必要修复复审 | 整段报告 C0/I1/M8 完成；I1 单次修复进行中 | [完整报告](reviews/final-code-review.md)、[逐项处置](controller/final-review-disposition.md) | NOT_RUN：必要限定复核未完成，阻止整体交付 |
+| §3.3/§8 候选作用域 | 不提供跨loop body边界的非法绑定候选 | 实际unbound prepare广告body_a输出；实际bound prepare拒绝REF_LOOP_SCOPE，dialog却提供该选项 | [源码/argv/exit](reviews/final-probes/catalog-probe.command.json)、[raw](reviews/final-probes/catalog-probe.log) | FAIL；probe exit0证明当前缺陷，不是产品验收PASS或TDD RED |
+| TC06 文档/导航/清理 | DoD只按事实、21冻结Python块不变、链接及证据可读 | 根控制器后续收口 | 待完成 | NOT_RUN，阻止整体交付 |
+
+## 实库与观察器的证据边界
+
+使用保留 codex-workflow-p6-db 的已核验身份，只创建/删除本次 p6_snippet_uuid schema，不清旧表/旧schema/容器。原离线wrapper仍禁PG；专属wrapper只允许精确本地实库，单位测试与模型/HTTP/tracing均隔离真实网络。caller new/dirty/事务保持，独立RR/RO事实视图由真实native SHOW按阶段/请求/连接采样；第二连接提交后，当前请求保留旧视图，下一请求看见新提交，而已有pin不升级。
+
+修复后的15阶段记录含40请求：32个fact请求（包括两个故意错误的观察器反例）、8个明确无facts请求。109次SELECT/SET均有关联native样本；正常阶段13PASS，两个预期观察器拒绝记录FAIL，但对应测试PASS。失败连接/早退无facts阶段真实SQL与事务样本为空。验证digest与对照writer独立归因，正式执行的正常审计写入单独分段。涉及七个workflow表和资产的内容/计数无写入；15份public记录的测试前/清理前/清理后实际内容与结构对象相等，root独立核对见[结构审计](controller/task-6-fix1-public-structure-audit.json)。
+
+## 原任务映射
+
+| 原条目 | 实现与测试 | 独立复核/卡证据 | 当前状态 |
+|---|---|---|---|
+| TC-P6-03-01 | snippet_models、HTTP DTO；test_snippet_models | [Task1收口](controller/task-1-closure.md)，79专项/3700unit及两席批准 | PASS |
+| TC-P6-03-02 | 源作用域/loop选区/依赖/pin导出；test_snippet_export | [Task2收口](controller/task-2-closure.md)，真实layout反例修复及两席限定复审 | PASS |
+| TC-P6-03-03 | 保留key分配、原路径一次绑定、原因分类；prepare/rewrite测试 | [Task3收口](controller/task-3-closure.md)，两个Important修复及两席限定复审 | 原卡已关闭；当前候选作用域缺陷FAIL，等待最终统一修复 |
+| TC-P6-03-04 | 独立已提交事实、两个管理员HTTP/限流/容量；service/api测试 | [Task4收口](controller/task-4-closure.md)，配置准入反例修复及两席限定复审；nativePG由TC06补齐 | PASS |
+| TC-P6-03-05 | 真实多选与copy/paste、原子append、输入/会话/晚到响应失效 | [Task5收口](controller/task-5-closure.md)，真实Axios解析错误上下文修复及两席限定复审；backendgolden由TC06补齐 | 原卡已关闭；候选菜单问题随最终修复处理，原Minor等最终裁决 |
+| TC-P6-03-06 | product paths、PG fixture/contract、performance、cross-path | [原报告](task-6/implementation-report.md)、[修复](task-6/fix-round-1/implementation-report.md)、[SPEC限定](reviews/task-6-fix1-spec-review.md)、[QUALITY限定](reviews/task-6-fix1-quality-review.md) | 实现/测试与限定复核PASS，最终整段审查/验收/收口NOT_RUN |
+
+## 产品变更执行行
+
+| 文件 | 命中/分母 | 未命中行 |
+|---|---:|---|
+| `app/core/config.py` | 15/15 | 无 |
+| `app/schemas/workflow_snippet.py` | 36/36 | 无 |
+| `app/services/workflow/node_admission.py` | 101/107 | 225, 280, 281, 323, 324, 341 |
+| `app/services/workflow/snippet.py` | 164/173 | 114, 139, 155, 157, 205, 236, 262, 275, 281 |
+| `app/workflow/api.py` | 142/149 | 1734, 1783, 1828, 1831, 1858, 1889, 1890 |
+| `app/workflow/snippet.py` | 324/329 | 139, 219, 265, 266, 267 |
+| `app/workflow/snippet_models.py` | 132/132 | 无 |
+| `app/workflow/topology.py` | 7/7 | 无 |
+| `app/workflow/validation.py` | 356/380 | 1394, 1432, 2273, 2274, 2289, 2292, 2319, 2328, 2333, 2334, 2350, 2400, 2410, 2411, 2416, 2419, 2474, 2540, 2642, 2643, 2685, 2695, 2696, 2703 |
+| `app/workflow/value_resolver.py` | 21/21 | 无 |
+| `agent-web/src/api/workflow.ts` | 18/18 | 无 |
+| `agent-web/src/composables/useWorkflowDesignerV2.ts` | 42/42 | 无 |
+| `agent-web/src/composables/useWorkflowSnippet.ts` | 93/94 | 92 |
+| `agent-web/src/utils/request.ts` | 5/5 | 无 |
+| `agent-web/src/views/workflow/WorkflowDesignerView.vue` | 48/48 | 无 |
+| `agent-web/src/views/workflow/WorkflowSnippetDialog.vue` | 60/60 | 无 |
+| `agent-web/src/views/workflow/canvas/WorkflowCanvas.vue` | 12/12 | 无 |
+| `agent-web/src/workflow/v2Graph.ts` | 2/2 | 无 |
+| `agent-web/src/workflow/v2Snippet.ts` | 42/42 | 无 |
+
+## 实际九条最终命令
+
+| 记录 | cwd | exit | 原始命令与输出 |
+|---|---|---:|---|
+| final2-be-unit-coverage | 项目根 | 0 | [argv/来源](task-6/fix-round-1/final2-be-unit-coverage.command.json)、[raw](task-6/fix-round-1/final2-be-unit-coverage.log) |
+| final2-fe-full-coverage | agent-web | 0 | [argv/来源](task-6/fix-round-1/final2-fe-full-coverage.command.json)、[raw](task-6/fix-round-1/final2-fe-full-coverage.log) |
+| final2-be-lint | 项目根 | 0 | [argv/来源](task-6/fix-round-1/final2-be-lint.command.json)、[raw](task-6/fix-round-1/final2-be-lint.log) |
+| final2-be-type | 项目根 | 0 | [argv/来源](task-6/fix-round-1/final2-be-type.command.json)、[raw](task-6/fix-round-1/final2-be-type.log) |
+| final2-be-compile | 项目根 | 0 | [argv/来源](task-6/fix-round-1/final2-be-compile.command.json)、[raw](task-6/fix-round-1/final2-be-compile.log) |
+| final2-fe-type | agent-web | 0 | [argv/来源](task-6/fix-round-1/final2-fe-type.command.json)、[raw](task-6/fix-round-1/final2-fe-type.log) |
+| final2-fe-build | agent-web | 0 | [argv/来源](task-6/fix-round-1/final2-fe-build.command.json)、[raw](task-6/fix-round-1/final2-fe-build.log) |
+| final-pg-product-coverage | 项目根 | 0 | [argv/来源](task-6/fix-round-1/final-pg-product-coverage.command.json)、[raw](task-6/fix-round-1/final-pg-product-coverage.log) |
+| final-coverage-compatibility-ast | 项目根 | 0 | [argv/来源](task-6/fix-round-1/final-coverage-compatibility-ast.command.json)、[raw](task-6/fix-round-1/final-coverage-compatibility-ast.log) |
+
+## 历史失败与限制
+
+- Task6产品RED未获得，正确形成的产品链通过，不为制造失败删除既有正确实现；最终review已独立评估并接受Ruling19的有限边界，新发现I1仍必须修复。真实观察器RED2FAIL/GREEN及所有早期搭建/loader失败各保留原状态。
+- 初始观察器证据被Important I1否定；两席新限定review确认修复，不能用旧13PG记录冒充新事务证明。
+- Task5额外全cached whitespace FAIL2（43路径18282诊断）及Task6 FAIL2（22路径968诊断）原字节保留；当前14/7源码检查各PASS。
+- 最终BE319警告=315 SQLite ResourceWarning+4 React弃用；PG1 React。FE15localStorage/23pagination/4router/5VueFlow；构建PURE/mixed-import/large-chunk提示。归因到发出位置不等于分配源证明。
+- Task0初始smoke源码永久缺口、历史FE测试coverage空对象及后归档helper的时间边界保留。Task6自动审查拒绝的docker-start探针未执行，改用不能启动进程的audit-event探针；无伪造exit/raw回应。
+- 一次已检查的纯合成own-schema搭建traceback按Ruling18保留；不称为参数/行数据全无或通用secret-scan认证。
+- 提交后system-Python只读Git/hash检查发出guard初始化missing-psycopg提示；该检查不含DB/network路径，root另用nativeGit核对；不冒称该次runtimeguard生效。
+- 浏览器保守拒绝不安全整数/非有限/重复JSON键，不支持每个后端有限数字；真正tracing平台、真实模型/远端工具和生产SLO没有通过本轮离线测试证明。
+- nullable React audit span、宿主cold import登记生命周期、P6-02调试失效与正式run overlay保持规则分别保留；已有P6-02六项Minor不自动关闭。
+
+## 原DoD与遗留问题
+
+批准与EXP两项已关闭；卡与整段review、三条产品链/实库、最终七维、文档导航的组合DoD只在所有强制项PASS或有依据N/A且重要缺陷清零后勾选。此前Minor已由最终review逐项评估，归并为8项非阻塞建议明确保留；I1修复/限定复核、最终七维和文档门禁仍pending。

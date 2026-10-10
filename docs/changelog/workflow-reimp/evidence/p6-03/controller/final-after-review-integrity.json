@@ -1,0 +1,15 @@
+{
+  "candidate_identity": "3cb61f0ebfdb4daa6b18ab34c673bd0260884fc46ffe1cc53fed9bb416c82ed6",
+  "checked_files": 4352,
+  "head": "dd88d088db79b435a0a602b5bc59fc6f0c630ae9",
+  "index_empty": true,
+  "tracked_worktree_clean": true,
+  "report_sha256": "39a7ec499cc1f792b084fa597b6d5fd54dc9b7f6f71ca410e2e6f51a494e3687",
+  "root_full_report_read": "Initial tool cutoff recovered from lines72\u2013118",
+  "critical": 0,
+  "important": 1,
+  "minor": 8,
+  "verdict": "With fixes",
+  "open_important": "I1 illegal foreign-loop-body binding candidates",
+  "sole_final_repair_wave_pending": true
+}

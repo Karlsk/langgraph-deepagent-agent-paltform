@@ -1,0 +1,12 @@
+{
+  "head": "dd88d088db79b435a0a602b5bc59fc6f0c630ae9",
+  "index_empty": true,
+  "candidate_identity_sha256": "177003af0bd6ab35f142ee6611311ca141b8e82e63e3b5fc51f4561c4819b829",
+  "candidate_files_verified": 1515,
+  "protected_prior_files_verified": 4346,
+  "current_and_archived_inputs_verified": 613,
+  "package_sha256": "fd86e2d7159deaad881259d5fdf9b6c2ba6674f0077f4915286e76654cd965d2",
+  "report_sha256": "82ee5dc5c600166f16f3536de604ee3f02a4a1f70c4ffee9ff726d78e9b2ee23",
+  "report_durable_copy_identical": true,
+  "method": "Static file/raw hash and readonly Git audit after sole scoped review; no product/runtime/network/DB/test execution."
+}

@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/private/tmp/p6-03-final-root-public-audit.py", line 24, in <module>
+    assert members(raw)==old['members'],name
+AssertionError: app/workflow/dsl.py

@@ -1,0 +1,10 @@
+{
+  "reviewed_log_sha256": {
+    "product-first-observation.log": "a3a424490b3617d645c8124922867bb27059cb94537b7a7d39a03923ea4e0e36",
+    "product-harness-corrected.log": "3f168f00e06fe79dd088ea4c764ce357290b5b97e1ca3f1bca9210cda6bbf904"
+  },
+  "root_reads": "Actual fixture source, SQL INSERT target names, dedicated new-schema search_path/ownership; no raw row values printed in root tools. Worker states all offending values synthetic/no credentials or private env. This is a scoped retention ruling, not independent exhaustive secret-scanner certification.",
+  "SQL_observer_contract_unchanged": true,
+  "future_traceback_short_or_line": true,
+  "historical_synthetic_tracebacks_not_sanitized_observation_proof": true
+}

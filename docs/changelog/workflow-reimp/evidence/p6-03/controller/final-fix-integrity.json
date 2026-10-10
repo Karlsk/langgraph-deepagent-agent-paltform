@@ -1,0 +1,342 @@
+{
+  "method": "Read-only owned-file, preserved prior evidence, all final source/current/archive/raw SHA and PostgreSQL recorded phase/public object correlation audit; no suite/runtime/network/DB execution.",
+  "commands": [
+    {
+      "command": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-lint.command.json",
+      "raw": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-lint.log",
+      "exit_code": 0,
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "make",
+        "lint"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+      "sources": 613
+    },
+    {
+      "command": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-type.command.json",
+      "raw": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-type.log",
+      "exit_code": 0,
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "make",
+        "typecheck"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+      "sources": 613
+    },
+    {
+      "command": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-unit-coverage.command.json",
+      "raw": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-unit-coverage.log",
+      "exit_code": 0,
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "env",
+        "COVERAGE_FILE=/private/tmp/p6-03-final-fix-v2-final.coverage",
+        "uv",
+        "run",
+        "python",
+        "/private/tmp/p6-03-final-fix-pytest-v2.py",
+        "-m",
+        "unit",
+        "--strict-markers",
+        "--cov=app",
+        "--cov-config=/private/tmp/p6-03-task6-coverage.ini",
+        "--cov-report=json:docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/backend-final-unit-coverage.json",
+        "--tb=line"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+      "sources": 613
+    },
+    {
+      "command": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-compile.command.json",
+      "raw": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-compile.log",
+      "exit_code": 0,
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "uv",
+        "run",
+        "python",
+        "-m",
+        "compileall",
+        "-q",
+        "app"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+      "sources": 613
+    },
+    {
+      "command": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-fe-full-coverage.command.json",
+      "raw": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-fe-full-coverage.log",
+      "exit_code": 0,
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "/opt/homebrew/bin/node",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--maxWorkers=2",
+        "--coverage",
+        "--coverage.provider=v8",
+        "--coverage.reporter=json",
+        "--coverage.reporter=text",
+        "--coverage.reportsDirectory=/private/tmp/p6-03-final-fix-v2-fe-coverage"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web",
+      "sources": 613
+    },
+    {
+      "command": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-fe-type.command.json",
+      "raw": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-fe-type.log",
+      "exit_code": 0,
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "npm",
+        "run",
+        "type-check",
+        "--",
+        "--force"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web",
+      "sources": 613
+    },
+    {
+      "command": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-fe-build.command.json",
+      "raw": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-fe-build.log",
+      "exit_code": 0,
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web",
+      "sources": 613
+    },
+    {
+      "command": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-pg-product-coverage.command.json",
+      "raw": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-pg-product-coverage.log",
+      "exit_code": 0,
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-task6-env.sh",
+        "env",
+        "COVERAGE_FILE=/private/tmp/p6-03-final-fix-v2-final.coverage",
+        "uv",
+        "run",
+        "python",
+        "/private/tmp/p6-03-final-fix-pytest-v2.py",
+        "tests/integration/workflow/test_snippet_pg_contract.py",
+        "tests/integration/workflow/test_snippet_product_paths.py",
+        "-m",
+        "integration",
+        "--strict-markers",
+        "-v",
+        "--tb=line",
+        "--cov=app",
+        "--cov-append",
+        "--cov-config=/private/tmp/p6-03-task6-coverage.ini",
+        "--cov-report=json:docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/backend-final-coverage.json"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+      "sources": 613
+    },
+    {
+      "command": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-coverage-compatibility-ast.command.json",
+      "raw": "docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-coverage-compatibility-ast.log",
+      "exit_code": 0,
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "uv",
+        "run",
+        "python",
+        "/private/tmp/p6-03-final-fix-audit-v2.py"
+      ],
+      "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+      "sources": 613
+    }
+  ],
+  "historical_source_snapshot_refs_verified": 20075,
+  "final_snapshot_refs_verified": 5517,
+  "protected_prior_files_verified": 4346,
+  "native_phase_rows": [
+    {
+      "file": "pg-caller-pending-p6_snippet_2fdfd2d2593f4e5ba7f6af6e56fa8f57.json",
+      "status": "PASS",
+      "requests": 2,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-child-prepare-p6_snippet_81f3a1bd033b4efba39bf073f810f3bd.json",
+      "status": "PASS",
+      "requests": 3,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-concurrent-p6_snippet_d455f85bcafb4fa99641b901a1885f7c.json",
+      "status": "PASS",
+      "requests": 16,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-deleted-pin-p6_snippet_6d6cae89c88e44acb6c6139fd20dda48.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-eligibility-body-p6_snippet_0f5e79fe5f104899ab3fb3ed85bab609.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-eligibility-boundary-p6_snippet_0f5e79fe5f104899ab3fb3ed85bab609.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-eligibility-edge-p6_snippet_0f5e79fe5f104899ab3fb3ed85bab609.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-eligibility-items-p6_snippet_0f5e79fe5f104899ab3fb3ed85bab609.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-eligibility-mixed-p6_snippet_0f5e79fe5f104899ab3fb3ed85bab609.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-eligibility-multiple-p6_snippet_0f5e79fe5f104899ab3fb3ed85bab609.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-eligibility-ordinary-p6_snippet_0f5e79fe5f104899ab3fb3ed85bab609.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-eligibility-prebody-p6_snippet_0f5e79fe5f104899ab3fb3ed85bab609.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-eligibility-prebody_false-p6_snippet_0f5e79fe5f104899ab3fb3ed85bab609.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-eligibility-separate-p6_snippet_0f5e79fe5f104899ab3fb3ed85bab609.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-eligibility-two_loops-p6_snippet_0f5e79fe5f104899ab3fb3ed85bab609.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-eligibility-whilebody-p6_snippet_0f5e79fe5f104899ab3fb3ed85bab609.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-exception-p6_snippet_ba65f934417b482389b6901934e43f29.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-loop-prepare-p6_snippet_2ea0906aab944d949a6a150556171a0f.json",
+      "status": "PASS",
+      "requests": 3,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-missing-p6_snippet_c0737383464d46e3881d5f62ac863a4a.json",
+      "status": "PASS",
+      "requests": 2,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-observer-counterexample-missing-readonly-p6_snippet_ea88a45779a5467ca47b013c2300ab14.json",
+      "status": "FAIL",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-observer-counterexample-wrong-isolation-p6_snippet_a3e7e021588a4c8899089228f71f2b04.json",
+      "status": "FAIL",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-ordinary-prepare-p6_snippet_3fe3346d07954d56b900f39cbf710db8.json",
+      "status": "PASS",
+      "requests": 3,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-reject-p6_snippet_7906d01445014b3098340728bea1a601.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-snapshot-first-p6_snippet_f33112a3406a4e76862517b1be078767.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": true
+    },
+    {
+      "file": "pg-snapshot-next-pin-p6_snippet_f33112a3406a4e76862517b1be078767.json",
+      "status": "PASS",
+      "requests": 2,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-success-p6_snippet_ddaa4daca3e54f4bbee2b4151f7c9344.json",
+      "status": "PASS",
+      "requests": 1,
+      "writer_contrast": false
+    },
+    {
+      "file": "pg-wire-p6_snippet_d21a33ed40a643a39de9eeaadf599180.json",
+      "status": "PASS",
+      "requests": 2,
+      "writer_contrast": false
+    }
+  ],
+  "native_requests": 52,
+  "native_fact_requests": 32,
+  "native_no_fact_requests": 20,
+  "native_samples": 109,
+  "public_actual_object_comparisons": 16,
+  "public_declaration_proof_current_bytes_verified": 14,
+  "manifest_sha256": "0aeb10751393cd301acd98d58277060f0b049c41f839aa3d1443d8dd2bff3f2d",
+  "report_sha256": "79ae5044401690c6485932a2a4779098d80f5295fe81c9f23b5132638dc9c137",
+  "candidate_identity_sha256": "177003af0bd6ab35f142ee6611311ca141b8e82e63e3b5fc51f4561c4819b829"
+}

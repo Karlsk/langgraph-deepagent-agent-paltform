@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    ".venv/bin/python",
+    "/private/tmp/p6-03-final-root-coverage-audit.py"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "chunk_id": "3ea7e7",
+  "wall_time_seconds": 0.70462175,
+  "exit_code": 0,
+  "original_token_count": 49,
+  "output": "{\"files\": 19, \"backend\": {\"denominator\": 1367, \"covered\": 1317, \"coverage_percent\": 96.34}, \"frontend\": {\"denominator\": 359, \"covered\": 358, \"coverage_percent\": 99.72}, \"zero_denominators\": []}\n",
+  "method": "Static Git U0/raw JSON/current source comparison only; no suite/runtime/app/network/DB import. Auditor source archived before execution."
+}

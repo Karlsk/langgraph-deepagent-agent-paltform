@@ -1,0 +1,37 @@
+import ast
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+C=Path('docs/changelog/workflow-reimp/evidence/p6-03/controller')
+archive=C/'baseline-public-signatures.json'
+baseline=json.loads(archive.read_text())
+def sha(raw): return hashlib.sha256(raw).hexdigest()
+def dump(node): return ast.dump(node,include_attributes=False) if node is not None else None
+def signature(item): return {'args':dump(item.args),'returns':dump(item.returns),'async':isinstance(item,ast.AsyncFunctionDef)}
+def members(raw):
+ result={}
+ for item in ast.parse(raw).body:
+  if isinstance(item,(ast.FunctionDef,ast.AsyncFunctionDef)) and not item.name.startswith('_'): result[item.name]=signature(item)
+  elif isinstance(item,ast.ClassDef) and not item.name.startswith('_'):
+   result[item.name]={'bases':[dump(x) for x in item.bases],'annotations':{x.target.id:dump(x) for x in item.body if isinstance(x,ast.AnnAssign) and isinstance(x.target,ast.Name)},'methods':{x.name:signature(x) for x in item.body if isinstance(x,(ast.FunctionDef,ast.AsyncFunctionDef)) and (not x.name.startswith('_') or x.name=='__init__')},'assignments':[dump(x) for x in item.body if isinstance(x,ast.Assign)]}
+ return result
+rows=[]
+for name,old in baseline['modules'].items():
+ raw=subprocess.check_output(['git','show',f"{baseline['source_commit']}:{name}"])
+ assert sha(raw)==old['sha256']
+ assert members(raw)==old['members'],name
+ current=Path(name).read_bytes(); now=members(current)
+ for key,value in old['members'].items(): assert now.get(key)==value,(name,key)
+ rows.append({'file':name,'baseline_sha256':sha(raw),'current_sha256':sha(current),'existing_public_members_preserved':len(old['members']),'byte_unchanged':raw==current})
+phase=next(x for x in ast.parse(Path('app/workflow/validation.py').read_bytes()).body if isinstance(x,ast.ClassDef) and x.name=='Phase')
+phase_old=next(x for x in ast.parse(subprocess.check_output(['git','show',f"{baseline['source_commit']}:app/workflow/validation.py"])).body if isinstance(x,ast.ClassDef) and x.name=='Phase')
+assert dump(phase)==dump(phase_old)
+name='app/workflow/value_resolver.py'; oldtree=ast.parse(subprocess.check_output(['git','show',f"{baseline['source_commit']}:{name}"]));newtree=ast.parse(Path(name).read_bytes())
+get=lambda t:next(x for x in t.body if isinstance(x,ast.FunctionDef) and x.name=='rewrite_ref_paths')
+assert dump(get(oldtree))==dump(get(newtree))
+result={'scope_baseline':baseline['source_commit'],'baseline_archive_sha256':sha(archive.read_bytes()),'method':'Independent actual Git baseline versus retained14-module AST declaration archive and current source, including bases/annotated defaults/static assignments/public function and method signatures; additions are allowed. No runtime import/network/DB or suite execution.','modules':rows,'Phase_full_AST_unchanged':True,'legacy_rewrite_ref_paths_full_AST_unchanged':True,'exception_family_model_bytes_unchanged':next(x['byte_unchanged'] for x in rows if x['file']=='app/workflow/models.py')}
+(C/'final-fix-public-contract-audit.json').write_text(json.dumps(result,indent=2)+'\n')
+(C/'final-fix-public-contract-auditor.py.txt').write_bytes(Path(__file__).read_bytes())
+print(json.dumps({'modules':len(rows),'members':sum(x['existing_public_members_preserved'] for x in rows),'byte_unchanged_modules':sum(x['byte_unchanged'] for x in rows),'Phase_and_legacy_helper_AST_unchanged':True,'exception_models_unchanged':result['exception_family_model_bytes_unchanged']}))

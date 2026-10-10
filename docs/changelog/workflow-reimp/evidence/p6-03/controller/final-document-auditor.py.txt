@@ -1,0 +1,60 @@
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+from urllib.parse import unquote
+
+ROOT = Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+DOCS = ROOT / 'docs/changelog/workflow-reimp'
+BASE = 'dd88d088db79b435a0a602b5bc59fc6f0c630ae9'
+NAMES = [
+    'docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md',
+    'docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md',
+    'docs/changelog/workflow-reimp/p6-progress.md',
+    'docs/changelog/workflow-reimp/README.md',
+    'docs/changelog/workflow-reimp/CONTRACT-v2.md',
+    'docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md',
+    'docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md',
+    'docs/changelog/workflow-reimp/p6-03-acceptance.md',
+]
+
+
+def sha(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+def main() -> None:
+    old = subprocess.check_output(['git', 'show', BASE + ':docs/changelog/workflow-reimp/CONTRACT-v2.md'], cwd=ROOT).decode()
+    new = (DOCS / 'CONTRACT-v2.md').read_text()
+    blocks = re.findall(r'```python\n(.*?)```', old, re.S)
+    assert len(blocks) == 21
+    assert blocks == re.findall(r'```python\n(.*?)```', new, re.S), 'Frozen Python contract blocks changed'
+    rows = []
+    missing = []
+    sources = {}
+    for name in NAMES:
+        path = ROOT / name
+        raw = path.read_bytes()
+        sources[name] = sha(raw)
+        for match in re.finditer(r'\[[^\]\n]*\]\(([^)\n]+)\)', raw.decode()):
+            target = match[1].strip().strip('<>')
+            if re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]*:', target) or target.startswith('#'):
+                continue
+            file_target = unquote(target.split('#', 1)[0])
+            file_target = re.sub(r':\d+$', '', file_target)
+            resolved = (path.parent / file_target).resolve()
+            row = {'document': name, 'target': target, 'resolved': str(resolved), 'exists': resolved.exists()}
+            rows.append(row)
+            if not row['exists']:
+                missing.append(row)
+    result = {'baseline': BASE, 'method': 'Read-only local file-link existence and verbatim frozen Python-block comparison; no product/runtime/network import. Does not certify every external URL or Markdown fragment anchor.', 'documents': sources, 'local_links': rows, 'missing': missing, 'frozen_python_blocks': len(blocks), 'frozen_blocks_unchanged': True}
+    out = DOCS / 'evidence/p6-03/controller/final-document-audit.json'
+    assert not out.exists()
+    out.write_text(json.dumps(result, indent=2) + '\n')
+    assert not missing, missing
+    print(json.dumps({'documents': len(sources), 'local_links': len(rows), 'missing': 0, 'frozen_python_blocks_unchanged': 21}))
+
+
+if __name__ == '__main__':
+    main()

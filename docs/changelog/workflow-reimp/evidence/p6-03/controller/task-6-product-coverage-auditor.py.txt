@@ -1,0 +1,69 @@
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+BASE = 'f7765fdc3596b72d45d38ce7370f485efa5b5628'
+REPO = Path.cwd()
+E = REPO / 'docs/changelog/workflow-reimp/evidence/p6-03/task-6'
+C = E.parent / 'controller'
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+def git(*args):
+    return subprocess.check_output(['git', *args])
+claim = json.loads((E/'whole-scope-product-coverage.json').read_text())
+assert claim['baseline'] == BASE
+be_raw = (E/'backend-final-coverage.json').read_bytes()
+fe_raw = (E/'frontend-final-coverage.json').read_bytes()
+assert sha(be_raw) == claim['backend_coverage_sha256']
+assert sha(fe_raw) == claim['frontend_coverage_sha256']
+be = json.loads(be_raw)['files']
+fe = json.loads(fe_raw)
+unit = json.loads((E/'backend-final2-unit-coverage.json').read_text())['files']
+changed_paths = set(git('diff', '--name-only', BASE, '--', 'app', 'agent-web/src').decode().splitlines())
+claimed_paths = {r['file'] for lang in ('backend','frontend') for r in claim[lang]}
+assert changed_paths == claimed_paths, (changed_paths-claimed_paths, claimed_paths-changed_paths)
+rows = []
+for lang in ('backend','frontend'):
+    for row in claim[lang]:
+        name = row['file']; path = REPO/name
+        assert sha(path.read_bytes()) == row['final_sha256'], name
+        old = subprocess.run(['git','show',f'{BASE}:{name}'],capture_output=True)
+        if old.returncode:
+            assert row['baseline_sha256'] is None
+            added = set(range(1,len(path.read_text().splitlines())+1))
+        else:
+            assert sha(old.stdout) == row['baseline_sha256']
+            added = set(); line = None
+            for text in git('diff','--no-ext-diff','--no-color','-U0',BASE,'--',name).decode().splitlines():
+                m = re.match(r'@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@',text)
+                if m: line = int(m[1]); continue
+                if line is None or text.startswith(('+++','---')): continue
+                if text.startswith('+'): added.add(line); line += 1
+                elif not text.startswith(('-', '\\')): line += 1
+        assert added == set(row['changed_lines']), name
+        if lang == 'backend':
+            data = be[name]; original = unit[name]
+            assert set(original['executed_lines']) <= set(data['executed_lines']), name
+            assert set(original['executed_lines']+original['missing_lines']) == set(data['executed_lines']+data['missing_lines']), name
+            hits = {n:1 for n in data['executed_lines']}
+            hits.update({n:0 for n in data['missing_lines']})
+        else:
+            data = fe[str(path)]; hits = {}
+            for key, loc in data['statementMap'].items():
+                n = loc['start']['line']; hits[n] = max(hits.get(n,0),data['s'][key])
+        executable = sorted(added & hits.keys())
+        missing = [n for n in executable if not hits[n]]
+        assert executable == row['executable_changed_lines'], name
+        assert missing == row['missing_lines'], name
+        assert len(executable) == row['denominator'] and len(executable)-len(missing) == row['covered']
+        assert not executable or row['covered']/len(executable) >= .8, name
+        rows.append({'file':name,'source_sha256':sha(path.read_bytes()),'covered':row['covered'],'denominator':len(executable),'missing_lines':missing})
+    total = {'covered':sum(r['covered'] for r in claim[lang]),'denominator':sum(r['denominator'] for r in claim[lang])}
+    assert total['covered'] == claim[lang+'_total']['covered'] and total['denominator'] == claim[lang+'_total']['denominator']
+    assert total['covered']/total['denominator'] >= .8
+result = {'baseline':BASE,'method':'Independent actual Git U0/current source and raw Python/Istanbul line counters; no suite rerun; combined Python executable set and unit execution inclusion verified. This checks measured line coverage, not branch completeness.','claim_sha256':sha((E/'whole-scope-product-coverage.json').read_bytes()),'backend_raw_sha256':sha(be_raw),'frontend_raw_sha256':sha(fe_raw),'backend_unit_raw_sha256':sha((E/'backend-final2-unit-coverage.json').read_bytes()),'files':rows,'backend_total':claim['backend_total'],'frontend_total':claim['frontend_total'],'zero_denominators':[r['file'] for r in rows if not r['denominator']],'all_actual_changed_product_paths_accounted_for':len(changed_paths)}
+(C/'task-6-product-coverage-audit.json').write_text(json.dumps(result,indent=2)+'\n')
+(C/'task-6-product-coverage-auditor.py.txt').write_bytes(Path(__file__).read_bytes())
+print(json.dumps({'files':len(rows),'backend':result['backend_total'],'frontend':result['frontend_total'],'zero_denominators':result['zero_denominators']}))

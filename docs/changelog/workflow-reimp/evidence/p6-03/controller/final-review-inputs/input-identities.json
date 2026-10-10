@@ -1,0 +1,10 @@
+{
+  "method": "Byte-identical snapshot of actual final-review/controller handoff inputs; this is not a review verdict",
+  "files": {
+    "final-review-brief.md": "e74538e87b56e5c219a029b3850df5bdeeecc4be5b25214ad78164e3d2bde567",
+    "final-review-prior-findings.md": "19f18aa49e1fecacc7b3180a9da8cf9a9825c0a0f1d7fb68a830bec244eb03d1",
+    "global-constraints.md": "4e9508d00f8bc45d553a2a125a8912bf8c7a0a6c8daf3a7f5c2c50efc4a273e5",
+    "task-6-final-review-handoff.md": "5a4cbd7587869f5dbc2d28dc70096ad1c6f3b42a82a89411a8cadca9592b1064",
+    "acceptance-controller-checklist.md": "a8bb9e359ebfe7d1d5a91c1c2bef045273b77e3d16319cb0ce1573ad0b012d49"
+  }
+}

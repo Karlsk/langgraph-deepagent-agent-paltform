@@ -1,0 +1,23 @@
+# Task4 fix round1 of5 — original frozen candidate
+
+BASE/HEAD7c35148ffe9ae93026ad636b34bec5e1fa1204e9. Both complete SPEC/QUALITY reports are read and Needs fixes. Candidateidentityee2dc513eeb4645c2e1ee671e75ce5946e6d7234d9ab5a90978bad7738f18b89 all207ownedfiles cached immutable workspace/frozen-candidates/identity/originalpaths; root independently verified after reviews. No Critical. Read task-4 brief/global constraints/ALL9Rulings and both full reports first.
+
+## I1 — normalized HTTP mock semantics (both independent seats)
+
+node_admission.py226 parses original HTTPConfig but238passes raw proofconfig to _validate_http_node_url;240uses raw mock_enabled again. Accepted string false/0 normalizeFalse but rawtruthiness bypasses literal URL/static private-IP checks. Actual archived SPECprobe: file:///private +False422, +false/0200 export andreadytrueprepare.
+
+Use normalized cfg.mock_enabled for ALL proof static control decisions, e.g. proof-only config normalization before original helper. Original snippet/request config remains byte/value/absence-preserved. Do NOT tighten original HTTPConfig/Node.config, change existing formal helper AST/public signatures/nodebusiness/runtime/save/run, or invokeDNS/client/Node. Tests meaningful RED beforefix: export+prepare reject False/'false'/'0' for disallowed literal URL; legal URL still admitted and raw strings preserved; genuine mockTrue remains allowed subjectmockresponses; numeric private address with features.allow_private_networks=False rejected by normalizedFalse; noDNS/clients/registry/writes.
+
+## Minor M1 (QUALITY) — input immutability test
+
+Service test109 compares draft nodes to the same mutable draftnodes reference. Capture independent deep copy before export, assert entire original draft afterward. Include this narrow test correction in same boundedfix.
+
+## Minor M2 — inherited warnings
+
+Four existing React deprecationwarnings remain explicitly deferred; do not broaden thiscard to runtime migration.
+
+## Evidence and order
+
+Preserve ALL original Task4 evidence/report/45rawlogs/207candidatebytes and allTask0-3archives immutable. New fix-round-1 evidence/separate fix-report only; do not retrospectively replace sources. Product-only changed executable coverage: initial417/44394.13; worker886/917 includes tests auxiliary. Recompute cumulative Task4BASE->candidate PRODUCT-only total+eachnonzero>=80, repair coverage separately ifhelpful. Same-new-source fullunit/lint/typecheck/focusedbehavior and raw actual RED/GREEN command/source/exit archive. No redundant suite runs before final relevant source changes settle.
+
+Deliver FROZEN UNCOMMITTED fixcandidate/report. No staging/commit until two fresh SCOPED re-review seats close; Step7 approval persists. Root owns all review/status/closure, originalworkerfirst3rounds. No Task5/6/PG/migrations/deps/otherbranches/auth/requestsetting changes, no nesteddelegation. Probe .py.txt extension-onlyarchive preservesSHA21db7508...; quality initial .py reference is historical mapped by controller preservationrecord, not missingproof.

@@ -1,0 +1,21 @@
+{
+  "method": "Read installed distribution metadata with .venv/bin/python and importlib.metadata; no app/runtime import or service access",
+  "python": "3.13.11",
+  "platform": "Darwin",
+  "versions": {
+    "fastapi": "0.121.0",
+    "sqlmodel": "0.0.38",
+    "sqlalchemy": "2.0.40",
+    "langfuse": "3.9.1",
+    "langgraph": "1.2.11",
+    "langchain-core": "1.5.4",
+    "pytest": "8.3.5",
+    "psycopg": "3.3.2",
+    "pydantic": "2.11.1"
+  },
+  "dependency_manifests": {
+    "uv.lock": "79a3639d7f89f533dfa30fffbca847257652d11b07d1fc633e66c9f37e3ca109",
+    "agent-web/package-lock.json": "ad38578dd8675356d8649820e2d67d07fb56bcbf510b02ed3552568680589f9d"
+  },
+  "earlier_node_metadata": "../exp/installed-dependencies-02.log"
+}

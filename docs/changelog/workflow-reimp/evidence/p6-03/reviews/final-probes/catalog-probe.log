@@ -1,0 +1,52 @@
+{
+  "probe": "scope_unsafe_existing_loop_body_candidate",
+  "unbound_ready": false,
+  "requirements": [
+    {
+      "path": [
+        "input",
+        "old"
+      ],
+      "type": "str",
+      "fields": null,
+      "uses": [
+        [
+          "nodes",
+          "0",
+          "inputs",
+          "value"
+        ]
+      ]
+    }
+  ],
+  "offered_candidate": [
+    {
+      "path": [
+        "nodes",
+        "body_a",
+        "outputs",
+        "value"
+      ],
+      "type": "str",
+      "fields": null,
+      "scope": "loop_body",
+      "loop_key": "loop"
+    }
+  ],
+  "bound_ready": false,
+  "bound_prepared": null,
+  "bound_issues": [
+    {
+      "code": "REF_LOOP_SCOPE",
+      "message": "节点 'copy' 的引用 nodes.body_a.outputs.value 是 loop 'loop' 的 body 成员：body outputs 只能在 body 内引用（body 外仅可见 nodes.loop.outputs.collected，§5.4）（nodes/5/inputs/value，规则4）",
+      "path": [
+        "nodes",
+        "5",
+        "inputs",
+        "value"
+      ],
+      "severity": "error",
+      "phase": "save"
+    }
+  ]
+}

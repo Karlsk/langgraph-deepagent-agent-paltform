@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **状态（2026-10-09）：实际计划 `effdf1b7` 已获用户单独批准；Task 0 已闭环，EXP CLOSED；Task 1/2/3/4/5 已完成；进入 Task 6，产品链/实库与整体七维验收尚未完成。** 用户批准的是 `ed8c65a1` 的实际 spec/设计/增补，最高契约已同步为 v2.6.3；书面批准与本次计划批准分别记录；EXP 已 CLOSED，纯模型/导出/准备及宿主接口卡已完成，产品尚未整体验收。
+> **状态（2026-10-10）：书面稿 `ed8c65a1` 与本计划 `effdf1b7` 已分别获批，EXP CLOSED；Tasks0–6实现、独立复核及七维技术验证通过，文档/归档清理已收口。最终修复 `2334c51b`，8项非阻塞Minor保留。** 原Task6 Step3产品RED未获得，Step4推测产品修复N/A；观察器和最终I1真实RED另列，不修改原期望或制造失败。
 
 **Goal:** 从当前未保存 DSL v2 草稿复制节点片段，在目标显式绑定外部路径后原子加入独立副本，保留完整 loop、子流 pin、声明与字面量，继续由正式入口验证并运行。
 
@@ -158,15 +158,17 @@ assert wire["nodes"][0]["config"] == original_unknown_config
 
 **Interfaces:** Consumes全部产品接口；fixture独立定义 `SnippetDatabase(engine: Engine, schema: str, statements: list[tuple[str,str]])` 与 `snippet_database` pytest fixture，仅本轮schema。可复用 `p6_debug_pg_fixtures.retained_identity()`/`public_digests(engine)` 两个只读guard函数，不使用其前阶段schema/fixture和 legacy pg_engine。Produces backend actual ASGI golden、前端actualAxios/mounted消费及七维报告；golden不得手工伪造为后端产物。
 
-- [ ] **Step 1: 写三条失败产品链与 frontend golden 消费用例。** 普通/完整loop/钉选子task 各走实际选择→export→bindings→prepare→原子应用→手动接线/入口→正式validate→正式task执行；最终使用fake LLM/HTTP/tools、真实离线SDK tracing，断言原引用/默认/pin与业务结果及审计关联。`test_actual_http_wire_preserves_absence_through_frontend` 对完整信封/声明存在性不归一化；固定ID样例，golden仅必要非确定字段可清洗并记录规则。
-- [ ] **Step 2: 写隔离 PG readonly 与 snapshot 反例。** 成功/缺绑定/拒绝/异常/并发 export/prepare 前后七表及涉及资产count/content digest不变，SQL只记录verb/table不写参数或行。caller pending/new/dirty和transaction保持；第二连接在第一次读取后commit新版本，reader整次只读一致snapshot，下次请求可见新提交；原pin不升级、删pin必要事实503/422按原因，正式保存重验。public retained表前后只读hash一致。
-- [ ] **Step 3: 运行 RED 并记录。** 专属guard后 `P6_ALLOW_PG=1 uv run pytest tests/integration/workflow/test_snippet_pg_contract.py tests/integration/workflow/test_snippet_product_paths.py -m integration -v`，frontend `npm test -- tests/views/workflow-snippet-cross-path.spec.ts --maxWorkers=2`；期望未满足联测行为 FAIL，环境不可用/错误fixture不得当作有效RED。正式执行产生的审计仅本轮schema，单独分段，不能污染前面零写入证明。
-- [ ] **Step 4: 修复实际跨层缺陷并生成 backend golden，GREEN 全链。** 回到所属任务测试和产品单元修正，不删验收断言、手工结果或扩大scope；每次新变更重跑相关门禁，持久保存原始失败及源码。
-- [ ] **Step 5: 完成规模/限额与性能证据。** `test_snippet_performance.py` 固定普通/loop/大量独立路径样例，request/response/node/edge/depth限额±1、子闭包累计超限、单次与并发prepare/重复粘贴。记录样例规模/运行次数/时间/可观测资源与拒绝时机，目录一次收集、不为每依赖复制图；不使用脆弱绝对计时阈值冒充生产SLO/RSS保证。
-- [ ] **Step 6: 对最终候选完成一次整段独立代码复核。** 覆盖全部diff、接口/依赖/正式回归与五项Review Focus；保留原评审/修复/裁决，按执行器规则只做必要限定修复复核。重要问题未关闭不声称完成，Minor/已有P6-02限制具体披露。
-- [ ] **Step 7: 同一最终源码快照运行七维验收。** 后端全量 `P6_ALLOW_PG=0 uv run pytest -m unit`、`make lint`、`make typecheck`、`uv run python -m compileall -q app`；前端全量Vitest/强制type/build；上述真实PG/golden链/适用受影响集成和性能。检查旧公共签名/数据类/Phase/异常与依赖AST，原rewrite helper及PUT/publish/tasks/chat/SSE/debug/catalog/画布editing/progress回归。前后端coverage分别算本轮baseline→最终snapshot新增/改动可执行行，总体和每个非零变更文件均≥80%，报告分母/未覆盖行，不能拿历史coverage代替。
-- [ ] **Step 8: 主代理按 rdp-verification 整理验收与文档收口。** 报告逐项TC/七维/实际限制和源码/命令指纹；spec六项DoD只按实际证据勾选，CONTRACT仅更新实际EXP/状态，不改冻结语义。同步导航/进度/原P6候选，核对所有持久证据可读后才清本轮临时workspace；既有容器/public数据/前阶段证据保留。
-- [ ] **Step 9: 显式提交验收与收口文件。** `git commit -m "test(workflow): verify snippet product contract"`（测试/必要修复），`git commit -m "docs(workflow): close snippet acceptance"`（实际通过后的文档）；每次检查staged diff，无push/merge/deploy/reset。
+- [x] **Step 1: 写三条失败产品链与 frontend golden 消费用例。** 普通/完整loop/钉选子task 各走实际选择→export→bindings→prepare→原子应用→手动接线/入口→正式validate→正式task执行；最终使用fake LLM/HTTP/tools、真实离线SDK tracing，断言原引用/默认/pin与业务结果及审计关联。`test_actual_http_wire_preserves_absence_through_frontend` 对完整信封/声明存在性不归一化；固定ID样例，golden仅必要非确定字段可清洗并记录规则。
+- [x] **Step 2: 写隔离 PG readonly 与 snapshot 反例。** 成功/缺绑定/拒绝/异常/并发 export/prepare 前后七表及涉及资产count/content digest不变，SQL只记录verb/table不写参数或行。caller pending/new/dirty和transaction保持；第二连接在第一次读取后commit新版本，reader整次只读一致snapshot，下次请求可见新提交；原pin不升级、删pin必要事实503/422按原因，正式保存重验。public retained表前后只读hash一致。
+- [x] **Step 3: 运行 RED 并记录。** 专属guard后 `P6_ALLOW_PG=1 uv run pytest tests/integration/workflow/test_snippet_pg_contract.py tests/integration/workflow/test_snippet_product_paths.py -m integration -v`，frontend `npm test -- tests/views/workflow-snippet-cross-path.spec.ts --maxWorkers=2`；期望未满足联测行为 FAIL，环境不可用/错误fixture不得当作有效RED。正式执行产生的审计仅本轮schema，单独分段，不能污染前面零写入证明。
+- [x] **Step 4: 修复实际跨层缺陷并生成 backend golden，GREEN 全链。** 回到所属任务测试和产品单元修正，不删验收断言、手工结果或扩大scope；每次新变更重跑相关门禁，持久保存原始失败及源码。
+- [x] **Step 5: 完成规模/限额与性能证据。** `test_snippet_performance.py` 固定普通/loop/大量独立路径样例，request/response/node/edge/depth限额±1、子闭包累计超限、单次与并发prepare/重复粘贴。记录样例规模/运行次数/时间/可观测资源与拒绝时机，目录一次收集、不为每依赖复制图；不使用脆弱绝对计时阈值冒充生产SLO/RSS保证。
+- [x] **Step 6: 对最终候选完成一次整段独立代码复核。** 覆盖全部diff、接口/依赖/正式回归与五项Review Focus；保留原评审/修复/裁决，按执行器规则只做必要限定修复复核。重要问题未关闭不声称完成，Minor/已有P6-02限制具体披露。
+- [x] **Step 7: 同一最终源码快照运行七维验收。** 后端全量 `P6_ALLOW_PG=0 uv run pytest -m unit`、`make lint`、`make typecheck`、`uv run python -m compileall -q app`；前端全量Vitest/强制type/build；上述真实PG/golden链/适用受影响集成和性能。检查旧公共签名/数据类/Phase/异常与依赖AST，原rewrite helper及PUT/publish/tasks/chat/SSE/debug/catalog/画布editing/progress回归。前后端coverage分别算本轮baseline→最终snapshot新增/改动可执行行，总体和每个非零变更文件均≥80%，报告分母/未覆盖行，不能拿历史coverage代替。
+- [x] **Step 8: 主代理按 rdp-verification 整理验收与文档收口。** 报告逐项TC/七维/实际限制和源码/命令指纹；spec六项DoD只按实际证据勾选，CONTRACT仅更新实际EXP/状态，不改冻结语义。同步导航/进度/原P6候选，核对所有持久证据可读后才清本轮临时workspace；既有容器/public数据/前阶段证据保留。
+- [x] **Step 9: 显式提交验收与收口文件。** `git commit -m "test(workflow): verify snippet product contract"`（测试/必要修复），`git commit -m "docs(workflow): close snippet acceptance"`（实际通过后的文档）；每次检查staged diff，无push/merge/deploy/reset。
+
+**实际结果注记（2026-10-10）**：Step1/2所需三链、反例及只读/快照实库均已执行；Step3勾选仅代表执行并归档，原产品RED仍为 **NOT_OBTAINED**（现有行为通过），不代表预期FAIL发生。Step4原推测产品修复 **N/A**；观察器重要缺陷和最终作用域I1均另有真实RED、最小修复/GREEN及独立限定复核。Step5固定批次观测不代表SLO/RSS；Step6恰为一次整段/一次最终限定复核；Step7采纳final-source-2九条同源实际结果。见[报告](../../changelog/workflow-reimp/evidence/p6-03/verification-report.md)，原裁决及错误成本不变。
 
 ## 主代理计划自查与审批交接
 
@@ -175,3 +177,7 @@ assert wire["nodes"][0]["config"] == original_unknown_config
 本文件已按实际提交 `effdf1b7` 获用户批准（2026-10-08）。保留既有“当前分支、逐任务子代理实施和独立复核”选择，不重复询问。现从 Task 0 离线EXP开始；CLOSED 后才派 Task 1 产品实施。此前计划批准前仅文档检查与提交；本次批准后允许按顺序执行，不提前越过EXP门禁。
 
 2026-10-09 TC-P6-03-05 收口：前端源码 `863529ed`；两席初审发现解析异常丢失请求上下文的 I1，经真实 RED（16FAIL/67PASS）修复和两席限定复审关闭，无新增 Critical/Important。最终 137 专项、1108 前端全量、3950 后端 unit（442 deselected、4 条既有告警）、强制前端类型/构建和后端 lint/typecheck 同源通过，修复产品行6/6、累计321/323（99.38%）；1421个提交文件与复核字节一致。见[Task5收口](../../changelog/workflow-reimp/evidence/p6-03/controller/task-5-closure.md)。原 Minor 证据缺口和浏览器数值限制保留到最终复核；额外全原始证据空白检查 FAIL 与当前14源码检查 PASS 分开记录。真实PG、后端生成golden、完整产品链/性能和整体七维验收继续待完成，进入Task6。
+
+2026-10-10 TC-P6-03-06 技术收口：产品链/观察器测试提交 `dd88d088`，最终作用域修复 `2334c51b`；原 Task6 产品 RED NOT_OBTAINED、推测产品修复 N/A，观察器与最终 I1 有各自真实 RED/GREEN，未制造失败。一次整段最终审查与唯一限定复核闭环，I1 ADDRESSED、SPEC PASS/QUALITY APPROVED，8项非阻塞Minor保留。final-source-2九门禁同源通过：3986后端unit、1124前端、16native；变更产品执行行BE1317/1367（96.34%）、FE358/359（99.72%），19文件各自≥80%。1515冻结候选及1525修复提交blob字节经主控独立核对；613输入冻结快照身份不变。详见[七维报告](../../changelog/workflow-reimp/evidence/p6-03/verification-report.md)和[交接](../../changelog/workflow-reimp/p6-03-acceptance.md)。文档候选8份/265本地链接及21冻结Python块核对通过；5462份本轮workspace文件已逐字节持久归档并仅清理本计划目录；P6-02既有Minor及P7/P8保持独立边界。
+
+Step8已完成七维报告、文档核对和本计划5462文件逐字节归档/清理；Step9测试/修复已提交dd88d088及2334c51b，本计划与验收记录随本次本地文档提交一起交付，实际提交和blob核对见提交后的root receipt。保持当前分支，不集成到其他分支。

@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "git",
+    "diff-tree",
+    "--no-commit-id",
+    "--name-only",
+    "-r",
+    "-z",
+    "dd88d088db79b435a0a602b5bc59fc6f0c630ae9"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "exit_code": 0,
+  "retained_at_utc": "2026-10-09T09:03:28.886500+00:00",
+  "stdout_sha256": "e2cedea502f36d2da5226b50623ee84e5e64beec042b666afea9172d1e9dc2c8",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

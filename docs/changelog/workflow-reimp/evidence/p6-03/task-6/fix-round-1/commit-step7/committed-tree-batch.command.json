@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "git",
+    "cat-file",
+    "--batch"
+  ],
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "exit_code": 0,
+  "stdin_sha256": "e52379c9127bf3199bdaa4125040c56720ef9abba79ec7c11ea0ce8b9de03d2e",
+  "stdout_sha256": "2eb94cf3802b121ad8fe8e0863c14dd20bd313ab391b455cf9e9b7091fe22a9e",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "raw_stdout_retained": false,
+  "reason": "Git contents duplicate immutable retained files; per-file hashes and object IDs retained",
+  "retained_at_utc": "2026-10-09T09:03:30.133177+00:00"
+}

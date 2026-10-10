@@ -1,0 +1,69 @@
+from pathlib import Path
+import hashlib
+import json
+
+R=Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+D=R/'docs/changelog/workflow-reimp'
+W=R/'.superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste'
+C=D/'evidence/p6-03/controller'
+changes=[]
+
+def replace(path, old, new):
+    s=path.read_text()
+    assert s.count(old)==1, (path,old,s.count(old))
+    changes.append({'path':str(path.relative_to(R)), 'old':old, 'new':new})
+    path.write_text(s.replace(old,new))
+
+def top(path, prefix, new):
+    lines=path.read_text().splitlines()
+    old=next(x for x in lines if x.startswith(prefix))
+    replace(path,old,new)
+
+receipt='2026-10-10 TC-P6-03-06 技术收口：产品链/观察器测试提交 `dd88d088`，最终作用域修复 `2334c51b`；原 Task6 产品 RED NOT_OBTAINED、推测产品修复 N/A，观察器与最终 I1 有各自真实 RED/GREEN，未制造失败。一次整段最终审查与唯一限定复核闭环，I1 ADDRESSED、SPEC PASS/QUALITY APPROVED，8项非阻塞Minor保留。final-source-2九门禁同源通过：3986后端unit、1124前端、16native；变更产品执行行BE1317/1367（96.34%）、FE358/359（99.72%），19文件各自≥80%。1515冻结候选及1525修复提交blob字节经主控独立核对；613输入冻结快照身份不变。详见[七维报告](evidence/p6-03/verification-report.md)和[交接](p6-03-acceptance.md)。文档核对/本轮workspace归档清理正在收口；P6-02既有Minor及P7/P8保持独立边界。'
+status='获批范围实现、独立复核及七维技术验证通过（2026-10-10，最终修复 `2334c51b`）；文档/证据清理收口中，8项非阻塞Minor保留'
+p=D/'spec-p6-03-snippet-copy-paste.md'
+top(p,'> 状态：','> 状态：**书面稿/设计/增补 `ed8c65a1` 与独立计划 `effdf1b7` 已分别获批，EXP CLOSED；TC-01..06 '+status+'**。')
+replace(p,'本稿的默认值是已获书面批准的工程参数，尚未在产品设置中实现。','本稿的默认值是已获书面批准的工程参数，已在产品设置中实现并完成容量边界验证。')
+replace(p,'TC-01/02/03/04 已完成，其余产品卡与整体验收仍待推进。','TC-01..06 已实现并独立复核，七维技术验证通过；文档/归档清理收口状态见头部及验收报告。')
+replace(p,'| TC-P6-03-06 | 整体产品链、隔离实库、性能/覆盖率、最终复核与收口 | 三条完整复制链、后续正式执行、七维验收 | 待实施 |','| TC-P6-03-06 | 整体产品链、隔离实库、性能/覆盖率、最终复核与收口 | 三条完整复制链、后续正式执行、七维验收 | 技术验收/最终复核通过；文档与归档收口中，见[报告](evidence/p6-03/verification-report.md) |')
+for label in ['TC-P6-03-01..06 完成','三条产品链及上述反例集有效通过','同一最终快照完成静态']:
+    replace(p,'- [ ] '+label,'- [x] '+label)
+p.write_text(p.read_text()+'\n'+receipt+'\n')
+p=D/'CONTRACT-v2.md'
+top(p,'> 状态：','> 状态：**v2.6.3：P6-03获批范围已实现、独立复核及七维技术验证通过（2026-10-10，修复 `2334c51b`）；文档/证据清理收口中，8项非阻塞Minor保留。** 书面稿 `ed8c65a1`、独立计划 `effdf1b7` 分别获批准，EXP CLOSED。P6-02获批范围已[验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留。P6-01A/01B及P3/P4/P5/Fix-01结论保持；旧日期条目保留历史边界。此次仅更新状态，不变更§0–12冻结语义。')
+p.write_text(p.read_text()+'\n'+receipt+'\n')
+p=D/'p6-progress.md'
+top(p,'> 当前状态：','> 当前状态：P6-01A/01B、P6-02已独立交付，02六项非阻塞Minor保留；P6-03 '+status+'。见[报告](evidence/p6-03/verification-report.md)及[交接](p6-03-acceptance.md)。批准与历史过程保留在下文；旧日期记录不代表当前状态。')
+p.write_text(p.read_text()+'\n## 2026-10-10 P6-03 当前交接\n\n'+receipt+'\n')
+p=D/'README.md'
+top(p,'当前最高契约：','当前最高契约：**CONTRACT v2.6.3；P6-03 '+status+'**，见[七维报告](evidence/p6-03/verification-report.md)及[验收交接](p6-03-acceptance.md)。P6-02获批范围已[验收](evidence/p6-02/verification-report.md)，六项Minor保留；P6-01A/01B和P3/P4/P5/Fix-01分别以其验收记录为准。')
+top(p,'| [spec-p6-03 ·','| [spec-p6-03 · snippet复制粘贴](spec-p6-03-snippet-copy-paste.md) | **'+status+'**：当前草稿、完整loop闭包、显式外部绑定、pin、一次引用改写、只读准备/原子应用；见[报告](evidence/p6-03/verification-report.md)/[交接](p6-03-acceptance.md)。[设计](../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md)、[增补](p6-03-contract-amendment.md)及[计划](../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md)分别批准，EXP CLOSED、TC-01..06已实施/复核。 |')
+top(p,'| [spec-p6 ·','| [spec-p6 · 后续增强清单](spec-p6-streaming-debug-snippet.md) | 01A/01B/02分别交付；03实现/复核/七维技术验证通过，文档归档收口中，8项Minor保留，见[报告](evidence/p6-03/verification-report.md)。loop/并发已前移P2；P7/P8不在本轮。 |')
+p=D/'spec-p6-streaming-debug-snippet.md'
+top(p,'> P6-02[独立spec]', '> P6-02[独立spec](spec-p6-02-single-node-debug.md)获批范围已[验收](evidence/p6-02/verification-report.md)，六项Minor保留。P6-03[独立spec](spec-p6-03-snippet-copy-paste.md)、设计/增补与计划已分别批准，EXP CLOSED；'+status+'，见[报告](evidence/p6-03/verification-report.md)及[P6进度](p6-progress.md)。')
+top(p,'以下为原候选摘要；','以下为原候选摘要；现行范围以[独立spec](spec-p6-03-snippet-copy-paste.md)为准，TC-01..06实现/独立复核与七维技术验证通过，文档归档收口中，见[报告](evidence/p6-03/verification-report.md)。')
+p=R/'docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md'
+top(p,'> **状态（','> **状态（2026-10-10）：书面稿 `ed8c65a1` 与本计划 `effdf1b7` 已分别获批，EXP CLOSED；Tasks0–6实现、独立复核及七维技术验证通过，文档/归档清理收口中。最终修复 `2334c51b`，8项非阻塞Minor保留。** 原Task6 Step3产品RED未获得，Step4推测产品修复N/A；观察器和最终I1真实RED另列，不修改原期望或制造失败。')
+# A checked execution step does not certify its expected product RED occurred.
+start=p.read_text().index('### Task 6:')
+s=p.read_text()
+pre=s[:start]; task=s[start:]
+for n in [1,2,3,4,5,6,7]:
+    task=task.replace('- [ ] **Step '+str(n)+':','- [x] **Step '+str(n)+':')
+insert='\n**实际结果注记（2026-10-10）**：Step1/2所需三链、反例及只读/快照实库均已执行；Step3勾选仅代表执行并归档，原产品RED仍为 **NOT_OBTAINED**（现有行为通过），不代表预期FAIL发生。Step4原推测产品修复 **N/A**；观察器重要缺陷和最终作用域I1均另有真实RED、最小修复/GREEN及独立限定复核。Step5固定批次观测不代表SLO/RSS；Step6恰为一次整段/一次最终限定复核；Step7采纳final-source-2九条同源实际结果。见[报告](../../changelog/workflow-reimp/evidence/p6-03/verification-report.md)，原裁决及错误成本不变。\n'
+task=task.replace('\n## 主代理计划自查与审批交接',insert+'\n## 主代理计划自查与审批交接')
+p.write_text(pre+task+'\n'+receipt.replace('(evidence/','(../../changelog/workflow-reimp/evidence/').replace('(p6-03-acceptance.md)','(../../changelog/workflow-reimp/p6-03-acceptance.md)')+'\n')
+s=(W/'verification-draft-v2.md').read_text()
+s=s.replace('（最终快照工作稿）','')
+s=s.replace('修复提交、文档及清理尚未关闭','修复提交/字节核对已关闭；文档及清理尚未关闭')
+s=s.replace('**修复基线 HEAD**：`dd88d088db79b435a0a602b5bc59fc6f0c630ae9`，六项未提交改动由','**最终修复提交**：`2334c51b1f1e40379e670e61268a381f0cc668d9`（parent `dd88d088db79b435a0a602b5bc59fc6f0c630ae9`）；六项修复由')
+s=s.replace('仅 HEAD 不代表当前源码。','[主控提交核对](controller/final-fix-committed-integrity.json)检查1525实际提交blob及1515冻结候选，字节一致。')
+s=s.replace('控制器后续收口 | 后续文档与workspace归档/清理记录','控制器收口核对 | [文档检查](controller/final-document-audit.json)、后续workspace归档/清理记录')
+s += '\n当前门禁中的CONTRACT/spec仍按冻结归档字节验证；门禁完成后只修改其状态、任务/DoD与交接说明，源代码/测试/依赖未改。最终文档核对单列，不把状态文件当前hash称为门禁运行时的hash；不因此重复已有效的产品门禁。\n'
+(D/'evidence/p6-03/verification-report.md').write_text(s)
+s=(W/'acceptance-draft.md').read_text().replace('（收口工作稿）','')
+s=s.replace('修复提交/文档核对/证据清理 pending','修复提交/1525 blob字节核对通过，文档核对/证据清理 pending')
+s=s.replace('当前修复commit待填写','当前修复commit `2334c51b1f1e40379e670e61268a381f0cc668d9`')
+(D/'p6-03-acceptance.md').write_text(s)
+(C/'closure-status-edit-intent.json').write_text(json.dumps({'method':'Exact replace assertions; only status/implementation receipts/DoD annotations. No public contract signature, semantic field/table, algorithm, Phase or exception change.', 'changes':changes},ensure_ascii=False,indent=2)+'\n')
+print(json.dumps({'status_documents':6,'new_reports':2,'exact_replacements':len(changes),'overall':'NOT_RUN pending document/cleanup'}))

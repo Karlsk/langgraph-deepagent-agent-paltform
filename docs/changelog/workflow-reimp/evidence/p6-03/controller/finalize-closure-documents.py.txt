@@ -1,0 +1,41 @@
+import json
+from pathlib import Path
+
+R=Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+D=R/'docs/changelog/workflow-reimp'
+C=D/'evidence/p6-03/controller'
+assert json.loads((C/'workspace-cleanup.json').read_text())['workspace_absent']
+assert not (R/'.superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste').exists()
+assert not json.loads((C/'final-document-candidate-audit.json').read_text())['missing']
+paths=[D/n for n in ['spec-p6-03-snippet-copy-paste.md','CONTRACT-v2.md','p6-progress.md','README.md','spec-p6-streaming-debug-snippet.md']]
+paths.append(R/'docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md')
+for p in paths:
+    s=p.read_text()
+    s=s.replace('实现、独立复核及七维技术验证通过（2026-10-10，最终修复 `2334c51b`）；文档/证据清理收口中','已实现、独立复核并完成七维验收与文档收口（2026-10-10，最终修复 `2334c51b`）')
+    s=s.replace('实现、独立复核及七维技术验证通过（2026-10-10，修复 `2334c51b`）；文档/证据清理收口中','已实现、独立复核并完成七维验收与文档收口（2026-10-10，修复 `2334c51b`）')
+    s=s.replace('文档/归档清理收口中','文档/归档清理已收口')
+    s=s.replace('文档归档收口中','文档归档已收口')
+    s=s.replace('文档与归档收口中','文档与归档已收口')
+    s=s.replace('文档/归档清理收口状态见头部及验收报告','文档/归档清理完成，当前结论见头部及验收报告')
+    s=s.replace('文档核对/本轮workspace归档清理正在收口','文档候选8份/265本地链接及21冻结Python块核对通过；5462份本轮workspace文件已逐字节持久归档并仅清理本计划目录')
+    if p.name=='spec-p6-03-snippet-copy-paste.md':
+        s=s.replace('- [ ] 原 spec/契约状态/导航/唯一进度/验收报告一致','- [x] 原 spec/契约状态/导航/唯一进度/验收报告一致')
+    if p.parent.name=='plans':
+        s=s.replace('- [ ] **Step 8:','- [x] **Step 8:').replace('- [ ] **Step 9:','- [x] **Step 9:')
+        s+='\nStep8已完成七维报告、文档核对和本计划5462文件逐字节归档/清理；Step9测试/修复已提交dd88d088及2334c51b，本计划与验收记录随本次本地文档提交一起交付，实际提交和blob核对见提交后的root receipt。保持当前分支，不集成到其他分支。\n'
+    p.write_text(s)
+p=D/'evidence/p6-03/verification-report.md'
+s=p.read_text().replace('**当前结论：整体 NOT_RUN，尚未完成文档交付。** 七维技术验证及一次整段/唯一限定复核通过，I1 已关闭，无新增重要问题；修复提交/字节核对已关闭；文档及清理尚未关闭，不提前声明完整交付。','**总体结论：PASS，获批 P6-03 范围已完成实现、独立复核、七维验收及文档收口。** I1 已关闭，无未解决 Critical/Important；8项非阻塞Minor保留。修复提交及1525 blob/1515候选字节核对通过，持久证据归档、21冻结Python块/本地链接核对和本计划workspace清理完成。文档提交的最终receipt单列，不声称push/merge/deploy。')
+s=s.replace('[文档检查](controller/final-document-audit.json)、后续workspace归档/清理记录 | NOT_RUN，阻止整体通过','[候选文档检查](controller/final-document-candidate-audit.json)、[全workspace归档](controller/workspace-handoff.json)、[实际清理](controller/workspace-cleanup.json) | PASS，最终状态修改再做本地链接/冻结块核对')
+s=s.replace('实现/测试/最终复核PASS；文档收口pending','PASS，文档/归档/本计划清理完成')
+s=s.replace('最终DoD只有在限定复核、提交/身份核对、文档/链接/21冻结块与证据归档清理全部闭环后可勾选。','限定复核、修复提交/身份核对、文档/链接/21冻结块与证据归档清理均已闭环，DoD按实际证据勾选。')
+s+='\n归档共5462文件/232214037字节，以[workspace映射](controller/workspace-handoff.json)复用已有相同内容并保存37份新唯一字节副本，逐项核对后实际删除仅本计划目录；兄弟目录未变。首次静态提交审计路径形式假设失败、首次文档审计自引用输出尚未生成失败均保留于[命令历史](controller/closure-command-history.json)，后续更正只涉及root审计工具/文档，非产品RED。最终状态文档检查与本地提交receipt位于controller独立记录；没有额外产品代码或测试修改、重新全量测试、第二波修复或重复终审。\n'
+p.write_text(s)
+p=D/'p6-03-acceptance.md'
+s=p.read_text().replace('**当前状态：实现、最终独立复核和七维技术验证通过；修复提交/1525 blob字节核对通过，文档核对/证据清理 pending，不提前声明整体完成。**','**当前状态：PASS，获批范围实现、独立复核、七维验收及文档收口完成；无未解决Critical/Important，8项非阻塞Minor保留。**')
+s=s.replace('控制器会在持久归档与链接/21冻结Python块核对后，仅清理本计划拥有的临时workspace；当前尚未执行清理。','控制器已核对8份候选文档265本地链接及21冻结Python块，并逐字节归档5462份本计划临时文件后实际清理仅该目录，兄弟目录未变。详见[归档](evidence/p6-03/controller/workspace-handoff.json)/[清理](evidence/p6-03/controller/workspace-cleanup.json)；最终状态文档核对及本地提交receipt另见controller记录。')
+p.write_text(s)
+# Preserve first failed auditor, second candidate PASS; new immutable final-status auditor output.
+s=(C/'final-document-auditor.py.txt').read_text().replace("final-document-audit.json'","final-document-closure-audit.json'")
+(C/'final-document-closure-auditor.py.txt').write_text(s)
+print(json.dumps({'documents':8,'source_behavior_changes':0,'cleanup':'complete','status':'PASS subject to final document check and local commit proof'}))

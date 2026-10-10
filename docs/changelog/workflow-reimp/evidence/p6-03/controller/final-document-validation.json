@@ -1,0 +1,1645 @@
+{
+  "baseline": "dd88d088db79b435a0a602b5bc59fc6f0c630ae9",
+  "method": "Read-only local file-link existence and verbatim frozen Python-block comparison; no product/runtime/network import. Does not certify every external URL or Markdown fragment anchor.",
+  "documents": {
+    "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md": "ad99a0400212172ff9d6d711421de65a5ffedfc8fd55ef91412e7e4fa51616ce",
+    "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md": "f566b0d43c23fd1d031608d8287243d5d7d12b8e719442b677b63d0511ba33c2",
+    "docs/changelog/workflow-reimp/p6-progress.md": "cf9ea7f5f57654f933ca181c4ae3b9742cb64ebe152a23199eb130a6c4bd3c44",
+    "docs/changelog/workflow-reimp/README.md": "174558041726b0af8bc57897062d2b25cbb95b14604e76f63aa571684063403b",
+    "docs/changelog/workflow-reimp/CONTRACT-v2.md": "57124cc653fb3cd795f324403e8b28f3c4fc44b46320c5e6a3a457be50e853de",
+    "docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md": "424e6a2b05ad2a53708813bf4aaa4b73b0be2dcd0e42ce50b943eef8c2334099",
+    "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md": "9486a7140d6c54e10181df0218ef9f9a4d39a485b170069d75c29d70071f708c",
+    "docs/changelog/workflow-reimp/p6-03-acceptance.md": "cff82a41ac9f2e6eb16cbcda00c74bd960a5d1edcf40b2130ee1f4b42d2b4f9b"
+  },
+  "local_links": [
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "CONTRACT-v2.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "p6-03-contract-amendment.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-contract-amendment.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "p6-progress.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-progress.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "spec-p6-streaming-debug-snippet.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "p6-03-contract-amendment.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-contract-amendment.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "evidence/p6-03/controller/task-0-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-0-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "evidence/p6-03/controller/task-1-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-1-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "evidence/p6-03/controller/task-2-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-2-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "evidence/p6-03/controller/task-3-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-3-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "evidence/p6-03/controller/task-4-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-4-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "evidence/p6-03/controller/task-5-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-5-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "target": "p6-03-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "2026-09-20-analysis-05-issues-and-backend-redesign.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/2026-09-20-analysis-05-issues-and-backend-redesign.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "spec-p6-01a-v2-editor.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-01a-v2-editor.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "spec-p6-01b-sse.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-01b-sse.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-09-29-workflow-p6-01b-sse.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "evidence/p6-01b/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "spec-p6-02-single-node-debug.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-02-single-node-debug.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "evidence/p6-02/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "spec-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "p6-progress.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-progress.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "spec-p6-01a-v2-editor.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-01a-v2-editor.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "evidence/p6-01a/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01a/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "evidence/p6-01b/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "spec-p6-01b-sse.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-01b-sse.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "spec-p6-02-single-node-debug.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-02-single-node-debug.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "p6-progress.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-progress.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "spec-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "p6-01b-exploration.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-01b-exploration.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "evidence/p6-01b/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "target": "evidence/p6-03/controller/task-5-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-5-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "p6-03-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "spec-p6-streaming-debug-snippet.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "CONTRACT-v2.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-01a/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01a/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-01b/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "spec-p6-01a-v2-editor.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-01a-v2-editor.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-01a/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01a/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-01a/task-8/README.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01a/task-8/README.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "spec-p6-01b-sse.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-01b-sse.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-09-29-workflow-p6-01b-sse.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-01b/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-01b/reviews/whole-review.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/reviews/whole-review.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-01b/reviews/final-rereview.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/reviews/final-rereview.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "spec-p6-02-single-node-debug.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-02-single-node-debug.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-01b/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-01b/reviews/rulings.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/reviews/rulings.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "spec-p6-02-single-node-debug.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-02-single-node-debug.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "../../superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-10-02-workflow-p6-02-single-node-debug.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "p6-02-exploration.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-02-exploration.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-02/controller/task-1-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/controller/task-1-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-02/controller/task-2-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/controller/task-2-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-02/controller/task-3-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/controller/task-3-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-02/controller/task-4-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/controller/task-4-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-02/controller/task-5-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/controller/task-5-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-02/controller/task-6-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/controller/task-6-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-02/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "spec-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "p6-03-contract-amendment.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-contract-amendment.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "spec-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "p6-03-contract-amendment.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-contract-amendment.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "p6-03-draft-self-review.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-draft-self-review.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-03/controller/task-0-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-0-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-03/controller/task-1-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-1-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-03/controller/task-2-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-2-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-03/controller/task-3-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-3-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-03/controller/task-4-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-4-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-03/controller/task-5-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-5-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-progress.md",
+      "target": "p6-03-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p6-03-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "evidence/p6-02/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "../../superpowers/plans/2026-09-25-workflow-p3-audit-run-tree.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-09-25-workflow-p3-audit-run-tree.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p3-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p3-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p3-final-review.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p3-final-review.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p3-preflight.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p3-preflight.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p3-callback-exploration.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p3-callback-exploration.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "fix-01-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/fix-01-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "fix-01-final-review.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/fix-01-final-review.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p4-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p4-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p4-subworkflow-contract.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p4-subworkflow-contract.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p4-progress.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p4-progress.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "../../superpowers/plans/2026-09-26-workflow-p4-subworkflow-contract.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-09-26-workflow-p4-subworkflow-contract.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "2026-09-20-research-01-industry-dify.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/2026-09-20-research-01-industry-dify.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "2026-09-20-research-02-industry-coze.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/2026-09-20-research-02-industry-coze.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "2026-09-20-research-03-industry-n8n.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/2026-09-20-research-03-industry-n8n.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "2026-09-20-research-04-codebase-current-state.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/2026-09-20-research-04-codebase-current-state.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "2026-09-20-analysis-05-issues-and-backend-redesign.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/2026-09-20-analysis-05-issues-and-backend-redesign.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "CONTRACT-v2.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p1-dsl-v2-skeleton.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p1-dsl-v2-skeleton.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "fix-01-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/fix-01-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p2-varpool-ref-validation.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p2-varpool-ref-validation.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "fix-01-final-review.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/fix-01-final-review.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p3-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p3-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p4-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p4-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p5-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p5-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-fix-01.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-fix-01.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p3-audit-run-tree.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p3-audit-run-tree.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p4-subworkflow-contract.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p4-subworkflow-contract.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p5-chat-memory-endpoints-publish.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p5-chat-memory-endpoints-publish.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p5-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p5-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "../../superpowers/specs/2026-09-27-workflow-p5-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-09-27-workflow-p5-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "../../superpowers/plans/2026-09-27-workflow-p5-chat-memory-publish.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-09-27-workflow-p5-chat-memory-publish.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p5-progress.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p5-progress.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p6-01a-v2-editor.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-01a-v2-editor.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "evidence/p6-01a/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01a/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p6-01b-sse.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-01b-sse.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "evidence/p6-01b/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-09-29-workflow-p6-01b-sse.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "evidence/p6-01b/reviews/final-rereview.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/reviews/final-rereview.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p6-02-single-node-debug.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-02-single-node-debug.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "evidence/p6-02/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p6-progress.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-progress.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p6-03-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p6-03-contract-amendment.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-contract-amendment.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p6-streaming-debug-snippet.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p7-neo4j-node.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p7-neo4j-node.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "spec-p8-assign-merge-state.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p8-assign-merge-state.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/README.md",
+      "target": "p3-debug-retention.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p3-debug-retention.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-02/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "p4-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p4-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "p4-progress.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p4-progress.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p4-subworkflow-contract.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p4-subworkflow-contract.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "p3-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p3-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "fix-01-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/fix-01-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "README.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/README.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p1-dsl-v2-skeleton.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p1-dsl-v2-skeleton.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p2-varpool-ref-validation.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p2-varpool-ref-validation.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p3-audit-run-tree.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p3-audit-run-tree.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p4-subworkflow-contract.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p4-subworkflow-contract.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p5-chat-memory-endpoints-publish.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p5-chat-memory-endpoints-publish.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p6-streaming-debug-snippet.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-streaming-debug-snippet.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p6-01b-sse.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-01b-sse.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p6-02-single-node-debug.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-02-single-node-debug.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p7-neo4j-node.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p7-neo4j-node.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p8-assign-merge-state.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p8-assign-merge-state.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p6-02-single-node-debug.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-02-single-node-debug.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "../../superpowers/specs/2026-09-27-workflow-p5-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-09-27-workflow-p5-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "p5-progress.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p5-progress.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p5-chat-memory-endpoints-publish.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p5-chat-memory-endpoints-publish.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p6-01b-sse.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-01b-sse.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p6-01b-sse.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-01b-sse.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p6-02-single-node-debug.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-02-single-node-debug.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "p6-02-exploration.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-02-exploration.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "p3-callback-exploration.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p3-callback-exploration.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "../../superpowers/specs/2026-09-27-workflow-p5-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-09-27-workflow-p5-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-03/controller/task-1-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-1-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-03/controller/task-0-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-0-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-02/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-02/controller/task-1-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/controller/task-1-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "p6-02-exploration.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-02-exploration.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p6-02-single-node-debug.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-02-single-node-debug.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "../../superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-10-02-workflow-p6-02-single-node-debug-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "../../superpowers/plans/2026-09-29-workflow-p6-01b-sse.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-09-29-workflow-p6-01b-sse.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-01b/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "p6-01b-exploration.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-01b-exploration.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "spec-p6-01b-sse.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-01b-sse.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "../../superpowers/specs/2026-09-29-workflow-p6-01b-sse-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-09-29-workflow-p6-01b-sse-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-01a/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01a/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "p4-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p4-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "../../superpowers/specs/2026-09-27-workflow-p5-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-09-27-workflow-p5-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "p4-progress.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p4-progress.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "fix-01-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/fix-01-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-02/controller/task-2-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/controller/task-2-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-02/controller/task-5-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/controller/task-5-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-02/controller/task-6-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/controller/task-6-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-03/controller/task-2-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-2-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-03/controller/task-3-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-3-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-03/controller/task-4-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-4-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-03/controller/task-5-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-5-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "target": "p6-03-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "target": "../../changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "target": "../specs/2026-10-08-workflow-p6-03-snippet-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "target": "../../changelog/workflow-reimp/CONTRACT-v2.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "exists": true
+    },
+    {
+      "document": "docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "target": "../../changelog/workflow-reimp/p6-03-contract-amendment.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-contract-amendment.md",
+      "exists": true
+    },
+    {
+      "document": "docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "target": "../../changelog/workflow-reimp/evidence/p6-01b/controller/backend-offline-env.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/controller/backend-offline-env.md",
+      "exists": true
+    },
+    {
+      "document": "docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "target": "../../changelog/workflow-reimp/evidence/p6-01b/task-8/p6-task8-env.sh.txt",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/task-8/p6-task8-env.sh.txt",
+      "exists": true
+    },
+    {
+      "document": "docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "target": "../../changelog/workflow-reimp/evidence/p6-01b/task-8/network-guard.py.txt",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-01b/task-8/network-guard.py.txt",
+      "exists": true
+    },
+    {
+      "document": "docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "target": "../../changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "target": "../../changelog/workflow-reimp/evidence/p6-03/controller/task-5-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-5-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "target": "../../changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "target": "../../changelog/workflow-reimp/p6-03-acceptance.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "../../spec-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "../../CONTRACT-v2.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/CONTRACT-v2.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/final-fix-review-candidate.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/final-fix-review-candidate.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/final-fix-committed-integrity.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/final-fix-committed-integrity.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-same-source-gates.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-same-source-gates.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/implementation-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/implementation-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-pg-product-coverage.log",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-pg-product-coverage.log",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/final-fix-source2-product-coverage-audit.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/final-fix-source2-product-coverage-audit.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/backend-final-coverage.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/backend-final-coverage.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/frontend-final-coverage.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/frontend-final-coverage.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/final-fix-public-contract-audit.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/final-fix-public-contract-audit.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/final-fix-integrity.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/final-fix-integrity.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/observations/performance-ordinary.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/observations/performance-ordinary.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/observations/performance-loop.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/observations/performance-loop.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/observations/performance-many_paths.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/observations/performance-many_paths.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "reviews/final-code-review.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/reviews/final-code-review.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/final-review-disposition.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/final-review-disposition.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "reviews/final-fix-scoped-review.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/reviews/final-fix-scoped-review.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/final-document-candidate-audit.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/final-document-candidate-audit.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/workspace-handoff.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/workspace-handoff.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/workspace-cleanup.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/workspace-cleanup.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/task-1-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-1-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/task-2-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-2-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/task-3-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-3-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/task-4-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-4-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/task-5-closure.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/task-5-closure.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/implementation-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/implementation-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/fix-round-1/implementation-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/fix-round-1/implementation-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "reviews/task-6-fix1-spec-review.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/reviews/task-6-fix1-spec-review.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "reviews/task-6-fix1-quality-review.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/reviews/task-6-fix1-quality-review.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/final-fix-integrity.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/final-fix-integrity.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "reviews/final-probes/catalog-probe.command.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/reviews/final-probes/catalog-probe.command.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/implementation-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/implementation-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-be-lint.command.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-lint.command.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-be-lint.log",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-lint.log",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-be-type.command.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-type.command.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-be-type.log",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-type.log",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-be-unit-coverage.command.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-unit-coverage.command.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-be-unit-coverage.log",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-unit-coverage.log",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-be-compile.command.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-compile.command.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-be-compile.log",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-be-compile.log",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-fe-full-coverage.command.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-fe-full-coverage.command.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-fe-full-coverage.log",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-fe-full-coverage.log",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-fe-type.command.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-fe-type.command.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-fe-type.log",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-fe-type.log",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-fe-build.command.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-fe-build.command.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-fe-build.log",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-fe-build.log",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-pg-product-coverage.command.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-pg-product-coverage.command.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-pg-product-coverage.log",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-pg-product-coverage.log",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-coverage-compatibility-ast.command.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-coverage-compatibility-ast.command.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-coverage-compatibility-ast.log",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-coverage-compatibility-ast.log",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "task-6/final-fix-wave/final-source-2/final-same-source-gates.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2/final-same-source-gates.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/current-environment.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/current-environment.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/controller-rulings-task6-harness.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/controller-rulings-task6-harness.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/final-review-rulings.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/final-review-rulings.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/workspace-handoff.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/workspace-handoff.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "target": "controller/closure-command-history.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/closure-command-history.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "target": "spec-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/spec-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "target": "../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "target": "../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "target": "evidence/p6-03/reviews/final-code-review.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/reviews/final-code-review.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "target": "evidence/p6-03/reviews/final-fix-scoped-review.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/reviews/final-fix-scoped-review.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "target": "evidence/p6-03/verification-report.md",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/verification-report.md",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "target": "evidence/p6-03/controller/workspace-handoff.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/workspace-handoff.json",
+      "exists": true
+    },
+    {
+      "document": "docs/changelog/workflow-reimp/p6-03-acceptance.md",
+      "target": "evidence/p6-03/controller/workspace-cleanup.json",
+      "resolved": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-03/controller/workspace-cleanup.json",
+      "exists": true
+    }
+  ],
+  "missing": [],
+  "frozen_python_blocks": 21,
+  "frozen_blocks_unchanged": true
+}

@@ -1,0 +1,104 @@
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+BASE='a62575e9c7d14929e8b4cb23d31d7669393558e8'
+W=Path('.superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste')
+OLD=Path('docs/changelog/workflow-reimp/evidence/p6-03/task-6')
+E=OLD/'fix-round-1'; C=OLD.parent/'controller'
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def git(*args):return subprocess.check_output(['git',*args])
+assert git('rev-parse','HEAD').decode().strip()==BASE and not git('diff','--cached','--name-only')
+initial=json.loads((W/'task-6-review-candidate.json').read_text());mfile=E/'candidate-owned-manifest.json';m=json.loads(mfile.read_text())
+owned={r['file']:r['sha256'] for r in m['files']}
+assert len(owned)==m['owned_file_count']==1668
+assert sha(json.dumps(owned,sort_keys=True,separators=(',',':')).encode())==m['owned_content_identity']
+assert sum(Path(r['file']).stat().st_size for r in m['files'])==m['owned_bytes']
+assert all(sha(Path(p).read_bytes())==h for p,h in owned.items())
+source=json.loads((E/'fix-source-freeze.json').read_text());sm={r['file']:r['final_sha256'] for r in source['files']};amended={r['file'] for r in source['files'] if r['amended']}
+assert len(amended)==3 and source['product_source_changes']==0
+assert sha(json.dumps(sm,sort_keys=True,separators=(',',':')).encode())==m['final_source_identity']
+for r in source['files']:
+ assert r['initial_sha256']==initial['owned_file_sha256'][r['file']]
+ assert r['final_sha256']==owned[r['file']]==sha((E/r['snapshot']).read_bytes())
+for p,h in initial['owned_file_sha256'].items():
+ if p not in amended: assert sha(Path(p).read_bytes())==h,p
+assert (W/'task-6-fix1-report.md').read_bytes()==(E/'implementation-report.md').read_bytes()
+assert not git('diff',BASE,'--','app','agent-web/src','pyproject.toml','uv.lock','agent-web/package.json','agent-web/package-lock.json')
+refs=0;hashes={};commands=[]
+for f in sorted(E.glob('*.command.json')):
+ d=json.loads(f.read_text());assert d['baseline']==BASE
+ assert f.with_name(f.name.replace('.command.json','.log')).exists();assert isinstance(d['exit_code'],int)
+ for p,v in d['sources'].items():
+  snap=E/v['snapshot'];k=str(snap)
+  if k not in hashes:hashes[k]=sha(snap.read_bytes())
+  assert hashes[k]==v['sha256'],(f.name,p);refs+=1
+ commands.append({'name':f.name,'exit_code':d['exit_code'],'drift':d['drift']})
+gates=json.loads((E/'final-same-source-gates.json').read_text());assert len(gates['gates'])==9
+maps=[]
+for g in gates['gates']:
+ f=E/(g['label']+'.command.json');d=json.loads(f.read_text())
+ assert sha(f.read_bytes())==g['command_sha256'] and sha((E/(g['label']+'.log')).read_bytes())==g['log_sha256']
+ assert d['exit_code']==0 and not d['drift']
+ actual={p:v['sha256'] for p,v in d['sources'].items()};maps.append(actual)
+ assert len(actual)==602 and sha(json.dumps(actual,sort_keys=True,separators=(',',':')).encode())==gates['source_map_sha256']
+assert all(x==maps[0] for x in maps)
+for p,h in maps[0].items():assert sha(Path(p).read_bytes())==h,p
+for f in [Path('/private/tmp/p6-03-guard/trusted-launches.json'),Path('/private/tmp/p6-03-task6-guard/trusted-launches.json')]:
+ d=json.loads(f.read_text())
+ for k,p in d['paths'].items():assert sha(Path(p).read_bytes())==d['sha256'][k],k
+# Independently correlate current phase labels/requests/connections/SELECT indices/native states.
+index=json.loads((E/'final-phase-index.json').read_text());counts={'requests':0,'facts':0,'empty':0,'normal':0,'expected_negative':0};phase_rows=[]
+for row in index['phase_records']:
+ f=E/row['file'];assert sha(f.read_bytes())==row['sha256'];d=json.loads(f.read_text());negative=row['expected_observer_counterexample']
+ assert d['status']==('FAIL' if negative else 'PASS')
+ if not d['contrast_writer']:assert d['before']==d['after']
+ names=set()
+ for req in d['requests']:
+  assert req['name'] not in names;names.add(req['name']);counts['requests']+=1
+  sql=req['sql'];samples=req['effective_transactions']
+  for record in sql:assert record['phase']==d['label'] and record['request']==req['name'] and record['role']=='service_reader' and record['verb'] in ['SET','SELECT']
+  for sample in samples:
+   assert sample['phase']==d['label'] and sample['request']==req['name'] and sample['role']=='transaction_probe'
+   assert sample['probe_verbs']==['SHOW','SHOW']
+   i=sample['sql_index'];assert 0<=i<len(sql) and sample['connection']==sql[i]['connection']
+  if req['facts_required']:
+   counts['facts']+=1;selects={i for i,r in enumerate(sql) if r['verb']=='SELECT'}
+   assert selects and selects <= {s['sql_index'] for s in samples}
+   states={(s.get('isolation'),s.get('readonly')) for s in samples}
+   if not negative:assert states=={('repeatable read','on')}
+   elif req['name']=='faulty_prepare':assert states!={('repeatable read','on')}
+  else:counts['empty']+=1;assert sql==[] and samples==[]
+ counts['expected_negative' if negative else 'normal']+=1;phase_rows.append({'file':row['file'],'status':d['status'],'negative_expected':negative,'requests':len(d['requests'])})
+assert counts=={'requests':40,'facts':32,'empty':8,'normal':13,'expected_negative':2},counts
+for row in index['public_records']:
+ f=E/row['file'];assert sha(f.read_bytes())==row['sha256'];d=json.loads(f.read_text())
+ assert d['before']==d['before_owned_drop']==d['after_owned_drop'] and d['only_owned_schema_dropped']
+ # Structure fields are checked separately below after discovering their actual names.
+ assert row['content_structure_unchanged']
+old=git('ls-files','--','docs/changelog/workflow-reimp/evidence/p6-03').decode().splitlines();raw=subprocess.run(['git','cat-file','--batch'],input=''.join(f'{BASE}:{p}\n' for p in old).encode(),capture_output=True,check=True).stdout;pos=0
+for p in old:
+ end=raw.index(b'\n',pos);h=raw[pos:end].split();assert len(h)==3 and h[1]==b'blob';n=int(h[2]);pos=end+1
+ assert Path(p).read_bytes()==raw[pos:pos+n],p;pos+=n;assert raw[pos:pos+1]==b'\n';pos+=1
+assert pos==len(raw)
+assert {str(p) for p in OLD.rglob('*') if p.is_file()}=={p for p in owned if p.startswith(str(OLD)+'/')}|{str(mfile)}
+files=dict(owned);files[str(mfile)]=sha(mfile.read_bytes());identity=sha(json.dumps(files,sort_keys=True,separators=(',',':')).encode())
+parts=[f'# Task6 scoped fix1 candidate\nBASE {BASE}\nINITIAL ROOT {initial["candidate_identity_sha256"]}\nFIX ROOT {identity}\nOnly I1 source repair and new harness/evidence/report. Original Minor items remain final triage.\n']
+cache=W/'frozen-candidates'/initial['candidate_identity_sha256']
+for p in sorted(amended):
+ run=subprocess.run(['git','diff','--no-index','-U80','--',str(cache/p),p],capture_output=True);assert run.returncode==1;parts.append(run.stdout.decode())
+new={p:h for p,h in files.items() if p not in initial['owned_file_sha256']};parts.append('## Exact newly owned evidence census\n'+json.dumps(new,indent=2))
+package=W/'review-task-6-fix1-scoped.diff';assert not package.exists();package.write_text('\n'.join(parts))
+cov=json.loads((C/'task-6-fix1-product-coverage-audit.json').read_text());assert cov['claim_sha256']==sha((E/'whole-scope-product-coverage.json').read_bytes())
+for r in cov['files']:assert sha(Path(r['file']).read_bytes())==r['source_sha256']
+audit={'baseline':BASE,'root_identity':identity,'worker_identity':m['owned_content_identity'],'all_owned_hashes_checked':len(files),'amended_source_paths':sorted(amended),'initial_owned_bytes_unchanged_except_amended':len(initial['owned_file_sha256'])-len(amended),'commands':commands,'snapshot_references':refs,'unique_snapshot_files':len(hashes),'final_same_source_gates':9,'current_final_input_files':602,'phase_artifacts':phase_rows,'phase_counts':counts,'public_current_records':len(index['public_records']),'prior_tracked_bytes_unchanged':len(old),'product_changes':0,'whole_scope_coverage':{'backend':cov['backend_total'],'frontend':cov['frontend_total']}}
+(C/'task-6-fix1-integrity.json').write_text(json.dumps(audit,indent=2)+'\n')
+review={'baseline':BASE,'candidate_identity_sha256':identity,'worker_candidate_identity':m['owned_content_identity'],'initial_candidate_identity':initial['candidate_identity_sha256'],'owned_file_sha256':files,'source_files':list(sm),'amended_source_files':sorted(amended),'commit_eligible_owned_paths':[p for p in files if not p.startswith('.superpowers/')],'package':str(package),'package_sha256':sha(package.read_bytes()),'package_bytes':package.stat().st_size,'report_sha256':sha((E/'implementation-report.md').read_bytes()),'final_source_map_sha256':gates['source_map_sha256']}
+(W/'task-6-fix1-review-candidate.json').write_text(json.dumps(review,indent=2)+'\n');target=W/'frozen-candidates'/identity;target.mkdir(parents=True,exist_ok=False)
+for p in files:
+ f=target/p;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(Path(p).read_bytes())
+(target/'candidate-manifest.json').write_text(json.dumps(review,indent=2)+'\n')
+archive=C/'task-6-review-packages';(archive/'fix1.diff').write_bytes(package.read_bytes());(archive/'fix1-candidate.json').write_text(json.dumps(review,indent=2)+'\n');(archive/'fix1-packager.py.txt').write_bytes(Path(__file__).read_bytes())
+assert all(sha(Path(p).read_bytes())==h for p,h in files.items())
+print(json.dumps({'owned_files':len(files),'new_files':len(new),'commit_eligible':len(review['commit_eligible_owned_paths']),'commands':len(commands),'snapshot_refs':refs,'phase_counts':counts,'identity':identity,'package_bytes':package.stat().st_size}))

@@ -1,0 +1,52 @@
+{
+  "method": "Original helper source archived before execution; root readonly Git/AST audit only. Initial system Python3.9.6 incompatible AST schema. Guarded retry refused Git subprocess. Corrected project interpreter invocation contains no product import/network/DB/test; does not claim runtime guard proof.",
+  "interpreter_observation": {
+    "chunk_id": "9677f3",
+    "wall_time_seconds": 0.000011083,
+    "exit_code": 0,
+    "original_token_count": 4,
+    "output": "Python 3.9.6\n"
+  },
+  "rows": [
+    {
+      "name": "system39",
+      "argv": [
+        "/usr/bin/python3",
+        "/private/tmp/p6-03-final-root-public-audit.py"
+      ],
+      "exit_code": 1,
+      "chunk_id": "97f122",
+      "classification": "INVALID_AUDIT_INTERPRETER_AST_SCHEMA_MISMATCH"
+    },
+    {
+      "name": "guarded",
+      "argv": [
+        "bash",
+        "/private/tmp/p6-03-env.sh",
+        "uv",
+        "run",
+        "python",
+        "/private/tmp/p6-03-final-root-public-audit.py"
+      ],
+      "chunk_id": "b628e0",
+      "wall_time_seconds": 1.299402125,
+      "exit_code": 1,
+      "original_token_count": 438,
+      "classification": "GUARD_REFUSED_READONLY_GIT_SUBPROCESS_NOT_PRODUCT_FAILURE"
+    },
+    {
+      "name": "corrected",
+      "argv": [
+        "env",
+        "PYTHONDONTWRITEBYTECODE=1",
+        ".venv/bin/python",
+        "/private/tmp/p6-03-final-root-public-audit.py"
+      ],
+      "chunk_id": "151840",
+      "wall_time_seconds": 0.917355291,
+      "exit_code": 0,
+      "original_token_count": 36,
+      "classification": "PASS_READONLY_STATIC_AST_NO_RUNTIME_IMPORT_NO_TEST_GUARD_CLAIM"
+    }
+  ]
+}

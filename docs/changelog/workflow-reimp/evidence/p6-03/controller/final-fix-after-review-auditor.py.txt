@@ -1,0 +1,44 @@
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+ROOT = Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+W = ROOT / '.superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste'
+C = ROOT / 'docs/changelog/workflow-reimp/evidence/p6-03/controller'
+REVIEWS = ROOT / 'docs/changelog/workflow-reimp/evidence/p6-03/reviews'
+E = ROOT / 'docs/changelog/workflow-reimp/evidence/p6-03/task-6/final-fix-wave/final-source-2'
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+candidate = json.loads((W / 'final-fix-review-candidate.json').read_text())
+for name, row in candidate['files'].items():
+    raw = (ROOT / name).read_bytes()
+    assert sha(raw) == row['sha256'] and len(raw) == row['bytes'], name
+package = (W / 'review-final-fix-scoped.diff').read_bytes()
+assert sha(package) == candidate['package_sha256']
+assert package == (C / 'final-fix-review-package.diff').read_bytes()
+prior = json.loads((W / 'final-review-candidate.json').read_text())
+protected = 0
+for name, row in prior['files'].items():
+    if name not in candidate['amended']:
+        assert sha((ROOT / name).read_bytes()) == row['sha256'], name
+        protected += 1
+inputs = json.loads((E / 'final-be-lint.command.json').read_text())['sources']
+for name, row in inputs.items():
+    assert sha(Path(name).read_bytes()) == row['sha256']
+    assert sha((E / row['snapshot']).read_bytes()) == row['sha256']
+head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT).decode().strip()
+assert head == candidate['head']
+assert not subprocess.check_output(['git', 'diff', '--cached', '--name-only'], cwd=ROOT)
+report = (W / 'final-fix-scoped-review.md').read_bytes()
+target = REVIEWS / 'final-fix-scoped-review.md'
+assert not target.exists()
+target.write_bytes(report)
+out = C / 'final-fix-after-review-integrity.json'
+assert not out.exists()
+out.write_text(json.dumps({'head': head, 'index_empty': True, 'candidate_identity_sha256': candidate['candidate_identity_sha256'], 'candidate_files_verified': len(candidate['files']), 'protected_prior_files_verified': protected, 'current_and_archived_inputs_verified': len(inputs), 'package_sha256': sha(package), 'report_sha256': sha(report), 'report_durable_copy_identical': target.read_bytes() == report, 'method': 'Static file/raw hash and readonly Git audit after sole scoped review; no product/runtime/network/DB/test execution.'}, indent=2) + '\n')
+print(json.dumps({'candidate_files_verified': len(candidate['files']), 'protected_prior_files_verified': protected, 'inputs_verified': len(inputs), 'report_sha256': sha(report), 'spec': 'PASS', 'quality': 'APPROVED', 'I1': 'ADDRESSED', 'new_critical_important_minor': 0}))

@@ -1,0 +1,43 @@
+"""One readonly offline probe: scope-unsafe snippet binding catalogue candidate."""
+
+from rich.console import Console
+
+from app.workflow.snippet import _prepare_snippet
+from app.workflow.snippet_models import SnippetBinding, SnippetLimits
+from app.workflow.validation import ValidationContext
+from tests.unit.workflow.snippet_fixtures import loop_definition
+
+
+draft = loop_definition()
+snippet = {
+    "format": "workflow-snippet",
+    "snippet_version": 1,
+    "schema_version": "2",
+    "source": {"workflow_id": "source", "kind": "task"},
+    "nodes": [{"key": "copy", "type": "future_plugin", "inputs": {"value": {"ref": ["input", "old"]}}}],
+    "edges": [],
+    "layout": {},
+    "dependencies": [{"path": ["input", "old"], "type": "str", "fields": None, "uses": [["nodes", "0", "inputs", "value"]]}],
+}
+unbound = _prepare_snippet(draft, snippet=snippet, bindings=(), ctx=ValidationContext(), limits=SnippetLimits())
+path = ["nodes", "body_a", "outputs", "value"]
+offered = [variable.model_dump(mode="json") for variable in unbound.variables if variable.path == path]
+assert offered, "counterexample candidate was not offered"
+bound = _prepare_snippet(
+    draft,
+    snippet=snippet,
+    bindings=(SnippetBinding(source=["input", "old"], target=path),),
+    ctx=ValidationContext(),
+    limits=SnippetLimits(),
+)
+assert not bound.ready_to_apply and bound.prepared is None
+assert "REF_LOOP_SCOPE" in {issue.code for issue in bound.report.issues}
+Console().print_json(data={
+    "probe": "scope_unsafe_existing_loop_body_candidate",
+    "unbound_ready": unbound.ready_to_apply,
+    "requirements": [item.model_dump(mode="json") for item in unbound.requirements],
+    "offered_candidate": offered,
+    "bound_ready": bound.ready_to_apply,
+    "bound_prepared": bound.prepared,
+    "bound_issues": [item.model_dump(mode="json") for item in bound.report.issues],
+})

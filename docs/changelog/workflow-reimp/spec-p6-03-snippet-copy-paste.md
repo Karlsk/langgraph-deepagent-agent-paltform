@@ -1,6 +1,6 @@
 # Spec-P6-03 · snippet 复制与粘贴
 
-> 状态：**书面稿 v0.1 已批准（2026-10-08，`ed8c65a1`），契约已同步；独立计划已另获批准、Task 0 技术门禁 CLOSED，Task 1/2/3/4/5 已完成，进入 Task 6；产品整体未交付**。
+> 状态：**书面稿/设计/增补 `ed8c65a1` 与独立计划 `effdf1b7` 已分别获批，EXP CLOSED；TC-01..06 获批范围已实现、独立复核并完成七维验收与文档收口（2026-10-10，最终修复 `2334c51b`），8项非阻塞Minor保留**。
 > 用户已逐项确认九项产品决策、架构 A 与五部分设计，并批准本稿、设计和定向增补；实际实施计划 `effdf1b7` 已另获批准。
 > 当前最高权威：[CONTRACT-v2](CONTRACT-v2.md) v2.6.3。本稿涉及的新增接口、局部校验与片段改写语义已据[获批增补](p6-03-contract-amendment.md)定向同步；计划批准、EXP 关闭后方可编码。
 > 配套：[设计](../../superpowers/specs/2026-10-08-workflow-p6-03-snippet-design.md)、[决策与进度](p6-progress.md)、[原 P6 候选清单](spec-p6-streaming-debug-snippet.md)。[独立实施计划](../../superpowers/plans/2026-10-08-workflow-p6-03-snippet-copy-paste.md)已按实际提交 `effdf1b7` 获批。
@@ -237,7 +237,7 @@ ready_to_apply 的正式后续门禁是已有预检/PUT/publish/tasks/chat 入�
 
 ## 6. 容量与诊断投影
 
-本稿的默认值是已获书面批准的工程参数，尚未在产品设置中实现。限额由宿主配置传入纯引擎，不在引擎读取 settings。
+本稿的默认值是已获书面批准的工程参数，已在产品设置中实现并完成容量边界验证。限额由宿主配置传入纯引擎，不在引擎读取 settings。
 
 | 设置 | 默认 | 适用 |
 | --- | --- | --- |
@@ -264,7 +264,7 @@ EXP-P6-03 使用当前已安装的真实 VueFlow/DSL/Pydantic 依赖做最小离
 2. 证明缺失/显式 null/default/嵌套 fields/未知 config 的完整 wire 往返，以及空目标组件解析后再组装；不复用任意 selector serializer。
 3. 证明节点命名空间、转义、内部改名与外部 target 的一次改写边界；保留旧 helper 行为对照，不把已知旧行为说成合格片段改写。
 
-在 docs/workflow-reimpl-plan/spec/api-exploration-1x.md 登记结果；本轮拟写 p6-03-exploration.md 和 evidence/p6-03/exp。EXP 关闭仅证明配方可行，不代替产品验收。Task 0 当前已执行并关闭，见[技术门禁收口](evidence/p6-03/controller/task-0-closure.md)；TC-01/02/03/04 已完成，其余产品卡与整体验收仍待推进。
+在 docs/workflow-reimpl-plan/spec/api-exploration-1x.md 登记结果；本轮拟写 p6-03-exploration.md 和 evidence/p6-03/exp。EXP 关闭仅证明配方可行，不代替产品验收。Task 0 当前已执行并关闭，见[技术门禁收口](evidence/p6-03/controller/task-0-closure.md)；TC-01..06 已实现并独立复核，七维技术验证通过；文档/归档清理完成，当前结论见头部及验收报告。
 
 | 原任务/子卡 | 交付范围 | RED/验收重点 | 当前状态 |
 | --- | --- | --- | --- |
@@ -273,7 +273,7 @@ EXP-P6-03 使用当前已安装的真实 VueFlow/DSL/Pydantic 依赖做最小离
 | TC-P6-03-03 | 确定性改名、完整路径绑定、私有引用改写和准备结果 | 同名命名空间/转义/级联/黑盒/非法绑定/草稿分类 | 已完成（6bdc36cf，两席修复复审通过） |
 | TC-P6-03-04 | 宿主只读事实、两个 async 管理员接口/限流/限额 | 已提交事实/事务所有权/无写入/实际字节/503 | 已完成（2f369cf7，两席修复复审通过；实库验收留TC06） |
 | TC-P6-03-05 | 前端多选/复制/绑定/预览/一次应用及失效 | 实际 API DTO、取消/失败/迟到响应、焦点与布局 | 已完成（863529ed，两席修复复审通过；完整产品链/实库留TC06） |
-| TC-P6-03-06 | 整体产品链、隔离实库、性能/覆盖率、最终复核与收口 | 三条完整复制链、后续正式执行、七维验收 | 待实施 |
+| TC-P6-03-06 | 整体产品链、隔离实库、性能/覆盖率、最终复核与收口 | 三条完整复制链、后续正式执行、七维验收 | 技术验收/最终复核通过；文档与归档已收口，见[报告](evidence/p6-03/verification-report.md) |
 
 拟定文件范围：上述引擎 snippet_models.py/snippet.py，validation.py/value_resolver.py/topology.py/catalog.py/dsl.py 仅按需共享纯逻辑；宿主 schema/service、组合根 API/config；前端 api/workflow.ts、workflow/v2Snippet.ts、片段面板/composable、WorkflowCanvas/Designer 和现有 v2 projection；AD-08 后端测试、agent-web/tests 与固定 JSON 样例。
 
@@ -307,10 +307,10 @@ EXP-P6-03 使用当前已安装的真实 VueFlow/DSL/Pydantic 依赖做最小离
 
 - [x] 实际书面 spec/设计/增补获批准，最高契约已定向同步；独立实施计划另获批准。
 - [x] EXP-P6-03 已关闭，原始失败/命令/源码与当前结论持久归档。
-- [ ] TC-P6-03-01..06 完成，逐项独立契约和质量复核闭环；完整最终代码复核及必要限定复核完成。
-- [ ] 三条产品链及上述反例集有效通过；数据库只读/事务所有权与并发隔离有真实证据。
-- [ ] 同一最终快照完成静态、全量回归、实库、兼容、覆盖率与性能等七维验收；遗留/环境限制逐条记录。
-- [ ] 原 spec/契约状态/导航/唯一进度/验收报告一致，持久证据链接有效后才清理本轮临时记录。
+- [x] TC-P6-03-01..06 完成，逐项独立契约和质量复核闭环；完整最终代码复核及必要限定复核完成。
+- [x] 三条产品链及上述反例集有效通过；数据库只读/事务所有权与并发隔离有真实证据。
+- [x] 同一最终快照完成静态、全量回归、实库、兼容、覆盖率与性能等七维验收；遗留/环境限制逐条记录。
+- [x] 原 spec/契约状态/导航/唯一进度/验收报告一致，持久证据链接有效后才清理本轮临时记录。
 
 ## 9. 批准与交付状态
 
@@ -329,3 +329,5 @@ EXP-P6-03 使用当前已安装的真实 VueFlow/DSL/Pydantic 依赖做最小离
 2026-10-09 TC-P6-03-04 收口：宿主接口源码 `2f369cf7`；独立初审的 HTTP mock 字符串归一化 I1 经实际 RED/GREEN 修复，两席限定复审全项 ADDRESSED，无新增 Critical/Important；输入不变性断言一并补强。最终 106 专项、3950 unit（442 deselected、4 条既有 React 告警）、lint/typecheck 同源通过，产品变更行419/444（94.37%）；297 个审查文件与提交字节一致。见[Task4 收口](evidence/p6-03/controller/task-4-closure.md)。只读 SQLite seam/HTTP 边界已验证；真实 PostgreSQL、前端、完整产品链/性能与整体七维验收继续待完成，进入Task5。
 
 2026-10-09 TC-P6-03-05 收口：前端源码 `863529ed`；两席初审发现解析异常丢失请求上下文的 I1，经真实 RED（16FAIL/67PASS）修复和两席限定复审关闭，无新增 Critical/Important。最终 137 专项、1108 前端全量、3950 后端 unit（442 deselected、4 条既有告警）、强制前端类型/构建和后端 lint/typecheck 同源通过，修复产品行6/6、累计321/323（99.38%）；1421个提交文件与复核字节一致。见[Task5收口](evidence/p6-03/controller/task-5-closure.md)。原 Minor 证据缺口和浏览器数值限制保留到最终复核；额外全原始证据空白检查 FAIL 与当前14源码检查 PASS 分开记录。真实PG、后端生成golden、完整产品链/性能和整体七维验收继续待完成，进入Task6。
+
+2026-10-10 TC-P6-03-06 技术收口：产品链/观察器测试提交 `dd88d088`，最终作用域修复 `2334c51b`；原 Task6 产品 RED NOT_OBTAINED、推测产品修复 N/A，观察器与最终 I1 有各自真实 RED/GREEN，未制造失败。一次整段最终审查与唯一限定复核闭环，I1 ADDRESSED、SPEC PASS/QUALITY APPROVED，8项非阻塞Minor保留。final-source-2九门禁同源通过：3986后端unit、1124前端、16native；变更产品执行行BE1317/1367（96.34%）、FE358/359（99.72%），19文件各自≥80%。1515冻结候选及1525修复提交blob字节经主控独立核对；613输入冻结快照身份不变。详见[七维报告](evidence/p6-03/verification-report.md)和[交接](p6-03-acceptance.md)。文档候选8份/265本地链接及21冻结Python块核对通过；5462份本轮workspace文件已逐字节持久归档并仅清理本计划目录；P6-02既有Minor及P7/P8保持独立边界。

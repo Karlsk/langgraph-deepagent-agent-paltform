@@ -1,0 +1,237 @@
+{
+  "baseline": "a62575e9c7d14929e8b4cb23d31d7669393558e8",
+  "root_identity": "ab073d4d55c1459a4d750816ce4c2a17404d20657b685f33f0b760c70b363a4a",
+  "worker_identity": "d44362220b30869b0570ec5c9c541219424104351c35c095b36d31dc31ac2bc5",
+  "all_owned_hashes_checked": 1669,
+  "amended_source_paths": [
+    "tests/integration/workflow/p6_snippet_pg_fixtures.py",
+    "tests/integration/workflow/test_snippet_pg_contract.py",
+    "tests/integration/workflow/test_snippet_product_paths.py"
+  ],
+  "initial_owned_bytes_unchanged_except_amended": 859,
+  "commands": [
+    {
+      "name": "final-be-compile.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-be-lint.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-be-type.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-be-unit-coverage.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-coverage-compatibility-ast.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-fe-build.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-fe-full-coverage.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-fe-type.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final-pg-product-coverage.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final2-be-compile.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final2-be-lint.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final2-be-type.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final2-be-unit-coverage.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final2-fe-build.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final2-fe-full-coverage.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "final2-fe-type.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "focused-lint.command.json",
+      "exit_code": 2,
+      "drift": {}
+    },
+    {
+      "name": "observer-green-corrected.command.json",
+      "exit_code": 0,
+      "drift": {}
+    },
+    {
+      "name": "observer-green.command.json",
+      "exit_code": 1,
+      "drift": {}
+    },
+    {
+      "name": "observer-red-actual.command.json",
+      "exit_code": 1,
+      "drift": {}
+    },
+    {
+      "name": "observer-red.command.json",
+      "exit_code": 1,
+      "drift": {}
+    }
+  ],
+  "snapshot_references": 12605,
+  "unique_snapshot_files": 610,
+  "final_same_source_gates": 9,
+  "current_final_input_files": 602,
+  "phase_artifacts": [
+    {
+      "file": "final-observations/pg-caller-pending-p6_snippet_70956356623b42a8afd9b7cd4f7172e3.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 2
+    },
+    {
+      "file": "final-observations/pg-child-prepare-p6_snippet_76c27d59787b4ee790903be41c1e5754.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 3
+    },
+    {
+      "file": "final-observations/pg-concurrent-p6_snippet_2ff9eef1794b4115b4d437ca9005fc37.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 16
+    },
+    {
+      "file": "final-observations/pg-deleted-pin-p6_snippet_5cb8586042014c1a8bc00dc6c2d268b2.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 1
+    },
+    {
+      "file": "final-observations/pg-exception-p6_snippet_f61099c5c4b7417c8fdca1656c3f64de.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 1
+    },
+    {
+      "file": "final-observations/pg-loop-prepare-p6_snippet_7d15853b4f014f6581a6f620f147c395.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 3
+    },
+    {
+      "file": "final-observations/pg-missing-p6_snippet_9582317cd40a4222a879c61fee0d12eb.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 2
+    },
+    {
+      "file": "final-observations/pg-observer-counterexample-missing-readonly-p6_snippet_d03f91b417c64ebd8118130aa5bfbc01.json",
+      "status": "FAIL",
+      "negative_expected": true,
+      "requests": 1
+    },
+    {
+      "file": "final-observations/pg-observer-counterexample-wrong-isolation-p6_snippet_1c015076a4c34cbdb8099151aee670b8.json",
+      "status": "FAIL",
+      "negative_expected": true,
+      "requests": 1
+    },
+    {
+      "file": "final-observations/pg-ordinary-prepare-p6_snippet_20b49ef301ec4074b98ccf5a5ba794ff.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 3
+    },
+    {
+      "file": "final-observations/pg-reject-p6_snippet_27108264b9b540379eacfb68bcd554a6.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 1
+    },
+    {
+      "file": "final-observations/pg-snapshot-first-p6_snippet_9062a9a47036425ba1ee79142c739876.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 1
+    },
+    {
+      "file": "final-observations/pg-snapshot-next-pin-p6_snippet_9062a9a47036425ba1ee79142c739876.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 2
+    },
+    {
+      "file": "final-observations/pg-success-p6_snippet_14fdb0297899472f819b00b2a6b99bf9.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 1
+    },
+    {
+      "file": "final-observations/pg-wire-p6_snippet_386b48dc84ea4bc19dc3bffc148fcdd9.json",
+      "status": "PASS",
+      "negative_expected": false,
+      "requests": 2
+    }
+  ],
+  "phase_counts": {
+    "requests": 40,
+    "facts": 32,
+    "empty": 8,
+    "normal": 13,
+    "expected_negative": 2
+  },
+  "public_current_records": 15,
+  "prior_tracked_bytes_unchanged": 2580,
+  "product_changes": 0,
+  "whole_scope_coverage": {
+    "backend": {
+      "denominator": 1349,
+      "covered": 1298,
+      "coverage_percent": 96.22
+    },
+    "frontend": {
+      "denominator": 323,
+      "covered": 322,
+      "coverage_percent": 99.69
+    }
+  }
+}

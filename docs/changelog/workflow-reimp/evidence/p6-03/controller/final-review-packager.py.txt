@@ -1,0 +1,47 @@
+from pathlib import Path
+import hashlib
+import json
+import subprocess
+
+ROOT = Path('/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent')
+WORKSPACE = ROOT / '.superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste'
+EVIDENCE = ROOT / 'docs/changelog/workflow-reimp/evidence/p6-03'
+BASE = 'f7765fdc3596b72d45d38ce7370f485efa5b5628'
+
+def git(*args: str) -> bytes:
+    return subprocess.check_output(['git', *args], cwd=ROOT)
+
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+head = git('rev-parse', 'HEAD').decode().strip()
+assert not git('diff', '--cached', '--name-only')
+assert not git('diff', '--name-only'), 'Tracked worktree must be clean before final package'
+owned = json.loads((WORKSPACE / 'task-6-fix1-review-candidate.json').read_text())
+for name, expected in owned['owned_file_sha256'].items():
+    assert sha((ROOT / name).read_bytes()) == expected, name
+changed = [x.decode() for x in git('diff', '--name-only', '-z', BASE, head).split(b'\0') if x]
+untracked = [x.decode() for x in git('ls-files', '--others', '--exclude-standard', '-z').split(b'\0') if x]
+assert all(x.startswith('docs/changelog/workflow-reimp/evidence/p6-03/') for x in untracked), untracked
+paths = sorted(set(changed + untracked))
+entries = {}
+for name in paths:
+    p = ROOT / name
+    assert p.is_file(), name
+    b = p.read_bytes()
+    entries[name] = {'sha256': sha(b), 'bytes': len(b)}
+ordinary = [x for x in changed if not x.startswith('docs/changelog/workflow-reimp/evidence/p6-03/')]
+full = git('diff', '--no-ext-diff', '-U20', BASE, head, '--', *ordinary)
+logs = git('log', '--oneline', f'{BASE}..{head}')
+stat = git('diff', '--stat', BASE, head, '--', *ordinary)
+package = b'# P6-03 single final whole-scope review\n\n' + f'BASE {BASE}\nHEAD {head}\n'.encode() + logs + b'\n' + stat + b'\n' + full
+package += b'\n# Complete changed/evidence census (raw bytes remain at named paths)\n' + json.dumps(entries, sort_keys=True, indent=2).encode() + b'\n'
+identity = sha(json.dumps({p:v['sha256'] for p,v in entries.items()}, sort_keys=True, separators=(',', ':')).encode())
+meta = {'base': BASE, 'head': head, 'candidate_identity_sha256': identity, 'file_count': len(entries), 'ordinary_changed_count': len(ordinary), 'untracked_root_evidence_count':len(untracked), 'files': entries, 'package_bytes':len(package), 'package_sha256':sha(package), 'scope':'Full current product/test/config/docs/guard implementation delta and complete raw evidence census; no tests rerun'}
+for p in [WORKSPACE / 'review-final-whole-scope.diff', WORKSPACE / 'final-review-candidate.json', EVIDENCE / 'controller/final-review-package.diff', EVIDENCE / 'controller/final-review-candidate.json']:
+    assert not p.exists(), p
+(WORKSPACE / 'review-final-whole-scope.diff').write_bytes(package)
+(WORKSPACE / 'final-review-candidate.json').write_text(json.dumps(meta, indent=2)+'\n')
+(EVIDENCE / 'controller/final-review-package.diff').write_bytes(package)
+(EVIDENCE / 'controller/final-review-candidate.json').write_text(json.dumps(meta, indent=2)+'\n')
+print(json.dumps({k:v for k,v in meta.items() if k!='files'}))

@@ -1,0 +1,99 @@
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+BASE='a62575e9c7d14929e8b4cb23d31d7669393558e8'
+W=Path('.superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste')
+E=Path('docs/changelog/workflow-reimp/evidence/p6-03/task-6')
+C=E.parent/'controller'
+def sha(raw): return hashlib.sha256(raw).hexdigest()
+def git(*args): return subprocess.check_output(['git',*args])
+assert git('rev-parse','HEAD').decode().strip()==BASE
+assert not git('diff','--cached','--name-only')
+mfile=E/'candidate-owned-manifest.json'; m=json.loads(mfile.read_text())
+assert m['baseline']==BASE
+owned={r['file']:r['sha256'] for r in m['files']}
+assert len(owned)==m['owned_file_count']==861
+assert sha(json.dumps(owned,sort_keys=True,separators=(',',':')).encode())==m['owned_content_identity']
+assert sum(Path(r['file']).stat().st_size for r in m['files'])==m['owned_bytes']
+assert all(sha(Path(p).read_bytes())==h for p,h in owned.items())
+assert (W/'task-6-report.md').read_bytes()==(E/'implementation-report.md').read_bytes()
+source=json.loads((E/'task6-owned-source-freeze.json').read_text())
+source_map={r['file']:r['sha256'] for r in source['owned_source_files']}
+assert len(source_map)==7
+assert sha(json.dumps(source_map,sort_keys=True,separators=(',',':')).encode())==m['source_candidate_identity']
+for r in source['owned_source_files']:
+ assert owned[r['file']]==r['sha256'] and sha((E/r['snapshot']).read_bytes())==r['sha256']
+ if r['baseline_sha256'] is not None: assert sha(git('show',f"{BASE}:{r['file']}"))==r['baseline_sha256']
+assert git('diff','--name-only',BASE).decode().splitlines()==['agent-web/tsconfig.test.json']
+assert not git('diff',BASE,'--','app','pyproject.toml','uv.lock','agent-web/src','agent-web/package.json','agent-web/package-lock.json')
+refs=0; hashes={}; commands=[]
+for f in sorted(E.glob('*.command.json')):
+ d=json.loads(f.read_text()); assert d['baseline']==BASE
+ log=f.with_name(f.name.replace('.command.json','.log')); assert log.exists()
+ assert isinstance(d['exit_code'],int)
+ for name,v in d['sources'].items():
+  p=E/v['snapshot']; key=str(p)
+  if key not in hashes: hashes[key]=sha(p.read_bytes())
+  assert hashes[key]==v['sha256'],(f.name,name)
+  refs+=1
+ commands.append({'name':f.name,'exit_code':d['exit_code'],'drift':d['drift']})
+gates=json.loads((E/'final-same-source-gates.json').read_text()); assert len(gates['gates'])==9
+final_sources=None
+for g in gates['gates']:
+ f=E/(g['label']+'.command.json'); d=json.loads(f.read_text())
+ assert sha(f.read_bytes())==g['command_sha256']
+ assert sha((E/(g['label']+'.log')).read_bytes())==g['log_sha256']
+ assert d['exit_code']==0 and not d['drift']
+ actual={p:v['sha256'] for p,v in d['sources'].items()}
+ assert sha(json.dumps(actual,sort_keys=True,separators=(',',':')).encode())==gates['source_map_sha256']==g['source_map_sha256']
+ assert len(actual)==597
+ if final_sources is None: final_sources=actual
+ else: assert final_sources==actual
+for p,h in final_sources.items(): assert sha(Path(p).read_bytes())==h,p
+launches={}
+for p in [Path('/private/tmp/p6-03-guard/trusted-launches.json'),Path('/private/tmp/p6-03-task6-guard/trusted-launches.json')]:
+ d=json.loads(p.read_text())
+ for key,name in d['paths'].items():
+  assert sha(Path(name).read_bytes())==d['sha256'][key],key
+  launches[str(name)]=d['sha256'][key]
+for name,v in json.loads((E/'additional-harness-sources.json').read_text()).items():
+ assert sha((E/v['snapshot']).read_bytes())==v['sha256']
+ if Path(name).exists(): assert sha(Path(name).read_bytes())==v['sha256']
+old=git('ls-files','--','docs/changelog/workflow-reimp/evidence/p6-03').decode().splitlines()
+raw=subprocess.run(['git','cat-file','--batch'],input=''.join(f'{BASE}:{p}\n' for p in old).encode(),capture_output=True,check=True).stdout
+pos=0
+for p in old:
+ end=raw.index(b'\n',pos); h=raw[pos:end].split(); assert len(h)==3 and h[1]==b'blob'
+ n=int(h[2]);pos=end+1; assert Path(p).read_bytes()==raw[pos:pos+n],p;pos+=n
+ assert raw[pos:pos+1]==b'\n';pos+=1
+assert pos==len(raw)
+actual_evidence={str(p) for p in E.rglob('*') if p.is_file()}
+assert actual_evidence=={p for p in owned if p.startswith(str(E)+'/')}|{str(mfile)}
+files=dict(owned);files[str(mfile)]=sha(mfile.read_bytes())
+identity=sha(json.dumps(files,sort_keys=True,separators=(',',':')).encode())
+parts=[f'# Task6 frozen uncommitted candidate\nBASE {BASE}\nROOT IDENTITY {identity}\nSeven test/config/golden sources; exact evidence census. Root controller/reviews/status excluded.\n']
+for p in source_map:
+ tracked=subprocess.run(['git','ls-files','--error-unmatch','--',p],capture_output=True)
+ if tracked.returncode==0: parts.append(git('diff','-U80',BASE,'--',p).decode())
+ else:
+  d=subprocess.run(['git','diff','--no-index','-U80','--','/dev/null',p],capture_output=True)
+  assert d.returncode==1;parts.append(d.stdout.decode())
+parts.append('## Exact owned evidence census\n'+json.dumps({p:h for p,h in files.items() if p not in source_map},indent=2))
+package=W/'review-task-6-frozen-working-tree.diff'; assert not package.exists(); package.write_text('\n'.join(parts))
+cov=json.loads((C/'task-6-product-coverage-audit.json').read_text())
+assert cov['claim_sha256']==sha((E/'whole-scope-product-coverage.json').read_bytes())
+for row in cov['files']: assert sha(Path(row['file']).read_bytes())==row['source_sha256']
+audit={'baseline':BASE,'owned_bytes_checked':len(files),'worker_owned_identity':m['owned_content_identity'],'root_identity_includes_manifest':identity,'source_files':7,'commands':commands,'snapshot_references':refs,'unique_command_snapshot_files':len(hashes),'same_source_final_gates':9,'final_input_files_current':597,'prior_tracked_evidence_bytes_unchanged':len(old),'installed_trusted_launcher_paths':len(launches),'task6_product_source_changes':0,'product_coverage':{'backend':cov['backend_total'],'frontend':cov['frontend_total']},'supplementary_harness_timing_scope':'Four hashes/available originals match; timing recorded by implementer separately, not inferred from hashes.'}
+(C/'task-6-initial-integrity.json').write_text(json.dumps(audit,indent=2)+'\n')
+review={'baseline':BASE,'candidate_kind':'frozen_uncommitted_working_tree','candidate_identity_sha256':identity,'implementer_owned_identity_sha256':m['owned_content_identity'],'owned_file_sha256':files,'source_files':list(source_map),'commit_eligible_owned_paths':[p for p in files if not p.startswith('.superpowers/')],'workspace_report_excluded_from_commit':str(W/'task-6-report.md'),'package':str(package),'package_sha256':sha(package.read_bytes()),'package_bytes':package.stat().st_size,'source_map_sha256':gates['source_map_sha256'],'report_sha256':sha((E/'implementation-report.md').read_bytes()),'evidence_representation':'Executable/test/config/golden full U80 diff plus exact SHA census; all raw evidence readable at listed paths.'}
+(W/'task-6-review-candidate.json').write_text(json.dumps(review,indent=2)+'\n')
+cache=W/'frozen-candidates'/identity; cache.mkdir(parents=True,exist_ok=False)
+for p in files:
+ target=cache/p;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(Path(p).read_bytes())
+(cache/'candidate-manifest.json').write_text(json.dumps(review,indent=2)+'\n')
+archive=C/'task-6-review-packages';archive.mkdir(exist_ok=False)
+(archive/'initial.diff').write_bytes(package.read_bytes());(archive/'initial-candidate.json').write_text(json.dumps(review,indent=2)+'\n');(archive/'initial-packager.py.txt').write_bytes(Path(__file__).read_bytes())
+assert all(sha(Path(p).read_bytes())==h for p,h in files.items())
+print(json.dumps({'owned_files':len(files),'commit_eligible':len(review['commit_eligible_owned_paths']),'commands':len(commands),'snapshot_refs':refs,'prior_evidence_unchanged':len(old),'identity':identity,'package_bytes':package.stat().st_size}))
