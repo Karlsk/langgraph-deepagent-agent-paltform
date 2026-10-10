@@ -54,12 +54,30 @@ const actionsBusy = ref(false)
 const isSaving = computed(() => saving.value || isLoading.value || actionsBusy.value)
 const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
 const isNewMode = computed(() => route.name === 'workflow-new-design')
+const designerTitle = computed(() => definition.value?.name?.trim() || definition.value?.workflow_id || '新建工作流')
+const monogram = computed(() => designerTitle.value.trim().charAt(0).toUpperCase() || 'W')
+const kindLabel = computed(() => ((definition.value?.kind ?? 'task') === 'chat' ? '对话型' : '任务型'))
+/** 创建弹窗经 query 传入初始文档字段；缺省时保持无参 startNew() 的旧行为。 */
+function newInitFromQuery(): { workflowId?: string; kind?: 'chat' | 'task'; name?: string; description?: string } | undefined {
+  const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
+  const workflowId = text(route.query.workflowId)
+  const name = text(route.query.name)
+  const description = text(route.query.description)
+  if (!workflowId && !name && !description) return undefined
+  return { workflowId, kind: route.query.kind === 'chat' ? 'chat' : 'task', name, description }
+}
 const jsonText = ref('')
 const jsonInvalid = ref(false)
 const nodeJsonInvalid = ref(false)
 const metaInvalid = ref(false)
 const nodeFormInvalid = ref(false)
 const nodeKeyDraft = ref<string | null>(null)
+const hasBlockingDraft = computed(() => isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null)
+const saveState = computed(() => {
+  if (isSaving.value) return '保存中…'
+  if (hasBlockingDraft.value) return '有未保存修改'
+  return isNewMode.value ? '尚未创建' : '已保存'
+})
 const edgeDialogOpen = ref(false)
 const topologyReadonly = computed(() => !canEdit.value || !definition.value || isSaving.value || nodeFormInvalid.value || nodeJsonInvalid.value || jsonInvalid.value || metaInvalid.value || nodeKeyDraft.value !== null)
 const pendingSourceInputs = shallowRef(new Set<Element>())
@@ -282,7 +300,7 @@ watch(() => [route.name, route.params.workflowId] as const, ([name, workflowId])
   const current = ++routeLoadGeneration
   routeReady.value = false
   resetRouteDraft()
-  if (name === 'workflow-new-design') startNew()
+  if (name === 'workflow-new-design') startNew(newInitFromQuery())
   else if (typeof workflowId === 'string') void load(workflowId, true).then(() => {
     if (current === routeLoadGeneration) routeReady.value = true
   })
@@ -300,14 +318,20 @@ onMounted(() => { void refreshCapabilities() })
 <template>
   <div class="workflow-designer-view" @input.capture="onDraftInputCapture" @change.capture="onDraftInputCapture">
     <div class="designer-toolbar">
-      <label data-workflow-draft>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
-      <label data-workflow-draft>入口节点
-        <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
-          <option value="">选择入口节点</option>
-          <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ node.key }}</option>
-        </select>
-      </label>
-      <span v-if="definition" class="designer-toolbar__version">{{ definition.status }} · v{{ definition.version }}</span>
+      <div class="designer-toolbar__identity">
+        <router-link class="designer-toolbar__back" data-testid="designer-back" to="/workflow" aria-label="返回工作流管理">←</router-link>
+        <span class="designer-toolbar__monogram" aria-hidden="true">{{ monogram }}</span>
+        <div class="designer-toolbar__titles">
+          <strong class="designer-toolbar__title" data-testid="designer-title">{{ designerTitle }}</strong>
+          <span class="designer-toolbar__sub">{{ kindLabel }} · <span data-testid="designer-save-state" :class="{ 'is-dirty': hasBlockingDraft }">{{ saveState }}</span></span>
+        </div>
+        <span v-if="definition" class="designer-toolbar__version">{{ definition.status }} · v{{ definition.version }}</span>
+      </div>
+      <nav v-if="!isNewMode && definition" class="designer-toolbar__nav" aria-label="工作流应用导航">
+        <router-link data-testid="designer-nav-api" :to="`/workflow/${definition.workflow_id}/api`">访问 API</router-link>
+        <router-link data-testid="designer-nav-logs" :to="`/workflow/${definition.workflow_id}/logs`">日志</router-link>
+        <router-link data-testid="designer-nav-monitoring" :to="`/workflow/${definition.workflow_id}/monitoring`">监测</router-link>
+      </nav>
       <div class="designer-toolbar__actions">
         <button v-if="canEdit" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady || !selectedNodeKeys.length" @click="snippet.open('copy')">复制选区</button>
         <button v-if="canEdit" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady" @click="snippet.open('paste')">粘贴片段</button>
@@ -315,9 +339,17 @@ onMounted(() => { void refreshCapabilities() })
         <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
         <button v-if="!isNewMode" data-testid="catalog-button" class="designer-toolbar__btn" :disabled="edgeDialogOpen || isDirty || isSaving || isValidating || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="loadCatalog">读取已保存目录</button>
         <span data-testid="catalog-status">{{ catalog ? '权威目录' : '暂定候选' }}</span>
-        <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn" :disabled="isSaving || !canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
-        <span v-if="isDirty || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" class="designer-toolbar__dirty">未保存</span>
+        <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn designer-toolbar__save" :disabled="isSaving || !canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
       </div>
+    </div>
+    <div class="designer-toolbar__meta">
+      <label data-workflow-draft>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
+      <label data-workflow-draft>入口节点
+        <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
+          <option value="">选择入口节点</option>
+          <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ node.key }}</option>
+        </select>
+      </label>
     </div>
     <div v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid" data-testid="field-errors" class="designer-field-errors">
       <div v-if="jsonInvalid">JSON 解析失败、嵌套结构不可编辑或不是完整 v2 定义；请修正原文。</div>
@@ -374,13 +406,66 @@ onMounted(() => { void refreshCapabilities() })
 <style scoped>
 .workflow-designer-view { display: flex; flex-direction: column; height: 100%; background: var(--color-bg-surface); }
 .designer-toolbar { display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--color-border-default); }
-.designer-toolbar label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }
-.designer-toolbar input, .designer-toolbar select { padding: 4px 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
+.designer-toolbar__identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.designer-toolbar__back {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: 15px;
+  text-decoration: none;
+}
+.designer-toolbar__back:hover { background: var(--color-bg-subtle); color: var(--color-text-primary); }
+.designer-toolbar__monogram {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-50);
+  color: var(--color-primary-600);
+  font-family: var(--app-font-display);
+  font-size: 14px;
+  font-weight: 600;
+}
+.designer-toolbar__titles { display: flex; flex-direction: column; min-width: 0; }
+.designer-toolbar__title {
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.designer-toolbar__sub { color: var(--color-text-tertiary); font-size: 12px; }
+.designer-toolbar__sub .is-dirty { color: var(--color-warning-600); }
+.designer-toolbar__nav { display: flex; align-items: center; gap: 4px; }
+.designer-toolbar__nav a {
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-decoration: none;
+}
+.designer-toolbar__nav a:hover { background: var(--color-bg-subtle); color: var(--color-text-primary); }
+.designer-toolbar__meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-bg-subtle);
+}
+.designer-toolbar__meta label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }
+.designer-toolbar input, .designer-toolbar select, .designer-toolbar__meta input, .designer-toolbar__meta select { padding: 4px 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
 .designer-toolbar__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .designer-toolbar__btn { padding: 4px 12px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); cursor: pointer; }
 .designer-toolbar__btn:disabled { opacity: .5; cursor: not-allowed; }
+.designer-toolbar__save { border-color: var(--color-primary-500); background: var(--color-primary-500); color: var(--color-bg-surface); }
+.designer-toolbar__save:disabled { border-color: var(--color-border-default); background: var(--color-bg-subtle); color: var(--color-text-tertiary); }
 .designer-toolbar__version { font-size: 12px; color: var(--color-text-secondary); }
-.designer-toolbar__dirty { color: var(--color-warning-600); font-size: 12px; }
 .designer-field-errors { padding: 6px 16px; background: var(--el-color-danger-light-9); color: var(--color-danger-600); }
 .designer-field-errors__item { display: block; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
 .designer-body { display: flex; flex: 1; min-height: 0; }

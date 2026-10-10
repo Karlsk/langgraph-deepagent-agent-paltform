@@ -1,78 +1,73 @@
 <script setup lang="ts">
 /**
- * 工作流列表页（spec-06）：基于后端 WorkflowSummary 契约，
- * 展示已注册 workflow 摘要，提供「设计 / 执行 / 删除」入口。
+ * 工作流管理页（仿 Dify 应用列表）：卡片网格 + 关键字/类型筛选 + 新建弹窗。
  *
- * 数据源：`listWorkflows()` 返回裸数组（服务端暂无分页），
- * 前端用 `paginateLocal` 包装为 PageResult 供 WebAgentTable 消费。
- *
- * 操作列：设计 → router.push 跳设计器；执行 → 打开 spec-07 对话框；
- * 删除 → useConfirm + deleteWorkflow，成功后 refresh。
+ * 数据源：`listWorkflows()` 返回裸数组（服务端暂无分页），前端本地筛选。
+ * 卡片操作：编排 / 日志 / 监测走路由；试运行打开 spec-07 对话框；
+ * 删除走 useConfirm + deleteWorkflow，成功后 refresh。
  */
-import { onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import WebAgentTable from '@/components/WebAgentTable.vue'
-import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
+import WorkflowAppCard from '@/views/workflow/WorkflowAppCard.vue'
+import WorkflowCreateDialog, { type WorkflowCreateInit } from '@/views/workflow/WorkflowCreateDialog.vue'
 import WorkflowExecuteDialog from '@/views/workflow/WorkflowExecuteDialog.vue'
-import WorkflowRunHistoryDialog from '@/views/workflow/WorkflowRunHistoryDialog.vue'
-import {
-  deleteWorkflow,
-  listWorkflows,
-  type WorkflowSummary,
-} from '@/api/workflow'
+import { deleteWorkflow, listWorkflows, type WorkflowSummary } from '@/api/workflow'
 import { useConfirm } from '@/composables/useConfirm'
-import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
-import { paginateLocal } from '@/utils/paginate'
-import type { PageQuery, PageResult } from '@/types'
+import { useRequest } from '@/composables/useRequest'
 
-const columns: TableColumnConfig[] = [
-  { label: 'Workflow ID', prop: 'workflow_id', width: 200 },
-  { label: '类型', prop: 'kind', width: 80 },
-  { label: '状态', prop: 'status', width: 100 },
-  { label: '版本', prop: 'version', width: 80 },
-  { label: '节点数', prop: 'node_count', width: 100 },
-  { label: '入口', prop: 'entry_point', width: 150 },
-  { label: '描述', prop: 'description', slot: 'description' },
-  { label: '操作', prop: 'actions', width: 300, slot: 'actions' },
+type KindFilter = 'all' | 'task' | 'chat'
+
+const KIND_FILTERS: { value: KindFilter; label: string }[] = [
+  { value: 'all', label: '全部' },
+  { value: 'task', label: '任务型' },
+  { value: 'chat', label: '对话型' },
 ]
 
 const router = useRouter()
-const tableRef = ref<{ refresh: () => void }>()
-const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
-
-onMounted(() => {
-  void refreshCapabilities()
-})
-
-async function api(query: PageQuery): Promise<PageResult<WorkflowSummary>> {
-  const items = await listWorkflows()
-  return paginateLocal(items, query)
-}
-
-function handleDesign(row: WorkflowSummary): void {
-  void router.push(`/workflow/${row.workflow_id}/design`)
-}
-
+const { data, loading, error, execute: refresh } = useRequest(listWorkflows, { immediate: true })
+const keyword = ref('')
+const kindFilter = ref<KindFilter>('all')
+const createDialog = ref<InstanceType<typeof WorkflowCreateDialog>>()
 const executeDialogVisible = ref(false)
 const executeWorkflowId = ref<string | null>(null)
 
+const summaries = computed<WorkflowSummary[]>(() => data.value ?? [])
+const visibleSummaries = computed(() => {
+  const needle = keyword.value.trim().toLowerCase()
+  return summaries.value.filter((row) => {
+    const kind = row.kind ?? 'task'
+    if (kindFilter.value !== 'all' && kind !== kindFilter.value) return false
+    if (!needle) return true
+    return [row.workflow_id, row.name, row.description].some((field) =>
+      typeof field === 'string' && field.toLowerCase().includes(needle))
+  })
+})
+
+function openCreate(): void {
+  createDialog.value?.open()
+}
+
+function onCreated(init: WorkflowCreateInit): void {
+  void router.push({
+    name: 'workflow-new-design',
+    query: { workflowId: init.workflowId, kind: init.kind, name: init.name, description: init.description },
+  })
+}
+
+function openDesign(row: WorkflowSummary): void {
+  void router.push({ name: 'workflow-design', params: { workflowId: row.workflow_id } })
+}
+
+function openPage(row: WorkflowSummary, page: 'logs' | 'monitoring' | 'api'): void {
+  void router.push(`/workflow/${row.workflow_id}/${page}`)
+}
+
 function handleExecute(row: WorkflowSummary): void {
-  if (row.kind !== 'task') { handleDesign(row); return }
+  // chat 型经已发布 AgentApp 会话运行，没有独立 task 入口
+  if ((row.kind ?? 'task') !== 'task') { openDesign(row); return }
   executeWorkflowId.value = row.workflow_id
   executeDialogVisible.value = true
-}
-
-const historyDialogVisible = ref(false)
-const historyWorkflowId = ref<string | null>(null)
-
-function handleHistory(row: WorkflowSummary): void {
-  historyWorkflowId.value = row.workflow_id
-  historyDialogVisible.value = true
-}
-
-function handleCreate(): void {
-  void router.push({ name: 'workflow-new-design' })
 }
 
 function handleDelete(row: WorkflowSummary): void {
@@ -82,7 +77,7 @@ function handleDelete(row: WorkflowSummary): void {
     { title: '删除确认', successMessage: '已删除' },
   )
   void confirmAndDelete().then((done) => {
-    if (done) tableRef.value?.refresh()
+    if (done) void refresh()
   })
 }
 </script>
@@ -92,55 +87,123 @@ function handleDelete(row: WorkflowSummary): void {
     <header class="page-view__header">
       <div>
         <h1 class="page-view__title">工作流管理</h1>
-        <p class="page-view__desc">查看和管理已注册的声明式工作流。</p>
+        <p class="page-view__desc">编排、试运行并观测已注册的声明式工作流。</p>
       </div>
-      <el-button v-if="canEdit" class="app-btn app-btn--primary" type="primary" @click="handleCreate">新建工作流</el-button>
+      <button type="button" class="workflow-list__create app-btn app-btn--primary" data-testid="workflow-create-open" @click="openCreate">
+        新建工作流
+      </button>
     </header>
 
-    <section class="content-card page-view__body">
-      <WebAgentTable
-        ref="tableRef"
-        :columns="columns"
-        :api="api"
-        :default-page-size="20"
-      >
-        <template #description="{ row }">
-          <span>{{ (row as WorkflowSummary).description || '—' }}</span>
-        </template>
-        <template #actions="{ row }">
-          <el-button link type="primary" size="small" @click="handleDesign(row as WorkflowSummary)">
-            设计
-          </el-button>
-          <el-button link type="primary" size="small" @click="handleExecute(row as WorkflowSummary)">
-            {{ (row as WorkflowSummary).kind === 'task' ? '试运行' : 'Chat 应用' }}
-          </el-button>
-          <el-button link type="primary" size="small" @click="handleHistory(row as WorkflowSummary)">
-            历史
-          </el-button>
-          <el-button
-            v-if="canEdit"
-            link
-            type="danger"
-            size="small"
-            @click="handleDelete(row as WorkflowSummary)"
+    <section class="content-card page-view__body workflow-list">
+      <div class="workflow-list__toolbar">
+        <input
+          v-model="keyword"
+          class="workflow-list__search"
+          type="search"
+          data-testid="workflow-search"
+          placeholder="搜索名称、ID 或描述"
+        />
+        <div class="workflow-list__kinds" role="group" aria-label="按类型筛选">
+          <button
+            v-for="item in KIND_FILTERS"
+            :key="item.value"
+            type="button"
+            class="workflow-list__kind"
+            :class="{ 'is-active': kindFilter === item.value }"
+            :data-testid="`workflow-kind-${item.value}`"
+            :aria-pressed="kindFilter === item.value"
+            @click="kindFilter = item.value"
           >
-            删除
-          </el-button>
-        </template>
-      </WebAgentTable>
+            {{ item.label }}
+          </button>
+        </div>
+        <button type="button" class="workflow-list__refresh" data-testid="workflow-refresh" :disabled="loading" @click="refresh()">
+          {{ loading ? '加载中…' : '刷新' }}
+        </button>
+      </div>
+
+      <p v-if="error" class="workflow-list__error" data-testid="workflow-error" role="alert">
+        工作流列表加载失败，请重试。
+      </p>
+      <div v-if="loading && !summaries.length" class="workflow-list__loading" data-testid="workflow-loading">加载中…</div>
+      <div v-else-if="!visibleSummaries.length" class="workflow-list__empty" data-testid="workflow-empty">
+        {{ summaries.length ? '没有匹配的工作流，试试调整筛选条件。' : '还没有工作流，点右上角「新建工作流」开始编排。' }}
+      </div>
+      <div v-else class="workflow-list__grid" data-testid="workflow-grid">
+        <WorkflowAppCard
+          v-for="row in visibleSummaries"
+          :key="row.workflow_id"
+          :summary="row"
+          @design="openDesign(row)"
+          @logs="openPage(row, 'logs')"
+          @monitoring="openPage(row, 'monitoring')"
+          @api="openPage(row, 'api')"
+          @execute="handleExecute(row)"
+          @remove="handleDelete(row)"
+        />
+      </div>
     </section>
+
+    <WorkflowCreateDialog ref="createDialog" @created="onCreated" />
 
     <WorkflowExecuteDialog
       v-if="executeWorkflowId"
       v-model="executeDialogVisible"
       :workflow-id="executeWorkflowId"
-      @executed="() => tableRef?.refresh()"
-    />
-
-    <WorkflowRunHistoryDialog
-      v-if="historyWorkflowId"
-      v-model="historyDialogVisible"
-      :workflow-id="historyWorkflowId"
+      @executed="() => refresh()"
     />
   </div>
 </template>
+
+<style scoped>
+.workflow-list { display: flex; flex-direction: column; gap: 16px; }
+.workflow-list__create { padding: 8px 16px; border: 0; border-radius: var(--radius-md); cursor: pointer; }
+.workflow-list__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.workflow-list__search {
+  flex: 1;
+  min-width: 200px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  font-size: 13px;
+}
+.workflow-list__kinds { display: flex; gap: 6px; }
+.workflow-list__kind {
+  padding: 5px 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.workflow-list__kind.is-active {
+  border-color: var(--color-primary-500);
+  background: var(--color-primary-50);
+  color: var(--color-primary-600);
+}
+.workflow-list__refresh {
+  padding: 5px 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.workflow-list__refresh:disabled { opacity: .6; cursor: not-allowed; }
+.workflow-list__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.workflow-list__empty,
+.workflow-list__loading {
+  padding: 40px 16px;
+  color: var(--color-text-tertiary);
+  font-size: 13px;
+  text-align: center;
+}
+.workflow-list__error { margin: 0; color: var(--color-danger-600); font-size: 13px; }
+</style>

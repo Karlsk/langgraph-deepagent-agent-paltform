@@ -117,6 +117,12 @@ const router = createRouter({
       component: () => import('@/views/workflow/WorkflowDesignerView.vue'),
       meta: { title: '编辑工作流', designer: true },
     },
+    {
+      path: '/workflow/:workflowId/api',
+      name: 'workflow-api',
+      component: () => import('@/views/workflow/WorkflowApiView.vue'),
+      meta: { title: '访问 API' },
+    },
   ],
 })
 

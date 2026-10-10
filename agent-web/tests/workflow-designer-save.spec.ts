@@ -7,7 +7,7 @@ import { cloneWorkflow } from '@/workflow/v2Model'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
 const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn(), listWorkflowVersions: vi.fn(), listPublishedAgentApps: vi.fn() }))
-const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' } }))
+const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' }, query: {} as Record<string, string> }))
 const nav = vi.hoisted(() => ({ replace: vi.fn(), guard: null as null | (() => Promise<boolean>) }))
 const box = vi.hoisted(() => ({ confirm: vi.fn() }))
 vi.mock('@/api/workflow', () => api)
@@ -22,6 +22,7 @@ beforeEach(() => {
   api.listWorkflowVersions.mockResolvedValue({ items: [{ version: 7, kind: 'task', status: 'published', created_at: 'now', comment: 'release' }], total: 1, page: 1, pageSize: 20 })
   route.name = 'workflow-design'
   route.params = { workflowId: 'rich' }
+  route.query = {}
   api.getWorkflow.mockResolvedValue(cloneWorkflow(richWorkflow))
   api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true })
   api.validateWorkflow.mockResolvedValue({ definition: cloneWorkflow(richWorkflow), catalog: {}, warnings: [] })

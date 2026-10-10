@@ -244,3 +244,56 @@ describe('v2 catalog lifecycle', () => {
     expect(state.definition.value).not.toBeNull()
   })
 })
+
+describe('startNew(init) 创建弹窗初值', () => {
+  it('无参调用保持旧行为：空 ID、task 型、空名称与描述', () => {
+    const state = useWorkflowDesignerV2()
+    state.startNew()
+    expect(state.definition.value).toMatchObject({ workflow_id: '', kind: 'task', name: '', description: '', status: 'draft' })
+    expect(state.isDirty.value).toBe(false)
+    expect(state.fieldIssues.value).toEqual([])
+  })
+
+  it('带初值调用：ID / kind / 名称 / 描述写入空白文档且不算脏', () => {
+    const state = useWorkflowDesignerV2()
+    state.startNew({ workflowId: 'wf_new_1a2b', kind: 'chat', name: '新流程', description: '来自弹窗' })
+    expect(state.definition.value).toMatchObject({
+      workflow_id: 'wf_new_1a2b', kind: 'chat', name: '新流程', description: '来自弹窗',
+      schema_version: '2', status: 'draft', nodes: [], edges: [],
+    })
+    expect(state.isDirty.value).toBe(false)
+    expect(state.canSave.value).toBe(true)
+  })
+
+  it('空字符串字段不覆盖默认值，kind 非法值回落 task', () => {
+    const state = useWorkflowDesignerV2()
+    state.startNew({ workflowId: '', kind: 'task', name: '', description: '' })
+    expect(state.definition.value).toMatchObject({ workflow_id: '', kind: 'task', name: '', description: '' })
+  })
+
+  it('startNew(init) 会丢弃已加载文档与权威目录', async () => {
+    api.getWorkflowCatalog.mockResolvedValueOnce(serverCatalog)
+    const state = useWorkflowDesignerV2()
+    await state.load('rich')
+    expect(await state.loadCatalog()).toBe(true)
+    state.startNew({ workflowId: 'wf_next', kind: 'task', name: 'Next', description: '' })
+    expect(state.definition.value?.workflow_id).toBe('wf_next')
+    expect(state.nodes.value).toEqual([])
+    expect(state.catalog.value).toBeNull()
+    expect(state.selectedNodeId.value).toBeNull()
+  })
+
+  it('保存中被锁定时 startNew(init) 不生效', async () => {
+    let releasePut!: (value: unknown) => void
+    api.saveWorkflow.mockReturnValueOnce(new Promise((resolve) => { releasePut = resolve }))
+    const state = useWorkflowDesignerV2()
+    await state.load('rich')
+    state.updateDefinition({ ...state.definition.value!, description: 'submitted' })
+    const pending = state.save()
+    await Promise.resolve()
+    state.startNew({ workflowId: 'wf_blocked', kind: 'task', name: 'Blocked', description: '' })
+    expect(state.definition.value?.workflow_id).toBe('rich')
+    releasePut({ ...cloneWorkflow(richWorkflow), description: 'submitted', version: 8 })
+    await pending
+  })
+})

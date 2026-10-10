@@ -25,6 +25,7 @@ export interface WorkflowSummary {
   entry_point: string
   description?: string
   kind?: 'task' | 'chat'
+  name?: string
   version?: number
   status?: 'draft' | 'published'
 }

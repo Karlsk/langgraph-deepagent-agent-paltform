@@ -10,7 +10,7 @@ import { debugDraft, deferred, preparedFixture, resultFixture } from '../fixture
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
 const api = vi.hoisted(() => ({ prepareNodeDebug: vi.fn(), executeNodeDebug: vi.fn(), listWorkflows: vi.fn().mockResolvedValue([]), listWorkflowVersions: vi.fn().mockResolvedValue({ items: [], total: 0 }), getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn(), streamTask: vi.fn() }))
-const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' } }))
+const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' }, query: {} as Record<string, string> }))
 const guard = vi.hoisted(() => ({ leave: null as null | (() => Promise<boolean>) }))
 const confirm = vi.hoisted(() => vi.fn())
 vi.mock('@/api/workflow', () => api)
@@ -22,7 +22,7 @@ vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: { props:
 beforeEach(() => {
   vi.clearAllMocks()
   guard.leave = null
-  Object.assign(useRoute(), { name: 'workflow-design', params: { workflowId: 'rich' } })
+  Object.assign(useRoute(), { name: 'workflow-design', params: { workflowId: 'rich' }, query: {} })
   api.getWorkflow.mockResolvedValue(cloneWorkflow(richWorkflow))
   api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true })
   api.validateWorkflow.mockResolvedValue({ definition: cloneWorkflow(richWorkflow), catalog: {}, warnings: [] })

@@ -213,6 +213,7 @@ def _definition_summary(definition: dsl.WorkflowDefinition) -> dict[str, Any]:
         "schema_version": definition.schema_version,
         "kind": definition.kind,
         "name": definition.name,
+        "description": definition.description,
         "status": definition.status,
         "version": definition.version,
     }

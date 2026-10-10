@@ -7,7 +7,7 @@ import { cloneWorkflow } from '@/workflow/v2Model'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
 const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn() }))
-const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' } }))
+const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' }, query: {} as Record<string, string> }))
 const canvas = vi.hoisted(() => ({ props: {} as Record<string, unknown> }))
 vi.mock('@/api/workflow', () => api)
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replace: vi.fn() }), onBeforeRouteLeave: vi.fn(), onBeforeRouteUpdate: vi.fn() }))
@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   route.name = 'workflow-design'
   route.params = { workflowId: 'rich' }
+  route.query = {}
   api.getWorkflow.mockResolvedValue(cloneWorkflow(richWorkflow))
   api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true })
 })
@@ -109,5 +110,86 @@ describe('WorkflowDesignerView v2 projection', () => {
     await flushPromises()
     expect((wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).toContain('"description": "submitted"')
     expect(wrapper.text()).toContain('v8')
+  })
+})
+
+describe('WorkflowDesignerView Dify 顶栏', () => {
+  it('编辑态：标题取定义名称、状态「已保存」、导航指向子页', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="designer-title"]').text()).toBe('Rich')
+    expect(wrapper.find('[data-testid="designer-save-state"]').text()).toBe('已保存')
+    expect(wrapper.find('[data-testid="designer-save-state"]').classes()).not.toContain('is-dirty')
+    expect(wrapper.find('[data-testid="designer-back"]').attributes('to')).toBe('/workflow')
+    expect(wrapper.find('[data-testid="designer-nav-api"]').attributes('to')).toBe('/workflow/rich/api')
+    expect(wrapper.find('[data-testid="designer-nav-logs"]').attributes('to')).toBe('/workflow/rich/logs')
+    expect(wrapper.find('[data-testid="designer-nav-monitoring"]').attributes('to')).toBe('/workflow/rich/monitoring')
+    expect(wrapper.text()).toContain('任务型')
+  })
+
+  it('编辑草稿后状态切为「有未保存修改」并标记 is-dirty', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+
+    await wrapper.find('[data-testid="workflow-json"]').setValue(JSON.stringify({ ...richWorkflow, description: 'dirty' }))
+    const state = wrapper.find('[data-testid="designer-save-state"]')
+    expect(state.text()).toContain('未保存')
+    expect(state.classes()).toContain('is-dirty')
+  })
+
+  it('新建态无 query：标题占位、状态「尚未创建」、隐藏子页导航', async () => {
+    route.name = 'workflow-new-design'
+    route.params = {} as { workflowId: string }
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="designer-title"]').text()).toBe('新建工作流')
+    expect(wrapper.find('[data-testid="designer-save-state"]').text()).toBe('尚未创建')
+    expect(wrapper.find('[data-testid="designer-nav-api"]').exists()).toBe(false)
+    expect((wrapper.find('[data-testid="workflow-id-input"]').element as HTMLInputElement).value).toBe('')
+  })
+
+  it('新建态带 query：创建弹窗初值写入文档，ID 预填且仍可编辑', async () => {
+    route.name = 'workflow-new-design'
+    route.params = {} as { workflowId: string }
+    route.query = { workflowId: 'wf_new_1a2b', kind: 'chat', name: '新流程', description: '来自弹窗' }
+    const wrapper = mountView()
+    await flushPromises()
+
+    const idInput = wrapper.find('[data-testid="workflow-id-input"]')
+    expect((idInput.element as HTMLInputElement).value).toBe('wf_new_1a2b')
+    expect(idInput.attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-testid="designer-title"]').text()).toBe('新流程')
+    expect(wrapper.find('[data-testid="designer-save-state"]').text()).toBe('尚未创建')
+    expect(wrapper.text()).toContain('对话型')
+    expect(JSON.parse((wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)).toMatchObject({
+      workflow_id: 'wf_new_1a2b', kind: 'chat', name: '新流程', description: '来自弹窗', status: 'draft',
+    })
+  })
+
+  it('query 只给名称时仍按 task 型建空白文档，且不因初值判脏', async () => {
+    route.name = 'workflow-new-design'
+    route.params = {} as { workflowId: string }
+    route.query = { name: '仅名称' }
+    const wrapper = mountView()
+    await flushPromises()
+
+    const draft = JSON.parse((wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
+    expect(draft).toMatchObject({ workflow_id: '', kind: 'task', name: '仅名称', description: '' })
+    expect(wrapper.find('[data-testid="designer-title"]').text()).toBe('仅名称')
+    expect(wrapper.find('[data-testid="designer-save-state"]').text()).toBe('尚未创建')
+    expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('query 为数组（重复参数）时忽略，保持无参新建行为', async () => {
+    route.name = 'workflow-new-design'
+    route.params = {} as { workflowId: string }
+    route.query = { workflowId: ['a', 'b'], name: ['x'] } as unknown as Record<string, string>
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="designer-title"]').text()).toBe('新建工作流')
+    expect((wrapper.find('[data-testid="workflow-id-input"]').element as HTMLInputElement).value).toBe('')
   })
 })

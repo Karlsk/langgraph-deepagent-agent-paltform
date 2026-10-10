@@ -1552,6 +1552,7 @@ def test_list_workflows_returns_uncompiled_dsl(save_client: TestClient) -> None:
         "schema_version": "2",
         "kind": "task",
         "name": "Save test",
+        "description": "PUT happy path",
         "status": "draft",
         "version": 1,
     }

@@ -7,6 +7,13 @@ import { cloneV2Value, cloneWorkflow, createBlankWorkflow, type VariableCatalogD
 import { renameNodeKey } from '@/workflow/v2Refs'
 import { issuesFromV2Error, mapV2Issues, type LocatedV2Issue } from '@/workflow/v2Issues'
 
+export interface NewWorkflowInit {
+  workflowId?: string
+  kind?: 'chat' | 'task'
+  name?: string
+  description?: string
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -80,13 +87,17 @@ export function useWorkflowDesignerV2() {
     graphConflict.value = false
   }
 
-  function startNew(): void {
+  /** 新建空白文档；init 用于承接创建弹窗收集的名称/类型/描述（首存前不落库）。 */
+  function startNew(init?: NewWorkflowInit): void {
     if (isSaving.value) return
     loadRevision++
     isLoading.value = false
     selectedNodeId.value = null
     savedDefinition = null
-    project(createBlankWorkflow('', 'task'))
+    const blank = createBlankWorkflow(init?.workflowId ?? '', init?.kind ?? 'task')
+    if (init?.name) blank.name = init.name
+    if (init?.description) blank.description = init.description
+    project(blank)
     isDirty.value = false
     fieldIssues.value = []
   }

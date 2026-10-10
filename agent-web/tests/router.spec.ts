@@ -41,6 +41,7 @@ describe('控制台导航路由', () => {
       { name: 'skill', path: '/skill' },
       { name: 'subagent', path: '/subagent' },
       { name: 'workflow', path: '/workflow' },
+      { name: 'workflow-api', path: '/workflow/:workflowId/api' },
       { name: 'workflow-design', path: '/workflow/:workflowId/design' },
       { name: 'workflow-new-design', path: '/workflow/new/design' },
     ])
