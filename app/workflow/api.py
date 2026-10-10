@@ -21,6 +21,8 @@ import asyncio
 import json
 import math
 from copy import deepcopy
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from email.utils import format_datetime
 from collections.abc import AsyncIterator, Callable
 from typing import Any, Literal, cast
@@ -1063,6 +1065,66 @@ def _node_run_to_detail(row: WorkflowNodeRunAsset) -> dict[str, Any]:
     }
 
 
+RunStatusFilter = Literal["running", "success", "failed"]
+
+_LIKE_ESCAPE = "/"
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowRunQuery:
+    """Optional narrowing for the run-log listing.
+
+    Filters never widen authorization: they are applied on top of
+    ``_visible_runs_stmt``. The unfiltered newest-first page is the legacy
+    contract shape, so it keeps the deprecation hint while a filtered request
+    is the supported run-log query.
+    """
+
+    status: RunStatusFilter | None = None
+    term: str | None = None
+    start_time: datetime | None = None
+    end_time: datetime | None = None
+
+    @property
+    def is_legacy_page(self) -> bool:
+        """True when no filter is set, i.e. the deprecated flat newest-first page."""
+        return not any((self.status, self.term, self.start_time, self.end_time))
+
+
+def _like_pattern(term: str) -> str:
+    """Escape LIKE metacharacters so a search term can never act as a wildcard."""
+    escaped = term.replace(_LIKE_ESCAPE, _LIKE_ESCAPE * 2)
+    escaped = escaped.replace("%", f"{_LIKE_ESCAPE}%").replace("_", f"{_LIKE_ESCAPE}_")
+    return f"%{escaped}%"
+
+
+def _run_filter_conditions(query: WorkflowRunQuery) -> list[Any]:
+    """Translate run-log filters into SQL conditions (authorization stays separate)."""
+    conditions: list[Any] = []
+    if query.status is not None:
+        conditions.append(col(WorkflowRun.status) == query.status)
+    if query.term:
+        pattern = _like_pattern(query.term)
+        conditions.append(
+            or_(
+                col(WorkflowRun.run_id).ilike(pattern, escape=_LIKE_ESCAPE),
+                col(WorkflowRun.error_message).ilike(pattern, escape=_LIKE_ESCAPE),
+            )
+        )
+    if query.start_time is not None:
+        conditions.append(col(WorkflowRun.created_at) >= query.start_time)
+    if query.end_time is not None:
+        conditions.append(col(WorkflowRun.created_at) <= query.end_time)
+    return conditions
+
+
+def _as_utc(value: datetime | None) -> datetime | None:
+    """Read timezone-less query timestamps as UTC; created_at is timezone-aware."""
+    if value is None or value.tzinfo is not None:
+        return value
+    return value.replace(tzinfo=UTC)
+
+
 def _visible_runs_stmt(user: User) -> SelectOfScalar[WorkflowRun]:
     """Apply the same DB authorization before every count, page, or projection.
 
@@ -1077,7 +1139,13 @@ def _visible_runs_stmt(user: User) -> SelectOfScalar[WorkflowRun]:
 
 
 def _query_workflow_runs(
-    db: DBSession, user: User, workflow_id: str, root_run_id: str | None, page: int, page_size: int
+    db: DBSession,
+    user: User,
+    workflow_id: str,
+    root_run_id: str | None,
+    page: int,
+    page_size: int,
+    query: WorkflowRunQuery | None = None,
 ) -> dict[str, Any] | list[dict[str, Any]] | None:
     """Read authorized pages or a complete tree in one request worker."""
     visible = _visible_runs_stmt(user)
@@ -1093,6 +1161,9 @@ def _query_workflow_runs(
             ).order_by(col(WorkflowRun.created_at), col(WorkflowRun.id))
         ).all()
         return [_run_to_summary(row) for row in rows]
+    conditions = _run_filter_conditions(query or WorkflowRunQuery())
+    if conditions:
+        workflow = workflow.where(*conditions)
     total = db.exec(select(func.count()).select_from(workflow.subquery())).one()
     rows = db.exec(
         workflow.order_by(col(WorkflowRun.created_at).desc(), col(WorkflowRun.id).desc())
@@ -1157,17 +1228,30 @@ async def list_workflow_runs(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100, alias="pageSize"),
     root_run_id: str | None = Query(None, min_length=1),
+    # Spelled inline: the limiter decorator rebinds this endpoint, so FastAPI resolves
+    # its postponed annotations against slowapi's globals, not this module's.
+    status: Literal["running", "success", "failed"] | None = Query(None),
+    q: str | None = Query(None, min_length=1, max_length=200),
+    start_time: datetime | None = Query(None),
+    end_time: datetime | None = Query(None),
     db: DBSession = Depends(get_db_session),
     user: User = Depends(get_current_user),
 ) -> JSONResponse:
-    """Return the legacy newest-first page, or the complete chronological root tree."""
+    """Return the run tree, the legacy newest-first page, or a filtered run-log page."""
+    query = WorkflowRunQuery(status=status, term=q, start_time=_as_utc(start_time), end_time=_as_utc(end_time))
+    if query.start_time is not None and query.end_time is not None and query.start_time > query.end_time:
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error="start_time must not be after end_time"), 422
+        )
     headers = {}
-    if root_run_id is None:
+    if root_run_id is None and query.is_legacy_page:
         headers["Deprecation"] = "true"
         if settings.WORKFLOW_RUNS_SUNSET_AT is not None:
             headers["Sunset"] = format_datetime(settings.WORKFLOW_RUNS_SUNSET_AT, usegmt=True)
     try:
-        data = await run_in_threadpool(_query_workflow_runs, db, user, workflow_id, root_run_id, page, page_size)
+        data = await run_in_threadpool(
+            _query_workflow_runs, db, user, workflow_id, root_run_id, page, page_size, query
+        )
     except SQLAlchemyError:
         logger.exception("api_workflow_runs_database_unavailable")
         response = _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)

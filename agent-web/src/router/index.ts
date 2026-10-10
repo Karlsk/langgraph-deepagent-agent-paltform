@@ -123,6 +123,12 @@ const router = createRouter({
       component: () => import('@/views/workflow/WorkflowApiView.vue'),
       meta: { title: '访问 API' },
     },
+    {
+      path: '/workflow/:workflowId/logs',
+      name: 'workflow-logs',
+      component: () => import('@/views/workflow/WorkflowLogsView.vue'),
+      meta: { title: '运行日志' },
+    },
   ],
 })
 

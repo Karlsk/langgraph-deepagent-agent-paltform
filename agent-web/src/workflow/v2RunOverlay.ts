@@ -45,7 +45,10 @@ export function projectAuditInstances(rootRunId: string, tree: WorkflowRunTreeRo
       run = runs.get(run.parent_run_id)
     }
     const origin = runs.get(node.run_id)
-    return { ...node, execution_id: String(node.id), instance_id: `${node.run_id}:${node.id}`,
+    // The audit projection carries nullable timing/error columns; the canvas overlay
+    // contract keeps them optional-only, so nulls collapse to "not measured yet".
+    return { ...node, duration_ms: node.duration_ms ?? undefined, error: node.error ?? undefined,
+      execution_id: String(node.id), instance_id: `${node.run_id}:${node.id}`,
       canvas_key: run ? canvasKey : null,
       parent_run_id: origin?.parent_run_id ?? null, parent_node_key: origin?.parent_node_key ?? null }
   })

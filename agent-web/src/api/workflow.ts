@@ -174,12 +174,22 @@ export interface WorkflowRunSummary {
   id: number
   workflow_id: string
   run_id: string
-  status: 'success' | 'failed'
+  status: 'running' | 'success' | 'failed'
   duration_ms: number
   node_count: number
   error_message: string | null
   created_by: string | null
   created_at: string
+  /** 运行树字段：根/父运行、触发方式与版本快照（spec-p3 审计列）。 */
+  root_run_id?: string | null
+  parent_run_id?: string | null
+  parent_node_key?: string | null
+  session_id?: string | null
+  trace_id?: string | null
+  workflow_version?: number
+  kind?: 'task' | 'chat'
+  mode?: 'debug' | 'release' | 'single_node'
+  trigger?: 'api' | 'chat' | 'subworkflow'
 }
 
 export interface WorkflowNodeAudit {
@@ -190,6 +200,16 @@ export interface WorkflowNodeAudit {
   status: 'running' | 'success' | 'failed'
   iteration_index: number | null
   sub_run_id: string | null
+  attempt?: number
+  inputs?: Record<string, unknown>
+  outputs?: Record<string, unknown>
+  error?: string | null
+  span_id?: string | null
+  started_at?: string | null
+  finished_at?: string | null
+  duration_ms?: number | null
+  tokens?: Record<string, unknown> | null
+  meta?: Record<string, unknown>
 }
 
 export interface WorkflowRunDetail extends WorkflowRunSummary {
@@ -197,15 +217,35 @@ export interface WorkflowRunDetail extends WorkflowRunSummary {
   input_data: Record<string, unknown>
   output_data: Record<string, unknown>
   execution_logs: ExecutionLogView[]
+  definition_snapshot?: string | null
+}
+
+/** 运行日志筛选：任一条件生效即为受支持的查询形态（不再返回弃用响应头）。 */
+export interface WorkflowRunListQuery {
+  page?: number
+  pageSize?: number
+  status?: 'running' | 'success' | 'failed'
+  q?: string
+  startTime?: string
+  endTime?: string
 }
 
 export function listWorkflowRuns(
   workflowId: string,
-  query: { page?: number; pageSize?: number } = {},
+  query: WorkflowRunListQuery = {},
 ): Promise<import('@/types').PageResult<WorkflowRunSummary>> {
   return get<import('@/types').PageResult<WorkflowRunSummary>>(
     `/workflows/${encodeURIComponent(workflowId)}/runs`,
-    { params: { page: query.page, pageSize: query.pageSize } },
+    {
+      params: {
+        page: query.page,
+        pageSize: query.pageSize,
+        status: query.status,
+        q: query.q,
+        start_time: query.startTime,
+        end_time: query.endTime,
+      },
+    },
   )
 }
 

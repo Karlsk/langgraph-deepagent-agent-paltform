@@ -43,6 +43,7 @@ describe('控制台导航路由', () => {
       { name: 'workflow', path: '/workflow' },
       { name: 'workflow-api', path: '/workflow/:workflowId/api' },
       { name: 'workflow-design', path: '/workflow/:workflowId/design' },
+      { name: 'workflow-logs', path: '/workflow/:workflowId/logs' },
       { name: 'workflow-new-design', path: '/workflow/new/design' },
     ])
   })
@@ -75,6 +76,19 @@ describe('控制台导航路由', () => {
     await router.push('/workflow/new/design')
     expect(router.currentRoute.value.name).toBe('workflow-new-design')
     expect(router.currentRoute.value.meta.title).toBe('新建工作流')
+  })
+
+  it('运行日志路由 /workflow/:workflowId/logs 受认证守卫保护', { timeout: 15_000 }, async () => {
+    hasUserTokenMock.mockReturnValue(false)
+    await router.push('/workflow/demo/logs')
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(router.currentRoute.value.query.redirect).toBe('/workflow/demo/logs')
+
+    hasUserTokenMock.mockReturnValue(true)
+    await router.push('/workflow/demo/logs')
+    expect(router.currentRoute.value.name).toBe('workflow-logs')
+    expect(router.currentRoute.value.meta.title).toBe('运行日志')
+    expect(router.currentRoute.value.params.workflowId).toBe('demo')
   })
 })
 
