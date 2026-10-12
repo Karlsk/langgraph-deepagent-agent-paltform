@@ -6,6 +6,7 @@
  * 画布上 END 边显示为指向输出伪节点；提交前必须映射回字面量 "END"。
  */
 import type { CanvasCommentDTO, EdgeV2DTO, FieldDefDTO, IoPositionDTO, WorkflowDefinitionV2DTO } from './v2Model'
+import { loopBodyMembers } from './v2Catalog'
 
 export const IO_NODE_IDS = { input: '__io_input__', output: '__io_output__' } as const
 export type IoSlot = 'input' | 'output'
@@ -76,15 +77,6 @@ export function buildIoNodes(definition: WorkflowDefinitionV2DTO): PseudoIoNode[
       data: { io: 'output', fields: definition.outputs, kind: definition.kind, invalid: definition.kind === 'task' && definition.outputs.length === 0 },
     },
   ]
-}
-
-export function loopBodyMembers(definition: WorkflowDefinitionV2DTO): Set<string> {
-  const members = new Set<string>()
-  for (const node of definition.nodes) {
-    if (node.type !== 'loop' || !Array.isArray(node.config.body)) continue
-    for (const key of node.config.body) if (typeof key === 'string') members.add(key)
-  }
-  return members
 }
 
 export type LinkVerdict = { ok: true } | { ok: false; code: string; hint: string }

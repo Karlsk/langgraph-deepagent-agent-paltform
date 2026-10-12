@@ -1,30 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { CatalogEntryDTO, FieldDefDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
-import { DEFAULT_OUTPUTS } from '../canvas/nodeCatalog'
+import type { CatalogEntryDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import { catalogEntries } from '@/workflow/v2Catalog'
 const props = withDefaults(defineProps<{ definition: WorkflowDefinitionV2DTO; catalog: VariableCatalogDTO | null; readonly?: boolean }>(), { readonly: false })
 const emit = defineEmits<{ select: [value: { ref: string[] } | string] }>()
 const selected = ref('')
-function expand(fields: FieldDefDTO[], prefix: string[], depth = 1): CatalogEntryDTO[] {
-  return fields.flatMap(field => {
-    const path = [...prefix, field.key]
-    return [{ path, type: field.type, description: field.description }, ...(field.type === 'object' && depth < 3 ? expand(field.fields ?? [], path, depth + 1) : [])]
-  })
-}
-const entries = computed<CatalogEntryDTO[]>(() => {
-  const catalog = props.catalog
-  if (catalog) return [...catalog.sys, ...catalog.input, ...catalog.config, ...catalog.state,
-    ...Object.values(catalog.nodes).flatMap(node => [...node.outputs, ...node.meta])]
-  const def = props.definition
-  const sys: CatalogEntryDTO[] = ['trace_id', 'run_id', 'started_at'].map(key => ({ path: ['sys', key], type: 'str', description: '' }))
-  if (def.kind === 'chat') sys.push({ path: ['sys', 'history'], type: 'list', description: '' }, { path: ['sys', 'history_text'], type: 'str', description: '' })
-  if (def.nodes.some(node => node.type === 'loop')) sys.push({ path: ['sys', 'iteration_index'], type: 'int', description: '仅 loop 内' }, { path: ['sys', 'iteration_item'], type: 'json', description: '仅 loop 内' })
-  return [...sys, ...(def.kind === 'chat' ? [{ path: ['input', 'query'], type: 'str', description: '' }] : expand(def.inputs, ['input'])),
-    ...Object.keys(def.config).map(key => ({ path: ['config', key], type: 'json', description: '' })),
-    ...Object.entries(def.state).map(([key, value]) => ({ path: ['state', key], type: value.type, description: `reducer=${value.reducer}` })),
-    ...def.nodes.flatMap(node => [...expand(node.outputs.length ? node.outputs : DEFAULT_OUTPUTS[node.type] ?? [], ['nodes', node.key, 'outputs']),
-      { path: ['nodes', node.key, 'meta', 'finished_at'], type: 'str', description: '' }])]
-})
+const entries = computed<CatalogEntryDTO[]>(() => catalogEntries(props.definition, props.catalog))
 const templateAllowed = computed(() => entries.value.find(entry => JSON.stringify(entry.path) === selected.value)?.path.every(segment => segment.length > 0 && !/[.{}]/.test(segment)) ?? false)
 watch(entries, () => { selected.value = '' })
 function insert(template: boolean): void {

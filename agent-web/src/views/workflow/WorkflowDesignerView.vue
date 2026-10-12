@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useWorkflowSnippet } from '@/composables/useWorkflowSnippet'
@@ -19,11 +19,13 @@ import WorkflowSecretsDialog from './WorkflowSecretsDialog.vue'
 import IoSchemaDialog from './IoSchemaDialog.vue'
 import CanvasContextMenu from './canvas/CanvasContextMenu.vue'
 import type { ContextMenuItem } from './canvas/CanvasContextMenu.vue'
+import { CANVAS_NOTE_ACTIONS } from './canvas/noteActions'
 import NodePickerDialog from './canvas/NodePickerDialog.vue'
 import DslPreviewDialog from './DslPreviewDialog.vue'
 import DslImportDialog from './DslImportDialog.vue'
 import ConditionEdgeDialog from './canvas/ConditionEdgeDialog.vue'
-import { DEFAULT_CONFIGS, DEFAULT_INPUTS, DEFAULT_OUTPUTS, nextNodeName } from './canvas/nodeCatalog'
+import { DEFAULT_CONFIGS, DEFAULT_INPUTS, nextNodeName } from './canvas/nodeCatalog'
+import { DEFAULT_OUTPUTS } from '@/workflow/v2Catalog'
 import type { WorkflowNodeType } from '@/api/workflow'
 import { cloneV2Value, type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import {
@@ -126,11 +128,11 @@ function onNoteResize(payload: { id: string; width: number; height: number }): v
   if (!definition.value || topologyReadonly.value) return
   updateDefinition({ ...definition.value, ui_layout: updateComment(definition.value.ui_layout, payload.id, { width: payload.width, height: payload.height }) })
 }
+provide(CANVAS_NOTE_ACTIONS, { onRemove: onNoteRemove, onChange: onNoteChange, onResize: onNoteResize })
 const canvasNodes = computed(() => {
   const real = nodes.value.filter(node => node.id !== 'END')
   if (!definition.value) return real
-  const notes = buildNoteNodes(definition.value.ui_layout).map(node => ({ ...node, data: { ...node.data, onRemove: onNoteRemove, onChange: onNoteChange, onResize: onNoteResize } }))
-  return [...buildIoNodes(definition.value), ...real, ...notes]
+  return [...buildIoNodes(definition.value), ...real, ...buildNoteNodes(definition.value.ui_layout)]
 })
 const canvasEdges = computed(() => edgesForCanvas(edges.value))
 function onCanvasNodes(next: typeof nodes.value): void {

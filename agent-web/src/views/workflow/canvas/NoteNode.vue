@@ -1,21 +1,20 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import type { CanvasCommentDTO } from '@/workflow/v2Model'
 import { NOTE_MIN_HEIGHT, NOTE_MIN_WIDTH } from '@/workflow/v2IoNodes'
+import { CANVAS_NOTE_ACTIONS } from './noteActions'
 
 export interface NoteNodeData {
   comment: CanvasCommentDTO
-  onRemove?: (id: string) => void
-  onChange?: (payload: { id: string; text: string }) => void
-  onResize?: (payload: { id: string; width: number; height: number }) => void
 }
 
 const props = defineProps<{ data: NoteNodeData }>()
 
+const actions = inject(CANVAS_NOTE_ACTIONS, null)
 const style = computed(() => ({ width: `${props.data.comment.width}px`, height: `${props.data.comment.height}px` }))
 
 function onResizeStart(event: PointerEvent): void {
-  const onResize = props.data.onResize
+  const onResize = actions?.onResize
   if (!onResize) return
   event.preventDefault()
   event.stopPropagation()
@@ -48,14 +47,14 @@ function onResizeStart(event: PointerEvent): void {
   >
     <div class="canvas-note__bar">
       <span class="canvas-note__label">注释</span>
-      <button type="button" class="canvas-note__remove" :data-testid="`note-delete-${data.comment.id}`" title="删除注释" @click.stop="data.onRemove?.(data.comment.id)">×</button>
+      <button type="button" class="canvas-note__remove" :data-testid="`note-delete-${data.comment.id}`" title="删除注释" @click.stop="actions?.onRemove(data.comment.id)">×</button>
     </div>
     <textarea
       class="canvas-note__text"
       :value="data.comment.text"
       placeholder="输入注释内容…"
       @pointerdown.stop
-      @input="data.onChange?.({ id: data.comment.id, text: ($event.target as HTMLTextAreaElement).value })"
+      @input="actions?.onChange({ id: data.comment.id, text: ($event.target as HTMLTextAreaElement).value })"
     />
     <div
       class="canvas-note__grip"

@@ -11,6 +11,7 @@ import { richWorkflow } from '../fixtures/workflow-v2'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
+import { CANVAS_NOTE_ACTIONS, type CanvasNoteActions } from '@/views/workflow/canvas/noteActions'
 
 const api = vi.hoisted(() => ({
   getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(),
@@ -44,6 +45,11 @@ function mountView() {
 function canvasOf(wrapper: ReturnType<typeof mountView>) { return wrapper.getComponent(WorkflowCanvas) }
 function draftOf(wrapper: ReturnType<typeof mountView>) {
   return JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
+}
+/** WorkflowCanvas 在本 spec 被 mock，便签不经真实渲染；直接取视图 provide 出来的动作验证写回。 */
+function noteActionsOf(wrapper: ReturnType<typeof mountView>): CanvasNoteActions {
+  const provides = (wrapper.vm as unknown as { $: { provides: Record<symbol, unknown> } }).$.provides
+  return provides[CANVAS_NOTE_ACTIONS] as CanvasNoteActions
 }
 /** richWorkflow 里追加一个非 loop body、无条件出边的干净节点。 */
 async function appendExtraNode(wrapper: ReturnType<typeof mountView>): Promise<void> {
@@ -149,7 +155,7 @@ describe('伪输入/输出节点', () => {
 })
 
 describe('画布便签', () => {
-  it('右键添加注释 → ui_layout.comments；文本与删除回调生效', async () => {
+  it('右键添加注释 → ui_layout.comments；data 可 JSON 序列化，注入动作写回文本与删除', async () => {
     const wrapper = mountView()
     await flushPromises()
     const canvas = canvasOf(wrapper)
@@ -161,19 +167,22 @@ describe('画布便签', () => {
     expect(draft.ui_layout.comments).toHaveLength(1)
     expect(draft.ui_layout.comments[0]).toMatchObject({ x: 111, y: 222, width: 200, height: 120, text: '' })
 
-    const noteNode = (canvas.props('nodes') as Array<{ id: string; data: { comment: { id: string }; onChange?: (payload: { id: string; text: string }) => void; onRemove?: (id: string) => void } }>)
-      .find(node => node.id.startsWith('__note_'))
+    const noteNode = (canvas.props('nodes') as Array<{ id: string; data: unknown }>).find(node => node.id.startsWith('__note_'))
     expect(noteNode).toBeTruthy()
-    noteNode!.data.onChange?.({ id: draft.ui_layout.comments[0].id, text: '巡检说明' })
+    // WorkflowCanvas 对 props.nodes 做 JSON 深拷贝：data 里混入函数就会被剥掉，便签变哑。
+    expect(JSON.parse(JSON.stringify(noteNode!.data))).toEqual(noteNode!.data)
+
+    const actions = noteActionsOf(wrapper)
+    actions.onChange({ id: draft.ui_layout.comments[0].id, text: '巡检说明' })
     await flushPromises()
     draft = draftOf(wrapper)
     expect(draft.ui_layout.comments[0].text).toBe('巡检说明')
-    noteNode!.data.onRemove?.(draft.ui_layout.comments[0].id)
+    actions.onRemove(draft.ui_layout.comments[0].id)
     await flushPromises()
     expect(draftOf(wrapper).ui_layout.comments).toHaveLength(0)
   })
 
-  it('便签缩放回调把宽高写回 ui_layout.comments', async () => {
+  it('便签缩放动作把宽高写回 ui_layout.comments', async () => {
     const wrapper = mountView()
     await flushPromises()
     const canvas = canvasOf(wrapper)
@@ -182,9 +191,7 @@ describe('画布便签', () => {
     await wrapper.get('[data-testid="ctx-item-add-comment"]').trigger('click')
     await flushPromises()
     const id = draftOf(wrapper).ui_layout.comments[0].id
-    const noteNode = (canvas.props('nodes') as Array<{ id: string; data: { onResize?: (payload: { id: string; width: number; height: number }) => void } }>)
-      .find(node => node.id.startsWith('__note_'))
-    noteNode!.data.onResize?.({ id, width: 320, height: 180 })
+    noteActionsOf(wrapper).onResize({ id, width: 320, height: 180 })
     await flushPromises()
     expect(draftOf(wrapper).ui_layout.comments[0]).toMatchObject({ id, width: 320, height: 180 })
   })

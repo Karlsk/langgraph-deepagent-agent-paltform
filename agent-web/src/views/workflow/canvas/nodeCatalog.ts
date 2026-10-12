@@ -1,4 +1,3 @@
-import type { FieldDefDTO } from '@/workflow/v2Model'
 import type { WorkflowNodeType } from '@/api/workflow'
 
 export type PaletteCategoryId = 'model' | 'tools' | 'orchestration'
@@ -49,17 +48,6 @@ export const DEFAULT_INPUTS: Record<string, Record<string, unknown>> = {
   http: { url: '', method: 'POST' }, python: {},
   react: { system_prompt: '', user_prompt: '', tools: [] }, loop: {}, subworkflow: {},
 }
-function field(key: string, type: FieldDefDTO['type'], fields: FieldDefDTO[] | null = null): FieldDefDTO {
-  return { key, type, required: true, default: null, description: '', fields }
-}
-export const DEFAULT_OUTPUTS: Record<string, FieldDefDTO[]> = {
-  llm: [field('response', 'str'), field('model', 'str'), field('tokens', 'object',
-    [field('in', 'int'), field('out', 'int'), field('total', 'int')])],
-  http: [field('status_code', 'int'), field('url', 'str'), field('response', 'json')],
-  python: [], react: [field('result', 'str'), field('messages', 'list')],
-  loop: [field('collected', 'list')], subworkflow: [],
-}
-
 export function nextNodeName(type: WorkflowNodeType, existingNames: string[]): string {
   const prefix = type
   const existingNumbers = existingNames

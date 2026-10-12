@@ -4,7 +4,8 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import { createBlankWorkflow, type NodeV2DTO } from '@/workflow/v2Model'
-import { DEFAULT_CONFIGS, DEFAULT_INPUTS, DEFAULT_OUTPUTS } from '@/views/workflow/canvas/nodeCatalog'
+import { DEFAULT_CONFIGS, DEFAULT_INPUTS } from '@/views/workflow/canvas/nodeCatalog'
+import { DEFAULT_OUTPUTS } from '@/workflow/v2Catalog'
 vi.mock('@/composables/useProviderModels', () => ({ useProviderModels: () => ({ groups: ref([]), byRef: ref(new Map()), byModelId: ref(new Map()), loading: ref(false), load: vi.fn() }) }))
 const stubs = { ElForm: { template: '<div><slot /></div>' }, ElFormItem: { template: '<div><slot /></div>' }, ElSelect: true, ElOption: true, ElOptionGroup: true, ElInputNumber: true }
 function panel(type: string, extra: Partial<NodeV2DTO> = {}) {
