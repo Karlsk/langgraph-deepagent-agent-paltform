@@ -324,8 +324,15 @@ it('also retains a null state declaration typed through the metadata JSON editor
 it('adds all six types and connects duplicate edges through the active designer', async () => {
   const wrapper = mount(WorkflowDesignerView as Component)
   await flushPromises()
-  for (const button of wrapper.findAll('.node-palette__item')) await button.trigger('click')
   const canvas = wrapper.getComponent(WorkflowCanvas)
+  for (const type of ['llm', 'http', 'python', 'subworkflow', 'react', 'loop']) {
+    canvas.vm.$emit('pane-context-menu', { clientX: 120, clientY: 80, flowPosition: { x: 320, y: 240 } })
+    await flushPromises()
+    await wrapper.get('[data-testid="ctx-item-add-node"]').trigger('click')
+    await flushPromises()
+    await wrapper.get(`[data-testid="node-picker-item-${type}"]`).trigger('click')
+    await flushPromises()
+  }
   canvas.vm.$emit('connect', { source: 'fetch', target: 'python_1' })
   canvas.vm.$emit('connect', { source: 'fetch', target: 'python_1' })
   await flushPromises()

@@ -88,6 +88,12 @@ async function openChat(app: AgentAppRow): Promise<void> {
   } catch { appError.value = '会话创建失败，请刷新 App 后重试。' }
   finally { sessionLoading.value = false }
 }
+/** 右键菜单等外部入口复用「Task 试运行」；守卫与按钮一致。 */
+function openExecute(): void {
+  if (props.definition.kind !== 'task' || props.blocked || publishing.value) return
+  executeVisible.value = true
+}
+defineExpose({ openExecute })
 </script>
 
 <template>

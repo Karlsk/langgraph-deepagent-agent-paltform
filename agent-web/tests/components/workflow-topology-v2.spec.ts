@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ConditionEdgeDialog from '@/views/workflow/canvas/ConditionEdgeDialog.vue'
-import NodePalette from '@/views/workflow/canvas/NodePalette.vue'
+import NodePickerDialog from '@/views/workflow/canvas/NodePickerDialog.vue'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import { definitionToV2Graph } from '@/workflow/v2Graph'
 import { createBlankWorkflow, type NodeV2DTO } from '@/workflow/v2Model'
@@ -18,9 +18,12 @@ describe('v2 topology controls', () => {
     await wrapper.get('[data-testid="edge-confirm"]').trigger('click')
     expect(wrapper.emitted('confirm')?.[0][0]).toEqual({ target: 'b', label: 'changed', condition: { op, left: { ref: ['nodes', 'a', 'outputs', 'value'] }, right: unary ? null : [1, true, 'x'] } })
   })
-  it('palette exposes the six executable node types', () => {
-    const wrapper = mount(NodePalette)
-    expect(wrapper.findAll('.node-palette__item')).toHaveLength(6)
+  it('node picker exposes the six executable node types in categories', () => {
+    const wrapper = mount(NodePickerDialog, { global: { stubs } })
+    expect(wrapper.findAll('[data-testid^="node-picker-item-"]')).toHaveLength(6)
+    expect(wrapper.get('[data-testid="node-picker-category-model"]').text()).toBe('语言模型')
+    expect(wrapper.get('[data-testid="node-picker-category-tools"]').text()).toBe('工具')
+    expect(wrapper.get('[data-testid="node-picker-category-orchestration"]').text()).toBe('流程编排')
   })
 })
 

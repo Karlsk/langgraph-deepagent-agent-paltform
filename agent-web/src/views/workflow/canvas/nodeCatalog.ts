@@ -1,19 +1,30 @@
 import type { FieldDefDTO } from '@/workflow/v2Model'
 import type { WorkflowNodeType } from '@/api/workflow'
 
+export type PaletteCategoryId = 'model' | 'tools' | 'orchestration'
+
 export interface PaletteItem {
   type: WorkflowNodeType
   label: string
   icon: string
+  description: string
+  category: PaletteCategoryId
+  keywords: string[]
 }
 
+export const PALETTE_CATEGORIES: { id: PaletteCategoryId; label: string }[] = [
+  { id: 'model', label: '语言模型' },
+  { id: 'tools', label: '工具' },
+  { id: 'orchestration', label: '流程编排' },
+]
+
 export const PALETTE_ITEMS: PaletteItem[] = [
-  { type: 'llm', label: 'LLM 节点', icon: '🤖' },
-  { type: 'http', label: 'HTTP 节点', icon: '🌐' },
-  { type: 'python', label: 'Python 节点', icon: '🐍' },
-  { type: 'subworkflow', label: '子工作流节点', icon: '🧩' },
-  { type: 'react', label: 'React Agent 节点', icon: '🔄' },
-  { type: 'loop', label: 'Loop 节点', icon: '↻' },
+  { type: 'llm', label: 'LLM', icon: '🤖', description: '调用大模型生成文本', category: 'model', keywords: ['大模型', 'llm', '语言模型', 'prompt'] },
+  { type: 'react', label: 'React Agent', icon: '🔄', description: '带工具调用循环的智能体', category: 'model', keywords: ['agent', 'react', '智能体', '工具循环'] },
+  { type: 'http', label: 'HTTP 请求', icon: '🌐', description: '调用外部 HTTP 接口', category: 'tools', keywords: ['http', '请求', '接口', 'api'] },
+  { type: 'python', label: 'Python', icon: '🐍', description: '运行 Python 代码片段', category: 'tools', keywords: ['python', '代码', '脚本', 'py'] },
+  { type: 'loop', label: 'Loop 循环', icon: '↻', description: '对列表迭代执行子图', category: 'orchestration', keywords: ['loop', '循环', '迭代', '遍历'] },
+  { type: 'subworkflow', label: '子工作流', icon: '🧩', description: '嵌套调用另一个工作流', category: 'orchestration', keywords: ['subworkflow', '子工作流', '嵌套', '子流程'] },
 ]
 
 // Defaults mirror the six registered backend config models (CONTRACT §4.8).

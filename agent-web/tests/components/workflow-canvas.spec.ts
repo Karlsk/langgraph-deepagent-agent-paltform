@@ -31,7 +31,7 @@ const {
       connectable: { type: Boolean, default: true },
       elementsSelectable: { type: Boolean, default: true },
     },
-    emits: ['connect', 'node-click', 'pane-click', 'nodesChange', 'edgesChange'],
+    emits: ['connect', 'node-click', 'pane-click', 'nodesChange', 'edgesChange', 'paneContextMenu', 'nodeContextMenu'],
     template: '<div class="vue-flow-stub"><slot /></div>',
     setup(p: Record<string, unknown>, { emit: e }: { emit: (...args: unknown[]) => void }) {
       Object.assign(props, p)
@@ -40,6 +40,8 @@ const {
       handlers.paneClick = () => e('pane-click')
       handlers.nodesChange = (changes: unknown) => e('nodesChange', changes)
       handlers.edgesChange = (changes: unknown) => e('edgesChange', changes)
+      handlers.paneContextMenu = (event: MouseEvent) => e('paneContextMenu', event)
+      handlers.nodeContextMenu = (nodeMouseEvent: unknown) => e('nodeContextMenu', nodeMouseEvent)
     },
   }
 
@@ -156,6 +158,32 @@ describe('WorkflowCanvas 画布容器', () => {
 
     expect(wrapper.emitted('select-node')).toHaveLength(1)
     expect(wrapper.emitted('select-node')![0]).toEqual([null])
+  })
+
+  it('paneContextMenu 事件 → emit pane-context-menu 携带 client 坐标与画布坐标', async () => {
+    const wrapper = mountCanvas()
+    const event = new MouseEvent('contextmenu', { clientX: 210, clientY: 88 })
+    const preventDefault = vi.fn()
+    event.preventDefault = preventDefault
+    vueFlowHandlers.paneContextMenu!(event)
+    await wrapper.vm.$nextTick()
+
+    expect(preventDefault).toHaveBeenCalled()
+    expect(wrapper.emitted('pane-context-menu')).toHaveLength(1)
+    expect(wrapper.emitted('pane-context-menu')![0]).toEqual([{ clientX: 210, clientY: 88, flowPosition: { x: 0, y: 0 } }])
+  })
+
+  it('nodeContextMenu 事件 → emit node-context-menu 携带节点 id', async () => {
+    const wrapper = mountCanvas()
+    const event = new MouseEvent('contextmenu', { clientX: 12, clientY: 34 })
+    const preventDefault = vi.fn()
+    event.preventDefault = preventDefault
+    vueFlowHandlers.nodeContextMenu!({ event, node: { id: '2', type: 'workflow' } })
+    await wrapper.vm.$nextTick()
+
+    expect(preventDefault).toHaveBeenCalled()
+    expect(wrapper.emitted('node-context-menu')).toHaveLength(1)
+    expect(wrapper.emitted('node-context-menu')![0]).toEqual([{ clientX: 12, clientY: 34, flowPosition: { x: 0, y: 0 }, nodeId: '2' }])
   })
 
   it('forwards canvas node and edge edits without mutating the input props', async () => {

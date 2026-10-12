@@ -13,7 +13,11 @@ import WorkflowActionsV2 from './WorkflowActionsV2.vue'
 import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
-import NodePalette from './canvas/NodePalette.vue'
+import CanvasContextMenu from './canvas/CanvasContextMenu.vue'
+import type { ContextMenuItem } from './canvas/CanvasContextMenu.vue'
+import NodePickerDialog from './canvas/NodePickerDialog.vue'
+import DslPreviewDialog from './DslPreviewDialog.vue'
+import DslImportDialog from './DslImportDialog.vue'
 import ConditionEdgeDialog from './canvas/ConditionEdgeDialog.vue'
 import { DEFAULT_CONFIGS, DEFAULT_INPUTS, DEFAULT_OUTPUTS, nextNodeName } from './canvas/nodeCatalog'
 import type { WorkflowNodeType } from '@/api/workflow'
@@ -86,12 +90,18 @@ function pruneSourceInputs(): void { pendingSourceInputs.value = new Set([...pen
 const selectedNodeKeys = ref<string[]>([])
 const canvas = ref<InstanceType<typeof WorkflowCanvas> | null>(null)
 const snippetInputReady = computed(() => !topologyReadonly.value && !edgeDialogOpen.value && !isValidating.value && !designer.graphConflict.value && !pendingSourceInputs.value.size)
+/** 右键「粘贴到这里」暂存锚点；工具栏粘贴走画布中心。 */
+let pendingPasteAnchor: { x: number; y: number } | null = null
+function openSnippetPaste(anchor?: { x: number; y: number }): void {
+  pendingPasteAnchor = anchor ? { ...anchor } : null
+  snippet.open('paste')
+}
 const snippet = useWorkflowSnippet({
   capture: () => definition.value ? { definition: definition.value, selectedNodeKeys: selectedNodeKeys.value, canEdit: canEdit.value,
-    inputReady: snippetInputReady.value, anchor: canvas.value?.getAnchor?.() ?? { x: 0, y: 0 } } : null,
+    inputReady: snippetInputReady.value, anchor: pendingPasteAnchor ?? canvas.value?.getAnchor?.() ?? { x: 0, y: 0 } } : null,
   applyPatch: (patch, anchor) => {
     applyingSnippet = true
-    try { designer.applySnippetPatch(patch, anchor) } finally { applyingSnippet = false }
+    try { designer.applySnippetPatch(patch, anchor) } finally { applyingSnippet = false; pendingPasteAnchor = null }
   },
 })
 function onSelectionChange(keys: string[]): void { selectedNodeKeys.value = keys.filter(key => key !== 'END' && definition.value?.nodes.some(node => node.key === key)) }
@@ -103,7 +113,6 @@ const selectedEdge = computed(() => {
   return index === undefined ? null : definition.value?.edges[Number(index)] ?? null
 })
 const selectedNodeText = ref('')
-const previewVisible = ref(false)
 const debugVisible = ref(false)
 const panelTab = ref<'settings' | 'lastrun'>('settings')
 const debugPanel = ref<InstanceType<typeof NodeDebugPanel> | null>(null)
@@ -113,6 +122,75 @@ function onOpenDebug(): void { debugVisible.value = true; panelTab.value = 'last
 function onPanelTab(tab: 'settings' | 'lastrun'): void {
   panelTab.value = tab
   if (tab === 'lastrun' && !isNewMode.value) debugVisible.value = true
+}
+const menuVisible = ref(false)
+const menuX = ref(0)
+const menuY = ref(0)
+const menuFlowPos = ref({ x: 0, y: 0 })
+const menuNodeId = ref<string | null>(null)
+const nodePicker = ref<InstanceType<typeof NodePickerDialog> | null>(null)
+const dslPreview = ref<InstanceType<typeof DslPreviewDialog> | null>(null)
+const dslImport = ref<InstanceType<typeof DslImportDialog> | null>(null)
+const DEBUGGABLE_TYPES = ['llm', 'http', 'python', 'react', 'subworkflow']
+const menuTestRunBlocked = computed(() => {
+  if (!menuNodeId.value || isNewMode.value) return '新建工作流需先保存一次才能临时调试'
+  const node = definition.value?.nodes.find(candidate => candidate.key === menuNodeId.value)
+  if (!node) return '节点不存在'
+  if (node.type === 'loop') return 'loop 容器请使用 Task 试运行'
+  if (!DEBUGGABLE_TYPES.includes(node.type)) return '该节点类型暂不支持临时调试'
+  return ''
+})
+const paneMenuItems = computed<ContextMenuItem[]>(() => [
+  { id: 'add-node', label: '添加节点', disabled: topologyReadonly.value || edgeDialogOpen.value, hint: '存在未提交的草稿修改' },
+  { id: 'add-comment', label: '添加注释', disabled: true, hint: '即将上线' },
+  { id: 'paste-here', label: '粘贴到这里', disabled: !snippetInputReady.value, hint: '请先处理未保存的草稿' },
+  { id: 'export-dsl', label: '导出 DSL' },
+  { id: 'import-dsl', label: '导入 DSL', disabled: topologyReadonly.value || edgeDialogOpen.value, hint: '存在未提交的草稿修改' },
+])
+const nodeMenuItems = computed<ContextMenuItem[]>(() => [
+  { id: 'configure', label: '配置节点', disabled: edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null },
+  { id: 'test-run', label: '测试运行', disabled: Boolean(menuTestRunBlocked.value), hint: menuTestRunBlocked.value || undefined },
+  { id: 'remove', label: '删除节点', danger: true, disabled: topologyReadonly.value || edgeDialogOpen.value },
+])
+const menuItems = computed(() => (menuNodeId.value ? nodeMenuItems.value : paneMenuItems.value))
+function onPaneContextMenu(payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number } }): void {
+  menuX.value = payload.clientX
+  menuY.value = payload.clientY
+  menuFlowPos.value = { ...payload.flowPosition }
+  menuNodeId.value = null
+  menuVisible.value = true
+}
+function onNodeContextMenu(payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number }; nodeId: string }): void {
+  menuX.value = payload.clientX
+  menuY.value = payload.clientY
+  menuFlowPos.value = { ...payload.flowPosition }
+  menuNodeId.value = payload.nodeId
+  menuVisible.value = true
+}
+function closeContextMenu(): void {
+  menuVisible.value = false
+  menuNodeId.value = null
+}
+function onMenuAction(id: string): void {
+  const nodeId = menuNodeId.value
+  closeContextMenu()
+  if (id === 'add-node') { nodePicker.value?.open(menuFlowPos.value); return }
+  if (id === 'add-comment') return
+  if (id === 'paste-here') { openSnippetPaste(menuFlowPos.value); return }
+  if (id === 'export-dsl') { dslPreview.value?.open(); return }
+  if (id === 'import-dsl') { dslImport.value?.open(); return }
+  if (!nodeId) return
+  if (id === 'configure') { onSelectNode(nodeId); return }
+  if (id === 'test-run') { onSelectNode(nodeId); if (selectedNodeId.value === nodeId) onOpenDebug(); return }
+  if (id === 'remove') { onRemoveNode(nodeId); return }
+}
+function onImportDsl(text: string): void {
+  if (!definition.value || !canEdit.value || isSaving.value) return
+  if (metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
+  try {
+    replaceDefinition(JSON.parse(text) as WorkflowDefinitionV2DTO)
+    jsonInvalid.value = fieldIssues.value.some((issue) => issue.field === 'schema_version')
+  } catch { jsonInvalid.value = true }
 }
 function onMetaValidity(invalid: boolean): void { metaInvalid.value = invalid; if (invalid) invalidateCatalog() }
 function onDraftChange(): void { invalidateDebug(); invalidateCatalog() }
@@ -195,6 +273,7 @@ function onMetaPatch(patch: Partial<WorkflowDefinitionV2DTO>): void {
 }
 
 function onSelectNode(id: string | null): void {
+  if (menuVisible.value) closeContextMenu()
   if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
   nodeJsonInvalid.value = false
   selectedEdgeId.value = null
@@ -222,11 +301,14 @@ function onRemoveNode(key: string): void {
   updateNodes(nodes.value.filter(node => node.id !== key))
   selectedNodeId.value = null
 }
-function onAddNode(payload: { type: WorkflowNodeType; position: { x: number; y: number } }): void {
+function onAddNode(payload: { type: WorkflowNodeType; position?: { x: number; y: number } }): void {
   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
   const key = nextNodeName(payload.type, definition.value.nodes.map(n => n.key))
   const node: NodeV2DTO = { key, type: payload.type, name: key, inputs: cloneV2Value(DEFAULT_INPUTS[payload.type]), config: cloneV2Value(DEFAULT_CONFIGS[payload.type]), outputs: cloneV2Value(DEFAULT_OUTPUTS[payload.type]), is_answer: false }
-  const position = { x: 100 + definition.value.nodes.length % 4 * 200, y: 100 + Math.floor(definition.value.nodes.length / 4) * 180 }
+  const requested = payload.position
+  const position = requested && Number.isFinite(requested.x) && Number.isFinite(requested.y)
+    ? { x: requested.x, y: requested.y }
+    : { x: 100 + definition.value.nodes.length % 4 * 200, y: 100 + Math.floor(definition.value.nodes.length / 4) * 180 }
   replaceDefinition({ ...definition.value, nodes: [...definition.value.nodes, node], entry_point: definition.value.entry_point || key, ui_layout: { ...definition.value.ui_layout, nodes: { ...definition.value.ui_layout.nodes, [key]: position } } })
 }
 function onConnect(edge: { source: string; target: string }): void {
@@ -291,7 +373,8 @@ function resetRouteDraft(): void {
   nodeKeyDraft.value = null
   edgeDialogOpen.value = false
   selectedEdgeId.value = null
-  previewVisible.value = false
+  closeContextMenu()
+  pendingPasteAnchor = null
   completedRunId.value = null
   completedInstances.value = []
 }
@@ -334,8 +417,9 @@ onMounted(() => { void refreshCapabilities() })
       </nav>
       <div class="designer-toolbar__actions">
         <button v-if="canEdit" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady || !selectedNodeKeys.length" @click="snippet.open('copy')">复制选区</button>
-        <button v-if="canEdit" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady" @click="snippet.open('paste')">粘贴片段</button>
-        <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="previewVisible = !previewVisible">预览</button>
+        <button v-if="canEdit" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady" @click="openSnippetPaste()">粘贴片段</button>
+        <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="dslPreview?.open()">预览</button>
+        <button v-if="canEdit" data-testid="dsl-import-button" class="designer-toolbar__btn" :disabled="topologyReadonly || edgeDialogOpen" @click="dslImport?.open()">导入</button>
         <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
         <button v-if="!isNewMode" data-testid="catalog-button" class="designer-toolbar__btn" :disabled="edgeDialogOpen || isDirty || isSaving || isValidating || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="loadCatalog">读取已保存目录</button>
         <span data-testid="catalog-status">{{ catalog ? '权威目录' : '暂定候选' }}</span>
@@ -362,8 +446,7 @@ onMounted(() => { void refreshCapabilities() })
     <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" @loaded="completedInstances = $event" @select-node="onSelectNode" />
     <div class="designer-body">
-      <NodePalette :readonly="topologyReadonly || edgeDialogOpen" @add-node="onAddNode" />
-      <WorkflowCanvas ref="canvas" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" />
+      <WorkflowCanvas ref="canvas" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu" />
       <section class="designer-json-panel" data-workflow-draft>
         <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
           <strong>边 · 按声明顺序</strong>
@@ -399,7 +482,10 @@ onMounted(() => { void refreshCapabilities() })
     </div>
     <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" />
     <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :node-names="definition?.nodes.map(n => n.key) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
-    <div v-if="previewVisible" class="designer-preview" data-testid="workflow-preview"><pre>{{ jsonText }}</pre></div>
+    <CanvasContextMenu :visible="menuVisible" :x="menuX" :y="menuY" :items="menuItems" @action="onMenuAction" @close="closeContextMenu" />
+    <NodePickerDialog ref="nodePicker" @pick="onAddNode" />
+    <DslPreviewDialog ref="dslPreview" :json="jsonText" :filename="`${definition?.workflow_id || 'workflow'}.json`" />
+    <DslImportDialog ref="dslImport" @import="onImportDsl" />
   </div>
 </template>
 
@@ -476,5 +562,4 @@ onMounted(() => { void refreshCapabilities() })
 .designer-json-panel h2 { margin: 0; font-size: 14px; }
 .designer-json-panel p { font-size: 12px; color: var(--color-text-secondary); }
 .designer-json-panel textarea { flex: 1; min-height: 200px; resize: horizontal; font-family: monospace; font-size: 12px; }
-.designer-preview { max-height: 240px; overflow: auto; border-top: 1px solid var(--color-border-default); font-size: 12px; }
 </style>

@@ -35,6 +35,8 @@ const emit = defineEmits<{
   'connect': [edge: { source: string; target: string }]
   'remove-node': [id: string]
   'remove-edge': [id: string]
+  'pane-context-menu': [payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number } }]
+  'node-context-menu': [payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number }; nodeId: string }]
 }>()
 
 watch(() => flow.value?.getSelectedNodes.value.map(node => node.id) ?? [], (keys) => {
@@ -45,7 +47,11 @@ function getAnchor(): { x: number; y: number } {
   const { width, height } = flow.value.dimensions.value
   return flow.value.project({ x: width / 2, y: height / 2 })
 }
-defineExpose({ getAnchor })
+function getFlowPosition(clientX: number, clientY: number): { x: number; y: number } {
+  const converted = flow.value?.screenToFlowCoordinate({ x: clientX, y: clientY })
+  return converted && Number.isFinite(converted.x) && Number.isFinite(converted.y) ? converted : { x: 0, y: 0 }
+}
+defineExpose({ getAnchor, getFlowPosition })
 
 const loops = computed(() => props.nodes.filter(n => n.data?.node?.type === 'loop').map(n => {
   const body: string[] = Array.isArray(n.data.node.config.body) ? n.data.node.config.body.filter((k: unknown): k is string => typeof k === 'string') : []
@@ -78,6 +84,26 @@ function onEdgeClick(event: EdgeMouseEvent): void { emit('select-edge', event.ed
 
 function onPaneClick() {
   emit('select-node', null)
+}
+
+function onPaneContextMenu(event: MouseEvent) {
+  // vue-flow 不抑制浏览器原生菜单，必须手动阻止。
+  event.preventDefault()
+  emit('pane-context-menu', { clientX: event.clientX, clientY: event.clientY, flowPosition: getFlowPosition(event.clientX, event.clientY) })
+}
+
+function onNodeContextMenu(event: NodeMouseEvent) {
+  const source = event.event
+  // NodeMouseEvent.event 是 MouseEvent | TouchEvent 联合；右键场景只关心鼠标坐标。
+  const clientX = 'clientX' in source ? source.clientX : 0
+  const clientY = 'clientY' in source ? source.clientY : 0
+  source.preventDefault()
+  emit('node-context-menu', {
+    clientX,
+    clientY,
+    flowPosition: getFlowPosition(clientX, clientY),
+    nodeId: event.node.id,
+  })
 }
 
 function onNodesUpdate(nodes: Node[]): void {
@@ -140,6 +166,8 @@ function onEdgesChange(changes: EdgeChange[]): void {
       @node-click="onNodeClick"
       @edge-click="onEdgeClick"
       @pane-click="onPaneClick"
+      @pane-context-menu="onPaneContextMenu"
+      @node-context-menu="onNodeContextMenu"
       @nodes-change="onNodesChange"
       @edges-change="onEdgesChange"
     >
