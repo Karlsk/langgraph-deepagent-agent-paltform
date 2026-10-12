@@ -24,13 +24,14 @@ import NodePickerDialog from './canvas/NodePickerDialog.vue'
 import DslPreviewDialog from './DslPreviewDialog.vue'
 import DslImportDialog from './DslImportDialog.vue'
 import ConditionEdgeDialog from './canvas/ConditionEdgeDialog.vue'
-import { DEFAULT_CONFIGS, DEFAULT_INPUTS, nextNodeName } from './canvas/nodeCatalog'
+import { DEFAULT_CONFIGS, DEFAULT_INPUTS, nextNodeName, type NodePickerPick } from './canvas/nodeCatalog'
 import { DEFAULT_OUTPUTS } from '@/workflow/v2Catalog'
-import type { WorkflowNodeType } from '@/api/workflow'
 import { cloneV2Value, type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import {
-  IO_NODE_IDS, addComment, buildIoNodes, buildNoteNodes, canBeEntryPoint, canLinkToOutput, edgesForCanvas,
-  edgesFromCanvas, ioIdOf, isIoNodeId, isNoteNodeId, noteIdOf, realCanvasNodes, removeComment, updateComment, writeIoLayout,
+  IO_INPUT_NODE_ID, addComment, addOutputNode, bindOutputNode, buildIoNodes, buildNoteNodes, buildOutputNodes,
+  canBeEntryPoint, canLinkToOutput, edgesForCanvas, edgesFromCanvas, ioIdOf, isIoNodeId, isNoteNodeId, isOutputNodeId,
+  moveOutputNode, noteIdOf, outputIdOf, realCanvasNodes, removeComment, removeOutputNode, storeOutputNode,
+  updateComment, writeIoLayout,
 } from '@/workflow/v2IoNodes'
 
 const route = useRoute()
@@ -129,12 +130,13 @@ function onNoteResize(payload: { id: string; width: number; height: number }): v
   updateDefinition({ ...definition.value, ui_layout: updateComment(definition.value.ui_layout, payload.id, { width: payload.width, height: payload.height }) })
 }
 provide(CANVAS_NOTE_ACTIONS, { onRemove: onNoteRemove, onChange: onNoteChange, onResize: onNoteResize })
+const canvasOutputs = computed(() => (definition.value ? buildOutputNodes(definition.value) : []))
 const canvasNodes = computed(() => {
   const real = nodes.value.filter(node => node.id !== 'END')
   if (!definition.value) return real
   return [...buildIoNodes(definition.value), ...real, ...buildNoteNodes(definition.value.ui_layout)]
 })
-const canvasEdges = computed(() => edgesForCanvas(edges.value))
+const canvasEdges = computed(() => edgesForCanvas(edges.value, canvasOutputs.value))
 function onCanvasNodes(next: typeof nodes.value): void {
   if (topologyReadonly.value) return
   const real = realCanvasNodes(next)
@@ -144,15 +146,30 @@ function onCanvasNodes(next: typeof nodes.value): void {
   if (!same) updateNodes(real)
   if (!definition.value) return
   let uiLayout = definition.value.ui_layout
-  for (const slot of ['input', 'output'] as const) {
-    const node = next.find(candidate => candidate.id === IO_NODE_IDS[slot])
-    if (node) uiLayout = writeIoLayout(uiLayout, slot, node.position)
-  }
+  const inputNode = next.find(candidate => candidate.id === IO_INPUT_NODE_ID)
+  if (inputNode) uiLayout = writeIoLayout(uiLayout, inputNode.position)
   for (const node of next) {
     const noteId = noteIdOf(node.id)
     if (noteId !== null) uiLayout = updateComment(uiLayout, noteId, { x: node.position.x, y: node.position.y })
   }
-  if (uiLayout !== definition.value.ui_layout) updateDefinition({ ...definition.value, ui_layout: uiLayout })
+  // 输出节点：拖动落库（兜底派生节点先物化），从画布消失即删除并连带其 END 边。
+  let nextEdges = definition.value.edges
+  for (const output of canvasOutputs.value) {
+    const moved = next.find(candidate => candidate.id === output.canvasId)
+    if (output.id === null) {
+      if (!moved || output.source === null) continue
+      if (moved.position.x === output.position.x && moved.position.y === output.position.y) continue
+      uiLayout = storeOutputNode(uiLayout, { source: output.source, x: moved.position.x, y: moved.position.y, fields: output.fields }).uiLayout
+      continue
+    }
+    if (moved) uiLayout = moveOutputNode(uiLayout, output.id, moved.position)
+    else {
+      uiLayout = removeOutputNode(uiLayout, output.id)
+      nextEdges = nextEdges.filter(edge => !(edge.target === 'END' && edge.source === output.source))
+    }
+  }
+  if (nextEdges !== definition.value.edges) replaceDefinition({ ...definition.value, ui_layout: uiLayout, edges: nextEdges })
+  else if (uiLayout !== definition.value.ui_layout) updateDefinition({ ...definition.value, ui_layout: uiLayout })
 }
 function onCanvasEdges(next: typeof edges.value): void {
   updateEdges(edgesFromCanvas(next))
@@ -380,8 +397,12 @@ function onRemoveNode(key: string): void {
   updateNodes(nodes.value.filter(node => node.id !== key))
   selectedNodeId.value = null
 }
-function onAddNode(payload: { type: WorkflowNodeType; position?: { x: number; y: number } }): void {
+function onAddNode(payload: NodePickerPick): void {
   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
+  if (payload.kind === 'output') {
+    replaceDefinition({ ...definition.value, ui_layout: addOutputNode(definition.value.ui_layout, payload.position).uiLayout })
+    return
+  }
   const key = nextNodeName(payload.type, definition.value.nodes.map(n => n.key))
   const node: NodeV2DTO = { key, type: payload.type, name: key, inputs: cloneV2Value(DEFAULT_INPUTS[payload.type]), config: cloneV2Value(DEFAULT_CONFIGS[payload.type]), outputs: cloneV2Value(DEFAULT_OUTPUTS[payload.type]), is_answer: false }
   const requested = payload.position
@@ -393,19 +414,28 @@ function onAddNode(payload: { type: WorkflowNodeType; position?: { x: number; y:
 function onConnect(edge: { source: string; target: string }): void {
   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
   // 输入 → X：设 entry_point，不产生真实边。
-  if (edge.source === IO_NODE_IDS.input) {
+  if (edge.source === IO_INPUT_NODE_ID) {
     if (!definition.value.nodes.some(n => n.key === edge.target)) return
     const verdict = canBeEntryPoint(definition.value, edge.target)
     if (!verdict.ok) { ElMessage.warning(verdict.hint); return }
     replaceDefinition({ ...definition.value, entry_point: edge.target })
     return
   }
-  // X → 输出：生成 target:"END" 普通边；先做四条拓扑红线自检，成功后自动预检。
-  if (edge.target === IO_NODE_IDS.output) {
+  // X → 输出节点：生成 target:"END" 普通边并绑定；先做红线自检，成功后自动预检。
+  if (isOutputNodeId(edge.target)) {
     if (!definition.value.nodes.some(n => n.key === edge.source)) return
+    const bound = canvasOutputs.value.find(output => output.canvasId === edge.target)
+    if (bound?.source && bound.source !== edge.source) {
+      ElMessage.warning(`该输出节点已绑定终端 ${bound.source}；请从「添加节点 → 输出」新建一个输出节点。`)
+      return
+    }
     const verdict = canLinkToOutput(definition.value, edge.source)
     if (!verdict.ok) { ElMessage.warning(verdict.hint); return }
-    replaceDefinition({ ...definition.value, edges: [...definition.value.edges, { source: edge.source, target: 'END', condition: null, label: null }] })
+    const storedId = outputIdOf(edge.target)
+    let uiLayout = definition.value.ui_layout
+    if (storedId === null) uiLayout = storeOutputNode(uiLayout, { source: edge.source, x: bound?.position.x ?? 0, y: bound?.position.y ?? 0, fields: bound?.fields ?? [] }).uiLayout
+    else if (!bound?.source) uiLayout = bindOutputNode(uiLayout, storedId, edge.source)
+    replaceDefinition({ ...definition.value, edges: [...definition.value.edges, { source: edge.source, target: 'END', condition: null, label: null }], ui_layout: uiLayout })
     void onPreflight()
     return
   }
@@ -566,7 +596,7 @@ onMounted(() => { void refreshCapabilities() })
     <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" />
     <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :node-names="definition?.nodes.map(n => n.key) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
     <CanvasContextMenu :visible="menuVisible" :x="menuX" :y="menuY" :items="menuItems" @action="onMenuAction" @close="closeContextMenu" />
-    <NodePickerDialog ref="nodePicker" @pick="onAddNode" />
+    <NodePickerDialog ref="nodePicker" :workflow-kind="definition?.kind ?? 'task'" @pick="onAddNode" />
     <NodeConfigDialog :open="nodeConfigOpen" :title="selectedNode ? `节点 ${selectedNode.key}` : '节点配置'" :close-blocked="nodeConfigCloseBlocked" @request-close="onRequestCloseNodeDialog">
       <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :lastrun-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
         <template #lastrun>

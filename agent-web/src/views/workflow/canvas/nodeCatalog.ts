@@ -1,6 +1,6 @@
 import type { WorkflowNodeType } from '@/api/workflow'
 
-export type PaletteCategoryId = 'model' | 'tools' | 'orchestration'
+export type PaletteCategoryId = 'model' | 'tools' | 'orchestration' | 'io'
 
 export interface PaletteItem {
   type: WorkflowNodeType
@@ -11,10 +11,16 @@ export interface PaletteItem {
   keywords: string[]
 }
 
+/** 「添加节点」弹窗的选中结果：普通节点，或一个悬空输出节点。 */
+export type NodePickerPick =
+  | { kind: 'node'; type: WorkflowNodeType; position: { x: number; y: number } }
+  | { kind: 'output'; position: { x: number; y: number } }
+
 export const PALETTE_CATEGORIES: { id: PaletteCategoryId; label: string }[] = [
   { id: 'model', label: '语言模型' },
   { id: 'tools', label: '工具' },
   { id: 'orchestration', label: '流程编排' },
+  { id: 'io', label: '输入输出' },
 ]
 
 export const PALETTE_ITEMS: PaletteItem[] = [
@@ -25,6 +31,13 @@ export const PALETTE_ITEMS: PaletteItem[] = [
   { type: 'loop', label: 'Loop 循环', icon: '↻', description: '对列表迭代执行子图', category: 'orchestration', keywords: ['loop', '循环', '迭代', '遍历'] },
   { type: 'subworkflow', label: '子工作流', icon: '🧩', description: '嵌套调用另一个工作流', category: 'orchestration', keywords: ['subworkflow', '子工作流', '嵌套', '子流程'] },
 ]
+
+/** 输出条目不是节点类型（后端没有 output 节点），单独声明，只出现在「输入输出」分类里。 */
+export const OUTPUT_PALETTE_ITEM = {
+  label: '输出', icon: '🏁', description: '声明一个终端输出节点（可多个）',
+  keywords: ['输出', 'output', 'end', '结束', '终端'],
+}
+export const OUTPUT_PICKER_DISABLED_HINT = 'chat 是固定流式出口（answer），不声明输出字段'
 
 // Defaults mirror the six registered backend config models (CONTRACT §4.8).
 const llmConfig = {

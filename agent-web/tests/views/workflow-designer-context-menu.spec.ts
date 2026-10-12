@@ -55,7 +55,8 @@ describe('画布右键菜单', () => {
     await wrapper.get('[data-testid="ctx-item-add-node"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-testid="canvas-context-menu"]').exists()).toBe(false)
-    expect(wrapper.findAll('[data-testid^="node-picker-item-"]')).toHaveLength(6)
+    // 6 个节点类型 + 1 个「输出」条目（richWorkflow 是 task）
+    expect(wrapper.findAll('[data-testid^="node-picker-item-"]')).toHaveLength(7)
     await wrapper.get('[data-testid="node-picker-item-llm"]').trigger('click')
     await flushPromises()
     const draft = JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)

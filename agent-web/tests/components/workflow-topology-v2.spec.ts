@@ -18,12 +18,13 @@ describe('v2 topology controls', () => {
     await wrapper.get('[data-testid="edge-confirm"]').trigger('click')
     expect(wrapper.emitted('confirm')?.[0][0]).toEqual({ target: 'b', label: 'changed', condition: { op, left: { ref: ['nodes', 'a', 'outputs', 'value'] }, right: unary ? null : [1, true, 'x'] } })
   })
-  it('node picker exposes the six executable node types in categories', () => {
-    const wrapper = mount(NodePickerDialog, { global: { stubs } })
-    expect(wrapper.findAll('[data-testid^="node-picker-item-"]')).toHaveLength(6)
+  it('node picker exposes the six executable node types in categories plus the output entry', () => {
+    const wrapper = mount(NodePickerDialog, { props: { workflowKind: 'task' }, global: { stubs } })
+    expect(wrapper.findAll('[data-testid^="node-picker-item-"]')).toHaveLength(7)
     expect(wrapper.get('[data-testid="node-picker-category-model"]').text()).toBe('语言模型')
     expect(wrapper.get('[data-testid="node-picker-category-tools"]').text()).toBe('工具')
     expect(wrapper.get('[data-testid="node-picker-category-orchestration"]').text()).toBe('流程编排')
+    expect(wrapper.get('[data-testid="node-picker-category-io"]').text()).toBe('输入输出')
   })
 })
 

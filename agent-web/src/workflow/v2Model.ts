@@ -15,6 +15,10 @@ export interface StateVarDTO { type: FieldTypeDTO; default: unknown | null; redu
 export interface MemoryConfigDTO { enabled: boolean; strategy: 'full' | 'window'; window: number | null }
 export interface IoPositionDTO { x: number; y: number }
 export interface CanvasCommentDTO { id: string; x: number; y: number; width: number; height: number; text: string }
+/** 输出节点的一个字段草稿；type 不落库，永远由 ref 推导（见 v2Catalog.resolveRefType）。 */
+export interface OutputFieldDraftDTO { key: string; ref: string[] | null; description: string }
+/** source = 绑定的终端节点 key；null 表示尚未连线的悬空输出节点。 */
+export interface OutputNodeDTO { id: string; source: string | null; x: number; y: number; fields: OutputFieldDraftDTO[] }
 export interface FeaturesConfigDTO {
   memory: MemoryConfigDTO | null
   streaming: boolean
@@ -54,8 +58,9 @@ export interface WorkflowDefinitionV2DTO {
   edges: EdgeV2DTO[]
   ui_layout: Record<string, unknown> & {
     nodes?: Record<string, { x: number; y: number; [key: string]: unknown }>
-    pseudo?: { input?: IoPositionDTO; output?: IoPositionDTO }
+    pseudo?: { input?: IoPositionDTO }
     comments?: CanvasCommentDTO[]
+    outputs?: OutputNodeDTO[]
   }
 }
 

@@ -1,26 +1,29 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { WorkflowNodeType } from '@/api/workflow'
-import { PALETTE_CATEGORIES, PALETTE_ITEMS } from './nodeCatalog'
+import {
+  OUTPUT_PALETTE_ITEM, OUTPUT_PICKER_DISABLED_HINT, PALETTE_CATEGORIES, PALETTE_ITEMS, type NodePickerPick,
+} from './nodeCatalog'
 
-const emit = defineEmits<{ pick: [payload: { type: WorkflowNodeType; position: { x: number; y: number } }] }>()
+const props = defineProps<{ workflowKind: 'chat' | 'task' }>()
+const emit = defineEmits<{ pick: [payload: NodePickerPick] }>()
 
 const visible = ref(false)
 const search = ref('')
 const position = ref({ x: 0, y: 0 })
 
-const filtered = computed(() => {
-  const term = search.value.trim().toLowerCase()
-  if (!term) return PALETTE_ITEMS
-  return PALETTE_ITEMS.filter(item =>
-    item.label.toLowerCase().includes(term)
-    || item.type.toLowerCase().includes(term)
-    || item.keywords.some(keyword => keyword.toLowerCase().includes(term)),
-  )
-})
+function matches(term: string, label: string, keywords: string[], extra = ''): boolean {
+  if (!term) return true
+  return label.toLowerCase().includes(term) || extra.includes(term) || keywords.some(keyword => keyword.toLowerCase().includes(term))
+}
+const term = computed(() => search.value.trim().toLowerCase())
+const filtered = computed(() => PALETTE_ITEMS.filter(item => matches(term.value, item.label, item.keywords, item.type.toLowerCase())))
 const grouped = computed(() => PALETTE_CATEGORIES
+  .filter(category => category.id !== 'io')
   .map(category => ({ category, items: filtered.value.filter(item => item.category === category.id) }))
   .filter(group => group.items.length))
+const outputVisible = computed(() => matches(term.value, OUTPUT_PALETTE_ITEM.label, OUTPUT_PALETTE_ITEM.keywords))
+const outputDisabled = computed(() => props.workflowKind === 'chat')
 
 function open(next: { x: number; y: number }): void {
   position.value = { ...next }
@@ -35,7 +38,13 @@ function onDialogInput(value: unknown): void {
   if (value !== true) close()
 }
 function onPick(type: WorkflowNodeType): void {
-  const payload = { type, position: { ...position.value } }
+  const payload: NodePickerPick = { kind: 'node', type, position: { ...position.value } }
+  close()
+  emit('pick', payload)
+}
+function onPickOutput(): void {
+  if (outputDisabled.value) return
+  const payload: NodePickerPick = { kind: 'output', position: { ...position.value } }
   close()
   emit('pick', payload)
 }
@@ -78,7 +87,26 @@ defineExpose({ open, close })
             </button>
           </div>
         </section>
-        <p v-if="!grouped.length" class="node-picker__empty" data-testid="node-picker-empty">无匹配节点</p>
+        <section v-if="outputVisible" class="node-picker__group">
+          <h3 class="node-picker__category" data-testid="node-picker-category-io">输入输出</h3>
+          <div class="node-picker__grid">
+            <button
+              type="button"
+              class="node-picker__item"
+              :disabled="outputDisabled"
+              :title="outputDisabled ? OUTPUT_PICKER_DISABLED_HINT : undefined"
+              data-testid="node-picker-item-output"
+              @click="onPickOutput"
+            >
+              <span class="node-picker__icon">{{ OUTPUT_PALETTE_ITEM.icon }}</span>
+              <span class="node-picker__meta">
+                <strong>{{ OUTPUT_PALETTE_ITEM.label }}</strong>
+                <small>{{ outputDisabled ? OUTPUT_PICKER_DISABLED_HINT : OUTPUT_PALETTE_ITEM.description }}</small>
+              </span>
+            </button>
+          </div>
+        </section>
+        <p v-if="!grouped.length && !outputVisible" class="node-picker__empty" data-testid="node-picker-empty">无匹配节点</p>
       </div>
     </div>
     <template #footer>
@@ -110,6 +138,8 @@ defineExpose({ open, close })
   text-align: left;
 }
 .node-picker__item:hover { border-color: var(--color-primary-500); background: var(--color-primary-50); }
+.node-picker__item:disabled { cursor: not-allowed; opacity: 0.55; }
+.node-picker__item:disabled:hover { border-color: var(--color-border-default); background: var(--color-bg-surface); }
 .node-picker__icon { font-size: 18px; }
 .node-picker__meta { display: flex; flex-direction: column; min-width: 0; }
 .node-picker__meta strong { font-size: 13px; color: var(--color-text-primary); }

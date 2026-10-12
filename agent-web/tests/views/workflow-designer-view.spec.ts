@@ -47,8 +47,9 @@ describe('WorkflowDesignerView v2 projection', () => {
     await flushPromises()
     expect(api.getWorkflow).not.toHaveBeenCalled()
     const nodes = canvas.props.nodes as Array<{ id: string; type: string }>
-    expect(nodes.every(node => node.id === '__io_input__' || node.id === '__io_output__')).toBe(true)
-    expect(nodes).toHaveLength(2)
+    // 空工作流没有终端节点，因此只有输入伪节点；输出节点由「添加节点」创建或按终端派生。
+    expect(nodes.every(node => node.id === '__io_input__')).toBe(true)
+    expect(nodes).toHaveLength(1)
     expect(wrapper.find('[data-testid="workflow-id-input"]').attributes('disabled')).toBeUndefined()
     expect((wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).toContain('"schema_version": "2"')
   })
