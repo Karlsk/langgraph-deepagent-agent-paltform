@@ -1,11 +1,11 @@
-"""Lifespan smoke: MCP degradation must not block startup; ``import app.main`` works.
+"""Lifespan smoke: optional warmups never block required DB initialization.
 
-The real lifespan warm-up runs against the in-memory database: default
-AgentApp bootstrap, MCP tool pre-warm (failing servers must degrade instead
-of blocking), and the compile of every published app. All external services
-(cache, long-term memory, checkpointer, LLM, MCP) are faked or neutralized.
+Required default-app and workspace initialization uses an in-memory database.
+External cache, memory, Langfuse and MCP IO is faked; workflow definitions
+are loaded from DB without compiling published apps. Shutdown joins owners.
 """
 
+import asyncio
 import importlib
 import sys
 from typing import Any
@@ -129,9 +129,7 @@ def test_lifespan_shutdown_survives_missing_pool(db_engine: Any, monkeypatch: py
         assert test_client.get("/health").status_code == 200
 
 
-def test_warm_agent_apps_removed_and_workspaces_bootstrapped(
-    db_engine: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_warm_agent_apps_removed_and_workspaces_bootstrapped(db_engine: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     """§6.1.5: ``_warm_agent_apps`` is gone; lifespan bootstraps workspaces instead."""
     main_module = importlib.import_module("app.main")
     assert not hasattr(main_module, "_warm_agent_apps")
@@ -148,3 +146,66 @@ def test_warm_agent_apps_removed_and_workspaces_bootstrapped(
         pass  # startup + shutdown run the real lifespan
 
     bootstrap_spy.assert_awaited_once()
+
+
+def test_startup_does_not_wait_for_optional_services(db_engine: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Even infinitely waiting warmups allow lifespan entry and clean shutdown."""
+
+    async def scenario() -> None:
+        main = importlib.import_module("app.main")
+        entered = asyncio.Event()
+        cancelled = asyncio.Event()
+
+        async def hanging() -> None:
+            entered.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled.set()
+
+        monkeypatch.setattr(cache_service, "initialize", hanging)
+        monkeypatch.setattr(cache_service, "close", AsyncMock())
+        monkeypatch.setattr(memory_service, "initialize", hanging)
+        monkeypatch.setattr(main, "warmup_langfuse", hanging, raising=False)
+        monkeypatch.setattr(main, "warmup_mcp_tools", hanging, raising=False)
+        monkeypatch.setattr(main, "shutdown_mcp_clients", AsyncMock())
+        monkeypatch.setattr(main, "get_shared_connection_pool", AsyncMock(return_value=None))
+        context = main.lifespan(main.app)
+        try:
+            await asyncio.wait_for(context.__aenter__(), 0.5)
+            await asyncio.wait_for(entered.wait(), 1)
+            assert not cancelled.is_set()
+        finally:
+            await context.__aexit__(None, None, None)
+        assert cancelled.is_set()
+        assert all(task.done() for task in main.app.state.warmups.tasks)
+
+    asyncio.run(scenario())
+
+
+def test_live_never_queries_database(db_engine: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Liveness succeeds independently of database health."""
+    main = importlib.import_module("app.main")
+    monkeypatch.setattr(cache_service, "initialize", AsyncMock())
+    monkeypatch.setattr(memory_service, "initialize", AsyncMock())
+    monkeypatch.setattr(
+        main.database_service, "health_check", AsyncMock(side_effect=AssertionError("unexpected DB probe"))
+    )
+    with TestClient(main.app) as client:
+        response = client.get("/live")
+        assert response.status_code == 200
+        assert response.json()["status"] == "alive"
+
+
+def test_required_workflow_db_failure_aborts_startup(db_engine: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Moving optional probes must not weaken authoritative DB loading."""
+    main = importlib.import_module("app.main")
+
+    def fail(registry: Any) -> None:
+        raise ConnectionError("workflow DB offline")
+
+    monkeypatch.setattr(main, "initialize_host_workflows", fail)
+    monkeypatch.setattr(cache_service, "initialize", AsyncMock())
+    monkeypatch.setattr(memory_service, "initialize", AsyncMock())
+    with pytest.raises(ConnectionError, match="workflow DB offline"), TestClient(main.app):
+        pass

@@ -39,8 +39,10 @@ def _sync(test):
 @pytest.fixture(autouse=True)
 def _reset_memory_singleton():
     """Ensure each test builds a fresh mem0 instance."""
+    memory_service.prepare()
     memory_service._memory = None  # noqa: SLF001 — reset cached instance for test isolation
     yield
+    memory_service.prepare()
     memory_service._memory = None  # noqa: SLF001 — reset cached instance for test isolation
 
 

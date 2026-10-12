@@ -204,7 +204,9 @@ def build_connection(spec: MCPServerSpec) -> Connection | None:
 
     if spec.transport in ("sse", "http"):
         if not spec.url:
-            logger.error("mcp_server_config_invalid", server=spec.name, detail=f"{spec.transport} transport requires url")
+            logger.error(
+                "mcp_server_config_invalid", server=spec.name, detail=f"{spec.transport} transport requires url"
+            )
             return None
         headers: dict[str, str] = {}
         for key, raw_value in spec.headers.items():
@@ -270,6 +272,7 @@ class _SessionBuild:
     worker: asyncio.Task[None]
     stop: asyncio.Event
     ready: asyncio.Future[tuple[ClientSession, list[BaseTool]]]
+    warmup_only: bool = False
 
     @property
     def server_name(self) -> str:
@@ -292,6 +295,7 @@ _locks: dict[str, asyncio.Lock] = {}
 _building: dict[str, _SessionBuild] = {}
 # Strong references to fire-and-forget finalize tasks (asyncio keeps none).
 _finalize_tasks: set[asyncio.Task[None]] = set()
+_request_waiters: dict[str, int] = {}
 
 
 def _lock_for(server_name: str) -> asyncio.Lock:
@@ -584,7 +588,29 @@ def _start_build(spec: MCPServerSpec, connection: Connection, spec_hash: str, re
     return build
 
 
-async def _ensure_session(spec: MCPServerSpec, connection: Connection | None = None) -> _PooledSession:
+async def _ensure_session(
+    spec: MCPServerSpec, connection: Connection | None = None, *, warmup: bool = False
+) -> _PooledSession:
+    """Track request ownership before waiting for the per-server lock."""
+    if not warmup:
+        _request_waiters[spec.name] = _request_waiters.get(spec.name, 0) + 1
+        build = _building.get(spec.name)
+        if build is not None:
+            build.warmup_only = False
+    try:
+        return await _ensure_session_impl(spec, connection, warmup=warmup)
+    finally:
+        if not warmup:
+            remaining = _request_waiters.get(spec.name, 1) - 1
+            if remaining:
+                _request_waiters[spec.name] = remaining
+            else:
+                _request_waiters.pop(spec.name, None)
+
+
+async def _ensure_session_impl(
+    spec: MCPServerSpec, connection: Connection | None = None, *, warmup: bool = False
+) -> _PooledSession:
     """Return the current pooled session for the spec, rebuilding when stale.
 
     Fast path (no lock): a pooled entry matching the spec hash, inside the
@@ -599,6 +625,7 @@ async def _ensure_session(spec: MCPServerSpec, connection: Connection | None = N
         spec: The transport-pure server configuration.
         connection: Pre-built connection (optional; built from the spec when
             omitted — used by the pooled tool wrapper path).
+        warmup: Whether this caller is optional startup prewarming.
 
     Returns:
         The current pooled session entry.
@@ -636,7 +663,9 @@ async def _ensure_session(spec: MCPServerSpec, connection: Connection | None = N
             if connection is None:
                 connection = build_connection(spec)
                 if connection is None:
-                    raise RuntimeError(f"mcp server '{spec.name}' is excluded: unresolved ${{ENV_VAR}} placeholder or invalid config")
+                    raise RuntimeError(
+                        f"mcp server '{spec.name}' is excluded: unresolved ${{ENV_VAR}} placeholder or invalid config"
+                    )
 
             # Superseded entry (idle-expired / hash change / foreign loop): pop it
             # and close it BEFORE building the replacement ("close old, build new").
@@ -657,12 +686,16 @@ async def _ensure_session(spec: MCPServerSpec, connection: Connection | None = N
             if (
                 build is None
                 or build.ready.done()
+                or build.stop.is_set()
                 or build.spec_hash != spec_hash
                 or build.worker.get_loop() is not loop
             ):
                 if build is not None:
                     await _stop_build(build)
                 build = _start_build(spec, connection, spec_hash, reason)
+                build.warmup_only = warmup and not _request_waiters.get(spec.name, 0)
+            elif not warmup:
+                build.warmup_only = False
 
             # Shielded wait: the build outlives cancelled waiters (a finalizer
             # adopts finished builds into the pool when every waiter vanished).
@@ -766,6 +799,36 @@ async def load_server_tools(spec: MCPServerSpec) -> list[BaseTool] | None:
     return entry.tools
 
 
+async def warmup_server_tools(spec: MCPServerSpec, timeout_seconds: float) -> list[BaseTool] | None:
+    """Bound a startup waiter and stop only an exclusively startup-owned build."""
+    try:
+        async with asyncio.timeout(timeout_seconds):
+            entry = await _ensure_session(spec, warmup=True)
+            return entry.tools
+    except TimeoutError:
+        logger.warning("mcp_warmup_timeout", server=spec.name, timeout_seconds=timeout_seconds)
+        return None
+    except Exception:  # noqa: BLE001 — one failing optional server must degrade
+        logger.exception("mcp_warmup_failed", server=spec.name)
+        return None
+    finally:
+        # _ensure_session released its lock on cancellation. Request ownership
+        # is registered before that lock, so queued requests are protected too.
+        # No await between ownership check and stop: waiting for this lock
+        # would deadlock behind a request that owns it while opening a session.
+        build = _building.get(spec.name)
+        if (
+            build is not None
+            and build.warmup_only
+            and not build.ready.done()
+            and not _request_waiters.get(spec.name, 0)
+        ):
+            # Keep ownership registered until the worker exits. A second
+            # cancellation during async teardown must leave it discoverable
+            # to shutdown_mcp_sessions. Stopped builds cannot be reused.
+            await _stop_build(build)
+
+
 async def shutdown_mcp_sessions() -> None:
     """Close every pooled session and in-flight build, clear all pool state.
 
@@ -791,6 +854,7 @@ async def shutdown_mcp_sessions() -> None:
     for build in builds:
         workers.setdefault(build.worker, build.server_name)
     outcomes = await asyncio.gather(*(_await_worker_exit(worker, name) for worker, name in workers.items()))
+    await asyncio.gather(*list(_finalize_tasks), return_exceptions=True)
     for outcome in outcomes:
         mcp_session_stop_total.labels(outcome=outcome).inc()
     logger.info("mcp_sessions_shutdown_complete", session_count=len(entries))
@@ -868,9 +932,7 @@ async def _one_shot_call(
                 except ValidationError as exc:
                     request_error = exc
     if not found:
-        raise ValueError(
-            f"unknown tool '{tool_name}' on mcp server '{spec.name}'; known tools: {', '.join(known)}"
-        )
+        raise ValueError(f"unknown tool '{tool_name}' on mcp server '{spec.name}'; known tools: {', '.join(known)}")
     if missing_args:
         raise ValueError(
             f"missing required argument(s) for tool '{tool_name}' on mcp server '{spec.name}': "

@@ -119,7 +119,7 @@ class FakeSessionCM:
 
     async def __aexit__(self, *exc_info: Any) -> bool:
         """Mark the session closed; mirror real transports on error paths.
-    
+
         Real adapter session managers tear down an anyio task group on exit:
         exceptions raised *inside* the context get replaced by
         "unhandled errors in a TaskGroup" teardown errors. Reproducing that here
@@ -244,17 +244,23 @@ def _reset_pool() -> None:
     mcp_client._finalize_tasks.clear()  # noqa: SLF001 — test introspection
 
 
-def _stdio_spec(name: str = "srv", command: str = "python", args: list[str] | None = None, env: dict[str, str] | None = None) -> MCPServerSpec:
+def _stdio_spec(
+    name: str = "srv", command: str = "python", args: list[str] | None = None, env: dict[str, str] | None = None
+) -> MCPServerSpec:
     """Build a stdio server spec."""
     return MCPServerSpec(name=name, transport="stdio", command=command, args=args or ["-m", name], env=env or {})
 
 
-def _sse_spec(name: str = "srv", url: str = "https://sse.example.com/sse", headers: dict[str, str] | None = None) -> MCPServerSpec:
+def _sse_spec(
+    name: str = "srv", url: str = "https://sse.example.com/sse", headers: dict[str, str] | None = None
+) -> MCPServerSpec:
     """Build an sse server spec."""
     return MCPServerSpec(name=name, transport="sse", url=url, headers=headers or {})
 
 
-def _http_spec(name: str = "srv", url: str = "https://api.example.com/mcp", headers: dict[str, str] | None = None) -> MCPServerSpec:
+def _http_spec(
+    name: str = "srv", url: str = "https://api.example.com/mcp", headers: dict[str, str] | None = None
+) -> MCPServerSpec:
     """Build an http server spec."""
     return MCPServerSpec(name=name, transport="http", url=url, headers=headers or {})
 
@@ -769,3 +775,95 @@ def test_call_tool_timeout_raises_timeouterror() -> None:
     _BEHAVIORS["slow"] = {"tool_names": ["alpha"], "delay": 0.5}
     with pytest.raises(TimeoutError):
         asyncio.run(mcp_client.call_tool(_stdio_spec("slow"), "alpha", {}, timeout_seconds=0.05))
+
+
+def test_warmup_timeout_stops_exclusive_opening_worker(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A startup-only hanging transport must not outlive its warmup budget."""
+
+    async def scenario() -> None:
+        entered = asyncio.Event()
+        exited = asyncio.Event()
+
+        class HangingCM:
+            async def __aenter__(self):
+                entered.set()
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    exited.set()
+
+            async def __aexit__(self, *args):
+                return False
+
+        monkeypatch.setattr(mcp_client, "create_session", lambda connection: HangingCM())
+        spec = MCPServerSpec(name="startup-hang", transport="http", url="https://fake.invalid")
+        assert await mcp_client.warmup_server_tools(spec, 0.01) is None
+        assert entered.is_set()
+        assert exited.is_set()
+        assert "startup-hang" not in mcp_client._building
+        await mcp_client.shutdown_mcp_sessions()
+
+    asyncio.run(scenario())
+
+
+def test_warmup_timeout_preserves_build_claimed_by_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Cancelling startup's waiter must not cancel a concurrent real request."""
+
+    async def scenario() -> None:
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        original = mcp_client.create_session
+
+        class DelayedCM:
+            def __init__(self, connection):
+                self.cm = original(connection)
+
+            async def __aenter__(self):
+                entered.set()
+                await release.wait()
+                return await self.cm.__aenter__()
+
+            async def __aexit__(self, *args):
+                return await self.cm.__aexit__(*args)
+
+        monkeypatch.setattr(mcp_client, "create_session", DelayedCM)
+        spec = MCPServerSpec(name="startup-shared", transport="http", url="https://fake.invalid")
+        warmup = asyncio.create_task(mcp_client.warmup_server_tools(spec, 0.05))
+        await entered.wait()
+        request = asyncio.create_task(mcp_client.load_server_tools(spec))
+        await asyncio.sleep(0)
+        assert await warmup is None
+        release.set()
+        assert await asyncio.wait_for(request, 1) is not None
+        await mcp_client.shutdown_mcp_sessions()
+
+    asyncio.run(scenario())
+
+
+def test_cancelled_warmup_cleanup_remains_owned_by_shutdown(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Cancellation during async transport unwind cannot lose its worker."""
+
+    async def scenario() -> None:
+        unwinding = asyncio.Event()
+        release = asyncio.Event()
+        workers = []
+
+        async def worker(spec, connection, ready, stop):
+            workers.append(asyncio.current_task())
+            try:
+                await asyncio.Event().wait()
+            finally:
+                unwinding.set()
+                await release.wait()
+
+        monkeypatch.setattr(mcp_client, "_session_worker", worker)
+        spec = MCPServerSpec(name="startup-unwind", transport="http", url="https://fake.invalid")
+        warmup = asyncio.create_task(mcp_client.warmup_server_tools(spec, 0.01))
+        await asyncio.wait_for(unwinding.wait(), 1)
+        warmup.cancel()
+        await asyncio.gather(warmup, return_exceptions=True)
+        release.set()
+        await mcp_client.shutdown_mcp_sessions()
+        assert all(task.done() for task in workers)
+
+    asyncio.run(scenario())

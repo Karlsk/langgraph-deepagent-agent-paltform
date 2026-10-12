@@ -6,6 +6,7 @@ configuration value parsing.
 """
 
 import logging
+import math
 import os
 from datetime import datetime
 from email.utils import format_datetime, parsedate_to_datetime
@@ -74,6 +75,14 @@ def load_env_file():
 
 
 ENV_FILE = load_env_file()
+
+
+def positive_env_number(key: str, default: float, *, integer: bool = False) -> float:
+    """Reject zero, negative and non-finite budgets before opening resources."""
+    value = float(os.getenv(key, str(default)))
+    if not math.isfinite(value) or value <= 0 or (integer and not value.is_integer()):
+        raise ValueError(f"{key} must be a positive {'integer' if integer else 'finite number'}")
+    return value
 
 
 # Parse list values from environment variables
@@ -332,6 +341,18 @@ class Settings:
         self.POSTGRES_MAX_OVERFLOW = int(os.getenv("POSTGRES_MAX_OVERFLOW", "10"))
         self.CHECKPOINT_TABLES = ["checkpoint_blobs", "checkpoint_writes", "checkpoints"]
 
+        # Optional-service warmups never gate ASGI startup.
+        self.STARTUP_WARMUP_TIMEOUT = positive_env_number("STARTUP_WARMUP_TIMEOUT", 10)
+        self.MCP_WARMUP_SERVER_TIMEOUT = positive_env_number("MCP_WARMUP_SERVER_TIMEOUT", 5)
+        self.MCP_WARMUP_TIMEOUT = positive_env_number("MCP_WARMUP_TIMEOUT", 15)
+        self.MCP_WARMUP_CONCURRENCY = int(positive_env_number("MCP_WARMUP_CONCURRENCY", 4, integer=True))
+        self.VALKEY_CONNECT_TIMEOUT = positive_env_number("VALKEY_CONNECT_TIMEOUT", 2)
+        self.VALKEY_SOCKET_TIMEOUT = positive_env_number("VALKEY_SOCKET_TIMEOUT", 2)
+        self.POSTGRES_CONNECT_TIMEOUT = int(positive_env_number("POSTGRES_CONNECT_TIMEOUT", 5, integer=True))
+        self.MEMORY_POOL_TIMEOUT = positive_env_number("MEMORY_POOL_TIMEOUT", 5)
+        self.MEMORY_QUERY_TIMEOUT = positive_env_number("MEMORY_QUERY_TIMEOUT", 5)
+        self.LANGFUSE_AUTH_TIMEOUT = int(positive_env_number("LANGFUSE_AUTH_TIMEOUT", 5, integer=True))
+
         # Valkey/Redis Cache Configuration (optional — if host is set, caching is enabled)
         self.VALKEY_HOST = os.getenv("VALKEY_HOST", "")
         self.VALKEY_PORT = int(os.getenv("VALKEY_PORT", "6379"))
@@ -354,6 +375,7 @@ class Settings:
             "auth_logout": ["20 per minute"],
             "root": ["10 per minute"],
             "health": ["20 per minute"],
+            "live": ["60 per minute"],
             "workflows_execute": ["20 per minute"],
             "workflows_tasks": ["20 per minute"],
             "workflows_tasks_stream": ["20 per minute"],

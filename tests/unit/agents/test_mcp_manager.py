@@ -8,6 +8,7 @@ stubbed to a no-op. MCP tool names are asserted in their namespaced
 """
 
 import asyncio
+import threading
 from collections.abc import Generator
 from types import SimpleNamespace
 from typing import Any, ClassVar
@@ -446,3 +447,80 @@ def test_shutdown_mcp_clients_clears_all_state() -> None:
     # A subsequent load rebuilds the session from scratch.
     asyncio.run(mcp_manager.get_mcp_tools(session))
     assert len(FakeClientSession.instances) == 2
+
+
+def test_background_warmup_snapshots_off_loop_and_limits_concurrency(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Queued servers cannot exceed the warmup cap or hold the DB Session."""
+
+    async def scenario() -> None:
+        loop_thread = threading.get_ident()
+        active = 0
+        maximum = 0
+        all_slots_used = asyncio.Event()
+        release = asyncio.Event()
+        finished = []
+        specs = [
+            mcp_client.MCPServerSpec(name=f"warm-{i}", transport="http", url="https://fake.invalid") for i in range(6)
+        ]
+
+        def snapshot():
+            assert threading.get_ident() != loop_thread
+            return specs
+
+        async def warm(spec, timeout):
+            nonlocal active, maximum
+            active += 1
+            maximum = max(maximum, active)
+            if active == 2:
+                all_slots_used.set()
+            try:
+                await release.wait()
+                finished.append(spec.name)
+                return []
+            finally:
+                active -= 1
+
+        monkeypatch.setattr(mcp_manager, "_load_warmup_specs", snapshot)
+        monkeypatch.setattr(mcp_manager, "warmup_server_tools", warm)
+        monkeypatch.setattr(mcp_manager.settings, "MCP_WARMUP_CONCURRENCY", 2)
+        task = asyncio.create_task(mcp_manager.warmup_mcp_tools())
+        await asyncio.wait_for(all_slots_used.wait(), 1)
+        assert active == 2
+        release.set()
+        await task
+        assert maximum == 2
+        assert len(finished) == 6
+        assert active == 0
+
+    asyncio.run(scenario())
+
+
+def test_shutdown_joins_catalog_thread_after_cancelled_warmup(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A cancelled DB snapshot waiter must not orphan its Session-owning worker."""
+    entered = threading.Event()
+    release = threading.Event()
+    finished = threading.Event()
+
+    def snapshot():
+        entered.set()
+        assert release.wait(2)
+        finished.set()
+        return []
+
+    monkeypatch.setattr(mcp_manager, "_load_warmup_specs", snapshot)
+
+    async def scenario() -> None:
+        warmup = asyncio.create_task(mcp_manager.warmup_mcp_tools())
+        await asyncio.to_thread(entered.wait, 1)
+        warmup.cancel()
+        await asyncio.gather(warmup, return_exceptions=True)
+        closer = asyncio.create_task(mcp_manager.shutdown_mcp_clients())
+        try:
+            await asyncio.sleep(0)
+            assert not closer.done()
+        finally:
+            release.set()
+        await closer
+        assert finished.is_set()
+
+    asyncio.run(scenario())

@@ -233,18 +233,27 @@ class ValkeyCacheService:
             await pipe.execute()
             return current, []
 
+    def prepare(self) -> None:
+        """Build the reconnectable handle without performing network IO."""
+        if self._client is None:
+            self._client = Redis(
+                host=settings.VALKEY_HOST,
+                port=settings.VALKEY_PORT,
+                db=settings.VALKEY_DB,
+                password=settings.VALKEY_PASSWORD or None,
+                max_connections=settings.VALKEY_MAX_CONNECTIONS,
+                socket_connect_timeout=settings.VALKEY_CONNECT_TIMEOUT,
+                socket_timeout=settings.VALKEY_SOCKET_TIMEOUT,
+                decode_responses=True,
+            )
+
     async def initialize(self) -> None:
-        """Connect to Redis/Valkey server."""
-        client = Redis(
-            host=settings.VALKEY_HOST,
-            port=settings.VALKEY_PORT,
-            db=settings.VALKEY_DB,
-            password=settings.VALKEY_PASSWORD or None,
-            max_connections=settings.VALKEY_MAX_CONNECTIONS,
-            decode_responses=True,
-        )
-        await cast(Awaitable[bool], client.ping())
-        self._client = client
+        """Probe the owned client; failed probes leave it able to reconnect."""
+        self.prepare()
+        client = self._client
+        if client is None:
+            raise RuntimeError("cache client is unavailable")
+        await client.ping()
         logger.info(
             "cache_initialized",
             backend="redis",

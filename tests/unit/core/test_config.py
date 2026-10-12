@@ -94,3 +94,22 @@ def test_data_root_env_overrides_skills_root_fallback(monkeypatch: pytest.Monkey
     fresh = Settings()
     assert fresh.DATA_ROOT == "/srv/workspace"
     assert fresh.SKILLS_ROOT == "/srv/custom/skills"
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "STARTUP_WARMUP_TIMEOUT",
+        "MCP_WARMUP_SERVER_TIMEOUT",
+        "MCP_WARMUP_CONCURRENCY",
+        "VALKEY_CONNECT_TIMEOUT",
+        "POSTGRES_CONNECT_TIMEOUT",
+        "MEMORY_POOL_TIMEOUT",
+    ],
+)
+@pytest.mark.parametrize("value", ["0", "-1", "nan", "inf"])
+def test_startup_budgets_must_be_positive_and_finite(monkeypatch: pytest.MonkeyPatch, key: str, value: str) -> None:
+    """Invalid budgets must fail configuration rather than hang connections."""
+    monkeypatch.setenv(key, value)
+    with pytest.raises(ValueError):
+        Settings()

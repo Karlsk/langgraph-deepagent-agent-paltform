@@ -33,15 +33,20 @@ PostgresConnPool = AsyncConnectionPool[AsyncConnection[DictRow]]
 _shared_connection_pool: Optional[PostgresConnPool] = None
 
 
-async def get_shared_connection_pool() -> Optional[PostgresConnPool]:
+async def get_shared_connection_pool(*, initialize: bool = True) -> Optional[PostgresConnPool]:
     """Get the shared PostgreSQL connection pool using environment-specific settings.
+
+    Args:
+        initialize: False for shutdown lookup; never opens an unused pool.
 
     Returns:
         AsyncConnectionPool or None when the pool fails to initialise in
         production (the app keeps running in a degraded mode).
     """
     global _shared_connection_pool
-    if _shared_connection_pool is None:
+    if _shared_connection_pool is not None and _shared_connection_pool.closed:
+        _shared_connection_pool = None
+    if _shared_connection_pool is None and initialize:
         try:
             # Configure pool size based on environment
             max_size = settings.POSTGRES_POOL_SIZE

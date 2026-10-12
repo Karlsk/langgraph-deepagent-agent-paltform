@@ -1,6 +1,8 @@
 """This file contains the main application entry point."""
 
 import asyncio
+import time
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
 
@@ -28,10 +30,11 @@ from app.api.error_handlers import (
     validation_exception_handler,
 )
 from app.api.v1.api import api_router
-from app.core.cache import cache_service
+from app.core.cache import ValkeyCacheService, cache_service
 from app.core.config import settings
 from app.core.langgraph.pool import get_shared_connection_pool
 from app.core.limiter import limiter
+from app.core.startup import WarmupTasks
 from app.core.logging import logger
 from app.core.metrics import setup_metrics
 from app.core.middleware import (
@@ -39,11 +42,18 @@ from app.core.middleware import (
     MetricsMiddleware,
     ProfilingMiddleware,
 )
-from app.core.observability import langfuse_callback_handler, langfuse_init
+from app.core.observability import langfuse_callback_handler, langfuse_init, shutdown_langfuse_warmup, warmup_langfuse
 from app.services.agents.bootstrap import ensure_all_agent_workspaces, ensure_default_agent_app
-from app.services.agents.mcp_manager import ToolCatalogEntry, build_tool_catalog, get_mcp_tools, shutdown_mcp_clients
+from app.services.agents.mcp_manager import (
+    ToolCatalogEntry,
+    build_tool_catalog,
+    get_mcp_tools,
+    shutdown_mcp_clients,
+    warmup_mcp_tools,
+)
 from app.core.langgraph.tools import tools as builtin_tools
 from app.services.agents.workflow_bridge import initialize_host_workflows, set_workflow_registry
+from app.schemas.health import LivenessResponse
 from app.services.database import database_service
 from app.services.llm.provider_service import resolve_chat_model
 from app.services.memory import memory_service
@@ -58,7 +68,7 @@ langfuse_init()
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Handle application startup and shutdown events."""
     logger.info(
         "application_startup",
@@ -67,50 +77,63 @@ async def lifespan(app: FastAPI):
         api_prefix=settings.API_V1_STR,
     )
 
-    # Initialize cache service (connects to Valkey if configured)
-    try:
-        await cache_service.initialize()
-    except Exception as e:
-        logger.exception("cache_initialization_failed", error=str(e))
-
-    # Pre-warm mem0 AsyncMemory: initializes pgvector connection and schema check
-    # so the first search() cache miss or add() doesn't pay the ~130ms cold-init cost
-    try:
-        await memory_service.initialize()
-    except Exception as e:
-        logger.exception("memory_service_pre_warm_failed", error=str(e))
-
-    # AgentApp bootstrap (G2 v3.3 §6.1.5): default-app provisioning and the
-    # MCP tool pre-warm stay (G1 contract, degrading on failure), but the
-    # runtime compile pre-warm is gone — ensure_all_agent_workspaces repairs
-    # the Agent layers (§5.4) and the first user request compiles per
-    # (app_id, user_id).
-    try:
-        with Session(database_service.engine) as db_session:
-            await ensure_default_agent_app(db_session)
-            try:
-                await get_mcp_tools(db_session)
-                logger.info("mcp_tools_pre_warmed")
-            except Exception as e:
-                logger.exception("mcp_tools_pre_warm_failed_degraded", error=str(e))
-            await ensure_all_agent_workspaces(db_session)
-    except Exception as e:
-        logger.exception("agent_workspace_bootstrap_failed", error=str(e))
-
-    # DB is authoritative: an outage must fail startup, not serve stale disk graphs.
+    started = time.monotonic()
+    # Required state repairs remain startup gates. Sessions and synchronous DB
+    # work are owned by a worker, never by the serving event loop.
+    await run_in_threadpool(_bootstrap_agent_workspaces)
     await run_in_threadpool(initialize_host_workflows, app.state.workflow_registry)
+    logger.info(
+        "application_required_initialization_completed", duration_ms=round((time.monotonic() - started) * 1000)
+    )
 
-    yield
+    memory_service.prepare()
+    if isinstance(cache_service, ValkeyCacheService):
+        cache_service.prepare()
+    warmups = WarmupTasks()
+    app.state.warmups = warmups
+    warmups.start("cache", cache_service.initialize, settings.STARTUP_WARMUP_TIMEOUT)
+    warmups.start("memory", memory_service.initialize, settings.STARTUP_WARMUP_TIMEOUT)
+    warmups.start("langfuse", warmup_langfuse, settings.STARTUP_WARMUP_TIMEOUT)
+    warmups.start("mcp", warmup_mcp_tools, settings.MCP_WARMUP_TIMEOUT)
+    logger.info("application_ready", background_warmups=len(warmups.tasks))
 
-    # Cleanup on shutdown
-    await shutdown_mcp_clients()
-    # Close the shared checkpoint connection pool (old lifespan contract); the
-    # pool may never have been created (lazy init / degraded mode) -> guard.
-    pool = await get_shared_connection_pool()
-    if pool is not None:
-        await pool.close()
-    await cache_service.close()
-    logger.info("application_shutdown")
+    try:
+        yield
+    finally:
+        await warmups.close()
+        # Cleanup attempts are independent, even if another owner fails.
+        cleanup = await asyncio.gather(
+            shutdown_mcp_clients(),
+            memory_service.close(),
+            cache_service.close(),
+            shutdown_langfuse_warmup(),
+            return_exceptions=True,
+        )
+        for component, result in zip(("mcp", "memory", "cache", "langfuse"), cleanup, strict=True):
+            if isinstance(result, BaseException):
+                logger.exception(
+                    "service_shutdown_failed",
+                    component=component,
+                    exc_info=(type(result), result, result.__traceback__),
+                )
+        pool = await get_shared_connection_pool(initialize=False)
+        if pool is not None:
+            await pool.close()
+        logger.info("application_shutdown")
+
+
+def _bootstrap_agent_workspaces() -> None:
+    """Own the DB session and workspace bootstrap event loop in one worker."""
+
+    async def bootstrap() -> None:
+        try:
+            with Session(database_service.engine) as db_session:
+                await ensure_default_agent_app(db_session)
+                await ensure_all_agent_workspaces(db_session)
+        except Exception:
+            logger.exception("agent_workspace_bootstrap_failed")
+
+    asyncio.run(bootstrap())
 
 
 app = FastAPI(
@@ -251,6 +274,13 @@ async def root(request: Request):
         "swagger_url": "/docs",
         "redoc_url": "/redoc",
     }
+
+
+@app.get("/live", response_model=LivenessResponse)
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["live"][0])
+async def liveness(request: Request) -> LivenessResponse:
+    """Report process liveness without probing any external dependency."""
+    return LivenessResponse()
 
 
 @app.get("/health")

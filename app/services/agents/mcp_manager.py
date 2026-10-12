@@ -13,6 +13,8 @@ on them): ``load_mcp_servers`` / ``get_mcp_tools`` / ``build_tool_catalog`` /
 ``shutdown_mcp_clients``.
 """
 
+import asyncio
+
 from collections.abc import Sequence
 from typing import NotRequired, TypedDict
 
@@ -20,9 +22,11 @@ from langchain_core.tools.base import BaseTool
 from sqlmodel import Session, col, select
 
 from app.core.langgraph.tools import tools as builtin_tools
+from app.core.config import settings
 from app.core.logging import logger
-from app.core.mcp_client import MCPServerSpec, load_server_tools, shutdown_mcp_sessions
+from app.core.mcp_client import MCPServerSpec, load_server_tools, shutdown_mcp_sessions, warmup_server_tools
 from app.models.agent_assets import McpServerConfig
+from app.services.database import database_service
 
 
 class ToolCatalogEntry(TypedDict):
@@ -42,6 +46,7 @@ class ToolCatalogEntry(TypedDict):
 
 # Catalogs keyed by (frozenset of builtin names, mcp config fingerprint).
 _catalog_cache: dict[tuple[frozenset[str], str], list[ToolCatalogEntry]] = {}
+_snapshot_tasks: set[asyncio.Task[list[MCPServerSpec]]] = set()
 
 
 def load_mcp_servers(session: Session) -> list[McpServerConfig]:
@@ -95,6 +100,40 @@ async def get_mcp_tools(session: Session, *, server_names: Sequence[str] | None 
         if tools is not None:
             result.extend(tools)
     return result
+
+
+def _load_warmup_specs() -> list[MCPServerSpec]:
+    """Snapshot rows in a worker-owned Session before connecting to servers."""
+    with Session(database_service.engine) as session:
+        if database_service.engine.dialect.name == "postgresql":
+            session.connection().exec_driver_sql("SET LOCAL statement_timeout = '5000ms'")
+        return [to_spec(server) for server in load_mcp_servers(session)]
+
+
+async def warmup_mcp_tools() -> None:
+    """Warm enabled servers concurrently without holding a DB transaction."""
+    snapshot = asyncio.create_task(asyncio.to_thread(_load_warmup_specs), name="mcp-warmup-snapshot")
+    _snapshot_tasks.add(snapshot)
+
+    def finished(task: asyncio.Task[list[MCPServerSpec]]) -> None:
+        _snapshot_tasks.discard(task)
+        if not task.cancelled():
+            task.exception()
+
+    snapshot.add_done_callback(finished)
+    specs = await asyncio.shield(snapshot)
+    semaphore = asyncio.Semaphore(settings.MCP_WARMUP_CONCURRENCY)
+
+    async def warm(spec: MCPServerSpec) -> None:
+        async with semaphore:
+            tools = await warmup_server_tools(spec, settings.MCP_WARMUP_SERVER_TIMEOUT)
+            logger.info(
+                "mcp_server_warmup_finished", server=spec.name, outcome="success" if tools is not None else "degraded"
+            )
+
+    async with asyncio.TaskGroup() as group:
+        for spec in specs:
+            group.create_task(warm(spec), name=f"mcp-warmup-{spec.name}")
 
 
 def _mcp_config_fingerprint(servers: Sequence[McpServerConfig]) -> str:
@@ -184,6 +223,7 @@ async def shutdown_mcp_clients() -> None:
     Closes all pooled MCP sessions in the core layer and clears the local
     catalog cache.
     """
+    await asyncio.gather(*list(_snapshot_tasks), return_exceptions=True)
     await shutdown_mcp_sessions()
     _catalog_cache.clear()
     logger.info("mcp_clients_shutdown_complete")

@@ -1,5 +1,7 @@
 """This file contains the database service for the application."""
 
+import asyncio
+
 from typing import Optional
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -41,11 +43,12 @@ class DatabaseService:
 
             self.engine = create_engine(
                 connection_url,
+                connect_args={"connect_timeout": settings.POSTGRES_CONNECT_TIMEOUT},
                 pool_pre_ping=True,
                 poolclass=QueuePool,
                 pool_size=pool_size,
                 max_overflow=max_overflow,
-                pool_timeout=30,  # Connection timeout (seconds)
+                pool_timeout=settings.POSTGRES_CONNECT_TIMEOUT,  # Connection timeout (seconds)
                 pool_recycle=1800,  # Recycle connections after 30 minutes
             )
 
@@ -140,13 +143,19 @@ class DatabaseService:
         Returns:
             bool: True if database is healthy, False otherwise
         """
+        return await asyncio.to_thread(self._health_check_sync)
+
+    def _health_check_sync(self) -> bool:
+        """Execute the bounded DB probe in a worker, owning its Session."""
         try:
             with Session(self.engine) as session:
+                if self.engine.dialect.name == "postgresql":
+                    session.connection().exec_driver_sql("SET LOCAL statement_timeout = '5000ms'")
                 # Execute a simple query to check connection
                 session.exec(select(1)).first()
                 return True
         except Exception as e:
-            logger.error("database_health_check_failed", error=str(e))
+            logger.exception("database_health_check_failed", error=str(e))
             return False
 
 
