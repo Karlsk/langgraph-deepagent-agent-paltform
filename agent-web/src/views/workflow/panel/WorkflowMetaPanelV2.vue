@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import FieldDefEditor from './FieldDefEditor.vue'
-import type { FeaturesConfigDTO, SecretRefDTO, StateVarDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import type { FeaturesConfigDTO, StateVarDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 
 type EditableKey = 'kind' | 'name' | 'description' | 'inputs' | 'outputs' | 'features' | 'config' | 'secrets' | 'state' | 'max_cycles'
-const props = withDefaults(defineProps<{ definition: WorkflowDefinitionV2DTO; issues?: { field: string; message: string }[]; readonly?: boolean }>(), { issues: () => [], readonly: false })
+const props = withDefaults(defineProps<{ definition: WorkflowDefinitionV2DTO; issues?: { field: string; message: string }[]; readonly?: boolean; kindLocked?: boolean }>(), { issues: () => [], readonly: false, kindLocked: false })
 const emit = defineEmits<{ patch: [value: Partial<Pick<WorkflowDefinitionV2DTO, EditableKey>>]; 'draft-validity': [invalid: boolean] }>()
 const errors = ref<Record<string, string>>({})
 const inputInvalid = ref(false)
@@ -12,9 +12,6 @@ const outputInvalid = ref(false)
 const configText = ref(JSON.stringify(props.definition.config, null, 2))
 const stateText = ref(JSON.stringify(props.definition.state, null, 2))
 const cyclesText = ref(String(props.definition.max_cycles))
-const secretName = ref('')
-const secretSource = ref<'env' | 'provider'>('env')
-const secretRef = ref('')
 watch(() => props.definition.config, (value) => { if (!errors.value.config) configText.value = JSON.stringify(value, null, 2) })
 watch(() => props.definition.state, (value) => { if (!errors.value.state) stateText.value = JSON.stringify(value, null, 2) })
 watch(() => props.definition.max_cycles, (value) => { if (!errors.value.max_cycles) cyclesText.value = String(value) })
@@ -49,33 +46,6 @@ function changeFeature<K extends keyof FeaturesConfigDTO>(key: K, value: Feature
 function changeMemory<K extends 'enabled' | 'strategy' | 'window'>(key: K, value: NonNullable<FeaturesConfigDTO['memory']>[K]): void {
   changeFeature('memory', { enabled: false, strategy: 'full', window: null, ...props.definition.features.memory, [key]: value })
 }
-function safeSecrets(source: Record<string, SecretRefDTO> = props.definition.secrets): Record<string, SecretRefDTO> | null {
-  const cleaned: Record<string, SecretRefDTO> = {}
-  for (const [name, ref] of Object.entries(source)) {
-    if (!ref || typeof ref !== 'object' || Object.keys(ref).some((key) => key !== 'env' && key !== 'provider')) return null
-    if (typeof ref.env === 'string' && ref.env && !ref.provider) cleaned[name] = { env: ref.env }
-    else if (typeof ref.provider === 'string' && ref.provider && !ref.env) cleaned[name] = { provider: ref.provider }
-    else return null
-  }
-  return cleaned
-}
-function addSecret(): void {
-  const name = secretName.value.trim()
-  const reference = secretRef.value.trim()
-  if (!name || !reference || props.readonly) return
-  const existing = safeSecrets()
-  if (!existing) return
-  patch('secrets', { ...existing, [name]: { [secretSource.value]: reference } })
-  secretName.value = ''
-  secretRef.value = ''
-}
-function removeSecret(name: string): void {
-  const source = { ...props.definition.secrets }
-  delete source[name]
-  const next = safeSecrets(source)
-  if (!next) return
-  patch('secrets', next)
-}
 function changeCycles(event: Event): void {
   const raw = (event.target as HTMLInputElement).value
   cyclesText.value = raw
@@ -96,7 +66,7 @@ function addAnswer(): void {
   <section class="workflow-meta" data-testid="workflow-meta-v2">
     <h2>工作流设置</h2>
     <div class="workflow-meta__row"><span>状态：{{ definition.status }}</span><span data-testid="meta-version">版本：{{ definition.version }}</span></div>
-    <label>类型 <select data-testid="meta-kind" :value="definition.kind" :disabled="readonly" @change="patch('kind', ($event.target as HTMLSelectElement).value as WorkflowDefinitionV2DTO['kind'])"><option value="task">task</option><option value="chat">chat</option></select></label>
+    <label>类型 <select data-testid="meta-kind" :value="definition.kind" :disabled="readonly || kindLocked" @change="patch('kind', ($event.target as HTMLSelectElement).value as WorkflowDefinitionV2DTO['kind'])"><option value="task">task</option><option value="chat">chat</option></select><span v-if="kindLocked" class="workflow-meta__hint">首次保存后类型不可修改</span></label>
     <label>名称 <input :value="definition.name" :disabled="readonly" @change="patch('name', ($event.target as HTMLInputElement).value)" /></label>
     <label>说明 <textarea :value="definition.description" :readonly="readonly" @change="patch('description', ($event.target as HTMLTextAreaElement).value)" /></label>
     <h3>输入字段</h3><p v-if="definition.kind === 'chat'">chat 输入由会话提供；切换类型不会删除已有字段。</p>
@@ -114,9 +84,6 @@ function addAnswer(): void {
     <h3>Config JSON</h3><textarea data-testid="meta-config" :value="configText" :readonly="readonly" @input="parseObject('config', $event)" /><span v-if="errors.config" role="alert">{{ errors.config }}</span>
     <h3>State JSON</h3><p>State 变量声明；assign/dispatch 节点将在 P8 提供。</p><textarea data-testid="meta-state" :value="stateText" :readonly="readonly" @input="parseObject('state', $event)" /><span v-if="errors.state" role="alert">{{ errors.state }}</span>
     <label>最大循环次数 <input data-testid="meta-max-cycles" type="text" inputmode="numeric" :value="cyclesText" :disabled="readonly" @input="changeCycles" /></label><span v-if="errors.max_cycles" role="alert">{{ errors.max_cycles }}</span>
-    <h3>Secrets 引用</h3><p>仅配置环境变量名或 provider 引用。</p>
-    <div v-for="(secret, name) in definition.secrets" :key="name" class="workflow-meta__row"><span>{{ name }}: {{ secret?.env ? 'env' : secret?.provider ? 'provider' : '无效引用' }} {{ secret?.env ?? secret?.provider ?? '' }}</span><button v-if="!readonly" type="button" class="app-btn app-btn--danger" @click="removeSecret(String(name))">删除</button></div>
-    <div v-if="!readonly" class="workflow-meta__row"><input data-testid="meta-secret-name" v-model="secretName" placeholder="名称" /><select data-testid="meta-secret-source" v-model="secretSource"><option value="env">env</option><option value="provider">provider</option></select><input data-testid="meta-secret-ref" v-model="secretRef" placeholder="引用名称" /><button data-testid="meta-secret-add" type="button" class="app-btn app-btn--secondary" @click="addSecret">添加引用</button></div>
     <div v-for="(issue, index) in issues" :key="index" class="workflow-meta__issue" role="alert">{{ issue.field }}: {{ issue.message }}</div>
   </section>
 </template>
@@ -128,4 +95,5 @@ function addAnswer(): void {
 .workflow-meta__row { display: flex; align-items: center; gap: 8px; }
 .workflow-meta__issue { color: var(--color-danger-600); }
 .workflow-meta textarea { min-height: 60px; font-family: monospace; }
+.workflow-meta__hint { font-size: 11px; color: var(--color-text-tertiary); }
 </style>

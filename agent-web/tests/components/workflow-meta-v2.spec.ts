@@ -41,33 +41,11 @@ describe('WorkflowMetaPanelV2', () => {
     expect(wrapper.text()).toContain('answer')
   })
 
-  it('only emits env or provider secret references', async () => {
+  it('kindLocked=true 时类型只读并提示不可修改', () => {
     const wrapper = mountPanel()
-    await wrapper.find('[data-testid="meta-secret-name"]').setValue('token')
-    await wrapper.find('[data-testid="meta-secret-ref"]').setValue('API_TOKEN')
-    await wrapper.find('[data-testid="meta-secret-add"]').trigger('click')
-    expect(wrapper.emitted('patch')!.at(-1)![0]).toEqual({ secrets: { token: { env: 'API_TOKEN' } } })
-    expect(wrapper.html()).not.toContain('plaintext')
-  })
-
-  it('emits a provider reference without a plaintext field', async () => {
-    const wrapper = mountPanel()
-    await wrapper.find('[data-testid="meta-secret-name"]').setValue('token')
-    await wrapper.find('[data-testid="meta-secret-source"]').setValue('provider')
-    await wrapper.find('[data-testid="meta-secret-ref"]').setValue('vault/token')
-    await wrapper.find('[data-testid="meta-secret-add"]').trigger('click')
-    expect(wrapper.emitted('patch')!.at(-1)![0]).toEqual({ secrets: { token: { provider: 'vault/token' } } })
-    expect(wrapper.find('[data-testid="meta-secret-value"]').exists()).toBe(false)
-  })
-
-  it('does not silently discard a malformed secret while adding another reference', async () => {
-    const definition = createBlankWorkflow('flow', 'task')
-    definition.secrets = { broken: null } as unknown as WorkflowDefinitionV2DTO['secrets']
-    const wrapper = mount(WorkflowMetaPanelV2, { props: { definition, issues: [] } })
-    await wrapper.find('[data-testid="meta-secret-name"]').setValue('token')
-    await wrapper.find('[data-testid="meta-secret-ref"]').setValue('API_TOKEN')
-    await wrapper.find('[data-testid="meta-secret-add"]').trigger('click')
-    expect(wrapper.emitted('patch')).toBeUndefined()
-    expect(wrapper.text()).toContain('无效引用')
+    expect(wrapper.find('[data-testid="meta-kind"]').attributes('disabled')).toBeUndefined()
+    const locked = mount(WorkflowMetaPanelV2, { props: { definition: createBlankWorkflow('flow', 'task'), issues: [], kindLocked: true } })
+    expect(locked.find('[data-testid="meta-kind"]').attributes('disabled')).toBeDefined()
+    expect(locked.text()).toContain('首次保存后类型不可修改')
   })
 })

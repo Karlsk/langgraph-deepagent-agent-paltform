@@ -191,3 +191,29 @@ describe('画布右键菜单', () => {
     expect(wrapper.get('[data-testid="ctx-item-export-dsl"]').attributes('disabled')).toBeUndefined()
   })
 })
+
+describe('工具栏属性与 Secrets 弹窗', () => {
+  it('属性弹窗：入口节点切换写入草稿，已保存工作流 kind 只读', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.get('[data-testid="properties-button"]').trigger('click')
+    await wrapper.get('[data-testid="entry-point-select"]').setValue('body_a')
+    const draft = JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
+    expect(draft.entry_point).toBe('body_a')
+    expect(wrapper.get('[data-testid="meta-kind"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('首次保存后类型不可修改')
+  })
+
+  it('Secrets 弹窗新增引用净化后写入草稿', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    await wrapper.get('[data-testid="secrets-button"]').trigger('click')
+    await wrapper.get('[data-testid="secret-add-button"]').trigger('click')
+    await wrapper.get('[data-testid="secret-name"]').setValue('slack')
+    await wrapper.get('[data-testid="secret-ref"]').setValue('SLACK_TOKEN')
+    await wrapper.get('[data-testid="secret-form-confirm"]').trigger('click')
+    await flushPromises()
+    const draft = JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
+    expect(draft.secrets).toEqual({ token: { env: 'API_TOKEN' }, slack: { env: 'SLACK_TOKEN' } })
+  })
+})

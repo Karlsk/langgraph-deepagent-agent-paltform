@@ -78,7 +78,7 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
   })
   it.each(['meta', 'json', 'node-json', 'key', 'form', 'edge'] as const)('locks copy while %s has unsynchronized input', async kind => {
     const w = await mounted(); await w.get('[data-id="fetch"]').trigger('click')
-    if (kind === 'meta') { await w.get('[data-id="fetch"]').trigger('click'); w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); await flushPromises(); await w.get('[data-testid="meta-config"]').setValue('{') }
+    if (kind === 'meta') { await w.get('[data-id="fetch"]').trigger('click'); w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); await flushPromises(); await w.get('[data-testid="properties-button"]').trigger('click'); await w.get('[data-testid="meta-config"]').setValue('{') }
     if (kind === 'json') { w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); await flushPromises(); await w.get('[data-testid="workflow-json"]').setValue('{') }
     if (kind === 'node-json') await w.get('[data-testid="node-json"]').setValue('{')
     if (kind === 'key') await w.get('[data-testid="node-key"]').setValue('new_key')
@@ -122,13 +122,14 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
     await name.trigger('change'); expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeUndefined()
   })
   it('synchronous input edits and native select/checkbox changes do not strand snippet readiness', async () => {
-    const w = await mounted(); await w.get('[data-testid="meta-max-cycles"]').setValue('12')
+    const w = await mounted(); await w.get('[data-testid="properties-button"]').trigger('click')
+    await w.get('[data-testid="meta-max-cycles"]').setValue('12')
     expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeUndefined()
     await w.get('[data-testid="meta-kind"]').setValue('chat'); await w.get('[data-testid="meta-memory-enabled"]').setValue(true)
     expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeUndefined()
   })
   it('gates a staged meta name until change and prunes a disconnected node form', async () => {
-    const w = await mounted(); const metaName = w.findComponent({ name: 'WorkflowMetaPanelV2' }).findAll('input')[0]!;
+    const w = await mounted(); await w.get('[data-testid="properties-button"]').trigger('click'); const metaName = w.findComponent({ name: 'WorkflowMetaPanelV2' }).findAll('input')[0]!;
     (metaName.element as HTMLInputElement).value = 'staged workflow'; await metaName.trigger('input')
     expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeDefined(); expect((metaName.element as HTMLInputElement).value).toBe('staged workflow')
     await metaName.trigger('change'); expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeUndefined()

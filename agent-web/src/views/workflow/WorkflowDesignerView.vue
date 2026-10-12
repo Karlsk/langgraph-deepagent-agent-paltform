@@ -14,6 +14,8 @@ import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
 import NodeConfigDialog from './NodeConfigDialog.vue'
+import WorkflowPropertiesDialog from './WorkflowPropertiesDialog.vue'
+import WorkflowSecretsDialog from './WorkflowSecretsDialog.vue'
 import CanvasContextMenu from './canvas/CanvasContextMenu.vue'
 import type { ContextMenuItem } from './canvas/CanvasContextMenu.vue'
 import NodePickerDialog from './canvas/NodePickerDialog.vue'
@@ -139,6 +141,8 @@ const menuNodeId = ref<string | null>(null)
 const nodePicker = ref<InstanceType<typeof NodePickerDialog> | null>(null)
 const dslPreview = ref<InstanceType<typeof DslPreviewDialog> | null>(null)
 const dslImport = ref<InstanceType<typeof DslImportDialog> | null>(null)
+const secretsDialog = ref<InstanceType<typeof WorkflowSecretsDialog> | null>(null)
+const propertiesOpen = ref(false)
 const DEBUGGABLE_TYPES = ['llm', 'http', 'python', 'react', 'subworkflow']
 const menuTestRunBlocked = computed(() => {
   if (!menuNodeId.value || isNewMode.value) return '新建工作流需先保存一次才能临时调试'
@@ -382,6 +386,7 @@ function resetRouteDraft(): void {
   edgeDialogOpen.value = false
   selectedEdgeId.value = null
   closeContextMenu()
+  propertiesOpen.value = false
   pendingPasteAnchor = null
   completedRunId.value = null
   completedInstances.value = []
@@ -426,6 +431,8 @@ onMounted(() => { void refreshCapabilities() })
       <div class="designer-toolbar__actions">
         <button v-if="canEdit" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady || !selectedNodeKeys.length" @click="snippet.open('copy')">复制选区</button>
         <button v-if="canEdit" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady" @click="openSnippetPaste()">粘贴片段</button>
+        <button data-testid="properties-button" class="designer-toolbar__btn" @click="propertiesOpen = true">属性</button>
+        <button data-testid="secrets-button" class="designer-toolbar__btn" @click="secretsDialog?.open()">Secrets</button>
         <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="dslPreview?.open()">预览</button>
         <button v-if="canEdit" data-testid="dsl-import-button" class="designer-toolbar__btn" :disabled="topologyReadonly || edgeDialogOpen" @click="dslImport?.open()">导入</button>
         <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
@@ -433,15 +440,6 @@ onMounted(() => { void refreshCapabilities() })
         <span data-testid="catalog-status">{{ catalog ? '权威目录' : '暂定候选' }}</span>
         <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn designer-toolbar__save" :disabled="isSaving || !canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
       </div>
-    </div>
-    <div class="designer-toolbar__meta">
-      <label data-workflow-draft>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
-      <label data-workflow-draft>入口节点
-        <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
-          <option value="">选择入口节点</option>
-          <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ node.key }}</option>
-        </select>
-      </label>
     </div>
     <div v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid" data-testid="field-errors" class="designer-field-errors">
       <div v-if="jsonInvalid">JSON 解析失败、嵌套结构不可编辑或不是完整 v2 定义；请修正原文。</div>
@@ -475,7 +473,6 @@ onMounted(() => { void refreshCapabilities() })
           </ol>
         </nav>
         <h2>{{ selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
-        <div v-show="!selectedEdge"><WorkflowMetaPanelV2 v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="onMetaValidity" /></div>
         <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
         <div v-if="selectedEdge"><pre data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre><button class="app-btn app-btn--secondary" :disabled="topologyReadonly" @click="edgeDialogOpen = true">编辑边</button><button class="app-btn app-btn--danger" :disabled="topologyReadonly" @click="removeEdge">删除边</button></div>
@@ -496,6 +493,19 @@ onMounted(() => { void refreshCapabilities() })
     </NodeConfigDialog>
     <DslPreviewDialog ref="dslPreview" :json="jsonText" :filename="`${definition?.workflow_id || 'workflow'}.json`" />
     <DslImportDialog ref="dslImport" @import="onImportDsl" />
+    <WorkflowPropertiesDialog :open="propertiesOpen" @request-close="propertiesOpen = false">
+      <div class="designer-properties__meta">
+        <label data-workflow-draft>工作流 ID <input data-testid="workflow-id-input" :value="definition?.workflow_id ?? ''" :disabled="!isNewMode || !canEdit || isSaving" @input="onWorkflowIdInput" /></label>
+        <label data-workflow-draft>入口节点
+          <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
+            <option value="">选择入口节点</option>
+            <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ node.key }}</option>
+          </select>
+        </label>
+      </div>
+      <WorkflowMetaPanelV2 v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" :kind-locked="!isNewMode" @patch="onMetaPatch" @draft-validity="onMetaValidity" />
+    </WorkflowPropertiesDialog>
+    <WorkflowSecretsDialog ref="secretsDialog" :secrets="definition?.secrets ?? {}" :readonly="!canEdit || isSaving" @patch="value => onMetaPatch({ secrets: value })" />
   </div>
 </template>
 
@@ -546,17 +556,10 @@ onMounted(() => { void refreshCapabilities() })
   text-decoration: none;
 }
 .designer-toolbar__nav a:hover { background: var(--color-bg-subtle); color: var(--color-text-primary); }
-.designer-toolbar__meta {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 6px 16px;
-  border-bottom: 1px solid var(--color-border-default);
-  background: var(--color-bg-subtle);
-}
-.designer-toolbar__meta label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }
-.designer-toolbar input, .designer-toolbar select, .designer-toolbar__meta input, .designer-toolbar__meta select { padding: 4px 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
 .designer-toolbar__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.designer-properties__meta { display: flex; align-items: center; gap: 16px; }
+.designer-properties__meta label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }
+.designer-properties__meta input, .designer-properties__meta select { padding: 4px 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
 .designer-toolbar__btn { padding: 4px 12px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); cursor: pointer; }
 .designer-toolbar__btn:disabled { opacity: .5; cursor: not-allowed; }
 .designer-toolbar__save { border-color: var(--color-primary-500); background: var(--color-primary-500); color: var(--color-bg-surface); }
