@@ -22,7 +22,7 @@ import json
 import math
 from copy import deepcopy
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time, timedelta
 from email.utils import format_datetime
 from collections.abc import AsyncIterator, Callable
 from typing import Any, Literal, cast
@@ -33,7 +33,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
-from sqlalchemy import func, or_, text
+from sqlalchemy import distinct, func, or_, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session as DBSession
 from sqlmodel import col, select
@@ -1285,6 +1285,136 @@ async def get_workflow_run(
         return _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)
     if data is None:
         return _project_to_host_envelope(ApiResponse(success=False, error="run not found"), 404)
+    return _project_to_host_envelope(ApiResponse(success=True, data=data), 200)
+
+
+_STATISTICS_MAX_DAYS = 90
+
+
+class WorkflowStatisticsTotals(BaseModel):
+    """Whole-window roll-up; distinct users are counted once, not summed per day."""
+
+    runs: int = 0
+    active_users: int = 0
+    token_cost: int = 0
+    avg_runs_per_user: float = 0.0
+
+
+class WorkflowStatistics(BaseModel):
+    """Daily monitoring series for one workflow, aligned to UTC calendar days."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    workflow_id: str
+    days: int
+    labels: list[str] = Field(default_factory=list)
+    runs: list[int] = Field(default_factory=list)
+    active_users: list[int] = Field(default_factory=list)
+    token_cost: list[int] = Field(default_factory=list)
+    avg_runs_per_user: list[float] = Field(default_factory=list)
+    totals: WorkflowStatisticsTotals = Field(default_factory=WorkflowStatisticsTotals)
+
+
+def _statistics_window(days: int, *, now: datetime) -> tuple[datetime, list[str]]:
+    """Return the UTC start of the window and its day labels, oldest first."""
+    today = now.astimezone(UTC).date()
+    first = today - timedelta(days=days - 1)
+    return (
+        datetime.combine(first, time.min, tzinfo=UTC),
+        [(first + timedelta(days=offset)).isoformat() for offset in range(days)],
+    )
+
+
+def _runs_per_user(runs: int, users: int) -> float:
+    """Average calls per distinct caller; a window without runs has no average."""
+    return round(runs / users, 2) if users else 0.0
+
+
+def _query_workflow_statistics(
+    db: DBSession, user: User, workflow_id: str, days: int, now: datetime
+) -> dict[str, Any]:
+    """Aggregate authorized runs into per-day series and window totals.
+
+    ``_visible_runs_stmt`` is reused as the FROM clause so monitoring can never
+    expose runs the caller is not allowed to read. Day buckets are UTC calendar
+    days; days without traffic are filled with zeros so the chart axis is dense.
+    ``date(timestamptz)`` follows the PostgreSQL session timezone, so the labels
+    only line up while the server runs UTC — the pgvector image does, and
+    ``test_statistics_pg`` fails loudly if that ever changes.
+    """
+    start, labels = _statistics_window(days, now=now)
+    end = start + timedelta(days=days)
+    runs = (
+        _visible_runs_stmt(user)
+        .where(
+            WorkflowRun.workflow_id == workflow_id,
+            col(WorkflowRun.created_at) >= start,
+            col(WorkflowRun.created_at) < end,
+        )
+        .subquery()
+    )
+    day = func.date(runs.c.created_at)
+    # SQLModel annotates tokens as dict | None; at the query layer it is a JSON column whose
+    # comparator renders the portable path accessor (PG ->>, SQLite JSON_EXTRACT).
+    token_total = cast(Any, WorkflowNodeRunAsset.tokens)["total"].as_integer()
+    callers = func.count(distinct(runs.c.created_by))
+
+    per_day = {
+        str(row[0]): (int(row[1]), int(row[2]))
+        for row in db.exec(select(day, func.count(), callers).group_by(day)).all()
+    }
+    per_day_tokens = {
+        str(row[0]): int(row[1])
+        for row in db.exec(
+            select(day, func.coalesce(func.sum(token_total), 0))
+            .select_from(runs.join(WorkflowNodeRunAsset, col(WorkflowNodeRunAsset.run_id) == runs.c.run_id))
+            .group_by(day)
+        ).all()
+    }
+    total_row = db.exec(select(func.count(), callers)).one()
+    total_runs, total_users = int(total_row[0]), int(total_row[1])
+
+    counts = [per_day.get(label, (0, 0))[0] for label in labels]
+    users = [per_day.get(label, (0, 0))[1] for label in labels]
+    tokens = [per_day_tokens.get(label, 0) for label in labels]
+    return WorkflowStatistics(
+        workflow_id=workflow_id,
+        days=days,
+        labels=labels,
+        runs=counts,
+        active_users=users,
+        token_cost=tokens,
+        avg_runs_per_user=[
+            _runs_per_user(count, callers_count) for count, callers_count in zip(counts, users, strict=True)
+        ],
+        totals=WorkflowStatisticsTotals(
+            runs=total_runs,
+            active_users=total_users,
+            token_cost=sum(tokens),
+            avg_runs_per_user=_runs_per_user(total_runs, total_users),
+        ),
+    ).model_dump(by_alias=True)
+
+
+@router.get(
+    "/workflows/{workflow_id}/statistics",
+    response_model=HostApiResponse[dict[str, Any]],
+)
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_statistics"][0])
+async def get_workflow_statistics(
+    request: Request,
+    workflow_id: str,
+    days: int = Query(7, ge=1, le=_STATISTICS_MAX_DAYS),
+    db: DBSession = Depends(get_db_session),
+    user: User = Depends(get_current_user),
+) -> JSONResponse:
+    """Return daily run counts, distinct callers, token cost and their totals."""
+    now = datetime.now(UTC)
+    try:
+        data = await run_in_threadpool(_query_workflow_statistics, db, user, workflow_id, days, now)
+    except SQLAlchemyError:
+        logger.exception("api_workflow_statistics_database_unavailable")
+        return _project_to_host_envelope(ApiResponse(success=False, error="WORKFLOW_DATABASE_UNAVAILABLE"), 503)
     return _project_to_host_envelope(ApiResponse(success=True, data=data), 200)
 
 

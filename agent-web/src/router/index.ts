@@ -129,6 +129,12 @@ const router = createRouter({
       component: () => import('@/views/workflow/WorkflowLogsView.vue'),
       meta: { title: '运行日志' },
     },
+    {
+      path: '/workflow/:workflowId/monitoring',
+      name: 'workflow-monitoring',
+      component: () => import('@/views/workflow/WorkflowMonitoringView.vue'),
+      meta: { title: '运行监测' },
+    },
   ],
 })
 

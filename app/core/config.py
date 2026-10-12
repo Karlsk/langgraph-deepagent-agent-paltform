@@ -365,6 +365,7 @@ class Settings:
             "workflows_versions": ["20 per minute"],
             "workflows_list": ["20 per minute"],
             "workflows_detail": ["20 per minute"],
+            "workflows_statistics": ["20 per minute"],
             "workflows_save": ["20 per minute"],
             "workflows_validate": ["20 per minute"],
             "workflows_snippet_export": ["20 per minute"],

@@ -255,6 +255,29 @@ export function getWorkflowRun(workflowId: string, runId: string): Promise<Workf
   )
 }
 
+/** 监测序列：按 UTC 自然日对齐，无流量的日期由后端补零，前端无需填充。 */
+export interface WorkflowStatistics {
+  workflow_id: string
+  days: number
+  labels: string[]
+  runs: number[]
+  active_users: number[]
+  token_cost: number[]
+  avg_runs_per_user: number[]
+  totals: {
+    runs: number
+    active_users: number
+    token_cost: number
+    avg_runs_per_user: number
+  }
+}
+
+export function getWorkflowStatistics(workflowId: string, days = 7): Promise<WorkflowStatistics> {
+  return get<WorkflowStatistics>(`/workflows/${encodeURIComponent(workflowId)}/statistics`, {
+    params: { days },
+  })
+}
+
 export function getWorkflowCatalog(id: string): Promise<VariableCatalogDTO> {
   return get<VariableCatalogDTO>(`/workflows/${encodeURIComponent(id)}/catalog`)
 }
