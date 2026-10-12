@@ -6,9 +6,12 @@ import { Controls } from '@vue-flow/controls'
 import { MiniMap } from '@vue-flow/minimap'
 import type { Node, Edge, Connection, NodeMouseEvent, EdgeMouseEvent, NodeChange, EdgeChange, VueFlowStore } from '@vue-flow/core'
 import { cloneV2Value } from '@/workflow/v2Model'
+import { isIoNodeId, isNoteNodeId } from '@/workflow/v2IoNodes'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 import WorkflowNode from './WorkflowNode.vue'
 import EndNode from './EndNode.vue'
+import PseudoIoNode from './PseudoIoNode.vue'
+import NoteNode from './NoteNode.vue'
 
 interface Props {
   nodes: Node[]
@@ -40,7 +43,7 @@ const emit = defineEmits<{
 }>()
 
 watch(() => flow.value?.getSelectedNodes.value.map(node => node.id) ?? [], (keys) => {
-  emit('selection-change', keys.filter(key => key !== 'END' && props.nodes.some(node => node.id === key)))
+  emit('selection-change', keys.filter(key => key !== 'END' && !isIoNodeId(key) && !isNoteNodeId(key) && props.nodes.some(node => node.id === key)))
 }, { flush: 'sync' })
 function getAnchor(): { x: number; y: number } {
   if (!flow.value) return { x: 0, y: 0 }
@@ -69,6 +72,8 @@ const displayNodes = computed(() => !props.executions?.length ? localNodes.value
 const nodeTypes = {
   workflow: markRaw(WorkflowNode),
   end: markRaw(EndNode),
+  pseudo: markRaw(PseudoIoNode),
+  note: markRaw(NoteNode),
 } as any
 
 function onConnect(connection: Connection) {

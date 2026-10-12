@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
-import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useWorkflowSnippet } from '@/composables/useWorkflowSnippet'
 import WorkflowSnippetDialog from './WorkflowSnippetDialog.vue'
 import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
@@ -16,6 +16,7 @@ import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
 import NodeConfigDialog from './NodeConfigDialog.vue'
 import WorkflowPropertiesDialog from './WorkflowPropertiesDialog.vue'
 import WorkflowSecretsDialog from './WorkflowSecretsDialog.vue'
+import IoSchemaDialog from './IoSchemaDialog.vue'
 import CanvasContextMenu from './canvas/CanvasContextMenu.vue'
 import type { ContextMenuItem } from './canvas/CanvasContextMenu.vue'
 import NodePickerDialog from './canvas/NodePickerDialog.vue'
@@ -25,6 +26,10 @@ import ConditionEdgeDialog from './canvas/ConditionEdgeDialog.vue'
 import { DEFAULT_CONFIGS, DEFAULT_INPUTS, DEFAULT_OUTPUTS, nextNodeName } from './canvas/nodeCatalog'
 import type { WorkflowNodeType } from '@/api/workflow'
 import { cloneV2Value, type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import {
+  IO_NODE_IDS, addComment, buildIoNodes, buildNoteNodes, canBeEntryPoint, canLinkToOutput, edgesForCanvas,
+  edgesFromCanvas, ioIdOf, isIoNodeId, isNoteNodeId, noteIdOf, realCanvasNodes, removeComment, updateComment, writeIoLayout,
+} from '@/workflow/v2IoNodes'
 
 const route = useRoute()
 const router = useRouter()
@@ -108,6 +113,48 @@ const snippet = useWorkflowSnippet({
   },
 })
 function onSelectionChange(keys: string[]): void { selectedNodeKeys.value = keys.filter(key => key !== 'END' && definition.value?.nodes.some(node => node.key === key)) }
+/** 伪节点 / 便签 ↔ 真实 DSL 的翻译层：注入只发生在视图，composable 与 applyV2Graph 永远看不到伪节点 id。 */
+function onNoteRemove(id: string): void {
+  if (!definition.value || topologyReadonly.value) return
+  updateDefinition({ ...definition.value, ui_layout: removeComment(definition.value.ui_layout, id) })
+}
+function onNoteChange(payload: { id: string; text: string }): void {
+  if (!definition.value || topologyReadonly.value) return
+  updateDefinition({ ...definition.value, ui_layout: updateComment(definition.value.ui_layout, payload.id, { text: payload.text }) })
+}
+function onNoteResize(payload: { id: string; width: number; height: number }): void {
+  if (!definition.value || topologyReadonly.value) return
+  updateDefinition({ ...definition.value, ui_layout: updateComment(definition.value.ui_layout, payload.id, { width: payload.width, height: payload.height }) })
+}
+const canvasNodes = computed(() => {
+  const real = nodes.value.filter(node => node.id !== 'END')
+  if (!definition.value) return real
+  const notes = buildNoteNodes(definition.value.ui_layout).map(node => ({ ...node, data: { ...node.data, onRemove: onNoteRemove, onChange: onNoteChange, onResize: onNoteResize } }))
+  return [...buildIoNodes(definition.value), ...real, ...notes]
+})
+const canvasEdges = computed(() => edgesForCanvas(edges.value))
+function onCanvasNodes(next: typeof nodes.value): void {
+  if (topologyReadonly.value) return
+  const real = realCanvasNodes(next)
+  const previous = nodes.value.filter(node => node.id !== 'END')
+  const same = real.length === previous.length
+    && real.every((node, index) => node.id === previous[index].id && node.position.x === previous[index].position.x && node.position.y === previous[index].position.y)
+  if (!same) updateNodes(real)
+  if (!definition.value) return
+  let uiLayout = definition.value.ui_layout
+  for (const slot of ['input', 'output'] as const) {
+    const node = next.find(candidate => candidate.id === IO_NODE_IDS[slot])
+    if (node) uiLayout = writeIoLayout(uiLayout, slot, node.position)
+  }
+  for (const node of next) {
+    const noteId = noteIdOf(node.id)
+    if (noteId !== null) uiLayout = updateComment(uiLayout, noteId, { x: node.position.x, y: node.position.y })
+  }
+  if (uiLayout !== definition.value.ui_layout) updateDefinition({ ...definition.value, ui_layout: uiLayout })
+}
+function onCanvasEdges(next: typeof edges.value): void {
+  updateEdges(edgesFromCanvas(next))
+}
 const selectedEdgeId = ref<string | null>(null)
 const selectedNode = computed(() => definition.value?.nodes.find((node) => node.key === selectedNodeId.value) ?? null)
 const selectedNodeIssues = computed(() => fieldIssues.value.filter(issue => issue.nodeKey === selectedNode.value?.key))
@@ -142,6 +189,7 @@ const nodePicker = ref<InstanceType<typeof NodePickerDialog> | null>(null)
 const dslPreview = ref<InstanceType<typeof DslPreviewDialog> | null>(null)
 const dslImport = ref<InstanceType<typeof DslImportDialog> | null>(null)
 const secretsDialog = ref<InstanceType<typeof WorkflowSecretsDialog> | null>(null)
+const ioSchemaDialog = ref<InstanceType<typeof IoSchemaDialog> | null>(null)
 const propertiesOpen = ref(false)
 const DEBUGGABLE_TYPES = ['llm', 'http', 'python', 'react', 'subworkflow']
 const menuTestRunBlocked = computed(() => {
@@ -154,7 +202,7 @@ const menuTestRunBlocked = computed(() => {
 })
 const paneMenuItems = computed<ContextMenuItem[]>(() => [
   { id: 'add-node', label: '添加节点', disabled: topologyReadonly.value || edgeDialogOpen.value, hint: '存在未提交的草稿修改' },
-  { id: 'add-comment', label: '添加注释', disabled: true, hint: '即将上线' },
+  { id: 'add-comment', label: '添加注释', disabled: topologyReadonly.value || edgeDialogOpen.value || !definition.value, hint: '存在未提交的草稿修改' },
   { id: 'paste-here', label: '粘贴到这里', disabled: !snippetInputReady.value, hint: '请先处理未保存的草稿' },
   { id: 'export-dsl', label: '导出 DSL' },
   { id: 'import-dsl', label: '导入 DSL', disabled: topologyReadonly.value || edgeDialogOpen.value, hint: '存在未提交的草稿修改' },
@@ -173,6 +221,12 @@ function onPaneContextMenu(payload: { clientX: number; clientY: number; flowPosi
   menuVisible.value = true
 }
 function onNodeContextMenu(payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number }; nodeId: string }): void {
+  const ioSlot = ioIdOf(payload.nodeId)
+  if (ioSlot) {
+    if (!edgeDialogOpen.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value && nodeKeyDraft.value === null) ioSchemaDialog.value?.open(ioSlot)
+    return
+  }
+  if (isNoteNodeId(payload.nodeId)) return
   menuX.value = payload.clientX
   menuY.value = payload.clientY
   menuFlowPos.value = { ...payload.flowPosition }
@@ -187,7 +241,7 @@ function onMenuAction(id: string): void {
   const nodeId = menuNodeId.value
   closeContextMenu()
   if (id === 'add-node') { nodePicker.value?.open(menuFlowPos.value); return }
-  if (id === 'add-comment') return
+  if (id === 'add-comment') { onAddComment(); return }
   if (id === 'paste-here') { openSnippetPaste(menuFlowPos.value); return }
   if (id === 'export-dsl') { dslPreview.value?.open(); return }
   if (id === 'import-dsl') { dslImport.value?.open(); return }
@@ -195,6 +249,11 @@ function onMenuAction(id: string): void {
   if (id === 'configure') { onSelectNode(nodeId); return }
   if (id === 'test-run') { onSelectNode(nodeId); if (selectedNodeId.value === nodeId) onOpenDebug(); return }
   if (id === 'remove') { onRemoveNode(nodeId); return }
+}
+function onAddComment(): void {
+  if (!definition.value || topologyReadonly.value || edgeDialogOpen.value) return
+  const { uiLayout } = addComment(definition.value.ui_layout, menuFlowPos.value)
+  updateDefinition({ ...definition.value, ui_layout: uiLayout })
 }
 function onImportDsl(text: string): void {
   if (!definition.value || !canEdit.value || isSaving.value) return
@@ -287,6 +346,12 @@ function onMetaPatch(patch: Partial<WorkflowDefinitionV2DTO>): void {
 function onSelectNode(id: string | null): void {
   if (menuVisible.value) closeContextMenu()
   if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
+  if (id !== null && isIoNodeId(id)) {
+    const slot = ioIdOf(id)
+    if (slot) ioSchemaDialog.value?.open(slot)
+    return
+  }
+  if (id !== null && isNoteNodeId(id)) return
   nodeJsonInvalid.value = false
   selectedEdgeId.value = null
   selectedNodeId.value = id
@@ -325,6 +390,23 @@ function onAddNode(payload: { type: WorkflowNodeType; position?: { x: number; y:
 }
 function onConnect(edge: { source: string; target: string }): void {
   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
+  // 输入 → X：设 entry_point，不产生真实边。
+  if (edge.source === IO_NODE_IDS.input) {
+    if (!definition.value.nodes.some(n => n.key === edge.target)) return
+    const verdict = canBeEntryPoint(definition.value, edge.target)
+    if (!verdict.ok) { ElMessage.warning(verdict.hint); return }
+    replaceDefinition({ ...definition.value, entry_point: edge.target })
+    return
+  }
+  // X → 输出：生成 target:"END" 普通边；先做四条拓扑红线自检，成功后自动预检。
+  if (edge.target === IO_NODE_IDS.output) {
+    if (!definition.value.nodes.some(n => n.key === edge.source)) return
+    const verdict = canLinkToOutput(definition.value, edge.source)
+    if (!verdict.ok) { ElMessage.warning(verdict.hint); return }
+    replaceDefinition({ ...definition.value, edges: [...definition.value.edges, { source: edge.source, target: 'END', condition: null, label: null }] })
+    void onPreflight()
+    return
+  }
   if (!definition.value.nodes.some(n => n.key === edge.source) || (edge.target !== 'END' && !definition.value.nodes.some(n => n.key === edge.target))) return
   replaceDefinition({ ...definition.value, edges: [...definition.value.edges, { ...edge, condition: null, label: null }] })
 }
@@ -452,7 +534,7 @@ onMounted(() => { void refreshCapabilities() })
     <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" @loaded="completedInstances = $event" @select-node="onSelectNode" />
     <div class="designer-body">
-      <WorkflowCanvas ref="canvas" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="nodes" :edges="edges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="updateNodes" @update:edges="updateEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu" />
+      <WorkflowCanvas ref="canvas" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid || nodeKeyDraft !== null" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu" />
       <section class="designer-json-panel" data-workflow-draft>
         <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
           <strong>边 · 按声明顺序</strong>
@@ -506,6 +588,7 @@ onMounted(() => { void refreshCapabilities() })
       <WorkflowMetaPanelV2 v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" :kind-locked="!isNewMode" @patch="onMetaPatch" @draft-validity="onMetaValidity" />
     </WorkflowPropertiesDialog>
     <WorkflowSecretsDialog ref="secretsDialog" :secrets="definition?.secrets ?? {}" :readonly="!canEdit || isSaving" @patch="value => onMetaPatch({ secrets: value })" />
+    <IoSchemaDialog v-if="definition" ref="ioSchemaDialog" :definition="definition" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="onMetaValidity" />
   </div>
 </template>
 

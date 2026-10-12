@@ -49,7 +49,7 @@ async function key(type: string, value: string) { document.dispatchEvent(new Key
 describe('actual designer, VueFlow and Axios snippet flow', () => {
   it('modifier multiselection excludes END, stays separate from focus, and does not dirty DSL', async () => {
     const w = await mounted(); await w.get('[data-id="fetch"]').trigger('click')
-    await key('keydown', 'Control'); await w.get('[data-id="loop_a"]').trigger('click', { ctrlKey: true }); await w.get('[data-id="END"]').trigger('click', { ctrlKey: true }); await key('keyup', 'Control')
+    await key('keydown', 'Control'); await w.get('[data-id="loop_a"]').trigger('click', { ctrlKey: true }); await w.get('[data-id="__io_output__"]').trigger('click', { ctrlKey: true }); await key('keyup', 'Control')
     expect(w.text()).not.toContain('未保存'); expect(w.findComponent(WorkflowCanvas).emitted('selection-change')?.at(-1)?.[0]).toEqual(['fetch', 'loop_a'])
     await w.get('[data-testid="snippet-copy-button"]').trigger('click'); await w.get('[data-testid="snippet-export"]').trigger('click'); await flushPromises()
     const call = calls.find(c => c.url?.endsWith('/snippet'))!

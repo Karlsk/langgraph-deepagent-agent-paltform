@@ -13,6 +13,8 @@ export interface FieldDefDTO {
 export interface SecretRefDTO { env?: string | null; provider?: string | null }
 export interface StateVarDTO { type: FieldTypeDTO; default: unknown | null; reducer: 'add' | 'last' }
 export interface MemoryConfigDTO { enabled: boolean; strategy: 'full' | 'window'; window: number | null }
+export interface IoPositionDTO { x: number; y: number }
+export interface CanvasCommentDTO { id: string; x: number; y: number; width: number; height: number; text: string }
 export interface FeaturesConfigDTO {
   memory: MemoryConfigDTO | null
   streaming: boolean
@@ -50,7 +52,11 @@ export interface WorkflowDefinitionV2DTO {
   max_cycles: number
   nodes: NodeV2DTO[]
   edges: EdgeV2DTO[]
-  ui_layout: Record<string, unknown> & { nodes?: Record<string, { x: number; y: number; [key: string]: unknown }> }
+  ui_layout: Record<string, unknown> & {
+    nodes?: Record<string, { x: number; y: number; [key: string]: unknown }>
+    pseudo?: { input?: IoPositionDTO; output?: IoPositionDTO }
+    comments?: CanvasCommentDTO[]
+  }
 }
 
 export interface CatalogEntryDTO { path: string[]; type: string; description: string }
