@@ -2,12 +2,14 @@
 
 Tests the auth dependency matrix:
 - GET/POST endpoints: require get_current_user (any logged-in user)
-- PUT/DELETE endpoints: require require_workflow_admin (admin allowlist)
-- GET /workflows/capabilities: returns {can_edit: bool} based on allowlist
+- All management endpoints require get_current_user (any logged-in user)
+- GET /workflows/capabilities: returns can_edit=true for authenticated users
 """
 
 from __future__ import annotations
 
+import inspect
+import re
 from collections.abc import Generator
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -23,7 +25,6 @@ from sqlmodel import SQLModel, create_engine
 
 from app.api.v1.agent_assets_common import get_db_session
 from app.api.v1.auth import get_current_user
-from app.core.config import settings
 from app.workflow import api as workflow_api
 from app.workflow.store import save_definition
 from app.workflow.cli import build_registry
@@ -93,7 +94,7 @@ _SAVE_PAYLOAD = {
 
 
 class TestWriteEndpointAuth:
-    """PUT/DELETE require require_workflow_admin (admin allowlist)."""
+    """All signed-in team members can save, validate and delete workflows."""
 
     def test_put_without_auth_returns_403(self, client: TestClient) -> None:
         """PUT without any auth token → 403 (HTTPBearer default)."""
@@ -108,28 +109,24 @@ class TestWriteEndpointAuth:
             )
         assert response.status_code == 401
 
-    def test_validate_non_admin_returns_403(self, client: TestClient) -> None:
-        """An authenticated user outside the workflow admin allowlist cannot preview."""
+    def test_validate_non_admin_succeeds(self, client: TestClient) -> None:
+        """An ordinary authenticated team member can preview."""
         regular_user = _make_user(1, "regular_user")
 
         async def mock_get_current_user() -> MagicMock:
             return regular_user
 
         client.app.dependency_overrides[get_current_user] = mock_get_current_user
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.post("/workflows/validate", json=_SAVE_PAYLOAD)
-        assert response.status_code == 403
+        response = client.post("/workflows/validate", json=_SAVE_PAYLOAD)
+        assert response.status_code == 200
 
     def test_delete_without_auth_returns_403(self, client: TestClient) -> None:
         """DELETE without any auth token → 403 (HTTPBearer default)."""
         response = client.delete("/workflows/echo_demo")
         assert response.status_code == 403
 
-    def test_put_non_admin_returns_403(self, client: TestClient) -> None:
-        """PUT by non-admin user → 403."""
-        from app.api.v1.auth import get_current_user
-        from app.core.config import settings
-
+    def test_put_non_admin_succeeds(self, client: TestClient) -> None:
+        """An ordinary authenticated team member can save."""
         regular_user = _make_user(1, "regular_user")
 
         async def mock_get_current_user() -> MagicMock:
@@ -137,16 +134,12 @@ class TestWriteEndpointAuth:
 
         client.app.dependency_overrides[get_current_user] = mock_get_current_user
 
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.put("/workflows/echo_demo", json=_SAVE_PAYLOAD)
+        response = client.put("/workflows/echo_demo", json=_SAVE_PAYLOAD)
 
-        assert response.status_code == 403
+        assert response.status_code == 200
 
-    def test_delete_non_admin_returns_403(self, client: TestClient) -> None:
-        """DELETE by non-admin user → 403."""
-        from app.api.v1.auth import get_current_user
-        from app.core.config import settings
-
+    def test_delete_non_admin_succeeds(self, client: TestClient) -> None:
+        """An ordinary authenticated team member can delete."""
         regular_user = _make_user(1, "regular_user")
 
         async def mock_get_current_user() -> MagicMock:
@@ -154,16 +147,12 @@ class TestWriteEndpointAuth:
 
         client.app.dependency_overrides[get_current_user] = mock_get_current_user
 
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.delete("/workflows/echo_demo")
+        response = client.delete("/workflows/echo_demo")
 
-        assert response.status_code == 403
+        assert response.status_code == 200
 
     def test_put_admin_passes_through(self, client: TestClient) -> None:
         """PUT by admin user → passes auth (enters spec-16 logic)."""
-        from app.api.v1.auth import get_current_user
-        from app.core.config import settings
-
         admin_user = _make_user(1, "admin_user")
 
         async def mock_get_current_user() -> MagicMock:
@@ -171,17 +160,13 @@ class TestWriteEndpointAuth:
 
         client.app.dependency_overrides[get_current_user] = mock_get_current_user
 
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.put("/workflows/echo_demo", json=_SAVE_PAYLOAD)
+        response = client.put("/workflows/echo_demo", json=_SAVE_PAYLOAD)
 
         # Should pass auth and enter spec-16 logic (200 or 422, not 401/403)
         assert response.status_code in (200, 422)
 
     def test_delete_admin_passes_through(self, client: TestClient) -> None:
         """DELETE by admin user → passes auth (enters spec-18 logic)."""
-        from app.api.v1.auth import get_current_user
-        from app.core.config import settings
-
         admin_user = _make_user(1, "admin_user")
 
         async def mock_get_current_user() -> MagicMock:
@@ -189,8 +174,7 @@ class TestWriteEndpointAuth:
 
         client.app.dependency_overrides[get_current_user] = mock_get_current_user
 
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.delete("/workflows/echo_demo")
+        response = client.delete("/workflows/echo_demo")
 
         # Should pass auth and enter spec-18 logic (200 or 404, not 401/403)
         assert response.status_code in (200, 404)
@@ -216,8 +200,6 @@ class TestReadEndpointAuth:
 
     def test_list_with_any_user_passes(self, client: TestClient) -> None:
         """GET /workflows with any logged-in user → passes auth."""
-        from app.api.v1.auth import get_current_user
-
         regular_user = _make_user(1, "regular_user")
 
         async def mock_get_current_user() -> MagicMock:
@@ -231,8 +213,6 @@ class TestReadEndpointAuth:
 
     def test_execute_with_any_user_passes(self, client: TestClient) -> None:
         """POST /workflows/{id}/execute with any logged-in user → passes auth."""
-        from app.api.v1.auth import get_current_user
-
         regular_user = _make_user(1, "regular_user")
 
         async def mock_get_current_user() -> MagicMock:
@@ -255,9 +235,6 @@ class TestCapabilitiesEndpoint:
 
     def test_capabilities_admin_returns_true(self, client: TestClient) -> None:
         """GET /workflows/capabilities by admin → {can_edit: true}."""
-        from app.api.v1.auth import get_current_user
-        from app.core.config import settings
-
         admin_user = _make_user(1, "admin_user")
 
         async def mock_get_current_user() -> MagicMock:
@@ -265,19 +242,15 @@ class TestCapabilitiesEndpoint:
 
         client.app.dependency_overrides[get_current_user] = mock_get_current_user
 
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.get("/workflows/capabilities")
+        response = client.get("/workflows/capabilities")
 
         assert response.status_code == 200
         envelope = response.json()
         assert envelope["code"] == 200
         assert envelope["data"]["can_edit"] is True
 
-    def test_capabilities_non_admin_returns_false(self, client: TestClient) -> None:
-        """GET /workflows/capabilities by non-admin → {can_edit: false}."""
-        from app.api.v1.auth import get_current_user
-        from app.core.config import settings
-
+    def test_capabilities_non_admin_returns_true(self, client: TestClient) -> None:
+        """An ordinary authenticated team member can edit."""
         regular_user = _make_user(1, "regular_user")
 
         async def mock_get_current_user() -> MagicMock:
@@ -285,19 +258,15 @@ class TestCapabilitiesEndpoint:
 
         client.app.dependency_overrides[get_current_user] = mock_get_current_user
 
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.get("/workflows/capabilities")
+        response = client.get("/workflows/capabilities")
 
         assert response.status_code == 200
         envelope = response.json()
         assert envelope["code"] == 200
-        assert envelope["data"]["can_edit"] is False
+        assert envelope["data"]["can_edit"] is True
 
-    def test_capabilities_empty_allowlist_returns_false(self, client: TestClient) -> None:
-        """GET /workflows/capabilities with empty allowlist → {can_edit: false}."""
-        from app.api.v1.auth import get_current_user
-        from app.core.config import settings
-
+    def test_capabilities_empty_allowlist_returns_true(self, client: TestClient) -> None:
+        """Editing does not require environment role configuration."""
         any_user = _make_user(1, "any_user")
 
         async def mock_get_current_user() -> MagicMock:
@@ -305,26 +274,19 @@ class TestCapabilitiesEndpoint:
 
         client.app.dependency_overrides[get_current_user] = mock_get_current_user
 
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", []):
-            response = client.get("/workflows/capabilities")
+        response = client.get("/workflows/capabilities")
 
         assert response.status_code == 200
         envelope = response.json()
-        assert envelope["data"]["can_edit"] is False
+        assert envelope["data"]["can_edit"] is True
 
 
 class TestH6NoHardcodedUsernames:
-    """H6: allowlist comes from env/settings, no hardcoded usernames."""
+    """No role gate or hardcoded usernames in workflow management."""
 
     def test_no_hardcoded_usernames_in_workflow_module(self) -> None:
         """Grep guard: no hardcoded usernames in app/workflow/."""
-        import inspect
-        import re
-
-        from app.workflow import api, auth
-
-        api_source = inspect.getsource(api)
-        auth_source = inspect.getsource(auth)
+        api_source = inspect.getsource(workflow_api)
 
         # Look for common username patterns (excluding function/variable names)
         hardcoded_patterns = [
@@ -335,11 +297,10 @@ class TestH6NoHardcodedUsernames:
 
         for pattern in hardcoded_patterns:
             assert not re.search(pattern, api_source), f"Found hardcoded username pattern in api.py: {pattern}"
-            assert not re.search(pattern, auth_source), f"Found hardcoded username pattern in auth.py: {pattern}"
 
 
 class TestSyncEndpointAuth:
-    """Sync is an admin write capability even when dry_run is requested."""
+    """Sync requires login even when dry_run is requested."""
 
     def test_sync_without_token_is_403(self, client: TestClient) -> None:
         """Missing bearer credentials retain the host's 403 behavior."""
@@ -350,24 +311,22 @@ class TestSyncEndpointAuth:
         response = client.post("/workflows/sync", json={}, headers={"Authorization": "Bearer invalid.invalid.invalid"})
         assert response.status_code == 401, response.text
 
-    def test_sync_non_admin_is_403(self, client: TestClient) -> None:
-        """Authenticated non-admins cannot invoke even dry-run sync."""
+    def test_sync_non_admin_succeeds(self, client: TestClient) -> None:
+        """An ordinary authenticated member can invoke dry-run sync."""
 
         async def regular_user() -> MagicMock:
             return _make_user(1, "regular_user")
 
         client.app.dependency_overrides[get_current_user] = regular_user
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.post("/workflows/sync", json={"dry_run": True})
-        assert response.status_code == 403
+        response = client.post("/workflows/sync", json={"dry_run": True})
+        assert response.status_code == 200
 
     def test_sync_admin_passes(self, client: TestClient) -> None:
-        """An allowlisted admin can call sync without registration/compilation."""
+        """Any signed-in user can call sync without registration/compilation."""
 
         async def admin_user() -> MagicMock:
             return _make_user(1, "admin_user")
 
         client.app.dependency_overrides[get_current_user] = admin_user
-        with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-            response = client.post("/workflows/sync", json={"dry_run": True})
+        response = client.post("/workflows/sync", json={"dry_run": True})
         assert response.status_code == 200, response.text

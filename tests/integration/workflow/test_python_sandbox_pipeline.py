@@ -27,10 +27,10 @@ from slowapi.errors import RateLimitExceeded
 from sqlalchemy.engine import Engine
 from sqlmodel import Session
 
+from app.api.v1.auth import get_current_user
 from app.api.v1.agent_assets_common import get_db_session
 from app.services.database import database_service
 from app.workflow import api as workflow_api
-from app.workflow.auth import require_workflow_admin
 from app.workflow.cli import build_registry
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.store import load_definition
@@ -78,7 +78,7 @@ def _python_payload(
 def integ_client(tmp_path: Path, pg_engine: Engine) -> Generator[TestClient, None, None]:
     """FastAPI app with real YAML persistence (user dir = tmp_path) and a stubbed admin gate.
 
-    PUT is admin-gated (S19) and ``test_api_auth`` covers that gate, so it is
+    PUT requires login and ``test_api_auth`` covers authentication, so it is
     stubbed here to keep these cards focused on the sandbox pipeline.
     """
     app = FastAPI()
@@ -97,7 +97,7 @@ def integ_client(tmp_path: Path, pg_engine: Engine) -> Generator[TestClient, Non
             yield session
 
     app.dependency_overrides[get_db_session] = override_db
-    app.dependency_overrides[require_workflow_admin] = stub_admin
+    app.dependency_overrides[get_current_user] = stub_admin
     workflow_api.limiter.reset()
     try:
         with TestClient(app) as client:

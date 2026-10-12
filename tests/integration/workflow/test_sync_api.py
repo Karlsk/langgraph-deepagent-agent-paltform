@@ -91,7 +91,6 @@ def sync_client(pg_engine: Engine, mirror_dir: Path, monkeypatch: pytest.MonkeyP
 
     app.dependency_overrides[get_db_session] = session_dependency
     app.dependency_overrides[get_current_user] = user_dependency
-    monkeypatch.setattr(settings, "WORKFLOW_ADMIN_USERNAMES", ["sync_admin"])
     api.limiter.reset()
     try:
         with TestClient(app) as client:

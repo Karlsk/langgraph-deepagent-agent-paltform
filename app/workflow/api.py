@@ -87,7 +87,6 @@ from app.services.workflow.node_admission import (
 )
 from app.workflow import dsl
 from app.workflow._events import use_run_event_sink
-from app.workflow.auth import require_workflow_admin
 from app.workflow.catalog import build_catalog
 from app.workflow.cli import ApiResponse
 from app.workflow.logging_conf import redact, redact_processor
@@ -488,10 +487,9 @@ async def workflow_capabilities(
         user: Current authenticated user.
 
     Returns:
-        JSONResponse with ``{can_edit: bool}`` based on admin allowlist.
+        JSONResponse with ``{can_edit: True}`` for every authenticated user.
     """
-    can_edit = user.username in settings.WORKFLOW_ADMIN_USERNAMES
-    return _project_to_host_envelope(ApiResponse(success=True, data={"can_edit": can_edit}), 200)
+    return _project_to_host_envelope(ApiResponse(success=True, data={"can_edit": True}), 200)
 
 
 class WorkflowSyncRequest(BaseModel):
@@ -522,7 +520,7 @@ class WorkflowSyncRequest(BaseModel):
 async def sync_workflows(
     request: Request,
     payload: Any = Body(...),
-    _user: User = Depends(require_workflow_admin),
+    _user: User = Depends(get_current_user),
     db: DBSession = Depends(get_db_session),
 ) -> JSONResponse:
     """Synchronize managed mirrors from committed DB rows in an executor worker."""
@@ -879,12 +877,10 @@ async def task_updates(
     cursor: int = Query(0, ge=0),
     user: User = Depends(get_current_user),
 ) -> JSONResponse:
-    """Read only the creator's or an administrator's matching task replay."""
+    """Read only the creator's matching task replay."""
     try:
         metadata = await task_buffer.get_stream_task_metadata(task_id)
-        if metadata.workflow_id != workflow_id or (
-            metadata.owner_id != user.id and user.username not in settings.WORKFLOW_ADMIN_USERNAMES
-        ):
+        if metadata.workflow_id != workflow_id or metadata.owner_id != user.id:
             return _project_to_host_envelope(ApiResponse(success=False, error="task not found"), 404)
         snapshot = await task_buffer.read_stream_task(task_id, cursor)
     except LookupError:
@@ -1132,8 +1128,6 @@ def _visible_runs_stmt(user: User) -> SelectOfScalar[WorkflowRun]:
     IDs never gain access; created_by is display-only and cannot grant it.
     """
     stmt = select(WorkflowRun)
-    if user.username in settings.WORKFLOW_ADMIN_USERNAMES:
-        return stmt
     owned_sessions = select(SessionRow.id).where(SessionRow.user_id == user.id)
     return stmt.where(or_(col(WorkflowRun.session_id).is_(None), col(WorkflowRun.session_id).in_(owned_sessions)))
 
@@ -1424,7 +1418,7 @@ async def validate_workflow(
     request: Request,
     payload: Any = Body(...),
     db: DBSession = Depends(get_db_session),
-    _admin: User = Depends(require_workflow_admin),
+    _user: User = Depends(get_current_user),
 ) -> JSONResponse:
     """Preview a complete DSL definition using current facts without saving it."""
     try:
@@ -1472,7 +1466,7 @@ async def save_workflow(
     payload: Any = Body(...),
     registry: WorkflowRegistry = Depends(get_registry),
     db: DBSession = Depends(get_db_session),
-    _admin: User = Depends(require_workflow_admin),
+    _user: User = Depends(get_current_user),
 ) -> JSONResponse:
     """Full-replace save a workflow DSL definition (spec-16, S13 atomic replacement).
 
@@ -1538,7 +1532,7 @@ async def publish_workflow(
     payload: Any = Body(default=None),
     registry: WorkflowRegistry = Depends(get_registry),
     db: DBSession = Depends(get_db_session),
-    _admin: User = Depends(require_workflow_admin),
+    _user: User = Depends(get_current_user),
 ) -> JSONResponse:
     """Publish atomically; repeated publication leaves all projections untouched."""
     try:
@@ -1653,7 +1647,7 @@ async def delete_workflow_endpoint(
     request: Request,
     registry: WorkflowRegistry = Depends(get_registry),
     db: DBSession = Depends(get_db_session),
-    _admin: User = Depends(require_workflow_admin),
+    _user: User = Depends(get_current_user),
 ) -> JSONResponse:
     """Delete a workflow from registry, disk and DB; 404 if unknown (spec-18)."""
     logger.info("api_workflow_delete_requested", workflow_id=workflow_id)
@@ -1904,7 +1898,7 @@ async def prepare_node_debug(
     request: Request,
     workflow_id: str,
     node_key: str,
-    user: User = Depends(require_workflow_admin),
+    user: User = Depends(get_current_user),
     session_factory: Callable[[], DBSession] = Depends(get_node_debug_session_factory),
 ) -> JSONResponse:
     """Prepare an isolated temporary draft without starting any node or recorder."""
@@ -1917,7 +1911,7 @@ async def execute_node_debug(
     request: Request,
     workflow_id: str,
     node_key: str,
-    user: User = Depends(require_workflow_admin),
+    user: User = Depends(get_current_user),
     session_factory: Callable[[], DBSession] = Depends(get_node_debug_session_factory),
     deps: NodeDeps = Depends(get_node_debug_deps),
     workers: NodeDebugWorkers = Depends(get_node_debug_workers),
@@ -2141,10 +2135,10 @@ async def _snippet_require_bearer(request: Request) -> None:
 async def export_snippet(
     request: Request,
     workflow_id: str,
-    user: User = Depends(require_workflow_admin),
+    user: User = Depends(get_current_user),
     db: DBSession = Depends(get_db_session),
 ) -> JSONResponse:
-    """Export an administrator's selected temporary draft without side effects."""
+    """Export an authenticated user's selected temporary draft without side effects."""
     return await _snippet_http_request(request, workflow_id, db, prepare=False)
 
 
@@ -2153,7 +2147,7 @@ async def export_snippet(
 async def prepare_snippet(
     request: Request,
     workflow_id: str,
-    user: User = Depends(require_workflow_admin),
+    user: User = Depends(get_current_user),
     db: DBSession = Depends(get_db_session),
 ) -> JSONResponse:
     """Prepare a portable patch; actual application remains a local edit."""

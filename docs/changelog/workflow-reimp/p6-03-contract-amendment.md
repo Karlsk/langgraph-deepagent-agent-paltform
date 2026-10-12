@@ -18,7 +18,7 @@
 | §3 依赖 | 片段公共纯模型单点位于 snippet_models，HTTP 外层引用它；引擎消费宿主注入的已提交事实 | 引擎不能 import 宿主 schema/service/core；DSL 不依赖行为；不重复 Node/Edge/FieldDef/RunResult |
 | §4.3 引用 | 增加片段私有完整路径改写的边界：运行值位置、内部 nodes key 与显式外部 bindings 一次转换，保留转义/静态字面量 | rewrite_ref_paths 原签名和已测试泛命名空间行为保持；resolve_value/render_template/extract_ref_paths/parse_ref_string 签名与运行语义不变 |
 | §4.5 校验与 ISSUE_CODES | 唯一私有片段适配，复用正式结构/ref/类型/作用域/loop/子流规则；增加六个 SNIPPET 定位码 | validate_definition 及所有冻结检查器签名、Phase 不变；不允许 API 自拼规则或完整校验后丢错冒充局部校验 |
-| §4.16 HTTP | 两个管理员/限流只读接口，根提交当前草稿，支持合法 ID 的未保存新草稿；§3 的信封、准备状态与限额错误 | 正式运行仍 DB 真源；不从 YAML 替代必要事实，不自动保存/执行，不重绑已有子 pin |
+| §4.16 HTTP | 两个登录用户/限流只读接口，根提交当前草稿，支持合法 ID 的未保存新草稿；§3 的信封、准备状态与限额错误 | 正式运行仍 DB 真源；不从 YAML 替代必要事实，不自动保存/执行，不重绑已有子 pin |
 | 新 §4.18 片段契约 | 将独立 spec §3–6 的字段/转换/工程参数定向冻结，说明新格式版本和 ready_to_apply 边界 | 不改变旧公共数据类，片段准备不授予运行合法性 |
 | §5 HTTP 映射 | 成功准备含 ready=false 为 200，非法已提交数据 422，容量 413，必要事实不可用 503 | 异常族不新增；其他入口原映射不变 |
 | §6.2 行为 | 增加片段独立复制、完整 loop 闭包、显式依赖绑定、pin、无写入、草稿允许待接线语义 | loop/body/正式前驱保证与输出/发布门禁不放宽 |
@@ -50,7 +50,7 @@ ready_to_apply 仅指有可一次加入画布的隔离补丁，不承诺整图�
 
 ### 3.4 接口与副作用
 
-POST /workflows/{workflow_id}/snippet 与 POST /workflows/{workflow_id}/snippet/prepare 复用 require_workflow_admin，分别限流 workflows_snippet_export、workflows_snippet_prepare（默认 20 per minute）。输入 ID 须与路径一致；根不要求已保存或存在对应版本快照。
+POST /workflows/{workflow_id}/snippet 与 POST /workflows/{workflow_id}/snippet/prepare 复用 get_current_user，分别限流 workflows_snippet_export、workflows_snippet_prepare（默认 20 per minute）。输入 ID 须与路径一致；根不要求已保存或存在对应版本快照。
 
 导出缺省子 pin 按正式规则仅在副本中固定并同步子输出契约；prepare 必须使用已有 pin，复核完整相关闭包，不选“最新”或克隆子流。宿主仅读取必要已提交事实，隔离 caller-local pending 对象并保持调用者事务所有权；不 flush/commit、解密、实例化能力或探测网络。
 

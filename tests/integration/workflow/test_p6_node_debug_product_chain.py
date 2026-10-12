@@ -167,7 +167,6 @@ def product_client(debug_database: DebugDatabase, monkeypatch: pytest.MonkeyPatc
         monkeypatch.setattr(app.state.workflow_registry, name, forbidden)
     monkeypatch.setattr(api, "_refresh_current_definition", forbidden)
     monkeypatch.setattr(store, "_atomic_write", forbidden)
-    monkeypatch.setattr(api.settings, "WORKFLOW_ADMIN_USERNAMES", ["debug_admin"])
     monkeypatch.setattr(limiter, "enabled", False)
     app.dependency_overrides[get_current_user] = user
     app.dependency_overrides[api.get_node_debug_session_factory] = factory

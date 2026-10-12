@@ -25,7 +25,6 @@ from app.models.workflow_definition import (
 from app.models.workflow_run import WorkflowRun
 from app.models.provider import ModelConfig, Provider
 from app.workflow import api
-from app.workflow.auth import require_workflow_admin
 from app.workflow.registry import WorkflowRegistry
 from app.services.llm.llm_store import load_model_config
 from tests.unit.workflow.p4_fixtures import caller, leaf
@@ -46,7 +45,6 @@ def client(pg_engine: Engine, mirror_dir: Path) -> Iterator[TestClient]:
             yield session
 
     app.dependency_overrides[get_db_session] = database
-    app.dependency_overrides[require_workflow_admin] = lambda: object()
     app.dependency_overrides[api.get_current_user] = lambda: User(
         id=1,
         username="p6-test",

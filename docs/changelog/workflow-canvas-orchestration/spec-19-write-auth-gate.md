@@ -1,5 +1,8 @@
 # spec-19 · 写端点鉴权 + 前端角色门禁
 
+> **历史规则已替代（2026-10-10）**：用户确认取消工作流管理员白名单，所有已登录用户均可管理工作流；当前规则见 [CONTRACT-v2](../workflow-reimp/CONTRACT-v2.md)。以下保留原阶段记录，不作为当前权限契约。
+
+
 | 里程碑 | 端 | 人日 | 依赖 | 契约编号 |
 | --- | --- | --- | --- | --- |
 | M3 | 前后端 | 2 | spec-16、spec-18；`app/api/v1/auth.py::get_current_user` | H6（env-only）；frontend-spec §5.2；AD-10 |

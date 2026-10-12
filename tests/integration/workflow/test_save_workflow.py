@@ -28,7 +28,6 @@ from app.workflow.store import load_definition
 
 from app.api.v1.auth import get_current_user
 from app.workflow import api as workflow_api
-from app.workflow.auth import require_workflow_admin
 from app.workflow.cli import build_registry
 from app.workflow.dsl import load_dsl_from_yaml
 
@@ -95,8 +94,8 @@ def _python_payload() -> dict[str, Any]:
 def integ_client(tmp_path: Path, pg_engine: Engine) -> TestClient:
     """FastAPI app with the real save pipeline (user dir = tmp_path) and stubbed auth.
 
-    PUT is admin-gated (S19) and GET/execute are user-gated; ``test_api_auth``
-    covers both gates, so they are stubbed here rather than tested — this suite
+    All management and execution endpoints require login; ``test_api_auth``
+    covers authentication, so they are stubbed here rather than tested — this suite
     exercises the persistence pipeline.
     """
     app = FastAPI()
@@ -116,7 +115,6 @@ def integ_client(tmp_path: Path, pg_engine: Engine) -> TestClient:
             yield session
 
     app.dependency_overrides[get_db_session] = override_db
-    app.dependency_overrides[require_workflow_admin] = stub_admin
     app.dependency_overrides[get_current_user] = stub_admin
     return TestClient(app)
 

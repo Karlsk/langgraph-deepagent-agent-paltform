@@ -59,7 +59,7 @@ content: str | None = None
 ### 2.3 HTTP 与权限
 
 - `POST /workflows/{id}/tasks/stream`：登录用户，独立 `workflows_tasks_stream` 限流；body 与 `/tasks` 相同。kind=chat 409、未知 ID 404、输入字段错误 422、缓存初始化失败 503 均在返回 StreamingResponse **之前**发生，沿用统一错误信封。成功为 `text/event-stream`，禁代理缓冲。执行的是开流前已选定的当前 DB 定义和子流 pin 闭包，不因并发 PUT 改跑新版本，且只运行一次。
-- `GET /workflows/{id}/tasks/updates?task_id=&cursor=`：登录用户，独立 `workflows_tasks_updates` 限流；返回 `{events,status,next_cursor,replay_state,replay_incomplete,run_id}`，只允许该 task 的创建者或管理员且 workflow_id 匹配。`replay_state=pending|complete|incomplete`，只有完整终态帧及原子完成标记均可读时才为 complete；pending 表示过程仍未获完整性证明，不得当作完整。不存在/越权 404，负 cursor 422，缓冲不可读 503；过期后不承诺 token/过程补读，可凭已知 run_id 调用现有有权审计接口。`/chat/updates` 同样投影这两个完整性字段。
+- `GET /workflows/{id}/tasks/updates?task_id=&cursor=`：登录用户，独立 `workflows_tasks_updates` 限流；返回 `{events,status,next_cursor,replay_state,replay_incomplete,run_id}`，只允许该 task 的创建者且 workflow_id 匹配。`replay_state=pending|complete|incomplete`，只有完整终态帧及原子完成标记均可读时才为 complete；pending 表示过程仍未获完整性证明，不得当作完整。不存在/越权 404，负 cursor 422，缓冲不可读 503；过期后不承诺 token/过程补读，可凭已知 run_id 调用现有有权审计接口。`/chat/updates` 同样投影这两个完整性字段。
 - `/chat/stream`、`/chat/stream_async`、`/chat/updates`、`/chat/task_status` 原路径和会话所有权门槛不变；两个启动入口对 workflow App 共用帧投影、Answer 校准、任务缓冲和一次执行语义，`/chat/stream_async` 返回 task_id 供 updates 补读，不能把未知过程 chunk 当成 `message`。仅已发布并钉选的 workflow App 且 DSL `features.streaming=true` 走增强帧。缓存启动前失败同样 503 且不运行。普通 deepagents / streaming=false 的现行 `message` 兼容，但缓存故障检测与游标去重可共用改进。
 - `run_id/root_run_id/node_key/task_id` 都不是授权凭据；不允许利用新的补读入口绕过 P3 会话审计权限。最终审计查询仍由原鉴权管线决定可见性。
 
@@ -81,7 +81,7 @@ P6-01A task 画布沿现有稳定 `node.key` 定位节点，运行实例使用 `
 | --- | --- | --- |
 | **TC-P6-01B-01 事件身份与审计顺序** | `ports/_audit/base/registry/loop` 及 recorder 宿主适配；CONTRACT 已冻结 | 串行、同 key 多轮、fan-out、并行 loop、子流和两个重叠根 run 的 start/finish 身份配对；事件在对应审计调用后；sink/recorder 故障不改变业务结果；`meta.execution_id` 与实时一致 |
 | **TC-P6-01B-02 缓存与桥接** | 运行级 ContextVar/线程→async 桥、任务缓冲严格写入和序号 | 真实 Valkey 适配层故障替身下开流前可检测，`RPUSH` 已写但确认丢失时身份稳定且补读去重；首帧原子初始化、运行中续期、完成后 300 秒 TTL，首帧前断线仍只运行一次；append 与缺口标记都失败后 Valkey 恢复、另一进程补读仍不得报告 complete；流中缓存故障不影响业务；有界队列溢出后中间序号缺口从最后连续 seq 补读，缓存同时故障时退回审计；并发隔离与内存单进程可用 |
-| **TC-P6-01B-03 task SSE API** | 选定当前定义及 pinned 闭包、预检、`/tasks/stream` 与受权补读 | 401/403/404/409/422/503 开流前无 run；成功一次执行且 outputs 等价 `/tasks`；运行中断线继续、最终审计与画布事件一致；他人 task_id 404，管理员与限流通过 |
+| **TC-P6-01B-03 task SSE API** | 选定当前定义及 pinned 闭包、预检、`/tasks/stream` 与受权补读 | 401/403/404/409/422/503 开流前无 run；成功一次执行且 outputs 等价 `/tasks`；运行中断线继续、最终审计与画布事件一致；他人 task_id 404，创建者与限流通过 |
 | **TC-P6-01B-04 chat 真流式与 checkpointer** | workflow App wrapper/LLM 流式、现有 chat SSE 接线 | 唯一直接终端 LLM 真 token；不确定来源单次最终答复；attempt 失败 reset、最终校准、run 失败无假 answer；`/chat/stream_async` 与同步启动入口同构且不污染回复；隔离 PostgreSQL checkpointer 断线后只一次运行、历史和审计可读；内层成功但外层检查点失败时双层状态准确且无假 `answer_final`；deepagents 兼容 |
 | **TC-P6-01B-05 前端过程与实时 task 画布** | chat reducer/过程展示、task stream API/画布叠层 | 节点结果按完成序且输出脱敏、llm/tools 分类、轮次/子流实例不串；答复 final 替换 delta；刷新补读去重、故障显缺口；task 业务 outputs 和完成态叠层保持 |
 | **TC-P6-01B-06 跨路径验收** | 用最终产品链而非玩具 EXP 核对、文档收口 | 真实 registry 编译图串并行/loop/子流/并发根 run；离线假 LLM/缓存故障、隔离 PostgreSQL；后端与前端回归、lint/typecheck/构建、覆盖率 ≥80%，独立代码复核与七维报告 |

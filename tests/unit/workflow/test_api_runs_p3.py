@@ -132,7 +132,6 @@ def runs_client(engine: Engine, user: User) -> TestClient:
 @pytest.fixture()
 def history(runs_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> tuple[Engine, dict[str, User]]:
     """Keep auth configuration deterministic without an external service."""
-    monkeypatch.setattr(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin"])
     monkeypatch.setattr(settings, "WORKFLOW_RUNS_SUNSET_AT", None, raising=False)
     return runs_engine, seed_runs(runs_engine)
 
@@ -142,7 +141,7 @@ def history(runs_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> tuple[Engin
     [
         ("owner-a", ["public", "a-root"]),
         ("owner-b", ["public", "b-root"]),
-        ("admin", ["deleted-session", "missing-session", "public", "b-root", "a-root"]),
+        ("admin", ["public"]),
     ],
 )
 def test_flat_list_filters_before_count_and_pagination(history: Any, name: str, expected: list[str]) -> None:
@@ -206,9 +205,9 @@ def test_guessed_ids_do_not_reveal_runs(history: Any, path: str) -> None:
         ("owner-a", "p3-b", []),
         ("owner-a", "missing", []),
         ("owner-a", "p3-deleted", []),
-        ("admin", "p3-b", ["b-root", "b-child", "hidden-child"]),
-        ("admin", "p3-deleted", ["deleted-session"]),
-        ("admin", "missing", ["missing-session"]),
+        ("admin", "p3-b", []),
+        ("admin", "p3-deleted", []),
+        ("admin", "missing", []),
     ],
 )
 def test_session_query_reuses_owner_predicate(history: Any, name: str, session: str, expected: list[str]) -> None:
@@ -275,15 +274,15 @@ def test_detail_contains_node_metadata_and_additive_run_fields(history: Any) -> 
         assert client.get("/workflows/main/runs/public").status_code == 200
 
 
-def test_admin_can_read_every_detail_and_tree(history: Any) -> None:
-    """Admin bypass is consistent, including deleted-session audit records."""
+def test_username_does_not_bypass_session_ownership(history: Any) -> None:
+    """Workflow management access does not reveal other users' conversations."""
     engine, users = history
     with runs_client(engine, users["admin"]) as client:
-        for run_id in ("a-root", "b-root", "missing-session", "deleted-session", "public"):
-            assert client.get(f"/workflows/main/runs/{run_id}").status_code == 200
-            assert client.get(f"/workflows/main/runs?root_run_id={run_id}").status_code == 200
-        rows = client.get("/workflows/main/runs?root_run_id=a-root").json()["data"]
-        assert [row["run_id"] for row in rows] == ["a-root", "a-child", "a-grandchild", "hidden-child"]
+        for run_id in ("a-root", "b-root", "missing-session", "deleted-session"):
+            assert client.get(f"/workflows/main/runs/{run_id}").status_code == 404
+            assert client.get(f"/workflows/main/runs?root_run_id={run_id}").status_code == 404
+        assert client.get("/workflows/main/runs/public").status_code == 200
+        assert client.get("/workflows/main/runs?root_run_id=public").status_code == 200
 
 
 def test_configured_sunset_is_fixed_http_date(history: Any, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -26,7 +26,6 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.pool import StaticPool
 
 from app.api.v1.agent_assets_common import get_db_session
-from app.core.config import settings
 from app.core.logging import get_structlog_processors
 from app.models.workflow_run import WorkflowRun
 from app.services.workflow.db_run_recorder import DbRunRecorder
@@ -759,9 +758,8 @@ def save_client(tmp_path: Path, db_engine: Engine) -> Generator[TestClient, None
 
 
 def _put(client: TestClient, workflow_id: str, payload: dict[str, Any]) -> Any:
-    """PUT one definition as an allowlisted admin."""
-    with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-        return client.put(f"/workflows/{workflow_id}", json=payload)
+    """PUT one definition as an authenticated team member."""
+    return client.put(f"/workflows/{workflow_id}", json=payload)
 
 
 def _snapshots(db_engine: Engine, workflow_id: str) -> list[WorkflowVersionAsset]:
@@ -1354,12 +1352,7 @@ def test_save_workflow_dangling_edge_is_rejected_before_persistence(save_client:
 
 def test_delete_workflow_happy_path(client: TestClient) -> None:
     """DELETE registered workflow → 200, data=null, registry.has_workflow False (C6/H7 four-table sync)."""
-    from unittest.mock import patch
-
-    from app.core.config import settings
-
-    with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-        response = client.delete("/workflows/echo_demo")
+    response = client.delete("/workflows/echo_demo")
     assert response.status_code == 200
     envelope = response.json()
     assert envelope["code"] == 200
@@ -1371,8 +1364,7 @@ def test_delete_workflow_happy_path(client: TestClient) -> None:
 
 def test_delete_workflow_removes_persisted_definition(client: TestClient, db_engine: Engine) -> None:
     """Successful DELETE removes the authoritative parent and its children."""
-    with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-        response = client.delete("/workflows/echo_demo")
+    response = client.delete("/workflows/echo_demo")
     assert response.status_code == 200
     with DBSession(db_engine) as session:
         assert session.get(WorkflowDefinitionAsset, "echo_demo") is None
@@ -1380,12 +1372,7 @@ def test_delete_workflow_removes_persisted_definition(client: TestClient, db_eng
 
 def test_delete_workflow_unknown_id_returns_404(client: TestClient) -> None:
     """Unknown workflow_id → 404 + envelope; registry and disk unchanged."""
-    from unittest.mock import patch
-
-    from app.core.config import settings
-
-    with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-        response = client.delete("/workflows/nonexistent")
+    response = client.delete("/workflows/nonexistent")
     assert response.status_code == 404
     envelope = response.json()
     assert envelope["code"] == 404
@@ -1397,31 +1384,21 @@ def test_delete_workflow_unknown_id_returns_404(client: TestClient) -> None:
 
 def test_delete_workflow_idempotent_second_delete_returns_404(client: TestClient) -> None:
     """Second DELETE on same id → 404 (idempotency boundary)."""
-    from unittest.mock import patch
-
-    from app.core.config import settings
-
-    with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-        first = client.delete("/workflows/echo_demo")
-        assert first.status_code == 200
-        second = client.delete("/workflows/echo_demo")
-        assert second.status_code == 404
-        envelope = second.json()
+    first = client.delete("/workflows/echo_demo")
+    assert first.status_code == 200
+    second = client.delete("/workflows/echo_demo")
+    assert second.status_code == 404
+    envelope = second.json()
     assert envelope["code"] == 404
     assert envelope["data"] is None
 
 
 def test_delete_workflow_registry_stats_decrement(client: TestClient) -> None:
     """get_registry_stats workflow_count decrements by 1 after DELETE."""
-    from unittest.mock import patch
-
-    from app.core.config import settings
-
     registry = client.app.state.workflow_registry
     stats_before = registry.get_registry_stats()
     count_before = stats_before["workflow_count"]
-    with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-        client.delete("/workflows/echo_demo")
+    client.delete("/workflows/echo_demo")
     stats_after = registry.get_registry_stats()
     assert stats_after["workflow_count"] == count_before - 1
 
@@ -1454,7 +1431,6 @@ def test_save_workflow_rejects_unresolvable_provider_ref(save_client: TestClient
     with (
         patch("app.workflow.api.validate_reference_in_session", side_effect=fake_validate) as mock_validate,
         patch("app.workflow.api._save_definition_committed") as mock_save,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
     ):
         response = save_client.put("/workflows/save_test", json=_payload_with_provider_ref("acme/missing"))
 
@@ -1476,7 +1452,6 @@ def test_save_workflow_accepts_resolvable_provider_ref(save_client: TestClient) 
     """A valid provider_ref passes validation and the definition round-trips it (S20)."""
     with (
         patch("app.workflow.api.validate_reference_in_session", return_value=(object(), object())) as mock_validate,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
     ):
         response = save_client.put("/workflows/save_test", json=_payload_with_provider_ref("acme/gpt-4o"))
 
@@ -1494,7 +1469,6 @@ def test_save_workflow_without_provider_ref_skips_validation(save_client: TestCl
     """No provider_ref -> the facade is never touched, so env-only workflows need no DB (S20)."""
     with (
         patch("app.workflow.api.validate_reference_in_session") as mock_validate,
-        patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]),
     ):
         response = save_client.put("/workflows/save_test", json=_payload_with_provider_ref(None))
 
@@ -1640,8 +1614,7 @@ def test_delete_workflow_removes_uncompiled_entry(save_client: TestClient) -> No
     """DELETE drops an uncompiled DSL definition from the registry (C6/H7 sole deletion entry)."""
     assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
 
-    with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-        response = save_client.delete("/workflows/save_test")
+    response = save_client.delete("/workflows/save_test")
 
     assert response.status_code == 200
     assert save_client.app.state.workflow_registry.list_uncompiled() == []

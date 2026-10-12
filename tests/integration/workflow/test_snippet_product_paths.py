@@ -124,7 +124,6 @@ def product_client(snippet_database: SnippetDatabase, offline_sdk: SDK, monkeypa
 
     app.dependency_overrides[api.get_db_session] = session
     app.dependency_overrides[get_current_user] = user
-    monkeypatch.setattr(api.settings, "WORKFLOW_ADMIN_USERNAMES", ["snippet_admin"])
     monkeypatch.setattr(limiter, "enabled", False)
     monkeypatch.setattr(store, "user_workflow_dir", lambda: tmp_path)
     with TestClient(app, headers={"Authorization": "Bearer offline-authorized"}) as client:

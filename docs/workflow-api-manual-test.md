@@ -8,7 +8,7 @@
 1. Docker 全栈已启动：`make docker-up ENV=development MODE=full`
 2. 健康检查通过：`curl http://localhost:8000/health` → `{"status": "healthy"}`
 3. 已注册用户并获取 JWT token（见下方「认证」节）
-4. `.env.development` 中设置 `WORKFLOW_ADMIN_USERNAMES=admin`（写端点需要管理员权限）
+4. 所有已登录用户均可管理工作流，无需设置管理员白名单（2026-10-10 调整）；使用自己的 JWT token。
 
 ## 认证
 

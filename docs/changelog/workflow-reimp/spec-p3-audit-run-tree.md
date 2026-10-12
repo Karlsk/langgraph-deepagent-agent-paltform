@@ -180,7 +180,7 @@ workflow_node_runs（已存在，列集齐备）：
   - 旧 `GET /workflows/{id}/runs` 扁平列表端点保留一个版本周期，响应加新字段，
     始终提供弃用提示；仅部署配置固定下线日期时发送 `Sunset`（HTTP-date），
     未配置则省略，不生成滚动日期。配置值必须合法。
-  - 会话记录：管理员可查全部，普通用户仅可查自己会话及子流；列表、root_run_id
+  - 会话记录：所有用户仅可查自己会话及子流；列表、root_run_id
     树、run_id 详情统一校验，不能换查询入口绕过。非会话记录沿用现有权限。
 - GREEN：路由实现；响应 schema 含 `nodes[].sub_run_id` 供前端树化
 
@@ -222,7 +222,7 @@ workflow_node_runs（已存在，列集齐备）：
 - [x] `make lint && make typecheck`；新增代码覆盖率 ≥ 80%
 - [x] 仅新增 workflow_node_runs.meta 的保留数据增量迁移，验证既有审计行保留；
       不重建/清空审计表，无 root_run_id 历史回填或 run 级 meta 扩展
-- [x] 会话审计权限在列表、运行树和详情一致，普通用户不能读取他人会话及子流
+- [x] 会话审计权限在列表、运行树和详情一致，所有用户不能读取他人会话及子流
 - [x] loop 串行/并行与 fan-out 分支的 node_run 行齐全、iteration_index 正确（TC-P3-08）
 
 ## 7. 验收命令
@@ -266,8 +266,8 @@ make lint && make typecheck
   `id / run_id / node_key / node_type / attempt / iteration_index / sub_run_id / status /
   inputs / outputs / error / span_id / started_at / finished_at / duration_ms / tokens / meta`。
 - 权限统一来自 `Session.user_id == User.id`，`created_by` 仅展示。
-  实际 NULL session 的旧运行对已登录用户继续可见；session 行丢失或删除后，普通用户
-  不可见该运行，管理员仍可查。根不存在或不可见时，即使存在后代也返回 404；
+  实际 NULL session 的旧运行对已登录用户继续可见；session 行丢失或删除后，
+  对所有用户均不可见该运行。根不存在或不可见时，即使存在后代也返回 404；
   拥有的孤立子记录仍可经会话查询或详情读取。每个后代亦独立套用同一权限谓词。
   未知与未授权详情/根查询返回相同 `404 / run not found / data=null`。
 

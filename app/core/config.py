@@ -209,9 +209,6 @@ class Settings:
         self.JWT_ACCESS_TOKEN_EXPIRE_DAYS = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRE_DAYS", "7"))
         self.JWT_REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("JWT_REFRESH_TOKEN_EXPIRE_DAYS", "30"))
 
-        # Workflow admin allowlist (H6: env-only, no DB migration)
-        # Empty list = no one can write (safe default)
-        self.WORKFLOW_ADMIN_USERNAMES: list[str] = parse_list_from_env("WORKFLOW_ADMIN_USERNAMES", [])
         try:
             self.WORKFLOW_SUBWORKFLOW_MAX_DEPTH = int(os.getenv("WORKFLOW_SUBWORKFLOW_MAX_DEPTH", "3"))
             if self.WORKFLOW_SUBWORKFLOW_MAX_DEPTH <= 0:

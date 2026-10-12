@@ -72,17 +72,18 @@ describe('WorkflowDesignerView v2 projection', () => {
     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
   })
 
-  it('read-only capability prevents canvas edits and hides save', async () => {
+  it('allows authenticated editing without a legacy role capability', async () => {
     api.getWorkflowCapabilities.mockResolvedValueOnce({ can_edit: false })
     const wrapper = mountView()
     await flushPromises()
-    expect(canvas.props.readonly).toBe(true)
-    expect(wrapper.find('[data-testid="save-button"]').exists()).toBe(false)
+    expect(canvas.props.readonly).toBe(false)
+    expect(wrapper.find('[data-testid="save-button"]').exists()).toBe(true)
+    expect(api.getWorkflowCapabilities).not.toHaveBeenCalled()
     const editor = wrapper.find('[data-testid="workflow-json"]')
-    expect(editor.attributes('readonly')).toBeDefined()
-    await editor.setValue(JSON.stringify({ ...richWorkflow, description: 'forbidden local change' }))
+    expect(editor.attributes('readonly')).toBeUndefined()
+    await editor.setValue(JSON.stringify({ ...richWorkflow, description: 'shared local change' }))
     await wrapper.find('[data-testid="yaml-preview-button"]').trigger('click')
-    expect(wrapper.find('[data-testid="workflow-preview"]').text()).toContain('"description": "description"')
+    expect(wrapper.find('[data-testid="workflow-preview"]').text()).toContain('"description": "shared local change"')
   })
 
   it('preview shows the current local definition', async () => {

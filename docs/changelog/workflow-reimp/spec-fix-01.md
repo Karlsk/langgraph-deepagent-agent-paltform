@@ -173,7 +173,7 @@ store 只负责持久化和镜像，不依赖 registry；宿主负责提交后�
 
 ### 5.1 已批准接口
 
-新增 `POST /workflows/sync`，沿用 API 前缀、管理员鉴权、限流和统一响应信封。
+新增 `POST /workflows/sync`，沿用 API 前缀、登录鉴权、限流和统一响应信封。
 它是受管理 workflow 镜像的操作接口，不接收任意服务器路径。
 
 请求模型：
@@ -650,7 +650,7 @@ fan-out 复核同时覆盖不同长度分支、条件分支嵌在并行分支内
 - [x] `uv run pytest -m unit` 全绿，确认宿主工作流集成受影响的既有用例未回归。
 - [x] `uv run pytest -m integration tests/integration/workflow` 在隔离测试 DB 上全绿。
 - [x] `make lint`、`make typecheck` 通过；新增代码覆盖率 ≥80%，并独立检查组合行为覆盖。
-- [x] 新增 sync 路由具备管理员鉴权、rate limit、DTO、统一信封、脱敏及真实失败测试。
+- [x] 新增 sync 路由具备登录鉴权、rate limit、DTO、统一信封、脱敏及真实失败测试。
 - [x] reset dry-run/apply 和 migration 在隔离 PostgreSQL 验证，真实目标环境未擅自清理。
 - [x] 同图嵌套拒绝、body 条件分支支持、body fan-out 拒绝，三者不混淆。
 - [x] 无旧值跨 run/迭代/Send 传播；join 无提前、重复或等待未执行条件分支的问题。

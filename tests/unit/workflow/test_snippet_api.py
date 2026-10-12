@@ -69,7 +69,6 @@ def client(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClien
 
     monkeypatch.setattr(auth.settings, "JWT_SECRET_KEY", "snippet-unit-test-key-only-32-bytes")
     monkeypatch.setattr(auth.db_service, "get_user", get_user)
-    monkeypatch.setattr(api.settings, "WORKFLOW_ADMIN_USERNAMES", ["admin"])
     monkeypatch.setattr(limiter, "enabled", False)
     app.dependency_overrides[api.get_db_session] = session
     with TestClient(app) as http:
@@ -100,9 +99,10 @@ def test_actual_auth_and_success_schema(client: TestClient) -> None:
     client.headers.pop("Authorization")
     assert client.post(URL, json=body()).status_code == 401
     client.headers["Authorization"] = "Bearer " + create_access_token("2").access_token
-    denied = client.post(URL + "/prepare", json={})
-    assert denied.status_code == 403
-    assert denied.json() == {"code": 403, "message": "workflow write requires admin", "data": None}
+    member = client.post(URL + "/prepare", json={})
+    assert member.status_code == 422
+    exported = client.post(URL, json=body())
+    assert exported.status_code == 200, exported.text
 
 
 def test_limiter_is_independent_for_both_routes(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

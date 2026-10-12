@@ -156,17 +156,16 @@ def test_deployed_stream_requires_shared_buffer(
         assert session.exec(select(WorkflowRun)).all() == []
 
 
-def test_replay_is_creator_or_admin_only(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Task IDs confer no permission to another user, while admins may read."""
+def test_replay_is_creator_only(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Task IDs and usernames confer no permission to another user."""
     task_id = _frames(client.post("/workflows/echo_demo/tasks/stream", json={}))[0]["task_id"]
     url = "/workflows/echo_demo/tasks/updates"
     other = MagicMock(id=999, username="other_user")
     client.app.dependency_overrides[get_current_user] = lambda: other
     assert client.get(url, params={"task_id": task_id, "cursor": 0}).status_code == 404
-    monkeypatch.setattr(settings, "WORKFLOW_ADMIN_USERNAMES", ["stream_admin"])
     admin = MagicMock(id=999, username="stream_admin")
     client.app.dependency_overrides[get_current_user] = lambda: admin
-    assert client.get(url, params={"task_id": task_id, "cursor": 0}).status_code == 200
+    assert client.get(url, params={"task_id": task_id, "cursor": 0}).status_code == 404
 
 
 def test_updates_unavailable_is_503(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -35,7 +35,7 @@
 | §4.5、V-03、R12 校验唯一管线 | 保存/发布仍由 `validate_definition` 完整校验；调试另有唯一的纯目标校验适配，复用该模块的结构、契约、引用/作用域及嵌套规则，只选本次相关范围 | API 不自拼校验；不复制 ref 规则，不改变 `Phase` 或冻结校验器签名；替身不授予非法引用权限 |
 | §4.9/§4.11 引导及执行链 | 根调试使用隔离目标引导，允许无关 workflow 必填输入未提供；正式子流仍用完整 `build_initial_state` 和 registry 执行 | 正常 task/chat 引导、公共 registry/GraphBuilder 签名及有限预算不变 |
 | §4.12 RunRecorder | 明确调试可注入请求内存实现，根与子流不注入 DbRunRecorder；所有字段/方法不变 | 正式 API、聊天及子流 DB recorder 行为不变；V-18 容错不变 |
-| §4.16 DB 真源与端点 | 新增本文 §3 两个管理员、限流、无持久化入口；根可使用提交的临时草稿，子流仍取 DB 不可变 pin 快照 | `/tasks`、SSE、会话、PUT、publish、sync 仍按 DB 真源，不从 YAML 回退，不写全局 registry |
+| §4.16 DB 真源与端点 | 新增本文 §3 两个登录用户、限流、无持久化入口；根可使用提交的临时草稿，子流仍取 DB 不可变 pin 快照 | `/tasks`、SSE、会话、PUT、publish、sync 仍按 DB 真源，不从 YAML 回退，不写全局 registry |
 | §5 HTTP 异常映射 | **仅调试入口**：执行前 4xx/503；已启动业务异常仍使用原异常族，但响应为 200、`data.status=failed` | 其他执行入口的 500/failed 审计语义不变，200 不代表节点业务成功 |
 | §13 状态/变更记录 | 记录本次批准、门禁和实施状态 | 书面批准不等于代码或验收完成；P6-03/P7/P8 不提前关闭 |
 
@@ -57,7 +57,7 @@ API 前缀仍为 `/api/v1`，统一 `{code,message,data}` 信封；所有 HTTP D
 
 ### 3.1 权限、只读事实与草稿身份
 
-两个入口使用现有 `require_workflow_admin` 和独立限流键 `workflows_node_debug_prepare`、`workflows_node_debug`，默认各 `20 per minute`，可按现有配置覆盖。未登录 401、非编辑管理员 403、限流 429，均不执行节点。ID/hash 不是授权凭据。
+两个入口使用现有 `get_current_user` 和独立限流键 `workflows_node_debug_prepare`、`workflows_node_debug`，默认各 `20 per minute`，可按现有配置覆盖。未登录 401、限流 429，均不执行节点。ID/hash 不是授权凭据。
 
 根 workflow_id 必须仍存在，不能只凭历史快照调试已删 ID；全新工作流先创建一次。路径 ID 必须匹配草稿 ID，所选 key 必须唯一存在。`definition.version` 只是本次草稿依据的保存版本：宿主核验该 ID/version 的快照确实存在，不要求等于当前最新版。允许基于旧保存版本继续测试自己的草稿；不会静默替换成最新根定义。当前 root 删除在装配后不撤销已启动执行，不以 root 删除为由重绑任何 pin。
 
@@ -230,7 +230,7 @@ body 外传 iteration 上下文、无需 item 的 body 传 item、task 传 histo
 | 任务卡 | 行为 RED、实施及验收边界 | 依赖 |
 | --- | --- | --- |
 | **TC-P6-02-01 契约模型与目标校验** | 独立 DTO；范围/作用域与类型正确，重复/祖先冲突及非法值定位；literal/escaped/ref/deep object；无关配置失败不阻断但歧义有关作用域拒绝；默认 required/null 守卫；不复制完整校验器 | 书面契约已批准并回写 |
-| **TC-P6-02-02 输入准备与快照装配** | 管理员 prepare、真实只读事实、hash/base_version/ID、自动 pin 与有效子 outputs；无执行/无写入；旧根版本和并发新版本不重绑；execute 未 pin/hash 不符拒绝 | 01 |
+| **TC-P6-02-02 输入准备与快照装配** | 登录用户 prepare、真实只读事实、hash/base_version/ID、自动 pin 与有效子 outputs；无执行/无写入；旧根版本和并发新版本不重绑；execute 未 pin/hash 不符拒绝 | 01 |
 | **TC-P6-02-03 内存记录与投影** | 请求专属 RunRecorder 完整 start/finish、同 key/loop/Send/并发关联；脱敏/单文本及总容量，partial/error/缺 finish 不伪造；collector 故障标不完整、根终态保留；有界收集而非事后截断 | 01 |
 | **TC-P6-02-04 隔离执行与子流** | 正式 BaseNode 模板跑五种节点；loop body 游标/mock literal；实际 pin task 闭包及深度/环/输出守卫；trace/span/token 离线链；两个重叠根及失败后 contexts 复位；deadline 与取消不伪造 | 02、03、EXP-P6-02 CLOSED |
 | **TC-P6-02-05 HTTP 生命周期** | execute 独立限流/授权/容量前置、4xx/503 无执行、200 failed/tree；真实 transport/worker 断线与清理、不自动重跑；无 Valkey/DB audit/检查点写入；前端15秒默认不误用 | 04 |

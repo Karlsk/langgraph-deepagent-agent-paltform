@@ -14,11 +14,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, Session, create_engine
 
+from app.api.v1.auth import get_current_user
 from app.api.v1.agent_assets_common import get_db_session
 from app.core.limiter import limiter
 from app.models.provider import ModelConfig, Provider
 from app.workflow import api
-from app.workflow.auth import require_workflow_admin
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.validation import ValidationIssue, ValidationReport
 from tests.unit.workflow.p4_fixtures import leaf
@@ -43,7 +43,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
             yield session
 
     app.dependency_overrides[get_db_session] = database
-    app.dependency_overrides[require_workflow_admin] = lambda: object()
+    app.dependency_overrides[get_current_user] = lambda: object()
     monkeypatch.setattr(api, "validate_reference", lambda _ref: (_ for _ in ()).throw(ValueError("sk-provider-leak")))
     previous = limiter.enabled
     limiter.enabled = False
@@ -142,13 +142,13 @@ def test_preview_provider_database_unavailable_as_503(client: TestClient, monkey
     assert "provider db detail" not in response.text
 
 
-def test_preview_requires_admin(client: TestClient) -> None:
-    """The route must retain the existing admin dependency."""
+def test_preview_requires_login(client: TestClient) -> None:
+    """The route must retain the host login dependency."""
 
     def forbidden() -> None:
         raise HTTPException(status_code=403, detail="forbidden")
 
-    client.app.dependency_overrides[require_workflow_admin] = forbidden
+    client.app.dependency_overrides[get_current_user] = forbidden
     response = client.post("/workflows/validate", json=leaf("forbidden").model_dump(mode="json"))
     assert response.status_code == 403
 

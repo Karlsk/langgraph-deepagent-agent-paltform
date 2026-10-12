@@ -10,7 +10,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
-from app.core.config import settings
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.workflow import api, store
 from tests.unit.workflow import test_api as fixtures
@@ -30,7 +29,6 @@ def db_engine() -> Generator[Engine, None, None]:
 def client(tmp_path: Path, db_engine: Engine, monkeypatch: pytest.MonkeyPatch) -> Generator[TestClient, None, None]:
     """Client."""
     api.limiter.reset()
-    monkeypatch.setattr(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"])
     yield from fixtures.save_client.__wrapped__(tmp_path, db_engine)
 
 
@@ -157,8 +155,7 @@ def test_publish_unknown_authorization_and_comment_validation(
     assert client.post("/workflows/missing/publish").status_code == 404
     assert client.post("/workflows/missing/publish", json={"comment": "x" * 513}).status_code == 422
     assert client.post("/workflows/missing/publish", json={"extra": True}).status_code == 422
-    monkeypatch.setattr(settings, "WORKFLOW_ADMIN_USERNAMES", [])
-    assert client.post("/workflows/missing/publish").status_code == 403
+    assert client.post("/workflows/missing/publish").status_code == 404
     client.app.dependency_overrides.pop(api.get_current_user)
     assert client.post("/workflows/missing/publish").status_code == 403
 

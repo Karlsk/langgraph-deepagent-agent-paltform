@@ -105,7 +105,7 @@ issue 定位字段、节点或边。子流 pin 未发布用
 | --- | --- |
 | `POST /workflows/{id}/tasks` | 登录用户；body **直接是 inputs 对象**，不解包 `{"input":...}`。task 成功 data `{outputs,run_id,workflow_version,duration_ms}`；输入错 422，输出违约脱敏失败且有 failed run；chat 409 并提示会话入口。 |
 | `POST /workflows/{id}/execute` | 旧兼容端点；task 共用 /tasks 内部服务与响应形状，始终加 `Deprecation: version="workflow.execute"`；chat 409。保留已约定的一个版本周期；无固定下线日期时不造 Sunset。 |
-| `POST /workflows/{id}/publish` | 管理员；body 可省略或 `{comment}`。成功 `{version,published_at}`；无 intervening PUT 时含 `no_change:true`；门禁 422 返回完整清单。 |
+| `POST /workflows/{id}/publish` | 登录用户；body 可省略或 `{comment}`。成功 `{version,published_at}`；无 intervening PUT 时含 `no_change:true`；门禁 422 返回完整清单。 |
 | `GET /workflows/{id}/versions` | 登录用户；`page`/`pageSize` 默认 1/20、size 最大 100，复用 PageResult；version 倒序稳定分页，每项 `{version,kind,created_at,comment,status}`，只读 DB 快照。 |
 
 AgentApp chat 使用会话端点与已发布 App pin，不提供裸 chat /tasks 或 /execute。

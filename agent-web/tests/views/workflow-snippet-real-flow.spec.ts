@@ -221,8 +221,11 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
     route.params.workflowId = 'other'; await flushPromises(); release(); await flushPromises()
     expect(w.find('[data-testid="snippet-copy-text"]').exists()).toBe(false); expect(mocks.error).not.toHaveBeenCalled()
   })
-  it('permission changes disable preparation and cancel a pending copy', async () => {
-    const w = await mounted(); await w.get('[data-id="fetch"]').trigger('click'); useWorkflowCapabilities().canEdit.value = false; await nextTick()
-    expect(w.find('[data-testid="snippet-copy-button"]').exists()).toBe(false)
+  it('keeps authenticated management controls without a capability query', async () => {
+    const w = await mounted(); await w.get('[data-id="fetch"]').trigger('click')
+    await useWorkflowCapabilities().refresh(); await nextTick()
+    expect(w.find('[data-testid="snippet-copy-button"]').exists()).toBe(true)
+    expect(w.find('[data-testid="snippet-paste-button"]').exists()).toBe(true)
+    expect(calls.some(config => config.url?.endsWith('/capabilities'))).toBe(false)
   })
 })

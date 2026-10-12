@@ -15,6 +15,7 @@ from sqlalchemy import delete, text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
+from app.api.v1.auth import get_current_user
 from app.api.v1.agent_assets_common import get_db_session
 from app.core.config import settings
 from app.core.limiter import limiter
@@ -27,7 +28,6 @@ from app.models.workflow_definition import (
 )
 from app.services.agents import workflow_bridge
 from app.workflow import api, store
-from app.workflow.auth import require_workflow_admin
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.validation import Severity
 from tests.unit.workflow.p4_fixtures import caller, historical_output_consumer, leaf
@@ -82,7 +82,7 @@ def client(pg_engine: Engine, mirror_dir: Path) -> Iterator[TestClient]:
             yield session
 
     app.dependency_overrides[get_db_session] = database
-    app.dependency_overrides[require_workflow_admin] = lambda: object()
+    app.dependency_overrides[get_current_user] = lambda: object()
     previous = limiter.enabled
     limiter.enabled = False
     try:

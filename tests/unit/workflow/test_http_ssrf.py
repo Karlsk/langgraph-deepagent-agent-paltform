@@ -194,8 +194,7 @@ def _http_dsl_payload(
 
 def _put(client, workflow_id, payload):
     """以白名单管理员身份 PUT 一份定义."""
-    with patch.object(settings, "WORKFLOW_ADMIN_USERNAMES", ["admin_user"]):
-        return client.put(f"/workflows/{workflow_id}", json=payload)
+    return client.put(f"/workflows/{workflow_id}", json=payload)
 
 
 class TestRegistrationTimeValidation:

@@ -107,7 +107,6 @@ def _client_with_engine(engine: Any, monkeypatch: pytest.MonkeyPatch) -> Iterato
 
     monkeypatch.setattr(debug, "MemoryRunRecorder", memory_recorder)
     monkeypatch.setattr(python_node, "run_sandboxed", sandbox)
-    monkeypatch.setattr(api.settings, "WORKFLOW_ADMIN_USERNAMES", ["debug_admin"])
     app.dependency_overrides[get_current_user] = user
     factory = getattr(api, "get_node_debug_session_factory", None)
     if factory is not None:
@@ -168,14 +167,23 @@ def test_auth_rejection_never_assembles_or_executes(client: TestClient, suffix: 
     """Verify auth rejection never assembles or executes."""
 
     async def unauthorized() -> User:
-        if status == 401:
-            raise HTTPException(401, "authentication required")
-        return User(username="reader", email="reader@example.test", hashed_password="")
+        raise HTTPException(status, "authentication required")
 
     client.app.dependency_overrides[get_current_user] = unauthorized
     response = client.post(URL + suffix, json=draft())
     assert response.status_code == status
     assert client.app.state.calls == [] and client.app.state.recorders == [] and client.app.state.sql == []
+
+
+def test_ordinary_member_can_prepare_and_execute(client: TestClient) -> None:
+    """Temporary debug is shared management, without an administrator role."""
+    client.app.dependency_overrides[get_current_user] = lambda: User(
+        username="team_member", email="member@example.test", hashed_password=""
+    )
+    prepared = prepare(client)
+    response = client.post(URL, json=execute_body(prepared))
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["outputs"] == {"value": "value"}
 
 
 @pytest.mark.parametrize("suffix", ["", "/prepare"])
