@@ -25,6 +25,7 @@ def task_client(tmp_path, db_engine: Engine) -> Generator[TestClient, None, None
     """Reuse the established real HTTP harness."""
     yield from api_fixtures.client.__wrapped__(tmp_path, db_engine)
 
+
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("isolated_user_workflow_dir")]
 
 
@@ -32,7 +33,7 @@ def test_task_success_shape(client: TestClient) -> None:
     """Return the frozen task response shape."""
     response = client.post("/workflows/echo_demo/tasks", json={})
     assert response.status_code == 200
-    assert set(response.json()["data"]) == {"outputs", "run_id", "workflow_version", "duration_ms"}
+    assert set(response.json()["data"]) == {"outputs", "output_json", "run_id", "workflow_version", "duration_ms"}
     assert response.json()["data"]["outputs"] == {"response": "hello"}
 
 

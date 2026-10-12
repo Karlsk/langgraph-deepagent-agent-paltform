@@ -29,7 +29,7 @@ function detail(overrides: Partial<WorkflowRunDetail> = {}): WorkflowRunDetail {
     node_count: 2, error_message: null, created_by: 'owner-a', created_at: '2026-09-26T10:00:00+00:00',
     root_run_id: 'r-root', parent_run_id: null, parent_node_key: null, session_id: null,
     trace_id: 'trace-1', workflow_version: 7, kind: 'task', mode: 'release', trigger: 'api',
-    input_data: { question: 'hello' }, output_data: { answer: 'hi' }, execution_logs: [],
+    input_data: { question: 'hello' }, output_data: { answer: 'hi' }, output_json: '{"answer":"hi"}', execution_logs: [],
     nodes: [node(2, 'summarize', '2026-09-26T10:00:02+00:00'), node(1, 'fetch', '2026-09-26T10:00:01+00:00')],
     ...overrides,
   }

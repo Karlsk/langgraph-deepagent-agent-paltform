@@ -9,6 +9,7 @@ one node type that runs end-to-end without external services.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -163,7 +164,8 @@ def test_saved_workflow_executes_through_lazy_compilation(tmp_path: Path, integ_
     assert data["duration_ms"] >= 0
     assert execution.headers["Deprecation"] == 'version="workflow.execute"'
     # Declared-outputs projection (V-23): exactly the workflow output key, no node channel leakage
-    assert set(data) == {"outputs", "run_id", "workflow_version", "duration_ms"}
+    assert set(data) == {"outputs", "output_json", "run_id", "workflow_version", "duration_ms"}
+    assert json.loads(data["output_json"]) == data["outputs"]
 
 
 def test_save_pipeline_replace(tmp_path: Path, integ_client: TestClient) -> None:

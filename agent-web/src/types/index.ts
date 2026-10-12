@@ -71,6 +71,7 @@ export interface StreamEvent {
   workflow_status?: 'success' | 'failed'
   duration_ms?: number
   outputs?: Record<string, unknown>
+  output_json?: string
   error?: string
   attempt?: number
   sub_run_id?: string

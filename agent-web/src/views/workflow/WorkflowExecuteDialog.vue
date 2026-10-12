@@ -87,7 +87,8 @@ function handleFrame(event: StreamEvent): void {
   }
   if (event.type === 'task_result' && event.run_id && event.outputs && event.workflow_version !== undefined) {
     result.value = { run_id: event.run_id, workflow_version: event.workflow_version,
-      duration_ms: event.duration_ms ?? 0, outputs: event.outputs }
+      duration_ms: event.duration_ms ?? 0, outputs: event.outputs,
+      output_json: event.output_json ?? JSON.stringify(event.outputs) }
     emit('executed', result.value)
   }
   if (event.type === 'error') error.value = event.message ?? '任务执行失败'

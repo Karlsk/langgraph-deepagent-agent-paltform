@@ -135,7 +135,7 @@ describe('@/api/workflow 执行', () => {
     expect(requestMock.get).toHaveBeenCalledWith('/workflows/with%20space/tasks/updates', { params: { task_id: 't1', cursor: 11 } })
   })
   it('runTask: POST /workflows/{id}/tasks 携带 input + timeout 600s', async () => {
-    const result: WorkflowTaskResult = { outputs: { answer: 'hi' }, run_id: 'run-1', workflow_version: 4, duration_ms: 120 }
+    const result: WorkflowTaskResult = { outputs: { answer: 'hi' }, output_json: '{"answer":"hi"}', run_id: 'run-1', workflow_version: 4, duration_ms: 120 }
     requestMock.post.mockResolvedValueOnce(result)
 
     const input = { messages: ['hello'] }

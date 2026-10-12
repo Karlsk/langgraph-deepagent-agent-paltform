@@ -233,6 +233,16 @@ def _serialize_execution_logs(logs: list[ExecutionLog]) -> list[dict[str, Any]]:
     return [redact(log.model_dump(mode="json"), max_len=500) for log in logs]
 
 
+def _dumps_outputs(output: dict[str, Any]) -> str:
+    """Render a projected output dict as JSON text, alongside the dict itself.
+
+    ``ensure_ascii=False`` keeps non-ASCII values readable for consumers that
+    display the string verbatim. ``default=str`` degrades an unexpected
+    non-serializable value rather than turning a successful run into a 500.
+    """
+    return json.dumps(output, ensure_ascii=False, default=str)
+
+
 _UNSUPPORTED_SCHEMA_HINT = (
     "this endpoint only accepts the workflow DSL (schema_version '2'); recreate the definition in the new DSL"
 )
@@ -792,6 +802,7 @@ async def _pump_task_stream(
                     "workflow_version": result.workflow_version,
                     "duration_ms": result.duration_ms,
                     "outputs": result.output,
+                    "output_json": _dumps_outputs(result.output),
                 }
             )
             await bridge.finish({"type": "done", "status": "success", "workflow_status": "success"})
@@ -994,6 +1005,7 @@ async def _run_task(
             "message": "success",
             "data": {
                 "outputs": result.output,
+                "output_json": _dumps_outputs(result.output),
                 "run_id": result.run_id,
                 "workflow_version": result.workflow_version,
                 "duration_ms": result.duration_ms,
@@ -1032,6 +1044,7 @@ def _run_to_detail(row: WorkflowRun, nodes: list[WorkflowNodeRunAsset]) -> dict[
         **_run_to_summary(row),
         "input_data": row.input_data,
         "output_data": row.output_data,
+        "output_json": _dumps_outputs(row.output_data),
         "execution_logs": row.execution_logs,
         "definition_snapshot": row.definition_snapshot,
         "nodes": [_node_run_to_detail(node) for node in nodes],

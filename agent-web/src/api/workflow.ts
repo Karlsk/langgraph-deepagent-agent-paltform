@@ -119,6 +119,8 @@ export function deleteWorkflow(id: string): Promise<{ result: null; metadata: Re
 
 export interface WorkflowTaskResult {
   outputs: Record<string, unknown>
+  /** outputs 的 JSON 文本形态，供直接展示/透传的消费方使用。 */
+  output_json: string
   run_id: string
   workflow_version: number
   duration_ms: number
@@ -216,6 +218,8 @@ export interface WorkflowRunDetail extends WorkflowRunSummary {
   nodes?: WorkflowNodeAudit[]
   input_data: Record<string, unknown>
   output_data: Record<string, unknown>
+  /** output_data 的 JSON 文本形态。 */
+  output_json: string
   execution_logs: ExecutionLogView[]
   definition_snapshot?: string | null
 }
