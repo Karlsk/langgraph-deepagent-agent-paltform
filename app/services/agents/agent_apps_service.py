@@ -40,6 +40,7 @@ from app.services.agents.workflow_bridge import (
     _load_published_chat_snapshot,
     _validate_published_chat_snapshot,
     _workflow_pin_fingerprint,
+    assert_bindable_chat_workflow,
 )
 from app.workflow.store import _workflow_lock
 
@@ -75,6 +76,20 @@ def _skill_content_hash(session: Session, skill_name: str) -> str:
     if asset is None:
         raise ValueError(f"referenced skill '{skill_name}' does not exist")
     return asset.content_hash
+
+
+def validate_workflow_binding(session: Session, *, engine: str, workflow_id: str | None) -> None:
+    """Enforce the chatflow binding rule; deepagents apps ignore workflow_id.
+
+    Raises:
+        ValueError: On a blank, missing, non-chat or unpublished target (API: 422).
+    """
+    if engine != "workflow":
+        return
+    target = (workflow_id or "").strip()
+    if not target:
+        raise ValueError("workflow_id must name a published chat workflow; it cannot be blank")
+    assert_bindable_chat_workflow(session, target)
 
 
 async def _validate_publish_prerequisites(
@@ -384,7 +399,8 @@ async def patch_agent_app(
         The updated AgentApp row with bumped version.
 
     Raises:
-        ValueError: On an empty payload or a null list/dict field.
+        ValueError: On an empty payload, a null list/dict field, or a workflow
+            target that is missing, not kind=chat, or not published.
     """
     updates = patch_data.model_dump(exclude_unset=True)
     if not updates:
@@ -396,6 +412,9 @@ async def patch_agent_app(
             raise ValueError(
                 f"{field} must not be null; pass an empty {kind} to clear it"
             )
+
+    if "workflow_id" in updates:
+        validate_workflow_binding(session, engine=app_cfg.engine, workflow_id=updates["workflow_id"])
 
     for field, value in updates.items():
         setattr(app_cfg, field, value)

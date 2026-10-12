@@ -10,6 +10,7 @@ directory scan (which eagerly registers + compiles each DSL definition).
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 from unittest.mock import patch
 
 import pytest
@@ -17,6 +18,7 @@ import yaml
 
 from app.workflow import dsl, store
 from app.workflow.dsl import WorkflowDefinition, load_dsl_from_yaml
+from app.workflow.validation import ISSUE_CODES, Severity
 from tests.unit.workflow.test_graph_builder import ProbeNode  # noqa: F401 — registers the probe node type
 
 pytestmark = pytest.mark.unit
@@ -45,11 +47,13 @@ edges:
 """
 
 
-def _make_definition(workflow_id: str = "test_wf") -> WorkflowDefinition:
+def _make_definition(
+    workflow_id: str = "test_wf", kind: Literal["chat", "task"] = "task"
+) -> WorkflowDefinition:
     return WorkflowDefinition(
         schema_version="2",
         workflow_id=workflow_id,
-        kind="task",
+        kind=kind,
         name="test workflow",
         description="store round-trip fixture",
         entry_point="step_one",
@@ -268,3 +272,23 @@ def test_offline_save_propagates_mirror_failure(tmp_path: Path) -> None:
         pytest.raises(OSError, match="disk full"),
     ):
         store.save_definition(_make_definition())
+
+
+class TestKindImmutability:
+    """A stored kind never changes; deleting the row is the only way to re-choose it."""
+
+    def test_absent_row_allows_any_kind(self) -> None:
+        assert store._kind_immutability_issue(None, _make_definition(kind="chat")) is None
+
+    def test_matching_kind_is_accepted(self) -> None:
+        assert store._kind_immutability_issue("task", _make_definition(kind="task")) is None
+
+    @pytest.mark.parametrize(("stored", "submitted"), [("task", "chat"), ("chat", "task")])
+    def test_kind_change_is_located_on_the_kind_field(self, stored: str, submitted: str) -> None:
+        issue = store._kind_immutability_issue(stored, _make_definition(kind=submitted))
+        assert issue is not None
+        assert (issue.code, issue.path, issue.severity) == ("KIND_IMMUTABLE", ("kind",), Severity.error)
+        assert stored in issue.message and submitted in issue.message
+
+    def test_code_is_registered(self) -> None:
+        assert "KIND_IMMUTABLE" in ISSUE_CODES

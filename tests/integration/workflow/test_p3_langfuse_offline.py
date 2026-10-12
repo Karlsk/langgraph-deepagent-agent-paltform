@@ -41,7 +41,7 @@ from app.workflow._audit import _LLM_INVOCATION, _NODE_META, _RUN_CONTEXT
 from app.workflow.dsl import Edge, FieldDef, FieldType, Node
 from app.workflow.ports import NodeDeps, RunContext
 from app.workflow.registry import WorkflowRegistry
-from app.workflow.store import _publish_definition_committed, load_definition, save_definition
+from app.workflow.store import _publish_definition_committed, delete_definition_yaml, load_definition, save_definition
 from tests.unit.agents.test_workflow_runtime import _make_app
 from tests.unit.workflow.test_graph_builder import make_definition
 
@@ -441,6 +441,8 @@ def test_actual_async_chatgraph_retains_sdk_ancestor_through_threadpool(
         parent.edges = [Edge(source="sub", target="reply"), Edge(source="reply", target="END")]
         published_child = _publish_definition_committed(session, "child", None)
         parent.nodes[0].config["version"] = published_child.version
+        # kind is immutable once stored: drop the current row and rebuild under the same id.
+        delete_definition_yaml("parent", session=session)
         save_definition(parent, session=session)
         published_root = _publish_definition_committed(session, "parent", None)
     monkeypatch.setattr(workflow_bridge.database_service, "engine", pg_engine)

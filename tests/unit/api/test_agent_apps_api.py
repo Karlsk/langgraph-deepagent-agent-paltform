@@ -42,6 +42,7 @@ from app.models.agent_assets import AgentApp
 from app.models.provider import DEFAULT_MODEL_REF, ModelConfig, Provider
 from app.models.subagent_trace import SubAgentTrace
 from app.models.user import User
+from app.models.workflow_definition import WorkflowDefinitionAsset
 from app.schemas.agent_apps import SubAgentTestResult
 from app.services.agents import agent_apps_service, skills_store
 from pydantic import ValidationError
@@ -843,6 +844,74 @@ def test_delete_agent_app_removes_row(client: TestClient) -> None:
     assert client.delete(f"/apps/{app_id}").status_code == 200
     assert client.get(f"/apps/{app_id}").status_code == 404
     assert client.delete(f"/apps/{app_id}").status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# AgentApp workflow binding
+# ---------------------------------------------------------------------------
+
+
+def _seed_workflow(
+    db_session: DBSession, workflow_id: str, *, kind: str = "chat", status: str = "published"
+) -> None:
+    """Seed one workflow definition row as a binding target."""
+    db_session.add(
+        WorkflowDefinitionAsset(workflow_id=workflow_id, kind=kind, status=status, entry_point="emit")
+    )
+    db_session.commit()
+
+
+def test_create_workflow_app_binds_published_chat_workflow(client: TestClient, db_session: DBSession) -> None:
+    """POST /apps accepts the only bindable shape: a published chat workflow."""
+    _seed_workflow(db_session, "chat-flow")
+    response = client.post("/apps", json=_app_body(engine="workflow", workflow_id="chat-flow"))
+    assert response.status_code == 201
+    assert unwrap(response, expected_code=201)["workflow_id"] == "chat-flow"
+
+
+def test_create_workflow_app_rejects_unknown_workflow(client: TestClient) -> None:
+    """A dangling binding is rejected at create time, not at publish time."""
+    response = client.post("/apps", json=_app_body(engine="workflow", workflow_id="ghost"))
+    assert response.status_code == 422
+    assert unwrap(client.get("/apps")) == []
+
+
+@pytest.mark.parametrize(("kind", "status"), [("task", "published"), ("chat", "draft")])
+def test_create_workflow_app_rejects_unbindable_target(
+    client: TestClient, db_session: DBSession, kind: str, status: str
+) -> None:
+    """Only kind=chat + status=published is bindable; everything else is 422."""
+    _seed_workflow(db_session, "target", kind=kind, status=status)
+    response = client.post("/apps", json=_app_body(engine="workflow", workflow_id="target"))
+    assert response.status_code == 422
+    assert unwrap(client.get("/apps")) == []
+
+
+def test_create_deepagents_app_ignores_workflow_binding(client: TestClient) -> None:
+    """A deepagents app never consults the workflow catalog."""
+    response = client.post("/apps", json=_app_body(workflow_id="ghost"))
+    assert response.status_code == 201
+
+
+def test_patch_rebind_keeps_the_previous_target_on_rejection(client: TestClient, db_session: DBSession) -> None:
+    """PATCH rebind runs the same gate and leaves the stored binding untouched."""
+    _seed_workflow(db_session, "chat-flow")
+    _seed_workflow(db_session, "task-flow", kind="task")
+    _seed_workflow(db_session, "draft-flow", status="draft")
+    app_id = unwrap(
+        client.post("/apps", json=_app_body(engine="workflow", workflow_id="chat-flow")), expected_code=201
+    )["id"]
+
+    for target in ("task-flow", "draft-flow", "ghost"):
+        assert client.patch(f"/apps/{app_id}", json={"workflow_id": target}).status_code == 422
+    stored = unwrap(client.get(f"/apps/{app_id}"))
+    assert stored["workflow_id"] == "chat-flow"
+    assert stored["version"] == 1
+
+    _seed_workflow(db_session, "chat-flow-2")
+    rebound = unwrap(client.patch(f"/apps/{app_id}", json={"workflow_id": "chat-flow-2"}))
+    assert rebound["workflow_id"] == "chat-flow-2"
+    assert rebound["version"] == 2
 
 
 # ---------------------------------------------------------------------------

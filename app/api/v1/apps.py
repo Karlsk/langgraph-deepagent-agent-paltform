@@ -137,13 +137,19 @@ async def create_agent_app(
         (status=draft, engine=deepagents).
 
     Raises:
-        HTTPException: 422 when the name is already taken.
+        HTTPException: 422 when the name is already taken, or when an
+            engine='workflow' app names a missing, non-chat or unpublished
+            workflow.
     """
     try:
         existing = db.exec(select(AgentApp).where(col(AgentApp.name) == payload.name)).first()
         if existing is not None:
             logger.warning("agent_app_create_conflict", name=payload.name)
             raise HTTPException(status_code=422, detail=f"agent app '{payload.name}' already exists")
+
+        agent_apps_service.validate_workflow_binding(
+            db, engine=payload.engine, workflow_id=payload.workflow_id
+        )
 
         app_cfg = AgentApp(
             name=payload.name,
@@ -166,6 +172,8 @@ async def create_agent_app(
         return ApiResponse.success(app_cfg, code=201)
     except HTTPException:
         raise
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         logger.exception("agent_app_create_failed", name=payload.name)
         raise HTTPException(status_code=500, detail=str(exc)) from exc

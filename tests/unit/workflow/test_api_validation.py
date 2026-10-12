@@ -314,3 +314,23 @@ def test_put_provider_database_error_is_safe_503(client: TestClient, monkeypatch
     assert response.status_code == 503
     assert response.json()["code"] == 503
     assert "sk-provider-db-secret" not in response.text
+
+
+@pytest.mark.usefixtures("isolated_user_workflow_dir")
+def test_preview_and_put_reject_a_kind_change(client: TestClient) -> None:
+    """Both save routes locate a kind flip on the ``kind`` field and keep the stored row."""
+    assert client.put("/workflows/kind_pin", json=leaf("kind_pin").model_dump(mode="json")).status_code == 200
+
+    flipped = leaf("kind_pin").model_dump(mode="json")
+    flipped["kind"] = "chat"
+    for response in (
+        client.post("/workflows/validate", json=flipped),
+        client.put("/workflows/kind_pin", json=flipped),
+    ):
+        assert response.status_code == 422
+        located = [issue for issue in _issues(response.json()) if issue["code"] == "KIND_IMMUTABLE"]
+        assert [issue["field"] for issue in located] == ["kind"]
+
+    with Session(client.app.state.test_engine) as session:
+        asset = session.get(api.WorkflowDefinitionAsset, "kind_pin")
+    assert asset is not None and asset.kind == "task"

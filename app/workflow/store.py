@@ -44,6 +44,7 @@ from app.workflow.validation import (
     Phase,
     Severity,
     ValidationContext,
+    ValidationIssue,
     ValidationReport,
     WorkflowMeta,
     _prepare_subworkflows,
@@ -319,6 +320,25 @@ def _next_version(session: Session, workflow_id: str) -> int:
     return (current or 0) + 1
 
 
+def _kind_immutability_issue(stored_kind: str | None, definition: dsl.WorkflowDefinition) -> ValidationIssue | None:
+    """Locate a kind flip against the stored row; a deleted row may be rebuilt either way.
+
+    ``kind`` decides the whole document contract (inputs vs. session query, the
+    answer outlet, memory, subworkflow eligibility), so an in-place flip would
+    silently re-interpret every pinned version and every bound AgentApp.
+    """
+    if stored_kind is None or stored_kind == definition.kind:
+        return None
+    return ValidationIssue(
+        code="KIND_IMMUTABLE",
+        path=("kind",),
+        message=(
+            f"kind 保存后不可变更（已存 {stored_kind}，提交 {definition.kind}）；"
+            "如需改变类型请删除该工作流后以同 ID 重建"
+        ),
+    )
+
+
 def _preview_definition(
     session: Session, definition: dsl.WorkflowDefinition, *, max_nesting_depth: int
 ) -> tuple[dsl.WorkflowDefinition, ValidationReport]:
@@ -328,6 +348,10 @@ def _preview_definition(
         ctx = _load_validation_context(session, definition, max_nesting_depth=max_nesting_depth)
         report = validate_definition(definition, ctx)
         prepared, _ = _prepare_subworkflows(definition, ctx)
+        stored = session.get(WorkflowDefinitionAsset, definition.workflow_id)
+        kind_issue = _kind_immutability_issue(stored.kind if stored is not None else None, definition)
+        if kind_issue is not None:
+            report.issues.insert(0, kind_issue)
     return prepared, report
 
 

@@ -10,7 +10,7 @@ from sqlmodel import Session as DBSession
 from app.api.v1.auth import get_current_user
 from app.core.config import Settings, settings
 from app.workflow import api
-from app.workflow.store import save_definition
+from app.workflow.store import delete_definition_yaml, save_definition
 from tests.unit.workflow import test_api as api_fixtures
 
 
@@ -64,6 +64,8 @@ def test_execute_chat_uses_same_kind_split(client: TestClient, db_engine: Engine
     definition.nodes[0].outputs[0].key = "answer"
     definition.nodes[0].inputs = {"answer": "hello"}
     with DBSession(db_engine) as session:
+        # kind is immutable once stored: drop the current row and rebuild under the same id.
+        delete_definition_yaml(definition.workflow_id, session=session)
         save_definition(definition, session=session)
     response = client.post("/workflows/echo_demo/execute", json={})
     assert response.status_code == 409

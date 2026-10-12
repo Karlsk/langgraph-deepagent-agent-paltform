@@ -1,6 +1,8 @@
 # 工作流引擎 · 编码契约 v2（CONTRACT v2）
 
-> 状态：**v2.6.3：P6-03获批范围已实现、独立复核并完成七维验收与文档收口（2026-10-10，修复 `2334c51b`），8项非阻塞Minor保留。** 书面稿 `ed8c65a1`、独立计划 `effdf1b7` 分别获批准，EXP CLOSED。P6-02获批范围已[验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留。P6-01A/01B及P3/P4/P5/Fix-01结论保持；旧日期条目保留历史边界。此次仅更新状态，不变更§0–12冻结语义。
+> **2026-10-10 团队权限调整（用户确认）**：取消 `WORKFLOW_ADMIN_USERNAMES` 与管理员角色门禁；所有已登录用户均可创建、编辑、删除、发布、校验、同步、临时调试及复制/粘贴工作流。管理接口统一使用宿主 `get_current_user`，保留认证、限流、输入校验和执行安全规则。兼容 `GET /workflows/capabilities` 对已登录用户返回 `can_edit=true`；前端管理入口不依赖该查询。聊天会话审计仍按 `Session.user_id` 隔离，task 补读仍核对创建者与 workflow_id，不再有管理员例外。以下历史变更记录中的管理员描述仅反映当时状态。
+
+> 状态：**v2.6.5：新增 `KIND_IMMUTABLE`（`kind` 首次保存后不可变，删除后同 ID 重建是唯一改类型途径）与 AgentApp 绑定期门禁（存在 + `kind=chat` + `status=published`），见 §12-10（2026-10-10 用户裁决）；冻结签名逐字不变，未新增 Phase 或异常类。v2.6.4：团队工作流管理取消管理员白名单；P6-03获批范围已实现、独立复核并完成七维验收与文档收口（2026-10-10，修复 `2334c51b`），8项非阻塞Minor保留。** 书面稿 `ed8c65a1`、独立计划 `effdf1b7` 分别获批准，EXP CLOSED。P6-02获批范围已[验收](evidence/p6-02/verification-report.md)，六项非阻塞Minor保留。P6-01A/01B及P3/P4/P5/Fix-01结论保持；旧日期条目保留历史边界。P6-03收口时仅更新状态；本次权限修订以顶部的2026-10-10用户确认规则为准，其余冻结语义不变。
 > 八项裁决及提交 `518c22b` 的完整书面稿已批准；后续方案 B 已另获批准，修复提交 `2dc51bc` 经独立限定复核通过，P4 获批范围已完成正式验收。详见 [验收记录](p4-acceptance.md)。
 > 裁决见 [P4 进度记录](p4-progress.md)，完整设计见 [P4 spec](spec-p4-subworkflow-contract.md)。
 > 获批 P3 范围已实现并验收（最终源码 `963faa4`），见 [P3 验收记录](p3-acceptance.md)；本次交付不改变已验收的 Fix-01 结论。
@@ -75,7 +77,7 @@
 1. 仅执行所选可执行节点；subworkflow 包含钉选子 task，React 包含内部工具/迭代。loop 容器不单独调试，body 可模拟游标调试。
 2. 已创建工作流允许未保存根草稿及合法引用的字面样例；原表达式、正式解析/输出/安全/tracing/嵌套规则保持。只检目标相关范围，保存/发布仍完整校验。
 3. 根与子流仅请求内存过程，脱敏后一次 JSON 返回；不写定义/版本/引用/审计/镜像/Valkey/聊天/checkpoint，不提供历史或补读。实际工具副作用与部署 tracing 不被“临时”自动撤销。
-4. 管理员 prepare/debug 两入口，独立限流；执行前定位错误 4xx/装配不可用 503，执行后业务失败 HTTP 200 且 status=failed。关闭/断线不取消已启动工作，亦不自动重跑。
+4. 登录用户 prepare/debug 两入口，独立限流；执行前定位错误 4xx/装配不可用 503，执行后业务失败 HTTP 200 且 status=failed。关闭/断线不取消已启动工作，亦不自动重跑。
 5. 预算默认上限 600 秒并取草稿 timeout 的较小值，正式更短期限生效；同步调用不承诺即时强杀。入站默认 2 MiB，过程 1,000 节点 activation/2 MiB，最终输出另 2 MiB；收集时有界并明确截断/省略/不完整，真实业务状态不因展示超限改变。
 
 细则见 [P6-02 spec](spec-p6-02-single-node-debug.md) §3–8；书面批准不等于实施计划批准、EXP 关闭或验收完成。以下增补只适用于 P6-02，不改变既有公共签名、正式入口或数据表。
@@ -108,7 +110,7 @@
   允许仅为该列进行保留数据的增量迁移；P3 不增加 run 级 meta，也不重建或清空审计表。
 - `RunContext.input_data` 为默认空的字典，引擎为每个实际运行填充输入的隔离副本，
   宿主持久化统一脱敏及截断；不增加运行表入参列。
-- 会话审计：管理员可查全部，普通用户仅可查自己会话及其子流；所有运行列表、
+- 会话审计：所有用户仅可查自己会话及其子流；所有运行列表、
   root_run_id 树、run_id 详情均使用同一权限规则。非会话运行保留现有访问策略。
 - P3 自动验收使用真实 Langfuse SDK + 离线 exporter + 假 LLM，验证 trace/span/token
   关联；真实 Langfuse 平台可见性为独立环境联调项，不能用离线结果宣称平台已验证。
@@ -461,6 +463,8 @@ ISSUE_CODES: frozenset[str] = frozenset({
     "KIND_OUTPUTS_REQUIRED", "SECRET_PLAINTEXT", "SECRET_REF_AMBIGUOUS",
     "MEMORY_WINDOW_INVALID", "MEMORY_ON_TASK", "FIELDS_DEPTH_INVALID",
     "JSON_FIELDS_FORBIDDEN",
+    # kind 首次保存后不可变更（v2.6.5，§12-10，2026-10-10 用户裁决）
+    "KIND_IMMUTABLE",
     # P6-01A 编辑器预检与 PUT 共享的输入定位码
     "DSL_SHAPE_INVALID", "NODE_POLICY_INVALID",
     # P6-02 请求调试的定位码（不新增异常类；§4.16/spec §2）
@@ -569,6 +573,14 @@ loop 零轮/退出及回边均纳入，无充分静态证据时保守拒绝。�
 `PUBLISH_OUTPUTS_INCOMPLETE`，chat Answer 缺失用 `ANSWER_OUTLET_MISSING`。
 P4 子流发布门禁核对**所钉快照**为 published，不取该子流当前定义的状态；未发布用
 `PUBLISH_DEP_NOT_PUBLISHED`。错误定位到字段、节点或边，发布 422 返回全部 issue。
+
+**kind 不可变（v2.6.5，§12-10）**：`kind` 决定整份文档契约（`inputs` vs. 会话 `query`、
+Answer 出口、memory、子流可嵌套性），首次保存后不得由 PUT 就地翻转。该事实属宿主数据库
+快照，引擎校验器不查库，因此由宿主在 `_preview_definition` 内比对已存定义行后**前插**
+`KIND_IMMUTABLE`（`path=("kind",)`，severity=error）：PUT 与 `POST /workflows/validate`
+共用同一形态，前端据此定位到工作流元信息面板。前插保证它领跑 422 顶层 `message`；
+不短路其余检查器，预览副本仍完整钉选子流。已存行不存在（新建，或删除后以同 ID 重建）
+时任意 kind 均放行——删除只移除当前定义行，快照与审计按 §4.17 保留。
 
 Fix-01 错误码使用：非法 ref 对象/模板路径 → REF_INVALID；不存在目标才用 REF_NOT_FOUND。
 边端点/不支持结构 → GRAPH_TOPOLOGY_INVALID；汇合边界不能唯一推导 → GRAPH_JOIN_AMBIGUOUS；
@@ -1125,7 +1137,7 @@ run 独立的线程安全收集器按实际完成顺序记录，不能靠节点�
 > 编译不得发布半初始化缓存。显式 register_workflow 立即编译端口保留。
 > **P1 的未编译 execute=409 已撤销**；编译失败沿用现有 execute 脱敏错误信封。
 > 同步 Session 接口保留；async 路由的 DB/文件阻塞适配须在执行器 worker 中运行。
-> **P6-02 定向例外（v2.6.2）**：管理员单节点根可使用提交的临时草稿，依据的保存快照仍须存在；
+> **P6-02 定向例外（v2.6.2）**：登录用户单节点根可使用提交的临时草稿，依据的保存快照仍须存在；
 > 该草稿不是已保存版本，不更新 DB/global registry。子流仍 DB 不可变 pin 真源；其他入口保持上述规则。
 > **P6-03 定向例外（v2.6.3）**：两个片段接口读取提交的当前草稿；合法 ID 的全新未保存根也可用，不要求根保存版本存在。子流 pin 和必要宿主事实仍来自 DB 已提交数据；此例外不扩展到正式运行或 P6-02。
 
@@ -1134,28 +1146,28 @@ run 独立的线程安全收集器按实际完成顺序记录，不能靠节点�
 | `GET /workflows` | 当前 DB 定义摘要，按 workflow_id 排序；registry 仅为缓存，不覆盖 DB 真源 |
 | `GET /workflows/{id}` | 从三表一致性重建完整 DSL（format=json\|yaml）；未知 ID → 404，无磁盘 fallback |
 | `PUT /workflows/{id}` | DSL 解析 → validate_definition/既有安全守卫 → DB 事务分配版本并保存三表/不可变 draft 快照 → commit → 权威回读并发布未编译定义、尽力更新镜像（两者失败互不阻断）。即使正文与上次相同也创建新 draft；200 data 仍为完整 DSL；DB 失败 rollback/500，镜像失败仅 metadata 告警 |
-| `POST /workflows/validate` | P6-01A：管理员无写入预检，接收完整 `WorkflowDefinition` JSON；独立 `workflows_validate` 限流键。成功 200 data=`{definition,catalog,warnings}`；失败 422 `data.metadata.issues` 为 `{field,message,code}` 清单。认证/授权沿用 401/403，DB 不可用为 503 |
+| `POST /workflows/validate` | P6-01A：登录用户无写入预检，接收完整 `WorkflowDefinition` JSON；独立 `workflows_validate` 限流键。成功 200 data=`{definition,catalog,warnings}`；失败 422 `data.metadata.issues` 为 `{field,message,code}` 清单。认证/授权沿用 401/403，DB 不可用为 503 |
 | `POST /workflows/{id}/tasks` | 新（P5）：body = inputs 对象（不解包 `input`）→ `{outputs, run_id, workflow_version, duration_ms}`；422 字段级；kind=chat → 409；当前定义可为 draft |
 | `POST /workflows/{id}/tasks/stream` | P6-01B：同 `/tasks` body/当前定义及子流 pin 闭包，登录用户、独立 `workflows_tasks_stream` 限流；开流前 404/409/422/503，无 run；成功返回 `text/event-stream`，一次执行 |
-| `GET /workflows/{id}/tasks/updates?task_id=&cursor=` | P6-01B：登录用户、独立 `workflows_tasks_updates` 限流；创建者或管理员且 workflow_id 匹配才可补读；未知/越权 404，负 cursor 422，缓存不可读 503 |
-| `POST /workflows/{id}/publish` | 新（P5）：管理员发布当前定义；门禁通过后同事务新建 published 快照并更新当前定义 → `{version, published_at}`；仅当前版已发布且期间无 PUT 时原版 + `no_change=true`；422 门禁清单 |
+| `GET /workflows/{id}/tasks/updates?task_id=&cursor=` | P6-01B：登录用户、独立 `workflows_tasks_updates` 限流；创建者且 workflow_id 匹配才可补读；未知/越权 404，负 cursor 422，缓存不可读 503 |
+| `POST /workflows/{id}/publish` | 新（P5）：登录用户发布当前定义；门禁通过后同事务新建 published 快照并更新当前定义 → `{version, published_at}`；仅当前版已发布且期间无 PUT 时原版 + `no_change=true`；422 门禁清单 |
 | `GET /workflows/{id}/versions` | 新（P5）：从不可变快照读 version/kind/created_at/comment/status，version 倒序、稳定分页；不从 YAML 推断 |
 | `GET /workflows/{id}/catalog` | 新（P2）：`VariableCatalog` |
 | `POST /workflows/{id}/execute` | DB 当前版本懒编译并执行，未知 ID → 404；不再采用 P1 未编译 409。P5 起 task 与 /tasks 共用内部执行服务并加 `Deprecation: version="workflow.execute"`，chat → 409，一个周期后移除（原定边界不变） |
 | `GET /workflows/{id}/runs?root_run_id=` | 新（P3）：run 树；详情含 `nodes[].sub_run_id` |
 | `GET /runs?session_id=` | 新（P3）：**全局端点**，跨 workflow 查会话数据流（按 session 聚合 run 树） |
 | `DELETE /workflows/{id}` | 先提交定义三表删除，再清当前 registry/cache、尽力删镜像；保留快照与 run 历史，同 ID 重建续号。被引用 → 409 + 影响面仍由 P4 交付 |
-| `POST /workflows/{id}/nodes/{key}/debug/prepare` | P6-02：管理员，完整草稿目标预检、所需引用/类型/默认值、相关自动 pin/hash/limits；无执行、无写入 |
-| `POST /workflows/{id}/snippet` | P6-03：管理员，只读导出当前草稿选区，完整 loop/内部边/布局/依赖，副本自动 pin；无保存或执行 |
-| `POST /workflows/{id}/snippet/prepare` | P6-03：管理员，只读重验片段/显式绑定，确定性改名、隔离补丁、草稿诊断及输入 hash；无应用或执行 |
-| `POST /workflows/{id}/nodes/{key}/debug` | P6-02：管理员，临时草稿/hash/字面替身/模拟上下文重新校验后仅执行目标；一次 JSON 的真实状态/脱敏输出/内存过程 |
+| `POST /workflows/{id}/nodes/{key}/debug/prepare` | P6-02：登录用户，完整草稿目标预检、所需引用/类型/默认值、相关自动 pin/hash/limits；无执行、无写入 |
+| `POST /workflows/{id}/snippet` | P6-03：登录用户，只读导出当前草稿选区，完整 loop/内部边/布局/依赖，副本自动 pin；无保存或执行 |
+| `POST /workflows/{id}/snippet/prepare` | P6-03：登录用户，只读重验片段/显式绑定，确定性改名、隔离补丁、草稿诊断及输入 hash；无应用或执行 |
+| `POST /workflows/{id}/nodes/{key}/debug` | P6-02：登录用户，临时草稿/hash/字面替身/模拟上下文重新校验后仅执行目标；一次 JSON 的真实状态/脱敏输出/内存过程 |
 
 **P3 会话审计权限（v2.4.0）**：上述 run 树/会话端点及既有 run 列表和详情均须鉴权。
-管理员可查全部；普通用户仅可查自己会话的记录及其子流。权限不得因换用 workflow_id、
+所有用户仅可查自己会话的记录及其子流。权限不得因换用 workflow_id、
 root_run_id 或 run_id 绕过。非会话运行沿用既有访问策略；未知或无权访问的记录不泄露内容。
 
 **Fix-01 新路由**：`POST /workflows/sync`（在动态 ID 路由前登记），沿用 API 前缀、
-管理员鉴权、DB 依赖、统一响应信封和独立 `workflows_sync` 限流键；不接收任意路径。
+登录鉴权、DB 依赖、统一响应信封和独立 `workflows_sync` 限流键；不接收任意路径。
 `data` 为 §4.17 `WorkflowSyncReport`。请求 DTO 单点定义于 `api.py`：
 
 ```python
@@ -1184,6 +1196,11 @@ data 仍为已提交完整 DSL。失败日志事件
 旧 `/execute` 的弃用头始终提供，不配置固定下线日期时不发送虚构的 Sunset。
 AgentApp chat 必须执行其发布时所钉的最新已发布 chat 快照；旧已发布 App 的 pin
 若为空，运行时拒绝并要求重新发布；工作流已删除也不得仅凭历史快照启动日常会话。
+**绑定期门禁（v2.6.5，§12-10）**：`engine="workflow"` 的 App 在创建与改绑时即校验
+`workflow_id` 指向**存在、`kind=chat` 且 `status=published`** 的定义，否则 422 且
+不写入、不递增 `version`；`engine="deepagents"` 忽略该字段。宿主经 `workflow_bridge`
+门面读取工作流事实，API 不直查他模块模型。发布期仍按上句重新钉选，绑定期通过不构成
+发布承诺：目标后续被取消发布或转换类型时，需重新发布 App 才能继续服务会话。
 
 **P6-01A 预检（2026-09-28）**：`POST /workflows/validate` 与 PUT 共用 DSL 解析、节点安全、
 `provider_ref` 可用性、引用、子流依赖和自动 pin 校验，读取同一类数据库事实快照。
@@ -1202,7 +1219,7 @@ registry，不分配版本。PUT 独立重新校验并在原持锁事务内提�
 只有已发布、版本钉选、DSL `features.streaming=true` 的 workflow App 启用增强；
 deepagents/streaming=false 的现有消息兼容。显式 task stream 始终给节点进度。
 新补读入口不得以 task_id、run_id 或 root_run_id 绕过 §4.16 的会话审计权限；
-task 补读须核对创建者（管理员例外）及 workflow_id。
+task 补读须核对创建者及 workflow_id，不按用户名授予例外。
 
 宿主 `StreamEvent` 追加 `run_started`、`node_started`、`node_finished`、
 `run_finished`、`answer_delta`、`answer_reset`、`answer_final`、`task_result` 帧，
@@ -1237,7 +1254,7 @@ run 成功但外层等待完成的 checkpointer/结果投影失败而不同。`d
 [Spec-P6-01B](spec-p6-01b-sse.md) §2–3。
 
 **P6-02 HTTP/生命周期细则（v2.6.2，已批准、未实施）**：两个入口使用
-`require_workflow_admin`，独立 `workflows_node_debug_prepare`/`workflows_node_debug` 限流键，
+`get_current_user`，独立 `workflows_node_debug_prepare`/`workflows_node_debug` 限流键，
 默认各 `20 per minute`。请求/结果 DTO 单点定义在宿主 `app/schemas/workflow_debug.py`，
 复用 WorkflowDefinition；精确字段/枚举见 [P6-02 spec](spec-p6-02-single-node-debug.md) §3。
 根当前 ID 须存在，path/key 与草稿相符；依据的旧保存版本允许，未保存草稿明确标
@@ -1512,7 +1529,7 @@ workflow_version，保留当前定义业务字段及其他所有模块/模板/�
 
 ### 4.18 P6-03 snippet 只读转换契约（v2.6.3）
 
-两个 `/api/v1/workflows/{workflow_id}/snippet` 与 `/snippet/prepare` POST 接口使用 `require_workflow_admin`，独立限流 `workflows_snippet_export`、`workflows_snippet_prepare`，默认均 `20 per minute`。请求/响应字段、严格格式、定位和转换定向冻结于 [spec](spec-p6-03-snippet-copy-paste.md) §3–6；宿主信封为 `{code,message,data}`。路径 ID 与完整原始草稿 ID 一致，不将原始声明存在性在解析时合并。
+两个 `/api/v1/workflows/{workflow_id}/snippet` 与 `/snippet/prepare` POST 接口使用 `get_current_user`，独立限流 `workflows_snippet_export`、`workflows_snippet_prepare`，默认均 `20 per minute`。请求/响应字段、严格格式、定位和转换定向冻结于 [spec](spec-p6-03-snippet-copy-paste.md) §3–6；宿主信封为 `{code,message,data}`。路径 ID 与完整原始草稿 ID 一致，不将原始声明存在性在解析时合并。
 
 片段 `format=workflow-snippet`、严格整数 `snippet_version=1`、`schema_version="2"`；复用 Node/Edge/FieldType，只含扩选节点、内部非 END 边、节点布局和无 default/取值的依赖类型描述。字段 default 未声明与显式 null 保留，静态及未知配置无损；source 仅来源说明。原 key 最大 128 字符，超长拒绝；先保留所有目标和片段原 key，再依源顺序分配 `_copy`、`_copy_2` 后缀，冲突时仅截短新 key 基干。节点/边/body/layout 同步改名，路径依 §4.3 一次改写；边 label 保留。
 
@@ -1775,8 +1792,19 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 7. sdn 存量明文密钥：~~切换日批量迁移将报 error，该流置 `needs_migration` 不可执行~~（迁移器删除后该路径作废）。**已裁决（2026-09-21）+ 已落地（2026-09-22，P1）**：不给一次性豁免开关；sdn 样例已按新 DSL 手工重写为 `state` + `assign` + 条件回边的 dispatch 规范形态（spec-p8 §2.5 参考实现），密钥改为 `secrets.sdn_password.env: SDN_PASSWORD`（R5，`.env.example` 已登记注释项）；保存期校验对该样例零 error 级 issue。其余用户流如遇同类 error，一律 422 拒绝 + 人工修复后重新 PUT（AD-V2-20）。
 8. sdn DSL 已保留为 tracked `app/sdn/config/sdn_alert_inspection.template.yaml`，由 `test_samples.py` / `test_samples_refs.py` 无条件校验。它是 P8 规范参考，不能据此宣称 assign/dispatch 业务能力已交付。Fix-01 条件 body、task 子流和负例全部在 tracked examples/fixtures，验收不依赖 ignored user YAML。
 9. 流级 `output` 通道的投影规则（v2.2.0 ⑥）。**已闭合（2026-09-22 用户裁决，v2.2.1）**：「同名投影」冻结为规范形态（V-23）——workflow `outputs` 的每个 key 必须在终端节点 outputs 契约中**唯一**命中同名 key（0 命中/多命中 → 保存期 `OUTPUT_KEY_UNPROJECTED`，check_contracts，TC-P2-04 附用例），编译期直投 `output.<key>`。投影实现归编译器（graph_builder），P5 `outputs_contract.validate_outputs` 只做运行期类型复核。
+10. `kind` 可变性与 AgentApp 绑定校验（**已裁决，2026-10-10 用户裁决，v2.6.5**）。原状：PUT 的 upsert 直接覆写 `kind`，创建/改绑 App 接受任意 `workflow_id` 字符串，错误只在发布期或运行期暴露；前端绑定下拉列出全部工作流。两项裁决：① **`kind` 首次保存后不可变**——新增 issue code `KIND_IMMUTABLE`（已加入 §4.5 ISSUE_CODES）并**走 report 通道**而非新异常，使 PUT 与 `POST /workflows/validate` 给出同形态的字段级 422（定位 `kind`），删除后以同 ID 重建是唯一改类型途径；② **绑定期门禁取最严口径「存在 + `kind=chat` + `status=published`」**，创建与改绑同校验，前端下拉按同一条件过滤。先例：`LOOP_BODY_FANOUT`（本条第 4 项）同为「保存期新码 + 后续再评估放宽」。遗留非阻塞项：已绑定的 App 若目标后续被取消发布/改类型，下拉会显示裸值且再次保存将 422（`SubWorkflowNodeForm.vue` 的「保留当前值」禁用项是同类问题的既有解法），本次不实现。
 
 ## 13. 变更管理与 Phase 自检
+
+- **2026-10-10 v2.6.5 kind 不可变与 AgentApp 绑定门禁（§12-10 用户裁决）**：§4.5 新增
+  `KIND_IMMUTABLE`（结构码，宿主在 `_preview_definition` 内比对已存定义行后前插，
+  `path=("kind",)`），§4.5 增「kind 不可变」段，P5 API 细则 AgentApp pin 段增绑定期门禁
+  「存在 + `kind=chat` + `status=published`」。冻结的 `ValidationIssue` / `ValidationContext` /
+  `WorkflowMeta` / `validate_definition` 及五个子检查器签名逐字不变，未新增 Phase 或异常类；
+  PUT 与 `POST /workflows/validate` 共用同一投影，前端 `mapV2Issues` 无需改动即可定位到
+  工作流面板。AgentApp 侧走 API → `agent_apps_service.validate_workflow_binding` →
+  `workflow_bridge.assert_bindable_chat_workflow` 门面，校验先于任何写入。既有公共端点、
+  数据表与执行路径不变；未 push/merge/deploy。
 
 - **2026-10-08 P6-03 Task 1 闭环**：共享纯模型/HTTP DTO/六码已实现，源码6025ac9c；79专项/3700unit/lint/typecheck及168/168新增语句覆盖通过，两席独立复核批准（C0/I0）。[收口记录](evidence/p6-03/controller/task-1-closure.md)保存原失败和当前证据；两项Minor保留，Task2–6与整体验收待完成。旧公共函数/DSL模型/Phase/异常不变。
 

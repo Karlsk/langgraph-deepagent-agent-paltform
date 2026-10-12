@@ -84,6 +84,8 @@ ISSUE_CODES: frozenset[str] = frozenset(
         "ENTRY_MISSING",
         "KIND_INPUTS_FORBIDDEN",
         "KIND_OUTPUTS_REQUIRED",
+        # Kind immutability (CONTRACT v2 §12-10): only a rebuild may re-choose it.
+        "KIND_IMMUTABLE",
         "SECRET_PLAINTEXT",
         "SECRET_REF_AMBIGUOUS",
         "MEMORY_WINDOW_INVALID",

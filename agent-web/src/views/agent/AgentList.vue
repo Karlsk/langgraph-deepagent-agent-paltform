@@ -119,7 +119,7 @@ interface NameOption {
 }
 const skillOptions = ref<NameOption[]>([])
 const subagentOptions = ref<NameOption[]>([])
-/** 绑定工作流下拉选项：取自 listWorkflows（engine='workflow' 时使用） */
+/** 绑定工作流下拉选项：取自 listWorkflows，仅 kind=chat 且已发布（engine='workflow' 时使用） */
 const workflowOptions = ref<NameOption[]>([])
 /** MCP 服务下拉选项：取自 listMcpServers（仅 enabled 的 server） */
 const mcpServerOptions = ref<NameOption[]>([])
@@ -189,14 +189,16 @@ async function loadSubAgentOptions(): Promise<void> {
   }
 }
 
-/** 拉绑定工作流下拉选项：单次失败降级为空数组 */
+/** 拉绑定工作流下拉选项：只保留可绑定的已发布 chat 流；单次失败降级为空数组 */
 async function loadWorkflowOptions(): Promise<void> {
   try {
     const rows = await listWorkflows()
-    workflowOptions.value = rows.map((row: WorkflowSummary) => ({
-      value: row.workflow_id,
-      label: row.description ? `${row.workflow_id}（${row.description}）` : row.workflow_id,
-    }))
+    workflowOptions.value = rows
+      .filter((row: WorkflowSummary) => row.kind === 'chat' && row.status === 'published')
+      .map((row: WorkflowSummary) => ({
+        value: row.workflow_id,
+        label: row.description ? `${row.workflow_id}（${row.description}）` : row.workflow_id,
+      }))
   } catch {
     workflowOptions.value = []
   }

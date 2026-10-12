@@ -205,6 +205,26 @@ def initialize_host_workflows(registry: WorkflowRegistry) -> None:
     logger.info("workflow_definitions_loaded", count=len(definitions))
 
 
+def assert_bindable_chat_workflow(session: Session, workflow_id: str) -> None:
+    """Gate an AgentApp binding on the same facts publication later re-checks.
+
+    Binding a task workflow, a draft, or a dangling id is rejected here so the
+    mistake surfaces on the create/rebind request instead of on publish.
+
+    Raises:
+        ValueError: Naming the missing or unbindable target (API: 422).
+    """
+    asset = session.get(WorkflowDefinitionAsset, workflow_id, populate_existing=True)
+    if asset is None:
+        raise ValueError(f"referenced workflow '{workflow_id}' does not exist")
+    if asset.kind != "chat":
+        raise ValueError(
+            f"workflow '{workflow_id}' is kind='{asset.kind}'; engine='workflow' apps bind chat workflows only"
+        )
+    if asset.status != "published":
+        raise ValueError(f"workflow '{workflow_id}' is not published; publish it before binding it to an app")
+
+
 def _load_published_chat_snapshot(
     session: Session, workflow_id: str, version: int | None = None
 ) -> tuple[WorkflowDefinition, str]:

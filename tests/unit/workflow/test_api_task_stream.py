@@ -20,7 +20,7 @@ from app.services.agents import task_buffer
 from app.workflow import api
 from app.workflow.models import RunResult
 from app.workflow.ports import RunContext
-from app.workflow.store import save_definition
+from app.workflow.store import delete_definition_yaml, save_definition
 from tests.unit.workflow import test_api as api_fixtures
 
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("isolated_user_workflow_dir")]
@@ -92,6 +92,8 @@ def test_prestream_failure_has_no_run(
         definition.nodes[0].outputs[0].key = "answer"
         definition.nodes[0].inputs = {"answer": "hello"}
         with DBSession(db_engine) as session:
+            # kind is immutable once stored: drop the current row and rebuild under the same id.
+            delete_definition_yaml(definition.workflow_id, session=session)
             save_definition(definition, session=session)
     if condition == "cache":
 

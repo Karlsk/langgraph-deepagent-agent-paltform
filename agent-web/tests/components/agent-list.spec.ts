@@ -589,8 +589,10 @@ beforeEach(() => {
   assetsMock.listSkills.mockResolvedValue(SKILL_ROWS.map((row) => ({ ...row })))
   subagentsMock.listSubAgents.mockResolvedValue(SUBAGENT_ROWS.map((row) => ({ ...row })))
   workflowMock.listWorkflows.mockResolvedValue([
-    { workflow_id: 'wf-echo', node_count: 1, entry_point: 'start', description: '回声' },
-    { workflow_id: 'wf-support', node_count: 3, entry_point: 'start', description: '客服' },
+    { workflow_id: 'wf-echo', kind: 'chat', status: 'published', node_count: 1, entry_point: 'start', description: '回声' },
+    { workflow_id: 'wf-support', kind: 'chat', status: 'published', node_count: 3, entry_point: 'start', description: '客服' },
+    { workflow_id: 'wf-task', kind: 'task', status: 'published', node_count: 2, entry_point: 'start', description: '任务流' },
+    { workflow_id: 'wf-draft', kind: 'chat', status: 'draft', node_count: 2, entry_point: 'start', description: '草稿会话流' },
   ])
   permissionGroupMock.listPermissionGroups.mockResolvedValue([
     { id: 1, name: 'admin-tools', tool_names: ['dangerous_tool'], description: '管理员工具组', created_by: 'seed' },
@@ -866,7 +868,7 @@ describe('AgentList 引擎选择器（chatflow / engine=workflow）', () => {
     expect(engineSelect.attributes('data-disabled')).toBe('false')
   })
 
-  it('切换到 workflow 引擎：显示绑定工作流下拉，隐藏 deepagents 字段', async () => {
+  it('切换到 workflow 引擎：绑定下拉只列已发布的 chat 流，隐藏 deepagents 字段', async () => {
     const wrapper = mountPage()
     await flushPromises()
     await findButton(wrapper, '新建 Agent').trigger('click')
@@ -888,13 +890,12 @@ describe('AgentList 引擎选择器（chatflow / engine=workflow）', () => {
     expect(props).not.toContain('subagent_names')
     expect(props).not.toContain('interrupt_on')
 
-    // 绑定工作流下拉选项来自 listWorkflows
+    // 绑定工作流下拉只列可绑定目标：kind=chat 且已发布
     const wfOptions = wrapper
       .find('.el-form-item-stub[data-prop="workflow_id"]')
       .findAll('.el-option-stub')
       .map((o) => o.attributes('data-value'))
-    expect(wfOptions).toContain('wf-echo')
-    expect(wfOptions).toContain('wf-support')
+    expect(wfOptions).toEqual(['wf-echo', 'wf-support'])
   })
 
   it('创建 workflow 应用：payload 仅含 name/engine/workflow_id，不含 deepagents 字段', async () => {
