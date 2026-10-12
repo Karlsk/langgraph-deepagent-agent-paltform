@@ -13,6 +13,7 @@ import WorkflowActionsV2 from './WorkflowActionsV2.vue'
 import WorkflowMetaPanelV2 from '@/views/workflow/panel/WorkflowMetaPanelV2.vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import NodeDebugPanel from '@/views/workflow/panel/NodeDebugPanel.vue'
+import NodeConfigDialog from './NodeConfigDialog.vue'
 import CanvasContextMenu from './canvas/CanvasContextMenu.vue'
 import type { ContextMenuItem } from './canvas/CanvasContextMenu.vue'
 import NodePickerDialog from './canvas/NodePickerDialog.vue'
@@ -113,6 +114,13 @@ const selectedEdge = computed(() => {
   return index === undefined ? null : definition.value?.edges[Number(index)] ?? null
 })
 const selectedNodeText = ref('')
+const nodeConfigOpen = computed(() => selectedNode.value !== null)
+/** 无效 JSON / 未确认 key 草稿期间拒绝关闭，保证草稿留在弹窗里可修正。 */
+const nodeConfigCloseBlocked = computed(() => nodeJsonInvalid.value || nodeKeyDraft.value !== null)
+function onRequestCloseNodeDialog(): void {
+  if (nodeConfigCloseBlocked.value) return
+  selectedNodeId.value = null
+}
 const debugVisible = ref(false)
 const panelTab = ref<'settings' | 'lastrun'>('settings')
 const debugPanel = ref<InstanceType<typeof NodeDebugPanel> | null>(null)
@@ -466,17 +474,11 @@ onMounted(() => { void refreshCapabilities() })
             </li>
           </ol>
         </nav>
-        <h2>{{ selectedNode ? `节点 ${selectedNode.key}` : selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
-        <div v-show="!selectedNode && !selectedEdge"><WorkflowMetaPanelV2 v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="onMetaValidity" /></div>
-        <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :lastrun-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
-          <template #lastrun>
-            <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null || edgeDialogOpen" @close="closeDebug" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
-          </template>
-        </NodeConfigPanel>
+        <h2>{{ selectedEdge ? `边 ${selectedEdgeId}` : '工作流定义' }}</h2>
+        <div v-show="!selectedEdge"><WorkflowMetaPanelV2 v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="onMetaValidity" /></div>
         <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
-        <textarea v-if="selectedNode" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onNodeInput" />
-        <div v-else-if="selectedEdge"><pre data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre><button class="app-btn app-btn--secondary" :disabled="topologyReadonly" @click="edgeDialogOpen = true">编辑边</button><button class="app-btn app-btn--danger" :disabled="topologyReadonly" @click="removeEdge">删除边</button></div>
+        <div v-if="selectedEdge"><pre data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre><button class="app-btn app-btn--secondary" :disabled="topologyReadonly" @click="edgeDialogOpen = true">编辑边</button><button class="app-btn app-btn--danger" :disabled="topologyReadonly" @click="removeEdge">删除边</button></div>
         <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onDocumentInput" />
       </section>
     </div>
@@ -484,6 +486,14 @@ onMounted(() => { void refreshCapabilities() })
     <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :node-names="definition?.nodes.map(n => n.key) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
     <CanvasContextMenu :visible="menuVisible" :x="menuX" :y="menuY" :items="menuItems" @action="onMenuAction" @close="closeContextMenu" />
     <NodePickerDialog ref="nodePicker" @pick="onAddNode" />
+    <NodeConfigDialog :open="nodeConfigOpen" :title="selectedNode ? `节点 ${selectedNode.key}` : '节点配置'" :close-blocked="nodeConfigCloseBlocked" @request-close="onRequestCloseNodeDialog">
+      <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :key-draft="nodeKeyDraft" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :lastrun-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
+        <template #lastrun>
+          <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || nodeKeyDraft !== null || edgeDialogOpen" @close="closeDebug" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+        </template>
+      </NodeConfigPanel>
+      <textarea v-if="selectedNode" class="designer-node-json" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onNodeInput" />
+    </NodeConfigDialog>
     <DslPreviewDialog ref="dslPreview" :json="jsonText" :filename="`${definition?.workflow_id || 'workflow'}.json`" />
     <DslImportDialog ref="dslImport" @import="onImportDsl" />
   </div>
@@ -562,4 +572,5 @@ onMounted(() => { void refreshCapabilities() })
 .designer-json-panel h2 { margin: 0; font-size: 14px; }
 .designer-json-panel p { font-size: 12px; color: var(--color-text-secondary); }
 .designer-json-panel textarea { flex: 1; min-height: 200px; resize: horizontal; font-family: monospace; font-size: 12px; }
+.designer-node-json { width: 100%; min-height: 180px; margin-top: 12px; resize: vertical; font-family: monospace; font-size: 12px; }
 </style>

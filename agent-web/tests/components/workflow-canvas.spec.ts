@@ -40,7 +40,7 @@ const {
       handlers.paneClick = () => e('pane-click')
       handlers.nodesChange = (changes: unknown) => e('nodesChange', changes)
       handlers.edgesChange = (changes: unknown) => e('edgesChange', changes)
-      handlers.paneContextMenu = (event: MouseEvent) => e('paneContextMenu', event)
+      handlers.paneContextMenu = (event: unknown) => e('paneContextMenu', event)
       handlers.nodeContextMenu = (nodeMouseEvent: unknown) => e('nodeContextMenu', nodeMouseEvent)
     },
   }
