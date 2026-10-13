@@ -73,6 +73,8 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
     await flushPromises()
     expect(flow.emitted('nodeDragStop')).toHaveLength(1)
     expect(w.text()).toContain('未保存')
+    // happy-dom 在真实拖拽后会短暂吞掉派发的 click，多等一轮宏任务再点工具栏。
+    await flushPromises(); await flushPromises()
     await w.get('[data-testid="snippet-copy-button"]').trigger('click'); await w.get('[data-testid="snippet-export"]').trigger('click'); await flushPromises()
     expect(JSON.parse(calls.find(c => c.url?.endsWith('/snippet'))!.data).definition.ui_layout.nodes.fetch).toEqual({ x: 100, y: 90 })
   })
