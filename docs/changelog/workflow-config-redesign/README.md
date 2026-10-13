@@ -1,6 +1,6 @@
 # Workflow 配置与编排改造 specs
 
-> 创建日期：2026-10-13。状态：**设计草案，未实施，未冻结新契约**。
+> 创建日期：2026-10-13。状态：**spec 01 已获批准并实施中；spec 02–04 为设计草案，未实施、未冻结**。
 > Python 基线：`workflow-reimp` / `f0ec797ba273b46a08a74dee81dbecbf29de13ce`。
 > Go 对照基线：`59d701c`，项目 `go-hify` 的 `internal/workflow` 与 `web/src/views/workflow`。
 > 本次仅新增本目录文档；未修改产品代码、旧 CONTRACT、数据库、依赖或测试。

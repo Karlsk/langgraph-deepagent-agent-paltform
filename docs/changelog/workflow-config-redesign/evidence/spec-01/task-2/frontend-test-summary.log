@@ -1,0 +1,11 @@
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on workflow transition before late delivery  511ms
+   ✓ P6 temporary debug designer wiring > invalidates synchronously on edge transition before late delivery  321ms
+   ✓ P6 temporary debug designer wiring > new workflow explains create-first and does not call prepare  663ms
+
+ Test Files  125 passed (125)
+      Tests  1384 passed (1384)
+   Start at  16:06:29
+   Duration  25.72s (transform 5.95s, setup 11.09s, collect 22.20s, tests 49.54s, environment 30.59s, prepare 9.36s)
+
+Full output: frontend-test.log.gz
+Raw SHA256: 6fbff7565fedbfb35dd0a4ebf66e4971c9c5829280ff36d76bc64a8a27a3930a

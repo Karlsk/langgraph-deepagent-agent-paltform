@@ -251,15 +251,15 @@ describe('LlmNodeForm 回填', () => {
     expect(modelSelect(wrapper)!.attributes('data-value')).toBe('acme/gpt-4o')
   })
 
-  it('无 provider_ref 但 model_name 命中某 model_id → 反查选中对应 ref', () => {
+  it('spec 01: environment_model_is_not_provider_binding even when model_id matches', () => {
     const wrapper = mountForm({ llm_type: 'anthropic', model_name: 'claude-sonnet-4-5' })
-    expect(modelSelect(wrapper)!.attributes('data-value')).toBe('claude-co/sonnet')
+    expect(modelSelect(wrapper)!.attributes('data-value')).toBe('claude-sonnet-4-5')
   })
 
-  it('反查歧义时按 llm_type 消歧', () => {
+  it('spec 01: environment path stays unbound for same model_id', () => {
     // mini 的 model_id 是 gpt-4o-mini，只属 acme；构造一个跨 provider 同 model_id 的场景
     const wrapper = mountForm({ llm_type: 'openai', model_name: 'gpt-4o-mini' })
-    expect(modelSelect(wrapper)!.attributes('data-value')).toBe('acme/mini')
+    expect(modelSelect(wrapper)!.attributes('data-value')).toBe('gpt-4o-mini')
   })
 
   it('都不命中 → 显示原始 model_name（不丢用户数据）', () => {
@@ -330,7 +330,7 @@ describe('LlmNodeForm config 完整性与门禁', () => {
 
   it('props.config 外部变化 → 表单同步（切换节点）', async () => {
     const wrapper = mountForm({ llm_type: 'openai', model_name: 'gpt-4o-mini' })
-    expect(modelSelect(wrapper)!.attributes('data-value')).toBe('acme/mini')
+    expect(modelSelect(wrapper)!.attributes('data-value')).toBe('gpt-4o-mini')
 
     await wrapper.setProps({ config: { provider_ref: 'claude-co/sonnet', model_name: 'claude-sonnet-4-5' } })
     await flushPromises()

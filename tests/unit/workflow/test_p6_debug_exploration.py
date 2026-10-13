@@ -517,7 +517,8 @@ def test_real_runnable_body_identity(offline_sdk: SDK, node_type: str, while_bod
     assert result["nodes__selected__outputs"] == (
         {"index": 0}
         if node_type == "python"
-        else {"response": "index=0", "model": "gpt-4o-mini", "tokens": {"in": 2, "out": 3, "total": 5}}
+        # Spec 01 approved identity correction: use the resolved client, not the config hint.
+        else {"response": "index=0", "model": "offline-p6-02", "tokens": {"in": 2, "out": 3, "total": 5}}
     )
     assert [end[1] for end in recorder.ends] == ["selected"]  # loop container never invoked
 

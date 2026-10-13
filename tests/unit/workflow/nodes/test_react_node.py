@@ -18,6 +18,11 @@ from contextlib import contextmanager
 from typing import Any
 
 import pytest
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.tools import tool
+from pydantic import PrivateAttr
+
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from pydantic import ValidationError
 
@@ -32,6 +37,7 @@ from app.workflow.models import (
 from app.workflow.nodes.base import set_run_collector
 from app.workflow.nodes.react_node import DEFAULT_OUTPUTS, ReactConfig, ReactNode
 from app.workflow.ports import NodeDeps
+from app.workflow.var_pool import VarPool
 
 pytestmark = pytest.mark.unit
 
@@ -473,3 +479,55 @@ class TestLogging:
         patch_agent(monkeypatch)
         set_run_collector(None)
         assert outputs_of(run_node(make_node()))["result"] == "final answer"
+
+
+class _RetryableModelError(Exception):
+    status_code = 503
+
+
+class _ToolThenTransientModel(BaseChatModel):
+    _calls: int = PrivateAttr(default=0)
+
+    @property
+    def _llm_type(self) -> str:
+        return "test"
+
+    def bind_tools(self, tools: Any, **kwargs: Any) -> Any:
+        return self
+
+    def _generate(self, messages: Any, stop: Any = None, run_manager: Any = None, **kwargs: Any) -> ChatResult:
+        self._calls += 1
+        if self._calls == 2:
+            raise _RetryableModelError("temporary")
+        answer = AIMessage(content="done", response_metadata={"model_name": "actual-react-model"})
+        if self._calls == 1:
+            answer = AIMessage(
+                content="", tool_calls=[{"name": "record_once", "args": {}, "id": "call-1", "type": "tool_call"}]
+            )
+        return ChatResult(generations=[ChatGeneration(message=answer)])
+
+
+def test_react_retries_model_only_without_replaying_tool(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run the real graph: failure after a tool must retry the model, not replay the tool."""
+    calls: list[str] = []
+
+    @tool
+    def record_once() -> str:
+        """Record a side effect."""
+        calls.append("tool")
+        return "recorded"
+
+    model = _ToolThenTransientModel()
+    sleeps: list[float] = []
+    monkeypatch.setattr("tenacity.nap.sleep", sleeps.append)
+    deps = NodeDeps(
+        chat_model_factory=lambda ref, overrides: model, tool_resolver=lambda names, servers: [record_once]
+    )
+    node = make_node(config={"max_retries": 1}, deps=deps)
+    with collector() as audit:
+        result = node.execute(VarPool({}))
+    assert result["result"] == "done"
+    assert calls == ["tool"]
+    assert model._calls == 3
+    assert sleeps == [1.0]
+    assert audit.logs[-1].output_data["model"] == "actual-react-model"

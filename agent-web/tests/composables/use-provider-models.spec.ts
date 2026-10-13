@@ -144,7 +144,7 @@ describe('useProviderModels', () => {
     expect(loaded.value).toBe(true)
   })
 
-  it('listProviders 失败 → 降级为空目录，不抛错', async () => {
+  it('spec 01: listProviders 失败不缓存，可重试', async () => {
     listProvidersMock.mockRejectedValue(new Error('network down'))
     listAllProviderModelsMock.mockResolvedValue([makeModel('acme', 'm1', 'm1-id')])
 
@@ -153,10 +153,10 @@ describe('useProviderModels', () => {
 
     expect(groups.value).toEqual([])
     expect(loading.value).toBe(false)
-    expect(loaded.value).toBe(true)
+    expect(loaded.value).toBe(false)
   })
 
-  it('listAllProviderModels 失败 → 降级为空目录，不抛错', async () => {
+  it('spec 01: listAllProviderModels 失败不缓存，可重试', async () => {
     listProvidersMock.mockResolvedValue([makeProvider('acme', 'OPENAI')])
     listAllProviderModelsMock.mockRejectedValue(new Error('network down'))
 
@@ -164,7 +164,7 @@ describe('useProviderModels', () => {
     await expect(refresh()).resolves.toBeUndefined()
 
     expect(groups.value).toEqual([])
-    expect(loaded.value).toBe(true)
+    expect(loaded.value).toBe(false)
   })
 
   it('byModelId 支持反查；同 model_id 跨 provider 时返回全部命中', async () => {
@@ -213,4 +213,22 @@ describe('useProviderModels', () => {
     await load(true)
     expect(listProvidersMock).toHaveBeenCalledTimes(1)
   })
+})
+
+it('provider_reload_recovers_and_stale_response_is_ignored', async () => {
+  const store = useProviderModels()
+  listProvidersMock.mockRejectedValueOnce(new Error('offline'))
+  await store.refresh()
+  expect(store.loaded.value).toBe(false)
+  listProvidersMock.mockResolvedValue([makeProvider('fresh', 'OPENAI')])
+  listAllProviderModelsMock.mockResolvedValue([makeModel('fresh', 'mini', 'm')])
+  await store.load()
+  expect(store.byRef.value.has('fresh/mini')).toBe(true)
+  let release!: (value: ReturnType<typeof makeProvider>[]) => void
+  listProvidersMock.mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
+  const old = store.refresh()
+  await store.refresh()
+  release([makeProvider('old', 'OPENAI')])
+  await old
+  expect(store.byRef.value.has('fresh/mini')).toBe(true)
 })

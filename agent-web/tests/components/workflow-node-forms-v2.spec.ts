@@ -114,3 +114,15 @@ it('refuses template append after a literal dollar without silently turning the 
   expect((wrapper.vm as unknown as { node: NodeV2DTO }).node.inputs.url).toEqual({ ref: ['sys', 'run_id'] })
   expect(wrapper.find('[data-testid="template-insert-error"]').exists()).toBe(false)
 })
+
+it('react_sections_preserve_each_other through edits and clearing owned fields', async () => {
+  const wrapper = panel('react', { config: { model_name: 'custom', max_iterations: 9, mcp_servers: ['old'], base_url: 'https://test', extra_params: { seed: 4 }, future: { x: true } }, inputs: { user_prompt: 'query' } })
+  await wrapper.get('[data-testid="config-max_iterations"]').setValue('3')
+  let node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
+  expect(node.config).toMatchObject({ base_url: 'https://test', extra_params: { seed: 4 }, future: { x: true } })
+  await wrapper.get('[data-testid="config-extra_params"]').setValue('{"seed":7}')
+  await wrapper.get('[data-testid="config-base_url"]').setValue('')
+  node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
+  expect(node.config).toMatchObject({ max_iterations: 3, mcp_servers: ['old'], future: { x: true }, extra_params: { seed: 7 } })
+  expect(node.inputs.user_prompt).toBe('query')
+})

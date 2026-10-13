@@ -298,3 +298,25 @@ def test_load_model_config_malformed_reference_raises(db_session: Session) -> No
 
     with pytest.raises(ValueError, match="invalid model reference"):
         llm_store.load_model_config(db_session, "no-slash")
+
+
+def test_workflow_options_apply_all_parameters_without_changing_agent_defaults(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The new opt-in path owns retries; existing two-argument callers retain SDK retries."""
+    factory = _CapturingFactory()
+    monkeypatch.setattr(llm_store, "ChatOpenAI", factory)
+    monkeypatch.setattr(settings, "MAX_LLM_CALL_RETRIES", 4)
+    model = _make_model(extra_params={"temperature": 0.9, "max_tokens": 800, "top_p": 0.5, "seed": 7})
+    provider = _make_provider()
+    llm_store.build_chat_model(provider, model)
+    assert factory.kwargs is not None
+    assert factory.kwargs["max_retries"] == 4
+    assert "top_p" not in factory.kwargs
+    llm_store.build_chat_model(provider, model, workflow_overrides={"temperature": 0, "max_tokens": 0, "top_p": 0})
+    assert factory.kwargs["max_retries"] == 0
+    assert factory.kwargs["temperature"] == 0
+    assert factory.kwargs["max_completion_tokens"] == 0
+    assert factory.kwargs["top_p"] == 0
+    assert factory.kwargs["model_kwargs"] == {"seed": 7}
+    assert model.extra_params["temperature"] == 0.9

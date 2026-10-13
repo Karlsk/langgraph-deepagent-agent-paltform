@@ -162,8 +162,9 @@ class LLMNode(BaseNode):
         try:
             messages = self._build_messages(pool)
             message_count = len(messages)
-            response = self._invoke_with_retry(self._build_client(), messages)
-            output = self._project_output(response)
+            client = self._build_client()
+            response = self._invoke_with_retry(client, messages)
+            output = self._project_output(response, client)
             self._log(message_count, output, (time.perf_counter() - started) * 1000, error=None)
         except Exception as exc:
             # 异常分支：记录后重抛（H2/R6，禁止死 except）
@@ -176,12 +177,12 @@ class LLMNode(BaseNode):
         """V-13 message construction, shared with the react node."""
         return build_chat_messages(self.inputs, pool, key=self.key)
 
-    def _project_output(self, response: Any) -> dict[str, Any]:
+    def _project_output(self, response: Any, client: Any = None) -> dict[str, Any]:
         """Map one provider response onto the frozen §4.8 outputs contract."""
         usage = getattr(response, "usage_metadata", None) or {}
         return {
             "response": response.content,
-            "model": self._llm_config.model_name,
+            "model": actual_model_name(response, client, self._llm_config.model_name),
             "tokens": {
                 "in": _usage_count(usage.get("input_tokens")),
                 "out": _usage_count(usage.get("output_tokens")),
@@ -314,7 +315,10 @@ class LLMNode(BaseNode):
                 node_name=self.key,
                 node_type=self.node_type,
                 input_data={"message_count": message_count, "model": self._llm_config.model_name},
-                output_data={"model": self._llm_config.model_name, "tokens": output.get("tokens", {})},
+                output_data={
+                    "model": output.get("model", self._llm_config.model_name),
+                    "tokens": output.get("tokens", {}),
+                },
                 execution_time_ms=execution_time_ms,
                 error=error,
             )
@@ -367,6 +371,44 @@ def resolve_base_url(cfg: LLMConfig) -> str | None:
     return None
 
 
+def actual_model_name(response: Any, client: Any, fallback: str) -> str:
+    """Read identity locally from the response, then the resolved client."""
+    metadata = getattr(response, "response_metadata", None) or {}
+    candidates = (
+        metadata.get("model_name"),
+        metadata.get("model"),
+        getattr(client, "model_name", None),
+        getattr(client, "model", None),
+    )
+    return next((value for value in candidates if isinstance(value, str) and value), fallback)
+
+
+def validate_generation_parameters(cfg: LLMConfig) -> None:
+    """Prevent extra generation options from replacing assembly or explicit fields."""
+    reserved = {
+        "api_key",
+        "openai_api_key",
+        "anthropic_api_key",
+        "model",
+        "model_name",
+        "base_url",
+        "openai_api_base",
+        "api_key_env",
+        "base_url_env",
+        "provider_ref",
+        "max_retries",
+        "retry_base_delay",
+        "model_kwargs",
+        "http_client",
+        "http_async_client",
+        "callbacks",
+    }
+    conflicts = {"temperature", "max_tokens", "max_completion_tokens", "top_p"}
+    invalid = sorted(set(cfg.extra_params) & (reserved | conflicts))
+    if invalid:
+        raise ConfigError(f"extra_params cannot override reserved or explicit parameters: {', '.join(invalid)}")
+
+
 def build_chat_client(cfg: LLMConfig, *, key: str, deps: NodeDeps | None, label: str = "LLMNode") -> Any:
     """Build one provider client (V-15: per execution, never memoized).
 
@@ -375,6 +417,7 @@ def build_chat_client(cfg: LLMConfig, *, key: str, deps: NodeDeps | None, label:
     ConfigError (never a silent env fallback — that would call the wrong
     endpoint with the wrong credentials); otherwise the env-var path below.
     """
+    validate_generation_parameters(cfg)
     if cfg.provider_ref:
         return _client_from_provider(cfg, key=key, deps=deps, label=label)
     common: dict[str, Any] = {
@@ -385,12 +428,16 @@ def build_chat_client(cfg: LLMConfig, *, key: str, deps: NodeDeps | None, label:
         "max_retries": 0,
         "model_kwargs": cfg.extra_params,
     }
+    if cfg.top_p is not None:
+        common["top_p"] = cfg.top_p
     if cfg.llm_type == "openai":
+        if cfg.max_tokens is not None:
+            common["max_tokens"] = cfg.max_tokens
         return ChatOpenAI(base_url=resolve_base_url(cfg), **common)
     # EXP-L1 trap 1: always pass an explicit max_tokens to anthropic.
     # 'max_tokens' is the canonical alias (populate_by_name) of max_tokens_to_sample (EXP-L1).
     return ChatAnthropic(
-        max_tokens=cfg.max_tokens or _ANTHROPIC_DEFAULT_MAX_TOKENS,  # pyright: ignore[reportCallIssue] — alias kwarg per EXP-L1
+        max_tokens=_ANTHROPIC_DEFAULT_MAX_TOKENS if cfg.max_tokens is None else cfg.max_tokens,  # pyright: ignore[reportCallIssue] — alias kwarg per EXP-L1
         **common,
     )
 
@@ -404,7 +451,9 @@ def _client_from_provider(cfg: LLMConfig, *, key: str, deps: NodeDeps | None, la
             "chat_model_factory injected by the host composition root, but none was provided"
         )
         raise ConfigError(msg)
-    overrides: dict[str, Any] = {"temperature": cfg.temperature}
+    overrides: dict[str, Any] = {**cfg.extra_params, "temperature": cfg.temperature}
+    if cfg.top_p is not None:
+        overrides["top_p"] = cfg.top_p
     if cfg.max_tokens is not None:
         overrides["max_tokens"] = cfg.max_tokens
     return factory(str(cfg.provider_ref), overrides)

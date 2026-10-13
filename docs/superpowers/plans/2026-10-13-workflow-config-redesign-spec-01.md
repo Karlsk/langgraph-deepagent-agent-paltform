@@ -34,7 +34,7 @@
 | 原任务编号 | 实现/测试位置 | 验收项 | 状态 | 证据 |
 |---|---|---|---|---|
 | N01 | 现有 UUID/slug/删除/空行测试；契约提案 | 基线、冻结条款裁决 | 已完成 | [baseline](../../changelog/workflow-config-redesign/evidence/spec-01/baseline/README.md) |
-| N02/N03 | LlmNodeForm、useProviderModels、llm_node、宿主模型工厂 | S01-01..04 | 未开始 | evidence/spec-01/task-2 |
+| N02/N03 | LlmNodeForm、useProviderModels、llm_node、宿主模型工厂 | S01-01..04 | 已完成 | evidence/spec-01/task-2 |
 | N04/N05 | 删除纯函数、Designer/Canvas/Panel、草稿所有权 | S01-05..08 | 未开始 | evidence/spec-01/task-3 |
 | N06/N07 | 纯描述/配置/注册、validation/catalog/build/API/debug/snippet | S01-09..13 | 未开始 | evidence/spec-01/task-4 |
 | N08 | 前端描述 DTO/API/composable/catalog/专用面板 | S01-10、描述消费 | 未开始 | evidence/spec-01/task-5 |
@@ -61,12 +61,12 @@
 
 **Interfaces:** 保留 `build_chat_client(cfg, *, key, deps, label="LLMNode")`、ChatModelFactory 两参数和 `useProviderModels().load(force=false)`；各分区 merge 显式消费自身 keys。宿主工厂覆盖字典消费 temperature/max_tokens/top_p/额外生成项和 SDK 重试覆盖，其他宿主调用者默认行为保留。
 
-- [ ] RED：`react_sections_preserve_each_other` 双向编辑后 agent/advanced/提示词与未知字段保留，清字段仅清所属键；`environment_model_is_not_provider_binding` 同名 provider 不反查假绑定；`provider_reload_recovers_and_stale_response_is_ignored` 失败后重试/晚响应无覆盖。
-- [ ] RED：参数化 env OpenAI/Anthropic/provider fake 装配，temperature=0、top_p=0、max_tokens 显式 0 不变为默认；extra_params 完整传递。原0.7/Anthropic4096默认保留；供应商/SDK拒绝项定位、重复参数不吞错。
-- [ ] RED：LLM retries 是 429/5xx 且至多 max_retries+1 次、SDK=0；React 模型失败仅重试模型调用，工具不重放；两个并发 provider ref 实际 model 输出/审计不串线。
-- [ ] 分别运行 frontend 指定测试和 backend 指定测试，确认失败由上述行为引起而非环境/import，保存完整 RED。
-- [ ] GREEN：独立分区合并；provider_ref 直接绑定，环境状态独立展示；目录仅缓存成功、有失败重试和代次守卫；统一参数装配，实际身份经调用局部值投影。React 只在模型调用边界 tenacity 重试，保留 bind_tools/callback/stream 适配，禁止 agent.invoke 整体重试。
-- [ ] GREEN 后运行上述专项、`uv run pytest -m unit`、`make lint`、`make typecheck` 及 frontend type-check/test，记录逐参数历史行为变化和任务自查；提交 `fix(workflow): preserve node configuration and apply model parameters`。
+- [x] RED：`react_sections_preserve_each_other` 双向编辑后 agent/advanced/提示词与未知字段保留，清字段仅清所属键；`environment_model_is_not_provider_binding` 同名 provider 不反查假绑定；`provider_reload_recovers_and_stale_response_is_ignored` 失败后重试/晚响应无覆盖。
+- [x] RED：参数化 env OpenAI/Anthropic/provider fake 装配，temperature=0、top_p=0、max_tokens 显式 0 不变为默认；extra_params 完整传递。原0.7/Anthropic4096默认保留；供应商/SDK拒绝项定位、重复参数不吞错。
+- [x] RED：LLM retries 是 429/5xx 且至多 max_retries+1 次、SDK=0；React 模型失败仅重试模型调用，工具不重放；两个并发 provider ref 实际 model 输出/审计不串线。
+- [x] 分别运行 frontend 指定测试和 backend 指定测试，确认失败由上述行为引起而非环境/import，保存完整 RED。
+- [x] GREEN：独立分区合并；provider_ref 直接绑定，环境状态独立展示；目录仅缓存成功、有失败重试和代次守卫；统一参数装配，实际身份经调用局部值投影。React 只在模型调用边界 tenacity 重试，保留 bind_tools/callback/stream 适配，禁止 agent.invoke 整体重试。
+- [x] GREEN 后运行上述专项、`uv run pytest -m unit`、`make lint`、`make typecheck` 及 frontend type-check/test，记录逐参数历史行为变化和任务自查；提交 `fix(workflow): preserve node configuration and apply model parameters`。
 
 ### Task 3: N04→N05 删除与草稿
 

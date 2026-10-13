@@ -8,6 +8,8 @@ Zero network and zero real LLM calls: clients come from an injected fake
 factory or patched module constructors.
 """
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier, current_thread
 from typing import Any
 
 import pytest
@@ -578,3 +580,76 @@ class TestEngineImportGuard:
             assert not pattern.search(source), f"{relative} must not import app.core/app.services/app.api"
         assert {"registry.py", "graph_builder.py", "nodes/subworkflow_node.py"} <= scanned
         assert len(scanned) >= 20
+
+
+@pytest.mark.parametrize("llm_type", ["openai", "anthropic"])
+def test_explicit_generation_parameters_are_applied(llm_type: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Spec 01: zero is explicit, not a default, on both environment clients."""
+    captured: dict[str, Any] = {}
+    monkeypatch.setenv("OPENAI_API_KEY", "fake")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake")
+    monkeypatch.setattr("app.workflow.nodes.llm_node.ChatOpenAI", lambda **kwargs: captured.update(kwargs))
+    monkeypatch.setattr("app.workflow.nodes.llm_node.ChatAnthropic", lambda **kwargs: captured.update(kwargs))
+    node = make_node(
+        config={
+            "provider_ref": None,
+            "llm_type": llm_type,
+            "temperature": 0,
+            "max_tokens": 0,
+            "top_p": 0,
+            "extra_params": {"seed": 17},
+        }
+    )
+    node._build_client()
+    assert captured["temperature"] == 0
+    assert captured["max_tokens"] == 0
+    assert captured["top_p"] == 0
+    assert captured["model_kwargs"] == {"seed": 17}
+    assert captured["max_retries"] == 0
+
+
+def test_provider_generation_params_and_actual_identity(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Provider response identity wins over the editor's stale model hint."""
+    recorded: dict[str, Any] = {}
+    fake = FakeLLM([AIMessage(content="ok", response_metadata={"model_name": "actual-model"})])
+
+    def factory(reference: str, overrides: dict[str, Any]) -> FakeLLM:
+        recorded.update(overrides)
+        return fake
+
+    node = make_node(
+        config={"top_p": 0, "extra_params": {"seed": 17}},
+        inputs={"user_prompt": "hi"},
+        deps=NodeDeps(chat_model_factory=factory),
+    )
+    result = run_node(node)
+    assert recorded == {"temperature": 0.7, "top_p": 0, "seed": 17}
+    assert result["nodes__llm1__outputs"]["model"] == "actual-model"
+
+
+@pytest.mark.parametrize("extra", [{"api_key": "bad"}, {"max_retries": 4}, {"temperature": 0.1}])
+def test_extra_parameters_cannot_override_reserved_or_duplicate_fields(extra: dict[str, Any]) -> None:
+    """Spec 01: diagnose conflicts rather than silently ignoring nested parameters."""
+    node = make_node(config={"extra_params": extra}, deps=make_fake_deps(FakeLLM()))
+    with pytest.raises(ConfigError, match="extra_params"):
+        node._build_client()
+
+
+def test_concurrent_invocations_do_not_share_resolved_model_identity() -> None:
+    """Two overlapping invocations of the same node keep their client identity local."""
+    barrier = Barrier(2)
+
+    class Client:
+        def __init__(self) -> None:
+            self.model_name = current_thread().name
+
+        def invoke(self, messages: Any, config: Any = None) -> AIMessage:
+            barrier.wait(timeout=5)
+            return AIMessage(content=self.model_name)
+
+    node = make_node(inputs={"user_prompt": "hi"}, deps=NodeDeps(chat_model_factory=lambda ref, overrides: Client()))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(run_node, node) for _ in range(2)]
+        outputs = [future.result()["nodes__llm1__outputs"] for future in futures]
+    assert outputs[0]["model"] != outputs[1]["model"]
+    assert all(output["model"] == output["response"] for output in outputs)

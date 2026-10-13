@@ -31,7 +31,9 @@ class _FakeProvider:
 class _FakeModel:
     """Stand-in for the ModelConfig ORM row, with a pydantic-like model_copy."""
 
-    def __init__(self, name: str = "gpt-4o", model_id: str = "gpt-4o-2024", extra_params: dict[str, Any] | None = None) -> None:
+    def __init__(
+        self, name: str = "gpt-4o", model_id: str = "gpt-4o-2024", extra_params: dict[str, Any] | None = None
+    ) -> None:
         """Store the fields build_chat_model reads."""
         self.name = name
         self.model_id = model_id
@@ -65,7 +67,8 @@ def patched(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         recorded["model"] = model
         return provider, model
 
-    def fake_build(provider: Any, model: Any) -> str:
+    def fake_build(provider: Any, model: Any, *, workflow_overrides: dict[str, Any] | None = None) -> str:
+        recorded["workflow_overrides"] = workflow_overrides
         recorded["build_provider"] = provider
         recorded["build_model"] = model
         return "fake-client"
@@ -90,6 +93,7 @@ def test_node_overrides_win_over_provider_extra_params(patched: dict[str, Any]) 
     provider_service.resolve_chat_model("acme/gpt-4o", {"temperature": 0.2})
 
     effective = patched["build_model"]
+    assert patched["workflow_overrides"] == {"temperature": 0.2}
     assert effective.extra_params["temperature"] == 0.2
     # Untouched provider defaults survive
     assert effective.extra_params["max_tokens"] == 1000

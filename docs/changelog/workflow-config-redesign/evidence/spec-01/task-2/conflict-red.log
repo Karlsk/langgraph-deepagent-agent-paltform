@@ -1,0 +1,43 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+__ test_extra_parameters_cannot_override_reserved_or_duplicate_fields[extra0] __
+
+extra = {'api_key': 'bad'}
+
+    @pytest.mark.parametrize("extra", [{"api_key": "bad"}, {"max_retries": 4}, {"temperature": 0.1}])
+    def test_extra_parameters_cannot_override_reserved_or_duplicate_fields(extra: dict[str, Any]) -> None:
+        """Spec 01: diagnose conflicts rather than silently ignoring nested parameters."""
+        node = make_node(config={"extra_params": extra}, deps=make_fake_deps(FakeLLM()))
+>       with pytest.raises(ConfigError, match="extra_params"):
+E       Failed: DID NOT RAISE <class 'app.workflow.models.ConfigError'>
+
+tests/unit/workflow/nodes/test_llm_node.py:619: Failed
+__ test_extra_parameters_cannot_override_reserved_or_duplicate_fields[extra1] __
+
+extra = {'max_retries': 4}
+
+    @pytest.mark.parametrize("extra", [{"api_key": "bad"}, {"max_retries": 4}, {"temperature": 0.1}])
+    def test_extra_parameters_cannot_override_reserved_or_duplicate_fields(extra: dict[str, Any]) -> None:
+        """Spec 01: diagnose conflicts rather than silently ignoring nested parameters."""
+        node = make_node(config={"extra_params": extra}, deps=make_fake_deps(FakeLLM()))
+>       with pytest.raises(ConfigError, match="extra_params"):
+E       Failed: DID NOT RAISE <class 'app.workflow.models.ConfigError'>
+
+tests/unit/workflow/nodes/test_llm_node.py:619: Failed
+__ test_extra_parameters_cannot_override_reserved_or_duplicate_fields[extra2] __
+
+extra = {'temperature': 0.1}
+
+    @pytest.mark.parametrize("extra", [{"api_key": "bad"}, {"max_retries": 4}, {"temperature": 0.1}])
+    def test_extra_parameters_cannot_override_reserved_or_duplicate_fields(extra: dict[str, Any]) -> None:
+        """Spec 01: diagnose conflicts rather than silently ignoring nested parameters."""
+        node = make_node(config={"extra_params": extra}, deps=make_fake_deps(FakeLLM()))
+>       with pytest.raises(ConfigError, match="extra_params"):
+E       Failed: DID NOT RAISE <class 'app.workflow.models.ConfigError'>
+
+tests/unit/workflow/nodes/test_llm_node.py:619: Failed
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/nodes/test_llm_node.py::test_extra_parameters_cannot_override_reserved_or_duplicate_fields[extra0]
+FAILED tests/unit/workflow/nodes/test_llm_node.py::test_extra_parameters_cannot_override_reserved_or_duplicate_fields[extra1]
+FAILED tests/unit/workflow/nodes/test_llm_node.py::test_extra_parameters_cannot_override_reserved_or_duplicate_fields[extra2]
+3 failed, 44 deselected in 1.06s

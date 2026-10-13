@@ -28,6 +28,9 @@ from collections.abc import Mapping
 from typing import Any, override
 
 import structlog
+import tenacity
+from langchain_core.runnables import RunnableLambda
+from tenacity import Retrying, retry_if_exception, stop_after_attempt, wait_exponential
 from langgraph.prebuilt import create_react_agent
 from pydantic import Field
 
@@ -38,6 +41,8 @@ from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
 from app.workflow.nodes.llm_node import (
     MESSAGE_TYPES,
+    _is_retryable_llm_error,
+    actual_model_name,
     LLMConfig,
     build_chat_client,
     build_chat_messages,
@@ -125,26 +130,45 @@ class ReactNode(BaseNode):
         sent_count = 0
         transcript: list[dict[str, Any]] = []
         output: dict[str, Any] = {}
+        model: Any = None
+        model_name = self._react_config.model_name
         try:
             messages = build_chat_messages(self.inputs, pool, key=self.key, label="ReactNode")
             sent_count = len(messages)
             tool_names = self._resolve_tool_names(pool)
-            agent = create_react_agent(
-                model=self._build_model(),
-                tools=self._resolve_tools(tool_names),
-            )
+            model = self._build_model()
+            model_name = actual_model_name(None, model, model_name)
+            tools = self._resolve_tools(tool_names)
+            agent = create_react_agent(model=self._retry_model(model, tools), tools=tools)
             config = _invocation_config(self.deps.callbacks if self.deps else None)
             config["recursion_limit"] = self._react_config.max_iterations * _SUPERSTEPS_PER_ITERATION
             result = agent.invoke({"messages": messages}, config=config)
-            transcript = _serialize_transcript(result.get("messages", []) if isinstance(result, Mapping) else [])
+            responses = result.get("messages", []) if isinstance(result, Mapping) else []
+            if responses:
+                model_name = actual_model_name(responses[-1], model, model_name)
+            transcript = _serialize_transcript(responses)
             output = {
                 "result": transcript[-1]["content"] if transcript else "",
                 "messages": transcript,
             }
-            self._log(tool_names, sent_count, transcript, (time.perf_counter() - started) * 1000, error=None)
+            self._log(
+                tool_names,
+                sent_count,
+                transcript,
+                (time.perf_counter() - started) * 1000,
+                error=None,
+                model_name=model_name,
+            )
         except Exception as exc:
             # 异常分支：记录后重抛（H2/R6，禁止死 except）
-            self._log(tool_names, sent_count, transcript, (time.perf_counter() - started) * 1000, error=str(exc))
+            self._log(
+                tool_names,
+                sent_count,
+                transcript,
+                (time.perf_counter() - started) * 1000,
+                error=str(exc),
+                model_name=model_name,
+            )
             logger.exception("react_node_execution_failed", node=self.key, error=str(exc))
             raise
         return output
@@ -189,6 +213,34 @@ class ReactNode(BaseNode):
         """Build the chat client through the shared llm path (S20 provider_ref / env)."""
         return build_chat_client(self._react_config, key=self.key, deps=self.deps, label="ReactNode")
 
+    def _retry_model(self, model: Any, tools: list[Any]) -> Any:
+        """Bind tools once and retry only model calls, preserving callback config.
+
+        The installed LangGraph dynamic-model port accepts a Runnable. Keeping
+        retries inside it leaves completed tool supersteps outside the retry.
+        """
+        if not callable(getattr(model, "bind_tools", None)):
+            return model
+        bound = model.bind_tools(tools)
+        cfg = self._react_config
+
+        def invoke(messages: Any, config: Any) -> Any:
+            retrying = Retrying(
+                stop=stop_after_attempt(cfg.max_retries + 1),
+                wait=wait_exponential(multiplier=cfg.retry_base_delay),
+                retry=retry_if_exception(_is_retryable_llm_error),
+                reraise=True,
+                sleep=tenacity.nap.sleep,
+            )
+            return retrying(bound.invoke, messages, config=config)
+
+        runnable = RunnableLambda(invoke)
+
+        def select_model(state: Any, runtime: Any) -> Any:
+            return runnable
+
+        return select_model
+
     def _log(
         self,
         tool_names: list[str],
@@ -196,6 +248,7 @@ class ReactNode(BaseNode):
         transcript: list[dict[str, Any]],
         execution_time_ms: float,
         error: str | None,
+        model_name: str | None = None,
     ) -> None:
         """Write an ExecutionLog whose data is a summary only (S15/H6: no prompts, no answers)."""
         self.log_execution(
@@ -210,7 +263,7 @@ class ReactNode(BaseNode):
                     "message_count": sent_count,
                 },
                 output_data={
-                    "model": self._react_config.model_name,
+                    "model": model_name or self._react_config.model_name,
                     "message_count": len(transcript),
                 },
                 execution_time_ms=execution_time_ms,

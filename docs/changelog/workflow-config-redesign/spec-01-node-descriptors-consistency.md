@@ -1,6 +1,6 @@
 # Spec 01：节点描述统一与配置一致性
 
-> 状态：设计草案，任务未实施。基线：`f0ec797b`；依赖：[总设计](00-overall-design.md)。
+> 状态：实施中；N01 完成，N02/N03 校验中。基线：`f0ec797b`；依赖：[总设计](00-overall-design.md)。
 > 目标：用户已填写的配置不因其他区域编辑丢失；已知节点在预检、保存、编译、目录和调试中具有一致的静态语义。
 
 > **2026-10-13 实施准备**：用户已授权按本 spec 实施，并明确使用本地 `workflow-reimp` 分支、不使用 worktree。[基线](evidence/spec-01/baseline/README.md)通过；[契约定向修订提案](spec-01-contract-proposal.md)与[实施计划](../../superpowers/plans/2026-10-13-workflow-config-redesign-spec-01.md)已获用户确认，权威契约已定向同步。N01 完成；N02/N03 开始实施，其余任务未开始。

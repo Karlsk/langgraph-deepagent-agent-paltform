@@ -16,6 +16,7 @@ the base_url.
 
 import hashlib
 import json
+from typing import Any
 
 from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
@@ -51,7 +52,9 @@ def compute_model_config_hash(provider: Provider, model: ModelConfig) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def build_chat_model(provider: Provider, model: ModelConfig) -> ChatOpenAI:
+def build_chat_model(
+    provider: Provider, model: ModelConfig, *, workflow_overrides: dict[str, Any] | None = None
+) -> ChatOpenAI:
     """Build a fresh ChatOpenAI client from a resolved provider/model pair.
 
     Every provider type currently resolves through the OpenAI-compatible
@@ -72,11 +75,15 @@ def build_chat_model(provider: Provider, model: ModelConfig) -> ChatOpenAI:
     Args:
         provider: The resolved provider row (endpoint + auth material).
         model: The resolved model config row.
+        workflow_overrides: Opt-in generation overrides with tenacity owning retries;
+            omitted for existing AgentApp/SubAgent SDK behavior.
 
     Returns:
         A newly constructed ChatOpenAI instance.
     """
     extra = model.extra_params or {}
+    if workflow_overrides is not None:
+        extra = {**extra, **workflow_overrides}
     kwargs: dict[str, object] = {
         "model": model.model_id,
         "api_key": SecretStr(str(provider.auth_config.get("api_key", ""))),
@@ -88,6 +95,31 @@ def build_chat_model(provider: Provider, model: ModelConfig) -> ChatOpenAI:
         kwargs["temperature"] = extra["temperature"]
     if extra.get("max_tokens") is not None:
         kwargs["max_completion_tokens"] = extra["max_tokens"]
+
+    if workflow_overrides is not None:
+        reserved = {
+            "model",
+            "model_name",
+            "api_key",
+            "openai_api_key",
+            "base_url",
+            "openai_api_base",
+            "max_retries",
+            "model_kwargs",
+            "http_client",
+            "http_async_client",
+            "callbacks",
+        }
+        if set(extra) & reserved:
+            raise ValueError("unsupported workflow model assembly parameters")
+        if "max_tokens" in extra and "max_completion_tokens" in extra:
+            raise ValueError("conflicting max_tokens and max_completion_tokens")
+        kwargs["max_retries"] = 0
+        if extra.get("top_p") is not None:
+            kwargs["top_p"] = extra["top_p"]
+        kwargs["model_kwargs"] = {
+            key: value for key, value in extra.items() if key not in {"temperature", "max_tokens", "top_p"}
+        }
 
     logger.debug(
         "llm_chat_model_built",

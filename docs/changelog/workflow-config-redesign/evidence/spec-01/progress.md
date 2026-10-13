@@ -10,3 +10,6 @@ Ruling: 计划 Task 标题改用脚本识别的 ASCII 冒号；临时 workspace 
 
 Task 1: in_progress；冻结条款同步。
 Task 1: complete (commits 3c28444..c02e590, tests: python -c 'import subprocess; subprocess.run(["git", "diff", "--check"], check=True); print("git diff --check passed")' → git diff --check passed)
+
+Task 2: in_progress；参数、环境绑定、分区和单模型重试专项 RED→GREEN；前端全量 1384 通过；首次 backend 4124 通过/2 失败为旧探索断言仍期待 config hint，按获批实际模型身份修正断言并保留其余隔离/元数据断言，正在完整复跑。
+Task 2: complete (commits c02e590..28587b1, tests: uv run --no-sync pytest -m unit -q --durations=10 → 4126 passed, 463 deselected, 5 warnings in 149.32s (0:02:29))

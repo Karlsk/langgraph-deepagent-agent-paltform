@@ -68,10 +68,14 @@ const byRef: Ref<Map<string, ProviderModelOption>> = ref(new Map())
 const byModelId: Ref<Map<string, ProviderModelOption[]>> = ref(new Map())
 const loading = ref(false)
 const loaded = ref(false)
+const error = ref<string | null>(null)
+let generation = 0
 
 export function useProviderModels() {
   async function refresh(): Promise<void> {
+    const request = ++generation
     loading.value = true
+    error.value = null
     try {
       // listAllProviderModels 只过滤了 provider 的 enabled，model 的 enabled 需在此补过滤
       const [providers, models] = await Promise.all([listProviders(), listAllProviderModels()])
@@ -103,17 +107,18 @@ export function useProviderModels() {
         else modelIndex.set(option.modelId, [option])
       }
 
+      if (request !== generation) return
+      loaded.value = true
       groups.value = [...grouped.entries()].map(([providerName, options]) => ({ providerName, options }))
       byRef.value = index
       byModelId.value = modelIndex
     } catch {
-      // 保守降级：目录为空时表单回落到手填路径，不抛错、不白屏
-      groups.value = []
-      byRef.value = new Map()
-      byModelId.value = new Map()
+      if (request !== generation) return
+      // Retain the last successful directory; failed responses are never cached.
+      loaded.value = false
+      error.value = '模型目录加载失败'
     } finally {
-      loading.value = false
-      loaded.value = true
+      if (request === generation) loading.value = false
     }
   }
 
@@ -127,5 +132,5 @@ export function useProviderModels() {
     await refresh()
   }
 
-  return { groups, byRef, byModelId, loading, loaded, refresh, load }
+  return { groups, byRef, byModelId, loading, loaded, error, refresh, load }
 }

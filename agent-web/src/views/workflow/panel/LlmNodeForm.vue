@@ -29,7 +29,7 @@ const emit = defineEmits<{
   'draft-change': []
 }>()
 
-const { groups, byRef, byModelId, loading, load } = useProviderModels()
+const { groups, byRef, loading, error, load } = useProviderModels()
 
 const formModel = reactive<Record<string, unknown>>({
   llm_type: props.config.llm_type ?? 'openai',
@@ -72,9 +72,8 @@ const hasProviderRef = computed(
 /**
  * 模型下拉的绑定值。
  *
- * getter 三级回填：provider_ref 命中 → 用 model_name 反查 model_id → 都失败则原样
- * 显示 model_name（历史值/手填值不丢）。反查有多个 provider 提供同一 model_id 时，
- * 按 llm_type 消歧。
+ * getter 仅使用已存 provider_ref；裸 model_name 始终表示环境路径。
+ * 目录同名模型和异步刷新都不能替用户创建绑定。
  * setter 区分「选中目录项」与「手填裸名」两条路径。
  */
 const selectedModel = computed<string>({
@@ -83,11 +82,6 @@ const selectedModel = computed<string>({
     if (typeof ref === 'string' && ref) return ref
     const modelName = typeof formModel.model_name === 'string' ? formModel.model_name : ''
     if (!modelName) return ''
-    const candidates = byModelId.value.get(modelName)
-    if (candidates && candidates.length > 0) {
-      const match = candidates.find((option) => option.llmType === formModel.llm_type) ?? candidates[0]!
-      return match.ref
-    }
     return modelName
   },
   set(value: string) {
@@ -128,7 +122,6 @@ const ADVANCED_CONFIG_KEYS = ['base_url', 'base_url_env', 'api_key_env', 'extra_
 const AGENT_CONFIG_KEYS = ['max_iterations', 'mcp_servers']
 const advancedConfig = computed(() => Object.fromEntries(Object.entries(props.config).filter(([key]) => ADVANCED_CONFIG_KEYS.includes(key))))
 const agentConfig = computed(() => Object.fromEntries(Object.entries(props.config).filter(([key]) => AGENT_CONFIG_KEYS.includes(key))))
-const renderedConfigKeys = computed(() => [...ADVANCED_CONFIG_KEYS, ...(props.nodeType === 'react' ? AGENT_CONFIG_KEYS : [])])
 
 function mergeSection(base: Record<string, unknown>, rendered: string[], next: Record<string, unknown>): Record<string, unknown> {
   const merged = { ...base, ...next }
@@ -138,8 +131,8 @@ function mergeSection(base: Record<string, unknown>, rendered: string[], next: R
 function mergeInputs(next: Record<string, unknown>): void {
   emit('update:inputs', mergeSection(props.inputs, contextInputKeys.value, next))
 }
-function mergeConfig(next: Record<string, unknown>): void {
-  emit('update:config', mergeSection(props.config, renderedConfigKeys.value, next))
+function mergeConfig(keys: string[], next: Record<string, unknown>): void {
+  emit('update:config', mergeSection(props.config, keys, next))
 }
 function addMessage(): void {
   if (props.readonly) return
@@ -177,6 +170,8 @@ onMounted(() => {
           </el-option>
         </el-option-group>
       </el-select>
+      <p data-testid="model-binding-status" class="llm-node-form__hint">{{ hasProviderRef ? `Provider：${formModel.provider_ref}` : '环境配置' }}</p>
+      <p v-if="error" class="llm-node-form__hint">模型目录加载失败 <button type="button" class="app-btn app-btn--secondary" :disabled="loading" @click="load(true)">重试</button></p>
       <p class="llm-node-form__hint">
         选中 provider 模型后，运行时使用该 provider 的端点与凭据；手填模型名则走
         OPENAI_API_KEY / OPENAI_BASE_URL 环境变量。
@@ -233,7 +228,7 @@ onMounted(() => {
         section="config"
         :node-type="nodeType"
         :readonly="readonly"
-        @update:model-value="mergeConfig"
+        @update:model-value="mergeConfig(AGENT_CONFIG_KEYS, $event)"
         @draft-validity="validity('agent', $event)"
         @draft-change="emit('draft-change')"
       />
@@ -285,7 +280,7 @@ onMounted(() => {
         section="config"
         :node-type="nodeType"
         :readonly="readonly"
-        @update:model-value="mergeConfig"
+        @update:model-value="mergeConfig(ADVANCED_CONFIG_KEYS, $event)"
         @draft-validity="validity('advanced', $event)"
         @draft-change="emit('draft-change')"
       />
