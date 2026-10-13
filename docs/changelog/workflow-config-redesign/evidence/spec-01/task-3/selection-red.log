@@ -1,0 +1,48 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/components/workflow-canvas-real-flow.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+stderr | tests/components/workflow-canvas-real-flow.spec.ts > intercepts a batch remove without publishing intermediate nodes or edges
+[Vue Flow]: Edge source or target is missing
+Edge: edge 
+Source: fetch 
+Target: END
+
+ ❯ tests/components/workflow-canvas-real-flow.spec.ts (3 tests | 1 failed) 55ms
+   ✓ WorkflowCanvas with installed Vue Flow > turns a real nodesChange position event into an isolated parent update 34ms
+   ✓ intercepts a batch remove without publishing intermediate nodes or edges 9ms
+   × keeps real VueFlow selection state while applying no automatic deletion 11ms
+     → expected undefined to deeply equal [ 'fetch' ]
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/components/workflow-canvas-real-flow.spec.ts > keeps real VueFlow selection state while applying no automatic deletion
+AssertionError: expected undefined to deeply equal [ 'fetch' ]
+
+- Expected: 
+[
+  "fetch",
+]
+
++ Received: 
+undefined
+
+ ❯ tests/components/workflow-canvas-real-flow.spec.ts:49:60
+     47|   flow.vm.$emit('nodesChange', [{ id: 'fetch', type: 'select', selecte…
+     48|   await wrapper.vm.$nextTick()
+     49|   expect(wrapper.emitted('selection-change')?.at(-1)?.[0]).toEqual(['f…
+       |                                                            ^
+     50|   wrapper.unmount()
+     51| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+   Start at  16:22:21
+   Duration  879ms (transform 369ms, setup 40ms, collect 390ms, tests 55ms, environment 156ms, prepare 43ms)
+

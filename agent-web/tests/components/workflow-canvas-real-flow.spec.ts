@@ -26,3 +26,26 @@ describe('WorkflowCanvas with installed Vue Flow', () => {
     wrapper.unmount()
   })
 })
+
+it('intercepts a batch remove without publishing intermediate nodes or edges', async () => {
+  const wrapper = mount(WorkflowCanvas as Component, { props: { nodes: [node({ x: 0, y: 0 })], edges: [{ id: 'edge', source: 'fetch', target: 'END' }] } })
+  const flow = wrapper.findComponent(VueFlow)
+  await wrapper.vm.$nextTick()
+  flow.vm.$emit('nodesChange', [{ id: 'fetch', type: 'remove' }])
+  flow.vm.$emit('edgesChange', [{ id: 'edge', type: 'remove' }])
+  await wrapper.vm.$nextTick()
+  expect(wrapper.emitted('delete-nodes')?.at(-1)?.[0]).toEqual(['fetch'])
+  expect(wrapper.emitted('update:nodes')).toBeUndefined()
+  expect(wrapper.emitted('update:edges')).toBeUndefined()
+  wrapper.unmount()
+})
+
+it('keeps real VueFlow selection state while applying no automatic deletion', async () => {
+  const wrapper = mount(WorkflowCanvas as Component, { props: { nodes: [node({ x: 0, y: 0 })], edges: [] } })
+  const flow = wrapper.findComponent(VueFlow)
+  await wrapper.vm.$nextTick()
+  flow.vm.$emit('nodesChange', [{ id: 'fetch', type: 'select', selected: true }])
+  await wrapper.vm.$nextTick()
+  expect(wrapper.emitted('selection-change')?.at(-1)?.[0]).toEqual(['fetch'])
+  wrapper.unmount()
+})

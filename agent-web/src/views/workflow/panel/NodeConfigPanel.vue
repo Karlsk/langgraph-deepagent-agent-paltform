@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { LocatedV2Issue } from '@/workflow/v2Issues'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { NodeV2DTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { effectiveOutputs } from '@/workflow/v2Catalog'
 import LlmNodeForm from './LlmNodeForm.vue'
@@ -10,13 +10,14 @@ import ReactNodeForm from './ReactNodeForm.vue'
 import SubWorkflowNodeForm from './SubWorkflowNodeForm.vue'
 import LoopNodeForm from './LoopNodeForm.vue'
 const props = withDefaults(defineProps<{ node: NodeV2DTO | null; readonly?: boolean; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null; issues?: LocatedV2Issue[]; previewNode?: NodeV2DTO; activeTab?: 'settings' | 'lastrun'; lastrunAvailable?: boolean }>(), { readonly: false, catalog: null, issues: () => [], activeTab: 'settings', lastrunAvailable: true })
-const emit = defineEmits<{ 'update:node': [patch: Partial<NodeV2DTO>]; 'remove-node': [key: string]; 'draft-validity': [invalid: boolean]; 'draft-change': []; debug: []; 'update:activeTab': [tab: 'settings' | 'lastrun'] }>()
+const emit = defineEmits<{ 'update:node': [patch: Partial<NodeV2DTO>]; 'remove-node': [key: string]; 'draft-validity': [invalid: boolean, owner?: string]; 'draft-change': []; debug: []; 'update:activeTab': [tab: 'settings' | 'lastrun'] }>()
 const forms = { llm: LlmNodeForm, http: HttpNodeForm, python: PythonNodeForm, react: ReactNodeForm, subworkflow: SubWorkflowNodeForm, loop: LoopNodeForm }
 const form = computed(() => forms[props.node?.type as keyof typeof forms])
 const errors = ref<Record<string, boolean>>({})
-function validity(section: string, invalid: boolean): void { errors.value[section] = invalid; emit('draft-validity', Object.values(errors.value).some(Boolean)) }
-// 切换节点时父级用 :key 重挂本面板；不主动发一次 false，上一个节点的 invalid 会永久锁死编辑。
-onMounted(() => { emit('draft-validity', false) })
+function validity(section: string, invalid: boolean): void { errors.value[section] = invalid; emit('draft-validity', Object.values(errors.value).some(Boolean), props.node?.key) }
+// Children mount first; publish their aggregate instead of erasing initial errors.
+onMounted(() => { emit('draft-validity', Object.values(errors.value).some(Boolean), props.node?.key) })
+onBeforeUnmount(() => { emit('draft-validity', false, props.node?.key) })
 function patch(value: Partial<NodeV2DTO>): void { if (!props.readonly) { emit('draft-change'); emit('update:node', value) } }
 /** 只读输出契约：node.outputs 非空用它，否则回落类型默认（object 展平一层）。 */
 const outputContract = computed(() => {

@@ -1,6 +1,6 @@
 # Task 2 — N02/N03
 
-参数/分区/模型绑定回归 RED 见 backend-red.log、conflict-red.log、frontend-red.log；ReAct 工具执行后 503 单模型重试 RED 见 react-red.log。测试全部 fake，无真实 LLM/工具副作用（工具仅写测试数组）。
+参数/分区/模型绑定回归 RED 见 backend-red.log、conflict-red.log、frontend-red.log；ReAct 工具执行后 503 单模型重试 RED 见 react-red.log.gz。测试全部 fake，无真实 LLM/工具副作用（工具仅写测试数组）。
 
 GREEN：专项 128 通过（backend-green.log），并发本地身份补充通过（concurrent.log）。最终完整 backend unit 4126 通过/463 deselected，149.32 秒，exit 0（backend-unit-final.log）；frontend 1384 通过/125 files，25.72 秒，exit 0（frontend-test-summary.log，完整日志 gzip 可还原）；make check 0（check-final.log），frontend type-check 0（frontend-typecheck.log）。五条已有/新增真实 ReAct 配方测试触发同一弃用警告，本次不迁移配方。
 

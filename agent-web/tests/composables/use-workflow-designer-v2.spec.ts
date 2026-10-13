@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { richWorkflow } from '../fixtures/workflow-v2'
+import { planNodeDeletion } from '@/workflow/v2Deletion'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
 import { mapV2Issues } from '@/workflow/v2Issues'
@@ -294,4 +295,18 @@ describe('startNew(init) 创建弹窗初值', () => {
     releasePut({ ...cloneWorkflow(richWorkflow), description: 'submitted', version: 8 })
     await pending
   })
+})
+
+
+it('installs last-node deletion as one editable empty document projection', async () => {
+  const state = useWorkflowDesignerV2()
+  await state.load('rich')
+  state.replaceDefinition(planNodeDeletion(state.definition.value!, richWorkflow.nodes.map(node => node.key), 'delete-members').nextDefinition)
+  expect(state.definition.value?.entry_point).toBe('')
+  expect(state.nodes.value).toEqual([])
+  expect(state.edges.value).toEqual([])
+  expect(state.graphConflict.value).toBe(false)
+  expect(state.canSave.value).toBe(true) // Structural edit accepted; the server rejects the missing entry on save.
+  state.updateDefinition({ ...state.definition.value!, description: 'still editable' })
+  expect(state.definition.value?.description).toBe('still editable')
 })

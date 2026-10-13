@@ -35,7 +35,7 @@
 |---|---|---|---|---|
 | N01 | 现有 UUID/slug/删除/空行测试；契约提案 | 基线、冻结条款裁决 | 已完成 | [baseline](../../changelog/workflow-config-redesign/evidence/spec-01/baseline/README.md) |
 | N02/N03 | LlmNodeForm、useProviderModels、llm_node、宿主模型工厂 | S01-01..04 | 已完成 | evidence/spec-01/task-2 |
-| N04/N05 | 删除纯函数、Designer/Canvas/Panel、草稿所有权 | S01-05..08 | 未开始 | evidence/spec-01/task-3 |
+| N04/N05 | 删除纯函数、Designer/Canvas/Panel、草稿所有权 | S01-05..08 | 已完成 | evidence/spec-01/task-3 |
 | N06/N07 | 纯描述/配置/注册、validation/catalog/build/API/debug/snippet | S01-09..13 | 未开始 | evidence/spec-01/task-4 |
 | N08 | 前端描述 DTO/API/composable/catalog/专用面板 | S01-10、描述消费 | 未开始 | evidence/spec-01/task-5 |
 | N09 | 全量门禁、PG、浏览器、独立复核、七维验收与收口 | spec §7 全部 | 未开始 | evidence/spec-01/final |
@@ -76,11 +76,11 @@
 
 **Interfaces:** `planNodeDeletion(definition: WorkflowDefinitionV2DTO, keys: readonly string[], loopPolicy: 'keep-members' | 'delete-members'): NodeDeletionPlan`，返回 nextDefinition/deletedKeys/受影响 DSL 或输出草稿路径。只计算，无副作用。页面请求删除后调用已有 useConfirm，最终 `replaceDefinition` 安装一次；提交投影前允许语义不完整/空节点草稿。
 
-- [ ] RED：删除入口置空、删除最后节点保留可编辑空草稿、删 body 成员同步声明、删 Loop 两策略及取消不变、边/布局/source 同次变化；ref/模板/output draft/workflow.outputs 保留原字节/值，报告失效路径。
-- [ ] RED：四入口得到相同 DSL；依赖影响仅一次确认；确认前后改文档/路由使旧操作无效；输入框 Delete 不删图。首次子组件 invalid 不被 mounted false 覆盖，关闭重开不残留销毁锁，真实无效文本可修复或显式放弃。
-- [ ] 运行新纯函数/相关 view/component 测试保存 RED；不删除既有删除/空行断言。
-- [ ] GREEN：所有删除请求走同一纯转换与安装；VueFlow 自行 remove 不得先发布节点/边中间态。Loop 策略在最终确认前明确选择；用范围/代次绑定草稿状态，合法 JSON 缺入口只显示语义诊断。
-- [ ] 运行专项及前端 type-check/test/build、backend unit/lint/typecheck，检查无硬编码颜色；记录任务自查并提交 `fix(workflow): unify atomic deletion and preserve invalid drafts`。
+- [x] RED：删除入口置空、删除最后节点保留可编辑空草稿、删 body 成员同步声明、删 Loop 两策略及取消不变、边/布局/source 同次变化；ref/模板/output draft/workflow.outputs 保留原字节/值，报告失效路径。
+- [x] RED：四入口得到相同 DSL；依赖影响仅一次确认；确认前后改文档/路由使旧操作无效；输入框 Delete 不删图。首次子组件 invalid 不被 mounted false 覆盖，关闭重开不残留销毁锁，真实无效文本可修复或显式放弃。
+- [x] 运行新纯函数/相关 view/component 测试保存 RED；不删除既有删除/空行断言。
+- [x] GREEN：所有删除请求走同一纯转换与安装；VueFlow 自行 remove 不得先发布节点/边中间态。Loop 策略在最终确认前明确选择；用范围/代次绑定草稿状态，合法 JSON 缺入口只显示语义诊断。
+- [x] 运行专项及前端 type-check/test/build、backend unit/lint/typecheck，检查无硬编码颜色；记录任务自查并提交 `fix(workflow): unify atomic deletion and preserve invalid drafts`。
 
 ### Task 4: N06→N07 纯描述与准入
 

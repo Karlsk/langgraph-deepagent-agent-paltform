@@ -1,0 +1,16 @@
+     72|   const draft = JSON.parse((wrapper.get('[data-testid="workflow-json"]…
+     73|   expect(draft.nodes.map((node: { key: string }) => node.key)).toEqual…
+       |                                                                ^
+     74|   expect(draft.nodes[1].config.body).toEqual([])
+     75|   expect(draft.edges).toEqual(richWorkflow.edges)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 3 passed (7)
+   Start at  16:19:33
+   Duration  1.73s (transform 770ms, setup 48ms, collect 952ms, tests 307ms, environment 151ms, prepare 42ms)
+
+Full output: page-red.log.gz
+Raw SHA256: 8728ef37a4af71cf7bc68f6266b05310e2f0c7a0e66a8b2c57a55cba343213ab

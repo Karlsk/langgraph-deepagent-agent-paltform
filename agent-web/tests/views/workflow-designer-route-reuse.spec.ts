@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import { richWorkflow } from '../fixtures/workflow-v2'
+import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
 const api = vi.hoisted(() => ({
@@ -119,4 +120,21 @@ describe('designer route reuse', () => {
     expect(api.saveWorkflow).toHaveBeenCalledWith('B', expect.objectContaining({ workflow_id: 'B' }))
     wrapper.unmount()
   })
+})
+
+
+it('route transition invalidates a pending node deletion confirmation', async () => {
+  const pending = deferred<void>()
+  confirm.mockReturnValueOnce(pending.promise)
+  const { router, wrapper } = await mountAt('/workflow/A/design')
+  wrapper.findComponent(WorkflowCanvas).vm.$emit('delete-nodes', ['body_a'])
+  await flushPromises()
+  await router.push('/workflow/B/design')
+  await flushPromises()
+  pending.resolve()
+  await flushPromises()
+  const document = JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
+  expect(document.workflow_id).toBe('B')
+  expect(document.nodes.map((node: { key: string }) => node.key)).toEqual(['fetch', 'loop_a', 'body_a'])
+  wrapper.unmount()
 })

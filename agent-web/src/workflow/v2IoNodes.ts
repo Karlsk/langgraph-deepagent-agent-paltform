@@ -135,15 +135,15 @@ export function bindOutputNode(
   return withOutputNodes(uiLayout, readOutputNodes(uiLayout).map(node => node.id === id ? { ...node, source } : node))
 }
 
-/** 删除真实节点后，绑定到被删 key 的输出节点解绑为悬空（可重新连线），不保留失效引用。 */
+/** 删除真实节点后，绑定到被删 key 的输出节点解绑为悬空（可重新连线），保留原字段草稿和失效数据引用。 */
 export function unbindOutputSources(
   uiLayout: WorkflowDefinitionV2DTO['ui_layout'],
   removedKeys: ReadonlySet<string>,
 ): WorkflowDefinitionV2DTO['ui_layout'] {
   if (!removedKeys.size) return uiLayout
-  const outputs = readOutputNodes(uiLayout)
-  if (!outputs.some(node => node.source !== null && removedKeys.has(node.source))) return uiLayout
-  return withOutputNodes(uiLayout, outputs.map(node => node.source !== null && removedKeys.has(node.source) ? { ...node, source: null } : node))
+  const outputs = uiLayout.outputs
+  if (!Array.isArray(outputs) || !outputs.some(node => node && removedKeys.has(node.source ?? ''))) return uiLayout
+  return { ...uiLayout, outputs: outputs.map(node => node && removedKeys.has(node.source ?? '') ? { ...node, source: null } : node) }
 }
 
 export function moveOutputNode(

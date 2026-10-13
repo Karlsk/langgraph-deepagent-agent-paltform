@@ -1,0 +1,16 @@
+│ ╰──────────────────────────────────────────────────────────────────────────────────────────────╯ │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+[1m_RetryableModelError: [0mtemporary
+[1m[NOTE] [0mDuring task with name 'agent' and id '711e252a-2187-b4ac-8075-763a8baa9f89'
+
+=============================== warnings summary ===============================
+tests/unit/workflow/nodes/test_react_node.py::test_react_retries_model_only_without_replaying_tool
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py:132: LangGraphDeprecatedSinceV10: create_react_agent has been moved to `langchain.agents`. Please update your import to `from langchain.agents import create_agent`. Deprecated in LangGraph V1.0 to be removed in V2.0.
+    agent = create_react_agent(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/nodes/test_react_node.py::test_react_retries_model_only_without_replaying_tool
+1 failed, 44 deselected, 1 warning in 5.44s
+Full output: react-red.log.gz
+Raw SHA256: 16dc745fd0f34e695499e96f89edda6faa3c70f646ae7b2839f6e15e28867343

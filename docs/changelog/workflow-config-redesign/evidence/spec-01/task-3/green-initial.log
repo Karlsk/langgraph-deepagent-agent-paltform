@@ -1,0 +1,61 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/workflow/v2-deletion.spec.ts tests/components/workflow-canvas-real-flow.spec.ts tests/components/workflow-node-forms-v2.spec.ts tests/views/workflow-designer-real-flow.spec.ts tests/views/workflow-designer-v2.spec.ts tests/views/workflow-designer-context-menu.spec.ts tests/workflow/workflow-io-nodes.spec.ts tests/composables/use-workflow-designer-v2.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ✓ tests/workflow/v2-deletion.spec.ts (6 tests) 8ms
+ ✓ tests/composables/use-workflow-designer-v2.spec.ts (22 tests) 27ms
+stderr | tests/components/workflow-canvas-real-flow.spec.ts > intercepts a batch remove without publishing intermediate nodes or edges
+[Vue Flow]: Edge source or target is missing
+Edge: edge 
+Source: fetch 
+Target: END
+
+ ✓ tests/components/workflow-canvas-real-flow.spec.ts (2 tests) 68ms
+(node:27633) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/components/workflow-node-forms-v2.spec.ts (12 tests) 99ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-designer-context-menu.spec.ts [ tests/views/workflow-designer-context-menu.spec.ts ]
+ FAIL  tests/views/workflow-designer-real-flow.spec.ts [ tests/views/workflow-designer-real-flow.spec.ts ]
+ FAIL  tests/views/workflow-designer-v2.spec.ts [ tests/views/workflow-designer-v2.spec.ts ]
+SyntaxError: [vue/compiler-sfc] Unexpected token, expected "," (630:2)
+
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/views/workflow/WorkflowDesignerView.vue
+628|  
+629|  onMounted(() => window.addEventListener('beforeunload', onBeforeUnload)
+630|    document.addEventListener('keydown', onDeleteKey))
+   |    ^
+631|  onBeforeUnmount(() => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('keydown', onDeleteKey) })
+632|  onMounted(() => { void refreshCapabilities() })
+  Plugin: vite:vue
+  File: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/views/workflow/WorkflowDesignerView.vue:630:2
+  627|  }
+  628|  
+  629|  onMounted(() => window.addEventListener('beforeunload', onBeforeUnload)
+     |                                                    ^
+  630|    document.addEventListener('keydown', onDeleteKey))
+  631|  onBeforeUnmount(() => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('keydown', onDeleteKey) })
+ ❯ constructor node_modules/@babel/parser/lib/index.js:369:19
+ ❯ TypeScriptParserMixin.raise node_modules/@babel/parser/lib/index.js:6620:19
+ ❯ TypeScriptParserMixin.unexpected node_modules/@babel/parser/lib/index.js:6640:16
+ ❯ TypeScriptParserMixin.expect node_modules/@babel/parser/lib/index.js:6920:12
+ ❯ TypeScriptParserMixin.parseCallExpressionArguments node_modules/@babel/parser/lib/index.js:11269:14
+ ❯ TypeScriptParserMixin.parseCoverCallAndAsyncArrowHead node_modules/@babel/parser/lib/index.js:11212:29
+ ❯ TypeScriptParserMixin.parseSubscript node_modules/@babel/parser/lib/index.js:11141:19
+ ❯ TypeScriptParserMixin.parseSubscript node_modules/@babel/parser/lib/index.js:9293:18
+ ❯ TypeScriptParserMixin.parseSubscripts node_modules/@babel/parser/lib/index.js:11115:19
+ ❯ TypeScriptParserMixin.parseExprSubscripts node_modules/@babel/parser/lib/index.js:11106:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+
+ Test Files  3 failed | 4 passed (7)
+      Tests  42 passed (42)
+   Start at  16:20:42
+   Duration  2.09s (transform 2.17s, setup 672ms, collect 2.27s, tests 202ms, environment 1.45s, prepare 461ms)
+

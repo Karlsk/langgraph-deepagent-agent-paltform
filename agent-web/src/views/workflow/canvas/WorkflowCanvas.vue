@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, markRaw, shallowRef, watch } from 'vue'
-import { VueFlow } from '@vue-flow/core'
+import { computed, markRaw, shallowRef, useId, watch } from 'vue'
+import { VueFlow, useVueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
 import { MiniMap } from '@vue-flow/minimap'
@@ -23,7 +23,9 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   readonly: false,
 })
-const flow = shallowRef<VueFlowStore | null>(null)
+let removalPending = false
+const flowId = `workflow-canvas-${useId()}`
+const flow = shallowRef<VueFlowStore | null>(useVueFlow(flowId))
 const localNodes = shallowRef<Node[]>(cloneV2Value(props.nodes))
 const localEdges = shallowRef<Edge[]>(cloneV2Value(props.edges))
 watch(() => props.nodes, (value) => { localNodes.value = cloneV2Value(value) })
@@ -37,6 +39,7 @@ const emit = defineEmits<{
   'select-edge': [id: string]
   'connect': [edge: { source: string; target: string }]
   'remove-node': [id: string]
+  'delete-nodes': [ids: string[]]
   'remove-edge': [id: string]
   'pane-context-menu': [payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number } }]
   'node-context-menu': [payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number }; nodeId: string }]
@@ -51,6 +54,7 @@ function getAnchor(): { x: number; y: number } {
   return flow.value.project({ x: width / 2, y: height / 2 })
 }
 function getFlowPosition(clientX: number, clientY: number): { x: number; y: number } {
+  if (!flow.value?.viewportHelper.value.viewportInitialized) return { x: 0, y: 0 }
   const converted = flow.value?.screenToFlowCoordinate({ x: clientX, y: clientY })
   return converted && Number.isFinite(converted.x) && Number.isFinite(converted.y) ? converted : { x: 0, y: 0 }
 }
@@ -121,22 +125,27 @@ function onEdgesUpdate(edges: Edge[]): void {
 }
 
 function onNodesChange(changes: NodeChange[]): void {
-  if (props.readonly || !changes.some((change) => ['position', 'add', 'remove', 'replace'].includes(change.type))) return
+  flow.value?.applyNodeChanges(changes.filter(change => change.type === 'dimensions'))
+  if (props.readonly) return
+  flow.value?.applyNodeChanges(changes.filter(change => change.type !== 'remove' && change.type !== 'dimensions'))
+  if (!changes.some(change => ['position', 'add', 'remove', 'replace'].includes(change.type))) return
+  const removed = changes.flatMap(change => change.type === 'remove' ? [change.id] : [])
+  if (removed.length) { removalPending = true; emit('delete-nodes', removed); queueMicrotask(() => { removalPending = false }); return }
   let next = cloneV2Value(props.nodes)
   for (const change of changes) {
     if (change.type === 'position' && change.position) {
       next = next.map((node) => node.id === change.id ? { ...node, position: { ...change.position! } } : node)
     } else if (change.type === 'add') {
       next.push(cloneV2Value(change.item))
-    } else if (change.type === 'remove') {
-      next = next.filter((node) => node.id !== change.id)
     }
   }
   onNodesUpdate(next)
 }
 
 function onEdgesChange(changes: EdgeChange[]): void {
-  if (props.readonly || !changes.some((change) => ['add', 'remove', 'replace'].includes(change.type))) return
+  if (props.readonly || removalPending) return
+  flow.value?.applyEdgeChanges(changes)
+  if (!changes.some(change => ['add', 'remove', 'replace'].includes(change.type))) return
   let next = cloneV2Value(props.edges)
   for (const change of changes) {
     if (change.type === 'add') next.push(cloneV2Value(change.item))
@@ -160,8 +169,11 @@ function onEdgesChange(changes: EdgeChange[]): void {
       <p v-if="loops.length">body 成员由显式列表决定，位置不改变边界；拓扑有效性以服务端预检为准。</p>
     </aside>
     <VueFlow
+      :id="flowId"
       @init="flow = $event"
       multi-selection-key-code="Control"
+      :delete-key-code="null"
+      :apply-default="false"
       :nodes="displayNodes"
       :edges="localEdges"
       :node-types="nodeTypes"

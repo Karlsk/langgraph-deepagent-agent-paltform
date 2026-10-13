@@ -12,4 +12,8 @@ Task 1: in_progress；冻结条款同步。
 Task 1: complete (commits 3c28444..c02e590, tests: python -c 'import subprocess; subprocess.run(["git", "diff", "--check"], check=True); print("git diff --check passed")' → git diff --check passed)
 
 Task 2: in_progress；参数、环境绑定、分区和单模型重试专项 RED→GREEN；前端全量 1384 通过；首次 backend 4124 通过/2 失败为旧探索断言仍期待 config hint，按获批实际模型身份修正断言并保留其余隔离/元数据断言，正在完整复跑。
-Task 2: complete (commits c02e590..28587b1, tests: uv run --no-sync pytest -m unit -q --durations=10 → 4126 passed, 463 deselected, 5 warnings in 149.32s (0:02:29))
+Task 2: complete (commits c02e590..845ef61, tests: uv run --no-sync pytest -m unit -q --durations=10 → 4126 passed, 463 deselected, 5 warnings in 149.32s (0:02:29))
+
+Task 3: Ruling: 输出字段草稿的 semantic-validity 仅承接原阻断级冲突；UNRESOLVED/空行维持 v2 原 warning，语义提示不锁编辑 — 不借 spec 01 收紧 V-23 或空行行为；结构化节点 ref 的实际缺失仍由原保存/预检阻断 — 若错误会影响输出编辑/保存门禁，专项锁定两级状态。
+
+Task 3: implementation_and_checks_passed；源码基准 845ef61；backend 4126、frontend 1407，typecheck/build/token 通过；完整 task-done 与提交收尾中。相关记录见 task-3/README.md。Task 4 尚未开始。

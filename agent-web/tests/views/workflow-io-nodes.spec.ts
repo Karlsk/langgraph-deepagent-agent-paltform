@@ -25,7 +25,7 @@ const elementPlus = vi.hoisted(() => ({ message: vi.fn() }))
 const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' }, query: {} as Record<string, string> }))
 vi.mock('@/api/workflow', () => api)
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replace: vi.fn() }), onBeforeRouteLeave: vi.fn(), onBeforeRouteUpdate: vi.fn() }))
-vi.mock('element-plus', () => ({ ElMessage: { warning: elementPlus.message }, ElMessageBox: { confirm: vi.fn() } }))
+vi.mock('element-plus', () => ({ ElMessage: Object.assign(vi.fn(), { warning: elementPlus.message }), ElMessageBox: { confirm: vi.fn() } }))
 vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: {
   props: ['nodes', 'edges', 'readonly'], emits: ['select-node', 'select-edge', 'connect', 'update:nodes', 'update:edges', 'pane-context-menu', 'node-context-menu'],
   template: '<div data-testid="canvas"></div>',

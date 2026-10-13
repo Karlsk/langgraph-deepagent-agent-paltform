@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<{
   readonly?: boolean
 }>(), { conflicts: () => new Set<string>(), readonly: false })
 
-const emit = defineEmits<{ 'update:fields': [value: OutputFieldDraftDTO[]]; 'draft-validity': [invalid: boolean] }>()
+const emit = defineEmits<{ 'update:fields': [value: OutputFieldDraftDTO[]]; 'draft-validity': [invalid: boolean]; 'semantic-validity': [invalid: boolean] }>()
 
 const verdicts = computed<OutputFieldVerdict[]>(() => props.fields
   .map(field => inspectOutputField(field, props.definition, props.catalog, props.conflicts)))
@@ -20,7 +20,9 @@ const verdicts = computed<OutputFieldVerdict[]>(() => props.fields
 const requiredKeys = computed(() => new Set(props.definition.outputs.filter(field => field.required).map(field => field.key)))
 
 watch(verdicts, (list) => {
-  emit('draft-validity', list.some(verdict => verdict.issues.some(issue => issue.level === 'error')))
+  // Typed rows are already in the document. Semantic errors block save, not editing.
+  emit('draft-validity', false)
+  emit('semantic-validity', list.some(verdict => verdict.issues.some(issue => issue.level === 'error')))
 }, { immediate: true })
 
 function replace(index: number, patch: Partial<OutputFieldDraftDTO>): void {

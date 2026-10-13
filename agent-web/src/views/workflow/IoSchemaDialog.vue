@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useConfirm } from '@/composables/useConfirm'
 import { computed, ref, watch } from 'vue'
 import FieldDefEditor from '@/views/workflow/panel/FieldDefEditor.vue'
 import OutputFieldsEditor from '@/views/workflow/panel/OutputFieldsEditor.vue'
@@ -25,6 +26,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   patch: [value: Partial<Pick<WorkflowDefinitionV2DTO, 'inputs' | 'outputs' | 'ui_layout'>>]
   'draft-validity': [invalid: boolean]
+  'semantic-validity': [invalid: boolean]
   remove: [canvasId: string]
 }>()
 
@@ -40,6 +42,7 @@ const effective = computed(() => (layoutEcho.value ? { ...props.definition, ui_l
 const outputNodes = computed(() => buildOutputNodes(effective.value))
 const activeNode = computed(() => outputNodes.value.find(node => node.canvasId === activeCanvasId.value) ?? null)
 const conflicts = computed(() => conflictingKeys(outputNodes.value, effective.value, props.catalog))
+watch(conflicts, value => { emit('semantic-validity', value.size > 0) }, { immediate: true })
 const unclaimed = computed(() => unclaimedOutputs(effective.value, outputNodes.value))
 
 const isInput = computed(() => slot.value === 'input')
@@ -64,23 +67,27 @@ function v23Verdict(item: UnclaimedOutput): string {
 }
 
 function open(next: IoSlot, canvasId: string | null = null): void {
+  if (draftInvalid.value) return
   slot.value = next
-  // 上一次会话遗留的 invalid 会把父级 metaInvalid 锁死，重开时必须显式复位。
-  if (draftInvalid.value) {
-    draftInvalid.value = false
-    emit('draft-validity', false)
-  }
   layoutEcho.value = null
   const nodes = next === 'output' ? buildOutputNodes(props.definition) : []
   activeCanvasId.value = nodes.some(node => node.canvasId === canvasId) ? canvasId : nodes[0]?.canvasId ?? null
   visible.value = true
 }
 function close(): void {
+  if (draftInvalid.value) return
   visible.value = false
-  if (draftInvalid.value) {
+}
+const editorGeneration = ref(0)
+async function discardDraft(): Promise<void> {
+  const fingerprint = JSON.stringify(props.definition)
+  await useConfirm('放弃尚未提交的无效文本？已提交的字段草稿仍保留。', async () => {
+    if (fingerprint !== JSON.stringify(props.definition)) throw new Error('stale_draft')
     draftInvalid.value = false
+    editorGeneration.value++
     emit('draft-validity', false)
-  }
+    visible.value = false
+  }, { successMessage: '无效草稿已放弃' })()
 }
 function onDialogInput(value: unknown): void {
   if (value !== true) close()
@@ -165,6 +172,7 @@ defineExpose({ open, close })
     :title="title"
     width="720px"
     :close-on-click-modal="false"
+    :show-close="!draftInvalid"
     data-testid="io-schema-dialog"
     @update:model-value="onDialogInput"
   >
@@ -174,6 +182,7 @@ defineExpose({ open, close })
         <p class="io-schema__hint">配置工作流级 inputs；伪节点与 schema 不进入 definition.nodes。</p>
         <p v-if="inputLocked" class="io-schema__locked" role="alert">chat 输入由会话提供，inputs 必须为空（KIND_INPUTS_FORBIDDEN）。</p>
         <FieldDefEditor
+          :key="editorGeneration"
           :model-value="definition.inputs"
           :readonly="readonly || inputLocked"
           @update:model-value="onInputs"
@@ -210,6 +219,7 @@ defineExpose({ open, close })
           :conflicts="conflicts"
           :readonly="readonly"
           @update:fields="onFields"
+          @semantic-validity="emit('semantic-validity', $event || conflicts.size > 0)"
           @draft-validity="onValidity"
         />
         <section v-if="unclaimed.length" class="io-schema__unclaimed" data-testid="unclaimed-outputs">
@@ -238,7 +248,9 @@ defineExpose({ open, close })
       </template>
     </div>
     <template #footer>
-      <button type="button" class="app-btn app-btn--primary" data-testid="io-schema-close" @click="close">关闭</button>
+      <p v-if="draftInvalid" role="alert">请修正无效 JSON，或明确放弃尚未提交的文本。</p>
+      <button v-if="draftInvalid" type="button" class="app-btn app-btn--secondary" data-testid="io-discard-draft" @click="discardDraft">放弃无效草稿</button>
+      <button type="button" class="app-btn app-btn--primary" data-testid="io-schema-close" :disabled="draftInvalid" @click="close">关闭</button>
     </template>
   </el-dialog>
 </template>

@@ -222,3 +222,15 @@ describe('IoSchemaDialog chat 输出分支', () => {
     expect(wrapper.emitted('patch')).toBeUndefined()
   })
 })
+
+it('does not silently clear an input JSON draft on close or reopen', async () => {
+  const wrapper = mountDialog({ inputs: [field('query', 'object', { default: {} })] })
+  await openAs(wrapper, 'input')
+  wrapper.getComponent(FieldDefEditor).vm.$emit('draft-validity', true)
+  await wrapper.vm.$nextTick()
+  await wrapper.get('[data-testid="io-schema-close"]').trigger('click')
+  await openAs(wrapper, 'output')
+  expect(wrapper.emitted('draft-validity')?.at(-1)?.[0]).toBe(true)
+  expect(wrapper.findComponent(FieldDefEditor).exists()).toBe(true)
+  expect(wrapper.get('[data-testid="io-schema-close"]').attributes('disabled')).toBeDefined()
+})

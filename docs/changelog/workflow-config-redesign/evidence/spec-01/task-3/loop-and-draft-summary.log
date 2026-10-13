@@ -1,0 +1,16 @@
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3000
+    }
+  ]
+}
+
+ ✓ tests/views/workflow-designer-real-flow.spec.ts (11 tests) 468ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  16:23:31
+   Duration  1.88s (transform 788ms, setup 40ms, collect 974ms, tests 468ms, environment 154ms, prepare 41ms)
+
+Full output: loop-and-draft.log.gz
+Raw SHA256: 5ef1ed7b37f8804e2a2ff58e006420960ac247cc97e262620d8858ddfc64d91c

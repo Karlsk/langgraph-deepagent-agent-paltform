@@ -1,0 +1,16 @@
+    186|     expect(wrapper.emitted('node-context-menu')).toHaveLength(1)
+    187|     expect(wrapper.emitted('node-context-menu')![0]).toEqual([{ client…
+       |                                                      ^
+    188|   })
+    189| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 125 passed (126)
+      Tests  2 failed | 1403 passed (1405)
+   Start at  16:30:06
+   Duration  21.42s (transform 5.74s, setup 8.69s, collect 18.12s, tests 41.92s, environment 25.08s, prepare 8.89s)
+
+Full output: frontend-all-final.log.gz
+Raw SHA256: 0c52552e683b1a5cfbeea03570214202de062f16423c186af513744793ece786

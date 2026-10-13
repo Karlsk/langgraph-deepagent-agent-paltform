@@ -116,3 +116,19 @@ describe('OutputFieldsEditor 输出字段编辑器', () => {
     expect(wrapper.get('[data-testid="output-field-0-key"]').attributes('disabled')).toBeDefined()
   })
 })
+
+it('semantic missing references stay editable and are reported separately from syntax drafts', () => {
+  const wrapper = mountEditor([{ key: 'answer', ref: ['nodes', 'removed', 'outputs', 'answer'], description: '' }])
+  expect(wrapper.emitted('draft-validity')?.at(-1)?.[0]).toBe(false)
+  expect(wrapper.emitted('semantic-validity')?.at(-1)?.[0]).toBe(false)
+  // Existing v2 UNRESOLVED is a warning; no V-23 tightening in spec 01.
+  expect(wrapper.get('[data-testid="output-field-0-key"]').attributes('disabled')).toBeUndefined()
+})
+
+
+it('a blocking semantic conflict does not lock field editing', async () => {
+  const wrapper = mountEditor([{ key: 'response', ref: REF, description: '' }])
+  await wrapper.setProps({ conflicts: new Set(['response']) })
+  expect(wrapper.emitted('draft-validity')?.at(-1)?.[0]).toBe(false)
+  expect(wrapper.emitted('semantic-validity')?.at(-1)?.[0]).toBe(true)
+})

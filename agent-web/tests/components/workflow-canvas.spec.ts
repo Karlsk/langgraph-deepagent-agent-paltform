@@ -70,7 +70,8 @@ const {
   }
 })
 
-vi.mock('@vue-flow/core', () => ({
+vi.mock('@vue-flow/core', async importOriginal => ({
+  ...await importOriginal<typeof import('@vue-flow/core')>(),
   VueFlow: VueFlowStub,
   Handle: HandleStub,
   Position: { Top: 'top', Bottom: 'bottom', Left: 'left', Right: 'right' },

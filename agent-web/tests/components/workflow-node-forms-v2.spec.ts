@@ -126,3 +126,10 @@ it('react_sections_preserve_each_other through edits and clearing owned fields',
   expect(node.config).toMatchObject({ max_iterations: 3, mcp_servers: ['old'], future: { x: true }, extra_params: { seed: 7 } })
   expect(node.inputs.user_prompt).toBe('query')
 })
+
+it('parent mounted validity does not overwrite first child invalid', async () => {
+  const invalidChild = defineComponent({ emits: ['draft-validity'], mounted() { this.$emit('draft-validity', true) }, template: '<div />' })
+  const wrapper = mount(NodeConfigPanel, { props: { node: { key: 'a', type: 'llm', name: 'A', config: {}, inputs: {}, outputs: [], is_answer: false } }, global: { stubs: { ...stubs, LlmNodeForm: invalidChild } } })
+  expect(wrapper.emitted('draft-validity')?.at(-1)?.[0]).toBe(true)
+  wrapper.unmount()
+})
