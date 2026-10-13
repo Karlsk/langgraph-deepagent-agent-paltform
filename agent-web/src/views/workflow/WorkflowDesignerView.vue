@@ -27,7 +27,7 @@ import ConditionEdgeDialog from './canvas/ConditionEdgeDialog.vue'
 import { DEFAULT_CONFIGS, DEFAULT_INPUTS, nextNodeName, type NodePickerPick } from './canvas/nodeCatalog'
 import { cloneV2Value, type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import {
-  IO_INPUT_NODE_ID, addComment, addOutputNode, bindOutputNode, buildIoNodes, buildNoteNodes, buildOutputNodes,
+  IO_ENTRY_EDGE_ID, IO_INPUT_NODE_ID, addComment, addOutputNode, bindOutputNode, buildIoNodes, buildNoteNodes, buildOutputNodes,
   canBeEntryPoint, canLinkToOutput, edgesForCanvas, edgesFromCanvas, ioIdOf, isIoNodeId, isNoteNodeId, isOutputNodeId,
   moveOutputNode, noteIdOf, outputIdOf, readOutputNodes, realCanvasNodes, removeComment, removeOutputNode,
   storeOutputNode, updateComment, writeIoLayout,
@@ -135,7 +135,17 @@ const canvasNodes = computed(() => {
   if (!definition.value) return real
   return [...buildIoNodes(definition.value), ...real, ...buildNoteNodes(definition.value.ui_layout)]
 })
-const canvasEdges = computed(() => edgesForCanvas(edges.value, canvasOutputs.value))
+/** entry 连线只改 entry_point、不产生真实边；画布上以虚线展示边表达，否则用户看不到入口指向。 */
+const canvasEdges = computed(() => {
+  const mapped = edgesForCanvas(edges.value, canvasOutputs.value)
+  const entry = definition.value?.entry_point
+  if (!entry || !canvasNodes.value.some(node => node.id === entry)) return mapped
+  return [{
+    id: IO_ENTRY_EDGE_ID, source: IO_INPUT_NODE_ID, target: entry,
+    selectable: false, deletable: false, style: { strokeDasharray: '8 4' },
+    data: { edge: { source: IO_INPUT_NODE_ID, target: entry, condition: null, label: null } },
+  }, ...mapped]
+})
 function onCanvasNodes(next: typeof nodes.value): void {
   if (topologyReadonly.value) return
   const real = realCanvasNodes(next)

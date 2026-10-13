@@ -90,10 +90,10 @@ describe('输出节点落库', () => {
     expect(outputNodeId(stored.id)).toBe(`__io_output__:${stored.id}`)
   })
 
-  it('readOutputNodes 容错畸形数据', () => {
+  it('readOutputNodes 容错畸形数据；空 key 的进行中草稿行保留', () => {
     const raw = [null, 42, { id: '' }, { id: 'ok', x: 'bad', source: '', fields: [null, { key: '' }, { key: 'k', ref: ['a', 1], description: 7 }] }]
     expect(readOutputNodes({ outputs: raw } as never)).toEqual([
-      { id: 'ok', source: null, x: 720, y: 0, fields: [{ key: 'k', ref: ['a'], description: '' }] },
+      { id: 'ok', source: null, x: 720, y: 0, fields: [{ key: '', ref: null, description: '' }, { key: 'k', ref: ['a'], description: '' }] },
     ] satisfies OutputNodeDTO[])
     expect(readOutputNodes({})).toEqual([])
   })

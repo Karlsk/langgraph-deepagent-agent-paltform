@@ -85,14 +85,35 @@ describe('伪输入/输出节点', () => {
     expect(draftOf(wrapper).nodes.some((node: { key: string }) => node.key.startsWith('__io'))).toBe(false)
   })
 
-  it('输入 → loop_a：只设 entry_point，不建边', async () => {
+  it('输入 → loop_a：只设 entry_point，不建真实边；画布出现虚线入口展示边', async () => {
     const wrapper = mountView()
     await flushPromises()
+    // richWorkflow 的 entry_point 是 fetch：加载即有 __io_input__ → fetch 展示边。
+    const before = canvasOf(wrapper).props('edges') as Array<{ id: string; source: string; target: string }>
+    expect(before).toContainEqual(expect.objectContaining({ source: '__io_input__', target: 'fetch' }))
     canvasOf(wrapper).vm.$emit('connect', { source: '__io_input__', target: 'loop_a' })
     await flushPromises()
     const draft = draftOf(wrapper)
     expect(draft.entry_point).toBe('loop_a')
     expect(draft.edges).toHaveLength(richWorkflow.edges.length)
+    const after = canvasOf(wrapper).props('edges') as Array<{ id: string; source: string; target: string }>
+    expect(after).toContainEqual(expect.objectContaining({ source: '__io_input__', target: 'loop_a' }))
+    expect(after.some(edge => edge.source === '__io_input__' && edge.target === 'fetch')).toBe(false)
+  })
+
+  it('输出节点「添加字段」：空行保留可编辑（patch 回流不闪失），草稿不写 definition.outputs', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    canvasOf(wrapper).vm.$emit('select-node', autoOutputNodeId('loop_a'))
+    await flushPromises()
+    await wrapper.get('[data-testid="output-field-add"]').trigger('click')
+    await flushPromises()
+    // 修复点：空 key 行此前被 sanitizeFields 剥掉，刚添加就消失，用户无从配置 → KIND_OUTPUTS_REQUIRED 死局。
+    expect(wrapper.find('[data-testid="output-field-0-key"]').exists()).toBe(true)
+    const draft = draftOf(wrapper)
+    expect(draft.ui_layout.outputs).toHaveLength(1)
+    expect(draft.ui_layout.outputs[0]).toMatchObject({ source: 'loop_a', fields: [{ key: '', ref: null, description: '' }] })
+    expect(draft.outputs).toEqual(richWorkflow.outputs)
   })
 
   it('输入 → loop body 成员被拒绝（LOOP_BODY_INVALID）', async () => {

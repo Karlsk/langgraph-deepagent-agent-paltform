@@ -36,7 +36,8 @@ describe('WorkflowDesignerView v2 projection', () => {
     const nodes = canvas.props.nodes as Array<{ id: string; position: { x: number; y: number } }>
     const edges = canvas.props.edges as Array<{ id: string }>
     expect(nodes.find((node) => node.id === 'fetch')?.position).toEqual({ x: 10, y: 20 })
-    expect(edges.map((edge) => edge.id)).toEqual(['v2-edge-0', 'v2-edge-1', 'v2-edge-2'])
+    // 首位是 __io_input__ → entry_point 的虚线展示边（richWorkflow 的 entry_point 是 fetch）。
+    expect(edges.map((edge) => edge.id)).toEqual(['v2-io-entry-edge', 'v2-edge-0', 'v2-edge-1', 'v2-edge-2'])
     expect(wrapper.find('[data-testid="workflow-json"]').element).toHaveProperty('value', expect.stringContaining('API_TOKEN'))
   })
 

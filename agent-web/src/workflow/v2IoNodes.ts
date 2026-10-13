@@ -16,6 +16,8 @@ import type {
 import { loopBodyMembers } from './v2Catalog'
 
 export const IO_INPUT_NODE_ID = '__io_input__'
+/** 输入伪节点 → entry_point 的展示边 id（虚线，不进 definition.edges；edgesFromCanvas 会丢弃）。 */
+export const IO_ENTRY_EDGE_ID = 'v2-io-entry-edge'
 const OUTPUT_NODE_PREFIX = '__io_output__:'
 const OUTPUT_AUTO_PREFIX = `${OUTPUT_NODE_PREFIX}auto:`
 export type IoSlot = 'input' | 'output'
@@ -65,7 +67,8 @@ function sanitizeFields(raw: unknown): OutputFieldDraftDTO[] {
   return raw.flatMap((item): OutputFieldDraftDTO[] => {
     if (!item || typeof item !== 'object') return []
     const candidate = item as Partial<OutputFieldDraftDTO>
-    if (typeof candidate.key !== 'string' || !candidate.key) return []
+    // 空 key 是「添加字段」刚创建的进行中草稿行，必须保留；否则它在 patch 回流时被剥掉，行闪现即消失。
+    if (typeof candidate.key !== 'string') return []
     const ref = Array.isArray(candidate.ref) ? candidate.ref.filter((segment): segment is string => typeof segment === 'string') : null
     return [{ key: candidate.key, ref, description: typeof candidate.description === 'string' ? candidate.description : '' }]
   })
