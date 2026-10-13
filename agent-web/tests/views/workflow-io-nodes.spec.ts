@@ -12,6 +12,7 @@ import { richWorkflow } from '../fixtures/workflow-v2'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import { autoOutputNodeId, outputNodeId } from '@/workflow/v2IoNodes'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
+import OutputFieldsEditor from '@/views/workflow/panel/OutputFieldsEditor.vue'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 import { CANVAS_NOTE_ACTIONS, type CanvasNoteActions } from '@/views/workflow/canvas/noteActions'
 
@@ -200,6 +201,33 @@ describe('伪输入/输出节点', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="io-schema-title"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="node-json"]').exists()).toBe(false)
+  })
+
+  it('输出节点上编辑字段：引用落 ui_layout.outputs，definition.outputs 是并集', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    canvasOf(wrapper).vm.$emit('select-node', autoOutputNodeId('loop_a'))
+    await flushPromises()
+    expect(wrapper.get('[data-testid="io-schema-title"]').text()).toBe('输出 Schema（outputs）')
+    // richWorkflow 的 answer 没有唯一提供方（loop 的契约是 collected:list）→ 派生节点字段为空，answer 落进「未归属」。
+    expect(wrapper.get('[data-testid="unclaimed-answer-verdict"]').text()).toContain('OUTPUT_KEY_UNPROJECTED')
+
+    wrapper.findComponent(OutputFieldsEditor).vm.$emit('update:fields', [
+      { key: 'collected', ref: ['nodes', 'loop_a', 'outputs', 'collected'], description: '汇总' },
+    ])
+    await flushPromises()
+    const draft = draftOf(wrapper)
+    expect(draft.ui_layout.outputs).toHaveLength(1)
+    expect(draft.ui_layout.outputs[0]).toMatchObject({
+      source: 'loop_a',
+      fields: [{ key: 'collected', ref: ['nodes', 'loop_a', 'outputs', 'collected'], description: '汇总' }],
+    })
+    // 新字段 required=false 且类型由引用推导；未归属的旧 answer 原样保留，required 不被降级。
+    expect(draft.outputs).toEqual([
+      { key: 'collected', type: 'list', required: false, default: null, description: '汇总' },
+      richWorkflow.outputs[0],
+    ])
+    expect(wrapper.find('[data-testid="unclaimed-answer"]').exists()).toBe(true)
   })
 
   it('伪节点拖动写 ui_layout.pseudo，真实节点布局不受影响', async () => {

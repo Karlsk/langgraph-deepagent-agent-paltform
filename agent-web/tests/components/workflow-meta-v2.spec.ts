@@ -30,15 +30,21 @@ describe('WorkflowMetaPanelV2', () => {
     expect(wrapper.emitted('patch')!.at(-1)![0]).toEqual({ max_cycles: 12 })
   })
 
-  it('edits memory and Answer contract while showing backend issues', async () => {
+  it('edits memory while showing backend issues', async () => {
     const definition = createBlankWorkflow('chat', 'chat')
     const wrapper = mount(WorkflowMetaPanelV2, { props: { definition, issues: [{ field: 'outputs/0/key', message: 'answer required' }] } })
     await wrapper.find('[data-testid="meta-memory-enabled"]').setValue(true)
     expect(wrapper.emitted('patch')!.at(-1)![0]).toMatchObject({ features: { memory: { enabled: true } } })
-    await wrapper.find('[data-testid="meta-add-answer"]').trigger('click')
-    expect(wrapper.emitted('patch')!.at(-1)![0]).toEqual({ outputs: [{ key: 'answer', type: 'str', required: true, default: null, description: '' }] })
     expect(wrapper.text()).toContain('answer required')
-    expect(wrapper.text()).toContain('answer')
+  })
+
+  it('输入 / 输出字段不在属性弹窗里编辑（唯一入口是画布伪节点）', () => {
+    const wrapper = mountPanel()
+    expect(wrapper.find('[data-testid="meta-add-answer"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid^="field-"]')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('输入字段')
+    expect(wrapper.text()).not.toContain('输出字段')
+    expect(wrapper.get('[data-testid="meta-io-hint"]').text()).toContain('画布')
   })
 
   it('kindLocked=true 时类型只读并提示不可修改', () => {

@@ -242,7 +242,7 @@ function onPaneContextMenu(payload: { clientX: number; clientY: number; flowPosi
 function onNodeContextMenu(payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number }; nodeId: string }): void {
   const ioSlot = ioIdOf(payload.nodeId)
   if (ioSlot) {
-    if (!edgeDialogOpen.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value && nodeKeyDraft.value === null) ioSchemaDialog.value?.open(ioSlot)
+    if (!edgeDialogOpen.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value && nodeKeyDraft.value === null) ioSchemaDialog.value?.open(ioSlot, payload.nodeId)
     return
   }
   if (isNoteNodeId(payload.nodeId)) return
@@ -367,7 +367,7 @@ function onSelectNode(id: string | null): void {
   if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null) return
   if (id !== null && isIoNodeId(id)) {
     const slot = ioIdOf(id)
-    if (slot) ioSchemaDialog.value?.open(slot)
+    if (slot) ioSchemaDialog.value?.open(slot, id)
     return
   }
   if (id !== null && isNoteNodeId(id)) return
@@ -620,7 +620,7 @@ onMounted(() => { void refreshCapabilities() })
       <WorkflowMetaPanelV2 v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" :kind-locked="!isNewMode" @patch="onMetaPatch" @draft-validity="onMetaValidity" />
     </WorkflowPropertiesDialog>
     <WorkflowSecretsDialog ref="secretsDialog" :secrets="definition?.secrets ?? {}" :readonly="!canEdit || isSaving" @patch="value => onMetaPatch({ secrets: value })" />
-    <IoSchemaDialog v-if="definition" ref="ioSchemaDialog" :definition="definition" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="onMetaValidity" />
+    <IoSchemaDialog v-if="definition" ref="ioSchemaDialog" :definition="definition" :catalog="catalog" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="onMetaValidity" />
   </div>
 </template>
 

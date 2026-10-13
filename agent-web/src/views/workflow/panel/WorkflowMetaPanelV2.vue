@@ -1,26 +1,18 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import FieldDefEditor from './FieldDefEditor.vue'
 import type { FeaturesConfigDTO, StateVarDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 
-type EditableKey = 'kind' | 'name' | 'description' | 'inputs' | 'outputs' | 'features' | 'config' | 'secrets' | 'state' | 'max_cycles'
+type EditableKey = 'kind' | 'name' | 'description' | 'features' | 'config' | 'secrets' | 'state' | 'max_cycles'
 const props = withDefaults(defineProps<{ definition: WorkflowDefinitionV2DTO; issues?: { field: string; message: string }[]; readonly?: boolean; kindLocked?: boolean }>(), { issues: () => [], readonly: false, kindLocked: false })
 const emit = defineEmits<{ patch: [value: Partial<Pick<WorkflowDefinitionV2DTO, EditableKey>>]; 'draft-validity': [invalid: boolean] }>()
 const errors = ref<Record<string, string>>({})
-const inputInvalid = ref(false)
-const outputInvalid = ref(false)
 const configText = ref(JSON.stringify(props.definition.config, null, 2))
 const stateText = ref(JSON.stringify(props.definition.state, null, 2))
 const cyclesText = ref(String(props.definition.max_cycles))
 watch(() => props.definition.config, (value) => { if (!errors.value.config) configText.value = JSON.stringify(value, null, 2) })
 watch(() => props.definition.state, (value) => { if (!errors.value.state) stateText.value = JSON.stringify(value, null, 2) })
 watch(() => props.definition.max_cycles, (value) => { if (!errors.value.max_cycles) cyclesText.value = String(value) })
-function notifyValidity(): void { emit('draft-validity', Object.keys(errors.value).length > 0 || inputInvalid.value || outputInvalid.value) }
-function setFieldValidity(which: 'inputs' | 'outputs', invalid: boolean): void {
-  if (which === 'inputs') inputInvalid.value = invalid
-  else outputInvalid.value = invalid
-  notifyValidity()
-}
+function notifyValidity(): void { emit('draft-validity', Object.keys(errors.value).length > 0) }
 
 function patch<K extends EditableKey>(key: K, value: WorkflowDefinitionV2DTO[K]): void {
   if (props.readonly) return
@@ -56,10 +48,6 @@ function changeCycles(event: Event): void {
   } else errors.value.max_cycles = '最大循环次数必须是正整数'
   notifyValidity()
 }
-function addAnswer(): void {
-  if (props.definition.outputs.some((field) => field.key === 'answer')) return
-  patch('outputs', [...props.definition.outputs, { key: 'answer', type: 'str', required: true, default: null, description: '' }])
-}
 </script>
 
 <template>
@@ -69,11 +57,7 @@ function addAnswer(): void {
     <label>类型 <select data-testid="meta-kind" :value="definition.kind" :disabled="readonly || kindLocked" @change="patch('kind', ($event.target as HTMLSelectElement).value as WorkflowDefinitionV2DTO['kind'])"><option value="task">task</option><option value="chat">chat</option></select><span v-if="kindLocked" class="workflow-meta__hint">首次保存后类型不可修改</span></label>
     <label>名称 <input :value="definition.name" :disabled="readonly" @change="patch('name', ($event.target as HTMLInputElement).value)" /></label>
     <label>说明 <textarea :value="definition.description" :readonly="readonly" @change="patch('description', ($event.target as HTMLTextAreaElement).value)" /></label>
-    <h3>输入字段</h3><p v-if="definition.kind === 'chat'">chat 输入由会话提供；切换类型不会删除已有字段。</p>
-    <FieldDefEditor :model-value="definition.inputs" :readonly="readonly" @update:model-value="patch('inputs', $event)" @draft-validity="setFieldValidity('inputs', $event)" />
-    <h3>输出字段</h3><p v-if="definition.kind === 'chat'">chat Answer 需要必填的 answer:str 输出字段和 Answer 节点。</p>
-    <button v-if="definition.kind === 'chat' && !readonly && !definition.outputs.some((field) => field.key === 'answer')" data-testid="meta-add-answer" type="button" class="app-btn app-btn--secondary" @click="addAnswer">添加 answer 输出</button>
-    <FieldDefEditor :model-value="definition.outputs" :readonly="readonly" @update:model-value="patch('outputs', $event)" @draft-validity="setFieldValidity('outputs', $event)" />
+    <p class="workflow-meta__hint" data-testid="meta-io-hint">输入 / 输出 schema 在画布的输入、输出节点上编辑（点击节点打开）。</p>
     <h3>功能</h3>
     <label>Memory <input data-testid="meta-memory-enabled" type="checkbox" :checked="definition.features.memory?.enabled ?? false" :disabled="readonly" @change="changeMemory('enabled', ($event.target as HTMLInputElement).checked)" /></label>
     <label>Memory strategy <select :value="definition.features.memory?.strategy ?? 'full'" :disabled="readonly" @change="changeMemory('strategy', ($event.target as HTMLSelectElement).value as 'full' | 'window')"><option value="full">full</option><option value="window">window</option></select></label>
