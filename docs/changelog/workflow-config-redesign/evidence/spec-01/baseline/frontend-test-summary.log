@@ -1,0 +1,11 @@
+Baseline raw output preserved byte-for-byte in frontend-test.log.gz
+SHA256=8d44be29d03828157af1982ad76e6fff11d65cf6a37e67edeef3b277606a7378
+
+   ✓ P6 temporary debug designer wiring > keeps selected node, prepared snapshot and sample when clicking backend binding issue  482ms
+   ✓ P6 temporary debug designer wiring > new workflow explains create-first and does not call prepare  556ms
+
+ Test Files  125 passed (125)
+      Tests  1382 passed (1382)
+   Start at  15:25:44
+   Duration  36.59s (transform 8.01s, setup 15.32s, collect 30.90s, tests 80.85s, environment 45.42s, prepare 13.70s)
+

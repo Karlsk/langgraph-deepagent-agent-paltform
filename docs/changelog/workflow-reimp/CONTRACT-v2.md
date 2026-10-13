@@ -16,6 +16,8 @@
 > [spec-p5](spec-p5-chat-memory-endpoints-publish.md) · [spec-p6](spec-p6-streaming-debug-snippet.md) · [spec-p6-01b](spec-p6-01b-sse.md) · [spec-p6-02](spec-p6-02-single-node-debug.md) · [spec-p6-03](spec-p6-03-snippet-copy-paste.md) ·
 > [spec-p7](spec-p7-neo4j-node.md) · [spec-p8](spec-p8-assign-merge-state.md)
 
+> **2026-10-13 Spec 01 定向修订（用户已确认）**：配置/描述共享、提交准入与历史快照策略、只读描述接口及删除草稿规则见[已批准修订](../workflow-config-redesign/spec-01-contract-proposal.md)。本增补仅覆盖 spec 01，schema 2、V-23、旧容器输出、原公开函数签名与其他阶段保持。实施计划另已批准；实现及验收正在进行，不能将契约冻结视为完成。
+
 ## 0. 四项裁决决策（2026-09-20 用户已拍板）
 
 | # | 决策 | 内容 |
@@ -137,6 +139,7 @@ app/workflow/
   validation.py        # 新（§4.5）
   topology.py          # Fix-01：纯拓扑事实，供 validation/compiler/catalog/output 投影共用
   loop_config.py       # Fix-01 终审修正：共享纯 LoopConfig；nodes.loop_node 保持原公开导出
+  node_configs.py / node_descriptors.py / node_types.py  # Spec 01：共享纯配置、描述及不透明注册
   catalog.py           # 新（§4.6）
   rules.py             # 新（§4.14）
   outputs_contract.py  # 新（§4.15）
@@ -472,6 +475,9 @@ ISSUE_CODES: frozenset[str] = frozenset({
     "KIND_IMMUTABLE",
     # P6-01A 编辑器预检与 PUT 共享的输入定位码
     "DSL_SHAPE_INVALID", "NODE_POLICY_INVALID",
+    # Spec 01 新提交准入（2026-10-13 用户已批准；snapshot 不追溯收紧）
+    "NODE_TYPE_UNKNOWN", "NODE_CONFIG_INVALID", "NODE_PARAMETER_CONFLICT",
+    "NODE_PARAMETER_UNSUPPORTED", "NODE_INPUT_REQUIRED",
     # P6-02 请求调试的定位码（不新增异常类；§4.16/spec §2）
     "DEBUG_NODE_UNSUPPORTED", "DEBUG_INPUT_MISSING", "DEBUG_INPUT_INVALID",
     "DEBUG_BINDING_CONFLICT", "DEBUG_DEFINITION_MISMATCH",
@@ -535,6 +541,7 @@ class ValidationContext(BaseModel):
     chat_workflow_ids: set[str] = set()             # kind 推断（P1）
     workflow_versions: dict[str, dict[int, WorkflowDefinition]] = Field(default_factory=dict)
     max_nesting_depth: int = Field(default=3, ge=1)
+    node_admission: Literal["submission", "snapshot"] = "submission"  # Spec 01
     # P4：宿主加载的隔离快照事实；第一层 key=id，第二层 key=version。
 
 def validate_definition(defn: WorkflowDefinition,
@@ -594,7 +601,7 @@ Fix-01 错误码使用：非法 ref 对象/模板路径 → REF_INVALID；不存
 不唯一 → CYCLE_ENTRY_AMBIGUOUS；inputs 自引用/求值时刻不保证已产生 → REF_NOT_GUARANTEED。
 保留更具体的既有码（如 LOOP_BODY_FANOUT / REF_LOOP_SCOPE / REF_DOWNSTREAM），不叠加
 重复通用 issue。递归覆盖全部值位置；InvalidRefError 在保存期转精确 DSL 路径的 issue/422，
-运行期异常族不变。拓扑校验不实例化插件，草稿未知插件不妨碍结构校验。
+运行期异常族不变。拓扑校验不实例化插件，未知类型不妨碍结构诊断；Spec 01 新提交的完整保存/预检同时以 NODE_TYPE_UNKNOWN 拒绝未注册类型，已注册插件合法。
 
 **P6-02 目标校验（v2.6.2）**：保存/发布仍由上述 `validate_definition` 完整校验；调试使用
 validation 模块唯一的纯私有目标适配，复用结构、契约、ref/作用域、嵌套规则和
@@ -1545,6 +1552,16 @@ workflow_version，保留当前定义业务字段及其他所有模块/模板/�
 宿主正整数设置默认：`WORKFLOW_SNIPPET_MAX_REQUEST_BYTES=4194304`、`WORKFLOW_SNIPPET_MAX_RESPONSE_BYTES=4194304`（完整信封）、`WORKFLOW_SNIPPET_MAX_NODES=512`、`WORKFLOW_SNIPPET_MAX_GRAPH_NODES=2048`、`WORKFLOW_SNIPPET_MAX_GRAPH_EDGES=8192`、`WORKFLOW_SNIPPET_MAX_JSON_DEPTH=64`（根容器深度 1）。graph 限额同时约束单图/候选与必要子流闭包累计；正式 fields 深度仍 3。实际入站流解码前早止，不只信 Content-Length；拒绝重复 mapping key/非法 Unicode/非有限数，昂贵分析前检查规模/深度。超限 413，不截断或返回部分补丁；小型错误也有界。不宣称 RSS 硬上限或生产 SLO。
 
 前端独立多选与原单节点焦点；用户复制 JSON、手动粘贴/显式绑定/预览后一次本地应用，构建 next definition/完整投影全部成功才替换并标 dirty。保留旧图和全局字段，布局整体平移，外部连线/入口手动设置。草稿/布局/片段/bindings/权限/选区及关闭/切换等以本地代次和原快照阻断旧 success/error；重复应用不重复添加。剪贴板失败提供手动复制，状态只在组件内存，不保存历史。EXP-P6-03 与正式 TC/七维验收分别闭环；新增/改动可执行行前后端总体及各非零变更文件均 ≥80%。
+
+### 4.19 Spec 01 描述与准入（2026-10-13 用户已批准）
+
+精确 DTO 字段、注册扩展及策略定向冻结于[批准提案 §2–5](../workflow-config-redesign/spec-01-contract-proposal.md)。NodeDescriptor 是纯 JSON 描述，不暴露 static_check callable；认证限流 GET /workflows/node-types 在动态 ID 路由前登记，200 data={revision,node_types}，无 DB/凭据/环境值。描述内容稳定 hash、深隔离。旧二参插件注册生成最小开放描述；显式描述 type 必须匹配注册 key。
+
+ValidationContext 尾部 node_admission 默认 submission：完整新提交按原 config 模型和新增静态参数/输入规则检查；递归旧 pin 使用 snapshot，不追溯新规则。build 共用 snapshot checker，保留原构造与动态安全门禁。debug/snippet 使用既有实际相关范围，不能扩大无关错误阻断。所有 ValidationIssue/Phase/异常、现有函数签名不变。
+
+配置模型提取到纯模块，原 nodes 模块重导出同一类；默认输出/input 接受类型单源，validation/catalog 禁导入运行节点或 factory。v2 defaults 不随描述 revision 重解释；§4.7 节点 list/无 fields object 的原宽松校验保留，与 §4.15 差异以回归固定。参数漏传逐项修复并记录历史变化，0 不当 None，0.7 默认保留；宿主普通客户端装配保持原行为，工作流显式装配禁 SDK/节点双重 retry。
+
+删除按完整新 DSL 一次安装；入口清空，body 同步，无隐式补边，数据引用/输出草稿/outputs 保留失效定位；含 body Loop 明确选择保留/删除成员/取消。JSON 语法草稿保留/显式放弃，语义错误仍允许编辑，由正式校验阻断。
 
 ## 5. 异常族契约（单点定义于 `app/workflow/models.py`，v1+v2 共用）
 

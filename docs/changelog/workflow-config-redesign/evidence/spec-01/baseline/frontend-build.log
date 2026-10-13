@@ -1,0 +1,89 @@
+
+> agent-web@0.1.0 build
+> vue-tsc -b && vite build
+
+vite v6.4.3 building for production...
+transforming...
+node_modules/@vueuse/core/dist/index.js (3362:0): A comment
+
+"/* #__PURE__ */"
+
+in "node_modules/@vueuse/core/dist/index.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/@vueuse/core/dist/index.js (5780:22): A comment
+
+"/* #__PURE__ */"
+
+in "node_modules/@vueuse/core/dist/index.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 2518 modules transformed.
+rendering chunks...
+[plugin vite:reporter] 
+(!) /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/api/auth.ts is dynamically imported by /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/composables/useAuth.ts but also statically imported by /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/composables/useAuth.ts, /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/views/auth/Register.vue?vue&type=script&setup=true&lang.ts, dynamic import will not move module into another chunk.
+
+[plugin vite:reporter] 
+(!) /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/router/index.ts is dynamically imported by /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/utils/request.ts, /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/utils/request.ts, /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/utils/request.ts, /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/utils/sse.ts but also statically imported by /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/src/main.ts, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                                                                     0.70 kB │ gzip:   0.39 kB
+dist/assets/WebAgentTable-phoDhkN_.css                                              0.09 kB │ gzip:   0.10 kB
+dist/assets/PermissionGroupList-C44HUMq-.css                                        0.23 kB │ gzip:   0.18 kB
+dist/assets/WorkflowExecuteDialog-ClqefXh-.css                                      0.24 kB │ gzip:   0.18 kB
+dist/assets/ChatView-4SPyOwM5.css                                                   0.25 kB │ gzip:   0.17 kB
+dist/assets/ProviderList-CSOKpZ5q.css                                               0.68 kB │ gzip:   0.28 kB
+dist/assets/AgentAppOverview-_2weBWHM.css                                           0.71 kB │ gzip:   0.30 kB
+dist/assets/AgentList-BXPGtm2p.css                                                  0.84 kB │ gzip:   0.35 kB
+dist/assets/ProviderTrashList-D0ajveJv.css                                          1.02 kB │ gzip:   0.36 kB
+dist/assets/WorkflowApiView-B6PLlay0.css                                            1.54 kB │ gzip:   0.50 kB
+dist/assets/SkillList-DsUN_-UL.css                                                  1.62 kB │ gzip:   0.54 kB
+dist/assets/WorkflowAppShell-DL5FWwGd.css                                           1.78 kB │ gzip:   0.54 kB
+dist/assets/BundleImportExport-D8eKD1-e.css                                         2.05 kB │ gzip:   0.54 kB
+dist/assets/WorkflowMonitoringView-BegYrpLr.css                                     2.71 kB │ gzip:   0.70 kB
+dist/assets/Login-DzkxeDF6.css                                                      3.38 kB │ gzip:   0.89 kB
+dist/assets/Register-BTZNyTH-.css                                                   3.38 kB │ gzip:   0.89 kB
+dist/assets/McpList-COkTDT32.css                                                    4.13 kB │ gzip:   0.99 kB
+dist/assets/SubAgentList-B6d8XE1-.css                                               6.04 kB │ gzip:   1.19 kB
+dist/assets/WorkflowListView-fpeoyG3o.css                                           6.41 kB │ gzip:   1.33 kB
+dist/assets/WorkflowLogsView-BtrzLRxC.css                                           7.52 kB │ gzip:   1.33 kB
+dist/assets/ChatSessionView-D4mx-9hp.css                                           11.96 kB │ gzip:   1.90 kB
+dist/assets/WorkflowDesignerView-BbOvarc7.css                                      22.78 kB │ gzip:   3.85 kB
+dist/assets/index-BQq8TtM2.css                                                    376.44 kB │ gzip:  51.21 kB
+dist/assets/paginate-BpOQJikU.js                                                    0.16 kB │ gzip:   0.15 kB
+dist/assets/useConfirm-BddzGU4U.js                                                  0.33 kB │ gzip:   0.27 kB
+dist/assets/contiguousTaskCursor-DInOd7tm.js                                        0.35 kB │ gzip:   0.25 kB
+dist/assets/useRequest-D_o5D3rm.js                                                  0.36 kB │ gzip:   0.26 kB
+dist/assets/permission-groups-DfCOID4U.js                                           0.44 kB │ gzip:   0.24 kB
+dist/assets/agentapps-XD73y6ZP.js                                                   0.47 kB │ gzip:   0.26 kB
+dist/assets/sessions-C84u8gfR.js                                                    0.50 kB │ gzip:   0.28 kB
+dist/assets/subagents-Be9CJuwR.js                                                   0.74 kB │ gzip:   0.31 kB
+dist/assets/mcp-DiPlvdx-.js                                                         0.78 kB │ gzip:   0.33 kB
+dist/assets/assets-DSLIqgXA.js                                                      0.80 kB │ gzip:   0.34 kB
+dist/assets/provider-BFBm_S7E.js                                                    1.57 kB │ gzip:   0.55 kB
+dist/assets/WebAgentFormDialog.vue_vue_type_script_setup_true_lang-BI6kbxXe.js      1.72 kB │ gzip:   0.93 kB
+dist/assets/WebAgentTable-CAngc7HL.js                                               1.72 kB │ gzip:   0.93 kB
+dist/assets/WorkflowAppShell-CLD3rTzF.js                                            2.34 kB │ gzip:   1.19 kB
+dist/assets/AgentAppOverview-BDfGtdGP.js                                            2.95 kB │ gzip:   1.44 kB
+dist/assets/Login-B0qEHpDJ.js                                                       3.26 kB │ gzip:   1.60 kB
+dist/assets/WorkflowApiView-D6Uyr-Cu.js                                             4.41 kB │ gzip:   2.19 kB
+dist/assets/Register-ChRzZdeS.js                                                    4.43 kB │ gzip:   1.86 kB
+dist/assets/workflow-BpHIxrGG.js                                                    5.54 kB │ gzip:   2.52 kB
+dist/assets/PermissionGroupList-Dn7qq5O6.js                                         5.86 kB │ gzip:   2.76 kB
+dist/assets/ChatView-Bg3s2Ofr.js                                                    5.88 kB │ gzip:   2.58 kB
+dist/assets/ProviderTrashList-_A_EQBp7.js                                           7.70 kB │ gzip:   3.05 kB
+dist/assets/BundleImportExport-Drefb_v5.js                                          8.22 kB │ gzip:   3.01 kB
+dist/assets/WorkflowExecuteDialog-DvTEG_pM.js                                      10.48 kB │ gzip:   4.29 kB
+dist/assets/WorkflowListView-qGQirS01.js                                           11.00 kB │ gzip:   4.42 kB
+dist/assets/WorkflowLogsView-9OlL0cq_.js                                           13.55 kB │ gzip:   4.80 kB
+dist/assets/ProviderList-BTEXsyYh.js                                               14.03 kB │ gzip:   4.96 kB
+dist/assets/SkillList-CyJ20ip8.js                                                  14.50 kB │ gzip:   5.19 kB
+dist/assets/AgentList-B2zUUGit.js                                                  16.53 kB │ gzip:   5.10 kB
+dist/assets/SubAgentList-CAvcy63k.js                                               22.73 kB │ gzip:   7.24 kB
+dist/assets/McpList-BVOkl5Ub.js                                                    24.16 kB │ gzip:   7.86 kB
+dist/assets/ChatSessionView-BYXkQdth.js                                            26.55 kB │ gzip:   8.93 kB
+dist/assets/WorkflowDesignerView-De-MaOvB.js                                      389.83 kB │ gzip: 125.52 kB
+dist/assets/WorkflowMonitoringView-CjuQI06w.js                                    500.17 kB │ gzip: 170.85 kB
+dist/assets/index-Bzp3VWpI.js                                                   1,115.63 kB │ gzip: 368.74 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 6.42s

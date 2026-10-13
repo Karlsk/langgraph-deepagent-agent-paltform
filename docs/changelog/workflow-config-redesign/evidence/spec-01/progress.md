@@ -1,0 +1,11 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-10-13-workflow-config-redesign-spec-01.md
+
+2026-10-13 用户确认契约提案与实施计划；本地 workflow-reimp，不使用 worktree。源码基准 f0ec797b，当前纯文档 HEAD 3c284448。基线见 baseline/README.md。
+
+Pre-flight: Tasks 2→4：参数装配与静态参数诊断共用原 config 模型，Task 4 提取模型保留原字段/类导出；Tasks 3→5：完整 DSL 一次安装与描述默认共用创建入口，无接口冲突；Tasks 4→5：NodeDescriptor DTO 与默认生成同源；Task 6 消费以上全部接口和证据。
+
+Ruling: 宿主 build_chat_model 采用显式 workflow_overrides 关键字选项；旧二参调用维持原参数与 SDK 重试，resolve_chat_model 原两参数签名保留 — 用户询问后的说明已约束其他调用者影响 — 若错误会影响 AgentApp/SubAgent 的模型行为，因此测试锁定两条路径。
+
+Ruling: 计划 Task 标题改用脚本识别的 ASCII 冒号；临时 workspace 的 progress.md 链接此持久账本，不维护两份状态 — 消除 task-start 提取差异及唯一证据临时存放风险 — 若错误只影响账本定位，不影响产品语义。
+
+Task 1: in_progress；冻结条款同步。
