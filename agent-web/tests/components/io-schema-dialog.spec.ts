@@ -185,4 +185,13 @@ describe('IoSchemaDialog chat 输出分支', () => {
     wrapper.getComponent(ChatAnswerOutlet).vm.$emit('patch', { outputs: [] })
     expect(lastPatch(wrapper)).toEqual({ outputs: [] })
   })
+
+  it('chat 自己不写 definition.outputs：打开与来回切换都不产生 patch', async () => {
+    const wrapper = mountDialog({ kind: 'chat', nodes: [node('llm_1', 'llm', true)], outputs: [] })
+    await openAs(wrapper, 'output')
+    await openAs(wrapper, 'input')
+    await openAs(wrapper, 'output')
+    await wrapper.get('[data-testid="io-schema-close"]').trigger('click')
+    expect(wrapper.emitted('patch')).toBeUndefined()
+  })
 })

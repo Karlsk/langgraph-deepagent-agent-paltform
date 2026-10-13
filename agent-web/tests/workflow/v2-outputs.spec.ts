@@ -111,6 +111,22 @@ describe('unionOutputs 并集重算', () => {
     expect(unionOutputs(def, nodes, null)).toEqual(def.outputs)
   })
 
+  it('多终端老工作流：兜底派生按唯一提供方反向解析，重算与原 outputs 完全一致', () => {
+    // response 会被 llm 与 http 同时提供（V-23 不唯一），所以这里用 model / status_code 各归一个终端。
+    const def = definition([node('llm_1'), node('http_1', 'http')], [edge('llm_1', 'END'), edge('http_1', 'END')], {
+      outputs: [
+        field('model', 'str', { required: true, default: 'gpt', description: '模型' }),
+        field('status_code', 'int', { required: false, default: 200, description: '状态码' }),
+      ],
+    })
+    const nodes = buildOutputNodes(def)
+    expect(nodes.map(item => item.source)).toEqual(['llm_1', 'http_1'])
+    expect(nodes[0].fields).toEqual([{ key: 'model', ref: ['nodes', 'llm_1', 'outputs', 'model'], description: '模型' }])
+    expect(nodes[1].fields).toEqual([{ key: 'status_code', ref: ['nodes', 'http_1', 'outputs', 'status_code'], description: '状态码' }])
+    expect(unionOutputs(def, nodes, null)).toEqual(def.outputs)
+    expect(unclaimedOutputs(def, nodes)).toEqual([])
+  })
+
   it('新字段 required=false、default=null，type 由引用推导', () => {
     const def = definition([node('http_1', 'http')], [edge('http_1', 'END')])
     const union = unionOutputs(def, [canvasNode('http_1', [draft('status_code', ['nodes', 'http_1', 'outputs', 'status_code'])])], null)
