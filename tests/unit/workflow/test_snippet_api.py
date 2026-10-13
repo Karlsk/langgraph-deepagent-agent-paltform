@@ -289,7 +289,8 @@ def test_concrete_ref_policy_and_binding_error_locations(client: TestClient) -> 
         type="llm", config={"temperature": 99}, inputs={"user_prompt": "x"}, outputs=[]
     )
     issue = client.post(URL, json=payload).json()["data"]["metadata"]["issues"][0]
-    assert issue["field"] == "definition/nodes/1/config/temperature"
+    assert issue["code"] == "NODE_CONFIG_INVALID"
+    assert issue["field"] == "nodes/1/config/temperature"
     copied = client.post(URL, json=body()).json()["data"]["snippet"]
     request = {
         "definition": ordinary_definition(),

@@ -173,7 +173,7 @@ def test_sample_passes_check_refs(path: Path) -> None:
 def test_sample_validates_clean(path: Path) -> None:
     """The full save-time report stays clean for every tracked sample."""
     definition = _load(path)
-    report = validate_definition(definition, ValidationContext())
+    report = validate_definition(definition, ValidationContext(node_admission="snapshot"))
     assert report.ok, [(issue.code, issue.message) for issue in report.issues]
 
 

@@ -117,25 +117,25 @@ def test_needed_facts_only_and_no_runtime_clients(db: Session, monkeypatch: pyte
 
 
 @pytest.mark.parametrize(
-    "kind,config,inputs",
+    "kind,config,inputs,expected_code",
     [
-        ("llm", {"temperature": 99}, {"user_prompt": "x"}),
-        ("llm", {"model_name": ""}, {"user_prompt": "x"}),
-        ("llm", {}, {}),
-        ("llm", {}, {"messages": [{"role": "not-a-role", "content": "x"}]}),
-        ("http", {"timeout": -1}, {"url": "https://example.test"}),
-        ("http", {}, {"url": "file:///private"}),
-        ("react", {"max_iterations": 0}, {"user_prompt": "x", "tools": ["ask_human"]}),
+        ("llm", {"temperature": 99}, {"user_prompt": "x"}, "NODE_CONFIG_INVALID"),
+        ("llm", {"model_name": ""}, {"user_prompt": "x"}, "NODE_CONFIG_INVALID"),
+        ("llm", {}, {}, "NODE_INPUT_REQUIRED"),
+        ("llm", {}, {"messages": [{"role": "not-a-role", "content": "x"}]}, "NODE_CONFIG_INVALID"),
+        ("http", {"timeout": -1}, {"url": "https://example.test"}, "NODE_CONFIG_INVALID"),
+        ("http", {}, {"url": "file:///private"}, "NODE_POLICY_INVALID"),
+        ("react", {"max_iterations": 0}, {"user_prompt": "x", "tools": ["ask_human"]}, "NODE_CONFIG_INVALID"),
     ],
 )
-def test_related_formal_static_admission_rejects(db: Session, kind: str, config: Any, inputs: Any) -> None:
+def test_related_formal_static_admission_rejects(db: Session, kind: str, config: Any, inputs: Any, expected_code: str) -> None:
     """Related formal static admission rejects."""
     draft = ordinary_definition()
     draft["nodes"][1].update(type=kind, config=config, inputs=inputs, outputs=[])
     with pytest.raises(HTTPException) as caught:
         export(db, draft)
     assert caught.value.status_code == 422
-    assert "NODE_POLICY_INVALID" in str(caught.value.detail)
+    assert expected_code in str(caught.value.detail)
 
 
 def test_required_provider_committed_fact_and_pending_ignored(db: Session) -> None:
@@ -281,7 +281,7 @@ def test_child_closure_is_bounded_and_static_admission_checked(db: Session) -> N
     db.commit()
     with pytest.raises(HTTPException) as caught:
         export(db, draft)
-    assert caught.value.status_code == 422 and "NODE_POLICY_INVALID" in str(caught.value.detail)
+    assert caught.value.status_code == 422 and "NODE_CONFIG_INVALID" in str(caught.value.detail)
 
 
 def test_prepare_required_target_facts_and_duplicate_bindings_are_local(
@@ -350,6 +350,7 @@ def test_no_dns_env_secret_client_registration_or_write_ports(db: Session, monke
     def forbidden(*a: Any, **kw: Any) -> Any:
         raise AssertionError("forbidden operation")
 
+    ordinary_definition()  # Install the fixture plugin before forbidding every registry/runtime port.
     before = dict(factory._NODE_REGISTRY)
     for module, name in [
         (socket, "getaddrinfo"),
@@ -391,7 +392,8 @@ def test_http_formal_static_requirements_are_not_skipped(db: Session, config: An
     draft["nodes"][1].update(type="http", config=config, inputs=inputs, outputs=[])
     with pytest.raises(HTTPException) as caught:
         export(db, draft)
-    assert caught.value.status_code == 422 and "NODE_POLICY_INVALID" in str(caught.value.detail)
+    expected_code = "NODE_INPUT_REQUIRED" if not inputs else "NODE_CONFIG_INVALID"
+    assert caught.value.status_code == 422 and expected_code in str(caught.value.detail)
 
 
 def test_invalid_reference_does_not_authorize_host_asset_reads(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -420,6 +422,7 @@ def test_http_normalized_mock_policy_preserves_raw_config(
     db: Session, monkeypatch: pytest.MonkeyPatch, operation: str, mock_enabled: Any, url: str
 ) -> None:
     """False-like mock strings must not bypass URL or private-IP admission."""
+    ordinary_definition()  # Fixture setup precedes the no-registration proof.
     before_registry = dict(factory._NODE_REGISTRY)
 
     def forbidden(*args: Any, **kwargs: Any) -> Any:

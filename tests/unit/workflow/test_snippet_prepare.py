@@ -10,6 +10,8 @@ from app.workflow.snippet_models import SnippetBinding, SnippetLimits, _snippet_
 from app.workflow.validation import ValidationContext
 from tests.unit.workflow.snippet_fixtures import loop_definition, pinned_subworkflow_context
 
+from tests.unit.workflow.semantic_plugins import register_semantic_plugins
+
 pytestmark = pytest.mark.unit
 
 
@@ -20,6 +22,7 @@ def target() -> dict[str, Any]:
 
 def document(nodes: list[dict[str, Any]] | None = None, edges: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Untrusted minimal wire document."""
+    register_semantic_plugins("future_plugin")
     return {
         "format": "workflow-snippet",
         "snippet_version": 1,
@@ -768,6 +771,7 @@ def test_copied_answer_marker_uses_actual_target_kind_and_node_offset(node_type:
     copied: dict[str, Any] = {"key": "copy", "type": node_type, "is_answer": True}
     if node_type == "python":
         copied["config"] = {"code": "def main():\n    return {}"}
+        copied["outputs"] = [{"key": "result", "required": False}]
     snippet = document([copied])
     snippet["source"]["kind"] = "task" if kind == "chat" else "chat"
     before = deepcopy((draft, snippet))

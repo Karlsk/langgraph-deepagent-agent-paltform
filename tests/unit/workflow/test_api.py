@@ -39,7 +39,7 @@ from app.workflow.dsl import load_dsl_from_yaml
 from app.workflow.logging_conf import redact_processor
 from app.workflow.models import ExecutionLog, WorkflowValidationError
 from app.workflow.nodes.base import BaseNode
-from app.workflow.nodes.factory import register_node_type
+from app.workflow.nodes.factory import _NODE_REGISTRY, register_node_type
 from app.workflow.value_resolver import resolve_value
 from app.workflow.var_pool import VarPool
 from tests.unit.workflow.test_cli import _ECHO_YAML, _FAIL_YAML, _FailNode
@@ -48,6 +48,8 @@ from tests.unit.workflow.test_graph_builder import ProbeNode  # noqa: F401 — r
 from tests.unit.workflow.p4_fixtures import leaf, mapping_child
 from tests.unit.workflow.test_final_fix01 import alias_definition
 from tests.unit.workflow.test_validation_refs import _BAD_REFS, _VALUE_SITES, _value_site_definition
+
+from tests.unit.workflow.semantic_plugins import register_semantic_plugins
 
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("isolated_user_workflow_dir")]
 
@@ -1048,7 +1050,7 @@ def test_save_workflow_persist_failure_returns_500(save_client: TestClient) -> N
 
 
 def test_save_workflow_accepts_unknown_node_type(save_client: TestClient) -> None:
-    """R4: node types stay unconstrained at save time; the compile phase (spec-p2) rejects unknowns."""
+    """Spec-01 rejects an uninstalled type, then accepts its legacy open registration."""
     payload = _dsl_payload(
         workflow_id="plugin_wf",
         entry_point="custom",
@@ -1063,7 +1065,10 @@ def test_save_workflow_accepts_unknown_node_type(save_client: TestClient) -> Non
         edges=[{"source": "custom", "target": "END"}],
     )
     response = _put(save_client, "plugin_wf", payload)
-
+    assert response.status_code == 422
+    assert response.json()["data"]["metadata"]["issues"][0]["code"] == "NODE_TYPE_UNKNOWN"
+    register_semantic_plugins("shell")
+    response = _put(save_client, "plugin_wf", payload)
     assert response.status_code == 200
     assert save_client.app.state.workflow_registry.list_uncompiled() == ["plugin_wf"]
 
@@ -1263,7 +1268,7 @@ def test_save_workflow_http_mock_enabled_skips_check(save_client: TestClient) ->
     payload = _http_payload(
         "http://169.254.169.254/latest/meta-data",
         allow_private_networks=False,
-        config={"mock_enabled": True, "mock_responses": {"200": {"ok": True}}},
+        config={"mock_enabled": True, "mock_responses": {"200": '{"ok": true}'}},
     )
     with patch("app.workflow.api.validate_http_url") as mock_validate:
         response = _put(save_client, "http_wf", payload)
@@ -1273,12 +1278,13 @@ def test_save_workflow_http_mock_enabled_skips_check(save_client: TestClient) ->
 
 
 def test_save_workflow_http_without_url_skips_check(save_client: TestClient) -> None:
-    """No url input at all → the guard has nothing to look at (contract checks land in spec-p2)."""
+    """URL safety has no literal to check; shared submission admission rejects the missing input."""
     payload = _http_payload(None, allow_private_networks=False)
     with patch("app.workflow.api.validate_http_url") as mock_validate:
         response = _put(save_client, "http_wf", payload)
 
-    assert response.status_code == 200
+    assert response.status_code == 422
+    assert response.json()["data"]["metadata"]["issues"][0]["code"] == "NODE_INPUT_REQUIRED"
     mock_validate.assert_not_called()
 
 
@@ -1856,12 +1862,15 @@ def test_unknown_plugin_draft_is_editable_and_failed_compile_can_retry(save_clie
     """An uninstalled dependency fails only execution and can recover without a new version."""
     payload = yaml.safe_load(_ECHO_YAML)
     payload["nodes"][0]["type"] = "late_plugin"
+    register_node_type("late_plugin", ProbeNode)
     with patch.object(GraphBuilder, "build_graph", side_effect=AssertionError("save/read compiled")):
         assert _put(save_client, "echo_demo", payload).status_code == 200
         assert save_client.get("/workflows/echo_demo").status_code == 200
         assert save_client.get("/workflows/echo_demo/catalog").status_code == 200
         payload["name"] = "editable draft"
         assert _put(save_client, "echo_demo", payload).status_code == 200
+    # Emulate an installed plugin being removed after a valid committed draft.
+    del _NODE_REGISTRY["late_plugin"]
     assert save_client.post("/workflows/echo_demo/execute", json={}).status_code == 500
     assert save_client.get("/workflows/echo_demo").json()["data"]["name"] == "editable draft"
     register_node_type("late_plugin", ProbeNode)
@@ -1885,6 +1894,7 @@ _FIX01_CODES = [
 
 def _fix01_save_pair(code: str, *, valid: bool) -> dsl.WorkflowDefinition:
     """Each negative has a minimally repaired graph that traverses the real PUT pipeline."""
+    register_semantic_plugins("unknown_plugin")
     a = dsl.Node(key="a", type="unknown_plugin", outputs=[dsl.FieldDef(key="response")])
     end = dsl.Node(key="end", type="unknown_plugin", outputs=[dsl.FieldDef(key="done")])
     nodes = [a, end]
@@ -2094,3 +2104,17 @@ def test_execute_response_uses_selected_node_count(client: TestClient, monkeypat
     run_id = response.json()["data"]["run_id"]
     detail = client.get(f"/workflows/echo_demo/runs/{run_id}").json()["data"]
     assert detail["node_count"] == 1
+
+
+@pytest.mark.parametrize('config,code,field', [
+    ({'temperature': 9}, 'NODE_CONFIG_INVALID', 'nodes/0/config/temperature'),
+    ({'top_p': 2}, 'NODE_PARAMETER_UNSUPPORTED', 'nodes/0/config/top_p'),
+    ({'extra_params': {'temperature': 0}}, 'NODE_PARAMETER_CONFLICT', 'nodes/0/config/extra_params/temperature'),
+])
+def test_spec01_put_and_preview_share_parameter_diagnostics(save_client: TestClient, config: dict[str, Any], code: str, field: str) -> None:
+    """Both real HTTP admission paths expose the same safe code and fixed-field locator."""
+    payload = _dsl_payload(workflow_id='shared_admission', entry_point='step', nodes=[{'key': 'step', 'type': 'llm', 'inputs': {'user_prompt': 'hello'}, 'config': config}])
+    for response in [_put(save_client, 'shared_admission', payload), save_client.post('/workflows/validate', json=payload)]:
+        assert response.status_code == 422
+        assert any(item['code'] == code and item['field'] == field for item in response.json()['data']['metadata']['issues'])
+    assert 'shared_admission' not in save_client.app.state.workflow_registry.list_workflows()

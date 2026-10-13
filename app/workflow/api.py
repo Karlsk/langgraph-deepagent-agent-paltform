@@ -97,7 +97,9 @@ from app.workflow.models import (
 )
 from app.workflow.outputs_contract import FieldError, _normalize_task_inputs, validate_inputs
 from app.workflow.ports import NodeDeps, RunContext
-from app.workflow.nodes.http_node import HTTPConfig
+from app.workflow.node_configs import HTTPConfig
+from app.workflow.node_descriptors import NodeDescriptorCollection
+from app.workflow.node_types import check_node_static, list_node_descriptors
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.store import (
     _DeleteResult,
@@ -118,7 +120,7 @@ from app.workflow.store import (
 )
 from app.workflow.security import validate_http_url
 from app.workflow.rules import MAX_DEPTH
-from app.workflow.validation import ISSUE_CODES, ValidationIssue, ValidationReport
+from app.workflow.validation import ISSUE_CODES, ValidationIssue, ValidationReport, _check_loop_configs
 
 logger = structlog.get_logger(__name__)
 
@@ -343,7 +345,12 @@ def _validate_request_definition(
             elif node.type == "http" and "private/loopback" in str(exc):
                 reason = "URL private/loopback address blocked"
             return None, _request_issue("NODE_POLICY_INVALID", field, f"{reason} at {'/'.join(field)}")
-    return definition, ValidationReport()
+    issues = [
+        ValidationIssue(code=issue.code, path=("nodes", str(index), *issue.path), message=issue.message)
+        for index, node in enumerate(definition.nodes)
+        for issue in check_node_static(node, mode="submission")
+    ]
+    return definition, ValidationReport(issues=[*_check_loop_configs(definition), *issues])
 
 
 def _request_rejection(report: ValidationReport, definition: dsl.WorkflowDefinition | None = None) -> JSONResponse:
@@ -439,6 +446,20 @@ def _publish_current_definition(db: DBSession, registry: WorkflowRegistry, workf
             registry.delete_workflow(workflow_id)
             return
         registry.register_uncompiled(load_definition(db, workflow_id))
+
+
+async def _snippet_require_bearer(request: Request) -> None:
+    """Give missing credentials the read/fragment contract's 401 before HTTPBearer."""
+    scheme, _, credentials = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not credentials.strip():
+        raise HTTPException(401, "authentication required", headers={"WWW-Authenticate": "Bearer"})
+
+
+@router.get("/workflows/node-types", response_model=HostApiResponse[NodeDescriptorCollection], dependencies=[Depends(_snippet_require_bearer)])
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_detail"][0])
+async def node_types(request: Request, _user: User = Depends(get_current_user)) -> JSONResponse:
+    """Read authenticated static node semantics without a database dependency."""
+    return _project_to_host_envelope(ApiResponse(success=True, data=list_node_descriptors().model_dump(mode="json")), 200)
 
 
 @router.get(
@@ -2134,13 +2155,6 @@ async def _snippet_http_request(request: Request, workflow_id: str, db: DBSessio
     except Exception:
         logger.exception("workflow_snippet_request_failed")
         return _snippet_http_response(500, None, limits=limits)
-
-
-async def _snippet_require_bearer(request: Request) -> None:
-    """Give missing credentials the snippet contract's 401 before HTTPBearer."""
-    scheme, _, credentials = request.headers.get("authorization", "").partition(" ")
-    if scheme.lower() != "bearer" or not credentials.strip():
-        raise HTTPException(401, "authentication required", headers={"WWW-Authenticate": "Bearer"})
 
 
 @router.post("/workflows/{workflow_id}/snippet", dependencies=[Depends(_snippet_require_bearer)])

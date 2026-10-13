@@ -1,0 +1,20 @@
+Traceback:
+../../../../miniconda3/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+tests/unit/workflow/test_validation_refs.py:34: in <module>
+    from app.workflow.validation import (
+E   ImportError: cannot import name 'DEFAULT_NODE_OUTPUTS' from 'app.workflow.validation' (/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py)
+=========================== short test summary info ============================
+ERROR tests/integration/workflow/test_loop_audit.py
+ERROR tests/unit/workflow/test_api.py
+ERROR tests/unit/workflow/test_api_execute_split.py
+ERROR tests/unit/workflow/test_api_output_json.py
+ERROR tests/unit/workflow/test_api_publish.py
+ERROR tests/unit/workflow/test_api_task_stream.py
+ERROR tests/unit/workflow/test_api_tasks.py
+ERROR tests/unit/workflow/test_api_versions.py
+ERROR tests/unit/workflow/test_loop_node.py
+ERROR tests/unit/workflow/test_loop_parallel.py
+ERROR tests/unit/workflow/test_validation_refs.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 11 errors during collection !!!!!!!!!!!!!!!!!!!
+440 deselected, 11 errors in 6.93s

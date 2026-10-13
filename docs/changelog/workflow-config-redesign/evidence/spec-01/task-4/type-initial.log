@@ -1,0 +1,7 @@
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py:42:9 - warning: Method "__getitem__" is not marked as override but is overriding a method in class "Mapping[str, type[BaseNode]]" (reportImplicitOverride)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py:48:9 - warning: Method "__setitem__" is not marked as override but is overriding a method in class "MutableMapping[str, type[BaseNode]]" (reportImplicitOverride)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py:51:9 - warning: Method "__delitem__" is not marked as override but is overriding a method in class "MutableMapping[str, type[BaseNode]]" (reportImplicitOverride)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py:54:9 - warning: Method "__iter__" is not marked as override but is overriding a method in class "Iterable[str]" (reportImplicitOverride)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/factory.py:57:9 - warning: Method "__len__" is not marked as override but is overriding a method in class "Collection[str]" (reportImplicitOverride)
+0 errors, 5 warnings, 0 informations

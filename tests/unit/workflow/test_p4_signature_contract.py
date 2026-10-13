@@ -181,6 +181,8 @@ def test_p4_model_fields_and_defaults_match_frozen_contract() -> None:
             "factory": "dict",
         },
         "max_nesting_depth": {"type": "<class 'int'>", "required": False, "default": "3", "factory": None},
+        # Approved spec-01 tail addition; all original fields remain verbatim.
+        "node_admission": {"type": "typing.Literal['submission', 'snapshot']", "required": False, "default": "'submission'", "factory": None},
     }
     assert models["validation.WorkflowMeta"] == {
         "workflow_id": {"type": "<class 'str'>", "required": True, "default": None, "factory": None},

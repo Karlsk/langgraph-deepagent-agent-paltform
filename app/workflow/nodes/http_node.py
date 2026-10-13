@@ -28,10 +28,11 @@ from typing import Any, NamedTuple, override
 import httpx
 import structlog
 import tenacity
-from pydantic import BaseModel, ConfigDict, Field
 from tenacity import RetryError, Retrying, retry_if_exception, stop_after_attempt, wait_exponential
 
-from app.workflow.dsl import FieldDef, FieldType
+from app.workflow.node_configs import HTTPConfig as HTTPConfig, HTTP_METHODS
+from app.workflow.node_types import builtin_node_descriptor
+from app.workflow.dsl import FieldDef
 from app.workflow.models import ExecutionLog, HTTPNodeError, WorkflowValidationError
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
@@ -42,37 +43,16 @@ from app.workflow.var_pool import VarPool
 
 logger = structlog.get_logger(__name__)
 
-_ALLOWED_METHODS: frozenset[str] = frozenset({"GET", "POST", "PUT", "DELETE"})
+_ALLOWED_METHODS = HTTP_METHODS
 _DEFAULT_METHOD = "POST"
 
 # A mock hit simulates a successful response, so its output carries status_code=200
 # to stay structurally identical to the real branch.
 _MOCK_HIT_STATUS_CODE = 200
 
-DEFAULT_OUTPUTS: list[FieldDef] = [
-    FieldDef(key="status_code", type=FieldType.int),
-    FieldDef(key="url", type=FieldType.str),
-    FieldDef(key="response", type=FieldType.json),
-]
+DEFAULT_OUTPUTS: list[FieldDef] = builtin_node_descriptor("http").default_outputs
 
 
-class HTTPConfig(BaseModel):
-    """HTTP transport behavior (CONTRACT §4.8, S14 extra='forbid').
-
-    Retry and mock are both explicit opt-in switches (S8/S9, H2): max_retries
-    defaults to 0 (no retry) and mock_enabled defaults to False. Request shaping
-    is not config — it lives in ``inputs`` under the unified value syntax.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    timeout: float = Field(default=30.0, gt=0)
-    max_retries: int = Field(default=0, ge=0)  # 默认不重试；显式开启（H2）
-    retry_base_delay: float = Field(default=1.0, gt=0)
-    retry_on_status: list[int] = Field(default_factory=lambda: [429, 500, 502, 503, 504])
-    mock_enabled: bool = False  # 默认关闭；显式启用才生效（H2/H6）
-    mock_responses: dict[str, str] | None = None
-    verify_ssl: bool = False  # default False for internal networks with self-signed certs
 
 
 class _Request(NamedTuple):
@@ -308,4 +288,4 @@ class HTTPNode(BaseNode):
 
 
 # 模块底部自注册（CONTRACT §4.8；factory 内置分支作双保险）
-register_node_type("http", HTTPNode)
+register_node_type("http", HTTPNode, descriptor=builtin_node_descriptor("http"))

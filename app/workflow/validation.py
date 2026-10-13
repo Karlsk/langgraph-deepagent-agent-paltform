@@ -32,6 +32,8 @@ from app.workflow.dsl import (
     Node,
     WorkflowDefinition,
 )
+from app.workflow.node_descriptors import DEFAULT_NODE_OUTPUTS as DEFAULT_NODE_OUTPUTS, INPUT_PARAM_TYPES
+from app.workflow.node_types import check_node_static, get_node_descriptor
 from app.workflow.models import InvalidRefError, WorkflowRuleError, WorkflowValidationError
 from app.workflow.rules import SubWorkflowNodeConfig, check_nesting_kind, validate_inputs_mapping
 from app.workflow.loop_config import LoopConfig, _parsed_loop_configs
@@ -94,6 +96,11 @@ ISSUE_CODES: frozenset[str] = frozenset(
         "JSON_FIELDS_FORBIDDEN",
         "DSL_SHAPE_INVALID",
         "NODE_POLICY_INVALID",
+        "NODE_TYPE_UNKNOWN",
+        "NODE_CONFIG_INVALID",
+        "NODE_PARAMETER_CONFLICT",
+        "NODE_PARAMETER_UNSUPPORTED",
+        "NODE_INPUT_REQUIRED",
         "DEBUG_NODE_UNSUPPORTED",
         "DEBUG_INPUT_MISSING",
         "DEBUG_INPUT_INVALID",
@@ -213,6 +220,7 @@ class ValidationContext(BaseModel):
     chat_workflow_ids: set[str] = Field(default_factory=set)
     workflow_versions: dict[str, dict[int, WorkflowDefinition]] = Field(default_factory=dict)
     max_nesting_depth: int = Field(default=3, ge=1)
+    node_admission: Literal["submission", "snapshot"] = "submission"
 
 
 def validate_definition(
@@ -276,7 +284,8 @@ def check_contracts(
     for i, node in enumerate(defn.nodes):
         if node.type == "python":
             issues.extend(_check_python_contract(node, i))
-        issues.extend(_check_inputs_registry(node, i))
+        issues.extend(_node_static_issues(node, i, ctx))
+        issues.extend(_check_inputs_registry(node, i, ctx.node_admission))
     invalid_children = {
         node.key
         for node in defn.nodes
@@ -441,7 +450,7 @@ def check_nesting(defn: WorkflowDefinition, ctx: ValidationContext) -> list[Vali
                 if child is not None:
                     node.outputs = [field.model_copy(deep=True) for field in child.outputs]
             for checker in (check_structure, check_contracts, check_refs):
-                for issue in checker(parent, ctx):
+                for issue in checker(parent, ctx.model_copy(update={"node_admission": "snapshot"})):
                     issues.append(_subworkflow_issue(issue.code, origin, locator, "钉选历史依赖的内容不符合契约"))
         for node in parent.nodes:
             if node.type != "subworkflow":
@@ -929,60 +938,13 @@ def _check_python_contract(node: Node, index: int) -> list[ValidationIssue]:
 
 # --- §3.5 inputs registry + V-23 output projection (check_contracts) --------
 
-# §3.5 登记表：只有 llm/http/react 的 inputs 键集是封闭的（python 形参=键，
-# loop 见 §5，subworkflow 见 spec-p4，插件类型不受限 R4）。同一张表充当规则 2
-# 的类型矩阵：仅「直接 {ref} 叶子」参与类型校验（模板一律 str 化，§4.3）。
-INPUT_PARAM_TYPES: dict[str, dict[str, frozenset[FieldType]]] = {
-    "llm": {
-        "system_prompt": frozenset({FieldType.str}),
-        "user_prompt": frozenset({FieldType.str}),
-        "messages": frozenset({FieldType.list, FieldType.json}),
-    },
-    "http": {
-        "url": frozenset({FieldType.str}),
-        "method": frozenset({FieldType.str}),
-        "headers": frozenset({FieldType.object, FieldType.json}),
-        "body": frozenset(FieldType),  # 请求体任意形状透传
-        "params": frozenset({FieldType.object, FieldType.json}),
-        "query": frozenset({FieldType.object, FieldType.json}),
-    },
-    "react": {
-        "system_prompt": frozenset({FieldType.str}),
-        "user_prompt": frozenset({FieldType.str}),
-        "messages": frozenset({FieldType.list, FieldType.json}),
-        "tools": frozenset({FieldType.list, FieldType.json}),
-    },
-}
-
-# 各节点类型未声明 outputs 时的冻结默认契约（§3.5 / CONTRACT §11.3），与
-# nodes/{llm,http,react,loop}_node.py 的 DEFAULT_OUTPUTS 同形。本表是保存期引用校验
-# 与 V-23 投影的唯一依据（validation 不得 import nodes/*，CONTRACT §3 依赖
-# 方向），两侧一致性由 test_validation_refs.py 的漂移用例锁住。
-DEFAULT_NODE_OUTPUTS: dict[str, list[FieldDef]] = {
-    "llm": [
-        FieldDef(key="response", type=FieldType.str),
-        FieldDef(key="model", type=FieldType.str),
-        FieldDef(
-            key="tokens",
-            type=FieldType.object,
-            fields=[
-                FieldDef(key="in", type=FieldType.int),
-                FieldDef(key="out", type=FieldType.int),
-                FieldDef(key="total", type=FieldType.int),
-            ],
-        ),
-    ],
-    "http": [
-        FieldDef(key="status_code", type=FieldType.int),
-        FieldDef(key="url", type=FieldType.str),
-        FieldDef(key="response", type=FieldType.json),
-    ],
-    "react": [
-        FieldDef(key="result", type=FieldType.str),
-        FieldDef(key="messages", type=FieldType.list),
-    ],
-    "loop": [FieldDef(key="collected", type=FieldType.list)],
-}
+# Compatibility exports reference the frozen pure v2 tables. Runtime lookups use
+# detached registered descriptors, so plugins share their admitted semantics.
+def _node_static_issues(node: Node, index: int, ctx: ValidationContext) -> list[ValidationIssue]:
+    return [
+        ValidationIssue(code=issue.code, path=("nodes", str(index), *issue.path), message=issue.message, phase=ctx.phase)
+        for issue in check_node_static(node, mode=ctx.node_admission)
+    ]
 
 
 def effective_outputs(node: Node) -> list[FieldDef]:
@@ -993,7 +955,10 @@ def effective_outputs(node: Node) -> list[FieldDef]:
     an *undeclared* contract must not disable the defaults. Unknown (plugin)
     types have no defaults.
     """
-    return node.outputs or DEFAULT_NODE_OUTPUTS.get(node.type, [])
+    if node.outputs:
+        return node.outputs
+    descriptor = get_node_descriptor(node.type)
+    return descriptor.default_outputs if descriptor is not None else []
 
 
 def _ref_type_compatible(accepted: frozenset[FieldType], actual: FieldType) -> bool:
@@ -1001,9 +966,14 @@ def _ref_type_compatible(accepted: frozenset[FieldType], actual: FieldType) -> b
     return actual in accepted or (FieldType.float in accepted and actual is FieldType.int)
 
 
-def _check_inputs_registry(node: Node, index: int) -> list[ValidationIssue]:
+def _check_inputs_registry(node: Node, index: int, mode: Literal["submission", "snapshot"] = "submission") -> list[ValidationIssue]:
     """§3.5: closed inputs key set for llm/http/react (other types are unconstrained)."""
-    known = INPUT_PARAM_TYPES.get(node.type)
+    descriptor = get_node_descriptor(node.type)
+    known = (
+        INPUT_PARAM_TYPES.get(node.type)
+        if mode == "snapshot"
+        else (descriptor.input_slots if descriptor is not None and not descriptor.inputs_open else None)
+    )
     if known is None:
         return []
     return [
@@ -1075,6 +1045,7 @@ class _RefSite(NamedTuple):
     direct: bool
     phase: _RefPhase
     field: FieldDef | None = None
+    admission: Literal["submission", "snapshot"] = "submission"
 
     @property
     def late(self) -> bool:
@@ -1099,7 +1070,8 @@ def _node_ref_sites(
 ) -> Iterator[_RefSite | ValidationIssue]:
     """The same runtime input sites for full validation and isolated targets."""
     for key, value in node.inputs.items():
-        yield from _sites_in(value, ("nodes", str(i), "inputs", key), node.key, key)
+        for site in _sites_in(value, ("nodes", str(i), "inputs", key), node.key, key):
+            yield site._replace(admission=ctx.node_admission) if isinstance(site, _RefSite) else site
     config_keys = _LOOP_REF_CONFIG_KEYS if node.type == "loop" else ()
     if node.type == "subworkflow":
         config = _subworkflow_config(node)
@@ -1465,6 +1437,14 @@ def _check_node_ref(
     return issues or (_check_visibility(scope, site, key) if check_visibility else [])
 
 
+def _accepted_input_types(kind: str, param: str, mode: Literal["submission", "snapshot"]) -> frozenset[FieldType] | None:
+    if mode == "snapshot":
+        return INPUT_PARAM_TYPES.get(kind, {}).get(param)
+    descriptor = get_node_descriptor(kind)
+    slot = descriptor.input_slots.get(param) if descriptor is not None else None
+    return frozenset(slot.accepted_types) if slot is not None and slot.accepted_types else None
+
+
 def _check_param_type(
     defn: WorkflowDefinition,
     scope: _RefScope,
@@ -1480,7 +1460,7 @@ def _check_param_type(
     accepted = (
         frozenset({site.field.type})
         if site.field is not None
-        else INPUT_PARAM_TYPES.get(defn.nodes[owner_index].type, {}).get(site.param or "")
+        else _accepted_input_types(defn.nodes[owner_index].type, site.param or "", site.admission)
     )
     if accepted is None or _ref_type_compatible(accepted, leaf_type):
         return []
@@ -1930,7 +1910,8 @@ def _analyze_debug_target(
             issues=[ValidationIssue(code="REF_NOT_FOUND", path=("definition", "nodes"), message="所选节点不存在")]
         )
     node = definition.nodes[index]
-    if node.type not in {"python", "http", "llm", "react", "subworkflow"}:
+    descriptor = get_node_descriptor(node.type)
+    if descriptor is None or not descriptor.capabilities.debug_supported:
         return None, ValidationReport(
             issues=[_debug_issue("DEBUG_NODE_UNSUPPORTED", ("definition", "nodes", str(index), "type"))]
         )
@@ -1989,7 +1970,8 @@ def _analyze_debug_target(
             ]
             if len(providers) != 1:
                 issues.append(_issue("OUTPUT_KEY_UNPROJECTED", site, "无唯一终端提供者", "V-23"))
-    issues.extend(_check_inputs_registry(node, index))
+    issues.extend(_node_static_issues(node, index, ctx))
+    issues.extend(_check_inputs_registry(node, index, ctx.node_admission))
     if node.type == "python":
         issues.extend(_check_python_contract(node, index))
     if node.type == "subworkflow":
@@ -2316,7 +2298,8 @@ def _validate_snippet_source(
         if node.key in needed and (not NODE_KEY_RE.fullmatch(node.key) or len(node.key) > 128):
             issues.append(_snippet_issue("NODE_KEY_INVALID", ("nodes", str(index), "key")))
         if node.key in selected_set:
-            issues.extend(_check_inputs_registry(node, index))
+            issues.extend(_node_static_issues(node, index, ctx))
+            issues.extend(_check_inputs_registry(node, index, ctx.node_admission))
             if node.type == "python":
                 issues.extend(_check_python_contract(node, index))
     sites = []
@@ -2651,7 +2634,9 @@ def _validate_snippet_import(
     draft.issues.extend(_check_output_projection(candidate))
     for index, node in enumerate(candidate.nodes):
         destination = report if node.key in keys else draft
-        destination.issues.extend(_check_inputs_registry(node, index))
+        if node.key in keys:
+            report.issues.extend(_node_static_issues(node, index, ctx))
+        destination.issues.extend(_check_inputs_registry(node, index, ctx.node_admission))
         if node.type == "python":
             destination.issues.extend(_check_python_contract(node, index))
     for path, _field, depth in _iter_declared_fields(candidate):

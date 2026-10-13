@@ -30,6 +30,7 @@ from typing import Any, override
 
 import structlog
 
+from app.workflow.node_types import builtin_node_descriptor
 from app.workflow.dsl import FieldDef
 from app.workflow.models import ConfigError, ExecutionLog, WorkflowValidationError
 from app.workflow.nodes.base import BaseNode
@@ -130,4 +131,4 @@ class SubWorkflowNode(BaseNode):
 
 
 # 模块底部自注册（K5 插件路径；factory 底部 import 本模块触发注册，R4 不加内置分支）
-register_node_type("subworkflow", SubWorkflowNode)
+register_node_type("subworkflow", SubWorkflowNode, descriptor=builtin_node_descriptor("subworkflow"))

@@ -90,12 +90,12 @@
 
 **Interfaces:** 提案的 NodeDescriptor、NodeStaticIssue、扩展注册；`check_node_static(node: Node, *, mode: Literal['submission', 'snapshot']) -> list[NodeStaticIssue]`；`ValidationContext.node_admission` 尾部默认值。旧公开 config 类型名/字段/default、factory ctor、validate_definition 等保留。revision 不参与历史快照执行身份。
 
-- [ ] RED：六类型描述/构造身份、schema/default/正式输出/input_slots 一致；修改返回嵌套 defaults/output 不污染任何节点或下一请求；注册类型与描述同步替换；旧二参插件、显式插件及错 type 拒绝，注册禁网络/client/工具/DB。
-- [ ] RED：未注册提交返回 NODE_TYPE_UNKNOWN；原配置模型非法字段准确定位；共享 issue 同步 PUT/preview/相关 debug/snippet；无关错误不扩大局部范围。HTTP/Python 原安全门禁、provider/子流依赖门禁不能绕过。
-- [ ] RED：历史 v2 root/子 pin、旧插件热/冷编译不套用新增规则；明确断言节点 list/无fields object 原宽松与 workflow 严格差异、json 黑盒。历史 hash 不变。
-- [ ] RED：描述 API 401/200/限流、动态 ID 不捕获、无凭据/环境值/用户配置、不查询 DB、稳定 revision/深隔离。
-- [ ] 运行上述专项记录 RED；GREEN 抽取原模型与纯注册项，默认/input 单源，适配共享 checker 及范围/策略边界；不把 validation 导向 runtime factory，不把纯描述当资源解析服务。
-- [ ] 运行专项、backend unit/lint/typecheck、workflow coverage≥80%，旧冻结签名和依赖红线核对；任务自查后提交 `feat(workflow): share node descriptors and static admission`。
+- [x] RED：六类型描述/构造身份、schema/default/正式输出/input_slots 一致；修改返回嵌套 defaults/output 不污染任何节点或下一请求；注册类型与描述同步替换；旧二参插件、显式插件及错 type 拒绝，注册禁网络/client/工具/DB。
+- [x] RED：未注册提交返回 NODE_TYPE_UNKNOWN；原配置模型非法字段准确定位；共享 issue 同步 PUT/preview/相关 debug/snippet；无关错误不扩大局部范围。HTTP/Python 原安全门禁、provider/子流依赖门禁不能绕过。
+- [x] RED：历史 v2 root/子 pin、旧插件热/冷编译不套用新增规则；明确断言节点 list/无fields object 原宽松与 workflow 严格差异、json 黑盒。历史 hash 不变。
+- [x] RED：描述 API 401/200/限流、动态 ID 不捕获、无凭据/环境值/用户配置、不查询 DB、稳定 revision/深隔离。
+- [x] 运行上述专项记录 RED；GREEN 抽取原模型与纯注册项，默认/input 单源，适配共享 checker 及范围/策略边界；不把 validation 导向 runtime factory，不把纯描述当资源解析服务。
+- [x] 运行专项、backend unit/lint/typecheck、workflow coverage≥80%，旧冻结签名和依赖红线核对；任务自查后提交 `feat(workflow): share node descriptors and static admission`。
 
 ### Task 5: N08 前端描述消费
 

@@ -13,10 +13,10 @@ from app.core.langgraph.builtin_tool_names import BUILTIN_TOOL_NAMES
 from app.models.agent_assets import McpServerConfig
 from app.services.provider_facts import parse_model_ref
 from app.workflow.models import InvalidRefError, WorkflowValidationError
-from app.workflow.nodes.http_node import HTTPConfig, _check_request_method
-from app.workflow.nodes.llm_node import LLMConfig, MESSAGE_TYPES
-from app.workflow.nodes.python_node import PythonConfig
-from app.workflow.nodes.react_node import ReactConfig
+from app.workflow.node_configs import HTTPConfig, LLMConfig, PythonConfig, ReactConfig
+from app.workflow.node_types import builtin_node_descriptor
+from app.workflow.nodes.http_node import _check_request_method
+from app.workflow.nodes.llm_node import MESSAGE_TYPES
 from app.workflow.value_resolver import extract_ref_paths
 from app.models.provider import ModelConfig, Provider
 from app.workflow import dsl
@@ -76,6 +76,13 @@ _SAFE_DSL_LOCATORS = frozenset(
         "exit_when",
         "inputs_mapping",
     }
+)
+
+# Only trusted built-in field names are added; arbitrary plugin/config keys still
+# use the established wildcard locator and configuration values never travel.
+_SAFE_DSL_LOCATORS |= frozenset({"extra_params"}) | frozenset(
+    key for kind in ("llm", "react", "http", "python", "loop", "subworkflow")
+    for key in builtin_node_descriptor(kind).config_schema.get("properties", {})
 )
 
 

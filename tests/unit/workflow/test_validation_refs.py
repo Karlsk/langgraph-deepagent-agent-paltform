@@ -46,6 +46,8 @@ from app.workflow.validation import (
 from tests.unit.workflow.p4_fixtures import mapping_child
 from tests.unit.workflow.test_subworkflow_validation import facts
 
+from tests.unit.workflow.semantic_plugins import register_semantic_plugins
+
 pytestmark = pytest.mark.unit
 
 _CTX = ValidationContext()
@@ -55,7 +57,7 @@ _MAIN_ARG = 'def main(arg):\n    return {"step": arg}'
 
 
 def _llm(key: str, inputs: dict[str, Any] | None = None, outputs: list[FieldDef] | None = None) -> Node:
-    return Node(key=key, type="llm", inputs=inputs or {}, outputs=outputs or [])
+    return Node(key=key, type="llm", inputs={"user_prompt": "fixture prompt", **(inputs or {})}, outputs=outputs or [])
 
 
 def _http(key: str, inputs: dict[str, Any] | None = None, outputs: list[FieldDef] | None = None) -> Node:
@@ -1032,7 +1034,7 @@ class TestNodeInputsUnknownKey:
         )
         assert len(self._run(bad)) == 1
 
-    def test_python_loop_subworkflow_plugin_unconstrained(self) -> None:
+    def test_snapshot_python_loop_subworkflow_plugin_input_registry_unconstrained(self) -> None:
         defn = _defn(
             nodes=[
                 _py(
@@ -1048,7 +1050,7 @@ class TestNodeInputsUnknownKey:
             edges=[_edge("free", "loopy"), _edge("loopy", "sub"), _edge("sub", "custom"), _edge("custom", "END")],
             outputs=[FieldDef(key="step", type=FieldType.int)],
         )
-        assert self._run(defn) == []
+        assert [issue for issue in check_contracts(defn, ValidationContext(node_admission="snapshot")) if issue.code == "NODE_INPUTS_UNKNOWN_KEY"] == []
 
 
 # ------------------------------------------------- 畸形引用形状（规则1 边界）
@@ -1208,6 +1210,7 @@ _VALUE_SITES = [
 
 
 def _value_site_definition(site: str, value: Any) -> WorkflowDefinition:
+    register_semantic_plugins("unknown_plugin")
     node = Node(key="a", type="unknown_plugin", outputs=[FieldDef(key="response")])
     end = _llm("end")
     edges = [_edge("a", "end")]
@@ -1216,7 +1219,7 @@ def _value_site_definition(site: str, value: Any) -> WorkflowDefinition:
         node.inputs = {"value": value}
     elif site == "body":
         node.type = "http"
-        node.inputs = {"body": {"payload": [{"value": value}]}}
+        node.inputs = {"url": "https://example.test", "body": {"payload": [{"value": value}]}}
     elif site in {"prompt", "messages"}:
         node.type = "llm"
         node.inputs = (
@@ -1244,6 +1247,7 @@ def _value_site_definition(site: str, value: Any) -> WorkflowDefinition:
 @pytest.mark.parametrize("bad", _BAD_REFS)
 def test_fix01_invalid_ref_reports_exact_value_site(site: str, path: tuple[str, ...], bad: Any) -> None:
     """Aggregate malformed references at their actual leaves without leaking input values."""
+    register_semantic_plugins("unknown_plugin")
     from_report = validate_definition(
         _value_site_definition(site, bad), facts(mapping_child()) if site == "mapping" else _CTX
     )

@@ -9,6 +9,7 @@ from app.workflow import validation
 from app.workflow.dsl import Edge, FieldDef, FieldType, Node, WorkflowDefinition
 from app.workflow.validation import Severity, ValidationContext, WorkflowMeta, validate_definition
 from tests.unit.workflow.p4_fixtures import caller, historical_output_consumer, leaf
+from tests.unit.workflow.semantic_plugins import register_semantic_plugins
 
 pytestmark = pytest.mark.unit
 
@@ -96,7 +97,7 @@ def test_invalid_configuration_is_precise_and_redacted(bad: dict[str, Any]) -> N
     parent = caller()
     parent.nodes[0].config.update(bad)
     report = validate_definition(parent, facts(leaf()))
-    assert [i.code for i in report.issues] == ["SUBWORKFLOW_CONFIG_INVALID"]
+    assert [i.code for i in report.issues] == ["SUBWORKFLOW_CONFIG_INVALID", "NODE_CONFIG_INVALID"]
     assert report.issues[0].path[:3] == ("nodes", "0", "config")
     assert "secret-value" not in report.model_dump_json()
 
@@ -105,7 +106,7 @@ def test_missing_mapping_is_rejected() -> None:
     """Missing mapping is rejected."""
     parent = caller()
     del parent.nodes[0].config["inputs_mapping"]
-    assert codes(parent, facts(leaf())) == ["SUBWORKFLOW_CONFIG_INVALID"]
+    assert codes(parent, facts(leaf())) == ["SUBWORKFLOW_CONFIG_INVALID", "NODE_CONFIG_INVALID"]
 
 
 @pytest.mark.parametrize("kind", ["missing_current", "missing_snapshot", "wrong_id", "wrong_version"])
@@ -186,6 +187,7 @@ def test_mapping_refs_retain_visibility_and_json_blackbox_checks() -> None:
 
 def test_preparation_error_suppresses_dependent_output_noise() -> None:
     """A malformed caller gets its config issue, not downstream missing-output guesses."""
+    register_semantic_plugins("plugin")
     parent = caller()
     parent.nodes[0].config["unknown"] = "secret-value"
     parent.nodes[0].outputs = []
@@ -198,7 +200,7 @@ def test_preparation_error_suppresses_dependent_output_noise() -> None:
         )
     )
     parent.edges = [Edge(source="call_child", target="consume"), Edge(source="consume", target="END")]
-    assert codes(parent, facts(leaf())) == ["SUBWORKFLOW_CONFIG_INVALID"]
+    assert codes(parent, facts(leaf())) == ["SUBWORKFLOW_CONFIG_INVALID", "NODE_CONFIG_INVALID"]
 
 
 def test_output_refs_use_selected_child_contract_not_client_declaration() -> None:

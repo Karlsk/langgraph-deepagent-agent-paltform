@@ -26,13 +26,44 @@ Dependency red-line 2: never import registry / graph_builder here.
 
 from __future__ import annotations
 
-from typing import Any, Protocol, cast
+from typing import Any, Protocol, cast, override
+from collections.abc import Iterator, MutableMapping
+
+from app.workflow.node_descriptors import NodeDescriptor
+from app.workflow.node_types import StaticCheck, _constructor, _constructor_types, _unregister, register_type
 
 from app.workflow.dsl import FieldDef, Node
 from app.workflow.nodes.base import BaseNode
 from app.workflow.ports import NodeDeps
 
-_NODE_REGISTRY: dict[str, type[BaseNode]] = {}
+class _ConstructorRegistry(MutableMapping[str, type[BaseNode]]):
+    """Compatibility view over the single registration map (AD-08 fixtures)."""
+
+    @override
+    def __getitem__(self, key: str) -> type[BaseNode]:
+        value = _constructor(key)
+        if value is None:
+            raise KeyError(key)
+        return value
+
+    @override
+    def __setitem__(self, key: str, value: type[BaseNode]) -> None:
+        register_node_type(key, value)
+
+    @override
+    def __delitem__(self, key: str) -> None:
+        _unregister(key)
+
+    @override
+    def __iter__(self) -> Iterator[str]:
+        return iter(_constructor_types())
+
+    @override
+    def __len__(self) -> int:
+        return len(_constructor_types())
+
+
+_NODE_REGISTRY = _ConstructorRegistry()
 
 
 class NodeConstructor(Protocol):
@@ -49,12 +80,12 @@ class NodeConstructor(Protocol):
     ) -> BaseNode: ...
 
 
-def register_node_type(type_name: str, node_class: type[BaseNode]) -> None:
+def register_node_type(type_name: str, node_class: type[BaseNode], *, descriptor: NodeDescriptor | None = None, static_check: StaticCheck | None = None) -> None:
     """注册前校验 BaseNode 子类，否则 TypeError（R4）；同名覆盖 = 宿主插件重载."""
     if not (isinstance(node_class, type) and issubclass(node_class, BaseNode)):
         msg = f"node_class must be a BaseNode subclass, got {node_class!r}"
         raise TypeError(msg)
-    _NODE_REGISTRY[type_name] = node_class
+    register_type(type_name, node_class, descriptor=descriptor, static_check=static_check)
 
 
 def list_node_types() -> list[str]:

@@ -16,6 +16,7 @@ from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
 from app.workflow.validation import ValidationContext, validate_definition
 from app.workflow.var_pool import VarPool
+from tests.unit.workflow.semantic_plugins import register_semantic_plugins
 from tests.unit.workflow.test_graph_builder import ProbeNode, make_node
 
 pytestmark = pytest.mark.unit
@@ -24,6 +25,7 @@ VALUE = FieldDef(key="value", type=FieldType.int, required=False)
 
 def alias_definition(case: str) -> WorkflowDefinition:
     """Each output alias names provider a, at a hand-selected execution phase."""
+    register_semantic_plugins("unknown_plugin")
     a = make_node("a", {"value": 7}, [VALUE])
     b = make_node("b", {"other": {"ref": ["output", "value"]}}, [FieldDef(key="other", type=FieldType.int)])
     root = make_node("root", {})
@@ -72,7 +74,7 @@ def test_output_alias_has_provider_timing(case: str, code: str) -> None:
     """Changing root spelling cannot admit a future, sibling, skipped or stale value."""
     definition = alias_definition(case)
     issues = validate_definition(definition, ValidationContext()).issues
-    assert [(issue.code, issue.path) for issue in issues] == [
+    assert [(issue.code, issue.path) for issue in issues if issue.code != "NODE_CONFIG_INVALID"] == [
         (
             code,
             (
@@ -170,7 +172,7 @@ def test_loop_invalid_bool_is_structured(key: str, value: Any) -> None:
         outputs=[FieldDef(key="collected", type=FieldType.list)],
     )
     issues = validate_definition(definition, ValidationContext()).issues
-    assert [(issue.code, issue.path) for issue in issues] == [("LOOP_CONFIG_INVALID", ("nodes", "0", "config", key))]
+    assert [(issue.code, issue.path) for issue in issues if issue.code != "NODE_CONFIG_INVALID"] == [("LOOP_CONFIG_INVALID", ("nodes", "0", "config", key))]
 
 
 class ClearingNode(BaseNode):

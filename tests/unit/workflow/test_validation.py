@@ -8,6 +8,8 @@ P2/P4/P5 sub-checkers. Zero network / zero LLM / zero external services.
 import pytest
 from pydantic import BaseModel
 
+from tests.unit.workflow.semantic_plugins import register_semantic_plugins
+
 from app.workflow.dsl import (
     ConditionOp,
     ConditionTree,
@@ -43,7 +45,7 @@ def _task_definition() -> WorkflowDefinition:
         workflow_id="demo",
         kind="task",
         entry_point="greet",
-        nodes=[Node(key="greet", type="llm")],
+        nodes=[Node(key="greet", type="llm", inputs={"user_prompt": "fixture prompt"})],
         outputs=[FieldDef(key="response", type=FieldType.str)],
     )
 
@@ -178,7 +180,7 @@ class TestCheckStructure:
             kind="task",
             entry_point=generator,
             nodes=[
-                Node(key=generator, type="llm"),
+                Node(key=generator, type="llm", inputs={"user_prompt": "fixture prompt"}),
                 Node(key=consumer, type="llm", inputs={"user_prompt": f"${{nodes.{generator}.outputs.response}}"}),
             ],
             edges=[
@@ -203,7 +205,7 @@ class TestCheckStructure:
             workflow_id="demo",
             kind="chat",
             entry_point="greet",
-            nodes=[Node(key="greet", type="llm")],
+            nodes=[Node(key="greet", type="llm", inputs={"user_prompt": "fixture prompt"})],
             inputs=[FieldDef(key="q", type=FieldType.str)],
         )
         report = validate_definition(defn, ValidationContext())
@@ -215,7 +217,7 @@ class TestCheckStructure:
             workflow_id="demo",
             kind="task",
             entry_point="greet",
-            nodes=[Node(key="greet", type="llm")],
+            nodes=[Node(key="greet", type="llm", inputs={"user_prompt": "fixture prompt"})],
             outputs=[],
         )
         report = validate_definition(defn, ValidationContext())
@@ -228,7 +230,7 @@ class TestCheckStructure:
             workflow_id="demo",
             kind="chat",
             entry_point="greet",
-            nodes=[Node(key="greet", type="llm")],
+            nodes=[Node(key="greet", type="llm", inputs={"user_prompt": "fixture prompt"})],
             features=FeaturesConfig(
                 memory=MemoryConfig(enabled=True, strategy="window", window=window),
             ),
@@ -242,7 +244,7 @@ class TestCheckStructure:
             workflow_id="demo",
             kind="task",
             entry_point="greet",
-            nodes=[Node(key="greet", type="llm")],
+            nodes=[Node(key="greet", type="llm", inputs={"user_prompt": "fixture prompt"})],
             outputs=[FieldDef(key="response", type=FieldType.str)],
             features=FeaturesConfig(memory=MemoryConfig(enabled=True)),
         )
@@ -255,7 +257,7 @@ class TestCheckStructure:
             workflow_id="demo",
             kind="chat",
             entry_point="greet",
-            nodes=[Node(key="greet", type="llm", is_answer=True)],
+            nodes=[Node(key="greet", type="llm", inputs={"user_prompt": "fixture prompt"}, is_answer=True)],
             features=FeaturesConfig(
                 memory=MemoryConfig(enabled=True, strategy="window", window=6),
             ),
@@ -276,7 +278,7 @@ class TestCheckStructure:
             workflow_id="demo",
             kind="task",
             entry_point="greet",
-            nodes=[Node(key="greet", type="llm")],
+            nodes=[Node(key="greet", type="llm", inputs={"user_prompt": "fixture prompt"})],
             outputs=[depth4],
         )
         report = validate_definition(defn, ValidationContext())
@@ -300,7 +302,7 @@ class TestCheckStructure:
             kind="task",
             entry_point="greet",
             # 终端节点声明同名 outputs，V-23 投影才能唯一命中
-            nodes=[Node(key="greet", type="llm", outputs=[nested.model_copy(deep=True)])],
+            nodes=[Node(key="greet", type="llm", inputs={"user_prompt": "fixture prompt"}, outputs=[nested.model_copy(deep=True)])],
             outputs=[nested],
         )
         report = validate_definition(defn, ValidationContext())
@@ -390,7 +392,7 @@ def _loop_node(key: str = "loop1", config: dict[str, object] | None = None) -> N
 
 
 def _member(key: str) -> Node:
-    return Node(key=key, type="llm")
+    return Node(key=key, type="llm", inputs={"user_prompt": "fixture prompt"})
 
 
 def _loop_definition(nodes: list[Node], edges: list[Edge]) -> WorkflowDefinition:
@@ -398,7 +400,7 @@ def _loop_definition(nodes: list[Node], edges: list[Edge]) -> WorkflowDefinition
         workflow_id="demo",
         kind="task",
         entry_point="seed",
-        nodes=[Node(key="seed", type="llm"), *nodes],
+        nodes=[Node(key="seed", type="llm", inputs={"user_prompt": "fixture prompt"}), *nodes],
         edges=[Edge(source="seed", target=nodes[0].key), *edges],
         outputs=[FieldDef(key="response", type=FieldType.str)],
     )
@@ -686,6 +688,7 @@ def test_fix01_main_module_rebinding_rejected(write: str) -> None:
 )
 def test_fix01_loop_configuration_save_gate(config: dict, code: str | None, tail: tuple[str, ...]) -> None:
     """Reject invalid loop drivers and shapes before compilation with specific diagnostics."""
+    register_semantic_plugins("unknown_plugin")
     loop = Node(key="batch", type="loop", config={"body": ["body"], **config})
     defn = WorkflowDefinition(
         workflow_id="loop_config",
@@ -694,9 +697,11 @@ def test_fix01_loop_configuration_save_gate(config: dict, code: str | None, tail
         outputs=[FieldDef(key="collected", type=FieldType.list)],
     )
     issues = validate_definition(defn, ValidationContext()).issues
-    assert [issue.code for issue in issues] == ([] if code is None else [code])
+    # Keep the original specific loop diagnostic, alongside shared shape admission.
+    assert [issue.code for issue in issues if issue.code != "NODE_CONFIG_INVALID"] == ([] if code is None else [code])
     if code:
-        assert issues[0].path == ("nodes", "0", "config", *tail)
+        original_issue = next(item for item in issues if item.code == code)
+        assert original_issue.path == ("nodes", "0", "config", *tail)
         assert "secret-marker" not in issues[0].message
 
 

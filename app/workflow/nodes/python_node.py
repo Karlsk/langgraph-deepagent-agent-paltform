@@ -25,13 +25,13 @@ literal ``return`` keys vs declared outputs) lives in
 
 from __future__ import annotations
 
-import ast
 import time
 from typing import Any, override
 
 import structlog
-from pydantic import BaseModel, ConfigDict, model_validator
 
+from app.workflow.node_configs import PythonConfig as PythonConfig
+from app.workflow.node_types import builtin_node_descriptor
 from app.workflow.dsl import FieldDef
 from app.workflow.models import ExecutionLog, PythonNodeError, WorkflowValidationError
 from app.workflow.nodes.base import BaseNode
@@ -44,23 +44,6 @@ from app.workflow.var_pool import VarPool
 logger = structlog.get_logger(__name__)
 
 
-class PythonConfig(BaseModel):
-    """Python node configuration: ``code`` + ``sandboxed`` only (S14 extra="forbid")."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    code: str
-    sandboxed: bool = False
-
-    @model_validator(mode="after")
-    def _check_syntax(self) -> PythonConfig:
-        """Reject code that does not parse (ValueError -> pydantic ValidationError)."""
-        try:
-            ast.parse(self.code)
-        except SyntaxError as exc:
-            msg = f"PythonConfig: code failed to parse: {exc.msg}"
-            raise ValueError(msg) from exc
-        return self
 
 
 class PythonNode(BaseNode):
@@ -145,4 +128,4 @@ class PythonNode(BaseNode):
 
 
 # 模块底部自注册（K5 插件路径；factory 底部 import 本模块触发注册，R4 不加内置分支）
-register_node_type("python", PythonNode)
+register_node_type("python", PythonNode, descriptor=builtin_node_descriptor("python"))

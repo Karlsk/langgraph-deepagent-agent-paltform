@@ -1,0 +1,17 @@
+.F...F                                                                   [100%]
+=================================== FAILURES ===================================
+____ test_build_preserves_historical_missing_prompt_and_out_of_range_top_p _____
+tests/unit/workflow/test_node_descriptor_paths.py:61: in test_build_preserves_historical_missing_prompt_and_out_of_range_top_p
+    GraphBuilder().build(definition)
+E   AttributeError: 'GraphBuilder' object has no attribute 'build'
+__________ test_descriptor_api_auth_no_database_and_isolated_response __________
+tests/unit/workflow/test_node_descriptor_paths.py:86: in test_descriptor_api_auth_no_database_and_isolated_response
+    assert client.get('/workflows/node-types').status_code == 401
+E   AssertionError: assert 403 == 401
+E    +  where 403 = <Response [403 Forbidden]>.status_code
+E    +    where <Response [403 Forbidden]> = get('/workflows/node-types')
+E    +      where get = <starlette.testclient.TestClient object at 0x1117a2270>.get
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_node_descriptor_paths.py::test_build_preserves_historical_missing_prompt_and_out_of_range_top_p
+FAILED tests/unit/workflow/test_node_descriptor_paths.py::test_descriptor_api_auth_no_database_and_isolated_response
+2 failed, 4 passed in 1.67s

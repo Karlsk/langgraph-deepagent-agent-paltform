@@ -17,3 +17,6 @@ Task 2: complete (commits c02e590..845ef61, tests: uv run --no-sync pytest -m un
 Task 3: Ruling: 输出字段草稿的 semantic-validity 仅承接原阻断级冲突；UNRESOLVED/空行维持 v2 原 warning，语义提示不锁编辑 — 不借 spec 01 收紧 V-23 或空行行为；结构化节点 ref 的实际缺失仍由原保存/预检阻断 — 若错误会影响输出编辑/保存门禁，专项锁定两级状态。
 
 Task 3: implementation_and_checks_passed；源码基准 845ef61；backend 4126、frontend 1407，typecheck/build/token 通过；完整 task-done 与提交收尾中。相关记录见 task-3/README.md。Task 4 尚未开始。
+Task 3: complete (commits 845ef61..ffaa055, tests: npm --prefix agent-web run test →    Duration  20.74s (transform 5.48s, setup 8.24s, collect 18.76s, tests 41.89s, environment 23.64s, prepare 7.80s))
+
+Task 4: implementation_and_checks_passed；基准 ffaa055；N06/N07 RED→GREEN，backend 4157、workflow coverage 94.48%、make check 0 errors/0 warnings；原 Loop/SubWorkflow 定位并存，共享参数路径、局部范围和历史 snapshot 回归通过。见 task-4/README.md。Task 5 尚未开始。

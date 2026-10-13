@@ -20,7 +20,7 @@ pytestmark = pytest.mark.unit
 
 def node(key: str, *outputs: str, answer: bool = False) -> Node:
     """Build a pure declared producer; tests never instantiate executable nodes."""
-    return Node(key=key, type="llm", outputs=[FieldDef(key=key) for key in outputs], is_answer=answer)
+    return Node(key=key, type="llm", inputs={"user_prompt": "fixture prompt"}, outputs=[FieldDef(key=key) for key in outputs], is_answer=answer)
 
 
 def edge(source: str, target: str, conditional: bool = False) -> Edge:

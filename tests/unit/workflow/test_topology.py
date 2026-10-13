@@ -444,7 +444,8 @@ def test_unknown_plugin_valid_draft_can_be_validated_and_catalogued() -> None:
         edges=[],
         outputs=[FieldDef(key="result")],
     )
-    assert validate_definition(defn, ValidationContext()).ok
+    assert [issue.code for issue in validate_definition(defn, ValidationContext()).issues] == ["NODE_TYPE_UNKNOWN"]
+    assert validate_definition(defn, ValidationContext(node_admission="snapshot")).ok
     assert build_catalog(defn).nodes["a"].outputs[0].path == ["nodes", "a", "outputs", "result"]
 
 

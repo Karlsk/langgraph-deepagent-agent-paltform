@@ -4,10 +4,13 @@ from typing import Any
 
 from app.workflow.dsl import WorkflowDefinition
 from app.workflow.validation import ValidationContext, WorkflowMeta
+from tests.unit.workflow.semantic_plugins import register_semantic_plugins
+
 
 
 def ordinary_definition() -> dict[str, Any]:
     """Ordinary definition."""
+    register_semantic_plugins("future_plugin")
     return {
         "schema_version": "2",
         "workflow_id": "source",

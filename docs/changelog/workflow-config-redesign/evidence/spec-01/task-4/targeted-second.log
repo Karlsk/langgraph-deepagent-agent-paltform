@@ -1,0 +1,20 @@
+FAILED tests/unit/workflow/test_final_fix01.py::test_loop_invalid_bool_is_structured[None-check_before_first]
+FAILED tests/unit/workflow/test_validation.py::TestCheckStructure::test_memory_on_chat_allowed
+FAILED tests/unit/workflow/test_validation.py::TestCheckStructure::test_fields_depth_at_limit_ok
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config8-LOOP_CONFIG_INVALID-tail8]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config10-WHILE_MAX_ITERATIONS_REQUIRED-tail10]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_invalid_configuration_is_precise_and_redacted[bad0]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_invalid_configuration_is_precise_and_redacted[bad1]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_invalid_configuration_is_precise_and_redacted[bad2]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_invalid_configuration_is_precise_and_redacted[bad3]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_invalid_configuration_is_precise_and_redacted[bad4]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_invalid_configuration_is_precise_and_redacted[bad5]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_invalid_configuration_is_precise_and_redacted[bad6]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_invalid_configuration_is_precise_and_redacted[bad7]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_invalid_configuration_is_precise_and_redacted[bad8]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_invalid_configuration_is_precise_and_redacted[bad9]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_invalid_configuration_is_precise_and_redacted[bad10]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_invalid_configuration_is_precise_and_redacted[bad11]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_missing_mapping_is_rejected
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_preparation_error_suppresses_dependent_output_noise
+29 failed, 380 passed in 8.46s

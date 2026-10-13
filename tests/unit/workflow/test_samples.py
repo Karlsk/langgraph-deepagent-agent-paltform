@@ -92,7 +92,7 @@ def test_sample_loads_as_dsl(path: Path) -> None:
 def test_sample_passes_save_phase_validation(path: Path) -> None:
     """Zero error-severity issues from the save-phase validation chain."""
     definition = _load(path)
-    ctx = ValidationContext(phase=Phase.save)
+    ctx = ValidationContext(phase=Phase.save, node_admission="snapshot")
     assert check_structure(definition, ctx) == []
     report = validate_definition(definition, ctx)
     assert report.ok, [(issue.code, issue.message) for issue in report.issues]
@@ -156,7 +156,7 @@ def test_sdn_sample_loads_as_dsl_and_validates() -> None:
     assert (definition.kind, definition.entry_point) == ("task", "get_token")
     assert [field.key for field in definition.outputs] == ["report"]
 
-    ctx = ValidationContext(phase=Phase.save)
+    ctx = ValidationContext(phase=Phase.save, node_admission="snapshot")
     assert check_structure(definition, ctx) == []
     report = validate_definition(definition, ctx)
     assert report.ok, [(issue.code, issue.message) for issue in report.issues]

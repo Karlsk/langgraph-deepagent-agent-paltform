@@ -18,12 +18,15 @@ from app.workflow.validation import ValidationContext
 from tests.unit.workflow.snippet_fixtures import ordinary_definition, loop_definition, pinned_subworkflow_context
 from tests.unit.workflow.test_snippet_api import client as snippet_api_client  # noqa: F401 — pytest fixture discovery
 
+from tests.unit.workflow.semantic_plugins import register_semantic_plugins
+
 pytestmark = pytest.mark.unit
 EVIDENCE = Path(__file__).resolve().parents[3] / "docs/changelog/workflow-reimp/evidence/p6-03/task-6"
 
 
 def many_paths(size: int) -> dict[str, Any]:
     """One selected node reads independently declared full paths, no duplicated graph per requirement."""
+    register_semantic_plugins("future_plugin")
     return {"schema_version": "2", "workflow_id": "many_paths", "entry_point": "copy", "inputs": [
         {"key": f"field_{i}"} for i in range(size)], "nodes": [{"key": "copy", "type": "future_plugin", "inputs": {
         f"field_{i}": {"ref": ["input", f"field_{i}"]} for i in range(size)}}], "edges": []}
@@ -108,6 +111,7 @@ def test_json_container_depth_exact_boundary(delta: int) -> None:
 @pytest.mark.parametrize("delta", [-1, 0, 1])
 def test_selected_node_limit_exact_boundary(delta: int) -> None:
     """Selection expansion rejects an extra node without a partial export."""
+    register_semantic_plugins("future_plugin")
     raw = {"schema_version": "2", "workflow_id": "scale", "entry_point": "n_0", "nodes": [
         {"key": f"n_{i}", "type": "future_plugin"} for i in range(8 + delta)], "edges": []}
     result = _export_snippet(raw, node_keys=tuple(node["key"] for node in raw["nodes"]), ctx=ValidationContext(), limits=SnippetLimits(nodes=8))

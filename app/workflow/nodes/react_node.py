@@ -32,10 +32,11 @@ import tenacity
 from langchain_core.runnables import RunnableLambda
 from tenacity import Retrying, retry_if_exception, stop_after_attempt, wait_exponential
 from langgraph.prebuilt import create_react_agent
-from pydantic import Field
 
 from app.workflow._callbacks import _invocation_config
-from app.workflow.dsl import FieldDef, FieldType
+from app.workflow.node_configs import ReactConfig as ReactConfig
+from app.workflow.node_types import builtin_node_descriptor
+from app.workflow.dsl import FieldDef
 from app.workflow.models import ConfigError, ExecutionLog, WorkflowValidationError
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
@@ -43,7 +44,6 @@ from app.workflow.nodes.llm_node import (
     MESSAGE_TYPES,
     _is_retryable_llm_error,
     actual_model_name,
-    LLMConfig,
     build_chat_client,
     build_chat_messages,
     message_text,
@@ -58,17 +58,9 @@ logger = structlog.get_logger(__name__)
 # langgraph recursion limit is twice the declared iteration budget.
 _SUPERSTEPS_PER_ITERATION = 2
 
-DEFAULT_OUTPUTS: list[FieldDef] = [
-    FieldDef(key="result", type=FieldType.str),
-    FieldDef(key="messages", type=FieldType.list),
-]
+DEFAULT_OUTPUTS: list[FieldDef] = builtin_node_descriptor("react").default_outputs
 
 
-class ReactConfig(LLMConfig):
-    """React node configuration (§4.8: llm provider fields + iteration/tool config)."""
-
-    max_iterations: int = Field(default=10, ge=1, le=100)
-    mcp_servers: list[str] = Field(default_factory=list)
 
 
 def _serialize_transcript(transcript: Any) -> list[dict[str, Any]]:
@@ -273,4 +265,4 @@ class ReactNode(BaseNode):
 
 
 # 模块底部自注册（CONTRACT §4.8；factory 无内置分支，R4）
-register_node_type("react", ReactNode)
+register_node_type("react", ReactNode, descriptor=builtin_node_descriptor("react"))

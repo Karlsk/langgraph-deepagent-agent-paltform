@@ -1,0 +1,20 @@
+FAILED tests/unit/workflow/test_validation.py::TestStubCheckers::test_stub_checkers_return_empty
+FAILED tests/unit/workflow/test_validation.py::TestStubCheckers::test_validate_definition_aggregates_structure_issues
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config0-LOOP_CONFIG_INVALID-tail0]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config1-LOOP_CONFIG_INVALID-tail1]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config2-LOOP_CONFIG_INVALID-tail2]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config3-LOOP_CONFIG_INVALID-tail3]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config4-LOOP_CONFIG_INVALID-tail4]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config5-LOOP_CONFIG_INVALID-tail5]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config6-LOOP_CONFIG_INVALID-tail6]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config7-LOOP_CONFIG_INVALID-tail7]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config8-LOOP_CONFIG_INVALID-tail8]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config9-WHILE_MAX_ITERATIONS_REQUIRED-tail9]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config10-WHILE_MAX_ITERATIONS_REQUIRED-tail10]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config11-LOOP_BODY_INVALID-tail11]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config12-None-tail12]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config13-None-tail13]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config14-None-tail14]
+FAILED tests/unit/workflow/test_validation.py::test_fix01_loop_configuration_save_gate[config15-None-tail15]
+FAILED tests/unit/workflow/test_validation_refs.py::TestNodeInputsUnknownKey::test_python_loop_subworkflow_plugin_unconstrained
+255 failed, 3892 passed, 463 deselected, 5 warnings in 157.56s (0:02:37)

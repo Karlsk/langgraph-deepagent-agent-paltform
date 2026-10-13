@@ -1,0 +1,25 @@
+........................................................................ [ 13%]
+........................................................................ [ 26%]
+........................................................................ [ 39%]
+.....................................................F.................. [ 52%]
+................................................F....................... [ 65%]
+........................................................................ [ 78%]
+........................................................................ [ 91%]
+...............................................                          [100%]
+=================================== FAILURES ===================================
+_ test_copied_answer_marker_uses_actual_target_kind_and_node_offset[task-python] _
+tests/unit/workflow/test_snippet_prepare.py:784: in test_copied_answer_marker_uses_actual_target_kind_and_node_offset
+    assert result.ready_to_apply and result.report.ok
+E   AssertionError: assert (False)
+E    +  where False = _SnippetPrepareResult(ready_to_apply=False, prepared=None, key_mapping={'copy': 'copy_copy'}, requirements=[], variabl...8e391c65b502f924cc23f0e2077911973a04', snippet_hash='edfd6e1c30015c2763cc6182700440690387591d8331f818f59d8f192b1dc3d9').ready_to_apply
+___________________ test_depth_and_unpinned_historical_chain ___________________
+tests/unit/workflow/test_subworkflow_validation.py:156: in test_depth_and_unpinned_historical_chain
+    assert codes(caller(), ctx) == ["SUBWORKFLOW_CONFIG_INVALID", "NODE_CONFIG_INVALID"]
+E   AssertionError: assert ['SUBWORKFLOW_CONFIG_INVALID'] == ['SUBWORKFLOW...NFIG_INVALID']
+E     
+E     Right contains one more item: 'NODE_CONFIG_INVALID'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_snippet_prepare.py::test_copied_answer_marker_uses_actual_target_kind_and_node_offset[task-python]
+FAILED tests/unit/workflow/test_subworkflow_validation.py::test_depth_and_unpinned_historical_chain
+2 failed, 549 passed in 15.18s

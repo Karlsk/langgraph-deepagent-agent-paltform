@@ -51,7 +51,8 @@ from langgraph.types import Send
 
 from app.workflow._audit import _LOOP_AUDIT, _RUN_CONTEXT
 from app.workflow.conditions import evaluate_condition
-from app.workflow.dsl import FieldDef, FieldType
+from app.workflow.node_types import builtin_node_descriptor
+from app.workflow.dsl import FieldDef
 from app.workflow.loop_config import LoopConfig as LoopConfig
 from app.workflow.models import (
     ContractMismatchError,
@@ -75,7 +76,7 @@ ROUTE_EXIT: Literal["exit"] = "exit"
 # Per-instance label inside the Send payload (EXP-SEND-6); never a state channel.
 ITERATION_KEY = "__iteration__"
 
-DEFAULT_OUTPUTS: list[FieldDef] = [FieldDef(key="collected", type=FieldType.list)]
+DEFAULT_OUTPUTS: list[FieldDef] = builtin_node_descriptor("loop").default_outputs
 
 
 def cursor_channel_for(key: str) -> str:
@@ -476,4 +477,4 @@ class LoopNode(BaseNode):
         return ROUTE_CONTINUE, ""
 
 
-register_node_type("loop", LoopNode)
+register_node_type("loop", LoopNode, descriptor=builtin_node_descriptor("loop"))

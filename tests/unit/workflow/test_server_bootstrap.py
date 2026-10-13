@@ -22,6 +22,8 @@ from tests.unit.workflow.test_graph_builder import make_definition
 from app.services.agents import workflow_bridge as bridge
 from app.workflow import store
 from app.workflow.graph_builder import GraphBuilder
+from app.workflow.nodes.factory import _NODE_REGISTRY
+from tests.unit.workflow.semantic_plugins import register_semantic_plugins
 from app.workflow.registry import WorkflowRegistry
 from tests.unit.workflow.test_store import _make_definition
 
@@ -45,7 +47,9 @@ def test_bootstrap_uses_only_db_and_never_compiles_unknown_plugin(database: Sess
     """Unknown plugin drafts survive startup; missing/orphan/corrupt mirrors are irrelevant."""
     definition = _make_definition()
     definition.nodes[0].type = "not_installed_plugin"
+    register_semantic_plugins("not_installed_plugin")
     store.save_definition(definition, session=database)
+    del _NODE_REGISTRY["not_installed_plugin"]
     (tmp_path / "test_wf.yaml").unlink()
     (tmp_path / "orphan.yaml").write_text("invalid YAML: [", encoding="utf-8")
     registry = WorkflowRegistry()

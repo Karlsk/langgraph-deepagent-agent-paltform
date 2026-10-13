@@ -18,21 +18,22 @@ import json
 import os
 import time
 from collections.abc import Mapping
-from typing import Any, Literal, override
+from typing import Any, override
 
 import structlog
 import tenacity
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
-from pydantic import BaseModel, ConfigDict, Field
 from tenacity import RetryError, Retrying, retry_if_exception, stop_after_attempt, wait_exponential
 
 from app.workflow._audit import _LLM_INVOCATION, _NODE_META, _RUN_CONTEXT, _LLMInvocation
 from app.workflow._callbacks import _invocation_config
 from app.workflow._events import _emit_with_fallback
 from app.workflow.answer_stream import _ANSWER_STREAM_POLICY
-from app.workflow.dsl import FieldDef, FieldType
+from app.workflow.node_configs import LLMConfig as LLMConfig
+from app.workflow.node_types import builtin_node_descriptor, RESERVED_GENERATION_PARAMETERS, EXPLICIT_GENERATION_PARAMETERS
+from app.workflow.dsl import FieldDef
 from app.workflow.models import ConfigError, ExecutionLog, LLMNodeError
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
@@ -58,47 +59,9 @@ MESSAGE_TYPES: dict[str, type[BaseMessage]] = {
     "assistant": AIMessage,
 }
 
-DEFAULT_OUTPUTS: list[FieldDef] = [
-    FieldDef(key="response", type=FieldType.str),
-    FieldDef(key="model", type=FieldType.str),
-    FieldDef(
-        key="tokens",
-        type=FieldType.object,
-        fields=[
-            FieldDef(key="in", type=FieldType.int),
-            FieldDef(key="out", type=FieldType.int),
-            FieldDef(key="total", type=FieldType.int),
-        ],
-    ),
-]
+DEFAULT_OUTPUTS: list[FieldDef] = builtin_node_descriptor("llm").default_outputs
 
 
-class LLMConfig(BaseModel):
-    """LLM node configuration (CONTRACT §4.8, S14 extra='forbid').
-
-    Prompts live in ``inputs`` (V-13), not here. No plaintext api_key field
-    exists (H6/ADR-008): secrets come from environment variables via
-    api_key_env / base_url_env or llm_type defaults, or — when provider_ref is
-    set — the host-injected ChatModelFactory (S20).
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    llm_type: Literal["openai", "anthropic"] = "openai"
-    model_name: str = "gpt-4o-mini"
-    base_url: str | None = None
-    api_key_env: str | None = None  # 显式 env 名；未设置按 llm_type 取默认（AD-12）
-    base_url_env: str | None = None
-    temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    max_tokens: int | None = None
-    top_p: float | None = None
-    extra_params: dict[str, Any] = Field(default_factory=dict)
-    max_retries: int = Field(default=3, ge=0)
-    retry_base_delay: float = Field(default=1.0, gt=0)
-    # "<provider_name>/<model_name>" reference only (S20). Credentials stay in the
-    # provider store and are fetched by the injected factory at call time, so no
-    # secret is ever persisted into config or YAML (H6).
-    provider_ref: str | None = None
 
 
 def _is_retryable_llm_error(exc: BaseException) -> bool:
@@ -385,26 +348,7 @@ def actual_model_name(response: Any, client: Any, fallback: str) -> str:
 
 def validate_generation_parameters(cfg: LLMConfig) -> None:
     """Prevent extra generation options from replacing assembly or explicit fields."""
-    reserved = {
-        "api_key",
-        "openai_api_key",
-        "anthropic_api_key",
-        "model",
-        "model_name",
-        "base_url",
-        "openai_api_base",
-        "api_key_env",
-        "base_url_env",
-        "provider_ref",
-        "max_retries",
-        "retry_base_delay",
-        "model_kwargs",
-        "http_client",
-        "http_async_client",
-        "callbacks",
-    }
-    conflicts = {"temperature", "max_tokens", "max_completion_tokens", "top_p"}
-    invalid = sorted(set(cfg.extra_params) & (reserved | conflicts))
+    invalid = sorted(set(cfg.extra_params) & (RESERVED_GENERATION_PARAMETERS | EXPLICIT_GENERATION_PARAMETERS))
     if invalid:
         raise ConfigError(f"extra_params cannot override reserved or explicit parameters: {', '.join(invalid)}")
 
@@ -471,4 +415,4 @@ def _message_from_entry(entry: Any, *, label: str = "LLMNode") -> BaseMessage:
 
 
 # 模块底部自注册（CONTRACT §4.8；factory 无内置分支，R4）
-register_node_type("llm", LLMNode)
+register_node_type("llm", LLMNode, descriptor=builtin_node_descriptor("llm"))

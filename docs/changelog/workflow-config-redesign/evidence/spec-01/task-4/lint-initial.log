@@ -1,0 +1,118 @@
+app/workflow/node_types.py:61:23: E701 Multiple statements on one line (colon)
+   |
+59 |     modes: dict[str, Literal['fixed', 'declared', 'dependency', 'response-schema']] = {'python': 'declared', 'subworkflow': 'dependenc…
+60 |     input_placeholders: dict[str, Any] = {'system_prompt': '', 'user_prompt': ''} if kind in {'llm', 'react'} else {}
+61 |     if kind == 'react': input_placeholders['tools'] = []
+   |                       ^ E701
+62 |     if kind == 'http': input_placeholders = {'url': '', 'method': 'POST'}
+63 |     config_placeholders = {'code': 'def main():\n    return {}'} if kind == 'python' else {'body': [], 'items': []} if kind == 'loop' …
+   |
+
+app/workflow/node_types.py:62:22: E701 Multiple statements on one line (colon)
+   |
+60 |     input_placeholders: dict[str, Any] = {'system_prompt': '', 'user_prompt': ''} if kind in {'llm', 'react'} else {}
+61 |     if kind == 'react': input_placeholders['tools'] = []
+62 |     if kind == 'http': input_placeholders = {'url': '', 'method': 'POST'}
+   |                      ^ E701
+63 |     config_placeholders = {'code': 'def main():\n    return {}'} if kind == 'python' else {'body': [], 'items': []} if kind == 'loop' …
+64 |     return _versioned(NodeDescriptor(
+   |
+
+app/workflow/node_types.py:177:26: E701 Multiple statements on one line (colon)
+    |
+175 |                 safe = loc[:1] if loc and loc[0] in fields else ()
+176 |                 issues.append(NodeStaticIssue(code='NODE_CONFIG_INVALID', path=('config', *safe), message='node config does not match…
+177 |     if mode == 'snapshot': return issues
+    |                          ^ E701
+178 |     descriptor = registration.descriptor
+179 |     for key, slot in descriptor.input_slots.items():
+    |
+
+app/workflow/nodes/factory.py:44:25: E701 Multiple statements on one line (colon)
+   |
+42 |     def __getitem__(self, key: str) -> type[BaseNode]:
+43 |         value = _constructor(key)
+44 |         if value is None: raise KeyError(key)
+   |                         ^ E701
+45 |         return value
+   |
+
+tests/unit/workflow/test_node_admission.py:11:5: D103 Missing docstring in public function
+   |
+11 | def test_unregistered_type_rejected_only_on_submission() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+12 |     node = Node(key='step', type='never_registered_spec01')
+13 |     assert [issue.code for issue in check_node_static(node, mode='submission')] == ['NODE_TYPE_UNKNOWN']
+   |
+
+tests/unit/workflow/test_node_admission.py:22:5: D103 Missing docstring in public function
+   |
+20 |     ({'extra_params': {'api_key': 'sentinel-secret'}}, ('config', 'extra_params', 'api_key'), 'NODE_PARAMETER_UNSUPPORTED'),
+21 | ])
+22 | def test_precise_parameter_issues_without_values_and_no_snapshot_tightening(config: dict, path: tuple[str, ...], code: str) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+23 |     node = Node(key='step', type='llm', inputs={'user_prompt': 'hi'}, config=config)
+24 |     issues = check_node_static(node, mode='submission')
+   |
+
+tests/unit/workflow/test_node_admission.py:30:5: D103 Missing docstring in public function
+   |
+30 | def test_original_model_validation_and_required_input_are_shared() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+31 |     node = Node(key='step', type='llm', config={'temperature': 9})
+32 |     issues = check_node_static(node, mode='submission')
+   |
+
+tests/unit/workflow/test_node_admission.py:40:5: D103 Missing docstring in public function
+   |
+40 | def test_snapshot_context_does_not_apply_new_required_input_rule() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+41 |     definition = WorkflowDefinition(workflow_id='test', entry_point='step', nodes=[Node(key='step', type='llm')])
+42 |     assert any(issue.code == 'NODE_INPUT_REQUIRED' for issue in check_contracts(definition, ValidationContext()))
+   |
+
+tests/unit/workflow/test_node_descriptors.py:30:5: D103 Missing docstring in public function
+   |
+28 |     ('loop', LoopConfig, LOOP_OUTPUTS, 'fixed'), ('subworkflow', SubWorkflowNodeConfig, [], 'dependency'),
+29 | ])
+30 | def test_descriptor_matches_original_model_and_outputs(kind: str, model: Any, outputs: list[FieldDef], mode: str) -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+31 |     descriptor = get_node_descriptor(kind)
+32 |     assert descriptor is not None
+   |
+
+tests/unit/workflow/test_node_descriptors.py:44:5: D103 Missing docstring in public function
+   |
+44 | def test_collection_is_sorted_stable_and_deeply_isolated() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+45 |     first = list_node_descriptors()
+46 |     assert {item.type for item in first.node_types} >= {'llm', 'react', 'http', 'python', 'subworkflow', 'loop'}
+   |
+
+tests/unit/workflow/test_node_descriptors.py:57:5: D103 Missing docstring in public function
+   |
+57 | def test_legacy_and_explicit_plugin_registration_are_atomic() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+58 |     factory.register_node_type('plugin', RecordingNode)
+59 |     descriptor = get_node_descriptor('plugin')
+   |
+
+tests/unit/workflow/test_node_descriptors.py:74:5: D103 Missing docstring in public function
+   |
+74 | def test_cold_pure_imports_do_not_load_runtime_or_host() -> None:
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ D103
+75 |     script = '''import sys, json
+76 | from app.workflow.node_types import list_node_descriptors
+   |
+
+tests/unit/workflow/test_node_descriptors.py:82:14: S603 `subprocess` call: check for execution of untrusted input
+   |
+80 | print(json.dumps(value, sort_keys=True))
+81 | '''
+82 |     result = subprocess.run([sys.executable, '-c', script], capture_output=True, text=True, check=False, env={**os.environ, 'OPENAI_AP…
+   |              ^^^^^^^^^^^^^^ S603
+83 |     assert result.returncode == 0, result.stderr
+84 |     assert len(json.loads(result.stdout)['node_types']) == 6
+   |
+
+Found 32 errors (19 fixed, 13 remaining).

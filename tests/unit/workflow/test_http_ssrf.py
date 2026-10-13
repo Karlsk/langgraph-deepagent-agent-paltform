@@ -166,7 +166,7 @@ def _http_dsl_payload(
     """构造单 http 节点的 schema-2 DSL 定义（url/method 走 inputs，CONTRACT §4.7）."""
     config = {"mock_enabled": mock_enabled}
     if mock_enabled:
-        config["mock_responses"] = {"200": {"ok": True}}
+        config["mock_responses"] = {"200": '{"ok": true}'}
     return {
         "schema_version": "2",
         "workflow_id": workflow_id,

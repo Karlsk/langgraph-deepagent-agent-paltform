@@ -10,6 +10,7 @@ from app.workflow import graph_builder, outputs_contract
 from app.workflow.dsl import Edge, FieldDef, Node, WorkflowDefinition
 from app.workflow.models import NestedWorkflowError
 from app.workflow.nodes.base import BaseNode
+from app.workflow.nodes.factory import register_node_type
 from app.workflow.nodes.subworkflow_node import SubWorkflowNode
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.validation import ValidationContext, validate_definition
@@ -39,6 +40,9 @@ _BARRIER = Barrier(2)
 @pytest.fixture(autouse=True)
 def local_nodes(monkeypatch: pytest.MonkeyPatch) -> None:
     """Use real BaseNode runnables without external services."""
+    # The fake constructor has open fixture configuration, so register its semantics too.
+    register_node_type("llm", _AnswerNode)
+    register_node_type("react", _AnswerNode)
     real = graph_builder.create_node
 
     def factory(node: Node, **kwargs: Any) -> BaseNode:

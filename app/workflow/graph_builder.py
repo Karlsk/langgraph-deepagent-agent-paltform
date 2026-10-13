@@ -45,6 +45,7 @@ from app.workflow.models import (
     ConfigError,
     WorkflowValidationError,
 )
+from app.workflow.node_types import check_node_static
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import create_node
 from app.workflow.outputs_contract import (
@@ -263,6 +264,15 @@ class GraphBuilder:
         if not workflow_id:
             msg = "workflow_id must be non-empty"
             raise ValueError(msg)
+        static_issues = [
+            (index, issue) for index, node in enumerate(defn.nodes)
+            for issue in check_node_static(node, mode="snapshot")
+        ]
+        if static_issues:
+            raise WorkflowValidationError("; ".join(
+                f"{issue.code} at nodes/{index}/{'/'.join(issue.path)}: {issue.message}"
+                for index, issue in static_issues
+            ))
         effective = _effective_definition(defn, default_edges) if self.no_match_policy == "default" else defn
         analysis = analyze_topology(effective)
         if analysis.issues:

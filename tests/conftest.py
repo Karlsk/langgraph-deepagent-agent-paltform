@@ -8,6 +8,8 @@ import pytest
 from dotenv import load_dotenv
 
 from app.workflow import store
+from app.workflow.node_types import _registry_snapshot, _restore_registry
+from app.workflow.nodes import factory  # noqa: F401 — initialize built-in constructors before snapshots
 
 load_dotenv()
 
@@ -43,12 +45,9 @@ def restore_node_registry() -> Generator[None, None, None]:
     Test files register their own throwaway node types (probe, fail_leak, …);
     this fixture keeps those registrations from leaking across tests.
     """
-    from app.workflow.nodes import factory  # noqa: PLC0415 — import inside fixture per AD-08
-
-    snapshot = dict(factory._NODE_REGISTRY)  # noqa: SLF001 — private access per AD-08 spec
+    snapshot = _registry_snapshot()  # noqa: SLF001 — private access per AD-08 spec
     yield
-    factory._NODE_REGISTRY.clear()  # noqa: SLF001
-    factory._NODE_REGISTRY.update(snapshot)  # noqa: SLF001
+    _restore_registry(snapshot)
 
 
 @pytest.fixture()
