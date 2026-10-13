@@ -169,6 +169,28 @@ class TestCheckStructure:
         assert "NODE_KEY_INVALID" in codes
         assert report.ok is False
 
+    def test_uuid_node_keys_and_references_validate(self) -> None:
+        """Uuid keys are the frontend-generated identity; refs and edges resolve by them."""
+        generator = "3b241101-e2bb-4255-8caf-4136c566a962"
+        consumer = "8c0f9a7d-52e1-4b0a-9f3c-1d2e3f4a5b6c"
+        defn = WorkflowDefinition(
+            workflow_id="demo",
+            kind="task",
+            entry_point=generator,
+            nodes=[
+                Node(key=generator, type="llm"),
+                Node(key=consumer, type="llm", inputs={"user_prompt": f"${{nodes.{generator}.outputs.response}}"}),
+            ],
+            edges=[
+                {"source": generator, "target": consumer},
+                {"source": consumer, "target": "END"},
+            ],
+            outputs=[FieldDef(key="response", type=FieldType.str)],
+        )
+        report = validate_definition(defn, ValidationContext())
+        assert report.issues == []
+        assert report.ok is True
+
     def test_entry_missing(self) -> None:
         defn = _task_definition()
         object.__setattr__(defn, "entry_point", "nowhere")

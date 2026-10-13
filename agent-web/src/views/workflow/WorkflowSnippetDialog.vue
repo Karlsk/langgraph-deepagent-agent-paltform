@@ -2,7 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import type { useWorkflowSnippet } from '@/composables/useWorkflowSnippet'
 import { parseSnippetJson, type SnippetDependencyDTO, type SnippetDocumentDTO, type SnippetVariableDTO } from '@/workflow/v2Snippet'
-const props = defineProps<{ state: ReturnType<typeof useWorkflowSnippet> }>()
+const props = defineProps<{ state: ReturnType<typeof useWorkflowSnippet>; nodeNames?: Record<string, string> | null }>()
+const nameOf = (key: string): string => props.nodeNames?.[key] ?? key
 const { visible, mode, pasteText, bindings, exported, prepared, copyText, manualCopy, loading, error, fieldIssues, inputReady, canApply } = props.state
 // Retain catalog metadata while editing bindings invalidates the applicable preview.
 const requirements = ref<SnippetDependencyDTO[]>([])
@@ -67,9 +68,9 @@ function bind(path: string[], event: Event): void {
       <template v-if="mode === 'copy'">
         <button data-testid="snippet-export" class="app-btn app-btn--secondary" :disabled="loading || !inputReady" @click="state.exportSelection()">预览选区</button>
         <template v-if="exported">
-          <p>原选区：{{ exported.selected_node_keys.join(', ') }}</p>
-          <p>完整选区（包括 loop 扩选）：{{ exported.expanded_node_keys.join(', ') }}</p>
-          <ul><li v-for="(edge, index) in exported.omitted_edges" :key="index">省略连线：{{ edge.source }} → {{ edge.target }} · {{ edge.label }} {{ edge.has_condition ? '有条件' : '' }}</li></ul>
+          <p>原选区：{{ exported.selected_node_keys.map(nameOf).join(', ') }}</p>
+          <p>完整选区（包括 loop 扩选）：{{ exported.expanded_node_keys.map(nameOf).join(', ') }}</p>
+          <ul><li v-for="(edge, index) in exported.omitted_edges" :key="index">省略连线：{{ nameOf(edge.source) }} → {{ nameOf(edge.target) }} · {{ edge.label }} {{ edge.has_condition ? '有条件' : '' }}</li></ul>
           <ul><li v-for="dependency in exported.snippet.dependencies" :key="JSON.stringify(dependency.path)">外部依赖：{{ dependency.path.join('/') }} · {{ dependency.type ?? '未知类型' }}</li></ul>
           <ul><li v-for="(notice, index) in exported.warnings" :key="index">{{ notice.code }} · {{ notice.field }} · {{ notice.message }}</li></ul>
           <textarea data-testid="snippet-copy-text" :value="copyText" readonly aria-label="可手动复制的片段 JSON" />

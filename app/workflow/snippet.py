@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import uuid
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, cast
 
 from pydantic import BaseModel, ValidationError
 
-from app.workflow.dsl import FieldDef, WorkflowDefinition
+from app.workflow.dsl import NODE_KEY_RE, FieldDef, WorkflowDefinition
 from app.workflow.snippet_models import (
     JsonObject,
     SnippetBinding,
@@ -377,16 +378,26 @@ def _snippet_key_mapping(document: SnippetDocument, target_keys: frozenset[str])
         if key not in target_keys:
             mapping[key] = key
             continue
-        number = 1
-        while True:
-            suffix = "_copy" if number == 1 else f"_copy_{number}"
-            renamed = key[: 128 - len(suffix)] + suffix
-            if renamed not in reserved:
-                mapping[key] = renamed
-                reserved.add(renamed)
-                break
-            number += 1
+        renamed = _paste_conflict_key(key, reserved)
+        mapping[key] = renamed
+        reserved.add(renamed)
     return mapping
+
+
+def _paste_conflict_key(key: str, reserved: set[str]) -> str:
+    """Slug keys keep the readable ``_copy`` suffix; uuid keys get a fresh uuid4."""
+    number = 1
+    while True:
+        suffix = "_copy" if number == 1 else f"_copy_{number}"
+        candidate = key[: 128 - len(suffix)] + suffix
+        if not NODE_KEY_RE.fullmatch(candidate):
+            fresh = str(uuid.uuid4())
+            while fresh in reserved:
+                fresh = str(uuid.uuid4())
+            return fresh
+        if candidate not in reserved:
+            return candidate
+        number += 1
 
 
 def _snippet_rewrite_patch(

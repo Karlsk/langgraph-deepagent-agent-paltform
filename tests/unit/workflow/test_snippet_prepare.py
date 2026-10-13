@@ -208,6 +208,23 @@ def test_original_keys_reserved_suffix_skips_and_length_limit() -> None:
     assert all(len(key) <= 128 for key in result.key_mapping.values())
 
 
+def test_uuid_key_conflict_receives_fresh_uuid() -> None:
+    """Uuid keys cannot take the ``_copy`` suffix; conflicts get a fresh uuid4."""
+    import re
+
+    node_key = "3b241101-e2bb-4255-8caf-4136c566a962"
+    draft = target()
+    draft["nodes"] = [{"key": node_key, "type": "future_plugin"}]
+    snippet = document([{"key": node_key, "type": "future_plugin"}])
+    result = prepare(draft, snippet)
+    assert result.ready_to_apply
+    renamed = result.key_mapping[node_key]
+    assert renamed != node_key
+    assert renamed != f"{node_key}_copy"
+    assert re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", renamed)
+    assert result.prepared.nodes[0].key == renamed
+
+
 def test_parent_and_child_paths_require_independent_bindings() -> None:
     """A parent binding cannot imply its child's redirect."""
     draft = target()

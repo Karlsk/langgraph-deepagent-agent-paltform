@@ -89,10 +89,10 @@ describe('inspectOutputField 引用推导与行内判定', () => {
     expect(verdict.issues.map(issue => issue.code)).toEqual(['NO_REF'])
   })
 
-  it('空名称是 error 级（阻断草稿保存），且不再重复报名称不匹配', () => {
+  it('空名称是 warning 级（编辑中间态，不阻断保存），且不再重复报名称不匹配', () => {
     const verdict = inspectOutputField(draft('  ', ['nodes', 'llm_1', 'outputs', 'response']), LLM_TERMINAL, null)
     expect(verdict.issues.map(issue => issue.code)).toEqual(['EMPTY_KEY'])
-    expect(verdict.issues[0].level).toBe('error')
+    expect(verdict.issues[0].level).toBe('warning')
   })
 
   it('同名不同类型冲突：DUPLICATE_TYPE error', () => {

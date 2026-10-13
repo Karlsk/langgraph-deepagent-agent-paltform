@@ -74,3 +74,21 @@ export function nextNodeName(type: WorkflowNodeType, existingNames: string[]): s
   }
   return `${prefix}_${counter}`
 }
+
+/** 节点身份 key：前端生成的 uuid4，创建后不可变（后端 NODE_KEY_RE 双形态兼容）。 */
+export function nextNodeKey(): string {
+  return crypto.randomUUID()
+}
+
+/** 新节点默认显示名：面板类型 label + 计数，如「LLM 1」「HTTP 请求 2」。 */
+export function nextNodeDisplayName(type: WorkflowNodeType, existingNames: string[]): string {
+  const label = PALETTE_ITEMS.find(item => item.type === type)?.label ?? type
+  const prefix = `${label} `
+  const existingNumbers = existingNames
+    .filter(name => name.startsWith(prefix))
+    .map(name => parseInt(name.slice(prefix.length), 10))
+    .filter(n => !isNaN(n))
+  let counter = 1
+  while (existingNumbers.includes(counter)) counter++
+  return `${prefix}${counter}`
+}

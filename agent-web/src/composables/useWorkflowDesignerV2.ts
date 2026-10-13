@@ -4,7 +4,6 @@ import { notifySuccess } from '@/utils/notify'
 import { applyV2Graph, definitionToV2Graph, type V2GraphEdge, type V2GraphNode } from '@/workflow/v2Graph'
 import type { SnippetPatchDTO } from '@/workflow/v2Snippet'
 import { cloneV2Value, cloneWorkflow, createBlankWorkflow, type VariableCatalogDTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
-import { renameNodeKey } from '@/workflow/v2Refs'
 import { issuesFromV2Error, mapV2Issues, type LocatedV2Issue } from '@/workflow/v2Issues'
 
 export interface NewWorkflowInit {
@@ -221,43 +220,15 @@ export function useWorkflowDesignerV2() {
   function updateNodes(value: V2GraphNode[]): void { applyGraph(value, edges.value) }
   function updateEdges(value: V2GraphEdge[]): void { applyGraph(nodes.value, value) }
 
-  function renameNode(oldKey: string, newKey: string): boolean {
-    if (isSaving.value || !definition.value) return false
-    try {
-      const renamed = renameNodeKey(definition.value, oldKey, newKey)
-      project(renamed)
-      selectedNodeId.value = newKey
-      isDirty.value = true
-      fieldIssues.value = []
-      return true
-    } catch {
-      fieldIssues.value = mapV2Issues([{ field: 'nodes', message: '节点 key 无效或引用无法安全改写' }], definition.value)
-      return false
-    }
-  }
-
   function updateNodeJson(oldKey: string, edited: WorkflowDefinitionV2DTO['nodes'][number]): boolean {
     if (isSaving.value || !definition.value || !isNode(edited)) return false
-    if (edited.key === oldKey) {
-      updateNodes(nodes.value.map((node) => node.id === oldKey
-        ? { ...node, data: { ...node.data, node: edited } } : node))
-      return !graphConflict.value
-    }
-    try {
-      const beforeRename = cloneWorkflow(definition.value)
-      const index = beforeRename.nodes.findIndex((node) => node.key === oldKey)
-      if (index < 0) return false
-      beforeRename.nodes[index] = { ...edited, key: oldKey }
-      const renamed = renameNodeKey(beforeRename, oldKey, edited.key)
-      project(renamed)
-      selectedNodeId.value = edited.key
-      isDirty.value = true
-      fieldIssues.value = []
-      return true
-    } catch {
-      fieldIssues.value = mapV2Issues([{ field: 'nodes', message: '节点 key 无效或引用无法安全改写' }], definition.value)
+    if (edited.key !== oldKey) {
+      fieldIssues.value = mapV2Issues([{ field: 'nodes', message: '节点 key 是系统生成的稳定标识，不可修改' }], definition.value)
       return false
     }
+    updateNodes(nodes.value.map((node) => node.id === oldKey
+      ? { ...node, data: { ...node.data, node: edited } } : node))
+    return !graphConflict.value
   }
 
   async function preflight(): Promise<boolean> {
@@ -332,5 +303,5 @@ export function useWorkflowDesignerV2() {
 
   return { catalog, previewDefinition, previewWarnings, isValidating, invalidateCatalog, preflight, loadCatalog, definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
     isSaving, fieldIssues, graphConflict, canSave, startNew, load, save, updateDefinition, replaceDefinition,
-    updateNodes, updateEdges, renameNode, updateNodeJson, applySnippetPatch }
+    updateNodes, updateEdges, updateNodeJson, applySnippetPatch }
 }

@@ -595,7 +595,7 @@ def _check_node_keys(defn: WorkflowDefinition, *, node_keys: frozenset[str] | No
     for i, node in enumerate(defn.nodes):
         if node_keys is not None and node.key not in node_keys:
             continue
-        if not NODE_KEY_RE.match(node.key):
+        if not NODE_KEY_RE.fullmatch(node.key):
             issues.append(
                 ValidationIssue(
                     code="NODE_KEY_INVALID",

@@ -148,17 +148,24 @@ describe('active v2 designer', () => {
     }))
   })
 
-  it('renames a node key and rewrites a self-template in the same node JSON edit', async () => {
+  it('rejects node JSON edits that change the immutable key', async () => {
     const wrapper = mount(WorkflowDesignerView as Component)
     await flushPromises()
     await wrapper.find('[data-testid="select-fetch"]').trigger('click')
-    const renamed = { ...richWorkflow.nodes[0], key: 'fetch_new' }
-    await wrapper.find('[data-testid="node-json"]').setValue(JSON.stringify(renamed))
+    const hijacked = { ...richWorkflow.nodes[0], key: 'fetch_new' }
+    await wrapper.find('[data-testid="node-json"]').setValue(JSON.stringify(hijacked))
+    await wrapper.find('[data-testid="save-button"]').trigger('click')
+    await flushPromises()
+    expect(api.validateWorkflow).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('不可修改')
+    expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-testid="node-json"]').setValue(JSON.stringify(richWorkflow.nodes[0]))
+    expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
     await wrapper.find('[data-testid="save-button"]').trigger('click')
     await flushPromises()
     const submitted = api.validateWorkflow.mock.calls[0][0]
-    expect(submitted.entry_point).toBe('fetch_new')
-    expect(submitted.nodes[0].inputs.nested[1]).toContain('${nodes.fetch_new.outputs.answer}')
+    expect(submitted.nodes[0].key).toBe('fetch')
+    expect(submitted.entry_point).toBe('fetch')
   })
 
   it('keeps invalid node text on attempted selection and prompts before leaving', async () => {
@@ -218,7 +225,7 @@ it('wires the selected v2 node panel, explicit preview, draft invalidation and f
   await flushPromises()
   expect(api.saveWorkflow).toHaveBeenCalledWith('rich', expect.objectContaining({ secrets: richWorkflow.secrets, nodes: expect.arrayContaining([expect.objectContaining({ key: 'fetch', name: 'Display only', config: richWorkflow.nodes[0].config })]) }))
 })
-it('retains an invalid input draft through other edits and blocks key rename, JSON replacement and leaving', async () => {
+it('retains an invalid input draft through other edits and blocks JSON replacement and leaving', async () => {
   const http = { ...cloneWorkflow(richWorkflow), nodes: [{ key: 'fetch', name: 'Fetch', type: 'http', inputs: { url: 'https://example.test' }, config: { timeout: 30 }, outputs: [], is_answer: false }] }
   api.getWorkflow.mockResolvedValueOnce(http)
   const wrapper = mount(WorkflowDesignerView as Component)
@@ -226,7 +233,8 @@ it('retains an invalid input draft through other edits and blocks key rename, JS
   await wrapper.get('[data-testid="select-fetch"]').trigger('click')
   await wrapper.get('[data-testid="inputs-body"]').setValue('{broken')
   await wrapper.get('[data-testid="node-name"]').setValue('Name edit')
-  expect(wrapper.get('[data-testid="node-key"]').attributes('disabled')).toBeDefined()
+  // key 是系统生成的稳定标识：表单里只读展示
+  expect(wrapper.get('[data-testid="node-key"]').attributes('readonly')).toBeDefined()
   await wrapper.get('[data-testid="node-json"]').setValue(JSON.stringify(http.nodes[0]))
   await wrapper.get('[data-testid="select-pane"]').trigger('click')
   expect((wrapper.get('[data-testid="inputs-body"]').element as HTMLTextAreaElement).value).toBe('{broken')
@@ -248,35 +256,25 @@ it('keeps malformed complete-node JSON as a local draft instead of crashing the 
   expect((wrapper.get('[data-testid="node-json"]').element as HTMLTextAreaElement).value).toBe('{"key":"fetch","type":"http"}')
 })
 
-describe('Task 5 review: rejected key drafts', () => {
-  it.each([
-    { name: 'invalid syntax', key: 'Bad-Key', badRef: false },
-    { name: 'duplicate key', key: 'loop_a', badRef: false },
-    { name: 'atomic ref rewrite failure', key: 'renamed', badRef: true },
-  ])('retains $name for correction and blocks stale-key saves', async ({ key, badRef }) => {
-    const original = cloneWorkflow(richWorkflow)
-    if (badRef) original.nodes[0].inputs.bad = { ref: ['nodes', '', 'outputs', 'x'] }
-    api.getWorkflow.mockResolvedValueOnce(original)
+describe('Task 5 review: immutable node keys', () => {
+  it('key input is read-only and JSON key changes are rejected with a clear issue', async () => {
     const wrapper = mount(WorkflowDesignerView as Component)
     await flushPromises()
     await wrapper.get('[data-testid="select-fetch"]').trigger('click')
-    await wrapper.get('[data-testid="node-key"]').setValue(key)
-    expect(wrapper.get('[data-testid="node-key-error"]').text()).toContain('key')
-    expect((wrapper.get('[data-testid="node-key"]').element as HTMLInputElement).value).toBe(key)
+    const keyInput = wrapper.get('[data-testid="node-key"]')
+    expect(keyInput.attributes('readonly')).toBeDefined()
+    expect((keyInput.element as HTMLInputElement).value).toBe('fetch')
+    expect(wrapper.find('[data-testid="node-key-error"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="node-json"]').setValue(JSON.stringify({ ...richWorkflow.nodes[0], key: 'loop_a' }))
+    expect(wrapper.text()).toContain('不可修改')
     expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('[data-testid="preflight-button"]').attributes('disabled')).toBeDefined()
-    await wrapper.get('[data-testid="select-pane"]').trigger('click')
-    expect(wrapper.find('[data-testid="node-key"]').exists()).toBe(true)
-    await wrapper.get('[data-testid="save-button"]').trigger('click')
-    expect(api.validateWorkflow).not.toHaveBeenCalled()
-    expect(api.saveWorkflow).not.toHaveBeenCalled()
-    confirm.mockRejectedValueOnce('cancel')
-    expect(await guard.leave!()).toBe(false)
-    await wrapper.get('[data-testid="node-key"]').setValue('fetch')
-    expect(wrapper.find('[data-testid="node-key-error"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="node-json"]').setValue(JSON.stringify(richWorkflow.nodes[0]))
     expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
-    await wrapper.get('[data-testid="select-pane"]').trigger('click')
-    expect(JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).nodes[0].inputs).toEqual(original.nodes[0].inputs)
+    await wrapper.get('[data-testid="save-button"]').trigger('click')
+    await flushPromises()
+    expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({ nodes: expect.arrayContaining([expect.objectContaining({ key: 'fetch' })]) }))
+    expect(JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).nodes[0].inputs).toEqual(richWorkflow.nodes[0].inputs)
   })
 })
 
@@ -325,6 +323,7 @@ it('adds all six types and connects duplicate edges through the active designer'
   const wrapper = mount(WorkflowDesignerView as Component)
   await flushPromises()
   const canvas = wrapper.getComponent(WorkflowCanvas)
+  const addedIds: Record<string, string> = {}
   for (const type of ['llm', 'http', 'python', 'subworkflow', 'react', 'loop']) {
     canvas.vm.$emit('pane-context-menu', { clientX: 120, clientY: 80, flowPosition: { x: 320, y: 240 } })
     await flushPromises()
@@ -332,14 +331,15 @@ it('adds all six types and connects duplicate edges through the active designer'
     await flushPromises()
     await wrapper.get(`[data-testid="node-picker-item-${type}"]`).trigger('click')
     await flushPromises()
+    addedIds[type] = (canvas.props('nodes') as { id: string }[]).at(-1)!.id
   }
-  canvas.vm.$emit('connect', { source: 'fetch', target: 'python_1' })
-  canvas.vm.$emit('connect', { source: 'fetch', target: 'python_1' })
+  canvas.vm.$emit('connect', { source: 'fetch', target: addedIds.python })
+  canvas.vm.$emit('connect', { source: 'fetch', target: addedIds.python })
   await flushPromises()
-  const allNodes = canvas.props('nodes') as { id: string }[]
-  expect(allNodes.map(n => n.id)).toEqual(expect.arrayContaining(['loop_1', 'llm_1', 'http_1', 'python_1', 'react_1', 'subworkflow_1']))
+  const allNodes = canvas.props('nodes') as { id: string; data: { node: { type: string; name: string } } }[]
+  expect(allNodes.map(n => n.id)).toEqual(expect.arrayContaining(Object.values(addedIds)))
   const edges = canvas.props('edges') as { id: string; source: string; target: string }[]
-  expect(edges.filter(e => e.source === 'fetch' && e.target === 'python_1')).toHaveLength(2)
+  expect(edges.filter(e => e.source === 'fetch' && e.target === addedIds.python)).toHaveLength(2)
   expect(new Set(edges.map(e => e.id)).size).toBe(edges.length)
 })
 it('edits exactly one duplicate edge by UI id preserving sibling condition and order', async () => {
@@ -471,21 +471,12 @@ describe('P6 temporary debug designer wiring', () => {
     expect(api.saveWorkflow).not.toHaveBeenCalled()
     w.unmount()
   })
-  it.each([false, true])('restores key with input then blur without change, debug initially open=%s', async showDebug => {
-    const w = await openDebug(showDebug)
+  it('key input stays readonly while unsaved name edits flow into debug prepare and save', async () => {
+    const w = await openDebug()
     await w.get('[data-testid="node-name"]').setValue('legitimate unsaved name')
-    const key = w.get('[data-testid="node-key"]')
-    const input = key.element as HTMLInputElement
-    input.dispatchEvent(new Event('focus'))
-    input.value = 'fetchx'
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    await flushPromises()
-    expect(w.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
-    expect(w.get('[data-testid="preflight-button"]').attributes('disabled')).toBeDefined()
-    input.value = 'fetch'
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    input.dispatchEvent(new Event('blur'))
-    // Selection runs in the same turn as input: no change event or Vue flush clears the marker.
+    const keyInput = w.get('[data-testid="node-key"]')
+    expect(keyInput.attributes('readonly')).toBeDefined()
+    expect((keyInput.element as HTMLInputElement).value).toBe('fetch')
     w.getComponent(WorkflowCanvas).vm.$emit('select-node', null)
     await flushPromises()
     expect(w.find('[data-testid="node-key"]').exists()).toBe(false)
@@ -500,7 +491,8 @@ describe('P6 temporary debug designer wiring', () => {
     expect(api.saveWorkflow).toHaveBeenCalledWith('rich', expect.objectContaining({ nodes: expect.arrayContaining([expect.objectContaining({ key: 'fetch', name: 'legitimate unsaved name' })]) }))
     w.unmount()
   })
-  it.each(['node-json', 'node-key', 'node-name', 'inputs-payload'])('synchronously invalidates pending prepare on raw/staged %s input', async selector => {
+  // node-key 只读，不再有 key 的 staged 输入场景
+  it.each(['node-json', 'node-name', 'inputs-payload'])('synchronously invalidates pending prepare on raw/staged %s input', async selector => {
     const w = await openDebug()
     const pending = deferred<ReturnType<typeof preparedFixture>>()
     api.prepareNodeDebug.mockReturnValueOnce(pending.promise)

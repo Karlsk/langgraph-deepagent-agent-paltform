@@ -6,7 +6,7 @@ import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 import { computed } from 'vue'
 
 interface Props {
-  data: { name: string; type: WorkflowNodeType; config: Record<string, unknown> } | { node: NodeV2DTO; loopOwners?: string[]; executionInstances?: CanvasExecution[] }
+  data: { name: string; type: WorkflowNodeType; config: Record<string, unknown> } | { node: NodeV2DTO; loopOwners?: string[]; loopOwnerNames?: string[]; executionInstances?: CanvasExecution[] }
 }
 
 const props = defineProps<Props>()
@@ -22,7 +22,7 @@ const node = computed(() => 'node' in props.data ? props.data.node : props.data)
       <span v-else-if="node.type === 'subworkflow'">🧩</span>
       <span v-else>⬡</span>
     </div>
-    <div class="workflow-node__name">{{ node.name || ('key' in node ? node.key : '') }}<small v-if="'loopOwners' in data && data.loopOwners?.length" class="workflow-node__scope">body · {{ data.loopOwners.join(', ') }}</small></div>
+    <div class="workflow-node__name">{{ node.name || ('key' in node ? node.key : '') }}<small v-if="'loopOwners' in data && data.loopOwners?.length" class="workflow-node__scope">body · {{ (data.loopOwnerNames ?? data.loopOwners).join(', ') }}</small></div>
     <ul v-if="'executionInstances' in data && data.executionInstances?.length" class="workflow-node__instances">
       <li v-for="instance in data.executionInstances" :key="instance.instance_id" :data-instance-id="instance.instance_id">
         {{ instance.node_key }} · {{ instance.status }}<span v-if="instance.iteration_index !== null"> · 轮次 {{ instance.iteration_index }}</span><span v-if="instance.parent_run_id"> · 子流</span>

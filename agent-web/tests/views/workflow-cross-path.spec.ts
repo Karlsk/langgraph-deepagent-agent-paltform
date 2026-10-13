@@ -34,7 +34,8 @@ it('walks real designer/canvas DOM through edit, preview, save, publish, task an
   const wrapper = mount(WorkflowDesignerView, { attachTo: document.body, global: { stubs: { ElDialog: { template: '<div><slot /></div>' } } } })
   await flushPromises()
   expect(wrapper.find('.vue-flow').exists()).toBe(true)
-  expect(wrapper.get('[data-testid="loop-boundary-loop"]').text()).toContain('call_child')
+  // 画布展示名：call_child 的 name 是 'same name'，key 不再直接显示
+  expect(wrapper.get('[data-testid="loop-boundary-loop"]').text()).toContain('same name')
   const edited = { ...cloneWorkflow(stored), description: 'DOM walk edit' }
   await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify(edited))
   await wrapper.get('[data-testid="preflight-button"]').trigger('click')

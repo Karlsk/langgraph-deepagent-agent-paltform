@@ -16,7 +16,13 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-NODE_KEY_RE: re.Pattern[str] = re.compile(r"^[a-z][a-z0-9_]*$")
+# Field keys (inputs/outputs/state) stay in the user-named slug namespace.
+FIELD_KEY_RE: re.Pattern[str] = re.compile(r"^[a-z][a-z0-9_]*$")
+# Node keys accept both the legacy slug form and lowercase uuid4; the frontend
+# generates uuid keys that are immutable from the user's point of view.
+NODE_KEY_RE: re.Pattern[str] = re.compile(
+    r"^[a-z][a-z0-9_]*$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+)
 
 
 class FieldType(StrEnum):
@@ -45,9 +51,9 @@ class FieldDef(BaseModel):
 
     @model_validator(mode="after")
     def _check_key_and_fields(self) -> FieldDef:
-        if not NODE_KEY_RE.match(self.key):
+        if not FIELD_KEY_RE.fullmatch(self.key):
             raise ValueError(
-                f"field key {self.key!r} must match {NODE_KEY_RE.pattern}"
+                f"field key {self.key!r} must match {FIELD_KEY_RE.pattern}"
             )
         if self.fields is not None and self.type != FieldType.object:
             raise ValueError(
@@ -164,7 +170,7 @@ class Node(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    key: str  # must match NODE_KEY_RE (NODE_KEY_INVALID in check_structure)
+    key: str  # slug or uuid4 (NODE_KEY_INVALID in check_structure); uuid keys are frontend-generated and immutable
     type: str  # kept as plain str: plugin types are unconstrained (R4)
     name: str = ""
     inputs: dict[str, Any] = Field(default_factory=dict)  # value syntax (P2)

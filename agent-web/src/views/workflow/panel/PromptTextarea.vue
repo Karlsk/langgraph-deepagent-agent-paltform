@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
-import { isRefValue, refPath } from '@/workflow/v2ParamTypes'
+import { isRefValue } from '@/workflow/v2ParamTypes'
+import { refLabelOf } from '@/workflow/labels'
 import VariablePickerV2 from './VariablePickerV2.vue'
 
 const props = withDefaults(defineProps<{
@@ -29,7 +30,7 @@ const mode = computed<'text' | 'ref' | 'json'>(() => {
   return 'json'
 })
 const text = computed(() => draft.value ?? (typeof props.modelValue === 'string' ? props.modelValue : ''))
-const refLabel = computed(() => (isRefValue(props.modelValue) ? `{{ ${refPath(props.modelValue)} }}` : ''))
+const refLabel = computed(() => (isRefValue(props.modelValue) ? `{{ ${refLabelOf(props.definition, props.modelValue.ref as string[])} }}` : ''))
 function commit(value: unknown): void {
   if (props.readonly) return
   draft.value = null

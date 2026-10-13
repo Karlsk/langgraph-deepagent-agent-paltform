@@ -45,7 +45,10 @@ class TestFieldDef:
         assert field.description == ""
         assert field.fields is None
 
-    @pytest.mark.parametrize("bad_key", ["Bad-Key", "1abc", "", "has space", "中文", "_x", "a-b"])
+    @pytest.mark.parametrize(
+        "bad_key",
+        ["Bad-Key", "1abc", "", "has space", "中文", "_x", "a-b", "3b241101-e2bb-4255-8caf-4136c566a962"],
+    )
     def test_invalid_key_raises(self, bad_key: str) -> None:
         with pytest.raises(ValidationError):
             FieldDef(key=bad_key)

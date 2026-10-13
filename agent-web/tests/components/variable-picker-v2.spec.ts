@@ -48,7 +48,9 @@ it('draft chat/loop candidates expose history, cursor, declared state and defaul
       { key: 'model', type: 'llm', name: '', inputs: {}, config: {}, outputs: [], is_answer: false },
     ],
   } } })
-  for (const candidate of ['input.query', 'sys.history', 'sys.iteration_index', 'sys.iteration_item', 'state.rows', 'nodes.model.outputs.tokens.in', 'nodes.loop_a.outputs.collected', 'nodes.model.meta.finished_at']) expect(wrapper.text()).toContain(candidate)
+  for (const candidate of ['input.query', 'sys.history', 'sys.iteration_index', 'sys.iteration_item', 'state.rows', 'model.tokens.in', 'loop_a.collected', 'nodes.model.meta.finished_at']) expect(wrapper.text()).toContain(candidate)
+  // 空展示名回落 key；输出条目不再显示 nodes.<key>.outputs 前缀。
+  expect(wrapper.text()).not.toContain('nodes.model.outputs')
   expect(wrapper.text()).not.toContain('input.question')
 })
 it('uses authoritative node metadata and makes readonly selection nonmutating', async () => {

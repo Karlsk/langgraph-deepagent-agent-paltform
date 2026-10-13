@@ -54,7 +54,7 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
     await w.get('[data-testid="snippet-copy-button"]').trigger('click'); await w.get('[data-testid="snippet-export"]').trigger('click'); await flushPromises()
     const call = calls.find(c => c.url?.endsWith('/snippet'))!
     expect(JSON.parse(call.data).node_keys).toEqual(['fetch', 'loop_a'])
-    expect(w.text()).toContain('body_a'); expect(w.text()).toContain('pin fixed')
+    expect(w.text()).toContain('Body'); expect(w.text()).toContain('pin fixed')
     expect(JSON.parse(call.data).definition).toEqual(richWorkflow)
   })
   it('box selection leaves config focus and draft separate, real drag changes layout only', async () => {
@@ -78,12 +78,12 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
     await w.get('[data-testid="snippet-copy-button"]').trigger('click'); await w.get('[data-testid="snippet-export"]').trigger('click'); await flushPromises()
     expect(JSON.parse(calls.find(c => c.url?.endsWith('/snippet'))!.data).definition.ui_layout.nodes.fetch).toEqual({ x: 100, y: 90 })
   })
-  it.each(['meta', 'json', 'node-json', 'key', 'form', 'edge'] as const)('locks copy while %s has unsynchronized input', async kind => {
+  // key 输入框只读（uuid 不可变），不再有 key 未同步草稿的场景
+  it.each(['meta', 'json', 'node-json', 'form', 'edge'] as const)('locks copy while %s has unsynchronized input', async kind => {
     const w = await mounted(); await w.get('[data-id="fetch"]').trigger('click')
     if (kind === 'meta') { await w.get('[data-id="fetch"]').trigger('click'); w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); await flushPromises(); await w.get('[data-testid="properties-button"]').trigger('click'); await w.get('[data-testid="meta-config"]').setValue('{') }
     if (kind === 'json') { w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); await flushPromises(); await w.get('[data-testid="workflow-json"]').setValue('{') }
     if (kind === 'node-json') await w.get('[data-testid="node-json"]').setValue('{')
-    if (kind === 'key') await w.get('[data-testid="node-key"]').setValue('new_key')
     if (kind === 'form') { const panel = w.findComponent({ name: 'NodeConfigPanel' }); panel.vm.$emit('draft-validity', true); await nextTick() }
     if (kind === 'edge') { w.findComponent(WorkflowCanvas).vm.$emit('select-node', null); w.findComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-0'); await nextTick() }
     expect(w.get('[data-testid="snippet-copy-button"]').attributes('disabled')).toBeDefined()

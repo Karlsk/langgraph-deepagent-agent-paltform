@@ -21,7 +21,7 @@ const requiredKeys = computed(() => new Set(props.definition.outputs.filter(fiel
 
 watch(verdicts, (list) => {
   emit('draft-validity', list.some(verdict => verdict.issues.some(issue => issue.level === 'error')))
-})
+}, { immediate: true })
 
 function replace(index: number, patch: Partial<OutputFieldDraftDTO>): void {
   if (props.readonly) return

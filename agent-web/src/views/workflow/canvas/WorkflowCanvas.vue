@@ -64,8 +64,9 @@ const loops = computed(() => props.nodes.filter(n => n.data?.node?.type === 'loo
   const fanout = body.some(k => internal.filter(e => e.source === k && !e.data?.edge?.condition).length > 1)
   const nested = body.some(k => props.nodes.some(node => node.id === k && node.data?.node?.type === 'loop'))
   const crossing = props.edges.some(e => body.includes(e.source) !== body.includes(e.target))
-  return { key: n.id, body, entrances, exits, fanout, nested, crossing }
+  return { key: n.id, label: n.data.node.name || n.id, body, entrances, exits, fanout, nested, crossing }
 }))
+const nameOf = (id: string): string => props.nodes.find(node => node.id === id)?.data?.node?.name || id
 const branches = computed(() => props.nodes.filter(n => props.edges.filter(e => e.source === n.id && !e.data?.edge?.condition).length > 1).map(n => n.id))
 const joins = computed(() => props.nodes.filter(n => new Set(props.edges.filter(e => e.target === n.id).map(e => e.source)).size > 1).map(n => n.id))
 const displayNodes = computed(() => !props.executions?.length ? localNodes.value : localNodes.value.map(node => ({ ...node, data: { ...node.data, executionInstances: props.executions!.filter(instance => instance.canvas_key === node.id) } })))
@@ -148,10 +149,10 @@ function onEdgesChange(changes: EdgeChange[]): void {
 <template>
   <div class="workflow-canvas">
     <aside class="workflow-canvas__topology">
-      <p v-if="branches.length">fan-out：{{ branches.join(', ') }}；实际汇合由服务端校验</p>
-      <p v-if="joins.length">汇合候选：{{ joins.join(', ') }}</p>
+      <p v-if="branches.length">fan-out：{{ branches.map(nameOf).join(', ') }}；实际汇合由服务端校验</p>
+      <p v-if="joins.length">汇合候选：{{ joins.map(nameOf).join(', ') }}</p>
       <div v-for="loop in loops" :key="loop.key" :data-testid="`loop-boundary-${loop.key}`">
-        <strong>{{ loop.key }} · body 边界</strong> 成员：{{ loop.body.join(', ') }}；入口：{{ loop.entrances.join(', ') }}；末节点：{{ loop.exits.join(', ') }}
+        <strong>{{ loop.label }} · body 边界</strong> 成员：{{ loop.body.map(nameOf).join(', ') }}；入口：{{ loop.entrances.map(nameOf).join(', ') }}；末节点：{{ loop.exits.map(nameOf).join(', ') }}
         <p v-if="loop.fanout" role="alert">LOOP_BODY_FANOUT：当前不支持 body 并行分支，不能发布。</p>
         <p v-if="loop.nested" role="alert">LOOP_NESTING_FORBIDDEN：当前不支持同图嵌套 loop。</p>
         <p v-if="loop.crossing" role="alert">LOOP_BODY_INVALID：body 边不能跨边界。</p>

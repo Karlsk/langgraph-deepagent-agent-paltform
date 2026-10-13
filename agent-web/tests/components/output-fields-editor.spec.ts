@@ -82,14 +82,14 @@ describe('OutputFieldsEditor 输出字段编辑器', () => {
     expect(named.emitted('update:fields')!.at(-1)![0]).toEqual([{ key: 'answer', ref: REF, description: '' }])
   })
 
-  it('添加字段先落一个空名称行，回流后报 error 级 draft-validity', async () => {
+  it('添加字段先落一个空名称行，空白行只是 warning 不阻断保存', async () => {
     const wrapper = mountEditor([{ key: 'response', ref: REF, description: '' }])
     await wrapper.get('[data-testid="output-field-add"]').trigger('click')
     const next = wrapper.emitted('update:fields')!.at(-1)![0] as OutputFieldDraftDTO[]
     expect(next).toEqual([{ key: 'response', ref: REF, description: '' }, { key: '', ref: null, description: '' }])
     await wrapper.setProps({ fields: next })
-    expect(wrapper.emitted('draft-validity')!.at(-1)![0]).toBe(true)
-    expect(wrapper.find('[data-testid="output-field-1-issue-EMPTY_KEY"]').attributes('role')).toBe('alert')
+    expect(wrapper.emitted('draft-validity')!.at(-1)![0]).toBe(false)
+    expect(wrapper.find('[data-testid="output-field-1-issue-EMPTY_KEY"]').attributes('role')).toBeUndefined()
   })
 
   it('删除字段与说明写回', async () => {

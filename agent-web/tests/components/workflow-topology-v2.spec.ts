@@ -9,7 +9,7 @@ import { createBlankWorkflow, type NodeV2DTO } from '@/workflow/v2Model'
 const stubs = { ElDialog: { template: '<div><slot /><slot name="footer" /></div>' } }
 describe('v2 topology controls', () => {
   it.each(['eq', 'ne', 'contains', 'not_contains', 'gt', 'ge', 'lt', 'le', 'is_empty', 'not_empty', 'truthy', 'in', 'not_in'])('edits %s with typed operands and label', async op => {
-    const wrapper = mount(ConditionEdgeDialog, { props: { modelValue: true, edge: { source: 'a', target: 'b', condition: null, label: 'route' }, nodeNames: ['a', 'b'] }, global: { stubs } })
+    const wrapper = mount(ConditionEdgeDialog, { props: { modelValue: true, edge: { source: 'a', target: 'b', condition: null, label: 'route' }, nodeNames: [{ key: 'a', name: 'A' }, { key: 'b', name: 'B' }] }, global: { stubs } })
     await wrapper.get('[data-testid="condition-op"]').setValue(op)
     await wrapper.get('[data-testid="condition-left"]').setValue('{"ref":["nodes","a","outputs","value"]}')
     const unary = ['is_empty', 'not_empty', 'truthy'].includes(op)

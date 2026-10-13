@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { ConditionTreeDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import { nodeLabelOf } from '@/workflow/labels'
 import NodeValueFieldsV2 from './NodeValueFieldsV2.vue'
 import ConditionTreeEditor from './ConditionTreeEditor.vue'
 const props = withDefaults(defineProps<{ config: Record<string, unknown>; nodeKey?: string; definition?: WorkflowDefinitionV2DTO; readonly?: boolean }>(), { readonly: false })
@@ -24,8 +25,8 @@ function member(key: string, event: Event): void { patch({ body: (event.target a
     <p v-if="configConflict" data-testid="loop-config-issue" role="alert">LOOP_CONFIG_INVALID：驱动需 items / while 二选一；并行不支持 while / exit_when / 首次检查，请修正后预检。</p>
     <p>items / while 二选一。空 items 或首次检查不满足可零轮，collected = []。默认先执行一轮再检查 while / exit_when。</p>
     <fieldset :disabled="readonly"><legend>显式 body 成员（执行顺序由边决定）</legend>
-      <label v-for="node in definition?.nodes.filter(n => n.key !== nodeKey) ?? []" :key="node.key"><input :data-testid="`loop-member-${node.key}`" type="checkbox" :checked="body.includes(node.key)" :disabled="readonly || (!body.includes(node.key) && (node.type === 'loop' || otherMembers.has(node.key)))" @change="member(node.key, $event)" />{{ node.key }}{{ node.type === 'loop' ? ' · 禁止嵌套 loop' : otherMembers.has(node.key) ? ' · 其他 loop 成员' : '' }}</label>
-      <p>成员：{{ body.join(', ') || '未选择' }}</p>
+      <label v-for="node in definition?.nodes.filter(n => n.key !== nodeKey) ?? []" :key="node.key"><input :data-testid="`loop-member-${node.key}`" type="checkbox" :checked="body.includes(node.key)" :disabled="readonly || (!body.includes(node.key) && (node.type === 'loop' || otherMembers.has(node.key)))" @change="member(node.key, $event)" />{{ node.name || node.key }}{{ node.type === 'loop' ? ' · 禁止嵌套 loop' : otherMembers.has(node.key) ? ' · 其他 loop 成员' : '' }}</label>
+      <p>成员：{{ body.map(key => nodeLabelOf(props.definition, key)).join(', ') || '未选择' }}</p>
       <p>body 需唯一入口和共同末节点的条件 DAG，多成员必须显式连边；禁止 body fan-out、内部回边、跨边界到 END。画布位置不改变成员。</p>
     </fieldset>
     <NodeValueFieldsV2 :model-value="fields" :keys="['items', 'max_iterations', 'max_concurrency']" :defaults="{ items: null, max_iterations: 100, max_concurrency: 5 }" section="config" node-type="loop" :readonly="readonly" @update:model-value="updateFields" @draft-validity="validity('fields', $event)" @draft-change="emit('draft-change')" />

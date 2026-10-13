@@ -149,6 +149,27 @@ describe('伪输入/输出节点', () => {
     expect(api.validateWorkflow).toHaveBeenCalled()
   })
 
+  it('删除真实节点：绑定它的已存储输出节点解绑为悬空，边一并清理不留幽灵', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    await appendExtraNode(wrapper)
+    const canvasId = await appendDanglingOutput(wrapper)
+    canvasOf(wrapper).vm.$emit('connect', { source: 'extra', target: canvasId })
+    await flushPromises()
+    canvasOf(wrapper).vm.$emit('node-context-menu', { clientX: 30, clientY: 40, flowPosition: { x: 1, y: 2 }, nodeId: 'extra' })
+    await flushPromises()
+    await wrapper.get('[data-testid="ctx-item-remove"]').trigger('click')
+    await flushPromises()
+    const draft = draftOf(wrapper)
+    expect(draft.nodes.some((node: { key: string }) => node.key === 'extra')).toBe(false)
+    expect(draft.edges.some((edge: { source: string; target: string }) => edge.source === 'extra' || edge.target === 'extra')).toBe(false)
+    expect(draft.ui_layout.outputs).toHaveLength(1)
+    expect(draft.ui_layout.outputs[0]).toMatchObject({ id: 'out-1', source: null })
+    const canvasNodes = (canvasOf(wrapper).props('nodes') as Array<{ id: string }>).map(node => node.id)
+    expect(canvasNodes).toContain(outputNodeId('out-1'))
+    expect(canvasNodes).not.toContain(autoOutputNodeId('extra'))
+  })
+
   it('右键投影输出节点「删除输出节点」：连带删除 END 边且不再复活', async () => {
     const wrapper = mountView()
     await flushPromises()
@@ -218,7 +239,7 @@ describe('伪输入/输出节点', () => {
     await flushPromises()
     canvasOf(wrapper).vm.$emit('connect', { source: 'fetch', target: autoOutputNodeId('loop_a') })
     await flushPromises()
-    expect(elementPlus.message).toHaveBeenCalledWith(expect.stringContaining('已绑定终端 loop_a'))
+    expect(elementPlus.message).toHaveBeenCalledWith(expect.stringContaining('已绑定终端 Shared'))
     expect(draftOf(wrapper).edges).toHaveLength(richWorkflow.edges.length)
   })
 

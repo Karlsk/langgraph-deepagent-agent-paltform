@@ -26,7 +26,7 @@ const useStreaming = useConfirm(
     </p>
     <p data-testid="chat-answer-providers">
       提供方：
-      <template v-if="providers.length">{{ providers.map(node => `${node.key}（${node.type}）`).join('、') }}</template>
+      <template v-if="providers.length">{{ providers.map(node => `${node.name || node.key}（${node.type}）`).join('、') }}</template>
       <template v-else>无</template>
     </p>
     <p v-if="!providers.length" class="chat-outlet__missing" role="alert" data-testid="chat-answer-missing">

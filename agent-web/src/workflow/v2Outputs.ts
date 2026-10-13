@@ -9,6 +9,7 @@
  * - chat 保存期 answer 出口检查：`app/workflow/validation.py:618-647`
  */
 import { effectiveOutputs, resolveRefType, terminalNodes } from './v2Catalog'
+import { nodeLabelOf } from './labels'
 import type { CanvasOutputNode } from './v2IoNodes'
 import type {
   FieldDefDTO, FieldTypeDTO, NodeV2DTO, OutputFieldDraftDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO,
@@ -27,7 +28,7 @@ export interface OutputIssue {
 export interface OutputFieldVerdict {
   /** 推导类型；未命中契约时回落 'str'。 */
   type: FieldTypeDTO
-  /** 展示用出处，如 `llm_1.response`；未命中为 null。 */
+  /** 展示用出处，如 `LLM 1.response`（节点部分是展示名）；未命中为 null。 */
   source: string | null
   /** 引用指向的终端契约顶层键（子路径取其顶层键，便于「一键填充」）；非节点引用为 null。 */
   refKey: string | null
@@ -48,7 +49,8 @@ export function inspectOutputField(
   const resolved = resolveRefType(field.ref, definition, catalog)
   const key = field.key.trim()
   let refKey: string | null = null
-  if (!key) issues.push({ code: 'EMPTY_KEY', level: 'error', hint: '字段名称不能为空。' })
+  // 空白行只是编辑中间态：unionOutputs 会跳过空 key，降级为 warning 避免锁死保存。
+  if (!key) issues.push({ code: 'EMPTY_KEY', level: 'warning', hint: '字段名称不能为空；空白行不会被采纳进 outputs。' })
   if (!field.ref || field.ref.length === 0) {
     issues.push({ code: 'NO_REF', level: 'warning', hint: '尚未选择引用；运行期投影只取终端节点 outputs 的同名键，该字段不会被填充。' })
   } else if (field.ref[0] !== 'nodes' || field.ref[2] !== 'outputs') {
@@ -57,7 +59,7 @@ export function inspectOutputField(
     const terminals = new Set(terminalNodes(definition).map(node => node.key))
     const nodeKey = field.ref[1]
     if (!terminals.has(nodeKey)) {
-      issues.push({ code: 'NOT_TERMINAL', level: 'warning', hint: `${nodeKey} 不是终端节点；输出键必须由终端节点提供，否则保存报 OUTPUT_KEY_UNPROJECTED（V-23）。` })
+      issues.push({ code: 'NOT_TERMINAL', level: 'warning', hint: `${nodeLabelOf(definition, nodeKey)} 不是终端节点；输出键必须由终端节点提供，否则保存报 OUTPUT_KEY_UNPROJECTED（V-23）。` })
     }
     refKey = typeof field.ref[3] === 'string' ? field.ref[3] : null
     if (key && refKey !== null && refKey !== key) {

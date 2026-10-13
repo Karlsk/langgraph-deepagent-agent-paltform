@@ -60,8 +60,11 @@ describe('画布右键菜单', () => {
     await wrapper.get('[data-testid="node-picker-item-llm"]').trigger('click')
     await flushPromises()
     const draft = JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
-    expect(draft.nodes.at(-1)).toMatchObject({ key: 'llm_1', type: 'llm' })
-    expect(draft.ui_layout.nodes.llm_1).toEqual({ x: 555, y: 666 })
+    const added = draft.nodes.at(-1)
+    // key 是系统生成的 uuid，展示名按类型计数
+    expect(added).toMatchObject({ type: 'llm', name: 'LLM 1' })
+    expect(added.key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+    expect(draft.ui_layout.nodes[added.key]).toEqual({ x: 555, y: 666 })
   })
 
   it('Escape / 节点菜单外动作都会关闭菜单', async () => {
@@ -180,16 +183,25 @@ describe('画布右键菜单', () => {
     expect(draft.ui_layout.nodes.pasted_llm).toEqual({ x: 321, y: 123 })
   })
 
-  it('草稿无效时添加节点与导入 DSL 菜单项禁用', async () => {
+  it('草稿无效时提示条给出具体原因，添加节点与导入 DSL 菜单项禁用并沿用该原因', async () => {
     const wrapper = mountView()
     await flushPromises()
     await wrapper.get('[data-testid="workflow-json"]').setValue('{broken')
     await flushPromises()
+    expect(wrapper.get('[data-testid="draft-blockers"]').text()).toContain('工作流 JSON 有语法错误')
     canvasOf(wrapper).vm.$emit('pane-context-menu', { clientX: 10, clientY: 10, flowPosition: { x: 0, y: 0 } })
     await flushPromises()
     expect(wrapper.get('[data-testid="ctx-item-add-node"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="ctx-item-add-node"]').text()).toContain('工作流 JSON 有语法错误')
     expect(wrapper.get('[data-testid="ctx-item-import-dsl"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('[data-testid="ctx-item-export-dsl"]').attributes('disabled')).toBeUndefined()
+    // 修复 JSON 后提示条与禁用一起解除
+    await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify(cloneWorkflow(richWorkflow)))
+    await flushPromises()
+    expect(wrapper.find('[data-testid="draft-blockers"]').exists()).toBe(false)
+    canvasOf(wrapper).vm.$emit('pane-context-menu', { clientX: 10, clientY: 10, flowPosition: { x: 0, y: 0 } })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="ctx-item-add-node"]').attributes('disabled')).toBeUndefined()
   })
 })
 

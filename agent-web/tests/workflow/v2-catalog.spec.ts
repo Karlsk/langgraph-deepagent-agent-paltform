@@ -115,16 +115,16 @@ describe('catalogEntries', () => {
 })
 
 describe('resolveRefType', () => {
-  it('命中节点契约时返回类型与出处标签', () => {
+  it('命中节点契约时返回类型与出处标签（节点部分用展示名）', () => {
     expect(resolveRefType(['nodes', 'body_a', 'outputs', 'response'], richWorkflow, null))
-      .toEqual({ type: 'str', source: 'body_a.response' })
+      .toEqual({ type: 'str', source: 'Body.response' })
     expect(resolveRefType(['nodes', 'loop_a', 'outputs', 'collected'], richWorkflow, null))
-      .toEqual({ type: 'list', source: 'loop_a.collected' })
+      .toEqual({ type: 'list', source: 'Shared.collected' })
   })
 
   it('object 子字段也能解析', () => {
     expect(resolveRefType(['nodes', 'body_a', 'outputs', 'tokens', 'total'], richWorkflow, null))
-      .toEqual({ type: 'int', source: 'body_a.tokens.total' })
+      .toEqual({ type: 'int', source: 'Body.tokens.total' })
   })
 
   it('sys / input / state 条目同样可解析', () => {
@@ -150,7 +150,7 @@ describe('resolveRefType', () => {
       nodes: { body_a: { key: 'body_a', kind: 'llm', outputs: [{ path: ['nodes', 'body_a', 'outputs', 'response'], type: 'json', description: '' }], meta: [], scope: 'global', loop_key: null } },
     }
     expect(resolveRefType(['nodes', 'body_a', 'outputs', 'response'], richWorkflow, catalog))
-      .toEqual({ type: 'json', source: 'body_a.response' })
+      .toEqual({ type: 'json', source: 'Body.response' })
   })
 
   it('catalog 里的未知类型不落到 FieldTypeDTO，返回 null', () => {

@@ -67,7 +67,7 @@ describe('mounted temporary debug panel through actual Axios', () => {
     result.nodes.push({ ...result.nodes[0], run_id: 'child', execution_id: 'e2', iteration_index: 1 }, { ...result.nodes[0], run_id: 'child', execution_id: 'e3', iteration_index: 2 })
     const w = panel(); await ready(w); await execute(w)
     expect(w.findAll('[data-testid="debug-run"]')).toHaveLength(2); expect(w.findAll('[data-testid="debug-node"]')).toHaveLength(3)
-    expect(w.text()).toContain('r1 / fetch'); expect(w.text()).toContain('childflow')
+    expect(w.text()).toContain('r1 / Shared'); expect(w.text()).toContain('childflow')
   })
   it('provides only relevant simulated loop/history inputs and validates them before request', async () => {
     Object.assign(prepare, { loop_context: { loop_key: 'loop_a', mode: 'foreach', index_default: 0, item_required: true } })

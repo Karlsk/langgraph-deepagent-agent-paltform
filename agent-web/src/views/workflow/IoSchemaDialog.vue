@@ -57,14 +57,19 @@ function nodeLabel(node: CanvasOutputNode): string {
   return `终端 ${source?.name || node.source}`
 }
 function v23Verdict(item: UnclaimedOutput): string {
-  if (item.providers.length === 1) return `V-23 命中：由 ${item.providers[0]} 提供`
-  if (item.providers.length === 0) return 'OUTPUT_KEY_UNPROJECTED：没有终端节点的契约提供该键'
-  return `OUTPUT_KEY_UNPROJECTED：${item.providers.join('、')} 都提供该键（需唯一命中）`
+  const providerNames = item.providers.map(key => props.definition.nodes.find(node => node.key === key)?.name || key)
+  if (providerNames.length === 1) return `V-23 命中：由 ${providerNames[0]} 提供`
+  if (providerNames.length === 0) return 'OUTPUT_KEY_UNPROJECTED：没有终端节点的契约提供该键'
+  return `OUTPUT_KEY_UNPROJECTED：${providerNames.join('、')} 都提供该键（需唯一命中）`
 }
 
 function open(next: IoSlot, canvasId: string | null = null): void {
   slot.value = next
-  draftInvalid.value = false
+  // 上一次会话遗留的 invalid 会把父级 metaInvalid 锁死，重开时必须显式复位。
+  if (draftInvalid.value) {
+    draftInvalid.value = false
+    emit('draft-validity', false)
+  }
   layoutEcho.value = null
   const nodes = next === 'output' ? buildOutputNodes(props.definition) : []
   activeCanvasId.value = nodes.some(node => node.canvasId === canvasId) ? canvasId : nodes[0]?.canvasId ?? null

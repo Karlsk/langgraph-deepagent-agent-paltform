@@ -4,6 +4,7 @@ import { useNodeDebug } from '@/composables/useNodeDebug'
 import type { FieldDefDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import type { DebugBinding, DebugContext, DebugJson, DebugRequirement } from '@/workflow/v2NodeDebug'
 import type { LocatedV2Issue } from '@/workflow/v2Issues'
+import { nodeLabelOf } from '@/workflow/labels'
 
 const props = defineProps<{ definition: WorkflowDefinitionV2DTO; nodeKey: string; canEdit: boolean; draftInvalid: boolean }>()
 const emit = defineEmits<{ close: []; issue: [issue: LocatedV2Issue] }>()
@@ -130,7 +131,7 @@ defineExpose({ invalidate: reset })
 </script>
 <template>
   <section ref="panelElement" data-node-debug data-testid="node-debug-panel" class="node-debug-panel" aria-label="临时单节点调试">
-    <header><h3>临时调试 · {{ nodeKey }}</h3><button data-testid="debug-close" class="app-btn app-btn--secondary" @click="close">关闭</button></header>
+    <header><h3>临时调试 · {{ nodeLabelOf(definition, nodeKey) }}</h3><button data-testid="debug-close" class="app-btn app-btn--secondary" @click="close">关闭</button></header>
     <p>仅本次内存记录。不会保存草稿；实际模型、HTTP、工具调用及部署 tracing 仍生效。</p>
     <p>关闭或修改草稿只停止接收，不代表服务端已取消；不会自动重试或补读结果。</p>
     <p v-if="!canEdit">当前不可调试。</p>
@@ -176,13 +177,13 @@ defineExpose({ invalidate: reset })
       <h4>本次过程 · 按实际运行关联</h4>
       <details v-for="run in result.runs" :key="run.run_id" data-testid="debug-run">
         <summary>{{ run.workflow_id }} @ {{ run.base_version }} · {{ run.status }} · {{ run.duration_ms }} ms · {{ run.run_id }}</summary>
-        <p v-if="run.parent_run_id">父运行 / 调用节点：{{ run.parent_run_id }} / {{ run.parent_node_key }}</p><p>{{ run.error }}</p>
+        <p v-if="run.parent_run_id">父运行 / 调用节点：{{ run.parent_run_id }} / {{ run.parent_node_key ? nodeLabelOf(definition, run.parent_node_key) : '—' }}</p><p>{{ run.error }}</p>
         <details v-for="node in result.nodes.filter(n => n.run_id === run.run_id)" :key="node.execution_id" data-testid="debug-node">
-          <summary>{{ node.node_key }} · {{ node.status }} · {{ node.duration_ms }} ms · attempt {{ node.attempt }} · iteration {{ node.iteration_index }} · {{ node.execution_id }}</summary>
+          <summary>{{ nodeLabelOf(definition, node.node_key) }} · {{ node.status }} · {{ node.duration_ms }} ms · attempt {{ node.attempt }} · iteration {{ node.iteration_index }} · {{ node.execution_id }}</summary>
           <p v-if="node.sub_run_id">子运行：{{ node.sub_run_id }}</p><p v-if="node.status === 'failed'">诊断记录（非成功结果）</p><pre>{{ JSON.stringify(node, null, 2) }}</pre>
         </details>
       </details>
-      <details v-for="node in orphanNodes" :key="node.execution_id" data-testid="debug-node"><summary>{{ node.node_key }} · {{ node.status }} · 运行记录缺失 {{ node.run_id }}</summary><pre>{{ JSON.stringify(node, null, 2) }}</pre></details>
+      <details v-for="node in orphanNodes" :key="node.execution_id" data-testid="debug-node"><summary>{{ nodeLabelOf(definition, node.node_key) }} · {{ node.status }} · 运行记录缺失 {{ node.run_id }}</summary><pre>{{ JSON.stringify(node, null, 2) }}</pre></details>
     </div>
   </section>
 </template>

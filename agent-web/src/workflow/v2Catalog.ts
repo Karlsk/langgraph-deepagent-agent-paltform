@@ -10,6 +10,7 @@
 import type {
   CatalogEntryDTO, FieldDefDTO, FieldTypeDTO, NodeV2DTO, VariableCatalogDTO, WorkflowDefinitionV2DTO,
 } from './v2Model'
+import { refLabelOf } from './labels'
 
 const FIELD_TYPES: ReadonlySet<string> = new Set(['str', 'int', 'float', 'bool', 'json', 'list', 'object'])
 
@@ -92,13 +93,8 @@ export function catalogEntries(definition: WorkflowDefinitionV2DTO, catalog: Var
 
 export interface ResolvedRef {
   type: FieldTypeDTO
-  /** 展示用出处标签，如 `llm_1.response`。 */
+  /** 展示用出处标签，如 `LLM 1.response`（节点部分是展示名）。 */
   source: string
-}
-
-function refLabel(path: string[]): string {
-  if (path[0] === 'nodes' && path[2] === 'outputs') return [path[1], ...path.slice(3)].filter(Boolean).join('.')
-  return path.join('.')
 }
 
 /** 按引用路径查类型；未命中契约或类型不在冻结枚举内时返回 null（调用方回落 'str'）。 */
@@ -111,5 +107,5 @@ export function resolveRefType(
   const entry = catalogEntries(definition, catalog)
     .find(item => item.path.length === path.length && item.path.every((segment, index) => segment === path[index]))
   if (!entry || !FIELD_TYPES.has(entry.type)) return null
-  return { type: entry.type as FieldTypeDTO, source: refLabel(path) }
+  return { type: entry.type as FieldTypeDTO, source: refLabelOf(definition, path) }
 }

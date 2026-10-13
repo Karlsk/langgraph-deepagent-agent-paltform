@@ -21,12 +21,13 @@ describe('v2 node panel', () => {
     expect(value.inputs.url).toBe('https://example.test')
     expect(value.config).toEqual({ timeout: 12 })
   })
-  it('separates key/name edits and deletes by stable key', async () => {
+  it('edits name and deletes by stable key while the key input stays read-only', async () => {
     const wrapper = panel(node())
     await wrapper.get('[data-testid="node-name"]').setValue('New label')
-    await wrapper.get('[data-testid="node-key"]').setValue('new_key')
+    const keyInput = wrapper.get('[data-testid="node-key"]')
+    expect(keyInput.attributes('readonly')).toBeDefined()
     await wrapper.get('.node-config-panel__delete-btn').trigger('click')
-    expect(wrapper.emitted('update:node')).toEqual([[{ name: 'New label' }], [{ key: 'new_key' }]])
+    expect(wrapper.emitted('update:node')).toEqual([[{ name: 'New label' }]])
     expect(wrapper.emitted('remove-node')?.[0]).toEqual(['step'])
   })
   it('disables readonly controls and suppresses mutating events', async () => {

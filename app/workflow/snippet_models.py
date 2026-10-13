@@ -19,7 +19,7 @@ from pydantic import (
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
-from app.workflow.dsl import NODE_KEY_RE, Edge, FieldDef, FieldType, Node
+from app.workflow.dsl import FIELD_KEY_RE, NODE_KEY_RE, Edge, FieldDef, FieldType, Node
 
 JsonObject = dict[str, JsonValue]
 _ReferencePath = Annotated[list[Annotated[str, Field(strict=True, min_length=1)]], Field(min_length=1, strict=True)]
@@ -98,7 +98,7 @@ def _check_fields_depth(fields: list[FieldDef] | list[SnippetFieldShape]) -> Non
 class SnippetFieldShape(_SnippetModel):
     """A recursive declaration description with no defaults or runtime values."""
 
-    key: str = Field(pattern=NODE_KEY_RE.pattern)
+    key: str = Field(pattern=FIELD_KEY_RE.pattern)
     type: FieldType = FieldType.str
     required: bool = True
     fields: list[SnippetFieldShape] | None = None

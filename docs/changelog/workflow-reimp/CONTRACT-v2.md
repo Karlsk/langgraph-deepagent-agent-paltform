@@ -221,7 +221,12 @@ from pathlib import Path
 from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-NODE_KEY_RE: re.Pattern[str] = re.compile(r"^[a-z][a-z0-9_]*$")
+# 字段 key（inputs/outputs/state，用户命名空间）保持 slug 约束
+FIELD_KEY_RE: re.Pattern[str] = re.compile(r"^[a-z][a-z0-9_]*$")
+# 节点 key 双形态：slug ∪ 小写 uuid4（前端生成 uuid、不可变；v2.7.0）
+NODE_KEY_RE: re.Pattern[str] = re.compile(
+    r"^[a-z][a-z0-9_]*$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+)
 
 class FieldType(StrEnum):
     str = "str"; int = "int"; float = "float"; bool = "bool"
@@ -229,7 +234,7 @@ class FieldType(StrEnum):
 
 class FieldDef(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    key: str                              # 必须匹配 NODE_KEY_RE
+    key: str                              # 必须匹配 FIELD_KEY_RE（字段 key 不接受 uuid 形态）
     type: FieldType = FieldType.str
     required: bool = True
     default: Any | None = None
@@ -285,7 +290,7 @@ class Edge(BaseModel):
 
 class Node(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    key: str                              # 必须匹配 NODE_KEY_RE
+    key: str                              # slug 或小写 uuid4（NODE_KEY_RE 双形态）；uuid 由前端生成且不可变
     type: str                             # 保持 str：插件类型不受枚举约束（R4）
     name: str = ""
     inputs: dict[str, Any] = Field(default_factory=dict)   # 值语法（§4.3），P2 起生效
@@ -1796,6 +1801,17 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 
 ## 13. 变更管理与 Phase 自检
 
+- **2026-10-13 v2.7.0 节点 key 值域放宽为 slug ∪ uuid4（用户裁决：key 改为前端自动生成的不可变 uuid，界面以 name 展示；无存量迁移）**：
+  §4.1 拆分冻结正则——新增 `FIELD_KEY_RE`（`^[a-z][a-z0-9_]*$`，专管 FieldDef/SnippetFieldShape 等
+  用户命名空间字段 key，**不接受 uuid 形态**），`NODE_KEY_RE` 改为双形态
+  `slug ∪ ^[0-9a-f]{8}-…-[0-9a-f]{12}$`（小写 uuid4）。消费点 `validation.py:_check_node_keys`/
+  snippet 入站校验统一 `.fullmatch`（顺带封堵旧 `.match` 尾随换行漏洞）。运行期引用解析
+  （`.` 切分模板、`nodes__{key}__outputs` channel、pydantic 动态字段、langgraph 节点名）
+  对连字符无假设，经实测全部兼容，零行为改动；DB VARCHAR(128) > uuid 36 字符，schema 不变。
+  `snippet._paste_conflict_key`：slug 冲突保留 `_copy` 后缀，uuid 冲突分配全新 `uuid4()`
+  （spec-p6-03 §"粘贴冲突命名"补 uuid 分支）。前端配套（agent-web）：新建节点 key 一律
+  `crypto.randomUUID()`、key 输入框只读、改名机制整体删除、引用/边列表/入口下拉等全部展示
+  `node.name`。既有 slug key 测试与手写 DSL 示例继续合法（双合法）。
 - **2026-10-10 v2.6.5 kind 不可变与 AgentApp 绑定门禁（§12-10 用户裁决）**：§4.5 新增
   `KIND_IMMUTABLE`（结构码，宿主在 `_preview_definition` 内比对已存定义行后前插，
   `path=("kind",)`），§4.5 增「kind 不可变」段，P5 API 细则 AgentApp pin 段增绑定期门禁

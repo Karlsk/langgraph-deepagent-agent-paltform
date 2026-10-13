@@ -107,7 +107,6 @@ describe('v2 designer document', () => {
     state.updateEdges(state.edges.value.slice(1))
     state.updateDefinition({ ...state.definition.value!, description: 'later edit' })
     state.replaceDefinition({ ...state.definition.value!, name: 'later name' })
-    expect(state.renameNode('fetch', 'renamed')).toBe(false)
     expect(state.updateNodeJson('fetch', { ...draft.nodes[0], name: 'later node' })).toBe(false)
     state.startNew()
     await state.load('other')
@@ -192,14 +191,13 @@ describe('v2 designer document', () => {
     expect(mapped[1]).toMatchObject({ panel: 'edge', edgeId: 'v2-edge-1' })
   })
 
-  it('renames a node key through the document reference rewrite', async () => {
+  it('rejects JSON edits that try to change the node key', async () => {
     const state = useWorkflowDesignerV2()
     await state.load('rich')
-    state.renameNode('fetch', 'fetch_v2')
-    expect(state.definition.value?.entry_point).toBe('fetch_v2')
-    expect(state.definition.value?.edges[0].source).toBe('fetch_v2')
-    expect(state.definition.value?.nodes[1].config.items).toEqual({ ref: ['nodes', 'fetch_v2', 'outputs', 'answer'] })
-    expect(state.nodes.value[0].id).toBe('fetch_v2')
+    const edited = { ...richWorkflow.nodes[0], key: 'hijacked' }
+    expect(state.updateNodeJson('fetch', edited)).toBe(false)
+    expect(state.definition.value?.nodes[0].key).toBe('fetch')
+    expect(state.fieldIssues.value.some(issue => issue.message.includes('不可修改'))).toBe(true)
   })
 })
 
@@ -234,7 +232,7 @@ describe('v2 catalog lifecycle', () => {
     await state.load('rich')
     expect(await state.loadCatalog()).toBe(true)
     expect(state.catalog.value).toEqual(serverCatalog)
-    state.renameNode('fetch', 'fetch_new')
+    state.updateDefinition({ ...state.definition.value!, description: 'edit' })
     expect(state.catalog.value).toBeNull()
     expect(await state.loadCatalog()).toBe(false)
     expect(api.getWorkflowCatalog).toHaveBeenCalledTimes(1)

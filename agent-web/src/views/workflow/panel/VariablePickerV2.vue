@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { CatalogEntryDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { catalogEntries } from '@/workflow/v2Catalog'
+import { refLabelOf } from '@/workflow/labels'
 const props = withDefaults(defineProps<{ definition: WorkflowDefinitionV2DTO; catalog: VariableCatalogDTO | null; readonly?: boolean }>(), { readonly: false })
 const emit = defineEmits<{ select: [value: { ref: string[] } | string] }>()
 const selected = ref('')
@@ -20,7 +21,7 @@ function insert(template: boolean): void {
     <p>{{ catalog ? '权威变量目录（服务端）' : '暂定变量候选（当前草稿，尚未预检）' }}；引用可见性与类型仍由后端校验。</p>
     <select data-testid="variable-path" v-model="selected" :disabled="readonly" aria-label="变量路径">
       <option value="">选择变量</option>
-      <option v-for="entry in entries" :key="JSON.stringify(entry.path)" :value="JSON.stringify(entry.path)">{{ entry.path.join('.') }} · {{ entry.type }} {{ entry.description }}</option>
+      <option v-for="entry in entries" :key="JSON.stringify(entry.path)" :value="JSON.stringify(entry.path)">{{ refLabelOf(definition, entry.path) }} · {{ entry.type }} {{ entry.description }}</option>
     </select>
     <button data-testid="insert-ref" class="app-btn app-btn--secondary" type="button" :disabled="readonly || !selected" @click="insert(false)">插入 ref</button>
     <button data-testid="insert-template" class="app-btn app-btn--secondary" type="button" :disabled="readonly || !selected || !templateAllowed" @click="insert(true)">插入模板</button>

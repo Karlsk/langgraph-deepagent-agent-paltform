@@ -189,7 +189,7 @@ REF_INVALID/REF_NOT_FOUND/REF_TYPE_INCOMPATIBLE/JSON_BLACKBOX_PATH、loop 码、
 
 ### 4.3 key 与引用改写
 
-先保留全部目标 key 和所有片段原 key，再依片段节点顺序分配冲突名称：原key_copy、原key_copy_2、原key_copy_3……，跳过已占用/保留名称。无冲突 key 保持不变；新 key 满足正式 NODE_KEY_RE 和存储长度约束，必要时截短基干以容纳后缀并保证唯一。重复粘贴独立分配名称，不能复用上一副本的身份。
+先保留全部目标 key 和所有片段原 key，再依片段节点顺序分配冲突名称：原key_copy、原key_copy_2、原key_copy_3……，跳过已占用/保留名称。无冲突 key 保持不变；新 key 满足正式 NODE_KEY_RE 和存储长度约束，必要时截短基干以容纳后缀并保证唯一。uuid 形态的原 key 无法承载后缀（v2.7.0 起 NODE_KEY_RE 双形态），冲突时直接分配全新 uuid4。重复粘贴独立分配名称，不能复用上一副本的身份。
 
 同时改写 key、内部边端点、loop.config.body 和 layout key。边的 label 是显示/路由标签，保持原值，不按字符串替换猜测其含义。被声明为运行值的位置仅为 node.inputs、subworkflow.config.inputs_mapping、loop.config.items/while/exit_when、保留边条件 left/right；递归采用正式值语法。
 
