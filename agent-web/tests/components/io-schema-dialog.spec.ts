@@ -103,10 +103,11 @@ describe('IoSchemaDialog task 输出分支', () => {
     })
   })
 
-  it('兜底派生节点一经编辑即物化，弹窗靠本地回声保持不闪断', async () => {
+  it('END 边投影节点 fields 恒空、已声明键落未归属区；一经编辑即物化，弹窗靠本地回声保持不闪断', async () => {
     const wrapper = mountDialog({ ui_layout: {} })
     await openAs(wrapper, 'output')
-    expect(wrapper.getComponent(OutputFieldsEditor).props('fields')).toEqual([{ key: 'response', ref: REF, description: '答复' }])
+    expect(wrapper.getComponent(OutputFieldsEditor).props('fields')).toEqual([])
+    expect(wrapper.find('[data-testid="unclaimed-response"]').exists()).toBe(true)
     wrapper.getComponent(OutputFieldsEditor).vm.$emit('update:fields', [{ key: 'response', ref: REF, description: '改' }] as OutputFieldDraftDTO[])
     await wrapper.vm.$nextTick()
 
@@ -169,6 +170,32 @@ describe('IoSchemaDialog task 输出分支', () => {
     await openAs(wrapper, 'output')
     wrapper.getComponent(OutputFieldsEditor).vm.$emit('update:fields', [] as OutputFieldDraftDTO[])
     expect(wrapper.emitted('patch')).toBeUndefined()
+  })
+
+  it('「删除输出节点」按钮：emit remove，选中切到剩余第一个，readonly 禁用', async () => {
+    const wrapper = mountDialog()
+    await openAs(wrapper, 'output', outputNodeId('out-1'))
+    await wrapper.get('[data-testid="io-remove-output"]').trigger('click')
+    expect(wrapper.emitted('remove')).toEqual([[outputNodeId('out-1')]])
+    expect((wrapper.get('[data-testid="output-node-select"]').element as HTMLSelectElement).value).toBe('')
+
+    const multi = mountDialog({
+      nodes: [node('llm_1'), node('http_1', 'http')],
+      edges: [edge('llm_1', 'END'), edge('http_1', 'END')],
+      outputs: [field('response'), field('status_code', 'int')],
+      ui_layout: { outputs: [
+        { id: 'out-1', source: 'llm_1', x: 100, y: 0, fields: [{ key: 'response', ref: REF, description: '' }] },
+        { id: 'out-2', source: 'http_1', x: 400, y: 0, fields: [{ key: 'status_code', ref: ['nodes', 'http_1', 'outputs', 'status_code'], description: '' }] },
+      ] },
+    })
+    await openAs(multi, 'output', outputNodeId('out-1'))
+    await multi.get('[data-testid="io-remove-output"]').trigger('click')
+    expect(multi.emitted('remove')).toEqual([[outputNodeId('out-1')]])
+    expect((multi.get('[data-testid="output-node-select"]').element as HTMLSelectElement).value).toBe(outputNodeId('out-2'))
+
+    const ro = mountDialog({}, true)
+    await openAs(ro, 'output', outputNodeId('out-1'))
+    expect((ro.get('[data-testid="io-remove-output"]').element as HTMLButtonElement).disabled).toBe(true)
   })
 })
 

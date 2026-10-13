@@ -139,15 +139,6 @@ describe('actual designer, VueFlow and Axios snippet flow', () => {
     (name.element as HTMLInputElement).value = 'staged'; await name.trigger('input'); expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeDefined()
     await w.get('[data-id="body_a"]').trigger('click'); await nextTick(); expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeUndefined()
   })
-  it('keeps a staged output declaration key visible until the normal change handler commits it', async () => {
-    const w = await mounted(); await w.get('[data-id="fetch"]').trigger('click')
-    const field = w.findComponent({ name: 'NodeConfigPanel' }).findAll('input').find(item => item.attributes('data-testid')?.startsWith('field-') && item.attributes('data-testid')?.endsWith('-key'))!
-    const input = field.element as HTMLInputElement; input.value = 'staged_output'; await field.trigger('input')
-    expect(input.value).toBe('staged_output'); expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeDefined()
-    await field.trigger('change'); expect(w.get('[data-testid="snippet-paste-button"]').attributes('disabled')).toBeUndefined()
-    await w.get('[data-testid="snippet-copy-button"]').trigger('click'); await w.get('[data-testid="snippet-export"]').trigger('click'); await flushPromises()
-    expect(JSON.parse(calls.filter(c => c.url?.endsWith('/snippet')).at(-1)!.data).definition.nodes.find((n: any) => n.key === 'fetch').outputs[0].key).toBe('staged_output')
-  })
   it('unmounts closed panel metadata and rejects an old callback after close and reopen', async () => {
     const w = await mounted(); expect(w.findComponent({ name: 'WorkflowSnippetDialog' }).exists()).toBe(false)
     await w.get('[data-testid="snippet-paste-button"]').trigger('click'); await w.get('[data-testid="snippet-paste-text"]').setValue(JSON.stringify(snippetDocument())); await w.get('[data-testid="snippet-prepare"]').trigger('click'); await flushPromises()

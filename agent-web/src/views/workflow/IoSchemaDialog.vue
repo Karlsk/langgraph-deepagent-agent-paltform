@@ -25,6 +25,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   patch: [value: Partial<Pick<WorkflowDefinitionV2DTO, 'inputs' | 'outputs' | 'ui_layout'>>]
   'draft-validity': [invalid: boolean]
+  remove: [canvasId: string]
 }>()
 
 const visible = ref(false)
@@ -94,6 +95,14 @@ function onFields(value: OutputFieldDraftDTO[]): void {
 }
 function onSelectNode(event: Event): void {
   activeCanvasId.value = (event.target as HTMLSelectElement).value || null
+}
+/** 删除当前输出节点（视图统一入口处理 END 边与条目）；选中项切到剩余第一个。 */
+function onRemoveActive(): void {
+  const target = activeCanvasId.value
+  if (props.readonly || !target) return
+  const remaining = outputNodes.value.filter(node => node.canvasId !== target)
+  activeCanvasId.value = remaining[0]?.canvasId ?? null
+  emit('remove', target)
 }
 function assignUnclaimed(key: string): void {
   const target = activeCanvasId.value
@@ -177,6 +186,14 @@ defineExpose({ open, close })
             <option v-for="node in outputNodes" :key="node.canvasId" :value="node.canvasId">{{ nodeLabel(node) }}</option>
           </select>
         </label>
+        <button
+          v-if="activeNode"
+          type="button"
+          class="app-btn app-btn--danger io-schema__remove"
+          data-testid="io-remove-output"
+          :disabled="readonly"
+          @click="onRemoveActive"
+        >删除输出节点</button>
         <p v-if="!activeNode" class="io-schema__hint" data-testid="output-node-empty">
           还没有输出节点：右键画布 →「添加节点」→「输入输出」→「输出」。
         </p>
@@ -228,6 +245,7 @@ defineExpose({ open, close })
 .io-schema__warning { margin: 0; font-size: 12px; color: var(--color-warning-600); }
 .io-schema__title { margin: 0; font-size: 13px; }
 .io-schema__switch { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.io-schema__remove { align-self: flex-start; }
 .io-schema__unclaimed { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--color-border-default); }
 .io-schema__unclaimed h4 { margin: 0; font-size: 13px; }
 .io-schema__unclaimed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }

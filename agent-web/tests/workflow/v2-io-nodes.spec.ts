@@ -43,7 +43,7 @@ describe('v2IoNodes 布局读写', () => {
     expect(readIoLayout(next)).toEqual({ x: 9, y: 9 })
   })
 
-  it('buildIoNodes 产出输入节点 + 每个终端一个输出节点', () => {
+  it('buildIoNodes 产出输入节点 + END 边投影输出节点（可删除）', () => {
     const def = definition([node('a'), node('b')], [edge('a', 'b'), edge('b', 'END')],
       { inputs: [outputField('q')], outputs: [outputField('response')] })
     const nodes = buildIoNodes(def)
@@ -52,11 +52,9 @@ describe('v2IoNodes 布局读写', () => {
     expect(nodes[0].data.fields).toHaveLength(1)
     expect(nodes[0].data.output).toBeNull()
     expect(nodes[0].deletable).toBe(false)
-    expect(nodes[1].deletable).toBe(false) // 派生节点尚未落库，删掉它没有意义
+    expect(nodes[1].deletable).toBe(true) // 删除投影节点 = 删除对应 END 边
     expect(nodes[1].data.output).toMatchObject({ id: null, auto: true, source: 'b', sourceName: 'b' })
-    expect(nodes[1].data.output?.fields).toEqual([
-      { key: 'response', ref: ['nodes', 'b', 'outputs', 'response'], description: '' },
-    ])
+    expect(nodes[1].data.output?.fields).toEqual([])
   })
 })
 
@@ -101,41 +99,40 @@ describe('输出节点落库', () => {
   })
 })
 
-describe('buildOutputNodes 兜底派生', () => {
-  it('已认领的终端不再派生，未认领终端按唯一投影补字段', () => {
+describe('buildOutputNodes END 边投影派生', () => {
+  it('无 END 边的终端不派生（新建节点不产生输出节点）；已认领来源的 END 边不再投影', () => {
     const { uiLayout, id } = addOutputNode({}, { x: 0, y: 0 })
     const claimed = bindOutputNode(uiLayout, id, 'a')
-    const def = definition([node('a'), node('b')], [], { outputs: [outputField('response')], ui_layout: claimed })
-    const outputs = buildOutputNodes(def)
+    const noEnd = definition([node('a'), node('b')], [], { outputs: [outputField('response')], ui_layout: claimed })
+    expect(buildOutputNodes(noEnd).map(candidate => candidate.canvasId)).toEqual([outputNodeId(id)])
+    const withEnd = definition([node('a'), node('b')], [edge('a', 'END'), edge('b', 'END')], { ui_layout: claimed })
+    const outputs = buildOutputNodes(withEnd)
     expect(outputs.map(candidate => candidate.canvasId)).toEqual([outputNodeId(id), autoOutputNodeId('b')])
-    expect(outputs[0]).toMatchObject({ id, source: 'a', fields: [] })
-    // response 同时命中 a 与 b 两个终端 → V-23 不唯一，任何一侧都不认领。
-    expect(outputs[1].fields).toEqual([])
+    expect(outputs[1]).toMatchObject({ id: null, source: 'b', fields: [] })
   })
 
-  it('唯一命中的键派生到对应终端，多命中/零命中都不派生', () => {
-    const def = definition([node('a', 'http'), node('b')], [],
-      { outputs: [outputField('status_code', 'int'), outputField('response'), outputField('orphan')] })
+  it('同一来源多条 END 引用只投影一个；已声明 outputs 键不参与派生', () => {
+    const def = definition([node('a', 'http'), node('b')], [edge('a', 'END'), edge('a', 'END')],
+      { outputs: [outputField('status_code', 'int'), outputField('orphan')] })
     const outputs = buildOutputNodes(def)
-    expect(outputs.map(candidate => candidate.source)).toEqual(['a', 'b'])
-    expect(outputs[0].fields).toEqual([{ key: 'status_code', ref: ['nodes', 'a', 'outputs', 'status_code'], description: '' }])
-    expect(outputs[1].fields).toEqual([])
+    expect(outputs.map(candidate => candidate.source)).toEqual(['a'])
+    expect(outputs[0].fields).toEqual([])
   })
 
-  it('派生位置落在终端右侧，终端无坐标时按序堆叠', () => {
-    const anchored = definition([node('a')], [],
-      { outputs: [outputField('response')], ui_layout: { nodes: { a: { x: 100, y: 50 } } } })
+  it('投影位置落在来源右侧，来源无坐标时按序堆叠', () => {
+    const anchored = definition([node('a')], [edge('a', 'END')],
+      { ui_layout: { nodes: { a: { x: 100, y: 50 } } } })
     expect(buildOutputNodes(anchored)[0].position).toEqual({ x: 360, y: 50 })
-    const stacked = definition([node('a'), node('b', 'http')], [], { outputs: [] })
+    const stacked = definition([node('a'), node('b', 'http')], [edge('a', 'END'), edge('b', 'END')], {})
     expect(buildOutputNodes(stacked).map(candidate => candidate.position)).toEqual([{ x: 720, y: 0 }, { x: 720, y: 140 }])
   })
 
-  it('loop body 成员不是终端，不派生输出节点', () => {
+  it('loop body 成员即使无后继也不投影；loop 容器的 END 边照常投影', () => {
     const loop = { ...node('loop_a', 'loop'), config: { body: ['body_a'] } }
     const def = definition([loop, node('body_a')], [edge('loop_a', 'END')], { outputs: [outputField('collected', 'list')] })
     const outputs = buildOutputNodes(def)
     expect(outputs.map(candidate => candidate.source)).toEqual(['loop_a'])
-    expect(outputs[0].fields).toEqual([{ key: 'collected', ref: ['nodes', 'loop_a', 'outputs', 'collected'], description: '' }])
+    expect(outputs[0].fields).toEqual([])
   })
 })
 

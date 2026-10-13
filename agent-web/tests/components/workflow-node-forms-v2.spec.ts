@@ -32,17 +32,27 @@ describe('v2 node forms', () => {
     expect(node.inputs).toEqual({ url: 'https://example.test', headers: { 'X-Token': { ref: ['secrets', 'token'] } }, body: { nested: [1, true, null] } })
     expect(wrapper.find('[data-testid="node-is-answer"]').exists()).toBe(false)
   })
-  it('Python edits named inputs, code, sandboxed and typed output without dropping config', async () => {
+  it('Python edits named inputs and code without dropping config；outputs 契约只读展示', async () => {
     const wrapper = panel('python', { config: { code: 'def main(x): return {"result": x}', sandboxed: true }, inputs: { x: 2 }, outputs: [{ key: 'result', type: 'int', required: true, default: null, description: '' }] })
     await wrapper.get('[data-testid="inputs-x"]').setValue('{"ref":["input",""]}')
     await wrapper.get('[data-testid="config-code"]').setValue('def main(x): return {"result": x + 1}')
-    await wrapper.get('[data-testid="field-node-output-result-type"]').setValue('json')
+    expect(wrapper.get('[data-testid="node-outputs-title"]').text()).toBe('输出契约（自定义，只读）')
+    expect(wrapper.get('[data-testid="node-output-result"]').text()).toBe('result · int')
+    expect(wrapper.find('[data-testid="field-node-output-result-type"]').exists()).toBe(false)
     const node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
     expect(node.inputs.x).toEqual({ ref: ['input', ''] })
     expect(node.config.code).toBe('def main(x): return {"result": x + 1}')
     expect(node.config.sandboxed).toBe(true)
     expect(node.config).not.toHaveProperty('inputs')
-    expect(node.outputs[0].type).toBe('json')
+    expect(node.outputs[0].type).toBe('int')
+  })
+  it('llm 无自定义 outputs 时只读展示类型默认契约（object 展平一层），不再渲染字段编辑器', async () => {
+    const wrapper = panel('llm')
+    expect(wrapper.get('[data-testid="node-outputs-title"]').text()).toBe('输出契约（类型默认，只读）')
+    expect(wrapper.get('[data-testid="node-output-response"]').text()).toBe('response · str')
+    expect(wrapper.get('[data-testid="node-output-tokens.total"]').text()).toBe('tokens.total · int')
+    expect(wrapper.find('[data-testid^="field-node-output-"]').exists()).toBe(false)
+    expect(wrapper.emitted('draft-validity')).toBeUndefined()
   })
   it('unknown plugins retain all inputs/config when editing display name', async () => {
     const wrapper = panel('custom_plugin', { config: { vendor: { nested: [1, false] } }, inputs: { raw: { ref: [1] } } })

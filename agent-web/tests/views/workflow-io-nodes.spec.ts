@@ -12,6 +12,7 @@ import { richWorkflow } from '../fixtures/workflow-v2'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import { autoOutputNodeId, outputNodeId } from '@/workflow/v2IoNodes'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
+import ConditionEdgeDialog from '@/views/workflow/canvas/ConditionEdgeDialog.vue'
 import OutputFieldsEditor from '@/views/workflow/panel/OutputFieldsEditor.vue'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 import { CANVAS_NOTE_ACTIONS, type CanvasNoteActions } from '@/views/workflow/canvas/noteActions'
@@ -76,7 +77,7 @@ describe('伪输入/输出节点', () => {
     await flushPromises()
     const nodes = canvasOf(wrapper).props('nodes') as Array<{ id: string }>
     expect(nodes.map(node => node.id)).toContain('__io_input__')
-    // richWorkflow 的唯一终端是 loop_a（显式 END 边）；它没有对应 ui_layout.outputs 条目 → 兜底派生。
+    // richWorkflow 的唯一 END 边来自 loop_a；无存储条目 → END 边投影节点。
     expect(nodes.map(node => node.id)).toContain(autoOutputNodeId('loop_a'))
     expect(nodes.some(node => node.id === 'END')).toBe(false)
     const edges = canvasOf(wrapper).props('edges') as Array<{ source: string; target: string }>
@@ -104,19 +105,79 @@ describe('伪输入/输出节点', () => {
     expect(draftOf(wrapper).edges).toHaveLength(richWorkflow.edges.length)
   })
 
-  it('extra → 自己的派生输出节点：生成 END 边、落库 ui_layout.outputs 并自动预检', async () => {
+  it('无 END 边的新建节点不再自动派生输出节点；picker 建输出节点后连线生成 END 边、落库并自动预检', async () => {
     const wrapper = mountView()
     await flushPromises()
     await appendExtraNode(wrapper)
-    // extra 无后继 → 也是终端，于是画布上多出一个派生输出节点。
-    expect((canvasOf(wrapper).props('nodes') as Array<{ id: string }>).map(node => node.id)).toContain(autoOutputNodeId('extra'))
-    canvasOf(wrapper).vm.$emit('connect', { source: 'extra', target: autoOutputNodeId('extra') })
+    // extra 没有出边也不再派生：输出节点只能由用户创建或来自既有 END 边。
+    expect((canvasOf(wrapper).props('nodes') as Array<{ id: string }>).map(node => node.id)).not.toContain(autoOutputNodeId('extra'))
+    canvasOf(wrapper).vm.$emit('pane-context-menu', { clientX: 40, clientY: 60, flowPosition: { x: 300, y: 120 } })
+    await flushPromises()
+    await wrapper.get('[data-testid="ctx-item-add-node"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="node-picker-item-output"]').trigger('click')
+    await flushPromises()
+    expect(draftOf(wrapper).ui_layout.outputs).toHaveLength(1)
+    const canvasId = outputNodeId(draftOf(wrapper).ui_layout.outputs[0].id)
+    canvasOf(wrapper).vm.$emit('connect', { source: 'extra', target: canvasId })
     await flushPromises()
     const draft = draftOf(wrapper)
     expect(draft.edges).toContainEqual({ source: 'extra', target: 'END', condition: null, label: null })
     expect(draft.ui_layout.outputs).toHaveLength(1)
     expect(draft.ui_layout.outputs[0]).toMatchObject({ source: 'extra', fields: [] })
     expect(api.validateWorkflow).toHaveBeenCalled()
+  })
+
+  it('右键投影输出节点「删除输出节点」：连带删除 END 边且不再复活', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    const canvasId = autoOutputNodeId('loop_a')
+    canvasOf(wrapper).vm.$emit('node-context-menu', { clientX: 30, clientY: 40, flowPosition: { x: 1, y: 2 }, nodeId: canvasId })
+    await flushPromises()
+    await wrapper.get('[data-testid="ctx-item-remove"]').trigger('click')
+    await flushPromises()
+    const draft = draftOf(wrapper)
+    expect(draft.edges.some((edge: { target: string }) => edge.target === 'END')).toBe(false)
+    expect((canvasOf(wrapper).props('nodes') as Array<{ id: string }>).map(node => node.id)).not.toContain(canvasId)
+    expect(draft.ui_layout.outputs ?? []).toEqual([])
+  })
+
+  it('边面板删除 END 边：认领它的已存储输出节点解绑为悬空而不是消失', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    const draftBefore = draftOf(wrapper)
+    draftBefore.ui_layout.outputs = [{ id: 'out-1', source: 'loop_a', x: 400, y: 0, fields: [{ key: 'collected', ref: ['nodes', 'loop_a', 'outputs', 'collected'], description: '' }] }]
+    await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify(draftBefore))
+    await flushPromises()
+    await wrapper.get('[data-testid="edge-select-v2-edge-2"]').trigger('click')
+    await flushPromises()
+    // 选中边会直接打开边编辑弹窗；removeEdge 在弹窗打开时被禁用，先取消。
+    wrapper.getComponent(ConditionEdgeDialog).vm.$emit('update:modelValue', false)
+    await flushPromises()
+    const removeButton = wrapper.findAll('button').find(button => button.text() === '删除边')
+    expect(removeButton).toBeTruthy()
+    await removeButton!.trigger('click')
+    await flushPromises()
+    const draft = draftOf(wrapper)
+    expect(draft.edges.some((edge: { target: string }) => edge.target === 'END')).toBe(false)
+    expect(draft.ui_layout.outputs).toHaveLength(1)
+    expect(draft.ui_layout.outputs[0]).toMatchObject({ id: 'out-1', source: null })
+    expect(draft.ui_layout.outputs[0].fields).toHaveLength(1)
+    expect((canvasOf(wrapper).props('nodes') as Array<{ id: string }>).map(node => node.id)).toContain(outputNodeId('out-1'))
+  })
+
+  it('picker 新建节点 outputs 为空数组：不预置结构化输出契约', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    canvasOf(wrapper).vm.$emit('pane-context-menu', { clientX: 40, clientY: 60, flowPosition: { x: 5, y: 5 } })
+    await flushPromises()
+    await wrapper.get('[data-testid="ctx-item-add-node"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="node-picker-item-llm"]').trigger('click')
+    await flushPromises()
+    const created = draftOf(wrapper).nodes.find((node: { key: string }) => !['fetch', 'loop_a', 'body_a'].includes(node.key))
+    expect(created).toBeTruthy()
+    expect(created.outputs).toEqual([])
   })
 
   it('悬空输出节点被连线后绑定终端', async () => {

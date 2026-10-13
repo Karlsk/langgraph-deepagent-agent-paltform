@@ -6,13 +6,14 @@
  * 画布上 END 边显示为指向输出伪节点；提交前必须映射回字面量 "END"。
  *
  * 输出节点可以有多个（每个终端一个），落库在 ui_layout.outputs；
- * 已有 END 边但没有对应条目的终端会派生一个只读兜底节点（canvasId 前缀 auto:，不落库）。
+ * 输出节点只由用户经「添加节点」创建，或作为 X → END 边的只读投影（canvasId 前缀 auto:，不落库）。
+ * 删除投影节点 = 删除对应的 END 边；派生条件随边消失，不会复活。
  */
 import type {
   CanvasCommentDTO, EdgeV2DTO, FieldDefDTO, IoPositionDTO, OutputFieldDraftDTO, OutputNodeDTO,
   WorkflowDefinitionV2DTO,
 } from './v2Model'
-import { effectiveOutputs, loopBodyMembers, terminalNodes } from './v2Catalog'
+import { loopBodyMembers } from './v2Catalog'
 
 export const IO_INPUT_NODE_ID = '__io_input__'
 const OUTPUT_NODE_PREFIX = '__io_output__:'
@@ -162,20 +163,7 @@ export interface CanvasOutputNode {
   fields: OutputFieldDraftDTO[]
 }
 
-/** definition.outputs 的键 → 唯一提供它的终端；V-23 要求恰好一个命中，多命中/零命中都不派生。 */
-function uniqueProviders(definition: WorkflowDefinitionV2DTO): Map<string, string> {
-  const providers = new Map<string, string[]>()
-  for (const terminal of terminalNodes(definition)) {
-    for (const field of effectiveOutputs(terminal)) {
-      providers.set(field.key, [...(providers.get(field.key) ?? []), terminal.key])
-    }
-  }
-  const unique = new Map<string, string>()
-  for (const [key, owners] of providers) if (owners.length === 1) unique.set(key, owners[0])
-  return unique
-}
-
-/** 已落库输出节点 + 每个未认领终端的兜底派生节点（老工作流打开即显示正确输出）。 */
+/** 已落库输出节点 + 每个未认领 END 边来源的只读投影节点（画布上 END 边以输出节点为目标表达）。 */
 export function buildOutputNodes(definition: WorkflowDefinitionV2DTO): CanvasOutputNode[] {
   const stored = readOutputNodes(definition.ui_layout)
   const nodes: CanvasOutputNode[] = stored.map(node => ({
@@ -183,19 +171,16 @@ export function buildOutputNodes(definition: WorkflowDefinitionV2DTO): CanvasOut
     position: { x: node.x, y: node.y }, fields: node.fields,
   }))
   const claimed = new Set(stored.map(node => node.source).filter((source): source is string => source !== null))
-  const providers = uniqueProviders(definition)
   let stack = 0
-  for (const terminal of terminalNodes(definition)) {
-    if (claimed.has(terminal.key)) continue
-    const fields = definition.outputs
-      .filter(field => providers.get(field.key) === terminal.key)
-      .map(field => ({ key: field.key, ref: ['nodes', terminal.key, 'outputs', field.key], description: field.description }))
-    const anchor = definition.ui_layout?.nodes?.[terminal.key]
+  for (const edge of definition.edges) {
+    if (edge.target !== 'END' || claimed.has(edge.source)) continue
+    claimed.add(edge.source)
+    const anchor = definition.ui_layout?.nodes?.[edge.source]
     const position = anchor && Number.isFinite(anchor.x) && Number.isFinite(anchor.y)
       ? { x: anchor.x + OUTPUT_OFFSET.x, y: anchor.y + OUTPUT_OFFSET.y }
       : { x: DEFAULT_OUTPUT_POSITION.x, y: DEFAULT_OUTPUT_POSITION.y + stack * OUTPUT_STACK_GAP }
     stack += 1
-    nodes.push({ canvasId: autoOutputNodeId(terminal.key), id: null, source: terminal.key, position, fields })
+    nodes.push({ canvasId: autoOutputNodeId(edge.source), id: null, source: edge.source, position, fields: [] })
   }
   return nodes
 }
@@ -261,7 +246,7 @@ export function buildIoNodes(definition: WorkflowDefinitionV2DTO): PseudoIoNode[
       id: node.canvasId,
       type: 'pseudo' as const,
       position: node.position,
-      deletable: node.id !== null,
+      deletable: true,
       selectable: true as const,
       data: {
         io: 'output' as const, kind: definition.kind, fields: [],

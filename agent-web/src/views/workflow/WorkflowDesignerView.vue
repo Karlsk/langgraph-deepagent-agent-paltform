@@ -25,13 +25,12 @@ import DslPreviewDialog from './DslPreviewDialog.vue'
 import DslImportDialog from './DslImportDialog.vue'
 import ConditionEdgeDialog from './canvas/ConditionEdgeDialog.vue'
 import { DEFAULT_CONFIGS, DEFAULT_INPUTS, nextNodeName, type NodePickerPick } from './canvas/nodeCatalog'
-import { DEFAULT_OUTPUTS } from '@/workflow/v2Catalog'
 import { cloneV2Value, type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import {
   IO_INPUT_NODE_ID, addComment, addOutputNode, bindOutputNode, buildIoNodes, buildNoteNodes, buildOutputNodes,
   canBeEntryPoint, canLinkToOutput, edgesForCanvas, edgesFromCanvas, ioIdOf, isIoNodeId, isNoteNodeId, isOutputNodeId,
-  moveOutputNode, noteIdOf, outputIdOf, realCanvasNodes, removeComment, removeOutputNode, storeOutputNode,
-  updateComment, writeIoLayout,
+  moveOutputNode, noteIdOf, outputIdOf, readOutputNodes, realCanvasNodes, removeComment, removeOutputNode,
+  storeOutputNode, updateComment, writeIoLayout,
 } from '@/workflow/v2IoNodes'
 
 const route = useRoute()
@@ -152,12 +151,15 @@ function onCanvasNodes(next: typeof nodes.value): void {
     const noteId = noteIdOf(node.id)
     if (noteId !== null) uiLayout = updateComment(uiLayout, noteId, { x: node.position.x, y: node.position.y })
   }
-  // 输出节点：拖动落库（兜底派生节点先物化），从画布消失即删除并连带其 END 边。
+  // 输出节点：拖动落库（END 边投影先物化），从画布消失即删除 —— 已存储删条目，投影删其 END 边。
   let nextEdges = definition.value.edges
   for (const output of canvasOutputs.value) {
     const moved = next.find(candidate => candidate.id === output.canvasId)
     if (output.id === null) {
-      if (!moved || output.source === null) continue
+      if (!moved) {
+        nextEdges = nextEdges.filter(edge => !(edge.target === 'END' && edge.source === output.source))
+        continue
+      }
       if (moved.position.x === output.position.x && moved.position.y === output.position.y) continue
       uiLayout = storeOutputNode(uiLayout, { source: output.source, x: moved.position.x, y: moved.position.y, fields: output.fields }).uiLayout
       continue
@@ -231,7 +233,14 @@ const nodeMenuItems = computed<ContextMenuItem[]>(() => [
   { id: 'test-run', label: '测试运行', disabled: Boolean(menuTestRunBlocked.value), hint: menuTestRunBlocked.value || undefined },
   { id: 'remove', label: '删除节点', danger: true, disabled: topologyReadonly.value || edgeDialogOpen.value },
 ])
-const menuItems = computed(() => (menuNodeId.value ? nodeMenuItems.value : paneMenuItems.value))
+const outputMenuItems = computed<ContextMenuItem[]>(() => [
+  { id: 'configure', label: '配置输出', disabled: edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value || nodeKeyDraft.value !== null },
+  { id: 'remove', label: '删除输出节点', danger: true, disabled: topologyReadonly.value || edgeDialogOpen.value },
+])
+const menuItems = computed(() => {
+  if (!menuNodeId.value) return paneMenuItems.value
+  return isOutputNodeId(menuNodeId.value) ? outputMenuItems.value : nodeMenuItems.value
+})
 function onPaneContextMenu(payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number } }): void {
   menuX.value = payload.clientX
   menuY.value = payload.clientY
@@ -241,8 +250,16 @@ function onPaneContextMenu(payload: { clientX: number; clientY: number; flowPosi
 }
 function onNodeContextMenu(payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number }; nodeId: string }): void {
   const ioSlot = ioIdOf(payload.nodeId)
-  if (ioSlot) {
-    if (!edgeDialogOpen.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value && nodeKeyDraft.value === null) ioSchemaDialog.value?.open(ioSlot, payload.nodeId)
+  if (ioSlot === 'input') {
+    if (!edgeDialogOpen.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value && nodeKeyDraft.value === null) ioSchemaDialog.value?.open('input', payload.nodeId)
+    return
+  }
+  if (ioSlot === 'output') {
+    menuX.value = payload.clientX
+    menuY.value = payload.clientY
+    menuFlowPos.value = { ...payload.flowPosition }
+    menuNodeId.value = payload.nodeId
+    menuVisible.value = true
     return
   }
   if (isNoteNodeId(payload.nodeId)) return
@@ -265,6 +282,11 @@ function onMenuAction(id: string): void {
   if (id === 'export-dsl') { dslPreview.value?.open(); return }
   if (id === 'import-dsl') { dslImport.value?.open(); return }
   if (!nodeId) return
+  if (isOutputNodeId(nodeId)) {
+    if (id === 'configure') { onSelectNode(nodeId); return }
+    if (id === 'remove') { onRemoveOutputNode(nodeId); return }
+    return
+  }
   if (id === 'configure') { onSelectNode(nodeId); return }
   if (id === 'test-run') { onSelectNode(nodeId); if (selectedNodeId.value === nodeId) onOpenDebug(); return }
   if (id === 'remove') { onRemoveNode(nodeId); return }
@@ -397,6 +419,15 @@ function onRemoveNode(key: string): void {
   updateNodes(nodes.value.filter(node => node.id !== key))
   selectedNodeId.value = null
 }
+/** 统一删除入口：已存储节点删 ui_layout 条目，END 边投影删对应的 END 边；两者都不会复活。 */
+function onRemoveOutputNode(canvasId: string): void {
+  if (!definition.value || topologyReadonly.value) return
+  const output = canvasOutputs.value.find(candidate => candidate.canvasId === canvasId)
+  if (!output) return
+  const uiLayout = output.id !== null ? removeOutputNode(definition.value.ui_layout, output.id) : definition.value.ui_layout
+  const edges = definition.value.edges.filter(edge => !(edge.target === 'END' && edge.source === output.source))
+  replaceDefinition({ ...definition.value, ui_layout: uiLayout, edges })
+}
 function onAddNode(payload: NodePickerPick): void {
   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
   if (payload.kind === 'output') {
@@ -404,7 +435,7 @@ function onAddNode(payload: NodePickerPick): void {
     return
   }
   const key = nextNodeName(payload.type, definition.value.nodes.map(n => n.key))
-  const node: NodeV2DTO = { key, type: payload.type, name: key, inputs: cloneV2Value(DEFAULT_INPUTS[payload.type]), config: cloneV2Value(DEFAULT_CONFIGS[payload.type]), outputs: cloneV2Value(DEFAULT_OUTPUTS[payload.type]), is_answer: false }
+  const node: NodeV2DTO = { key, type: payload.type, name: key, inputs: cloneV2Value(DEFAULT_INPUTS[payload.type]), config: cloneV2Value(DEFAULT_CONFIGS[payload.type]), outputs: [], is_answer: false }
   const requested = payload.position
   const position = requested && Number.isFinite(requested.x) && Number.isFinite(requested.y)
     ? { x: requested.x, y: requested.y }
@@ -448,15 +479,26 @@ function onSelectEdge(id: string): void {
   selectedEdgeId.value = id
   edgeDialogOpen.value = true
 }
+/** 删除/改写 X → END 边后，认领 X 的已存储输出节点解绑为悬空（可重新连线），而不是消失。 */
+function unbindOutputNodes(edges: EdgeV2DTO[], uiLayout: WorkflowDefinitionV2DTO['ui_layout']): WorkflowDefinitionV2DTO['ui_layout'] {
+  const endSources = new Set(edges.filter(edge => edge.target === 'END').map(edge => edge.source))
+  let next = uiLayout
+  for (const node of readOutputNodes(uiLayout)) {
+    if (node.source !== null && !endSources.has(node.source)) next = bindOutputNode(next, node.id, null)
+  }
+  return next
+}
 function onEdgeConfirm(patch: Pick<EdgeV2DTO, 'target' | 'condition' | 'label'>): void {
   if (topologyReadonly.value || !definition.value || !selectedEdgeId.value) return
   const index = Number(selectedEdgeId.value.replace('v2-edge-', ''))
-  replaceDefinition({ ...definition.value, edges: definition.value.edges.map((edge, i) => i === index ? { ...edge, ...patch } : edge) })
+  const edges = definition.value.edges.map((edge, i) => i === index ? { ...edge, ...patch } : edge)
+  replaceDefinition({ ...definition.value, edges, ui_layout: unbindOutputNodes(edges, definition.value.ui_layout) })
 }
 function removeEdge(): void {
   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
   const index = Number(selectedEdgeId.value?.replace('v2-edge-', ''))
-  replaceDefinition({ ...definition.value, edges: definition.value.edges.filter((_, i) => i !== index) })
+  const edges = definition.value.edges.filter((_, i) => i !== index)
+  replaceDefinition({ ...definition.value, edges, ui_layout: unbindOutputNodes(edges, definition.value.ui_layout) })
   selectedEdgeId.value = null
 }
 function onDraftValidity(invalid: boolean): void {
@@ -620,7 +662,7 @@ onMounted(() => { void refreshCapabilities() })
       <WorkflowMetaPanelV2 v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" :kind-locked="!isNewMode" @patch="onMetaPatch" @draft-validity="onMetaValidity" />
     </WorkflowPropertiesDialog>
     <WorkflowSecretsDialog ref="secretsDialog" :secrets="definition?.secrets ?? {}" :readonly="!canEdit || isSaving" @patch="value => onMetaPatch({ secrets: value })" />
-    <IoSchemaDialog v-if="definition" ref="ioSchemaDialog" :definition="definition" :catalog="catalog" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="onMetaValidity" />
+    <IoSchemaDialog v-if="definition" ref="ioSchemaDialog" :definition="definition" :catalog="catalog" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @draft-validity="onMetaValidity" @remove="onRemoveOutputNode" />
   </div>
 </template>
 
