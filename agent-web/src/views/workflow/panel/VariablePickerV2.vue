@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { useNodeDescriptorContext } from '@/composables/useNodeDescriptors'
 import { computed, ref, watch } from 'vue'
 import type { CatalogEntryDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { catalogEntries } from '@/workflow/v2Catalog'
 import { refLabelOf } from '@/workflow/labels'
+const descriptors = useNodeDescriptorContext()
 const props = withDefaults(defineProps<{ definition: WorkflowDefinitionV2DTO; catalog: VariableCatalogDTO | null; readonly?: boolean }>(), { readonly: false })
 const emit = defineEmits<{ select: [value: { ref: string[] } | string] }>()
 const selected = ref('')
-const entries = computed<CatalogEntryDTO[]>(() => catalogEntries(props.definition, props.catalog))
+const entries = computed<CatalogEntryDTO[]>(() => catalogEntries(props.definition, props.catalog, descriptors.value))
 const templateAllowed = computed(() => entries.value.find(entry => JSON.stringify(entry.path) === selected.value)?.path.every(segment => segment.length > 0 && !/[.{}]/.test(segment)) ?? false)
 watch(entries, () => { selected.value = '' })
 function insert(template: boolean): void {

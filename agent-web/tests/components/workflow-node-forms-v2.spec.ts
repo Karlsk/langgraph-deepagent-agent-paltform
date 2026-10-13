@@ -4,8 +4,8 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import { createBlankWorkflow, type NodeV2DTO } from '@/workflow/v2Model'
-import { DEFAULT_CONFIGS, DEFAULT_INPUTS } from '@/views/workflow/canvas/nodeCatalog'
-import { DEFAULT_OUTPUTS } from '@/workflow/v2Catalog'
+import { DEFAULT_CONFIGS, DEFAULT_INPUTS } from '../fixtures/node-descriptors'
+import { DEFAULT_OUTPUTS } from '../fixtures/node-descriptors'
 vi.mock('@/composables/useProviderModels', () => ({ useProviderModels: () => ({ groups: ref([]), byRef: ref(new Map()), byModelId: ref(new Map()), loading: ref(false), load: vi.fn() }) }))
 const stubs = { ElForm: { template: '<div><slot /></div>' }, ElFormItem: { template: '<div><slot /></div>' }, ElSelect: true, ElOption: true, ElOptionGroup: true, ElInputNumber: true }
 function panel(type: string, extra: Partial<NodeV2DTO> = {}) {
@@ -36,7 +36,7 @@ describe('v2 node forms', () => {
     const wrapper = panel('python', { config: { code: 'def main(x): return {"result": x}', sandboxed: true }, inputs: { x: 2 }, outputs: [{ key: 'result', type: 'int', required: true, default: null, description: '' }] })
     await wrapper.get('[data-testid="inputs-x"]').setValue('{"ref":["input",""]}')
     await wrapper.get('[data-testid="config-code"]').setValue('def main(x): return {"result": x + 1}')
-    expect(wrapper.get('[data-testid="node-outputs-title"]').text()).toBe('输出契约（自定义，只读）')
+    expect(wrapper.get('[data-testid="node-outputs-title"]').text()).toBe('输出契约（字段声明，只读）')
     expect(wrapper.get('[data-testid="node-output-result"]').text()).toBe('result · int')
     expect(wrapper.find('[data-testid="field-node-output-result-type"]').exists()).toBe(false)
     const node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
@@ -48,7 +48,7 @@ describe('v2 node forms', () => {
   })
   it('llm 无自定义 outputs 时只读展示类型默认契约（object 展平一层），不再渲染字段编辑器', async () => {
     const wrapper = panel('llm')
-    expect(wrapper.get('[data-testid="node-outputs-title"]').text()).toBe('输出契约（类型默认，只读）')
+    expect(wrapper.get('[data-testid="node-outputs-title"]').text()).toBe('输出契约（固定契约，只读）')
     expect(wrapper.get('[data-testid="node-output-response"]').text()).toBe('response · str')
     expect(wrapper.get('[data-testid="node-output-tokens.total"]').text()).toBe('tokens.total · int')
     expect(wrapper.find('[data-testid^="field-node-output-"]').exists()).toBe(false)
@@ -132,4 +132,10 @@ it('parent mounted validity does not overwrite first child invalid', async () =>
   const wrapper = mount(NodeConfigPanel, { props: { node: { key: 'a', type: 'llm', name: 'A', config: {}, inputs: {}, outputs: [], is_answer: false } }, global: { stubs: { ...stubs, LlmNodeForm: invalidChild } } })
   expect(wrapper.emitted('draft-validity')?.at(-1)?.[0]).toBe(true)
   wrapper.unmount()
+})
+
+it.each([['llm', '固定契约'], ['python', '字段声明'], ['subworkflow', '所钉子流'], ['http', '响应声明']])('shows the authoritative %s output source without changing the document', (type, label) => {
+  const wrapper = panel(type, { config: { workflow_id: '', version: 3 }, outputs: [] })
+  expect(wrapper.get('[data-testid="node-outputs-title"]').text()).toContain(label)
+  expect((wrapper.vm as unknown as { node: NodeV2DTO }).node.config).toEqual({ workflow_id: '', version: 3 })
 })

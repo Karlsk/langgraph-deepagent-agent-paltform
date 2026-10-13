@@ -5,7 +5,7 @@ import {
   OUTPUT_PALETTE_ITEM, OUTPUT_PICKER_DISABLED_HINT, PALETTE_CATEGORIES, PALETTE_ITEMS, type NodePickerPick,
 } from './nodeCatalog'
 
-const props = defineProps<{ workflowKind: 'chat' | 'task' }>()
+const props = withDefaults(defineProps<{ workflowKind: 'chat' | 'task'; typesReady?: boolean; availableTypes?: string[] }>(), { typesReady: true })
 const emit = defineEmits<{ pick: [payload: NodePickerPick] }>()
 
 const visible = ref(false)
@@ -38,6 +38,7 @@ function onDialogInput(value: unknown): void {
   if (value !== true) close()
 }
 function onPick(type: WorkflowNodeType): void {
+  if (!props.typesReady || (props.availableTypes && !props.availableTypes.includes(type))) return
   const payload: NodePickerPick = { kind: 'node', type, position: { ...position.value } }
   close()
   emit('pick', payload)
@@ -77,6 +78,7 @@ defineExpose({ open, close })
               type="button"
               class="node-picker__item"
               :data-testid="`node-picker-item-${item.type}`"
+              :disabled="!typesReady || (availableTypes && !availableTypes.includes(item.type))"
               @click="onPick(item.type)"
             >
               <span class="node-picker__icon">{{ item.icon }}</span>

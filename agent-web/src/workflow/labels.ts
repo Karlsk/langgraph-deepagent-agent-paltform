@@ -7,7 +7,11 @@ import type { WorkflowDefinitionV2DTO } from './v2Model'
 /** 节点展示名：优先 node.name，回落 key。 */
 export function nodeLabelOf(definition: WorkflowDefinitionV2DTO | null | undefined, key: string): string {
   const node = definition?.nodes.find(item => item.key === key)
-  return node?.name || key
+  const label = node?.name || key
+  if (!node || !definition || definition.nodes.filter(item => (item.name || item.key) === label).length < 2) return label
+  let length = Math.min(8, key.length)
+  while (length < key.length && definition.nodes.some(item => item.key !== key && item.key.startsWith(key.slice(0, length)))) length = Math.min(length + 4, key.length)
+  return `${label} · ${node.type} · ${key.slice(0, length)}`
 }
 
 /** 引用路径的展示标签：nodes.<key>.outputs.<f> → 「<name>.<f>」，其余原样点连。 */

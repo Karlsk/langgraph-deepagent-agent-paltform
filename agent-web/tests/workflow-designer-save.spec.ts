@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import descriptorsFixture from './fixtures/node-descriptors.json'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { Component } from 'vue'
@@ -6,7 +7,7 @@ import { richWorkflow } from './fixtures/workflow-v2'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
-const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn(), listWorkflowVersions: vi.fn(), listPublishedAgentApps: vi.fn() }))
+const api = vi.hoisted(() => ({ listNodeDescriptors: vi.fn(), getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), publishWorkflow: vi.fn(), listWorkflowVersions: vi.fn(), listPublishedAgentApps: vi.fn() }))
 const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' }, query: {} as Record<string, string> }))
 const nav = vi.hoisted(() => ({ replace: vi.fn(), guard: null as null | (() => Promise<boolean>) }))
 const box = vi.hoisted(() => ({ confirm: vi.fn() }))
@@ -18,6 +19,7 @@ vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: { props:
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.listNodeDescriptors.mockResolvedValue(structuredClone(descriptorsFixture))
   api.listPublishedAgentApps.mockResolvedValue([])
   api.listWorkflowVersions.mockResolvedValue({ items: [{ version: 7, kind: 'task', status: 'published', created_at: 'now', comment: 'release' }], total: 1, page: 1, pageSize: 20 })
   route.name = 'workflow-design'

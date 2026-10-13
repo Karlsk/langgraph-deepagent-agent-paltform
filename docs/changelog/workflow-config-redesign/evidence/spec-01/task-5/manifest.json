@@ -1,0 +1,87 @@
+[
+  {
+    "file": "backend-check.log.gz",
+    "uncompressed_sha256": "abb5aea54f6ba93be606db481e0a8e561f5cd7f20b7dc89e50cca859b005fab0",
+    "bytes": 109
+  },
+  {
+    "file": "typecheck-2.log.gz",
+    "uncompressed_sha256": "b8ee705ba348b861ac08b577d0590c5e7cb4056ead97f250af50c167e1c793b2",
+    "bytes": 44
+  },
+  {
+    "file": "red.log.gz",
+    "uncompressed_sha256": "5d2bdc64cd1a3b25cf997f0e4b50cf7dfdb7e89a741863495f0649837c819505",
+    "bytes": 5930
+  },
+  {
+    "file": "frontend-green.log.gz",
+    "uncompressed_sha256": "2f07205b2d737108f690cd0855b7a1815f35f1fde22d5bca01cd9adeff28be30",
+    "bytes": 11419555
+  },
+  {
+    "file": "typecheck.log.gz",
+    "uncompressed_sha256": "8e1d60ba7a97d2968b4dd5f1a6bb065b06a8a5fb56b639eee2352a5b673caf45",
+    "bytes": 143
+  },
+  {
+    "file": "type-initial.log.gz",
+    "uncompressed_sha256": "0ffc1958f4f618aacb08cc2884cf109ae585d56327ab139fe1967af10a51da16",
+    "bytes": 4497
+  },
+  {
+    "file": "frontend-full-2.log.gz",
+    "uncompressed_sha256": "ed07fecbe0c521c54cd3547b0956d933978890e8fdf3a43ecc2870aa65363e53",
+    "bytes": 11420957
+  },
+  {
+    "file": "frontend-acceptance.log.gz",
+    "uncompressed_sha256": "2db48db4152f6df6da2fe2fb26889f3718600c4e123632529bca275c0a27b373",
+    "bytes": 3669
+  },
+  {
+    "file": "frontend-acceptance-2.log.gz",
+    "uncompressed_sha256": "01fb97b1199611dae20f291cf29bc62115e3c0cba17e3b31fcc4c6b9763b5961",
+    "bytes": 2163
+  },
+  {
+    "file": "view-red.log.gz",
+    "uncompressed_sha256": "b5ce3bdde58ab0eb1158192e64708439634086dff9c5dc5d0ea51f70ae78bbf4",
+    "bytes": 7173
+  },
+  {
+    "file": "creation-red.log.gz",
+    "uncompressed_sha256": "e348a04b5004acd5fb68e8f8eacfc9c73126bdeb005b81ba291e41d37a04c29d",
+    "bytes": 5256
+  },
+  {
+    "file": "frontend-final.log.gz",
+    "uncompressed_sha256": "ec04013b229ce46b55c37051b05f65a948a3e99a1e05318489c1db9b30abba52",
+    "bytes": 11415974
+  },
+  {
+    "file": "view-green.log.gz",
+    "uncompressed_sha256": "18563b4d77b2ea15a65b7270dc0dece411c16165ccb3a9ded0aa04f497a74303",
+    "bytes": 662
+  },
+  {
+    "file": "initial-green.log.gz",
+    "uncompressed_sha256": "764681033c5428baaa6e2a5b64a3a48b8ec6b955e3e8bf5cc29476a80690fe14",
+    "bytes": 2108
+  },
+  {
+    "file": "frontend-full.log.gz",
+    "uncompressed_sha256": "27d2e8f5c184ef52a0311a973541d4ed95456c4d5ac05242de98be28f51b2444",
+    "bytes": 11658082
+  },
+  {
+    "file": "frontend-build.log.gz",
+    "uncompressed_sha256": "121b83f3eed5c6adbaeae367d58e3469cf54b3ed523031197b3ca5018435af8a",
+    "bytes": 8804
+  },
+  {
+    "file": "backend-unit.log.gz",
+    "uncompressed_sha256": "8e2ae7a5f484c45b1fa4f8957a0db8def6e5a4cc2ed7b678616db1a85e2e715a",
+    "bytes": 7183
+  }
+]

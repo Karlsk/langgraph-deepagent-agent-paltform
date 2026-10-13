@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import descriptorsFixture from '../fixtures/node-descriptors.json'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { Component } from 'vue'
@@ -6,7 +7,7 @@ import { richWorkflow } from '../fixtures/workflow-v2'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
-const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn() }))
+const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listNodeDescriptors: vi.fn() }))
 const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' }, query: {} as Record<string, string> }))
 const canvas = vi.hoisted(() => ({ props: {} as Record<string, unknown> }))
 vi.mock('@/api/workflow', () => api)
@@ -20,6 +21,7 @@ vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.listNodeDescriptors.mockResolvedValue(structuredClone(descriptorsFixture))
   route.name = 'workflow-design'
   route.params = { workflowId: 'rich' }
   route.query = {}

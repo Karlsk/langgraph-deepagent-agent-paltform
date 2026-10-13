@@ -20,3 +20,6 @@ Task 3: implementation_and_checks_passed；源码基准 845ef61；backend 4126�
 Task 3: complete (commits 845ef61..ffaa055, tests: npm --prefix agent-web run test →    Duration  20.74s (transform 5.48s, setup 8.24s, collect 18.76s, tests 41.89s, environment 23.64s, prepare 7.80s))
 
 Task 4: implementation_and_checks_passed；基准 ffaa055；N06/N07 RED→GREEN，backend 4157、workflow coverage 94.48%、make check 0 errors/0 warnings；原 Loop/SubWorkflow 定位并存，共享参数路径、局部范围和历史 snapshot 回归通过。见 task-4/README.md。Task 5 尚未开始。
+Task 4: complete (commits ffaa055..0eeb37f, tests: uv run --no-sync pytest tests/unit/workflow/test_node_descriptors.py tests/unit/workflow/test_node_admission.py tests/unit/workflow/test_node_descriptor_paths.py -q → 28 passed in 1.79s)
+
+Task 5: implementation gates green — N08 authoritative descriptors; FE 1418/127, BE 4158, lint/type/build/token passed; evidence task-5/README.md. PostgreSQL/browser ongoing Task 6, not milestone completion.

@@ -2,11 +2,12 @@
  * v2Outputs 纯函数测试：引用类型推导与行内判定（V-23 预警）、并集重算
  * （幂等 + required/default 保留 + 未归属不丢 + 去重）、同名类型冲突、chat 回答出口与流式障碍。
  */
+import { descriptors } from '../fixtures/node-descriptors'
 import { describe, expect, it } from 'vitest'
 
 import { buildOutputNodes, type CanvasOutputNode } from '@/workflow/v2IoNodes'
 import {
-  chatAnswerProviders, chatStreamingBlockers, conflictingKeys, inspectOutputField, unclaimedOutputs, unionOutputs,
+  chatAnswerProviders, chatStreamingBlockers, conflictingKeys as conflictingKeysRaw, inspectOutputField as inspectOutputFieldRaw, unclaimedOutputs as unclaimedOutputsRaw, unionOutputs as unionOutputsRaw,
 } from '@/workflow/v2Outputs'
 import {
   createBlankWorkflow, type EdgeV2DTO, type FieldDefDTO, type FieldTypeDTO, type NodeV2DTO,
@@ -225,3 +226,8 @@ describe('chat 固定出口', () => {
     expect(blockers.some(text => text.includes('react'))).toBe(true)
   })
 })
+
+function conflictingKeys(...args: [Parameters<typeof conflictingKeysRaw>[0], Parameters<typeof conflictingKeysRaw>[1], Parameters<typeof conflictingKeysRaw>[2]]) { return conflictingKeysRaw(...args, descriptors) }
+function inspectOutputField(field: Parameters<typeof inspectOutputFieldRaw>[0], def: Parameters<typeof inspectOutputFieldRaw>[1], catalog: Parameters<typeof inspectOutputFieldRaw>[2], conflicts?: ReadonlySet<string>) { return inspectOutputFieldRaw(field, def, catalog, conflicts, descriptors) }
+function unclaimedOutputs(...args: [Parameters<typeof unclaimedOutputsRaw>[0], Parameters<typeof unclaimedOutputsRaw>[1]]) { return unclaimedOutputsRaw(...args, descriptors) }
+function unionOutputs(...args: [Parameters<typeof unionOutputsRaw>[0], Parameters<typeof unionOutputsRaw>[1], Parameters<typeof unionOutputsRaw>[2]]) { return unionOutputsRaw(...args, descriptors) }

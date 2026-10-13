@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import descriptorsFixture from '../fixtures/node-descriptors.json'
 /**
  * 伪输入/输出节点端到端测试：注入与 END 边重映射、拖拽连线语义
  * （输入→X 设 entry_point；X→输出 生成 END 边并自动预检）、红线拒绝、
@@ -18,7 +19,7 @@ import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 import { CANVAS_NOTE_ACTIONS, type CanvasNoteActions } from '@/views/workflow/canvas/noteActions'
 
 const api = vi.hoisted(() => ({
-  getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(),
+  getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listNodeDescriptors: vi.fn(),
   prepareNodeDebug: vi.fn(), executeNodeDebug: vi.fn(),
 }))
 const elementPlus = vi.hoisted(() => ({ message: vi.fn() }))
@@ -33,6 +34,7 @@ vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.listNodeDescriptors.mockResolvedValue(structuredClone(descriptorsFixture))
   route.name = 'workflow-design'
   route.params = { workflowId: 'rich' }
   route.query = {}
@@ -412,4 +414,25 @@ describe('画布便签', () => {
     await flushPromises()
     expect(draftOf(wrapper).ui_layout.comments[0]).toMatchObject({ id, width: 320, height: 180 })
   })
+})
+
+it('descriptor failure keeps an existing document editable and blocks creation until an explicit retry succeeds', async () => {
+  api.listNodeDescriptors.mockRejectedValueOnce(new Error('offline'))
+  const wrapper = mountView()
+  await flushPromises()
+  const before = draftOf(wrapper)
+  canvasOf(wrapper).vm.$emit('pane-context-menu', { clientX: 40, clientY: 60, flowPosition: { x: 5, y: 5 } })
+  await flushPromises()
+  await wrapper.get('[data-testid="ctx-item-add-node"]').trigger('click')
+  await flushPromises()
+  await wrapper.get('[data-testid="node-picker-item-llm"]').trigger('click')
+  await flushPromises()
+  expect(draftOf(wrapper)).toEqual(before)
+  expect((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).readOnly).toBe(false)
+  expect(wrapper.get('[data-testid="descriptors-error"]').text()).toContain('重试')
+  await wrapper.get('[data-testid="descriptors-retry"]').trigger('click')
+  await flushPromises()
+  await wrapper.get('[data-testid="node-picker-item-llm"]').trigger('click')
+  await flushPromises()
+  expect(draftOf(wrapper).nodes).toHaveLength(before.nodes.length + 1)
 })

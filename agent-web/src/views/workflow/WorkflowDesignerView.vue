@@ -26,9 +26,11 @@ import NodePickerDialog from './canvas/NodePickerDialog.vue'
 import DslPreviewDialog from './DslPreviewDialog.vue'
 import DslImportDialog from './DslImportDialog.vue'
 import ConditionEdgeDialog from './canvas/ConditionEdgeDialog.vue'
-import { DEFAULT_CONFIGS, DEFAULT_INPUTS, nextNodeDisplayName, nextNodeKey, type NodePickerPick } from './canvas/nodeCatalog'
-import { cloneV2Value, type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import { nextNodeDisplayName, nextNodeKey, type NodePickerPick } from './canvas/nodeCatalog'
+import { type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { nodeLabelOf } from '@/workflow/labels'
+import { useNodeDescriptors, NODE_DESCRIPTORS_CONTEXT } from '@/composables/useNodeDescriptors'
+import { createNodeDefaults } from '@/workflow/nodeDescriptors'
 import {
   IO_ENTRY_EDGE_ID, IO_INPUT_NODE_ID, addComment, addOutputNode, bindOutputNode, buildIoNodes, buildNoteNodes, buildOutputNodes,
   canBeEntryPoint, canLinkToOutput, edgesForCanvas, edgesFromCanvas, ioIdOf, isIoNodeId, isNoteNodeId, isOutputNodeId,
@@ -40,6 +42,8 @@ const route = useRoute()
 const router = useRouter()
 const routeReady = ref(false)
 let routeLoadGeneration = 0
+const descriptorState = useNodeDescriptors()
+provide(NODE_DESCRIPTORS_CONTEXT, descriptorState.collection)
 const designer = useWorkflowDesignerV2()
 const { definition, nodes, edges, selectedNodeId, isDirty, isSaving: saving, isLoading, fieldIssues, canSave,
   catalog, previewDefinition, previewWarnings, isValidating, preflight, loadCatalog, invalidateCatalog,
@@ -499,7 +503,10 @@ function onAddNode(payload: NodePickerPick): void {
     replaceDefinition({ ...definition.value, ui_layout: addOutputNode(definition.value.ui_layout, payload.position).uiLayout })
     return
   }
-  const node: NodeV2DTO = { key: nextNodeKey(), type: payload.type, name: nextNodeDisplayName(payload.type, definition.value.nodes.map(n => n.name)), inputs: cloneV2Value(DEFAULT_INPUTS[payload.type]), config: cloneV2Value(DEFAULT_CONFIGS[payload.type]), outputs: [], is_answer: false }
+  const descriptor = descriptorState.descriptors.value.find(item => item.type === payload.type)
+  if (!descriptorState.authoritative.value || !descriptor) { ElMessage.warning('请先成功加载节点配置，再添加节点。'); return }
+  const defaults = createNodeDefaults(payload.type, descriptor)
+  const node: NodeV2DTO = { key: nextNodeKey(), type: payload.type, name: nextNodeDisplayName(payload.type, definition.value.nodes.map(n => n.name)), ...defaults, is_answer: false }
   const requested = payload.position
   const position = requested && Number.isFinite(requested.x) && Number.isFinite(requested.y)
     ? { x: requested.x, y: requested.y }
@@ -633,7 +640,7 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 
 onMounted(() => { window.addEventListener('beforeunload', onBeforeUnload); document.addEventListener('keydown', onDeleteKey) })
 onBeforeUnmount(() => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('keydown', onDeleteKey) })
-onMounted(() => { void refreshCapabilities() })
+onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 </script>
 
 <template>
@@ -673,10 +680,12 @@ onMounted(() => { void refreshCapabilities() })
         {{ issue.field }}: {{ issue.message }}
       </button>
     </div>
+    <p v-if="descriptorState.error.value" data-testid="descriptors-error" role="status" class="designer-draft-blockers">{{ descriptorState.error.value }} <button type="button" class="app-btn app-btn--secondary" data-testid="descriptors-retry" @click="descriptorState.refresh()">重试</button></p>
+    <p v-else-if="descriptorState.loading.value" data-testid="descriptors-loading" role="status" class="designer-draft-blockers">正在加载节点配置…</p>
     <p v-if="draftBlockers.length" data-testid="draft-blockers" role="status" class="designer-draft-blockers">编辑暂不可用：{{ draftBlockersText }}。处理完成后即可继续添加节点、连线或保存。</p>
     <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
     <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
-    <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, node.name || node.key]))" @loaded="completedInstances = $event" @select-node="onSelectNode" />
+    <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @loaded="completedInstances = $event" @select-node="onSelectNode" />
     <div class="designer-body">
       <WorkflowCanvas ref="canvas" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu" />
       <section class="designer-json-panel" data-workflow-draft>
@@ -705,10 +714,10 @@ onMounted(() => { void refreshCapabilities() })
         <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onDocumentInput" />
       </section>
     </div>
-    <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" :node-names="definition ? Object.fromEntries(definition.nodes.map(node => [node.key, node.name || node.key])) : null" />
-    <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :node-names="definition?.nodes.map(n => ({ key: n.key, name: n.name })) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
+    <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" :node-names="definition ? Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)])) : null" />
+    <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :node-names="definition?.nodes.map(n => ({ key: n.key, name: nodeLabelOf(definition, n.key) })) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
     <CanvasContextMenu :visible="menuVisible" :x="menuX" :y="menuY" :items="menuItems" @action="onMenuAction" @close="closeContextMenu" />
-    <NodePickerDialog ref="nodePicker" :workflow-kind="definition?.kind ?? 'task'" @pick="onAddNode" />
+    <NodePickerDialog ref="nodePicker" :workflow-kind="definition?.kind ?? 'task'" :types-ready="descriptorState.authoritative.value" :available-types="descriptorState.descriptors.value.map(item => item.type)" @pick="onAddNode" />
     <section v-if="pendingDeletion" data-testid="loop-deletion-choice" role="dialog" aria-label="删除 Loop" class="designer-draft-blockers">
       <p>删除 Loop 时如何处理成员节点？</p>
       <button type="button" class="app-btn app-btn--secondary" data-testid="loop-delete-keep" @click="chooseLoopDeletion('keep-members')">保留成员</button>
@@ -734,7 +743,7 @@ onMounted(() => { void refreshCapabilities() })
         <label data-workflow-draft>入口节点
           <select data-testid="entry-point-select" :value="definition?.entry_point ?? ''" :disabled="!canEdit || !definition || isSaving" @change="onEntryPointChange">
             <option value="">选择入口节点</option>
-            <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ node.name }}</option>
+            <option v-for="node in definition?.nodes ?? []" :key="node.key" :value="node.key">{{ nodeLabelOf(definition, node.key) }}</option>
           </select>
         </label>
       </div>

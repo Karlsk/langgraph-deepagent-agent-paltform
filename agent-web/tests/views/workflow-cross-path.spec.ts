@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import descriptorsFixture from '../fixtures/node-descriptors.json'
 import { mount, flushPromises } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
 import executableFixture from '../fixtures/workflow-executable-v2'
@@ -7,12 +8,13 @@ import { cloneWorkflow } from '@/workflow/v2Model'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 const richWorkflow = executableFixture as WorkflowDefinitionV2DTO
-const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listWorkflows: vi.fn(), listWorkflowVersions: vi.fn(), publishWorkflow: vi.fn(), streamTask: vi.fn(), fetchTaskStreamUpdates: vi.fn(), getWorkflowRunTree: vi.fn(), getWorkflowRun: vi.fn() }))
+const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listNodeDescriptors: vi.fn(), listWorkflows: vi.fn(), listWorkflowVersions: vi.fn(), publishWorkflow: vi.fn(), streamTask: vi.fn(), fetchTaskStreamUpdates: vi.fn(), getWorkflowRunTree: vi.fn(), getWorkflowRun: vi.fn() }))
 vi.mock('@/api/workflow', () => api)
 vi.mock('vue-router', () => ({ useRoute: () => ({ name: 'workflow-design', params: { workflowId: 'cross_path' } }), useRouter: () => ({ push: vi.fn() }), onBeforeRouteLeave: vi.fn(), onBeforeRouteUpdate: vi.fn() }))
 vi.mock('element-plus', () => ({ ElMessage: vi.fn(), ElMessageBox: { confirm: vi.fn() } }))
 beforeEach(() => {
   vi.clearAllMocks()
+  api.listNodeDescriptors.mockResolvedValue(structuredClone(descriptorsFixture))
   api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true })
   api.listWorkflows.mockResolvedValue([])
   api.listWorkflowVersions.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 20 })

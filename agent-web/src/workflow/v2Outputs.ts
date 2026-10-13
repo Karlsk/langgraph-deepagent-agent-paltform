@@ -10,6 +10,7 @@
  */
 import { effectiveOutputs, resolveRefType, terminalNodes } from './v2Catalog'
 import { nodeLabelOf } from './labels'
+import type { NodeDescriptorCollectionDTO } from './nodeDescriptors'
 import type { CanvasOutputNode } from './v2IoNodes'
 import type {
   FieldDefDTO, FieldTypeDTO, NodeV2DTO, OutputFieldDraftDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO,
@@ -44,9 +45,10 @@ export function inspectOutputField(
   definition: WorkflowDefinitionV2DTO,
   catalog: VariableCatalogDTO | null,
   conflicts: ReadonlySet<string> = new Set(),
+  descriptors: NodeDescriptorCollectionDTO | null = null,
 ): OutputFieldVerdict {
   const issues: OutputIssue[] = []
-  const resolved = resolveRefType(field.ref, definition, catalog)
+  const resolved = resolveRefType(field.ref, definition, catalog, descriptors)
   const key = field.key.trim()
   let refKey: string | null = null
   // 空白行只是编辑中间态：unionOutputs 会跳过空 key，降级为 warning 避免锁死保存。
@@ -83,13 +85,14 @@ export function conflictingKeys(
   nodes: CanvasOutputNode[],
   definition: WorkflowDefinitionV2DTO,
   catalog: VariableCatalogDTO | null,
+  descriptors: NodeDescriptorCollectionDTO | null = null,
 ): Set<string> {
   const typesByKey = new Map<string, Set<FieldTypeDTO>>()
   for (const node of nodes) {
     for (const field of node.fields) {
       const key = field.key.trim()
       if (!key) continue
-      const type = resolveRefType(field.ref, definition, catalog)?.type ?? 'str'
+      const type = resolveRefType(field.ref, definition, catalog, descriptors)?.type ?? 'str'
       typesByKey.set(key, new Set([...(typesByKey.get(key) ?? []), type]))
     }
   }
@@ -108,6 +111,7 @@ export function unionOutputs(
   definition: WorkflowDefinitionV2DTO,
   nodes: CanvasOutputNode[],
   catalog: VariableCatalogDTO | null,
+  descriptors: NodeDescriptorCollectionDTO | null = null,
 ): FieldDefDTO[] {
   const previous = new Map(definition.outputs.map(field => [field.key, field]))
   const union = new Map<string, FieldDefDTO>()
@@ -119,7 +123,7 @@ export function unionOutputs(
       claimed.add(key)
       if (union.has(key)) continue
       const before = previous.get(key)
-      const type = resolveRefType(field.ref, definition, catalog)?.type ?? before?.type ?? 'str'
+      const type = resolveRefType(field.ref, definition, catalog, descriptors)?.type ?? before?.type ?? 'str'
       const entry: FieldDefDTO = {
         key, type, required: before?.required ?? false, default: before?.default ?? null, description: field.description,
       }
@@ -138,7 +142,7 @@ export interface UnclaimedOutput {
 }
 
 /** definition.outputs 里没有任何输出节点认领的键（只读列出，提供「分配」与「删除」两个动作）。 */
-export function unclaimedOutputs(definition: WorkflowDefinitionV2DTO, nodes: CanvasOutputNode[]): UnclaimedOutput[] {
+export function unclaimedOutputs(definition: WorkflowDefinitionV2DTO, nodes: CanvasOutputNode[], descriptors: NodeDescriptorCollectionDTO | null = null): UnclaimedOutput[] {
   const claimed = new Set(nodes.flatMap(node => node.fields.map(field => field.key.trim())).filter(Boolean))
   const terminals = terminalNodes(definition)
   return definition.outputs
@@ -146,7 +150,7 @@ export function unclaimedOutputs(definition: WorkflowDefinitionV2DTO, nodes: Can
     .map(field => ({
       field,
       providers: terminals
-        .filter(terminal => effectiveOutputs(terminal).some(candidate => candidate.key === field.key))
+        .filter(terminal => effectiveOutputs(terminal, descriptors).some(candidate => candidate.key === field.key))
         .map(terminal => terminal.key),
     }))
 }

@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useNodeDescriptorContext } from '@/composables/useNodeDescriptors'
 import type { LocatedV2Issue } from '@/workflow/v2Issues'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { NodeV2DTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import { OUTPUT_MODE_LABELS } from '@/workflow/nodeDescriptors'
 import { effectiveOutputs } from '@/workflow/v2Catalog'
 import LlmNodeForm from './LlmNodeForm.vue'
 import HttpNodeForm from './HttpNodeForm.vue'
@@ -9,6 +11,7 @@ import PythonNodeForm from './PythonNodeForm.vue'
 import ReactNodeForm from './ReactNodeForm.vue'
 import SubWorkflowNodeForm from './SubWorkflowNodeForm.vue'
 import LoopNodeForm from './LoopNodeForm.vue'
+const descriptors = useNodeDescriptorContext()
 const props = withDefaults(defineProps<{ node: NodeV2DTO | null; readonly?: boolean; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null; issues?: LocatedV2Issue[]; previewNode?: NodeV2DTO; activeTab?: 'settings' | 'lastrun'; lastrunAvailable?: boolean }>(), { readonly: false, catalog: null, issues: () => [], activeTab: 'settings', lastrunAvailable: true })
 const emit = defineEmits<{ 'update:node': [patch: Partial<NodeV2DTO>]; 'remove-node': [key: string]; 'draft-validity': [invalid: boolean, owner?: string]; 'draft-change': []; debug: []; 'update:activeTab': [tab: 'settings' | 'lastrun'] }>()
 const forms = { llm: LlmNodeForm, http: HttpNodeForm, python: PythonNodeForm, react: ReactNodeForm, subworkflow: SubWorkflowNodeForm, loop: LoopNodeForm }
@@ -20,11 +23,15 @@ onMounted(() => { emit('draft-validity', Object.values(errors.value).some(Boolea
 onBeforeUnmount(() => { emit('draft-validity', false, props.node?.key) })
 function patch(value: Partial<NodeV2DTO>): void { if (!props.readonly) { emit('draft-change'); emit('update:node', value) } }
 /** 只读输出契约：node.outputs 非空用它，否则回落类型默认（object 展平一层）。 */
+const outputSource = computed(() => {
+  const descriptor = descriptors.value?.node_types.find(item => item.type === props.node?.type)
+  return descriptor ? OUTPUT_MODE_LABELS[descriptor.output_mode] : props.node?.outputs.length ? '字段声明' : '节点配置尚未加载'
+})
 const outputContract = computed(() => {
   const node = props.node
   if (!node) return []
   const entries: { path: string; type: string }[] = []
-  for (const field of effectiveOutputs(node)) {
+  for (const field of effectiveOutputs(node, descriptors.value)) {
     entries.push({ path: field.key, type: field.type })
     if (field.type === 'object') for (const child of field.fields ?? []) entries.push({ path: `${field.key}.${child.key}`, type: child.type })
   }
@@ -55,12 +62,12 @@ function selectTab(tab: 'settings' | 'lastrun'): void {
         <component :is="form" v-if="form" :key="node.key" :node-key="node.key" :config="node.config" :inputs="node.inputs" :definition="definition" :catalog="catalog" :readonly="readonly" @update:config="patch({ config: $event })" @update:inputs="patch({ inputs: $event })" @draft-validity="validity('ports', $event)" @draft-change="emit('draft-change')" />
         <p v-else>此类型使用下方通用 JSON 编辑；是否可运行以服务端校验为准。</p>
         <section class="node-config-panel__outputs">
-          <h3 data-testid="node-outputs-title">输出契约（{{ node.outputs.length ? '自定义' : '类型默认' }}，只读）</h3>
-          <p class="node-config-panel__outputs-hint">契约由节点类型决定，下游用 <code>${'{'}nodes.{key}.outputs.{field}{'}'}</code> 引用；如需自定义可在下方节点 JSON 里改 outputs。</p>
+          <h3 data-testid="node-outputs-title">输出契约（{{ outputSource }}，只读）</h3>
+          <p class="node-config-panel__outputs-hint">下游可以引用这些输出字段；字段来源由节点能力和当前声明决定。</p>
           <ul v-if="outputContract.length" data-testid="node-outputs-contract" class="node-config-panel__outputs-list">
             <li v-for="entry in outputContract" :key="entry.path" :data-testid="`node-output-${entry.path}`">{{ entry.path }} · {{ entry.type }}</li>
           </ul>
-          <p v-else data-testid="node-outputs-empty">该类型没有默认输出契约；下游引用将无法解析类型。</p>
+          <p v-else data-testid="node-outputs-empty">尚无输出字段。请按该节点的输出来源完成配置，或等待节点配置加载。</p>
         </section>
         <button v-if="!readonly" class="app-btn app-btn--danger node-config-panel__delete-btn" type="button" @click="emit('remove-node', node.key)">删除节点</button>
       </div>

@@ -8,6 +8,12 @@
  * 需要真实 RouterLink 行为（href 解析、导航）的 spec 在 mount 时显式传
  * `stubs: { 'router-link': RouterLink }`，局部配置覆盖这里的默认值。
  */
+import { shallowRef } from 'vue'
+import { NODE_DESCRIPTORS_CONTEXT } from '@/workflow/nodeDescriptorContext'
+import { descriptors } from '../fixtures/node-descriptors'
 import { config } from '@vue/test-utils'
 
 config.global.stubs['router-link'] = true
+
+// Standalone component tests receive the server-generated snapshot explicitly.
+Object.assign(config.global.provide, { [NODE_DESCRIPTORS_CONTEXT as symbol]: shallowRef(descriptors) })

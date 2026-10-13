@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import descriptorsFixture from '../fixtures/node-descriptors.json'
 /**
  * WorkflowDesignerView 画布右键菜单端到端测试：
  * pane 菜单 → 节点选择弹窗 → 节点建在右键坐标；导出/导入 DSL；粘贴锚点；节点菜单动作。
@@ -12,7 +13,7 @@ import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
 const api = vi.hoisted(() => ({
-  getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(),
+  getWorkflow: vi.fn(), validateWorkflow: vi.fn(), saveWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listNodeDescriptors: vi.fn(),
   prepareWorkflowSnippet: vi.fn(), prepareNodeDebug: vi.fn(), executeNodeDebug: vi.fn(),
 }))
 const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' }, query: {} as Record<string, string> }))
@@ -26,6 +27,7 @@ vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.listNodeDescriptors.mockResolvedValue(structuredClone(descriptorsFixture))
   route.name = 'workflow-design'
   route.params = { workflowId: 'rich' }
   route.query = {}

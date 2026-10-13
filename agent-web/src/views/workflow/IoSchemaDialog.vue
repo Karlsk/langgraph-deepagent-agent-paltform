@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useNodeDescriptorContext } from '@/composables/useNodeDescriptors'
 import { useConfirm } from '@/composables/useConfirm'
 import { computed, ref, watch } from 'vue'
 import FieldDefEditor from '@/views/workflow/panel/FieldDefEditor.vue'
@@ -18,6 +19,7 @@ interface Props {
   readonly?: boolean
 }
 
+const descriptors = useNodeDescriptorContext()
 const props = withDefaults(defineProps<Props>(), {
   catalog: null,
   readonly: false,
@@ -41,9 +43,9 @@ watch(() => props.definition, () => { layoutEcho.value = null })
 const effective = computed(() => (layoutEcho.value ? { ...props.definition, ui_layout: layoutEcho.value } : props.definition))
 const outputNodes = computed(() => buildOutputNodes(effective.value))
 const activeNode = computed(() => outputNodes.value.find(node => node.canvasId === activeCanvasId.value) ?? null)
-const conflicts = computed(() => conflictingKeys(outputNodes.value, effective.value, props.catalog))
+const conflicts = computed(() => conflictingKeys(outputNodes.value, effective.value, props.catalog, descriptors.value))
 watch(conflicts, value => { emit('semantic-validity', value.size > 0) }, { immediate: true })
-const unclaimed = computed(() => unclaimedOutputs(effective.value, outputNodes.value))
+const unclaimed = computed(() => unclaimedOutputs(effective.value, outputNodes.value, descriptors.value))
 
 const isInput = computed(() => slot.value === 'input')
 const isChat = computed(() => props.definition.kind === 'chat')
@@ -161,7 +163,7 @@ function commit(mutate: (nodes: CanvasOutputNode[]) => CanvasOutputNode[]): void
   const nextDefinition = { ...props.definition, ui_layout: uiLayout }
   layoutEcho.value = uiLayout
   activeCanvasId.value = materialized.get(activeCanvasId.value ?? '') ?? activeCanvasId.value
-  emit('patch', { ui_layout: uiLayout, outputs: unionOutputs(nextDefinition, buildOutputNodes(nextDefinition), props.catalog) })
+  emit('patch', { ui_layout: uiLayout, outputs: unionOutputs(nextDefinition, buildOutputNodes(nextDefinition), props.catalog, descriptors.value) })
 }
 defineExpose({ open, close })
 </script>

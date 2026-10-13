@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useNodeDescriptorContext } from '@/composables/useNodeDescriptors'
 import { computed, watch } from 'vue'
 import VariablePickerV2 from './VariablePickerV2.vue'
 import { inspectOutputField, type OutputFieldVerdict } from '@/workflow/v2Outputs'
 import type { OutputFieldDraftDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 
+const descriptors = useNodeDescriptorContext()
 const props = withDefaults(defineProps<{
   definition: WorkflowDefinitionV2DTO
   catalog: VariableCatalogDTO | null
@@ -15,7 +17,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ 'update:fields': [value: OutputFieldDraftDTO[]]; 'draft-validity': [invalid: boolean]; 'semantic-validity': [invalid: boolean] }>()
 
 const verdicts = computed<OutputFieldVerdict[]>(() => props.fields
-  .map(field => inspectOutputField(field, props.definition, props.catalog, props.conflicts)))
+  .map(field => inspectOutputField(field, props.definition, props.catalog, props.conflicts, descriptors.value)))
 /** required 的唯一真源是 definition.outputs；这里只读展示，不提供编辑（降级会改变发布门结论）。 */
 const requiredKeys = computed(() => new Set(props.definition.outputs.filter(field => field.required).map(field => field.key)))
 

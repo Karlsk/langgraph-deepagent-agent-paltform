@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import descriptorsFixture from '../fixtures/node-descriptors.json'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
@@ -8,7 +9,7 @@ import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 
 const api = vi.hoisted(() => ({
-  getWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), validateWorkflow: vi.fn(),
+  getWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listNodeDescriptors: vi.fn(), validateWorkflow: vi.fn(),
   saveWorkflow: vi.fn(), listWorkflows: vi.fn(), listWorkflowVersions: vi.fn(),
 }))
 const confirm = vi.hoisted(() => vi.fn())
@@ -39,6 +40,7 @@ async function mountAt(path: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.listNodeDescriptors.mockResolvedValue(structuredClone(descriptorsFixture))
   api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true })
   api.getWorkflow.mockImplementation(async (id: string) => workflow(id))
   api.validateWorkflow.mockImplementation(async (definition: unknown) => ({ definition, catalog: {}, warnings: [] }))

@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
 import NodeConfigPanel from '@/views/workflow/panel/NodeConfigPanel.vue'
 import { createBlankWorkflow, type NodeV2DTO } from '@/workflow/v2Model'
-import { DEFAULT_CONFIGS } from '@/views/workflow/canvas/nodeCatalog'
+import { DEFAULT_CONFIGS } from '../fixtures/node-descriptors'
 import LoopNodeForm from '@/views/workflow/panel/LoopNodeForm.vue'
 it('loop edits explicit membership, typed driver, parallel limits and rejects nesting', async () => {
   const node: NodeV2DTO = { key: 'loop_a', type: 'loop', name: '', inputs: {}, config: { ...DEFAULT_CONFIGS.loop }, outputs: [], is_answer: false }

@@ -36,8 +36,8 @@
 | N01 | 现有 UUID/slug/删除/空行测试；契约提案 | 基线、冻结条款裁决 | 已完成 | [baseline](../../changelog/workflow-config-redesign/evidence/spec-01/baseline/README.md) |
 | N02/N03 | LlmNodeForm、useProviderModels、llm_node、宿主模型工厂 | S01-01..04 | 已完成 | evidence/spec-01/task-2 |
 | N04/N05 | 删除纯函数、Designer/Canvas/Panel、草稿所有权 | S01-05..08 | 已完成 | evidence/spec-01/task-3 |
-| N06/N07 | 纯描述/配置/注册、validation/catalog/build/API/debug/snippet | S01-09..13 | 未开始 | evidence/spec-01/task-4 |
-| N08 | 前端描述 DTO/API/composable/catalog/专用面板 | S01-10、描述消费 | 未开始 | evidence/spec-01/task-5 |
+| N06/N07 | 纯描述/配置/注册、validation/catalog/build/API/debug/snippet | S01-09..13 | 已完成 | evidence/spec-01/task-4 |
+| N08 | 前端描述 DTO/API/composable/catalog/专用面板 | S01-10、描述消费 | 已完成 | evidence/spec-01/task-5 |
 | N09 | 全量门禁、PG、浏览器、独立复核、七维验收与收口 | spec §7 全部 | 未开始 | evidence/spec-01/final |
 
 所有 evidence 路径位于 `docs/changelog/workflow-config-redesign/`。记录每项执行命令、exit code、源码指纹、RED原因、GREEN结果及复核发现，不以临时目录为唯一来源。确认记录需写入本账本，不能假定当前未批准选项有效。
@@ -104,10 +104,10 @@
 
 **Interfaces:** `listNodeDescriptors(): Promise<NodeDescriptorCollectionDTO>` 经 request.ts；`useNodeDescriptors()` 暴露 descriptors/revision/loading/error/load，成功快照深隔离且失败可重试。`createNodeDefaults(type: string, descriptor: NodeDescriptorDTO)` 返回 config/inputs/outputs；required 字段编辑占位与真正 defaults 区分。前端不保留长期独立默认语义表。
 
-- [ ] RED：默认从服务端语义生成，专用六类表单仍映射；固定/声明/依赖/响应来源显示正确，Python 声明/子流 pin 不被默认覆盖；两个新节点的嵌套 config 不共享。
-- [ ] RED：目录失败/坏响应/晚响应不覆盖已有文档、不冒充最新描述；新节点提示先加载成功并可重试。重开旧文档与同名显示名选项带类型/短 key 消歧，存储仍完整 key。
-- [ ] 运行描述/catalog/panel 专项保存 RED；GREEN 移除手工维护 backend 默认的前端常量，描述注入纯 frontend catalog；不执行 editor_hints 中脚本，不在正常流程展示内部技术细节。
-- [ ] frontend type-check/test/build、token 门禁、backend unit/lint/typecheck，任务自查与接口对齐后提交 `feat(workflow-web): consume authoritative node descriptors`。
+- [x] RED：默认从服务端语义生成，专用六类表单仍映射；固定/声明/依赖/响应来源显示正确，Python 声明/子流 pin 不被默认覆盖；两个新节点的嵌套 config 不共享。
+- [x] RED：目录失败/坏响应/晚响应不覆盖已有文档、不冒充最新描述；新节点提示先加载成功并可重试。重开旧文档与同名显示名选项带类型/短 key 消歧，存储仍完整 key。
+- [x] 运行描述/catalog/panel 专项保存 RED；GREEN 移除手工维护 backend 默认的前端常量，描述注入纯 frontend catalog；不执行 editor_hints 中脚本，不在正常流程展示内部技术细节。
+- [x] frontend type-check/test/build、token 门禁、backend unit/lint/typecheck，任务自查与接口对齐后提交 `feat(workflow-web): consume authoritative node descriptors`。
 
 ### Task 6: N09 独立复核、验收与文档交接
 

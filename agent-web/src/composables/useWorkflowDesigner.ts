@@ -3,7 +3,7 @@ import type { Node, Edge } from '@vue-flow/core'
 import type { WorkflowDefinitionDTO, StateFieldDTO, WorkflowNodeType } from '@/api/workflow'
 import { getWorkflow, saveWorkflow } from '@/api/workflow'
 import { definitionToGraph, graphToDefinition, validateGraph } from '@/composables/useWorkflowGraph'
-import { nextNodeName, DEFAULT_CONFIGS } from '@/views/workflow/canvas/nodeCatalog'
+import { nextNodeName } from '@/views/workflow/canvas/nodeCatalog'
 import { deriveStateChannels } from '@/utils/s7Condition'
 import { notifyError, notifySuccess } from '@/utils/notify'
 import { toFieldErrors, type FieldError } from '@/utils/workflowErrors'
@@ -98,7 +98,7 @@ export function useWorkflowDesigner(): WorkflowDesignerState {
       data: {
         name,
         type: payload.type,
-        config: { ...DEFAULT_CONFIGS[payload.type] },
+        config: {},
       },
     }
 

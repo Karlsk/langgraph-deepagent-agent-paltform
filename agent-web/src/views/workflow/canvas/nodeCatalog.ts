@@ -39,28 +39,6 @@ export const OUTPUT_PALETTE_ITEM = {
 }
 export const OUTPUT_PICKER_DISABLED_HINT = 'chat 是固定流式出口（answer），不声明输出字段'
 
-// Defaults mirror the six registered backend config models (CONTRACT §4.8).
-const llmConfig = {
-  llm_type: 'openai', model_name: 'gpt-4o-mini', base_url: null, base_url_env: null,
-  api_key_env: null, temperature: 0.7, max_tokens: null, top_p: null,
-  max_retries: 3, retry_base_delay: 1, extra_params: {}, provider_ref: null,
-}
-export const DEFAULT_CONFIGS: Record<string, Record<string, unknown>> = {
-  llm: { ...llmConfig },
-  http: { timeout: 30, max_retries: 0, retry_base_delay: 1,
-    retry_on_status: [429, 500, 502, 503, 504], mock_enabled: false,
-    mock_responses: null, verify_ssl: false },
-  python: { code: 'def main():\n    return {}', sandboxed: false },
-  react: { ...llmConfig, max_iterations: 10, mcp_servers: [] },
-  subworkflow: { workflow_id: '', version: null, inputs_mapping: {}, timeout: 600 },
-  loop: { items: [], while: null, body: [], max_iterations: 100, exit_when: null,
-    check_before_first: false, parallel: false, max_concurrency: 5, raise_on_max: false },
-}
-export const DEFAULT_INPUTS: Record<string, Record<string, unknown>> = {
-  llm: { system_prompt: '', user_prompt: '' },
-  http: { url: '', method: 'POST' }, python: {},
-  react: { system_prompt: '', user_prompt: '', tools: [] }, loop: {}, subworkflow: {},
-}
 export function nextNodeName(type: WorkflowNodeType, existingNames: string[]): string {
   const prefix = type
   const existingNumbers = existingNames

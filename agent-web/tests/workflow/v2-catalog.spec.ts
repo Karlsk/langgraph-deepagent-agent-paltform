@@ -2,10 +2,11 @@
  * v2Catalog 纯函数测试：默认输出契约镜像、effective_outputs、loop body 成员、
  * 终端判定（镜像 topology.py:511-513）、变量条目推导与引用类型解析。
  */
+import { descriptors, DEFAULT_OUTPUTS } from '../fixtures/node-descriptors'
 import { describe, expect, it } from 'vitest'
 
 import {
-  DEFAULT_OUTPUTS, catalogEntries, effectiveOutputs, loopBodyMembers, resolveRefType, terminalNodes,
+  catalogEntries as catalogEntriesRaw, effectiveOutputs as effectiveOutputsRaw, loopBodyMembers, resolveRefType as resolveRefTypeRaw, terminalNodes,
 } from '@/workflow/v2Catalog'
 import { cloneWorkflow, type VariableCatalogDTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { richWorkflow } from '../fixtures/workflow-v2'
@@ -119,7 +120,7 @@ describe('resolveRefType', () => {
     expect(resolveRefType(['nodes', 'body_a', 'outputs', 'response'], richWorkflow, null))
       .toEqual({ type: 'str', source: 'Body.response' })
     expect(resolveRefType(['nodes', 'loop_a', 'outputs', 'collected'], richWorkflow, null))
-      .toEqual({ type: 'list', source: 'Shared.collected' })
+      .toEqual({ type: 'list', source: 'Shared · loop · loop_a.collected' })
   })
 
   it('object 子字段也能解析', () => {
@@ -160,3 +161,7 @@ describe('resolveRefType', () => {
     expect(resolveRefType(['sys', 'weird'], richWorkflow, catalog)).toBeNull()
   })
 })
+
+function effectiveOutputs(node: Parameters<typeof effectiveOutputsRaw>[0]) { return effectiveOutputsRaw(node, descriptors) }
+function catalogEntries(def: Parameters<typeof catalogEntriesRaw>[0], catalog: Parameters<typeof catalogEntriesRaw>[1]) { return catalogEntriesRaw(def, catalog, descriptors) }
+function resolveRefType(path: Parameters<typeof resolveRefTypeRaw>[0], def: Parameters<typeof resolveRefTypeRaw>[1], catalog: Parameters<typeof resolveRefTypeRaw>[2]) { return resolveRefTypeRaw(path, def, catalog, descriptors) }

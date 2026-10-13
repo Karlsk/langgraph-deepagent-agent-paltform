@@ -1,0 +1,925 @@
+{
+  "revision": "69191048bec2029ef4efdb15b840527be0bbf744c01cba1e9a12da8b00d41c6c",
+  "node_types": [
+    {
+      "type": "http",
+      "revision": "3ebec20742814b0decb4c09b2bbc056ea51661d2469a4e4140bc54e673e2685e",
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "HTTP transport behavior (CONTRACT §4.8, S14 extra='forbid').\n\nRetry and mock are both explicit opt-in switches (S8/S9, H2): max_retries\ndefaults to 0 (no retry) and mock_enabled defaults to False. Request shaping\nis not config — it lives in ``inputs`` under the unified value syntax.",
+        "properties": {
+          "timeout": {
+            "default": 30.0,
+            "exclusiveMinimum": 0,
+            "title": "Timeout",
+            "type": "number"
+          },
+          "max_retries": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Max Retries",
+            "type": "integer"
+          },
+          "retry_base_delay": {
+            "default": 1.0,
+            "exclusiveMinimum": 0,
+            "title": "Retry Base Delay",
+            "type": "number"
+          },
+          "retry_on_status": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Retry On Status",
+            "type": "array"
+          },
+          "mock_enabled": {
+            "default": false,
+            "title": "Mock Enabled",
+            "type": "boolean"
+          },
+          "mock_responses": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mock Responses"
+          },
+          "verify_ssl": {
+            "default": false,
+            "title": "Verify Ssl",
+            "type": "boolean"
+          }
+        },
+        "title": "HTTPConfig",
+        "type": "object"
+      },
+      "defaults": {
+        "timeout": 30.0,
+        "max_retries": 0,
+        "retry_base_delay": 1.0,
+        "retry_on_status": [
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
+        "mock_enabled": false,
+        "mock_responses": null,
+        "verify_ssl": false
+      },
+      "input_slots": {
+        "url": {
+          "accepted_types": [
+            "str"
+          ],
+          "required": true,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": []
+        },
+        "method": {
+          "accepted_types": [
+            "str"
+          ],
+          "required": false,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": []
+        },
+        "headers": {
+          "accepted_types": [
+            "json",
+            "object"
+          ],
+          "required": false,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": []
+        },
+        "body": {
+          "accepted_types": [
+            "bool",
+            "float",
+            "int",
+            "json",
+            "list",
+            "object",
+            "str"
+          ],
+          "required": false,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": []
+        },
+        "params": {
+          "accepted_types": [
+            "json",
+            "object"
+          ],
+          "required": false,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": []
+        },
+        "query": {
+          "accepted_types": [
+            "json",
+            "object"
+          ],
+          "required": false,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": []
+        }
+      },
+      "inputs_open": false,
+      "output_mode": "response-schema",
+      "default_outputs": [
+        {
+          "key": "status_code",
+          "type": "int",
+          "required": true,
+          "default": null,
+          "description": "",
+          "fields": null
+        },
+        {
+          "key": "url",
+          "type": "str",
+          "required": true,
+          "default": null,
+          "description": "",
+          "fields": null
+        },
+        {
+          "key": "response",
+          "type": "json",
+          "required": true,
+          "default": null,
+          "description": "",
+          "fields": null
+        }
+      ],
+      "capabilities": {
+        "debug_supported": true,
+        "topology": "ordinary",
+        "side_effects": true
+      },
+      "editor_hints": {
+        "form": "http",
+        "input_placeholders": {
+          "url": "",
+          "method": "POST"
+        },
+        "config_placeholders": {}
+      }
+    },
+    {
+      "type": "llm",
+      "revision": "10d3f1a45290bd60e488bc079be395cd230b2ceb293680742d394745afed98df",
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "LLM node configuration (CONTRACT §4.8, S14 extra='forbid').\n\nPrompts live in ``inputs`` (V-13), not here. No plaintext api_key field\nexists (H6/ADR-008): secrets come from environment variables via\napi_key_env / base_url_env or llm_type defaults, or — when provider_ref is\nset — the host-injected ChatModelFactory (S20).",
+        "properties": {
+          "llm_type": {
+            "default": "openai",
+            "enum": [
+              "openai",
+              "anthropic"
+            ],
+            "title": "Llm Type",
+            "type": "string"
+          },
+          "model_name": {
+            "default": "gpt-4o-mini",
+            "title": "Model Name",
+            "type": "string"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base Url"
+          },
+          "api_key_env": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Api Key Env"
+          },
+          "base_url_env": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base Url Env"
+          },
+          "temperature": {
+            "default": 0.7,
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Temperature",
+            "type": "number"
+          },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Tokens"
+          },
+          "top_p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Top P"
+          },
+          "extra_params": {
+            "additionalProperties": true,
+            "title": "Extra Params",
+            "type": "object"
+          },
+          "max_retries": {
+            "default": 3,
+            "minimum": 0,
+            "title": "Max Retries",
+            "type": "integer"
+          },
+          "retry_base_delay": {
+            "default": 1.0,
+            "exclusiveMinimum": 0,
+            "title": "Retry Base Delay",
+            "type": "number"
+          },
+          "provider_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Provider Ref"
+          }
+        },
+        "title": "LLMConfig",
+        "type": "object"
+      },
+      "defaults": {
+        "llm_type": "openai",
+        "model_name": "gpt-4o-mini",
+        "base_url": null,
+        "api_key_env": null,
+        "base_url_env": null,
+        "temperature": 0.7,
+        "max_tokens": null,
+        "top_p": null,
+        "extra_params": {},
+        "max_retries": 3,
+        "retry_base_delay": 1.0,
+        "provider_ref": null
+      },
+      "input_slots": {
+        "system_prompt": {
+          "accepted_types": [
+            "str"
+          ],
+          "required": false,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": []
+        },
+        "user_prompt": {
+          "accepted_types": [
+            "str"
+          ],
+          "required": true,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": [
+            "messages"
+          ]
+        },
+        "messages": {
+          "accepted_types": [
+            "json",
+            "list"
+          ],
+          "required": false,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": []
+        }
+      },
+      "inputs_open": false,
+      "output_mode": "fixed",
+      "default_outputs": [
+        {
+          "key": "response",
+          "type": "str",
+          "required": true,
+          "default": null,
+          "description": "",
+          "fields": null
+        },
+        {
+          "key": "model",
+          "type": "str",
+          "required": true,
+          "default": null,
+          "description": "",
+          "fields": null
+        },
+        {
+          "key": "tokens",
+          "type": "object",
+          "required": true,
+          "default": null,
+          "description": "",
+          "fields": [
+            {
+              "key": "in",
+              "type": "int",
+              "required": true,
+              "default": null,
+              "description": "",
+              "fields": null
+            },
+            {
+              "key": "out",
+              "type": "int",
+              "required": true,
+              "default": null,
+              "description": "",
+              "fields": null
+            },
+            {
+              "key": "total",
+              "type": "int",
+              "required": true,
+              "default": null,
+              "description": "",
+              "fields": null
+            }
+          ]
+        }
+      ],
+      "capabilities": {
+        "debug_supported": true,
+        "topology": "ordinary",
+        "side_effects": false
+      },
+      "editor_hints": {
+        "form": "llm",
+        "input_placeholders": {
+          "system_prompt": "",
+          "user_prompt": ""
+        },
+        "config_placeholders": {}
+      }
+    },
+    {
+      "type": "loop",
+      "revision": "c4439756c267a7cfe3fe04b434b6cc90627e03fa4ecabca23bbc8d444dc1b14d",
+      "config_schema": {
+        "$defs": {
+          "ConditionOp": {
+            "description": "Condition operators supported by ConditionTree.",
+            "enum": [
+              "eq",
+              "ne",
+              "contains",
+              "not_contains",
+              "gt",
+              "ge",
+              "lt",
+              "le",
+              "is_empty",
+              "not_empty",
+              "truthy",
+              "in",
+              "not_in"
+            ],
+            "title": "ConditionOp",
+            "type": "string"
+          },
+          "ConditionTree": {
+            "additionalProperties": false,
+            "description": "Condition node: data defined here, evaluation in conditions.py (P2).",
+            "properties": {
+              "op": {
+                "$ref": "#/$defs/ConditionOp"
+              },
+              "left": {
+                "title": "Left"
+              },
+              "right": {
+                "anyOf": [
+                  {},
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Right"
+              }
+            },
+            "required": [
+              "op",
+              "left"
+            ],
+            "title": "ConditionTree",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Loop node configuration (CONTRACT §4.8, field set frozen).",
+        "properties": {
+          "items": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Items"
+          },
+          "while": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ConditionTree"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "body": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Body",
+            "type": "array"
+          },
+          "max_iterations": {
+            "default": 100,
+            "minimum": 1,
+            "title": "Max Iterations",
+            "type": "integer"
+          },
+          "exit_when": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ConditionTree"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "check_before_first": {
+            "default": false,
+            "title": "Check Before First",
+            "type": "boolean"
+          },
+          "parallel": {
+            "default": false,
+            "title": "Parallel",
+            "type": "boolean"
+          },
+          "max_concurrency": {
+            "default": 5,
+            "minimum": 1,
+            "title": "Max Concurrency",
+            "type": "integer"
+          },
+          "raise_on_max": {
+            "default": false,
+            "title": "Raise On Max",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "LoopConfig",
+        "type": "object"
+      },
+      "defaults": {
+        "items": null,
+        "while": null,
+        "max_iterations": 100,
+        "exit_when": null,
+        "check_before_first": false,
+        "parallel": false,
+        "max_concurrency": 5,
+        "raise_on_max": false
+      },
+      "input_slots": {},
+      "inputs_open": true,
+      "output_mode": "fixed",
+      "default_outputs": [
+        {
+          "key": "collected",
+          "type": "list",
+          "required": true,
+          "default": null,
+          "description": "",
+          "fields": null
+        }
+      ],
+      "capabilities": {
+        "debug_supported": false,
+        "topology": "loop",
+        "side_effects": false
+      },
+      "editor_hints": {
+        "form": "loop",
+        "input_placeholders": {},
+        "config_placeholders": {
+          "body": [],
+          "items": []
+        }
+      }
+    },
+    {
+      "type": "python",
+      "revision": "b14c667981bdc791ac61c4fdafca168aa39ea3f26f26ca1d40006d643ebe5691",
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "Python node configuration: ``code`` + ``sandboxed`` only (S14 extra=\"forbid\").",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "sandboxed": {
+            "default": false,
+            "title": "Sandboxed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "PythonConfig",
+        "type": "object"
+      },
+      "defaults": {
+        "sandboxed": false
+      },
+      "input_slots": {},
+      "inputs_open": true,
+      "output_mode": "declared",
+      "default_outputs": [],
+      "capabilities": {
+        "debug_supported": true,
+        "topology": "ordinary",
+        "side_effects": true
+      },
+      "editor_hints": {
+        "form": "python",
+        "input_placeholders": {},
+        "config_placeholders": {
+          "code": "def main():\n    return {}"
+        }
+      }
+    },
+    {
+      "type": "react",
+      "revision": "889993bbc36db7b57d1773d68a5ad3f34f184f8226ca6e53ee1b7df47d9e0336",
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "React node configuration (§4.8: llm provider fields + iteration/tool config).",
+        "properties": {
+          "llm_type": {
+            "default": "openai",
+            "enum": [
+              "openai",
+              "anthropic"
+            ],
+            "title": "Llm Type",
+            "type": "string"
+          },
+          "model_name": {
+            "default": "gpt-4o-mini",
+            "title": "Model Name",
+            "type": "string"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base Url"
+          },
+          "api_key_env": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Api Key Env"
+          },
+          "base_url_env": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base Url Env"
+          },
+          "temperature": {
+            "default": 0.7,
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Temperature",
+            "type": "number"
+          },
+          "max_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Tokens"
+          },
+          "top_p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Top P"
+          },
+          "extra_params": {
+            "additionalProperties": true,
+            "title": "Extra Params",
+            "type": "object"
+          },
+          "max_retries": {
+            "default": 3,
+            "minimum": 0,
+            "title": "Max Retries",
+            "type": "integer"
+          },
+          "retry_base_delay": {
+            "default": 1.0,
+            "exclusiveMinimum": 0,
+            "title": "Retry Base Delay",
+            "type": "number"
+          },
+          "provider_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Provider Ref"
+          },
+          "max_iterations": {
+            "default": 10,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Max Iterations",
+            "type": "integer"
+          },
+          "mcp_servers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mcp Servers",
+            "type": "array"
+          }
+        },
+        "title": "ReactConfig",
+        "type": "object"
+      },
+      "defaults": {
+        "llm_type": "openai",
+        "model_name": "gpt-4o-mini",
+        "base_url": null,
+        "api_key_env": null,
+        "base_url_env": null,
+        "temperature": 0.7,
+        "max_tokens": null,
+        "top_p": null,
+        "extra_params": {},
+        "max_retries": 3,
+        "retry_base_delay": 1.0,
+        "provider_ref": null,
+        "max_iterations": 10,
+        "mcp_servers": []
+      },
+      "input_slots": {
+        "system_prompt": {
+          "accepted_types": [
+            "str"
+          ],
+          "required": false,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": []
+        },
+        "user_prompt": {
+          "accepted_types": [
+            "str"
+          ],
+          "required": true,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": [
+            "messages"
+          ]
+        },
+        "messages": {
+          "accepted_types": [
+            "json",
+            "list"
+          ],
+          "required": false,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": []
+        },
+        "tools": {
+          "accepted_types": [
+            "json",
+            "list"
+          ],
+          "required": false,
+          "supports_ref": true,
+          "supports_template": true,
+          "exclusive_with": []
+        }
+      },
+      "inputs_open": false,
+      "output_mode": "fixed",
+      "default_outputs": [
+        {
+          "key": "result",
+          "type": "str",
+          "required": true,
+          "default": null,
+          "description": "",
+          "fields": null
+        },
+        {
+          "key": "messages",
+          "type": "list",
+          "required": true,
+          "default": null,
+          "description": "",
+          "fields": null
+        }
+      ],
+      "capabilities": {
+        "debug_supported": true,
+        "topology": "ordinary",
+        "side_effects": true
+      },
+      "editor_hints": {
+        "form": "react",
+        "input_placeholders": {
+          "system_prompt": "",
+          "user_prompt": "",
+          "tools": []
+        },
+        "config_placeholders": {}
+      }
+    },
+    {
+      "type": "subworkflow",
+      "revision": "b052655cf214597b3f1699ca2bf9d741b33fcbc56fcc80ce96345db550e4423a",
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "Pure subworkflow config shared by save validation and the execution node.",
+        "properties": {
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version"
+          },
+          "inputs_mapping": {
+            "additionalProperties": true,
+            "title": "Inputs Mapping",
+            "type": "object"
+          },
+          "timeout": {
+            "default": 600,
+            "exclusiveMinimum": 0,
+            "title": "Timeout",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "inputs_mapping"
+        ],
+        "title": "SubWorkflowNodeConfig",
+        "type": "object"
+      },
+      "defaults": {
+        "version": null,
+        "timeout": 600
+      },
+      "input_slots": {},
+      "inputs_open": false,
+      "output_mode": "dependency",
+      "default_outputs": [],
+      "capabilities": {
+        "debug_supported": true,
+        "topology": "ordinary",
+        "side_effects": true
+      },
+      "editor_hints": {
+        "form": "subworkflow",
+        "input_placeholders": {},
+        "config_placeholders": {
+          "workflow_id": "",
+          "inputs_mapping": {}
+        }
+      }
+    }
+  ]
+}

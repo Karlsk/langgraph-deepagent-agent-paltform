@@ -3,7 +3,7 @@
  *
  * 后端真源：
  * - 条目展开：`app/workflow/catalog.py` `_expand_fields`
- * - 默认输出契约 / effective_outputs：`app/workflow/validation.py` `DEFAULT_NODE_OUTPUTS`
+ * - 默认输出契约 / effective_outputs：`GET /workflows/node-types` 与 `app/workflow/node_types.py`
  * - 终端判定：`app/workflow/topology.py:511-513`
  * - loop body 成员：`app/workflow/topology.py` `_body_facts`
  */
@@ -11,25 +11,14 @@ import type {
   CatalogEntryDTO, FieldDefDTO, FieldTypeDTO, NodeV2DTO, VariableCatalogDTO, WorkflowDefinitionV2DTO,
 } from './v2Model'
 import { refLabelOf } from './labels'
+import type { NodeDescriptorCollectionDTO } from './nodeDescriptors'
+import { cloneV2Value } from './v2Model'
 
 const FIELD_TYPES: ReadonlySet<string> = new Set(['str', 'int', 'float', 'bool', 'json', 'list', 'object'])
 
-function field(key: string, type: FieldTypeDTO, fields: FieldDefDTO[] | null = null): FieldDefDTO {
-  return { key, type, required: true, default: null, description: '', fields }
-}
-
-/** 后端 DEFAULT_NODE_OUTPUTS 的前端镜像；后端注册表是真源，改动需两边同步。 */
-export const DEFAULT_OUTPUTS: Record<string, FieldDefDTO[]> = {
-  llm: [field('response', 'str'), field('model', 'str'), field('tokens', 'object',
-    [field('in', 'int'), field('out', 'int'), field('total', 'int')])],
-  http: [field('status_code', 'int'), field('url', 'str'), field('response', 'json')],
-  python: [], react: [field('result', 'str'), field('messages', 'list')],
-  loop: [field('collected', 'list')], subworkflow: [],
-}
-
-/** effective_outputs(node)：node.outputs 非空则用它，否则回落到该类型的默认契约。 */
-export function effectiveOutputs(node: Pick<NodeV2DTO, 'type' | 'outputs'>): FieldDefDTO[] {
-  return node.outputs.length ? node.outputs : DEFAULT_OUTPUTS[node.type] ?? []
+/** Non-empty declarations win; absent server semantics stay explicitly unresolved. */
+export function effectiveOutputs(node: Pick<NodeV2DTO, 'type' | 'outputs'>, descriptors: NodeDescriptorCollectionDTO | null = null): FieldDefDTO[] {
+  return node.outputs.length ? node.outputs : cloneV2Value(descriptors?.node_types.find(item => item.type === node.type)?.default_outputs ?? [])
 }
 
 /** loop body 成员集合；这些节点不参与外层拓扑（topology.py `outer = nodes - owners.keys()`）。 */
@@ -69,7 +58,7 @@ function expandFields(fields: FieldDefDTO[], prefix: string[], depth = 1): Catal
  * 变量条目：优先用后端权威 catalog，否则从当前草稿本地推导（尚未预检时的暂定候选）。
  * 两个分支的可见性与类型仍由后端最终校验。
  */
-export function catalogEntries(definition: WorkflowDefinitionV2DTO, catalog: VariableCatalogDTO | null): CatalogEntryDTO[] {
+export function catalogEntries(definition: WorkflowDefinitionV2DTO, catalog: VariableCatalogDTO | null, descriptors: NodeDescriptorCollectionDTO | null = null): CatalogEntryDTO[] {
   if (catalog) {
     return [...catalog.sys, ...catalog.input, ...catalog.config, ...catalog.state,
       ...Object.values(catalog.nodes).flatMap(node => [...node.outputs, ...node.meta])]
@@ -87,7 +76,7 @@ export function catalogEntries(definition: WorkflowDefinitionV2DTO, catalog: Var
   return [...sys, ...input,
     ...Object.keys(definition.config).map(key => ({ path: ['config', key], type: 'json', description: '' })),
     ...Object.entries(definition.state).map(([key, value]) => ({ path: ['state', key], type: value.type, description: `reducer=${value.reducer}` })),
-    ...definition.nodes.flatMap(node => [...expandFields(effectiveOutputs(node), ['nodes', node.key, 'outputs']),
+    ...definition.nodes.flatMap(node => [...expandFields(effectiveOutputs(node, descriptors), ['nodes', node.key, 'outputs']),
       { path: ['nodes', node.key, 'meta', 'finished_at'], type: 'str', description: '' }])]
 }
 
@@ -102,9 +91,10 @@ export function resolveRefType(
   path: string[] | null,
   definition: WorkflowDefinitionV2DTO,
   catalog: VariableCatalogDTO | null,
+  descriptors: NodeDescriptorCollectionDTO | null = null,
 ): ResolvedRef | null {
   if (!path || path.length === 0) return null
-  const entry = catalogEntries(definition, catalog)
+  const entry = catalogEntries(definition, catalog, descriptors)
     .find(item => item.path.length === path.length && item.path.every((segment, index) => segment === path[index]))
   if (!entry || !FIELD_TYPES.has(entry.type)) return null
   return { type: entry.type as FieldTypeDTO, source: refLabelOf(definition, path) }

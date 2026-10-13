@@ -10,6 +10,7 @@
  *   schema 对齐）；
  * - task 端点可能长时间运行，timeout 透传 600s（10 分钟）。
  */
+import type { NodeDescriptorCollectionDTO } from '@/workflow/nodeDescriptors'
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { getUserToken } from '@/utils/authStorage'
 import { parseSnippetJson, type SnippetDocumentDTO, type SnippetBindingDTO, type SnippetExportResponseDTO, type SnippetPrepareResponseDTO } from '@/workflow/v2Snippet'
@@ -324,4 +325,9 @@ export function exportWorkflowSnippet(workflowId: string, definition: WorkflowDe
 
 export function prepareWorkflowSnippet(workflowId: string, definition: WorkflowDefinitionV2DTO, snippet: SnippetDocumentDTO, bindings: SnippetBindingDTO[], signal?: AbortSignal): Promise<SnippetPrepareResponseDTO> {
   return post<SnippetPrepareResponseDTO>('/workflows/' + workflowId + '/snippet/prepare', { definition, snippet, bindings }, snippetRequestConfig(signal))
+}
+
+/** Authenticated static semantics; request.ts unwraps the host envelope. */
+export function listNodeDescriptors(): Promise<NodeDescriptorCollectionDTO> {
+  return get<NodeDescriptorCollectionDTO>('/workflows/node-types')
 }

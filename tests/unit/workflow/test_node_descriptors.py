@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -134,3 +135,13 @@ def test_plugin_descriptor_checker_and_catalog_share_registered_semantics() -> N
     assert not any(item.code in {'NODE_CONFIG_INVALID', 'REF_TYPE_INCOMPATIBLE'} for item in historical.issues)
     definition.nodes[1].inputs['unknown'] = 'kept'
     assert any(item.code == 'NODE_INPUTS_UNKNOWN_KEY' for item in validate_definition(definition, ValidationContext()).issues)
+
+
+def test_frontend_server_fixture_cannot_drift_from_builtin_descriptors() -> None:
+    """Frontend test defaults are generated server facts, not a second semantic table."""
+    fixture = json.loads((Path(__file__).parents[3] / "agent-web/tests/fixtures/node-descriptors.json").read_text())
+    assert {item["type"] for item in fixture["node_types"]} == {"llm", "react", "http", "python", "loop", "subworkflow"}
+    for item in fixture["node_types"]:
+        descriptor = get_node_descriptor(item["type"])
+        assert descriptor is not None
+        assert descriptor.model_dump(mode="json") == item
