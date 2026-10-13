@@ -33,7 +33,7 @@
 
 | 原任务编号 | 实现/测试位置 | 验收项 | 状态 | 证据 |
 |---|---|---|---|---|
-| N01 | 现有 UUID/slug/删除/空行测试；契约提案 | 基线、冻结条款裁决 | 已批准；契约同步中 | [baseline](../../changelog/workflow-config-redesign/evidence/spec-01/baseline/README.md) |
+| N01 | 现有 UUID/slug/删除/空行测试；契约提案 | 基线、冻结条款裁决 | 已完成 | [baseline](../../changelog/workflow-config-redesign/evidence/spec-01/baseline/README.md) |
 | N02/N03 | LlmNodeForm、useProviderModels、llm_node、宿主模型工厂 | S01-01..04 | 未开始 | evidence/spec-01/task-2 |
 | N04/N05 | 删除纯函数、Designer/Canvas/Panel、草稿所有权 | S01-05..08 | 未开始 | evidence/spec-01/task-3 |
 | N06/N07 | 纯描述/配置/注册、validation/catalog/build/API/debug/snippet | S01-09..13 | 未开始 | evidence/spec-01/task-4 |
@@ -51,8 +51,8 @@
 - [x] 读取 spec/总设计/适用 AGENTS/CONTRACT、已有实现与测试；核对历史 EXP-L/G/C/X、Fix-01、P6-02/03 CLOSED，本次不改 native 调度配方。
 - [x] 运行无产品修改的基线：backend unit/check、frontend test/type-check/build，命令与真实结果持久记录。
 - [x] 用户确认书面契约提案、本计划与执行方式；工作区选择已确认，不能再询问 worktree。
-- [ ] 定向同步权威契约与已确认决定；N01 关闭。契约冲突暂停依赖任务，非依赖探索可继续。
-- [ ] `git diff --check`，相对链接、冻结旧接口核对；conventional commit 仅提交获批文档。
+- [x] 定向同步权威契约与已确认决定；N01 关闭。契约冲突暂停依赖任务，非依赖探索可继续。
+- [x] `git diff --check`，相对链接、冻结旧接口核对；conventional commit 仅提交获批文档。
 
 ### Task 2: N02→N03 配置与模型装配
 

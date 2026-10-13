@@ -9,3 +9,4 @@ Ruling: 宿主 build_chat_model 采用显式 workflow_overrides 关键字选项�
 Ruling: 计划 Task 标题改用脚本识别的 ASCII 冒号；临时 workspace 的 progress.md 链接此持久账本，不维护两份状态 — 消除 task-start 提取差异及唯一证据临时存放风险 — 若错误只影响账本定位，不影响产品语义。
 
 Task 1: in_progress；冻结条款同步。
+Task 1: complete (commits 3c28444..c02e590, tests: python -c 'import subprocess; subprocess.run(["git", "diff", "--check"], check=True); print("git diff --check passed")' → git diff --check passed)

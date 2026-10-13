@@ -3,7 +3,7 @@
 > 状态：设计草案，任务未实施。基线：`f0ec797b`；依赖：[总设计](00-overall-design.md)。
 > 目标：用户已填写的配置不因其他区域编辑丢失；已知节点在预检、保存、编译、目录和调试中具有一致的静态语义。
 
-> **2026-10-13 实施准备**：用户已授权按本 spec 实施，并明确使用本地 `workflow-reimp` 分支、不使用 worktree。[基线](evidence/spec-01/baseline/README.md)通过；[契约定向修订提案](spec-01-contract-proposal.md)与[实施计划](../../superpowers/plans/2026-10-13-workflow-config-redesign-spec-01.md)待确认。尚未修改产品代码或权威契约；N01 冻结条款未确认，其余任务未开始。
+> **2026-10-13 实施准备**：用户已授权按本 spec 实施，并明确使用本地 `workflow-reimp` 分支、不使用 worktree。[基线](evidence/spec-01/baseline/README.md)通过；[契约定向修订提案](spec-01-contract-proposal.md)与[实施计划](../../superpowers/plans/2026-10-13-workflow-config-redesign-spec-01.md)已获用户确认，权威契约已定向同步。N01 完成；N02/N03 开始实施，其余任务未开始。
 
 ## 1. 范围与前提
 
@@ -87,7 +87,7 @@ S01-13：默认字段单源必须保留版本语义：v2固定输出、配置默
 
 ## 6. 任务与依赖
 
-- [ ] N01：以当前UUID/slug/删除/空行行为建回归基线；确认需要修改的冻结条款。
+- [x] N01：以当前UUID/slug/删除/空行行为建回归基线；确认需要修改的冻结条款。
 - [ ] N02：RED覆盖React交叉编辑、模型显示路径、参数传递和加载重试。
 - [ ] N03：修分区合并、模型选项状态与client参数装配，GREEN。
 - [ ] N04：RED覆盖四个删除入口、入口/Loop/输出/下游引用与挂载错误状态。

@@ -5,7 +5,7 @@
 > Go 对照基线：`59d701c`，项目 `go-hify` 的 `internal/workflow` 与 `web/src/views/workflow`。
 > 本次仅新增本目录文档；未修改产品代码、旧 CONTRACT、数据库、依赖或测试。
 
-> **2026-10-13 后续实施授权**：用户另行要求 `$rdp-imp spec-01-node-descriptors-consistency.md`，参考总体设计，并指定本地 `workflow-reimp` 分支、不创建 worktree。spec 01 已完成[编码前基线](evidence/spec-01/baseline/README.md)，[契约提案](spec-01-contract-proposal.md)与[实施计划](../../superpowers/plans/2026-10-13-workflow-config-redesign-spec-01.md)待审阅；产品实现/独立复核/验收未开始。下文“仅探索和文档授权”及“未运行测试”属于此前文档调查时点；spec 02–04 继续未实施、未冻结。
+> **2026-10-13 后续实施授权**：用户另行要求 `$rdp-imp spec-01-node-descriptors-consistency.md`，参考总体设计，并指定本地 `workflow-reimp` 分支、不创建 worktree。spec 01 已完成[编码前基线](evidence/spec-01/baseline/README.md)，[契约提案](spec-01-contract-proposal.md)与[实施计划](../../superpowers/plans/2026-10-13-workflow-config-redesign-spec-01.md)已获用户确认，定向契约已同步；spec 01 进入实施，独立复核/验收未开始。下文“仅探索和文档授权”及“未运行测试”属于此前文档调查时点；spec 02–04 继续未实施、未冻结。
 
 ## 1. 目标与结论
 
