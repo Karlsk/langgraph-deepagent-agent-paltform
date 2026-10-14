@@ -302,7 +302,7 @@ class TestCheckStructure:
             kind="task",
             entry_point="greet",
             # 终端节点声明同名 outputs，V-23 投影才能唯一命中
-            nodes=[Node(key="greet", type="llm", inputs={"user_prompt": "fixture prompt"}, outputs=[nested.model_copy(deep=True)])],
+            nodes=[Node(key="greet", type="python", config={"code": 'def main():\n    return {"level3": {"inner": {"leaf": "ok"}}}'}, outputs=[nested.model_copy(deep=True)])],
             outputs=[nested],
         )
         report = validate_definition(defn, ValidationContext())

@@ -33,6 +33,7 @@ from app.workflow.dsl import (
     WorkflowDefinition,
 )
 from app.workflow.node_descriptors import DEFAULT_NODE_OUTPUTS as DEFAULT_NODE_OUTPUTS, INPUT_PARAM_TYPES
+from app.workflow.node_output_contracts import effective_node_outputs
 from app.workflow.node_types import check_node_static, get_node_descriptor
 from app.workflow.models import InvalidRefError, WorkflowRuleError, WorkflowValidationError
 from app.workflow.rules import SubWorkflowNodeConfig, check_nesting_kind, validate_inputs_mapping
@@ -141,6 +142,8 @@ ISSUE_CODES: frozenset[str] = frozenset(
         "NODE_INPUTS_UNKNOWN_KEY",
         # Output projection code (CONTRACT v2.2.1, V-23).
         "OUTPUT_KEY_UNPROJECTED",
+        "OUTPUT_BINDING_INVALID", "OUTPUT_BINDING_TYPE_MISMATCH",
+        "OUTPUT_SCHEMA_CONFLICT", "OUTPUT_WRITER_CONFLICT",
         # Nesting rules defined by spec-p4.
         "NEST_CHAT_FORBIDDEN",
         "NEST_CYCLE",
@@ -955,10 +958,13 @@ def effective_outputs(node: Node) -> list[FieldDef]:
     an *undeclared* contract must not disable the defaults. Unknown (plugin)
     types have no defaults.
     """
-    if node.outputs:
-        return node.outputs
     descriptor = get_node_descriptor(node.type)
-    return descriptor.default_outputs if descriptor is not None else []
+    defaults = descriptor.default_outputs if descriptor is not None else []
+    try:
+        return effective_node_outputs(node, defaults=defaults)
+    except ValueError:
+        # The config/contract checker reports malformed nodes; refs remain diagnosable.
+        return deepcopy(node.outputs or defaults)
 
 
 def _ref_type_compatible(accepted: frozenset[FieldType], actual: FieldType) -> bool:

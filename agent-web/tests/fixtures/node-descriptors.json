@@ -1,5 +1,5 @@
 {
-  "revision": "69191048bec2029ef4efdb15b840527be0bbf744c01cba1e9a12da8b00d41c6c",
+  "revision": "e99b9efc7464e2ab467765f68a676dc6f7439dd23b224292e6f826aeab01e94d",
   "node_types": [
     {
       "type": "http",
@@ -186,10 +186,80 @@
     },
     {
       "type": "llm",
-      "revision": "10d3f1a45290bd60e488bc079be395cd230b2ceb293680742d394745afed98df",
+      "revision": "b9eccaf4a240a54706877a6b9609a3984969b01c4dd4673b8267477bf06aaf56",
       "config_schema": {
+        "$defs": {
+          "FieldDef": {
+            "additionalProperties": false,
+            "description": "Typed input/output field declaration.",
+            "properties": {
+              "key": {
+                "title": "Key",
+                "type": "string"
+              },
+              "type": {
+                "$ref": "#/$defs/FieldType",
+                "default": "str"
+              },
+              "required": {
+                "default": true,
+                "title": "Required",
+                "type": "boolean"
+              },
+              "default": {
+                "anyOf": [
+                  {},
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Default"
+              },
+              "description": {
+                "default": "",
+                "title": "Description",
+                "type": "string"
+              },
+              "fields": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "$ref": "#/$defs/FieldDef"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Fields"
+              }
+            },
+            "required": [
+              "key"
+            ],
+            "title": "FieldDef",
+            "type": "object"
+          },
+          "FieldType": {
+            "description": "Allowed field types for inputs/outputs/state declarations.",
+            "enum": [
+              "str",
+              "int",
+              "float",
+              "bool",
+              "json",
+              "list",
+              "object"
+            ],
+            "title": "FieldType",
+            "type": "string"
+          }
+        },
         "additionalProperties": false,
-        "description": "LLM node configuration (CONTRACT §4.8, S14 extra='forbid').\n\nPrompts live in ``inputs`` (V-13), not here. No plaintext api_key field\nexists (H6/ADR-008): secrets come from environment variables via\napi_key_env / base_url_env or llm_type defaults, or — when provider_ref is\nset — the host-injected ChatModelFactory (S20).",
+        "description": "Task LLM generation mode and declarative business result schema.",
         "properties": {
           "llm_type": {
             "default": "openai",
@@ -242,35 +312,21 @@
             "title": "Base Url Env"
           },
           "temperature": {
-            "default": 0.7,
             "maximum": 2.0,
             "minimum": 0.0,
             "title": "Temperature",
             "type": "number"
           },
           "max_tokens": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Max Tokens"
+            "minimum": 0,
+            "title": "Max Tokens",
+            "type": "integer"
           },
           "top_p": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Top P"
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Top P",
+            "type": "number"
           },
           "extra_params": {
             "additionalProperties": true,
@@ -300,6 +356,22 @@
             ],
             "default": null,
             "title": "Provider Ref"
+          },
+          "output_mode": {
+            "default": "text",
+            "enum": [
+              "text",
+              "structured"
+            ],
+            "title": "Output Mode",
+            "type": "string"
+          },
+          "business_schema": {
+            "items": {
+              "$ref": "#/$defs/FieldDef"
+            },
+            "title": "Business Schema",
+            "type": "array"
           }
         },
         "title": "LLMConfig",
@@ -311,13 +383,12 @@
         "base_url": null,
         "api_key_env": null,
         "base_url_env": null,
-        "temperature": 0.7,
-        "max_tokens": null,
-        "top_p": null,
         "extra_params": {},
         "max_retries": 3,
         "retry_base_delay": 1.0,
-        "provider_ref": null
+        "provider_ref": null,
+        "output_mode": "text",
+        "business_schema": []
       },
       "input_slots": {
         "system_prompt": {
@@ -630,7 +701,7 @@
     },
     {
       "type": "react",
-      "revision": "889993bbc36db7b57d1773d68a5ad3f34f184f8226ca6e53ee1b7df47d9e0336",
+      "revision": "958ef7a21c41ac96f4afdbb85702525979d4cc6eeb81eebc18f6c744aa2108d8",
       "config_schema": {
         "additionalProperties": false,
         "description": "React node configuration (§4.8: llm provider fields + iteration/tool config).",
@@ -686,35 +757,21 @@
             "title": "Base Url Env"
           },
           "temperature": {
-            "default": 0.7,
             "maximum": 2.0,
             "minimum": 0.0,
             "title": "Temperature",
             "type": "number"
           },
           "max_tokens": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Max Tokens"
+            "minimum": 0,
+            "title": "Max Tokens",
+            "type": "integer"
           },
           "top_p": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Top P"
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Top P",
+            "type": "number"
           },
           "extra_params": {
             "additionalProperties": true,
@@ -769,9 +826,6 @@
         "base_url": null,
         "api_key_env": null,
         "base_url_env": null,
-        "temperature": 0.7,
-        "max_tokens": null,
-        "top_p": null,
         "extra_params": {},
         "max_retries": 3,
         "retry_base_delay": 1.0,

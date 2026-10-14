@@ -36,7 +36,11 @@ def test_precise_parameter_issues_without_values_and_no_snapshot_tightening(
     issues = check_node_static(node, mode="submission")
     assert any(issue.code == code and issue.path == path for issue in issues)
     assert "sentinel-secret" not in str(issues)
-    assert check_node_static(node, mode="snapshot") == []
+    snapshot_issues = check_node_static(node, mode="snapshot")
+    if "top_p" in config:
+        assert any(issue.code == "NODE_CONFIG_INVALID" and issue.path == path for issue in snapshot_issues)
+    else:
+        assert snapshot_issues == []
 
 
 def test_original_model_validation_and_required_input_are_shared() -> None:

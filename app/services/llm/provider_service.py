@@ -72,7 +72,7 @@ def resolve_chat_model(reference: str, overrides: dict[str, Any] | None = None) 
             base_url=provider.base_url,
             override_keys=sorted(overrides or {}),
         )
-        if not overrides:
+        if overrides is None:
             return build_chat_model(provider, model)
         merged = {**(model.extra_params or {}), **overrides}
         return build_chat_model(provider, model.model_copy(update={"extra_params": merged}), workflow_overrides=overrides)

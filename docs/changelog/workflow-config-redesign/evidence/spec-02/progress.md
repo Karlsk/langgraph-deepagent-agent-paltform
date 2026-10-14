@@ -12,8 +12,8 @@
 
 | 原任务 | 实现/测试位置（计划） | 验收 | 状态 | 证据 |
 |---|---|---|---|---|
-| O01 | CONTRACT§4.20、test_spec02_experiments.py | 单一当前契约/门控 | IN_PROGRESS | preflight/ |
-| O02/O03 | output_bindings/node_output_contracts/OutputNode | S02-01..05，ref/原类型/runnable | NOT_RUN | 待Task2/3 |
+| O01 | CONTRACT§4.20、test_spec02_experiments.py | 单一当前契约/门控 | Task1完成；跨链路待后续 | preflight/ |
+| O02/O03 | output_bindings/node_output_contracts/OutputNode | S02-01..05，ref/原类型/runnable | Task2实现；runnable待Task3 | 待Task2/3 |
 | O04 | output_bindings/validation/topology | S02-06..10，共同写/required | NOT_RUN | 待Task4 |
 | O05 | checker/context/base/flow | 统一当前规则，无历史mode | NOT_RUN | 待Task3–5 |
 | O06 | store/api/registry/debug/snippet | 精确pin/正文/事务/局部范围 | NOT_RUN | 待Task5/9 |
@@ -42,3 +42,9 @@
 Task 1: offline experiments 8/8 PASS；make check 0 errors/0 warnings PASS。首轮lint仅缺4个测试docstring，纠正后通过，原始输出保留。基线production sources/lockfiles再次核对无变；全量unit进行中。
 
 Task 1: pre-commit全量unit 4206 passed / 470 deselected / 5 warnings（164.21s），make check PASS，diff与全部相关文档链接PASS。性能测试产生的三个旧证据已备份到preflight后恢复原字节，未混入本任务提交。
+Task 1: complete (commits 0151be3..c95dd76, tests: uv run --no-sync pytest tests/unit/workflow/test_spec02_experiments.py -v → ============================== 8 passed in 0.31s ===============================)
+
+Task 2: Ruling: 提前修复Provider facade的空override分派及宿主LLM/ReAct共享准入的类型判断 — 本阶段省略采样会把workflow override变为{}，原truthiness误走普通SDK重试路径；拆配置后React不再是LLMConfig子类，原isinstance让MCP/provider安全检查提前返回 — 若错误会改变普通调用SDK重试或漏掉资源准入，保留None普通路径并以真实调用/权限专项覆盖。Task5/7不得重复这两处修复。
+Task 2: 首轮全量unit 97 FAIL/4158 PASS；失败原始输出保留。原因分类：空workflow overrides误走普通SDK；React宿主类型判断绕过资源准入；过时LLM自定义字段/固定0.7与4096/旧top_p范围夹具；descriptor fixture/schema未同步。逐类纠正，不跳过安全回归。
+
+Task 2: 4256 unit PASS（159.19s），frontend1418/type/build PASS，make check PASS，新核心82%覆盖。三类行为RED→GREEN与全量失败纠正原始结果保存task-2/；本地提交后task-done复跑专项。下一步Task3正式output runnable与统一运行检查。

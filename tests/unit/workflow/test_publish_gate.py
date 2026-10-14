@@ -20,7 +20,9 @@ pytestmark = pytest.mark.unit
 
 def node(key: str, *outputs: str, answer: bool = False) -> Node:
     """Build a pure declared producer; tests never instantiate executable nodes."""
-    return Node(key=key, type="llm", inputs={"user_prompt": "fixture prompt"}, outputs=[FieldDef(key=key) for key in outputs], is_answer=answer)
+    if outputs:
+        return Node(key=key, type="python", config={"code": "def main():\n    return " + repr(dict.fromkeys(outputs, "fixture value"))}, outputs=[FieldDef(key=name) for name in outputs])
+    return Node(key=key, type="llm", inputs={"user_prompt": "fixture prompt"}, is_answer=answer)
 
 
 def edge(source: str, target: str, conditional: bool = False) -> Edge:
@@ -192,7 +194,7 @@ def test_dispatch_cycle_cannot_assume_a_previous_round_produced_answer() -> None
 
 def test_unreachable_providers_do_not_count_and_issue_projection_is_located() -> None:
     """Disconnected declarations are editable drafts, not guaranteed producers."""
-    defn = flow([node("start"), node("unused", "value")], [], "value")
+    defn = flow([node("start"), Node(key="unused", type="python", config={"code": 'def main():\n    return {"value": "ok"}'}, outputs=[FieldDef(key="value")])], [], "value")
     assert validate_definition(defn, ValidationContext()).ok
     report = validate_definition(defn, ValidationContext(phase=Phase.publish))
     assert not report.ok

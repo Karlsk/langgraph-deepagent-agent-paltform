@@ -1,0 +1,25 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 7 items / 6 deselected / 1 selected
+
+tests/unit/workflow/test_output_bindings.py::test_object_schema_agreement_does_not_depend_on_field_order FAILED [100%]
+
+=================================== FAILURES ===================================
+_________ test_object_schema_agreement_does_not_depend_on_field_order __________
+
+    def test_object_schema_agreement_does_not_depend_on_field_order() -> None:
+        """Equivalent object keys/types on exclusive exits have one business schema."""
+        source = _definition(bindings={"record": {"id": 0, "label": "text"}})
+        source.nodes.append(Node(key="other", type="output", inputs={"record": {"label": "text", "id": 1}}))
+        _, issues = normalize_output_definition(source)
+>       assert not issues
+E       AssertionError: assert not [OutputStaticIssue(code='OUTPUT_SCHEMA_CONFLICT', path=('nodes', '3', 'outputs'), message='output providers declare different types or object schemas')]
+
+tests/unit/workflow/test_output_bindings.py:80: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_output_bindings.py::test_object_schema_agreement_does_not_depend_on_field_order
+======================= 1 failed, 6 deselected in 0.15s ========================

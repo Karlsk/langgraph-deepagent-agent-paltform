@@ -269,7 +269,7 @@ def _snippet_static_node_issues(
         ]
     except (ValueError, WorkflowValidationError):
         return issue("inputs", "url") if proof.type == "http" else issue("config", "code")
-    if not isinstance(cfg, LLMConfig):
+    if not isinstance(cfg, (LLMConfig, ReactConfig)):
         return []
     if not cfg.model_name:
         return issue("config", "model_name")

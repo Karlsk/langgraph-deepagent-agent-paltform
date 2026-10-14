@@ -331,7 +331,7 @@ def test_prepare_format_errors_and_necessary_fact_503(client: TestClient, monkey
     response = client.post(URL + "/prepare", json={"definition": ordinary_definition(), "snippet": copied})
     assert response.status_code == 422 and "SNIPPET_FORMAT_UNSUPPORTED" in response.text
     payload = body()
-    payload["definition"]["nodes"][1].update(type="llm", config={"provider_ref": "p/m"}, inputs={"user_prompt": "x"})
+    payload["definition"]["nodes"][1].update(type="llm", config={"provider_ref": "p/m"}, inputs={"user_prompt": "x"}, outputs=[])
 
     def unavailable(*a: Any, **kw: Any) -> Any:
         raise OperationalError("SELECT", {}, Exception("privatevalue"))

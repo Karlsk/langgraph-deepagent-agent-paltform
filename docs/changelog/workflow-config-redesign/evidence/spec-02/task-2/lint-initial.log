@@ -1,0 +1,24 @@
+app/workflow/output_bindings.py:9:65: F401 [*] `app.workflow.dsl.Node` imported but unused
+   |
+ 7 | from pydantic import BaseModel, ValidationError
+ 8 |
+ 9 | from app.workflow.dsl import FIELD_KEY_RE, FieldDef, FieldType, Node, WorkflowDefinition
+   |                                                                 ^^^^ F401
+10 | from app.workflow.node_output_contracts import effective_node_outputs
+11 | from app.workflow.node_types import get_node_descriptor
+   |
+   = help: Remove unused import: `app.workflow.dsl.Node`
+
+app/workflow/output_bindings.py:142:13: B007 Loop control variable `key` not used within loop body
+    |
+140 |             else:
+141 |                 providers[key] = field
+142 |         for key in declarations.keys() - node.inputs.keys():
+    |             ^^^ B007
+143 |             issue("OUTPUT_BINDING_INVALID", ("nodes", str(index), "outputs"), "declared output has no binding")
+144 |         node.outputs = fields
+    |
+    = help: Rename unused `key` to `_key`
+
+Found 2 errors.
+[*] 1 fixable with the `--fix` option.

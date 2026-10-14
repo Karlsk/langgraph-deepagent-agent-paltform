@@ -412,7 +412,7 @@ class TestClientConstruction:
         assert captured["model"] == "gpt-4o-mini"
         assert captured["model_kwargs"] == {"seed": 7}
 
-    def test_anthropic_branch_uses_safe_default_max_tokens(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_anthropic_branch_leaves_unset_max_tokens_to_sdk(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("ANTHROPIC_API_KEY", DUMMY_KEY)
         captured: dict[str, Any] = {}
 
@@ -425,7 +425,7 @@ class TestClientConstruction:
         node._build_client()  # noqa: SLF001
         assert captured["model"] == "claude-x"
         assert captured["api_key"] == DUMMY_KEY
-        assert captured["max_tokens"] == 4096
+        assert "max_tokens" not in captured
         assert captured["max_retries"] == 0
 
     def test_no_cross_run_instance_state(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -469,7 +469,7 @@ class TestProviderRef:
 
         node = make_node(inputs={"user_prompt": "hi"}, deps=NodeDeps(chat_model_factory=fake_factory))
         run_node(node)
-        assert captured["overrides"] == {"temperature": 0.7}
+        assert captured["overrides"] == {}
         assert "max_tokens" not in captured["overrides"]
 
     def test_provider_ref_without_factory_raises_config_error(self) -> None:
@@ -624,7 +624,7 @@ def test_provider_generation_params_and_actual_identity(monkeypatch: pytest.Monk
         deps=NodeDeps(chat_model_factory=factory),
     )
     result = run_node(node)
-    assert recorded == {"temperature": 0.7, "top_p": 0, "seed": 17}
+    assert recorded == {"top_p": 0, "seed": 17}
     assert result["nodes__llm1__outputs"]["model"] == "actual-model"
 
 

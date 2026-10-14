@@ -31,7 +31,7 @@ from app.workflow._audit import _LLM_INVOCATION, _NODE_META, _RUN_CONTEXT, _LLMI
 from app.workflow._callbacks import _invocation_config
 from app.workflow._events import _emit_with_fallback
 from app.workflow.answer_stream import _ANSWER_STREAM_POLICY
-from app.workflow.node_configs import LLMConfig as LLMConfig
+from app.workflow.node_configs import LLMConfig as LLMConfig, ReactConfig
 from app.workflow.node_types import builtin_node_descriptor
 from app.workflow.dsl import FieldDef
 from app.workflow.models import ConfigError, ExecutionLog, LLMNodeError
@@ -46,10 +46,6 @@ logger = structlog.get_logger(__name__)
 # AD-12: default env names per llm_type (api_key only; base_url default is openai-only)
 _DEFAULT_API_KEY_ENV: dict[str, str] = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}
 _DEFAULT_BASE_URL_ENV: dict[str, str] = {"openai": "OPENAI_BASE_URL"}
-
-# EXP-L1 trap 1: non-streaming anthropic calls with huge default max_tokens trip the
-# SDK "Streaming is required" guard; fall back to a conservative value when unset.
-_ANTHROPIC_DEFAULT_MAX_TOKENS = 4096
 
 # V-13 escape-hatch roles; unknown roles are rejected at validate_config time.
 MESSAGE_TYPES: dict[str, type[BaseMessage]] = {
@@ -314,7 +310,7 @@ def build_chat_messages(
     ]
 
 
-def resolve_api_key(cfg: LLMConfig, *, key: str, label: str = "LLMNode") -> str:
+def resolve_api_key(cfg: LLMConfig | ReactConfig, *, key: str, label: str = "LLMNode") -> str:
     """Env-only api key resolution; ConfigError names the env var, never a value (H6)."""
     env_name = cfg.api_key_env or _DEFAULT_API_KEY_ENV[cfg.llm_type]
     api_key = os.environ.get(env_name)
@@ -324,7 +320,7 @@ def resolve_api_key(cfg: LLMConfig, *, key: str, label: str = "LLMNode") -> str:
     return api_key
 
 
-def resolve_base_url(cfg: LLMConfig) -> str | None:
+def resolve_base_url(cfg: LLMConfig | ReactConfig) -> str | None:
     """Explicit base_url wins, then base_url_env, then the llm_type default env (AD-12)."""
     if cfg.base_url:
         return cfg.base_url
@@ -346,7 +342,7 @@ def actual_model_name(response: Any, client: Any, fallback: str) -> str:
     return next((value for value in candidates if isinstance(value, str) and value), fallback)
 
 
-def build_chat_client(cfg: LLMConfig, *, key: str, deps: NodeDeps | None, label: str = "LLMNode") -> Any:
+def build_chat_client(cfg: LLMConfig | ReactConfig, *, key: str, deps: NodeDeps | None, label: str = "LLMNode") -> Any:
     """Build one provider client (V-15: per execution, never memoized).
 
     S20 resolution: ``provider_ref`` set -> host-injected factory builds the
@@ -361,26 +357,24 @@ def build_chat_client(cfg: LLMConfig, *, key: str, deps: NodeDeps | None, label:
     common: dict[str, Any] = {
         "model": cfg.model_name,
         "api_key": resolve_api_key(cfg, key=key, label=label),
-        "temperature": cfg.temperature,
         # EXP-L3: disable SDK built-in retries; tenacity is the single retry owner (AD-03)
         "max_retries": 0,
         "model_kwargs": cfg.extra_params,
     }
+    if cfg.temperature is not None:
+        common["temperature"] = cfg.temperature
     if cfg.top_p is not None:
         common["top_p"] = cfg.top_p
     if cfg.llm_type == "openai":
         if cfg.max_tokens is not None:
             common["max_tokens"] = cfg.max_tokens
         return ChatOpenAI(base_url=resolve_base_url(cfg), **common)
-    # EXP-L1 trap 1: always pass an explicit max_tokens to anthropic.
-    # 'max_tokens' is the canonical alias (populate_by_name) of max_tokens_to_sample (EXP-L1).
-    return ChatAnthropic(
-        max_tokens=_ANTHROPIC_DEFAULT_MAX_TOKENS if cfg.max_tokens is None else cfg.max_tokens,  # pyright: ignore[reportCallIssue] — alias kwarg per EXP-L1
-        **common,
-    )
+    if cfg.max_tokens is not None:
+        common["max_tokens"] = cfg.max_tokens
+    return ChatAnthropic(**common)
 
 
-def _client_from_provider(cfg: LLMConfig, *, key: str, deps: NodeDeps | None, label: str) -> Any:
+def _client_from_provider(cfg: LLMConfig | ReactConfig, *, key: str, deps: NodeDeps | None, label: str) -> Any:
     """Build the client via the injected factory; node config wins over provider defaults (S20)."""
     factory = deps.chat_model_factory if deps is not None else None
     if factory is None:
@@ -389,7 +383,9 @@ def _client_from_provider(cfg: LLMConfig, *, key: str, deps: NodeDeps | None, la
             "chat_model_factory injected by the host composition root, but none was provided"
         )
         raise ConfigError(msg)
-    overrides: dict[str, Any] = {**cfg.extra_params, "temperature": cfg.temperature}
+    overrides: dict[str, Any] = dict(cfg.extra_params)
+    if cfg.temperature is not None:
+        overrides["temperature"] = cfg.temperature
     if cfg.top_p is not None:
         overrides["top_p"] = cfg.top_p
     if cfg.max_tokens is not None:

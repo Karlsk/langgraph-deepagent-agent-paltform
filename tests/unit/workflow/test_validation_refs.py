@@ -1222,6 +1222,7 @@ def _value_site_definition(site: str, value: Any) -> WorkflowDefinition:
         node.inputs = {"url": "https://example.test", "body": {"payload": [{"value": value}]}}
     elif site in {"prompt", "messages"}:
         node.type = "llm"
+        node.outputs = []
         node.inputs = (
             {"user_prompt": value} if site == "prompt" else {"messages": [{"role": "user", "content": value}]}
         )

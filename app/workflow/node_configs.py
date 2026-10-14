@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import ast
-from typing import Any, Literal
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from typing import Annotated, Any, Literal
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
+from pydantic.json_schema import SkipJsonSchema
+from app.workflow.dsl import FieldDef
 
 
-class LLMConfig(BaseModel):
+class _ModelCallConfig(BaseModel):
     """LLM node configuration (CONTRACT §4.8, S14 extra='forbid').
 
     Prompts live in ``inputs`` (V-13), not here. No plaintext api_key field
@@ -23,9 +25,9 @@ class LLMConfig(BaseModel):
     base_url: str | None = None
     api_key_env: str | None = None  # 显式 env 名；未设置按 llm_type 取默认（AD-12）
     base_url_env: str | None = None
-    temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    max_tokens: int | None = None
-    top_p: float | None = None
+    temperature: Annotated[float, Field(ge=0.0, le=2.0, strict=True, allow_inf_nan=False)] | SkipJsonSchema[None] = Field(default_factory=lambda: None)
+    max_tokens: Annotated[int, Field(ge=0, strict=True)] | SkipJsonSchema[None] = Field(default_factory=lambda: None)
+    top_p: Annotated[float, Field(ge=0.0, le=1.0, strict=True, allow_inf_nan=False)] | SkipJsonSchema[None] = Field(default_factory=lambda: None)
     extra_params: dict[str, Any] = Field(default_factory=dict)
     max_retries: int = Field(default=3, ge=0)
     retry_base_delay: float = Field(default=1.0, gt=0)
@@ -34,8 +36,44 @@ class LLMConfig(BaseModel):
     # secret is ever persisted into config or YAML (H6).
     provider_ref: str | None = None
 
+    @field_validator("temperature", "max_tokens", "top_p", mode="before")
+    @classmethod
+    def _explicit_sampling(cls, value: Any) -> Any:
+        if value is None or isinstance(value, bool):
+            raise ValueError("sampling overrides must be numbers; omit the key to use defaults")
+        return value
 
-class ReactConfig(LLMConfig):
+    @model_serializer(mode="wrap")
+    def _omit_sampling(self, handler: Any) -> dict[str, Any]:
+        data = handler(self)
+        for key in ("temperature", "max_tokens", "top_p"):
+            if getattr(self, key) is None:
+                data.pop(key, None)
+        return data
+
+
+class LLMConfig(_ModelCallConfig):
+    """Task LLM generation mode and declarative business result schema."""
+
+    output_mode: Literal["text", "structured"] = "text"
+    business_schema: list[FieldDef] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _check_business_schema(self) -> LLMConfig:
+        if self.output_mode == "structured" and not self.business_schema:
+            raise ValueError("structured mode requires business fields")
+        stack = [(self.business_schema, 1)]
+        while stack:
+            fields, depth = stack.pop()
+            if depth > 3 or len({field.key for field in fields}) != len(fields):
+                raise ValueError("business fields must be unique and at most three levels deep")
+            for field in fields:
+                if field.fields:
+                    stack.append((field.fields, depth + 1))
+        return self
+
+
+class ReactConfig(_ModelCallConfig):
     """React node configuration (§4.8: llm provider fields + iteration/tool config)."""
 
     max_iterations: int = Field(default=10, ge=1, le=100)

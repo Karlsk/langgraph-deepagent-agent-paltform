@@ -29,6 +29,7 @@ from app.workflow.node_descriptors import (
     NodeStaticIssue,
 )
 from app.workflow.rules import SubWorkflowNodeConfig
+from app.workflow.node_output_contracts import effective_node_outputs
 
 StaticCheck = Callable[[Node], list[NodeStaticIssue]]
 _CONFIG_MODELS: dict[str, type[BaseModel]] = {
@@ -57,6 +58,8 @@ RESERVED_GENERATION_PARAMETERS = frozenset(
         "http_client",
         "http_async_client",
         "callbacks",
+        "profile",
+        "structured_output_method",
     }
 )
 EXPLICIT_GENERATION_PARAMETERS = frozenset({"temperature", "max_tokens", "max_completion_tokens", "top_p"})
@@ -79,7 +82,7 @@ def _make_builtin(kind: str, model: type[BaseModel]) -> NodeDescriptor:
     defaults = {
         field.alias or key: deepcopy(field.get_default(call_default_factory=True))
         for key, field in model.model_fields.items()
-        if not field.is_required()
+        if not field.is_required() and key not in {"temperature", "max_tokens", "top_p"}
     }
     slots = {
         key: InputSlot(accepted_types=sorted(types, key=lambda item: item.value))
@@ -316,6 +319,11 @@ def check_node_static(node: Node, *, mode: Literal["submission", "snapshot"]) ->
                     code="NODE_INPUT_REQUIRED", path=("inputs", "tools"), message="declare tools or MCP servers"
                 )
             )
+    if registration.config_model is LLMConfig and not issues:
+        try:
+            effective_node_outputs(node, defaults=descriptor.default_outputs)
+        except ValueError:
+            issues.append(NodeStaticIssue(code="OUTPUT_SCHEMA_CONFLICT", path=("outputs",), message="LLM outputs conflict with the generation mode"))
     if registration.config_model in {LLMConfig, ReactConfig}:
         messages = node.inputs.get("messages")
         if isinstance(messages, list):

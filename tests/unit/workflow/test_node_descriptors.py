@@ -49,7 +49,7 @@ def test_descriptor_matches_original_model_and_outputs(
     assert descriptor.output_mode == mode
     assert descriptor.revision
     for key, field in model.model_fields.items():
-        if field.is_required():
+        if field.is_required() or (kind in {"llm", "react"} and key in {"temperature", "max_tokens", "top_p"}):
             assert key not in descriptor.defaults
         else:
             assert descriptor.defaults[field.alias or key] == field.get_default(call_default_factory=True)

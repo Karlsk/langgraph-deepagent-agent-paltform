@@ -302,7 +302,7 @@ def _node_facts(
     except (ValueError, WorkflowValidationError):
         field = ("inputs", "url") if node.type == "http" else ("config", "entry" if "entry" in node.config else "code")
         return [_located_issue("NODE_POLICY_INVALID", (*path, *field))]
-    if not isinstance(cfg, LLMConfig):
+    if not isinstance(cfg, (LLMConfig, ReactConfig)):
         return []
     if not cfg.model_name:
         return [_located_issue("NODE_POLICY_INVALID", (*path, "config", "model_name"))]

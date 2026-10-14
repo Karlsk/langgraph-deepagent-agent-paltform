@@ -695,7 +695,7 @@ _DSL_PAYLOAD: dict[str, Any] = {
             "type": "llm",
             "name": "Classify",
             "inputs": {"system_prompt": "Classify the question.", "user_prompt": "${input.query}"},
-            "outputs": [{"key": "label", "type": "str"}],
+            "outputs": [],
         },
         {
             "key": "fetch",
@@ -1711,7 +1711,7 @@ def test_get_workflow_catalog_serves_an_uncompiled_draft(save_client: TestClient
 
     data = save_client.get("/workflows/save_test/catalog").json()["data"]
     assert _catalog_paths(data["input"]) == [["input", "query"]]
-    assert _catalog_paths(data["nodes"]["classify"]["outputs"]) == [["nodes", "classify", "outputs", "label"]]
+    assert _catalog_paths(data["nodes"]["classify"]["outputs"]) == [["nodes", "classify", "outputs", key] for key in ("response", "model", "tokens")] + [["nodes", "classify", "outputs", "tokens", key] for key in ("in", "out", "total")]
     # http 未声明 outputs → 冻结默认契约；response 是 json 黑盒，不展开子路径（§3.4）
     assert _catalog_paths(data["nodes"]["fetch"]["outputs"]) == [
         ["nodes", "fetch", "outputs", "status_code"],

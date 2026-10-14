@@ -163,7 +163,7 @@ def test_required_provider_committed_fact_and_pending_ignored(db: Session) -> No
 def test_necessary_facts_failure_is_503(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     """Necessary facts failure is 503."""
     draft = ordinary_definition()
-    draft["nodes"][1].update(type="llm", config={"provider_ref": "p/m"}, inputs={"user_prompt": "x"})
+    draft["nodes"][1].update(type="llm", config={"provider_ref": "p/m"}, inputs={"user_prompt": "x"}, outputs=[])
 
     def unavailable(*a: Any, **k: Any) -> Any:
         raise OperationalError("SELECT", {}, Exception("private credential"))
