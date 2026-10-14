@@ -1,0 +1,26 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________ test_http_formal_binding_errors_keep_public_result_name ____________
+
+client = <starlette.testclient.TestClient object at 0x12f80d2b0>
+
+    def test_http_formal_binding_errors_keep_public_result_name(client: TestClient) -> None:
+        """Formal result names are public ports; their values and unrelated input keys stay private."""
+        raw = definition().model_dump(mode="json")
+        raw["nodes"][1]["inputs"]["summary"] = {"ref": ["nodes", "work", "outputs", "data", "missing"]}
+        for response in (client.post("/workflows/validate", json=raw), client.put("/workflows/formal_admission", json=raw)):
+            assert response.status_code == 422
+            issues = response.json()["data"]["metadata"]["issues"]
+>           assert any(issue["field"] == "nodes/1/inputs/summary" and issue["code"] == "REF_NOT_FOUND" for issue in issues)
+E           assert False
+E            +  where False = any(<generator object test_http_formal_binding_errors_keep_public_result_name.<locals>.<genexpr> at 0x12f8079f0>)
+
+tests/unit/workflow/test_output_admission_paths.py:450: AssertionError
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:719 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-81/test_http_formal_binding_error0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-10-14T14:41:24.755258Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "module": "registry", "filename": "registry.py", "lineno": 719, "func_name": "load_definitions_from_dir", "environment": "development"}
+WARNING  app.workflow.registry:registry.py:719 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-81/test_http_formal_binding_error0/user_workflows", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-10-14T14:41:24.755520Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "module": "registry", "filename": "registry.py", "lineno": 719, "func_name": "load_definitions_from_dir", "environment": "development"}
+------------------------------ Captured log call -------------------------------
+WARNING  app.workflow.api:api.py:1532 {"workflow_id": "formal_admission", "issue_count": 2, "event": "api_save_workflow_issues", "logger": "app.workflow.api", "level": "warning", "timestamp": "2026-10-14T14:41:24.783379Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "module": "api", "filename": "api.py", "lineno": 1532, "func_name": "save_workflow", "environment": "development"}
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_http_formal_binding_errors_keep_public_result_name
+1 failed, 30 deselected in 1.46s

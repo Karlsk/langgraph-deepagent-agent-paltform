@@ -6,21 +6,21 @@
 - 产品未上线，无历史兼容；当前schema_version="2"，保留快照/pin/审计，task正式output与chat文本Answer按kind区分。
 - 工作区：本地workflow-reimp，基准3ccf1f4a，初始干净；用户此前明确不使用worktree。
 - 执行：沿用当前会话实施；最终一次独立代码复核；验收由rdp-verification完成，PG/browser必需fresh，证据持久后才清理/交付。
-- 计划：docs/superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md；2026-10-14用户明确“确认”，计划与CONTRACT§4.20获批；当前会话实施，Task 1–7完成，Task8最终门禁通过准备提交。
+- 计划：docs/superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md；2026-10-14用户明确“确认”，计划与CONTRACT§4.20获批；当前会话实施，Task1–9全部完成，最终验收与文档收口通过。
 - 基线：复用刚完成且源码/锁一致的Spec01复验4198unit/1418FE、94.47%及编译/lint/type/build，见preflight/baseline-reference.json；不是Spec02验收。
 - 前置：既有G/C/L/X、Loop/Send/Callback/P6门控CLOSED；新SDK/reducer门控CLOSED：真实SDK与StateGraph离线8项通过；Task1全量unit/check及文档提交已完成。
 
 | 原任务 | 实现/测试位置（计划） | 验收 | 状态 | 证据 |
 |---|---|---|---|---|
-| O01 | CONTRACT§4.20、test_spec02_experiments.py | 单一当前契约/门控 | Task1完成；跨链路待后续 | preflight/ |
+| O01 | CONTRACT§4.20、test_spec02_experiments.py | 单一当前契约/门控 | PASS（Task1及Task9） | preflight/ |
 | O02/O03 | output_bindings/node_output_contracts/OutputNode | S02-01..05，ref/原类型/runnable | Task2/3完成 | task-2/、task-3/ |
 | O04 | output_bindings/validation/topology | S02-06..10，共同写/required | Task4完成 | task-4/ |
 | O05 | checker/context/base/flow | 统一当前规则，无历史mode | Task3/5完成 | task-3/、task-5/ |
-| O06 | store/api/registry/debug/snippet | 精确pin/正文/事务/局部范围 | Task5完成；Task9最终fresh验收待完成 | task-5/ |
-| O07 | taskOutputs/OutputNodeForm/canvas | 正式output保存运行 | Task6完成门禁；独立复核待Task9 | task-6/ |
-| O08/O09/O10 | llm_structured/LLMNode/Provider facade | S02-11..16，格式/能力/usage/retry | Task7完成门禁；最终独立复核待Task9 | task-1/、task-7/ |
-| O11 | LlmNodeForm/FieldDefEditor/catalog | LLM→output→子流 | Task8完成门禁；最终独立复核待Task9 | task-8/ |
-| O12 | 全门禁/PG/browser/review/报告 | 11场景与七维全部PASS | NOT_RUN | 待Task9 |
+| O06 | store/api/registry/debug/snippet | 精确pin/正文/事务/局部范围 | PASS（Task5及Task9 fresh验收） | task-5/ |
+| O07 | taskOutputs/OutputNodeForm/canvas | 正式output保存运行 | PASS（Task6及Task9复核） | task-6/ |
+| O08/O09/O10 | llm_structured/LLMNode/Provider facade | S02-11..16，格式/能力/usage/retry | PASS（Task7及Task9复核） | task-1/、task-7/ |
+| O11 | LlmNodeForm/FieldDefEditor/catalog | LLM→output→子流 | PASS（Task8及Task9复核） | task-8/ |
+| O12 | 全门禁/PG/browser/review/报告 | 11场景与七维全部PASS | PASS | final/verification-report.md |
 
 2026-10-14实施准备：已确定实际触点、任务边界与精确接口，写出计划和待审增补；产品源码未变。用户已确认，执行Task1，不重复确认worktree、产品阶段或执行器。
 
@@ -115,3 +115,18 @@ Task8 wrapper首轮复制脚本误改旧performance backup路径，在pytest启�
 Task8: frontend1383PASS/强制类型构建design-tokens PASS，核心范围99.75%语句/92.08%分支/81.81%函数；backend descriptor16项与makecheck0错误0警告 PASS，fixture当前一致无需重写。后端源码未变，完整unit门禁进行中。
 
 Task8: final fullunit4370PASS（155.97s）/5既有warnings；其余前端/构建/类型/描述漂移/check门禁全部PASS；source冻结，准备本地提交后开始唯一独立最终review与fresh验收。
+Task 8: complete (commits 3b9db17..d87ebd4, tests: npm --prefix agent-web run test -- tests/components/llm-structured-form.spec.ts tests/views/workflow-structured-output-flow.spec.ts →    Duration  1.89s (transform 723ms, setup 141ms, collect 1.85s, tests 240ms, environment 556ms, prepare 124ms))
+
+Task9: 唯一独立整段审查 With fixes（3 Important/P2，0 Critical）；三项已核对并 RED→GREEN，facade45项、SDK/LLM156项、UI14项专项通过。完整报告及 declined-to-judge 裁决保存 final/review.md。fresh PG为 pml-spec02-final-pg-d87ebd4f，身份/label核验、alembic head w9e5c1a7f3d4 已通过；只使用15449独立测试库。PG fixture直接改为当前任务 owner guard，过时历史准入夹具按单一当前规则更新。Task9验收尚未完成。
+
+Task9: 限定复核#1/#3闭环；#2实际SDK Responses序列化仍丢temperature，集中修复在提交前扩展为属性+本地请求字典验证（3 RED→GREEN；173专项PASS）。浏览器发现正式output字段路径被通用脱敏变为*，按已批准§4.20纠正，仅开放合法正式结果名；116专项含安全回归PASS。PG全量399PASS（145.71s）；实际ASGI snippet golden补完整当前Node DTO，FE1385PASS。最终unit4379PASS/327 cov warnings（229.65s）。FEtype/build发现新增测试description缺失和get().exists类型错误，已修正，重跑门禁。
+
+Task9环境事件：第一次浏览器chat启动后台mem0，旧TCP guard允许loopback代理，发生一次真实api.minimaxi.com请求（仅本任务生成的first offline chat/离线回答，无用户业务内容）。已立即停止该专用后端；此chat轮次不作离线验收证据。mem0 PG配置指向已拥有的15449测试库，不能宣称未尝试外部I/O。新final guard禁止真实HTTP/asyncHTTP及非15449 TCP（含本机代理），harness明确禁用记忆/上下文后台回调；需重跑聊天与相关final门禁并保存失效/纠正边界。未修改部署服务/数据库或删除用户数据。
+
+Task9: 实际浏览器output debug发现前端NodeDebugPanel和宿主准备早返回白名单都遗漏output；此前Task5只测纯runnable并未覆盖完整HTTP准备，原声明范围不完整。两层补output，新增普通来源/精确子流来源真实HTTP RED→GREEN（202专项PASS），FE18专项PASS；首轮错误fixture别名不是行为RED，已保存并恢复实现后重新确认2真实路由FAIL再GREEN。PG新增真实output HTTP debug，DML/DDL尝试零、快照/镜像/registry/audit无写断言。最终全量/PG/FE与浏览器需在此修复后刷新。
+Task 9: complete (commits d87ebd4..cf7f0c0, tests: uv run --no-sync pytest tests/unit/llm/test_workflow_current_parameters.py tests/unit/workflow/test_output_admission_paths.py tests/unit/workflow/test_api_node_debug.py -q --strict-markers → 139 passed, 3 warnings in 5.98s)
+
+
+Task9最终收口：最终unit4381/PG400/FE1386、make check0错误0警告、compileall、type/build、冻结签名、dependency/app import和性能冒烟均PASS；workflow94.37%、合并host LLM94.13%、前端核心5文件99.81%。最终源码cf7f0c05，随后8测试仅格式化AST相同；source-fingerprint/diff记录实际字节。唯一review三Important修复闭环，无deferred Minor；完整O/S/场景映射见final/verification-report.md。
+
+Task9环境事件纠正边界：最终harness仅禁memory_add，真实L2 context_record保持并验证新chat两轮/刷新历史；上面早期“记忆/上下文都禁用”的初步记录不作为最终事实。最终guard为lazy HTTP block和owned15449 TCP-only，真实vendor请求的旧chat证据排除。原始失败与修复输出均保留。

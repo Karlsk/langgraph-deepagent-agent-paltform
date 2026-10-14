@@ -1,14 +1,14 @@
 # Workflow 配置与编排改造 specs
 
 > 2026-10-14 文档收口。**产品尚未上线，采用一套当前契约，无历史版本兼容要求。**
-> Spec 01 已实施、复验并完成文档收口；Spec 02–04 设计已收口、待实施。
+> Spec 01/02 已实施、验收并完成文档收口；Spec 03–04 设计已收口、待实施。
 > 产品调查基线：Python `workflow-reimp` / `f0ec797b`；Go 对照 `go-hify` / `59d701c`。
 
 ## 1. 产品前提与范围
 
 保留 Python 的 LangGraph 调度、变量池、发布快照、版本钉选、运行审计、SSE、聊天历史和临时调试，降低节点配置与流程编排成本。Go 作为表单与交互参照。
 
-后续改造直接更新当前 DSL 和执行契约，不建设旧版本兼容层、双解释器、旧版设计器、转换预览或历史数据迁移方案。开发样例和测试夹具随当前契约调整；本次文档收口不操作数据库、不删除快照、不修改代码。
+后续改造直接更新当前 DSL 和执行契约，不建设旧版本兼容层、双解释器、旧版设计器、转换预览或历史数据迁移方案。开发样例和测试夹具随当前契约调整；此前文档收口本身不授权数据库清理；Spec02另获用户确认实施，代码及当前夹具按其批准计划交付。未删除用户快照或草稿。
 
 快照正文/hash不可变、所钉版本准确、用户草稿保真与权限/安全门禁仍是产品正确性要求，不属于旧版本兼容。
 
@@ -18,7 +18,7 @@
 |---|---|---|---|
 | [00-overall-design.md](00-overall-design.md) | 共享规则、决策、范围与实施顺序 | 设计已收口 | 无 |
 | [spec-01-node-descriptors-consistency.md](spec-01-node-descriptors-consistency.md) | 配置一致性、节点描述、静态准入与参数装配 | 已实施、已验收、文档已收口 | 总设计 |
-| [spec-02-output-contract.md](spec-02-output-contract.md) | 正式输出映射、统一输出检查、LLM结构化结果 | 设计已收口、计划待审 | Spec 01 |
+| [spec-02-output-contract.md](spec-02-output-contract.md) | 正式输出映射、统一输出检查、LLM结构化结果 | 已实施、已验收、文档已收口 | Spec 01 |
 | [spec-03-node-forms-references.md](spec-03-node-forms-references.md) | 专用表单、所钉子流契约、上下文变量选择 | 设计已收口、待实施 | Spec 01–02 |
 | [spec-04-editor-orchestration.md](spec-04-editor-orchestration.md) | 原子变更、分支、Loop容器、撤销重做 | 设计已收口、待实施 | Spec 01–03 |
 | [spec-01-contract-proposal.md](spec-01-contract-proposal.md) | 2026-10-13 已批准契约修订记录 | 已归档；不是第二份实施spec | 当前接口以权威契约为准 |
@@ -29,16 +29,17 @@
 
 当前已实现接口以 [CONTRACT-v2.md](../workflow-reimp/CONTRACT-v2.md) 为单一权威，Spec 01 的DTO/注册/API集中于§4.19，归档提案不再承担接口定义的唯一来源。
 
-本次授权是收口01–04文档及明确上线前产品前提。02–04的目标行为在各spec中统一描述；编码时先把本阶段精确接口同步到权威契约，再执行任务与验收。设计收口不代表实现完成，不自动授权部署、数据库清理或发布。
+用户先授权收口01–04文档及明确上线前产品前提，后另行确认Spec02实施计划与CONTRACT-v2§4.20；该阶段现已实施验收。03–04的目标行为在各spec中统一描述；编码时先把本阶段精确接口同步到权威契约，再执行任务与验收。设计收口不代表实现完成，不自动授权部署、数据库清理或发布。
 
 现行DSL的 `schema_version="2"` 作为当前格式标识继续使用，02直接更新其task输出语义，不新增 `"3"` 或两套执行规则。工作流 `version` 仍标识不可变正文，和DSL格式标识分开。chat与task按kind区分业务能力。
 
 ## 4. 当前实施事实
 
 - Spec 01 的N01–N09已完成：配置分区保真、明确模型绑定、参数零值与重试、统一删除、草稿错误所有权、纯描述、共同准入与服务端描述消费。
-- 最新全量复验：后端4198、前端1418/127；compileall、lint/typecheck、前端type-check/build通过；workflow覆盖94.47%。造成类型错误的10份未跟踪副本已清理，当前工作区前端检查通过。
+- Spec01收口时全量复验（历史时点）：后端4198、前端1418/127；compileall、lint/typecheck、前端type-check/build通过；workflow覆盖94.47%。造成类型错误的10份未跟踪副本已清理，当前工作区前端检查通过。
 - 真实浏览器与PostgreSQL48项使用此前实际通过的证据，本次复验没有重新执行；相关源码指纹一致。详见[当前收口报告](evidence/spec-01/prelaunch-closeout/verification-report.md)。
-- Spec 02–04任务框保留未完成状态，不把文档整理记作功能交付。
+- Spec02 O01–O12与S02-01..16已完成：正式output、共同写/必填路径证明、结构化LLM及UI、统一准入、精确pin/debug/snippet/audit闭环。最终unit4381、PG400、前端1386，workflow覆盖94.37%（合并host LLM94.13%），前端核心99.81%，静态与构建门禁通过。见[Spec02最终报告](evidence/spec-02/final/verification-report.md)，包括复核修复、浏览器证据及已纠正的记忆请求隔离事件。
+- Spec03–04任务框继续未完成，不把前置控件或文档整理记作阶段交付。
 
 此前[原验收](evidence/spec-01/final/verification-report.md)、[参数补修](evidence/spec-01/history-compat-fix/verification-report.md)及[执行账本](evidence/spec-01/progress.md)保留各自时点的实验事实，兼容目标和副本错误说明不再作为当前要求或当前状态。
 
@@ -48,4 +49,4 @@
 
 文档收口检查所有相对链接、任务编号、前后依赖、阶段状态与契约来源。原始验收日志保留真实结果，不改写旧报告为本次通过。
 
-2026-10-14 Spec02实施准备：[计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)、[账本](evidence/spec-02/progress.md)与CONTRACT§4.20待审增补已形成，当前尚未编写产品代码；用户审阅后按已选本地执行方式推进。
+2026-10-14 Spec02已按获批[计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)与CONTRACT§4.20完成实施、复核及验收；[账本](evidence/spec-02/progress.md)和[最终报告](evidence/spec-02/final/verification-report.md)是当前状态与证据来源。

@@ -1,5 +1,6 @@
 """Actual HTTP → read-only facts → formal Runnable/child graph product acceptance."""
 
+# ruff: noqa: F811 — pytest injects fixtures imported into this test module.
 import hashlib
 import copy
 import json
@@ -233,7 +234,10 @@ def assert_readonly(database: DebugDatabase, before: dict[str, str], *, transact
 
 @pytest.mark.parametrize("case", ["success", "failed", "incomplete"])
 def test_debug_route_writes_no_workflow_tables_and_emits_goldens(
-    product_client: TestClient, debug_database: DebugDatabase, monkeypatch: pytest.MonkeyPatch, case: str  # noqa: F811 — imported pytest fixture
+    product_client: TestClient,
+    debug_database: DebugDatabase,  # noqa: F811 — imported pytest fixture
+    monkeypatch: pytest.MonkeyPatch,
+    case: str,  # noqa: F811 — imported pytest fixture
 ) -> None:
     """Golden outputs are produced by backend routing, real SQL and real Python sandbox."""
     definition = debug_definition({"ref": ["input", "sample"]}, fields=[FieldDef(key="sample", type=FieldType.str)])
@@ -278,7 +282,9 @@ def test_debug_route_writes_no_workflow_tables_and_emits_goldens(
     "failure", ["root_missing", "version_missing", "key_missing", "loop", "invalid_binding", "hash"]
 )
 def test_prepare_and_execute_rejections_are_readonly(
-    product_client: TestClient, debug_database: DebugDatabase, failure: str  # noqa: F811 — imported pytest fixture
+    product_client: TestClient,
+    debug_database: DebugDatabase,  # noqa: F811 — imported pytest fixture
+    failure: str,  # noqa: F811 — imported pytest fixture
 ) -> None:
     """No run/SQL write is created even when preparation or renewed execute checks fail."""
     definition = debug_body("x") if failure == "loop" else debug_definition()
@@ -321,7 +327,13 @@ def test_selected_child_graph_loop_preserves_pin_and_activation_identity(
     child.workflow_id = "child"
     child.nodes[0].config.update(items=["一", "二"], parallel=parallel)
     child.outputs = [FieldDef(key="collected", type=FieldType.list)]
-    child.nodes.append(Node(key="result", type="output", inputs={"collected": {"ref": ["nodes", child.entry_point, "outputs", "collected"]}}))
+    child.nodes.append(
+        Node(
+            key="result",
+            type="output",
+            inputs={"collected": {"ref": ["nodes", child.entry_point, "outputs", "collected"]}},
+        )
+    )
     child.edges = [Edge(source=child.entry_point, target="result"), Edge(source="result", target="END")]
     root = caller("parent", pin=None)
     root.nodes[0].outputs = child.outputs
@@ -370,7 +382,9 @@ def test_selected_child_graph_loop_preserves_pin_and_activation_identity(
 
 
 def test_real_sdk_overlapping_route_roots_release_readers_before_model(
-    product_client: TestClient, debug_database: DebugDatabase, offline_sdk: SDK  # noqa: F811 — imported pytest fixture
+    product_client: TestClient,
+    debug_database: DebugDatabase,  # noqa: F811 — imported pytest fixture
+    offline_sdk: SDK,  # noqa: F811 — imported pytest fixture
 ) -> None:
     """Two HTTP workers keep actual SDK spans/roots isolated while no DB handle is held."""
     barrier = Barrier(2)
@@ -450,7 +464,9 @@ async def test_pg_disconnect_finishes_once_without_writes(
 
 
 def test_pg_soft_timeout_releases_worker_without_writes(
-    product_client: TestClient, debug_database: DebugDatabase, monkeypatch: pytest.MonkeyPatch  # noqa: F811 — imported pytest fixture
+    product_client: TestClient,
+    debug_database: DebugDatabase,  # noqa: F811 — imported pytest fixture
+    monkeypatch: pytest.MonkeyPatch,  # noqa: F811 — imported pytest fixture
 ) -> None:
     """Soft timeout waits for actual synchronous completion and reports failed/TIMEOUT."""
     definition = debug_definition()
@@ -481,7 +497,10 @@ def test_pg_soft_timeout_releases_worker_without_writes(
 
 @pytest.mark.parametrize("case", ["body", "http", "ssrf", "sandbox", "capacity", "neighbors"])
 def test_pg_formal_body_http_and_safety_admission(
-    product_client: TestClient, debug_database: DebugDatabase, monkeypatch: pytest.MonkeyPatch, case: str  # noqa: F811 — imported pytest fixture
+    product_client: TestClient,
+    debug_database: DebugDatabase,  # noqa: F811 — imported pytest fixture
+    monkeypatch: pytest.MonkeyPatch,
+    case: str,  # noqa: F811 — imported pytest fixture
 ) -> None:
     """Real route dispatch preserves body identity and formal safety before execution."""
     definition = debug_body({"ref": ["sys", "iteration_item"]}) if case == "body" else debug_definition()
@@ -558,7 +577,9 @@ class ProductToolChat(ToolChat):
 
 
 def test_pg_formal_react_uses_offline_tool_and_preserves_ports(
-    product_client: TestClient, debug_database: DebugDatabase, offline_sdk: SDK  # noqa: F811 — imported pytest fixture
+    product_client: TestClient,
+    debug_database: DebugDatabase,  # noqa: F811 — imported pytest fixture
+    offline_sdk: SDK,  # noqa: F811 — imported pytest fixture
 ) -> None:
     """Provider facts remain real; generation and tool effect are explicitly offline."""
     definition = debug_definition()

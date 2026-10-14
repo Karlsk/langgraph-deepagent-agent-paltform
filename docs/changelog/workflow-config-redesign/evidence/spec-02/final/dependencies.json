@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "matches": [
+    {
+      "file": "app/workflow/security.py",
+      "line": 12,
+      "approved_composition_root": true
+    },
+    {
+      "file": "app/workflow/api.py",
+      "line": 46,
+      "approved_composition_root": true
+    },
+    {
+      "file": "app/workflow/api.py",
+      "line": 47,
+      "approved_composition_root": true
+    },
+    {
+      "file": "app/workflow/api.py",
+      "line": 48,
+      "approved_composition_root": true
+    }
+  ],
+  "scope": "workflow kernel; existing api/security composition-root exceptions"
+}

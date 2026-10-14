@@ -1,0 +1,20 @@
+{
+  "python": "3.13.11",
+  "platform": "macOS-26.3-arm64-arm-64bit-Mach-O",
+  "packages": {
+    "langchain-openai": "1.0.2",
+    "langchain-anthropic": "1.5.5",
+    "langchain-core": "1.5.4",
+    "langgraph": "1.2.11",
+    "httpx": "0.28.1",
+    "pytest": "8.3.5",
+    "pytest-cov": "7.1.0",
+    "sqlmodel": "0.0.38",
+    "pydantic": "2.11.1",
+    "psycopg2-binary": "2.9.10"
+  },
+  "node": "v25.6.1",
+  "lock_sha_location": "source-fingerprint.json.gz",
+  "external_tracing": "disabled / offline exporter in tests",
+  "source": "final installed runtime"
+}

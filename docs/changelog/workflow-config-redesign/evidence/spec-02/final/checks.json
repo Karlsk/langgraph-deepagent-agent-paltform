@@ -1,0 +1,110 @@
+[
+  {
+    "name": "unit",
+    "evidence": "unit-final.log.gz",
+    "exit_code": 0,
+    "passed": 4381,
+    "elapsed_seconds": 275.39,
+    "date_local": "2026-10-14",
+    "scope": "accepted final source; same AST after formatting"
+  },
+  {
+    "name": "PG",
+    "evidence": "pg-accepted-current.log",
+    "exit_code": 0,
+    "passed": 400,
+    "elapsed_seconds": 163.99,
+    "date_local": "2026-10-14",
+    "scope": "accepted final source; same AST after formatting"
+  },
+  {
+    "name": "frontend",
+    "evidence": "frontend-accepted-current.log.gz",
+    "exit_code": 0,
+    "passed": 1386,
+    "elapsed_seconds": 52.96,
+    "date_local": "2026-10-14",
+    "scope": "accepted final source; same AST after formatting"
+  },
+  {
+    "name": "make check",
+    "evidence": "check-closeout.log",
+    "exit_code": 0,
+    "passed": null,
+    "elapsed_seconds": null,
+    "date_local": "2026-10-14",
+    "scope": "accepted final source; same AST after formatting"
+  },
+  {
+    "name": "type-check",
+    "evidence": "frontend-type-accepted.log.gz",
+    "exit_code": 0,
+    "passed": null,
+    "elapsed_seconds": null,
+    "date_local": "2026-10-14",
+    "scope": "accepted final source; same AST after formatting"
+  },
+  {
+    "name": "build",
+    "evidence": "frontend-build-accepted.log.gz",
+    "exit_code": 0,
+    "passed": null,
+    "elapsed_seconds": 22.76,
+    "date_local": "2026-10-14",
+    "scope": "accepted final source; same AST after formatting"
+  },
+  {
+    "name": "compileall",
+    "evidence": "compileall-closeout.log",
+    "exit_code": 0,
+    "passed": null,
+    "elapsed_seconds": null,
+    "date_local": "2026-10-14",
+    "scope": "accepted final source; same AST after formatting"
+  },
+  {
+    "name": "contract signatures",
+    "evidence": "signatures.log.gz",
+    "exit_code": 0,
+    "passed": null,
+    "elapsed_seconds": null,
+    "date_local": "2026-10-14",
+    "scope": "accepted final source; same AST after formatting"
+  },
+  {
+    "name": "established signatures",
+    "evidence": "established-signatures.log.gz",
+    "exit_code": 0,
+    "passed": 6,
+    "elapsed_seconds": 0.03,
+    "date_local": "2026-10-14",
+    "scope": "accepted final source; same AST after formatting"
+  },
+  {
+    "name": "app import",
+    "evidence": "app-import.log.gz",
+    "exit_code": 0,
+    "passed": null,
+    "elapsed_seconds": null,
+    "date_local": "2026-10-14",
+    "scope": "accepted final source; same AST after formatting"
+  },
+  {
+    "name": "network guard",
+    "evidence": "network-guard-probe.log",
+    "exit_code": 0,
+    "passed": null,
+    "elapsed_seconds": null,
+    "date_local": "2026-10-14",
+    "scope": "accepted final source; same AST after formatting"
+  },
+  {
+    "name": "Task9 end",
+    "evidence": "execution-scratch/task-9-tests.log",
+    "exit_code": 0,
+    "passed": 139,
+    "elapsed_seconds": 5.98,
+    "date_local": "2026-10-14",
+    "scope": "accepted final source; same AST after formatting"
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "schema": "spec02_browser_4d698f3768cc4d5b8b685a19db5e0c2f",
+  "backend_port": 8009,
+  "frontend_port": 5179,
+  "real_routes": true,
+  "real_postgresql": true,
+  "model_transport": "actual ChatOpenAI + httpx.MockTransport; accepted rerun blocks real HTTP/TCP",
+  "http": "explicit mock_enabled",
+  "checkpoint": "MemorySaver for browser; PG checkpoint regression separate",
+  "background_lifespan": "isolated offline replacement; no production startup jobs",
+  "workflow_ids": [
+    "browser_text",
+    "browser_structured",
+    "browser_parent",
+    "browser_http",
+    "browser_exclusive",
+    "browser_missing",
+    "browser_parallel",
+    "browser_loop",
+    "browser_chat"
+  ],
+  "user": "task-owned disposable test user",
+  "agent_app_id": 1,
+  "memory_add": "disabled in final browser harness only",
+  "context_record": "real L2 history on task-owned DATA_ROOT enabled",
+  "accepted_chat_session": "45e625a4-3979-4e4d-b967-45747e7118e5",
+  "excluded_chat_session": "82edd373-eaca-4189-917a-d743d358da98",
+  "isolation_incident": "first chat background mem0 made one observed external vendor request; excluded, stopped, stronger guard and fresh chat rerun"
+}

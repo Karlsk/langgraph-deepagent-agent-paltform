@@ -1,0 +1,5 @@
+PASS blocked TCP ('127.0.0.1', 7890) spec02 final verification blocked TCP outside owned PostgreSQL
+PASS blocked TCP ('203.0.113.1', 443) spec02 final verification blocked TCP outside owned PostgreSQL
+PASS blocked real HTTP before transport spec02 final verification blocked real HTTP transport
+PASS blocked real async HTTP before transport spec02 final verification blocked real async HTTP transport
+PASS explicit MockTransport works without external I/O

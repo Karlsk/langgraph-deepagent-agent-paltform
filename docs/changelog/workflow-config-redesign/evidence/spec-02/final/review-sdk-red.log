@@ -1,0 +1,70 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_____ test_sdk_cannot_silently_drop_explicit_zero_on_unknown_gateway[env] ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x116866b10>
+origin = 'env'
+
+    @pytest.mark.parametrize("origin", ["env", "resource", "node"])
+    def test_sdk_cannot_silently_drop_explicit_zero_on_unknown_gateway(
+        monkeypatch: pytest.MonkeyPatch, origin: str
+    ) -> None:
+        """Real SDK construction must reject lost explicit sampling before any request."""
+        monkeypatch.setenv("OPENAI_API_KEY", "offline")
+        provider = Provider(name="offline", type="OPENAI", base_url="https://offline.invalid/v1", auth_config={"api_key": "offline"})
+        model = ModelConfig(provider_id=1, name="model", model_id="gpt-5-custom", extra_params={"temperature": 0} if origin == "resource" else {})
+        if origin == "env":
+            cfg = LLMConfig(model_name="gpt-5-custom", base_url=provider.base_url, temperature=0)
+>           with pytest.raises(ConfigError, match="temperature"):
+E           Failed: DID NOT RAISE <class 'app.workflow.models.ConfigError'>
+
+tests/unit/llm/test_workflow_current_parameters.py:52: Failed
+___ test_sdk_cannot_silently_drop_explicit_zero_on_unknown_gateway[resource] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x117a388a0>
+origin = 'resource'
+
+    @pytest.mark.parametrize("origin", ["env", "resource", "node"])
+    def test_sdk_cannot_silently_drop_explicit_zero_on_unknown_gateway(
+        monkeypatch: pytest.MonkeyPatch, origin: str
+    ) -> None:
+        """Real SDK construction must reject lost explicit sampling before any request."""
+        monkeypatch.setenv("OPENAI_API_KEY", "offline")
+        provider = Provider(name="offline", type="OPENAI", base_url="https://offline.invalid/v1", auth_config={"api_key": "offline"})
+        model = ModelConfig(provider_id=1, name="model", model_id="gpt-5-custom", extra_params={"temperature": 0} if origin == "resource" else {})
+        if origin == "env":
+            cfg = LLMConfig(model_name="gpt-5-custom", base_url=provider.base_url, temperature=0)
+            with pytest.raises(ConfigError, match="temperature"):
+                build_chat_client(cfg, key="llm", deps=None)
+        else:
+>           with pytest.raises(ValueError, match="temperature"):
+E           Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/llm/test_workflow_current_parameters.py:55: Failed
+_____ test_sdk_cannot_silently_drop_explicit_zero_on_unknown_gateway[node] _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1179b9fd0>
+origin = 'node'
+
+    @pytest.mark.parametrize("origin", ["env", "resource", "node"])
+    def test_sdk_cannot_silently_drop_explicit_zero_on_unknown_gateway(
+        monkeypatch: pytest.MonkeyPatch, origin: str
+    ) -> None:
+        """Real SDK construction must reject lost explicit sampling before any request."""
+        monkeypatch.setenv("OPENAI_API_KEY", "offline")
+        provider = Provider(name="offline", type="OPENAI", base_url="https://offline.invalid/v1", auth_config={"api_key": "offline"})
+        model = ModelConfig(provider_id=1, name="model", model_id="gpt-5-custom", extra_params={"temperature": 0} if origin == "resource" else {})
+        if origin == "env":
+            cfg = LLMConfig(model_name="gpt-5-custom", base_url=provider.base_url, temperature=0)
+            with pytest.raises(ConfigError, match="temperature"):
+                build_chat_client(cfg, key="llm", deps=None)
+        else:
+>           with pytest.raises(ValueError, match="temperature"):
+E           Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/llm/test_workflow_current_parameters.py:55: Failed
+=========================== short test summary info ============================
+FAILED tests/unit/llm/test_workflow_current_parameters.py::test_sdk_cannot_silently_drop_explicit_zero_on_unknown_gateway[env]
+FAILED tests/unit/llm/test_workflow_current_parameters.py::test_sdk_cannot_silently_drop_explicit_zero_on_unknown_gateway[resource]
+FAILED tests/unit/llm/test_workflow_current_parameters.py::test_sdk_cannot_silently_drop_explicit_zero_on_unknown_gateway[node]
+3 failed, 36 deselected in 0.47s

@@ -151,8 +151,23 @@ def test_pinned_optional_empty_output_replaces_stale_value(pg_engine: Engine, mi
     child.nodes = [node for node in child.nodes if node.type != "output"]
     child.outputs = [optional]
     child.inputs = [dsl.FieldDef(key="provide", type=dsl.FieldType.bool, required=False, default=False)]
-    child.nodes.append(dsl.Node(key="result", type="output", inputs={"value": {"ref": ["nodes", "empty", "outputs", "value"]}}, outputs=[optional]))
-    child.edges = [dsl.Edge(source="emit", target="empty"), dsl.Edge(source="empty", target="result", condition={"op": "eq", "left": {"ref": ["input", "provide"]}, "right": True}), dsl.Edge(source="empty", target="END", condition={"op": "truthy", "left": True})]
+    child.nodes.append(
+        dsl.Node(
+            key="result",
+            type="output",
+            inputs={"value": {"ref": ["nodes", "empty", "outputs", "value"]}},
+            outputs=[optional],
+        )
+    )
+    child.edges = [
+        dsl.Edge(source="emit", target="empty"),
+        dsl.Edge(
+            source="empty",
+            target="result",
+            condition={"op": "eq", "left": {"ref": ["input", "provide"]}, "right": True},
+        ),
+        dsl.Edge(source="empty", target="END", condition={"op": "truthy", "left": True}),
+    ]
     parent = caller()
     parent.outputs = [optional]
     parent.inputs = [dsl.FieldDef(key="provide", type=dsl.FieldType.bool, required=False, default=False)]
@@ -167,7 +182,15 @@ def test_pinned_optional_empty_output_replaces_stale_value(pg_engine: Engine, mi
             config={"code": "def main():\n    return {'value': 'stale-parent'}", "sandboxed": False},
         ),
     )
-    parent.edges = [dsl.Edge(source="emit_parent", target="call_child"), dsl.Edge(source="call_child", target="result", condition={"op": "eq", "left": {"ref": ["input", "provide"]}, "right": True}), dsl.Edge(source="call_child", target="END", condition={"op": "truthy", "left": True})]
+    parent.edges = [
+        dsl.Edge(source="emit_parent", target="call_child"),
+        dsl.Edge(
+            source="call_child",
+            target="result",
+            condition={"op": "eq", "left": {"ref": ["input", "provide"]}, "right": True},
+        ),
+        dsl.Edge(source="call_child", target="END", condition={"op": "truthy", "left": True}),
+    ]
     with Session(pg_engine) as session:
         store.save_definition(child, session=session)
         store.save_definition(parent, session=session)

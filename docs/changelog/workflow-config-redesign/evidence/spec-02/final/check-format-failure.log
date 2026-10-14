@@ -1,0 +1,133 @@
+uv run ruff check .
+tests/integration/workflow/test_p6_node_debug_product_chain.py:237:5: F811 Redefinition of unused `debug_database` from line 42
+    |
+235 | def test_debug_route_writes_no_workflow_tables_and_emits_goldens(
+236 |     product_client: TestClient,
+237 |     debug_database: DebugDatabase,
+    |     ^^^^^^^^^^^^^^ F811
+238 |     monkeypatch: pytest.MonkeyPatch,
+239 |     case: str,  # noqa: F811 — imported pytest fixture
+    |
+    = help: Remove definition: `debug_database`
+
+tests/integration/workflow/test_p6_node_debug_product_chain.py:285:5: F811 Redefinition of unused `debug_database` from line 42
+    |
+283 | def test_prepare_and_execute_rejections_are_readonly(
+284 |     product_client: TestClient,
+285 |     debug_database: DebugDatabase,
+    |     ^^^^^^^^^^^^^^ F811
+286 |     failure: str,  # noqa: F811 — imported pytest fixture
+287 | ) -> None:
+    |
+    = help: Remove definition: `debug_database`
+
+tests/integration/workflow/test_p6_node_debug_product_chain.py:385:5: F811 Redefinition of unused `debug_database` from line 42
+    |
+383 | def test_real_sdk_overlapping_route_roots_release_readers_before_model(
+384 |     product_client: TestClient,
+385 |     debug_database: DebugDatabase,
+    |     ^^^^^^^^^^^^^^ F811
+386 |     offline_sdk: SDK,  # noqa: F811 — imported pytest fixture
+387 | ) -> None:
+    |
+    = help: Remove definition: `debug_database`
+
+tests/integration/workflow/test_p6_node_debug_product_chain.py:467:5: F811 Redefinition of unused `debug_database` from line 42
+    |
+465 | def test_pg_soft_timeout_releases_worker_without_writes(
+466 |     product_client: TestClient,
+467 |     debug_database: DebugDatabase,
+    |     ^^^^^^^^^^^^^^ F811
+468 |     monkeypatch: pytest.MonkeyPatch,  # noqa: F811 — imported pytest fixture
+469 | ) -> None:
+    |
+    = help: Remove definition: `debug_database`
+
+tests/integration/workflow/test_p6_node_debug_product_chain.py:500:5: F811 Redefinition of unused `debug_database` from line 42
+    |
+498 | def test_pg_formal_body_http_and_safety_admission(
+499 |     product_client: TestClient,
+500 |     debug_database: DebugDatabase,
+    |     ^^^^^^^^^^^^^^ F811
+501 |     monkeypatch: pytest.MonkeyPatch,
+502 |     case: str,  # noqa: F811 — imported pytest fixture
+    |
+    = help: Remove definition: `debug_database`
+
+tests/integration/workflow/test_p6_node_debug_product_chain.py:580:5: F811 Redefinition of unused `debug_database` from line 42
+    |
+578 | def test_pg_formal_react_uses_offline_tool_and_preserves_ports(
+579 |     product_client: TestClient,
+580 |     debug_database: DebugDatabase,
+    |     ^^^^^^^^^^^^^^ F811
+581 |     offline_sdk: SDK,  # noqa: F811 — imported pytest fixture
+582 | ) -> None:
+    |
+    = help: Remove definition: `debug_database`
+
+tests/integration/workflow/test_snippet_product_paths.py:191:5: F811 Redefinition of unused `snippet_database` from line 34
+    |
+189 | @pytest.fixture()
+190 | def product_client(
+191 |     snippet_database: SnippetDatabase, offline_sdk: SDK, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    |     ^^^^^^^^^^^^^^^^ F811
+192 | ) -> Iterator[TestClient]:  # noqa: F811
+193 |     """Real routing/auth dependency chain and owned PG recorder, offline model/tool capabilities."""
+    |
+    = help: Remove definition: `snippet_database`
+
+tests/integration/workflow/test_snippet_product_paths.py:191:40: F811 Redefinition of unused `offline_sdk` from line 37
+    |
+189 | @pytest.fixture()
+190 | def product_client(
+191 |     snippet_database: SnippetDatabase, offline_sdk: SDK, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    |                                        ^^^^^^^^^^^ F811
+192 | ) -> Iterator[TestClient]:  # noqa: F811
+193 |     """Real routing/auth dependency chain and owned PG recorder, offline model/tool capabilities."""
+    |
+    = help: Remove definition: `offline_sdk`
+
+tests/integration/workflow/test_snippet_product_paths.py:261:33: F811 Redefinition of unused `snippet_database` from line 34
+    |
+260 | def test_actual_http_wire_preserves_absence_through_frontend(
+261 |     product_client: TestClient, snippet_database: SnippetDatabase
+    |                                 ^^^^^^^^^^^^^^^^ F811
+262 | ) -> None:  # noqa: F811
+263 |     """Future plugin configuration and nested absence/null/defaults survive complete envelopes."""
+    |
+    = help: Remove definition: `snippet_database`
+
+tests/integration/workflow/test_snippet_product_paths.py:329:33: F811 Redefinition of unused `snippet_database` from line 34
+    |
+327 | @pytest.mark.parametrize("name", ["ordinary", "loop", "child"])
+328 | def test_three_formal_product_paths(
+329 |     product_client: TestClient, snippet_database: SnippetDatabase, offline_sdk: SDK, name: str
+    |                                 ^^^^^^^^^^^^^^^^ F811
+330 | ) -> None:  # noqa: F811
+331 |     """Snippet permission never bypasses manual wiring, formal validation/save and audit execution."""
+    |
+    = help: Remove definition: `snippet_database`
+
+tests/integration/workflow/test_snippet_product_paths.py:329:68: F811 Redefinition of unused `offline_sdk` from line 37
+    |
+327 | @pytest.mark.parametrize("name", ["ordinary", "loop", "child"])
+328 | def test_three_formal_product_paths(
+329 |     product_client: TestClient, snippet_database: SnippetDatabase, offline_sdk: SDK, name: str
+    |                                                                    ^^^^^^^^^^^ F811
+330 | ) -> None:  # noqa: F811
+331 |     """Snippet permission never bypasses manual wiring, formal validation/save and audit execution."""
+    |
+    = help: Remove definition: `offline_sdk`
+
+tests/integration/workflow/test_snippet_product_paths.py:523:33: F811 Redefinition of unused `snippet_database` from line 34
+    |
+522 | def test_formal_save_revalidates_pin_after_ready_preview(
+523 |     product_client: TestClient, snippet_database: SnippetDatabase
+    |                                 ^^^^^^^^^^^^^^^^ F811
+524 | ) -> None:  # noqa: F811
+525 |     """Deleting a pin between preview and PUT cannot be bypassed by ready_to_apply or hashes."""
+    |
+    = help: Remove definition: `snippet_database`
+
+Found 12 errors.
+make: *** [lint] Error 1

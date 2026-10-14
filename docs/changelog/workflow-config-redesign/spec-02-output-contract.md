@@ -1,11 +1,11 @@
 # Spec 02：正式输出映射与 LLM 结构化结果
 
-> 状态：计划与CONTRACT§4.20已获用户确认（2026-10-14），实施进行中。产品尚未上线，无历史版本兼容要求。依赖：[总设计](00-overall-design.md) D01–D04、[spec 01](spec-01-node-descriptors-consistency.md)。
-> 本阶段直接统一当前task执行契约，继续使用schema_version="2"格式标识。output节点、输出检查和结构化LLM按本文实施；编码前同步权威契约中受影响接口与V-23规则，不保留旧投影解释器。
+> 状态：已实施、独立复核、验收并完成文档收口（2026-10-14）；O01–O12完成。产品尚未上线，无历史版本兼容要求。依赖：[总设计](00-overall-design.md) D01–D04、[spec 01](spec-01-node-descriptors-consistency.md)。
+> 本阶段直接统一当前task执行契约，继续使用schema_version="2"格式标识。output节点、输出检查和结构化LLM按本文实施；权威契约§4.20已同步受影响接口与V-23规则，不保留旧投影解释器。
 
 ## 1. 问题与交付
 
-当前画布输出字段引用位于ui_layout，运行只拷贝唯一终端节点的同名顶层键。因此自定义结果名、对象子字段和互斥分支同名结果无法直接表达。LLM自定义outputs也不会改变其固定response/model/tokens返回。
+改造前画布输出字段引用位于ui_layout，运行只拷贝唯一终端节点的同名顶层键。因此自定义结果名、对象子字段和互斥分支同名结果无法直接表达。LLM自定义outputs也不会改变其固定response/model/tokens返回。
 
 交付两个独立任务组：A真正输出映射；B LLM结构化模式。保留现有调度、变量池、运行身份、版本、审计、SSE和调试。不引入新任务系统，不新增数组索引、任意表达式或输出reducer。
 
@@ -19,7 +19,7 @@
 
 ## 3. task output 节点契约
 
-复用Node基本形状，新增注册type=`output`。示例为目标DSL，UUID仅用于说明；当前代码尚未实现：
+复用Node基本形状，新增注册type=`output`。以下为当前DSL示例，UUID仅用于说明：
 
 ```yaml
 schema_version: "2"
@@ -80,7 +80,7 @@ S02-09：publish必须证明每条可能成功结束的执行均产出所有requ
 
 S02-10：运行结果再次validate_outputs；未选分支字段缺失保留为缺失，不补null/default伪造已产出。并行写冲突有运行兜底，失败在finish_run前结束审计。保留RunResult公开形状，仅output内容体现新契约。
 
-新增issue族：OUTPUT_BINDING_INVALID、OUTPUT_BINDING_TYPE_MISMATCH、OUTPUT_WRITER_CONFLICT、OUTPUT_SCHEMA_CONFLICT；复用PUBLISH_OUTPUTS_INCOMPLETE定位不完整路径。绑定问题定位nodes/{index}/inputs/{key}，节点契约问题定位nodes/{index}/outputs，流契约/必填证明定位outputs/{index}，共同写冲突同时定位相关output节点；编码前把code/path同步权威契约，用结构断言验收。
+新增issue族：OUTPUT_BINDING_INVALID、OUTPUT_BINDING_TYPE_MISMATCH、OUTPUT_WRITER_CONFLICT、OUTPUT_SCHEMA_CONFLICT；复用PUBLISH_OUTPUTS_INCOMPLETE定位不完整路径。绑定问题定位nodes/{index}/inputs/{key}，节点契约问题定位nodes/{index}/outputs，流契约/必填证明定位outputs/{index}，共同写冲突同时定位相关output节点；code/path已同步权威契约，并通过结构断言验收。
 
 ## 5. LLM 结构化模式
 
@@ -115,21 +115,21 @@ S02-16：LLM/ReAct模型采样参数temperature/max_tokens/top_p缺省表示“�
 
 ### A：正式输出
 
-- [ ] O01：同步D01–D03的单一当前输出/类型/参数契约与V-23替代规则，核对目标DB模型和开发夹具。
-- [ ] O02：RED：正式绑定、ref重命名、object字段、互斥与并行冲突、缺路径publish。
-- [ ] O03：实现当前DSL的output描述/节点、绑定校验和结果写入；GREEN。
-- [ ] O04：实现流schema合并与发布完成证明；覆盖循环零轮及不同长度join。
-- [ ] O05：RED后统一submission/build/快照的当前静态规则及节点/流容器检查，移除仅为历史兼容存在的分支；局部debug/snippet范围和安全准入有效。
-- [ ] O06：覆盖当前契约存储、热/冷编译、精确子流pin、debug、snippet和audit。
-- [ ] O07：前端正式output编辑替代伪输出执行绑定，保存/运行使用同一契约。
+- [x] O01：同步D01–D03的单一当前输出/类型/参数契约与V-23替代规则，核对目标DB模型和开发夹具。
+- [x] O02：RED：正式绑定、ref重命名、object字段、互斥与并行冲突、缺路径publish。
+- [x] O03：实现当前DSL的output描述/节点、绑定校验和结果写入；GREEN。
+- [x] O04：实现流schema合并与发布完成证明；覆盖循环零轮及不同长度join。
+- [x] O05：RED后统一submission/build/快照的当前静态规则及节点/流容器检查，移除仅为历史兼容存在的分支；局部debug/snippet范围和安全准入有效。
+- [x] O06：覆盖当前契约存储、热/冷编译、精确子流pin、debug、snippet和audit。
+- [x] O07：前端正式output编辑替代伪输出执行绑定，保存/运行使用同一契约。
 
 ### B：LLM 结构化
 
-- [ ] O08：冻结text/structured字段与供应商adapter策略，补fake返回矩阵。
-- [ ] O09：RED：原生/JSON模式、类型失败、extra字段、usage/trace、参数与重试。
-- [ ] O10：实现生成/解析/校验/契约正规化；禁止自定义outputs伪装生成能力。
-- [ ] O11：实现字段表与result引用目录，LLM→output→子流闭环。
-- [ ] O12：全门禁、PostgreSQL集成、浏览器及当前聊天/运行回归，记录限制。
+- [x] O08：冻结text/structured字段与供应商adapter策略，补fake返回矩阵。
+- [x] O09：RED：原生/JSON模式、类型失败、extra字段、usage/trace、参数与重试。
+- [x] O10：实现生成/解析/校验/契约正规化；禁止自定义outputs伪装生成能力。
+- [x] O11：实现字段表与result引用目录，LLM→output→子流闭环。
+- [x] O12：全门禁、PostgreSQL集成、浏览器及当前聊天/运行回归，记录限制。
 
 依赖：O01→O02→O03→O04；O05/O06依赖当前解析和输出规则；O08/O09可与A研究并行，O10依赖01描述和本阶段参数/输出契约；O12依赖全部。每个实现任务先有RED，不把跨链路契约测试压到最后。
 
@@ -153,9 +153,13 @@ S02-16：LLM/ReAct模型采样参数temperature/max_tokens/top_p缺省表示“�
 
 ## 9. 文档收口与实施状态
 
-2026-10-14已收口D01–D04、S02-01..16及O01–O12的目标范围，采用单一当前契约。所有任务仍待实施；不得把已完成的Spec 01参数修复或本次文档编辑当作本阶段功能。完成须具备正式output、路径证明、结构化生成、统一检查和全部当前功能验收证据。
+2026-10-14，D01–D04、S02-01..16及O01–O12全部实施与验收完成：正式output、流级类型/required证明、结构化生成、参数装配、统一当前准入及前端链路已闭环。唯一整段独立复核的3项Important已修复；浏览器补齐字段locator和完整output HTTP调试。
 
-## 10. 实施准备（2026-10-14）
+最终后端unit4381、真实PG400、前端1386/131文件全部通过；workflow覆盖94.37%（合并host LLM为94.13%）、前端核心5文件99.81%。make check、compileall、前端type-check/build及冻结签名通过。详见[最终验收报告](evidence/spec-02/final/verification-report.md)、[独立复核](evidence/spec-02/final/review.md)和[实施账本](evidence/spec-02/progress.md)。报告保留首轮后台记忆外部请求事件、纠正后的网络隔离与fresh聊天证据；实际vendor在线冒烟不作已验证声明。
+
+Spec03/04仍待实施；本阶段没有新增旧版兼容、历史数据迁移或部署操作。
+
+## 10. 实施批准与前置记录（2026-10-14）
 
 用户调用rdp-imp实施本spec；沿用本地workflow-reimp、不使用worktree、当前会话实施及最终独立复核。已形成[实施计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)和CONTRACT-v2§4.20可审阅增补，用户已“确认”计划与增补，Task1同步现行契约并执行离线门控；产品任务按计划依次实施。
 

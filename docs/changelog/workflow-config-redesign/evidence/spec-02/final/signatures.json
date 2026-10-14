@@ -1,0 +1,17 @@
+{
+  "llm_output_contract": "(config: app.workflow.node_configs.LLMConfig) -> list[app.workflow.dsl.FieldDef]",
+  "effective_node_outputs": "(node: app.workflow.dsl.Node, *, defaults: list[app.workflow.dsl.FieldDef]) -> list[app.workflow.dsl.FieldDef]",
+  "normalize_output_definition": "(defn: app.workflow.dsl.WorkflowDefinition) -> tuple[app.workflow.dsl.WorkflowDefinition, list[app.workflow.output_bindings.OutputStaticIssue]]",
+  "check_output_writers": "(defn: app.workflow.dsl.WorkflowDefinition, facts: app.workflow.topology.TopologyAnalysis) -> list[app.workflow.output_bindings.OutputStaticIssue]",
+  "validate_field_values": "(fields: 'list[FieldDef]', values: 'dict[str, Any]', *, prefix: 'str' = '') -> 'list[FieldError]'",
+  "prepare_structured_invocation": "(model: Any, fields: list[app.workflow.dsl.FieldDef]) -> tuple[typing.Any, bool]",
+  "decode_structured_result": "(response: Any, fields: list[app.workflow.dsl.FieldDef], *, native: bool) -> app.workflow.llm_structured.StructuredResult",
+  "check_node_static": "(node: 'Node') -> 'list[NodeStaticIssue]'",
+  "build_chat_client": "(cfg: 'LLMConfig | ReactConfig', *, key: 'str', deps: 'NodeDeps | None', label: 'str' = 'LLMNode') -> 'Any'",
+  "resolve_api_key": "(cfg: 'LLMConfig | ReactConfig', *, key: 'str', label: 'str' = 'LLMNode') -> 'str'",
+  "resolve_base_url": "(cfg: 'LLMConfig | ReactConfig') -> 'str | None'",
+  "OutputNode.__init__": "(self, key: str, config: dict[str, typing.Any], inputs: dict[str, typing.Any] | None = None, outputs: list[app.workflow.dsl.FieldDef] | None = None, deps: app.workflow.ports.NodeDeps | None = None) -> None",
+  "resolve_chat_model": "(reference: 'str', overrides: 'dict[str, Any] | None' = None) -> 'ChatOpenAI'",
+  "status": "PASS",
+  "contract": "CONTRACT-v2 \u00a74.20"
+}

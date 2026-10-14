@@ -16,7 +16,7 @@
 > [spec-p5](spec-p5-chat-memory-endpoints-publish.md) · [spec-p6](spec-p6-streaming-debug-snippet.md) · [spec-p6-01b](spec-p6-01b-sse.md) · [spec-p6-02](spec-p6-02-single-node-debug.md) · [spec-p6-03](spec-p6-03-snippet-copy-paste.md) ·
 > [spec-p7](spec-p7-neo4j-node.md) · [spec-p8](spec-p8-assign-merge-state.md)
 
-> **2026-10-14 产品前提与01–04文档收口（用户确认）**：产品尚未上线，无历史版本兼容要求。后续按一套当前契约演进，不新增schema3、双解释器、转换器、旧版编辑器或历史业务数据迁移门禁。发布快照、pin、聊天历史、审计与安全仍是产品要求。Spec 01已实施并完成文档收口；02已批准计划并开始实施，03–04设计已收口、待实施。旧批准/验收记录保留其时点，本次只修改文档、不改代码或数据库。
+> **2026-10-14 产品前提与01–04文档收口（用户确认）**：产品尚未上线，无历史版本兼容要求。后续按一套当前契约演进，不新增schema3、双解释器、转换器、旧版编辑器或历史业务数据迁移门禁。发布快照、pin、聊天历史、审计与安全仍是产品要求。Spec 01/02已实施并完成文档收口，03–04设计已收口、待实施。旧批准/验收记录保留其时点；先前文档整理本身不授权代码/数据库操作，Spec02另获用户确认的实施计划及§4.20授权。
 >
 > **2026-10-13 Spec 01 定向修订（批准记录）**：配置/描述共享、提交准入与历史快照策略、只读描述接口及删除草稿规则见[已批准修订](../workflow-config-redesign/spec-01-contract-proposal.md)。本批准记录反映Spec01时点；Spec02已获批，当前输出/参数/准入以§4.20及同步正文为准。实施计划及实现已完成，最新状态见[当前收口报告](../workflow-config-redesign/evidence/spec-01/prelaunch-closeout/verification-report.md)。
 
@@ -1602,7 +1602,7 @@ Spec02统一当前规则：ValidationContext不再包含node_admission；`check_
 
 ### 4.20 Spec 02 正式输出与结构化LLM（2026-10-14 用户已批准）
 
-> 用户2026-10-14明确“确认”，批准[实施计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)与本节完整增补。本节及同步后的§4.5/4.7/4.8/4.10/V-23为Spec02当前实施契约；批准不等于实现或验收完成。采用一套当前schema 2，不另建兼容解释器或提案。
+> 用户2026-10-14明确“确认”，批准[实施计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)与本节完整增补。本节及同步后的§4.5/4.7/4.8/4.10/V-23为Spec02当前实施契约。实施和验收已完成，见[Spec02最终报告](../workflow-config-redesign/evidence/spec-02/final/verification-report.md)；本次状态收口不改变已批准签名或语义。采用一套当前schema 2，不另建兼容解释器或提案。
 
 **范围与输出规则**：schema_version="2"。task的正式output节点直接替代终端同名投影；chat按kind保留当前文本Answer/声明answer取值与stream机制。output.config={}，inputs任意结果字段绑定，全部必需解析；outputs为正规化字段契约。output仅task外层，不在Loop body/普通回边，不允许业务后继，只到END。运行走BaseNode统一模板，节点返回字典，编译包装才写流output；task使用冲突检测reducer，chat保持自身投影/reducer。重复写同名字段即使值相同也失败，不last-wins。
 

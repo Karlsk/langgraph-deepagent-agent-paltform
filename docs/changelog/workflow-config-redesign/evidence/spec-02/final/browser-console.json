@@ -1,0 +1,8 @@
+[
+  {
+    "level": "warn",
+    "message": "ElementPlusError: [ElForm] unexpected width 0\n    at debugWarn (http://127.0.0.1:5179/node_modules/.vite/deps/element-plus.js?v=dbed3c08:9085:37)\n    at getLabelWidthIndex (http://127.0.0.1:5179/node_modules/.vite/deps/element-plus.js?v=dbed3c08:14826:55)\n    at Proxy.deregisterLabelWidth (http://127.0.0.1:5179/node_modules/.vite/deps/element-plus.js?v=dbed3c08:14836:19)\n    at http://127.0.0.1:5179/node_modules/.vite/deps/element-plus.js?v=dbed3c08:15068:84",
+    "timestamp": "2026-10-14T14:31:44.054Z",
+    "url": "http://127.0.0.1:5179/node_modules/.vite/deps/element-plus.js?v=dbed3c08"
+  }
+]

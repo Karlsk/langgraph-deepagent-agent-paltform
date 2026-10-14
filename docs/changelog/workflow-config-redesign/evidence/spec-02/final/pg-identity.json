@@ -1,0 +1,48 @@
+{
+  "Id": "0e974c221394f516d59fb0438c72eba62463011bf13acf1a33f4fb341fb71469",
+  "Name": "/pml-spec02-final-pg-d87ebd4f",
+  "State": {
+    "Status": "running",
+    "Running": true,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 39035,
+    "ExitCode": 0,
+    "Error": "",
+    "StartedAt": "2026-10-14T13:56:48.869018502Z",
+    "FinishedAt": "0001-01-01T00:00:00Z"
+  },
+  "NetworkSettings": {
+    "SandboxID": "f8e10cb62a3f70437c502f3594fad3738b7f426153fbc8f063db15b1589bf592",
+    "SandboxKey": "/var/run/docker/netns/f8e10cb62a3f",
+    "Ports": {
+      "5432/tcp": [
+        {
+          "HostIp": "127.0.0.1",
+          "HostPort": "15449"
+        }
+      ]
+    },
+    "Networks": {
+      "bridge": {
+        "IPAMConfig": null,
+        "Links": null,
+        "Aliases": null,
+        "DriverOpts": null,
+        "GwPriority": 0,
+        "NetworkID": "23098cc9f29ab076052960cda2224a2a23382c2386b050978d6ed580e040de69",
+        "EndpointID": "e7e5bdcf0ad6dce7ef8f67ae633f29410447e2550fbe888461a0e0702bd7f684",
+        "Gateway": "110.200.0.1",
+        "IPAddress": "110.200.0.3",
+        "MacAddress": "be:89:c3:7f:19:6e",
+        "IPPrefixLen": 24,
+        "IPv6Gateway": "",
+        "GlobalIPv6Address": "",
+        "GlobalIPv6PrefixLen": 0,
+        "DNSNames": null
+      }
+    }
+  }
+}

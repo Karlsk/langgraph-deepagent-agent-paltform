@@ -109,9 +109,19 @@ def _sample_definition() -> WorkflowDefinition:
                 type="http",
                 config={"timeout": 5},
                 inputs={"url": "https://offline.invalid", "method": "GET"},
-                outputs=[FieldDef(key="response", type=FieldType.object, fields=[FieldDef(key="label")]), FieldDef(key="url"), FieldDef(key="status_code", type=FieldType.int)],
+                outputs=[
+                    FieldDef(key="response", type=FieldType.object, fields=[FieldDef(key="label")]),
+                    FieldDef(key="url"),
+                    FieldDef(key="status_code", type=FieldType.int),
+                ],
             ),
-            Node(key="reply", type="python", inputs={"label": {"ref": ["nodes", "fetch", "outputs", "response", "label"]}}, config={"code": "def main(label): return {'answer': label}"}, outputs=[FieldDef(key="answer")]),
+            Node(
+                key="reply",
+                type="python",
+                inputs={"label": {"ref": ["nodes", "fetch", "outputs", "response", "label"]}},
+                config={"code": "def main(label): return {'answer': label}"},
+                outputs=[FieldDef(key="answer")],
+            ),
         ],
         edges=[
             Edge(source="classify", target="fetch"),
@@ -181,7 +191,9 @@ def test_save_writes_three_tables_and_snapshot(session: Session) -> None:
     assert classify.type == "llm"
     assert classify.inputs == {"system_prompt": "you are a classifier", "user_prompt": "offline"}
     assert classify.config == {}
-    assert classify.outputs == [field.model_dump(mode="json") for field in builtin_node_descriptor("llm").default_outputs]
+    assert classify.outputs == [
+        field.model_dump(mode="json") for field in builtin_node_descriptor("llm").default_outputs
+    ]
     assert classify.is_answer is True
     fetch = by_key["fetch"]
     assert fetch.type == "http"

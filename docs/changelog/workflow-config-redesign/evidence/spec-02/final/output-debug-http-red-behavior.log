@@ -1,0 +1,82 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_real_http_output_debug_prepares_required_facts_and_keeps_zero_writes[python] _
+
+client = <starlette.testclient.TestClient object at 0x1270292b0>
+database_engine = Engine(sqlite://), source = 'python'
+
+    @pytest.mark.parametrize("source", ["python", "subworkflow"])
+    def test_real_http_output_debug_prepares_required_facts_and_keeps_zero_writes(
+        client: TestClient, database_engine: Engine, source: str
+    ) -> None:
+        """The actual HTTP host admits output and reads an exact child pin only for its source contract."""
+        raw = definition()
+        binding = ["nodes", "work", "outputs", "data", "title"]
+        if source == "subworkflow":
+            child = definition()
+            child.workflow_id = "formal_child"
+            assert client.put("/workflows/formal_child", json=child.model_dump(mode="json")).status_code == 200
+            raw.nodes[0] = Node(key="work", type="subworkflow", config={"workflow_id": child.workflow_id, "version": 1, "inputs_mapping": {}})
+            binding = ["nodes", "work", "outputs", "summary"]
+            raw.nodes[1].inputs["summary"] = {"ref": binding}
+        assert client.put("/workflows/formal_admission", json=raw.model_dump(mode="json")).status_code == 200
+        raw.nodes.append(Node(key="unrelated", type="not_registered"))
+        client.app.dependency_overrides[api.get_node_debug_session_factory] = lambda: lambda: Session(database_engine)
+        with Session(database_engine) as session:
+            before = [(row.body, row.body_hash) for row in session.exec(select(WorkflowVersionAsset)).all()]
+        url = "/workflows/formal_admission/nodes/out/debug"
+        prepared = client.post(url + "/prepare", json={"definition": raw.model_dump(mode="json")})
+>       assert prepared.status_code == 200, prepared.text
+E       AssertionError: {"code":500,"message":"workflow debug response unavailable","data":null}
+E       assert 500 == 200
+E        +  where 500 = <Response [500 Internal Server Error]>.status_code
+
+tests/unit/workflow/test_output_admission_paths.py:474: AssertionError
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:719 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-90/test_real_http_output_debug_pr0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-10-14T15:13:11.527688Z", "module": "registry", "filename": "registry.py", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "lineno": 719, "environment": "development"}
+WARNING  app.workflow.registry:registry.py:719 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-90/test_real_http_output_debug_pr0/user_workflows", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-10-14T15:13:11.528023Z", "module": "registry", "filename": "registry.py", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "lineno": 719, "environment": "development"}
+------------------------------ Captured log call -------------------------------
+ERROR    app.workflow.api:api.py:1931 {"event": "workflow_node_debug_response_failed", "logger": "app.workflow.api", "level": "error", "timestamp": "2026-10-14T15:13:11.667411Z", "exception": "Traceback (most recent call last):\n  File \"/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py\", line 1926, in _node_debug_request\n    raise RuntimeError(\"debug preparation result missing\")\nRuntimeError: debug preparation result missing", "module": "api", "filename": "api.py", "func_name": "_node_debug_request", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", "lineno": 1931, "environment": "development"}
+Traceback (most recent call last):
+  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/api.py", line 1926, in _node_debug_request
+    raise RuntimeError("debug preparation result missing")
+RuntimeError: debug preparation result missing
+_ test_real_http_output_debug_prepares_required_facts_and_keeps_zero_writes[subworkflow] _
+
+client = <starlette.testclient.TestClient object at 0x1275c8f50>
+database_engine = Engine(sqlite://), source = 'subworkflow'
+
+    @pytest.mark.parametrize("source", ["python", "subworkflow"])
+    def test_real_http_output_debug_prepares_required_facts_and_keeps_zero_writes(
+        client: TestClient, database_engine: Engine, source: str
+    ) -> None:
+        """The actual HTTP host admits output and reads an exact child pin only for its source contract."""
+        raw = definition()
+        binding = ["nodes", "work", "outputs", "data", "title"]
+        if source == "subworkflow":
+            child = definition()
+            child.workflow_id = "formal_child"
+            assert client.put("/workflows/formal_child", json=child.model_dump(mode="json")).status_code == 200
+            raw.nodes[0] = Node(key="work", type="subworkflow", config={"workflow_id": child.workflow_id, "version": 1, "inputs_mapping": {}})
+            binding = ["nodes", "work", "outputs", "summary"]
+            raw.nodes[1].inputs["summary"] = {"ref": binding}
+        assert client.put("/workflows/formal_admission", json=raw.model_dump(mode="json")).status_code == 200
+        raw.nodes.append(Node(key="unrelated", type="not_registered"))
+        client.app.dependency_overrides[api.get_node_debug_session_factory] = lambda: lambda: Session(database_engine)
+        with Session(database_engine) as session:
+            before = [(row.body, row.body_hash) for row in session.exec(select(WorkflowVersionAsset)).all()]
+        url = "/workflows/formal_admission/nodes/out/debug"
+        prepared = client.post(url + "/prepare", json={"definition": raw.model_dump(mode="json")})
+>       assert prepared.status_code == 200, prepared.text
+E       AssertionError: {"code":422,"message":"workflow debug validation failed","data":{"metadata":{"issues":[{"field":"definition/nodes/0/config","code":"SUBWORKFLOW_NOT_FOUND","message":"workflow debug validation failed: SUBWORKFLOW_NOT_FOUND"},{"field":"definition/nodes/1/inputs/summary","code":"OUTPUT_BINDING_INVALID","message":"workflow debug validation failed: OUTPUT_BINDING_INVALID"},{"field":"definition/nodes/1/inputs/summary","code":"REF_NOT_FOUND","message":"workflow debug validation failed: REF_NOT_FOUND"}]}}}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/unit/workflow/test_output_admission_paths.py:474: AssertionError
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:719 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-90/test_real_http_output_debug_pr1", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-10-14T15:13:11.882675Z", "module": "registry", "filename": "registry.py", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "lineno": 719, "environment": "development"}
+WARNING  app.workflow.registry:registry.py:719 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-90/test_real_http_output_debug_pr1/user_workflows", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-10-14T15:13:11.882904Z", "module": "registry", "filename": "registry.py", "func_name": "load_definitions_from_dir", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "lineno": 719, "environment": "development"}
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_real_http_output_debug_prepares_required_facts_and_keeps_zero_writes[python]
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_real_http_output_debug_prepares_required_facts_and_keeps_zero_writes[subworkflow]
+2 failed, 31 deselected in 1.80s

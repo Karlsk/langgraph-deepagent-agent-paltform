@@ -1,0 +1,12 @@
+
+> agent-web@0.1.0 dev
+> vite --host 127.0.0.1 --port 5179 --strictPort
+
+
+  VITE v6.4.3  ready in 405 ms
+
+  ➜  Local:   http://127.0.0.1:5179/
+10:25:29 PM [vite] http proxy error: /api/v1/auth/login
+Error: connect ECONNREFUSED 127.0.0.1:8009
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1713:16)
+11:08:35 PM [vite] (client) hmr update /src/views/workflow/panel/NodeDebugPanel.vue

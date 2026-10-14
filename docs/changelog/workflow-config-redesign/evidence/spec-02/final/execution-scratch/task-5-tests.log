@@ -1,0 +1,40 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 30 items
+
+tests/unit/workflow/test_output_admission_paths.py::test_checker_and_context_have_one_current_signature PASSED [  3%]
+tests/unit/workflow/test_output_admission_paths.py::test_direct_validation_infers_flow_schema_before_structure_without_mutation PASSED [  6%]
+tests/unit/workflow/test_output_admission_paths.py::test_preview_and_put_return_identical_normalized_contract_and_zero_preview_writes PASSED [ 10%]
+tests/unit/workflow/test_output_admission_paths.py::test_build_cannot_bypass_reserved_generation_parameter_admission PASSED [ 13%]
+tests/unit/workflow/test_output_admission_paths.py::test_output_debug_uses_real_runnable_and_only_target_audit_despite_unrelated_errors PASSED [ 16%]
+tests/unit/workflow/test_output_admission_paths.py::test_output_snippet_normalizes_its_selected_contract_without_unrelated_scope[selection0] PASSED [ 20%]
+tests/unit/workflow/test_output_admission_paths.py::test_output_snippet_normalizes_its_selected_contract_without_unrelated_scope[selection1] PASSED [ 23%]
+tests/unit/workflow/test_output_admission_paths.py::test_resource_parameters_are_rejected_instead_of_silently_filtered[extra0] PASSED [ 26%]
+tests/unit/workflow/test_output_admission_paths.py::test_resource_parameters_are_rejected_instead_of_silently_filtered[extra1] PASSED [ 30%]
+tests/unit/workflow/test_output_admission_paths.py::test_resource_parameters_are_rejected_instead_of_silently_filtered[extra2] PASSED [ 33%]
+tests/unit/workflow/test_output_admission_paths.py::test_resource_parameters_are_rejected_instead_of_silently_filtered[extra3] PASSED [ 36%]
+tests/unit/workflow/test_output_admission_paths.py::test_resource_parameters_are_rejected_instead_of_silently_filtered[extra4] PASSED [ 40%]
+tests/unit/workflow/test_output_admission_paths.py::test_resource_parameters_are_rejected_instead_of_silently_filtered[extra5] PASSED [ 43%]
+tests/unit/workflow/test_output_admission_paths.py::test_resource_parameters_are_rejected_instead_of_silently_filtered[extra6] PASSED [ 46%]
+tests/unit/workflow/test_output_admission_paths.py::test_node_budget_override_wins_over_valid_resource_sdk_alias PASSED [ 50%]
+tests/unit/workflow/test_output_admission_paths.py::test_chat_structured_llm_is_rejected_in_full_build_debug_and_snippet PASSED [ 53%]
+tests/unit/workflow/test_output_admission_paths.py::test_output_debug_and_snippet_apply_target_location_rules[chat] PASSED [ 56%]
+tests/unit/workflow/test_output_admission_paths.py::test_output_debug_and_snippet_apply_target_location_rules[body] PASSED [ 60%]
+tests/unit/workflow/test_output_admission_paths.py::test_output_debug_and_snippet_apply_target_location_rules[cycle] PASSED [ 63%]
+tests/unit/workflow/test_output_admission_paths.py::test_output_debug_and_snippet_apply_target_location_rules[successor] PASSED [ 66%]
+tests/unit/workflow/test_output_admission_paths.py::test_multi_provider_flow_reference_does_not_skip_timing_checks PASSED [ 70%]
+tests/unit/workflow/test_output_admission_paths.py::test_direct_model_helper_rejects_extra_parameter_conflicts_before_factory PASSED [ 73%]
+tests/unit/workflow/test_output_admission_paths.py::test_raw_selected_child_is_normalized_before_parent_bindings_and_keeps_snapshot_facts PASSED [ 76%]
+tests/unit/workflow/test_output_admission_paths.py::test_output_snippet_roundtrip_preserves_uuid_refs_and_normalizes_manual_contract[selection0] PASSED [ 80%]
+tests/unit/workflow/test_output_admission_paths.py::test_output_snippet_roundtrip_preserves_uuid_refs_and_normalizes_manual_contract[selection1] PASSED [ 83%]
+tests/unit/workflow/test_output_admission_paths.py::test_whole_declared_node_output_reference_infers_object_contract PASSED [ 86%]
+tests/unit/workflow/test_output_admission_paths.py::test_build_cannot_bypass_current_output_field_shape_rules[json_fields-JSON_FIELDS_FORBIDDEN] PASSED [ 90%]
+tests/unit/workflow/test_output_admission_paths.py::test_build_cannot_bypass_current_output_field_shape_rules[depth-FIELDS_DEPTH_INVALID] PASSED [ 93%]
+tests/unit/workflow/test_output_admission_paths.py::test_catalog_reads_same_inferred_output_contract_without_mutating_source PASSED [ 96%]
+tests/unit/workflow/test_output_admission_paths.py::test_selected_child_normalization_cannot_erase_an_explicit_binding_conflict PASSED [100%]
+
+============================== 30 passed in 1.51s ==============================

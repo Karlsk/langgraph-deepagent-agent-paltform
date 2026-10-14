@@ -412,7 +412,11 @@ def test_retry_and_failure_keep_final_span_and_reset_context(
         next_result = _execute_current_workflow(session, succeeding_registry, "parent", {})
         assert next_result.status == "success"
         child = session.exec(select(WorkflowRun).where(WorkflowRun.parent_run_id == next_result.run_id)).one()
-        node = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == child.run_id, WorkflowNodeRunAsset.node_type == "llm")).one()
+        node = session.exec(
+            select(WorkflowNodeRunAsset).where(
+                WorkflowNodeRunAsset.run_id == child.run_id, WorkflowNodeRunAsset.node_type == "llm"
+            )
+        ).one()
         assert node.attempt == 1 and node.span_id != old_span_id
         assert child.trace_id != old_run.trace_id
         assert node.tokens == {"in": 2, "out": 3, "total": 5}

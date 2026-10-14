@@ -1,0 +1,72 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_______ test_responses_serialization_cannot_drop_explicit_sampling[env] ________
+
+origin = 'env'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12026ab10>
+
+    @pytest.mark.parametrize("origin", ["env", "resource", "node"])
+    def test_responses_serialization_cannot_drop_explicit_sampling(origin: str, monkeypatch: pytest.MonkeyPatch) -> None:
+        """SDK attributes alone do not prove a Responses API parameter reaches its payload."""
+        monkeypatch.setenv("OPENAI_API_KEY", "offline")
+        provider = Provider(name="offline", type="OPENAI", base_url="https://offline.invalid/v1", auth_config={"api_key": "offline"})
+        extra = {"temperature": 1, "use_responses_api": True}
+        model = ModelConfig(provider_id=1, name="model", model_id="gpt-5-custom", extra_params=extra if origin == "resource" else {})
+        if origin == "env":
+>           with pytest.raises(ConfigError, match="temperature"):
+E           Failed: DID NOT RAISE <class 'app.workflow.models.ConfigError'>
+
+tests/unit/llm/test_workflow_current_parameters.py:78: Failed
+_____ test_responses_serialization_cannot_drop_explicit_sampling[resource] _____
+
+origin = 'resource'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1255f4b00>
+
+    @pytest.mark.parametrize("origin", ["env", "resource", "node"])
+    def test_responses_serialization_cannot_drop_explicit_sampling(origin: str, monkeypatch: pytest.MonkeyPatch) -> None:
+        """SDK attributes alone do not prove a Responses API parameter reaches its payload."""
+        monkeypatch.setenv("OPENAI_API_KEY", "offline")
+        provider = Provider(name="offline", type="OPENAI", base_url="https://offline.invalid/v1", auth_config={"api_key": "offline"})
+        extra = {"temperature": 1, "use_responses_api": True}
+        model = ModelConfig(provider_id=1, name="model", model_id="gpt-5-custom", extra_params=extra if origin == "resource" else {})
+        if origin == "env":
+            with pytest.raises(ConfigError, match="temperature"):
+                build_chat_client(LLMConfig(model_name=model.model_id, base_url=provider.base_url, temperature=1, extra_params={"use_responses_api": True}), key="llm", deps=None)
+        else:
+>           with pytest.raises(ValueError, match="temperature"):
+E           Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/llm/test_workflow_current_parameters.py:81: Failed
+_______ test_responses_serialization_cannot_drop_explicit_sampling[node] _______
+
+origin = 'node'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12557af90>
+
+    @pytest.mark.parametrize("origin", ["env", "resource", "node"])
+    def test_responses_serialization_cannot_drop_explicit_sampling(origin: str, monkeypatch: pytest.MonkeyPatch) -> None:
+        """SDK attributes alone do not prove a Responses API parameter reaches its payload."""
+        monkeypatch.setenv("OPENAI_API_KEY", "offline")
+        provider = Provider(name="offline", type="OPENAI", base_url="https://offline.invalid/v1", auth_config={"api_key": "offline"})
+        extra = {"temperature": 1, "use_responses_api": True}
+        model = ModelConfig(provider_id=1, name="model", model_id="gpt-5-custom", extra_params=extra if origin == "resource" else {})
+        if origin == "env":
+            with pytest.raises(ConfigError, match="temperature"):
+                build_chat_client(LLMConfig(model_name=model.model_id, base_url=provider.base_url, temperature=1, extra_params={"use_responses_api": True}), key="llm", deps=None)
+        else:
+>           with pytest.raises(ValueError, match="temperature"):
+E           Failed: DID NOT RAISE <class 'ValueError'>
+
+tests/unit/llm/test_workflow_current_parameters.py:81: Failed
+=============================== warnings summary ===============================
+tests/unit/llm/test_workflow_current_parameters.py::test_responses_serialization_cannot_drop_explicit_sampling[env]
+tests/unit/llm/test_workflow_current_parameters.py::test_responses_serialization_cannot_drop_explicit_sampling[resource]
+tests/unit/llm/test_workflow_current_parameters.py::test_responses_serialization_cannot_drop_explicit_sampling[node]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/_pytest/python.py:159: UserWarning: Parameters {'use_responses_api'} should be specified explicitly. Instead they were passed in as part of `model_kwargs` parameter.
+    result = testfunction(**testargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/llm/test_workflow_current_parameters.py::test_responses_serialization_cannot_drop_explicit_sampling[env]
+FAILED tests/unit/llm/test_workflow_current_parameters.py::test_responses_serialization_cannot_drop_explicit_sampling[resource]
+FAILED tests/unit/llm/test_workflow_current_parameters.py::test_responses_serialization_cannot_drop_explicit_sampling[node]
+3 failed, 39 deselected, 3 warnings in 0.52s

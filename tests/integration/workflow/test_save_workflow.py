@@ -186,7 +186,14 @@ def test_save_pipeline_replace(tmp_path: Path, integ_client: TestClient) -> None
         **_SAVE_PAYLOAD,
         "entry_point": "solo",
         "outputs": [{"key": "response", "type": "str"}],
-        "nodes": [{"key": "solo", "type": "llm", "inputs": {"user_prompt": "${input.query}"}}, {"key": "result", "type": "output", "inputs": {"response": {"ref": ["nodes", "solo", "outputs", "response"]}}}],
+        "nodes": [
+            {"key": "solo", "type": "llm", "inputs": {"user_prompt": "${input.query}"}},
+            {
+                "key": "result",
+                "type": "output",
+                "inputs": {"response": {"ref": ["nodes", "solo", "outputs", "response"]}},
+            },
+        ],
         "edges": [{"source": "solo", "target": "result"}, {"source": "result", "target": "END"}],
     }
     assert _put(integ_client, _SAVE_PAYLOAD, tmp_path).status_code == 200

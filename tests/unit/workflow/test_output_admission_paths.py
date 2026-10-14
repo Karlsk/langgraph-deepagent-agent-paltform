@@ -433,9 +433,36 @@ def test_catalog_reads_same_inferred_output_contract_without_mutating_source() -
 
 def test_selected_child_normalization_cannot_erase_an_explicit_binding_conflict() -> None:
     """A pin with one valid result and one explicit wrong type must not become valid by inference."""
-    child = WorkflowDefinition(workflow_id="bad_child_contract", entry_point="out", nodes=[Node(key="out", type="output", inputs={"good": "ok", "bad": 1}, outputs=[FieldDef(key="good"), FieldDef(key="bad")])])
-    parent = WorkflowDefinition(workflow_id="parent_contract", entry_point="call", nodes=[Node(key="call", type="subworkflow", config={"workflow_id": child.workflow_id, "version": 1, "inputs_mapping": {}})], outputs=[])
-    ctx = ValidationContext(known_workflows={child.workflow_id: validation.WorkflowMeta(workflow_id=child.workflow_id, kind="task", versions=[1])}, workflow_versions={child.workflow_id: {1: child}})
+    child = WorkflowDefinition(
+        workflow_id="bad_child_contract",
+        entry_point="out",
+        nodes=[
+            Node(
+                key="out",
+                type="output",
+                inputs={"good": "ok", "bad": 1},
+                outputs=[FieldDef(key="good"), FieldDef(key="bad")],
+            )
+        ],
+    )
+    parent = WorkflowDefinition(
+        workflow_id="parent_contract",
+        entry_point="call",
+        nodes=[
+            Node(
+                key="call",
+                type="subworkflow",
+                config={"workflow_id": child.workflow_id, "version": 1, "inputs_mapping": {}},
+            )
+        ],
+        outputs=[],
+    )
+    ctx = ValidationContext(
+        known_workflows={
+            child.workflow_id: validation.WorkflowMeta(workflow_id=child.workflow_id, kind="task", versions=[1])
+        },
+        workflow_versions={child.workflow_id: {1: child}},
+    )
     issues = validation.check_nesting(parent, ctx)
     assert any(i.code == "OUTPUT_BINDING_TYPE_MISMATCH" and i.path == ("nodes", "0", "config") for i in issues), issues
 
@@ -444,7 +471,10 @@ def test_http_formal_binding_errors_keep_public_result_name(client: TestClient) 
     """Formal result names are public ports; their values and unrelated input keys stay private."""
     raw = definition().model_dump(mode="json")
     raw["nodes"][1]["inputs"]["summary"] = {"ref": ["nodes", "work", "outputs", "data", "missing"]}
-    for response in (client.post("/workflows/validate", json=raw), client.put("/workflows/formal_admission", json=raw)):
+    for response in (
+        client.post("/workflows/validate", json=raw),
+        client.put("/workflows/formal_admission", json=raw),
+    ):
         assert response.status_code == 422
         issues = response.json()["data"]["metadata"]["issues"]
         assert any(issue["field"] == "nodes/1/inputs/summary" and issue["code"] == "REF_NOT_FOUND" for issue in issues)
@@ -461,7 +491,11 @@ def test_real_http_output_debug_prepares_required_facts_and_keeps_zero_writes(
         child = definition()
         child.workflow_id = "formal_child"
         assert client.put("/workflows/formal_child", json=child.model_dump(mode="json")).status_code == 200
-        raw.nodes[0] = Node(key="work", type="subworkflow", config={"workflow_id": child.workflow_id, "version": 1, "inputs_mapping": {}})
+        raw.nodes[0] = Node(
+            key="work",
+            type="subworkflow",
+            config={"workflow_id": child.workflow_id, "version": 1, "inputs_mapping": {}},
+        )
         binding = ["nodes", "work", "outputs", "summary"]
         raw.nodes[1].inputs["summary"] = {"ref": binding}
     assert client.put("/workflows/formal_admission", json=raw.model_dump(mode="json")).status_code == 200
@@ -473,7 +507,15 @@ def test_real_http_output_debug_prepares_required_facts_and_keeps_zero_writes(
     prepared = client.post(url + "/prepare", json={"definition": raw.model_dump(mode="json")})
     assert prepared.status_code == 200, prepared.text
     data = prepared.json()["data"]
-    response = client.post(url, json={"definition": data["definition"], "definition_hash": data["definition_hash"], "bindings": [{"path": binding, "value": "route debug"}], "context": {}})
+    response = client.post(
+        url,
+        json={
+            "definition": data["definition"],
+            "definition_hash": data["definition_hash"],
+            "bindings": [{"path": binding, "value": "route debug"}],
+            "context": {},
+        },
+    )
     assert response.status_code == 200, response.text
     assert response.json()["data"]["outputs"] == {"summary": "route debug", "count": 0}
     assert [(node["node_key"], node["node_type"]) for node in response.json()["data"]["nodes"]] == [("out", "output")]

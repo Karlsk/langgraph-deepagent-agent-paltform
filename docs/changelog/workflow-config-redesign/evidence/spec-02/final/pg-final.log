@@ -1,0 +1,25 @@
+........................................................................ [ 18%]
+........................................................................ [ 36%]
+........................................................................ [ 54%]
+........................................................................ [ 72%]
+........................................................................ [ 90%]
+.......................................                                  [100%]
+=============================== warnings summary ===============================
+tests/integration/workflow/test_p6_node_debug_product_chain.py::test_pg_formal_react_uses_offline_tool_and_preserves_ports
+tests/integration/workflow/test_snippet_product_paths.py::test_three_formal_product_paths[ordinary]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py:134: LangGraphDeprecatedSinceV10: create_react_agent has been moved to `langchain.agents`. Please update your import to `from langchain.agents import create_agent`. Deprecated in LangGraph V1.0 to be removed in V2.0.
+    agent = create_react_agent(model=self._retry_model(model, tools), tools=tools)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+7.61s call     tests/integration/workflow/test_history_reset.py::test_cli_subprocess_uses_temporary_mirror_root
+2.76s call     tests/integration/workflow/test_workflow_timestamp_migration.py::test_incremental_migration_preserves_rows_and_utc_instants
+2.52s call     tests/integration/workflow/test_p3_meta_migration.py::test_node_meta_migration_preserves_existing_audit_rows
+2.16s call     tests/integration/workflow/test_p4_reference_migration.py::test_reference_migration_preserves_rows
+2.04s teardown tests/integration/workflow/test_p6_node_debug_product_chain.py::test_pg_formal_react_uses_offline_tool_and_preserves_ports
+2.01s teardown tests/integration/workflow/test_p6_node_debug_product_chain.py::test_real_sdk_overlapping_route_roots_release_readers_before_model
+2.00s teardown tests/integration/workflow/test_snippet_product_paths.py::test_formal_save_revalidates_pin_after_ready_preview
+1.91s teardown tests/integration/workflow/test_snippet_product_paths.py::test_three_formal_product_paths[loop]
+1.90s teardown tests/integration/workflow/test_snippet_product_paths.py::test_actual_http_wire_preserves_absence_through_frontend
+1.88s teardown tests/integration/workflow/test_p3_langfuse_offline.py::test_observability_failures_do_not_change_business_result[sdk_changed]
+399 passed, 2 warnings in 145.71s (0:02:25)
