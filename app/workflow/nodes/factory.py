@@ -30,7 +30,7 @@ from typing import Any, Protocol, cast, override
 from collections.abc import Iterator, MutableMapping
 
 from app.workflow.node_descriptors import NodeDescriptor
-from app.workflow.node_types import StaticCheck, _constructor, _constructor_types, _unregister, register_type
+from app.workflow.node_types import StaticCheck, _constructor, _construction_snapshot, _constructor_types, _unregister, register_type
 
 from app.workflow.dsl import FieldDef, Node
 from app.workflow.nodes.base import BaseNode
@@ -98,7 +98,7 @@ def create_node(node: Node, *, deps: NodeDeps | None = None, **ctor_kwargs: Any)
 
     未注册类型 → ValueError（消息含类型名 + 节点 key + 已注册清单 + 注册 API 提示）。
     """
-    node_class = _NODE_REGISTRY.get(node.type)
+    node_class, default_outputs = _construction_snapshot(node.type)
     if node_class is None:
         msg = (
             f"Unknown node type '{node.type}' (node {node.key!r}). "
@@ -107,7 +107,7 @@ def create_node(node: Node, *, deps: NodeDeps | None = None, **ctor_kwargs: Any)
         )
         raise ValueError(msg)
     ctor = cast("NodeConstructor", node_class)
-    return ctor(
+    runtime = ctor(
         key=node.key,
         config=node.config,
         inputs=node.inputs,
@@ -115,6 +115,12 @@ def create_node(node: Node, *, deps: NodeDeps | None = None, **ctor_kwargs: Any)
         deps=deps,
         **ctor_kwargs,
     )
+    # Preserve constructor-owned v2 defaults and all declared contracts. A
+    # descriptor supplies a contract only where a plugin had no default of its
+    # own; legacy two-argument registrations have no inferred defaults.
+    if not node.outputs and not runtime.outputs and default_outputs:
+        runtime.outputs = default_outputs
+    return runtime
 
 
 # 顶层导入置于文件底部（AD-04）：节点模块自注册需先拿到 register_node_type，

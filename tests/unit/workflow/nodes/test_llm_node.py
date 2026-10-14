@@ -17,7 +17,8 @@ import tenacity
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from pydantic import ValidationError
 
-from app.workflow.dsl import FieldDef
+from app.workflow.dsl import FieldDef, Node
+from app.workflow.node_types import check_node_static
 from app.workflow.models import ConfigError, LLMNodeError
 from app.workflow.nodes.llm_node import DEFAULT_OUTPUTS, LLMConfig, LLMNode
 from app.workflow.ports import NodeDeps
@@ -629,10 +630,11 @@ def test_provider_generation_params_and_actual_identity(monkeypatch: pytest.Monk
 
 @pytest.mark.parametrize("extra", [{"api_key": "bad"}, {"max_retries": 4}, {"temperature": 0.1}])
 def test_extra_parameters_cannot_override_reserved_or_duplicate_fields(extra: dict[str, Any]) -> None:
-    """Spec 01: diagnose conflicts rather than silently ignoring nested parameters."""
-    node = make_node(config={"extra_params": extra}, deps=make_fake_deps(FakeLLM()))
-    with pytest.raises(ConfigError, match="extra_params"):
-        node._build_client()
+    """New submissions diagnose conflicts without tightening old snapshot assembly."""
+    declaration = Node(key="llm1", type="llm", config={"extra_params": extra})
+    issues = check_node_static(declaration, mode="submission")
+    assert any(issue.path == ("config", "extra_params", next(iter(extra))) for issue in issues)
+    assert check_node_static(declaration, mode="snapshot") == []
 
 
 def test_concurrent_invocations_do_not_share_resolved_model_identity() -> None:

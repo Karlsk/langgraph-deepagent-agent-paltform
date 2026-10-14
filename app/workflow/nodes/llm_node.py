@@ -32,7 +32,7 @@ from app.workflow._callbacks import _invocation_config
 from app.workflow._events import _emit_with_fallback
 from app.workflow.answer_stream import _ANSWER_STREAM_POLICY
 from app.workflow.node_configs import LLMConfig as LLMConfig
-from app.workflow.node_types import builtin_node_descriptor, RESERVED_GENERATION_PARAMETERS, EXPLICIT_GENERATION_PARAMETERS
+from app.workflow.node_types import builtin_node_descriptor
 from app.workflow.dsl import FieldDef
 from app.workflow.models import ConfigError, ExecutionLog, LLMNodeError
 from app.workflow.nodes.base import BaseNode
@@ -346,13 +346,6 @@ def actual_model_name(response: Any, client: Any, fallback: str) -> str:
     return next((value for value in candidates if isinstance(value, str) and value), fallback)
 
 
-def validate_generation_parameters(cfg: LLMConfig) -> None:
-    """Prevent extra generation options from replacing assembly or explicit fields."""
-    invalid = sorted(set(cfg.extra_params) & (RESERVED_GENERATION_PARAMETERS | EXPLICIT_GENERATION_PARAMETERS))
-    if invalid:
-        raise ConfigError(f"extra_params cannot override reserved or explicit parameters: {', '.join(invalid)}")
-
-
 def build_chat_client(cfg: LLMConfig, *, key: str, deps: NodeDeps | None, label: str = "LLMNode") -> Any:
     """Build one provider client (V-15: per execution, never memoized).
 
@@ -361,7 +354,8 @@ def build_chat_client(cfg: LLMConfig, *, key: str, deps: NodeDeps | None, label:
     ConfigError (never a silent env fallback — that would call the wrong
     endpoint with the wrong credentials); otherwise the env-var path below.
     """
-    validate_generation_parameters(cfg)
+    # Submission checks own the new conflict rules. Historical snapshot
+    # assembly retains the original model_kwargs representation (S01-13).
     if cfg.provider_ref:
         return _client_from_provider(cfg, key=key, deps=deps, label=label)
     common: dict[str, Any] = {

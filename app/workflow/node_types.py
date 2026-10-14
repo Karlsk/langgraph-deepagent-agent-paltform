@@ -16,7 +16,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
-from app.workflow.dsl import Node
+from app.workflow.dsl import FieldDef, Node
 from app.workflow.loop_config import LoopConfig
 from app.workflow.node_configs import HTTPConfig, LLMConfig, PythonConfig, ReactConfig, HTTP_METHODS, MESSAGE_ROLES
 from app.workflow.node_descriptors import (
@@ -194,6 +194,13 @@ def _constructor(type_name: str) -> Any:
     with _LOCK:
         item = _REGISTRATIONS.get(type_name)
         return item.constructor if item else None
+
+
+def _construction_snapshot(type_name: str) -> tuple[Any, list[FieldDef]]:
+    """Detach constructor and default contracts under the same registration lock."""
+    with _LOCK:
+        item = _REGISTRATIONS.get(type_name)
+        return (item.constructor, deepcopy(item.descriptor.default_outputs)) if item else (None, [])
 
 
 def _constructor_types() -> list[str]:

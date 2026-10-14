@@ -812,8 +812,8 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 .designer-toolbar__version { font-size: 12px; color: var(--color-text-secondary); }
 .designer-field-errors { padding: 6px 16px; background: var(--el-color-danger-light-9); color: var(--color-danger-600); }
 .designer-field-errors__item { display: block; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
-.designer-draft-blockers { margin: 0; padding: 6px 16px; font-size: 12px; background: var(--color-bg-subtle); color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border-default); }
-.designer-body { display: flex; flex: 1; min-height: 0; }
+.designer-draft-blockers { position: relative; margin: 0; padding: 6px 16px; font-size: 12px; background: var(--color-bg-subtle); color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border-default); }
+.designer-body { isolation: isolate; display: flex; flex: 1; min-height: 0; }
 .designer-json-panel { width: 420px; overflow-y: auto; display: flex; flex-direction: column; padding: 12px; border-left: 1px solid var(--color-border-default); }
 .designer-edge-list { max-height: 200px; overflow-y: auto; font-size: 12px; margin-bottom: 12px; }
 .designer-edge-list ol { list-style: none; padding: 0; }
