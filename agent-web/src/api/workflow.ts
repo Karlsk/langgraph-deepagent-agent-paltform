@@ -39,7 +39,7 @@ export interface StateFieldDTO {
 }
 
 /** S18 节点类型白名单的前端镜像（安全边界在后端，此处仅用于编排体验与预校验）。 */
-export type WorkflowNodeType = 'llm' | 'http' | 'python' | 'subworkflow' | 'react' | 'loop'
+export type WorkflowNodeType = 'llm' | 'http' | 'python' | 'subworkflow' | 'react' | 'loop' | 'output'
 
 export interface NodeDTO {
   name: string

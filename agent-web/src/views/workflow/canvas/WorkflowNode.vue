@@ -17,6 +17,7 @@ const node = computed(() => 'node' in props.data ? props.data.node : props.data)
   <div class="workflow-node" :class="`workflow-node--${node.type}`">
     <div class="workflow-node__icon">
       <span v-if="node.type === 'llm'">🤖</span>
+      <span v-else-if="node.type === 'output'">🏁</span>
       <span v-else-if="node.type === 'http'">🌐</span>
       <span v-else-if="node.type === 'python'">🐍</span>
       <span v-else-if="node.type === 'subworkflow'">🧩</span>

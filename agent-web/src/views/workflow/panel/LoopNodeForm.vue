@@ -25,7 +25,7 @@ function member(key: string, event: Event): void { patch({ body: (event.target a
     <p v-if="configConflict" data-testid="loop-config-issue" role="alert">LOOP_CONFIG_INVALID：驱动需 items / while 二选一；并行不支持 while / exit_when / 首次检查，请修正后预检。</p>
     <p>items / while 二选一。空 items 或首次检查不满足可零轮，collected = []。默认先执行一轮再检查 while / exit_when。</p>
     <fieldset :disabled="readonly"><legend>显式 body 成员（执行顺序由边决定）</legend>
-      <label v-for="node in definition?.nodes.filter(n => n.key !== nodeKey) ?? []" :key="node.key"><input :data-testid="`loop-member-${node.key}`" type="checkbox" :checked="body.includes(node.key)" :disabled="readonly || (!body.includes(node.key) && (node.type === 'loop' || otherMembers.has(node.key)))" @change="member(node.key, $event)" />{{ node.name || node.key }}{{ node.type === 'loop' ? ' · 禁止嵌套 loop' : otherMembers.has(node.key) ? ' · 其他 loop 成员' : '' }}</label>
+      <label v-for="node in definition?.nodes.filter(n => n.key !== nodeKey) ?? []" :key="node.key"><input :data-testid="`loop-member-${node.key}`" type="checkbox" :checked="body.includes(node.key)" :disabled="readonly || (!body.includes(node.key) && (node.type === 'loop' || node.type === 'output' || otherMembers.has(node.key)))" @change="member(node.key, $event)" />{{ node.name || node.key }}{{ node.type === 'loop' ? ' · 禁止嵌套 loop' : node.type === 'output' ? ' · 结果节点须在循环外' : otherMembers.has(node.key) ? ' · 其他 loop 成员' : '' }}</label>
       <p>成员：{{ body.map(key => nodeLabelOf(props.definition, key)).join(', ') || '未选择' }}</p>
       <p>body 需唯一入口和共同末节点的条件 DAG，多成员必须显式连边；禁止 body fan-out、内部回边、跨边界到 END。画布位置不改变成员。</p>
     </fieldset>

@@ -1,0 +1,17 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/workflow/task-outputs.spec.ts tests/views/workflow-formal-output.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ✓ tests/workflow/task-outputs.spec.ts (5 tests) 5ms
+(node:54370) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/views/workflow-formal-output.spec.ts (2 tests) 87ms
+
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+   Start at  20:14:23
+   Duration  1.93s (transform 983ms, setup 146ms, collect 1.24s, tests 92ms, environment 292ms, prepare 187ms)
+

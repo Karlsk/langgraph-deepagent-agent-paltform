@@ -23,7 +23,7 @@ const grouped = computed(() => PALETTE_CATEGORIES
   .map(category => ({ category, items: filtered.value.filter(item => item.category === category.id) }))
   .filter(group => group.items.length))
 const outputVisible = computed(() => matches(term.value, OUTPUT_PALETTE_ITEM.label, OUTPUT_PALETTE_ITEM.keywords))
-const outputDisabled = computed(() => props.workflowKind === 'chat')
+const outputDisabled = computed(() => props.workflowKind === 'chat' || !props.typesReady || (props.availableTypes && !props.availableTypes.includes('output')))
 
 function open(next: { x: number; y: number }): void {
   position.value = { ...next }

@@ -163,9 +163,9 @@ export function definitionToV2Graph(def: WorkflowDefinitionV2DTO): { nodes: V2Gr
       data: { node: cloneV2Value(dto), loopOwners: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.key), loopOwnerNames: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.name || n.key), originalNode: cloneV2Value(dto), originalNodeKeys, originalPosition: { ...position } },
     }
   })
-  if (def.edges.some((edge) => edge.target === 'END')) {
+  if (def.edges.some((edge) => edge.target === 'END') || def.nodes.some(node => node.type === 'output')) {
     nodes.push({
-      id: 'END', type: 'workflow', position: defaultPosition(def.nodes.length),
+      id: 'END', type: 'end', position: defaultPosition(def.nodes.length), deletable: false,
       data: { node: { key: 'END', type: 'end', name: 'END', inputs: {}, config: {}, outputs: [], is_answer: false } },
     })
   }

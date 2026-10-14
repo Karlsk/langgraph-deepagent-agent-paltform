@@ -1,0 +1,63 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/workflow/task-outputs.spec.ts tests/views/workflow-formal-output.spec.ts tests/components/output-node-form.spec.ts tests/components/loop-node-form.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ✓ tests/workflow/task-outputs.spec.ts (5 tests) 3ms
+(node:62971) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:62969) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/components/output-node-form.spec.ts (4 tests | 1 failed) 58ms
+   ✓ 来源支持字面量，结果必填和说明可显式改变，不回填业务值 30ms
+   × 只清除一个绑定及其声明，不删流字段 17ms
+     → expected { inputs: { count: +0 }, …(1) } to deeply equal { inputs: { count: +0 }, outputs: [] }
+   ✓ readonly无写入入口 4ms
+   ✓ 来源语法草稿和显式字段默认值草稿共同阻断关闭 7ms
+ ✓ tests/views/workflow-formal-output.spec.ts (6 tests) 187ms
+(node:62970) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/components/loop-node-form.spec.ts (5 tests) 52ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/components/output-node-form.spec.ts > 只清除一个绑定及其声明，不删流字段
+AssertionError: expected { inputs: { count: +0 }, …(1) } to deeply equal { inputs: { count: +0 }, outputs: [] }
+
+- Expected
++ Received
+
+  {
+    "inputs": {
+      "count": 0,
+    },
+-   "outputs": [],
++   "outputs": [
++     {
++       "default": null,
++       "description": "",
++       "key": "count",
++       "required": true,
++       "type": "int",
++     },
++   ],
+  }
+
+ ❯ tests/components/output-node-form.spec.ts:35:48
+     33|   const button = w.findAll('button').find(b => b.text() === '清除 summar…
+     34|   await button.trigger('click')
+     35|   expect(w.emitted('update:node')!.at(-1)![0]).toEqual({ inputs: { cou…
+       |                                                ^
+     36|   expect(w.emitted('update:flowOutputs')).toBeUndefined()
+     37| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 19 passed (20)
+   Start at  20:24:34
+   Duration  1.75s (transform 928ms, setup 404ms, collect 2.43s, tests 301ms, environment 782ms, prepare 224ms)
+

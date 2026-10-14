@@ -1,0 +1,51 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/workflow/task-outputs.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+ ❯ tests/workflow/task-outputs.spec.ts (14 tests | 1 failed) 12ms
+   ✓ 正式任务输出绑定 > 绑定支持重命名和已声明 object 子字段，保留原对象 2ms
+   ✓ 正式任务输出绑定 > 无法推导不回填 str；保持流声明 required/default/说明 0ms
+   ✓ 正式任务输出绑定 > 删除绑定只删除本节点声明，流契约与下游引用留给用户处理 0ms
+   ✓ 正式任务输出绑定 > 真实节点删除保留结果声明和失效 ref，并报告路径 1ms
+   ✓ 正式任务输出绑定 > output仅接END，Loop body/chat不能接入正式输出 0ms
+   ✓ 来源原类型 "${input.name}" 保持 str，不猜测未知值 0ms
+   ✓ 来源原类型 false 保持 bool，不猜测未知值 0ms
+   ✓ 来源原类型 0 保持 int，不猜测未知值 0ms
+   ✓ 来源原类型 1.5 保持 float，不猜测未知值 0ms
+   ✓ 来源原类型 [0,false] 保持 list，不猜测未知值 0ms
+   ✓ 来源原类型 {"count":0,"detail":{"valid":false}} 保持 object，不猜测未知值 0ms
+   ✓ 来源原类型 null 保持 null，不猜测未知值 0ms
+   ✓ 引用来自当前输入/state/节点完整object；json子路径与list索引不能猜类型 0ms
+   × 正式结果可绑定已知sys和node meta；未知根保持无法推导 5ms
+     → expected undefined to be 'str' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/workflow/task-outputs.spec.ts > 正式结果可绑定已知sys和node meta；未知根保持无法推导
+AssertionError: expected undefined to be 'str' // Object.is equality
+
+- Expected: 
+"str"
+
++ Received: 
+undefined
+
+ ❯ tests/workflow/task-outputs.spec.ts:81:74
+     79| it('正式结果可绑定已知sys和node meta；未知根保持无法推导', () => {
+     80|   const d = createBlankWorkflow('task', 'task')
+     81|   expect(inferOutputBinding(d, 'run', { ref: ['sys', 'run_id'] })?.typ…
+       |                                                                          ^
+     82|   expect(inferOutputBinding(d, 'item', { ref: ['sys', 'iteration_item'…
+     83|   expect(inferOutputBinding(d, 'finished', { ref: ['nodes', 'source', …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 13 passed (14)
+   Start at  20:28:15
+   Duration  1.18s (transform 181ms, setup 251ms, collect 48ms, tests 12ms, environment 0ms, prepare 90ms)
+

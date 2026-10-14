@@ -4,19 +4,19 @@ import { cloneWorkflow, createBlankWorkflow } from '@/workflow/v2Model'
 import { richWorkflow } from '../fixtures/workflow-v2'
 
 describe('atomic document node deletion', () => {
-  it('clears entry, edges, positions and output sources but retains refs and field drafts', () => {
+  it('clears entry, edges and positions but retains formal bindings and flow fields', () => {
     const original = cloneWorkflow(richWorkflow)
-    original.ui_layout.outputs = [{ id: 'out', source: 'fetch', x: 5, y: 6, fields: [{ key: '', ref: ['nodes', 'fetch', 'outputs', 'answer'], description: '' }] }]
+    original.nodes.push({ key: 'out', type: 'output', name: '结果', config: {}, inputs: { answer: { ref: ['nodes', 'fetch', 'outputs', 'answer'] } }, outputs: [], is_answer: false })
     const before = JSON.stringify(original)
     const plan = planNodeDeletion(original, ['fetch'], 'keep-members')
     expect(plan.deletedKeys).toEqual(['fetch'])
     expect(plan.nextDefinition.entry_point).toBe('')
     expect(plan.nextDefinition.edges.every(edge => edge.source !== 'fetch' && edge.target !== 'fetch')).toBe(true)
     expect(plan.nextDefinition.ui_layout.nodes).not.toHaveProperty('fetch')
-    expect(plan.nextDefinition.ui_layout.outputs![0]).toEqual({ ...original.ui_layout.outputs[0], source: null })
+    expect(plan.nextDefinition.nodes.at(-1)?.inputs).toEqual(original.nodes.at(-1)?.inputs)
     expect(plan.nextDefinition.nodes[1].inputs).toEqual(original.nodes[2].inputs)
     expect(plan.nextDefinition.outputs).toEqual(original.outputs)
-    expect(plan.affectedPaths).toEqual(expect.arrayContaining(['nodes/0/config/items', 'nodes/1/inputs/prompt', 'ui_layout/outputs/0/fields/0/ref']))
+    expect(plan.affectedPaths).toEqual(expect.arrayContaining(['nodes/0/config/items', 'nodes/1/inputs/prompt', 'nodes/2/inputs/answer']))
     expect(JSON.stringify(original)).toBe(before)
   })
   it('deleting a body member updates the retained loop body', () => {

@@ -1,0 +1,64 @@
+
+> agent-web@0.1.0 type-check
+> vue-tsc -b
+
+tests/components/io-schema-dialog.spec.ts(16,32): error TS2307: Cannot find module '@/views/workflow/panel/OutputFieldsEditor.vue' or its corresponding type declarations.
+tests/components/io-schema-dialog.spec.ts(18,10): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'outputNodeId'.
+tests/components/io-schema-dialog.spec.ts(20,79): error TS2305: Module '"@/workflow/v2Model"' has no exported member 'OutputFieldDraftDTO'.
+tests/components/output-fields-editor.spec.ts(18,32): error TS2307: Cannot find module '@/views/workflow/panel/OutputFieldsEditor.vue' or its corresponding type declarations.
+tests/components/output-fields-editor.spec.ts(19,86): error TS2305: Module '"@/workflow/v2Model"' has no exported member 'OutputFieldDraftDTO'.
+tests/components/pseudo-io-node.spec.ts(20,15): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'OutputNodeView'.
+tests/components/pseudo-io-node.spec.ts(26,91): error TS2353: Object literal may only specify known properties, and 'output' does not exist in type 'PseudoIoNodeData'.
+tests/components/pseudo-io-node.spec.ts(43,7): error TS2322: Type '"output"' is not assignable to type '"input"'.
+tests/components/pseudo-io-node.spec.ts(55,24): error TS2322: Type '"output"' is not assignable to type '"input"'.
+tests/components/pseudo-io-node.spec.ts(56,24): error TS2322: Type '"output"' is not assignable to type '"input"'.
+tests/components/pseudo-io-node.spec.ts(62,36): error TS2322: Type '"output"' is not assignable to type '"input"'.
+tests/views/workflow-io-nodes.spec.ts(14,10): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'autoOutputNodeId'.
+tests/views/workflow-io-nodes.spec.ts(14,28): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'outputNodeId'.
+tests/views/workflow-io-nodes.spec.ts(17,32): error TS2307: Cannot find module '@/views/workflow/panel/OutputFieldsEditor.vue' or its corresponding type declarations.
+tests/workflow/v2-deletion.spec.ts(16,12): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type '{}'.
+  Property '0' does not exist on type '{}'.
+tests/workflow/v2-deletion.spec.ts(16,68): error TS18046: 'original.ui_layout.outputs' is of type 'unknown'.
+tests/workflow/v2-io-nodes.spec.ts(8,33): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'addOutputNode'.
+tests/workflow/v2-io-nodes.spec.ts(8,48): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'autoOutputNodeId'.
+tests/workflow/v2-io-nodes.spec.ts(8,66): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'autoOutputKeyOf'.
+tests/workflow/v2-io-nodes.spec.ts(8,83): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'bindOutputNode'.
+tests/workflow/v2-io-nodes.spec.ts(9,3): error TS2724: '"@/workflow/v2IoNodes"' has no exported member named 'buildOutputNodes'. Did you mean 'buildIoNodes'?
+tests/workflow/v2-io-nodes.spec.ts(9,38): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'canLinkToOutput'.
+tests/workflow/v2-io-nodes.spec.ts(9,55): error TS2724: '"@/workflow/v2IoNodes"' has no exported member named 'edgesForCanvas'. Did you mean 'edgesFromCanvas'?
+tests/workflow/v2-io-nodes.spec.ts(10,17): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'isOutputNodeId'.
+tests/workflow/v2-io-nodes.spec.ts(10,33): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'moveOutputNode'.
+tests/workflow/v2-io-nodes.spec.ts(10,59): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'outputIdOf'.
+tests/workflow/v2-io-nodes.spec.ts(10,71): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'outputNodeId'.
+tests/workflow/v2-io-nodes.spec.ts(11,3): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'readOutputNodes'.
+tests/workflow/v2-io-nodes.spec.ts(11,35): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'removeOutputNode'.
+tests/workflow/v2-io-nodes.spec.ts(11,53): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'setOutputFields'.
+tests/workflow/v2-io-nodes.spec.ts(11,70): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'storeOutputNode'.
+tests/workflow/v2-io-nodes.spec.ts(14,79): error TS2305: Module '"@/workflow/v2Model"' has no exported member 'OutputNodeDTO'.
+tests/workflow/v2-io-nodes.spec.ts(53,26): error TS2339: Property 'output' does not exist on type '{ io: "input"; kind: "chat" | "task"; fields: FieldDefDTO[]; invalid: boolean; }'.
+tests/workflow/v2-io-nodes.spec.ts(56,26): error TS2339: Property 'output' does not exist on type '{ io: "input"; kind: "chat" | "task"; fields: FieldDefDTO[]; invalid: boolean; }'.
+tests/workflow/v2-io-nodes.spec.ts(57,26): error TS2339: Property 'output' does not exist on type '{ io: "input"; kind: "chat" | "task"; fields: FieldDefDTO[]; invalid: boolean; }'.
+tests/workflow/v2-io-nodes.spec.ts(107,40): error TS7006: Parameter 'candidate' implicitly has an 'any' type.
+tests/workflow/v2-io-nodes.spec.ts(110,24): error TS7006: Parameter 'candidate' implicitly has an 'any' type.
+tests/workflow/v2-io-nodes.spec.ts(118,24): error TS7006: Parameter 'candidate' implicitly has an 'any' type.
+tests/workflow/v2-io-nodes.spec.ts(127,42): error TS7006: Parameter 'candidate' implicitly has an 'any' type.
+tests/workflow/v2-io-nodes.spec.ts(134,24): error TS7006: Parameter 'candidate' implicitly has an 'any' type.
+tests/workflow/v2-io-nodes.spec.ts(163,23): error TS7006: Parameter 'candidate' implicitly has an 'any' type.
+tests/workflow/v2-outputs.spec.ts(8,10): error TS2724: '"@/workflow/v2IoNodes"' has no exported member named 'buildOutputNodes'. Did you mean 'buildIoNodes'?
+tests/workflow/v2-outputs.spec.ts(8,33): error TS2305: Module '"@/workflow/v2IoNodes"' has no exported member 'CanvasOutputNode'.
+tests/workflow/v2-outputs.spec.ts(10,47): error TS2305: Module '"@/workflow/v2Outputs"' has no exported member 'conflictingKeys'.
+tests/workflow/v2-outputs.spec.ts(10,86): error TS2305: Module '"@/workflow/v2Outputs"' has no exported member 'inspectOutputField'.
+tests/workflow/v2-outputs.spec.ts(10,131): error TS2305: Module '"@/workflow/v2Outputs"' has no exported member 'unclaimedOutputs'.
+tests/workflow/v2-outputs.spec.ts(10,172): error TS2305: Module '"@/workflow/v2Outputs"' has no exported member 'unionOutputs'.
+tests/workflow/v2-outputs.spec.ts(14,8): error TS2305: Module '"@/workflow/v2Model"' has no exported member 'OutputFieldDraftDTO'.
+tests/workflow/v2-outputs.spec.ts(37,69): error TS7006: Parameter 'issue' implicitly has an 'any' type.
+tests/workflow/v2-outputs.spec.ts(66,23): error TS7006: Parameter 'issue' implicitly has an 'any' type.
+tests/workflow/v2-outputs.spec.ts(77,31): error TS7006: Parameter 'issue' implicitly has an 'any' type.
+tests/workflow/v2-outputs.spec.ts(90,31): error TS7006: Parameter 'issue' implicitly has an 'any' type.
+tests/workflow/v2-outputs.spec.ts(95,31): error TS7006: Parameter 'issue' implicitly has an 'any' type.
+tests/workflow/v2-outputs.spec.ts(101,23): error TS7006: Parameter 'issue' implicitly has an 'any' type.
+tests/workflow/v2-outputs.spec.ts(124,22): error TS7006: Parameter 'item' implicitly has an 'any' type.
+tests/workflow/v2-outputs.spec.ts(125,24): error TS7006: Parameter 'item' implicitly has an 'any' type.
+tests/workflow/v2-outputs.spec.ts(127,45): error TS7006: Parameter 'item' implicitly has an 'any' type.
+tests/workflow/v2-outputs.spec.ts(148,22): error TS7006: Parameter 'entry' implicitly has an 'any' type.
+tests/workflow/v2-outputs.spec.ts(189,26): error TS7006: Parameter 'item' implicitly has an 'any' type.

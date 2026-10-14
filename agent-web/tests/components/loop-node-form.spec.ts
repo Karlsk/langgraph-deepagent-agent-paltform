@@ -49,3 +49,14 @@ it('keeps invalid condition drafts invalid through changes to another condition'
   await editors[1].get('[data-testid="condition-op"]').setValue('eq')
   expect(wrapper.emitted('draft-validity')?.at(-1)).toEqual([true])
 })
+
+it('正式output不能选进Loop body，已存在的非法成员仍可取消', async () => {
+  const definition = createBlankWorkflow('task', 'task')
+  definition.nodes = [{ key: 'out', type: 'output', name: '结果', config: {}, inputs: {}, outputs: [], is_answer: false }]
+  const wrapper = mount(LoopNodeForm, { props: { definition, nodeKey: 'loop', config: { items: [], body: [] } } })
+  expect(wrapper.get('[data-testid="loop-member-out"]').attributes('disabled')).toBeDefined()
+  await wrapper.setProps({ config: { items: [], body: ['out'] } })
+  expect(wrapper.get('[data-testid="loop-member-out"]').attributes('disabled')).toBeUndefined()
+  await wrapper.get('[data-testid="loop-member-out"]').setValue(false)
+  expect(wrapper.emitted('update:config')!.at(-1)![0]).toMatchObject({ body: [] })
+})

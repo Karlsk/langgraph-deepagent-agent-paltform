@@ -1,0 +1,43 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/components/output-node-form.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:56213) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/components/output-node-form.spec.ts (4 tests | 1 failed) 36ms
+   ✓ 来源支持字面量，结果必填和说明可显式改变，不回填业务值 19ms
+   ✓ 只清除一个绑定及其声明，不删流字段 5ms
+   ✓ readonly无写入入口 3ms
+   × 来源语法草稿和显式字段默认值草稿共同阻断关闭 8ms
+     → expected false to be true // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/components/output-node-form.spec.ts > 来源语法草稿和显式字段默认值草稿共同阻断关闭
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/components/output-node-form.spec.ts:48:51
+     46|   w.getComponent(FieldDefEditor).vm.$emit('draft-validity', false)
+     47|   await flushPromises()
+     48|   expect(w.emitted('draft-validity')!.at(-1)![0]).toBe(true)
+       |                                                   ^
+     49| })
+     50| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  20:17:08
+   Duration  931ms (transform 349ms, setup 113ms, collect 372ms, tests 36ms, environment 170ms, prepare 46ms)
+

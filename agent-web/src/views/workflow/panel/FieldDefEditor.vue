@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { cloneV2Value, type FieldDefDTO, type FieldTypeDTO } from '@/workflow/v2Model'
 
-const props = withDefaults(defineProps<{ modelValue: FieldDefDTO[]; readonly?: boolean; path?: string }>(), { readonly: false, path: '' })
+const props = withDefaults(defineProps<{ modelValue: FieldDefDTO[]; readonly?: boolean; path?: string; lockTypes?: boolean }>(), { readonly: false, path: '', lockTypes: false })
 const emit = defineEmits<{ 'update:modelValue': [value: FieldDefDTO[]]; 'draft-validity': [invalid: boolean] }>()
 const errors = ref<Record<number, string>>({})
 const drafts = ref<Record<number, string>>({})
@@ -108,7 +108,7 @@ function addChild(index: number): void {
   <div class="field-def-editor">
     <div v-for="(field, index) in modelValue" :key="rowId(index)" class="field-def-editor__row">
       <label>字段 <input :data-testid="`field-${id(field)}-key`" :value="field.key" :disabled="readonly" @change="replace(index, { key: ($event.target as HTMLInputElement).value })" /></label>
-      <label>类型 <select :data-testid="`field-${id(field)}-type`" :value="field.type" :disabled="readonly" @change="changeType(index, $event)">
+      <label>类型 <select :data-testid="`field-${id(field)}-type`" :value="field.type" :disabled="readonly || lockTypes" @change="changeType(index, $event)">
         <option v-for="type in types" :key="type" :value="type">{{ type }}</option>
       </select></label>
       <label>必填 <input :data-testid="`field-${id(field)}-required`" type="checkbox" :checked="field.required" :disabled="readonly" @change="replace(index, { required: ($event.target as HTMLInputElement).checked })" /></label>
@@ -117,11 +117,11 @@ function addChild(index: number): void {
       <span v-if="errors[rowId(index)]" role="alert">{{ errors[rowId(index)] }}</span>
       <button v-if="!readonly" class="app-btn app-btn--danger" type="button" @click="remove(index)">删除字段</button>
       <div v-if="field.type === 'object'" class="field-def-editor__children">
-        <FieldDefEditor :model-value="field.fields ?? []" :readonly="readonly" :path="`${id(field)}-`" @update:model-value="replace(index, { fields: $event })" @draft-validity="setChildValidity(rowId(index), $event)" />
-        <button v-if="!readonly" :data-testid="`field-${id(field)}-add-child`" class="app-btn app-btn--secondary" type="button" @click="addChild(index)">添加子字段</button>
+        <FieldDefEditor :model-value="field.fields ?? []" :readonly="readonly" :lock-types="lockTypes" :path="`${id(field)}-`" @update:model-value="replace(index, { fields: $event })" @draft-validity="setChildValidity(rowId(index), $event)" />
+        <button v-if="!readonly && !lockTypes" :data-testid="`field-${id(field)}-add-child`" class="app-btn app-btn--secondary" type="button" @click="addChild(index)">添加子字段</button>
       </div>
     </div>
-    <button v-if="!readonly" class="app-btn app-btn--secondary" type="button" @click="add">添加字段</button>
+    <button v-if="!readonly && !lockTypes" class="app-btn app-btn--secondary" type="button" @click="add">添加字段</button>
   </div>
 </template>
 

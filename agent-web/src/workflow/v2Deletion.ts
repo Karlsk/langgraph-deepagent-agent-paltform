@@ -1,5 +1,4 @@
 import { cloneWorkflow, type WorkflowDefinitionV2DTO } from './v2Model'
-import { unbindOutputSources } from './v2IoNodes'
 
 export interface NodeDeletionPlan {
   nextDefinition: WorkflowDefinitionV2DTO
@@ -55,7 +54,6 @@ export function planNodeDeletion(definition: WorkflowDefinitionV2DTO, keys: read
   nextDefinition.edges = nextDefinition.edges.filter(edge => !removed.has(edge.source) && !removed.has(edge.target))
   if (removed.has(nextDefinition.entry_point)) nextDefinition.entry_point = ''
   if (nextDefinition.ui_layout.nodes) for (const key of removed) delete nextDefinition.ui_layout.nodes[key]
-  nextDefinition.ui_layout = unbindOutputSources(nextDefinition.ui_layout, removed)
   const affected = new Set<string>()
   nextDefinition.nodes.forEach((node, index) => {
     referencesRemoved(node.inputs, removed, `nodes/${index}/inputs`, affected)
@@ -64,6 +62,5 @@ export function planNodeDeletion(definition: WorkflowDefinitionV2DTO, keys: read
   })
   referencesRemoved(nextDefinition.edges, removed, 'edges', affected)
   referencesRemoved(nextDefinition.outputs, removed, 'outputs', affected)
-  referencesRemoved(nextDefinition.ui_layout.outputs, removed, 'ui_layout/outputs', affected)
   return { nextDefinition, deletedKeys: definition.nodes.filter(node => removed.has(node.key)).map(node => node.key), affectedPaths: [...affected].sort() }
 }

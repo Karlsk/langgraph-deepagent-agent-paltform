@@ -1,0 +1,42 @@
+
+> agent-web@0.1.0 test
+> vitest run tests/views/workflow-formal-output.spec.ts
+
+
+ RUN  v3.2.7 /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web
+
+(node:59863) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ tests/views/workflow-formal-output.spec.ts (6 tests | 1 failed) 162ms
+   ✓ palette创建真实UUID output，布局仅存位置，连线消费真实key 47ms
+   ✓ 绑定summary→response写正式inputs；无效JSON阻止关闭而保留文本 33ms
+   ✓ 预检只展示规范副本；保存才接纳服务端契约，并保留兄弟字段 23ms
+   ✓ 节点绑定错误定位到output，流契约错误保留工作流定位 16ms
+   ✓ 批量删除正式output仍保留flow声明及下游失效引用 19ms
+   × 无END边也显示正式output的结束连线目标，改名立即同步画布 22ms
+     → expected '结果 1' to be '正式结果' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/views/workflow-formal-output.spec.ts > 无END边也显示正式output的结束连线目标，改名立即同步画布
+AssertionError: expected '结果 1' to be '正式结果' // Object.is equality
+
+Expected: "正式结果"
+Received: "结果 1"
+
+ ❯ tests/views/workflow-formal-output.spec.ts:114:32
+    112|   await w.get('[data-testid="node-name"]').setValue('正式结果'); await flu…
+    113|   const node = (w.getComponent(WorkflowCanvas).props('nodes') as { id:…
+    114|   expect(node?.data.node.name).toBe('正式结果')
+       |                                ^
+    115| })
+    116| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  20:20:48
+   Duration  1.69s (transform 852ms, setup 77ms, collect 1.06s, tests 162ms, environment 156ms, prepare 43ms)
+

@@ -32,11 +32,11 @@ import { nodeLabelOf } from '@/workflow/labels'
 import { useNodeDescriptors, NODE_DESCRIPTORS_CONTEXT } from '@/composables/useNodeDescriptors'
 import { createNodeDefaults } from '@/workflow/nodeDescriptors'
 import {
-  IO_ENTRY_EDGE_ID, IO_INPUT_NODE_ID, addComment, addOutputNode, bindOutputNode, buildIoNodes, buildNoteNodes, buildOutputNodes,
-  canBeEntryPoint, canLinkToOutput, edgesForCanvas, edgesFromCanvas, ioIdOf, isIoNodeId, isNoteNodeId, isOutputNodeId,
-  moveOutputNode, noteIdOf, outputIdOf, readOutputNodes, realCanvasNodes, removeComment, removeOutputNode,
-  storeOutputNode, updateComment, writeIoLayout,
+  IO_ENTRY_EDGE_ID, IO_INPUT_NODE_ID, addComment, buildIoNodes, buildNoteNodes,
+  canBeEntryPoint, edgesFromCanvas, ioIdOf, isIoNodeId, isNoteNodeId,
+  noteIdOf, realCanvasNodes, removeComment, updateComment, writeIoLayout,
 } from '@/workflow/v2IoNodes'
+import { canConnectTaskNodes, mergeTaskOutputFields } from '@/workflow/taskOutputs'
 
 const route = useRoute()
 const router = useRouter()
@@ -149,15 +149,14 @@ function onNoteResize(payload: { id: string; width: number; height: number }): v
   updateDefinition({ ...definition.value, ui_layout: updateComment(definition.value.ui_layout, payload.id, { width: payload.width, height: payload.height }) })
 }
 provide(CANVAS_NOTE_ACTIONS, { onRemove: onNoteRemove, onChange: onNoteChange, onResize: onNoteResize })
-const canvasOutputs = computed(() => (definition.value ? buildOutputNodes(definition.value) : []))
 const canvasNodes = computed(() => {
-  const real = nodes.value.filter(node => node.id !== 'END')
+  const real = nodes.value
   if (!definition.value) return real
   return [...buildIoNodes(definition.value), ...real, ...buildNoteNodes(definition.value.ui_layout)]
 })
 /** entry 连线只改 entry_point、不产生真实边；画布上以虚线展示边表达，否则用户看不到入口指向。 */
 const canvasEdges = computed(() => {
-  const mapped = edgesForCanvas(edges.value, canvasOutputs.value)
+  const mapped = edges.value
   const entry = definition.value?.entry_point
   if (!entry || !canvasNodes.value.some(node => node.id === entry)) return mapped
   return [{
@@ -183,27 +182,7 @@ function onCanvasNodes(next: typeof nodes.value): void {
     const noteId = noteIdOf(node.id)
     if (noteId !== null) uiLayout = updateComment(uiLayout, noteId, { x: node.position.x, y: node.position.y })
   }
-  // 输出节点：拖动落库（END 边投影先物化），从画布消失即删除 —— 已存储删条目，投影删其 END 边。
-  let nextEdges = definition.value.edges
-  for (const output of canvasOutputs.value) {
-    const moved = next.find(candidate => candidate.id === output.canvasId)
-    if (output.id === null) {
-      if (!moved) {
-        nextEdges = nextEdges.filter(edge => !(edge.target === 'END' && edge.source === output.source))
-        continue
-      }
-      if (moved.position.x === output.position.x && moved.position.y === output.position.y) continue
-      uiLayout = storeOutputNode(uiLayout, { source: output.source, x: moved.position.x, y: moved.position.y, fields: output.fields }).uiLayout
-      continue
-    }
-    if (moved) uiLayout = moveOutputNode(uiLayout, output.id, moved.position)
-    else {
-      uiLayout = removeOutputNode(uiLayout, output.id)
-      nextEdges = nextEdges.filter(edge => !(edge.target === 'END' && edge.source === output.source))
-    }
-  }
-  if (nextEdges !== definition.value.edges) replaceDefinition({ ...definition.value, ui_layout: uiLayout, edges: nextEdges })
-  else if (uiLayout !== definition.value.ui_layout) updateDefinition({ ...definition.value, ui_layout: uiLayout })
+  if (uiLayout !== definition.value.ui_layout) updateDefinition({ ...definition.value, ui_layout: uiLayout })
 }
 function onCanvasEdges(next: typeof edges.value): void {
   updateEdges(edgesFromCanvas(next))
@@ -265,14 +244,7 @@ const nodeMenuItems = computed<ContextMenuItem[]>(() => [
   { id: 'test-run', label: '测试运行', disabled: Boolean(menuTestRunBlocked.value), hint: menuTestRunBlocked.value || undefined },
   { id: 'remove', label: '删除节点', danger: true, disabled: topologyReadonly.value || edgeDialogOpen.value },
 ])
-const outputMenuItems = computed<ContextMenuItem[]>(() => [
-  { id: 'configure', label: '配置输出', disabled: edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value },
-  { id: 'remove', label: '删除输出节点', danger: true, disabled: topologyReadonly.value || edgeDialogOpen.value },
-])
-const menuItems = computed(() => {
-  if (!menuNodeId.value) return paneMenuItems.value
-  return isOutputNodeId(menuNodeId.value) ? outputMenuItems.value : nodeMenuItems.value
-})
+const menuItems = computed(() => menuNodeId.value ? nodeMenuItems.value : paneMenuItems.value)
 function onPaneContextMenu(payload: { clientX: number; clientY: number; flowPosition: { x: number; y: number } }): void {
   menuX.value = payload.clientX
   menuY.value = payload.clientY
@@ -284,14 +256,6 @@ function onNodeContextMenu(payload: { clientX: number; clientY: number; flowPosi
   const ioSlot = ioIdOf(payload.nodeId)
   if (ioSlot === 'input') {
     if (!edgeDialogOpen.value && !nodeJsonInvalid.value && !metaInvalid.value && !nodeFormInvalid.value) ioSchemaDialog.value?.open('input', payload.nodeId)
-    return
-  }
-  if (ioSlot === 'output') {
-    menuX.value = payload.clientX
-    menuY.value = payload.clientY
-    menuFlowPos.value = { ...payload.flowPosition }
-    menuNodeId.value = payload.nodeId
-    menuVisible.value = true
     return
   }
   if (isNoteNodeId(payload.nodeId)) return
@@ -314,11 +278,6 @@ function onMenuAction(id: string): void {
   if (id === 'export-dsl') { dslPreview.value?.open(); return }
   if (id === 'import-dsl') { dslImport.value?.open(); return }
   if (!nodeId) return
-  if (isOutputNodeId(nodeId)) {
-    if (id === 'configure') { onSelectNode(nodeId); return }
-    if (id === 'remove') { onRemoveOutputNode(nodeId); return }
-    return
-  }
   if (id === 'configure') { onSelectNode(nodeId); return }
   if (id === 'test-run') { onSelectNode(nodeId); if (selectedNodeId.value === nodeId) onOpenDebug(); return }
   if (id === 'remove') { onRemoveNode(nodeId); return }
@@ -439,7 +398,11 @@ function onIssueClick(nodeKey?: string, edgeId?: string): void {
 
 function onNodePatch(patch: Partial<NodeV2DTO>): void {
   if (!selectedNode.value || !canEdit.value || isSaving.value || nodeJsonInvalid.value || jsonInvalid.value) return
-  updateNodeJson(selectedNode.value.key, { ...selectedNode.value, ...patch })
+  const outputNode = selectedNode.value.type === 'output'
+  const changed = updateNodeJson(selectedNode.value.key, { ...selectedNode.value, ...patch })
+  if (changed && outputNode && definition.value) {
+    updateDefinition({ ...definition.value, outputs: mergeTaskOutputFields(definition.value, descriptorState.collection.value) })
+  }
 }
 let deletionGeneration = 0
 const pendingDeletion = ref<{ keys: string[]; fingerprint: string; routeGeneration: number; generation: number } | null>(null)
@@ -488,25 +451,14 @@ async function discardNodeDraft(): Promise<void> {
     selectedNodeId.value = null
   }, { successMessage: '无效草稿已放弃' })()
 }
-/** 统一删除入口：已存储节点删 ui_layout 条目，END 边投影删对应的 END 边；两者都不会复活。 */
-function onRemoveOutputNode(canvasId: string): void {
-  if (!definition.value || topologyReadonly.value) return
-  const output = canvasOutputs.value.find(candidate => candidate.canvasId === canvasId)
-  if (!output) return
-  const uiLayout = output.id !== null ? removeOutputNode(definition.value.ui_layout, output.id) : definition.value.ui_layout
-  const edges = definition.value.edges.filter(edge => !(edge.target === 'END' && edge.source === output.source))
-  replaceDefinition({ ...definition.value, ui_layout: uiLayout, edges })
-}
 function onAddNode(payload: NodePickerPick): void {
   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
-  if (payload.kind === 'output') {
-    replaceDefinition({ ...definition.value, ui_layout: addOutputNode(definition.value.ui_layout, payload.position).uiLayout })
-    return
-  }
-  const descriptor = descriptorState.descriptors.value.find(item => item.type === payload.type)
+  const type = payload.kind === 'output' ? 'output' : payload.type
+  if (type === 'output' && definition.value.kind !== 'task') return
+  const descriptor = descriptorState.descriptors.value.find(item => item.type === type)
   if (!descriptorState.authoritative.value || !descriptor) { ElMessage.warning('请先成功加载节点配置，再添加节点。'); return }
-  const defaults = createNodeDefaults(payload.type, descriptor)
-  const node: NodeV2DTO = { key: nextNodeKey(), type: payload.type, name: nextNodeDisplayName(payload.type, definition.value.nodes.map(n => n.name)), ...defaults, is_answer: false }
+  const defaults = createNodeDefaults(type, descriptor)
+  const node: NodeV2DTO = { key: nextNodeKey(), type, name: nextNodeDisplayName(type, definition.value.nodes.map(n => n.name)), ...defaults, is_answer: false }
   const requested = payload.position
   const position = requested && Number.isFinite(requested.x) && Number.isFinite(requested.y)
     ? { x: requested.x, y: requested.y }
@@ -523,24 +475,8 @@ function onConnect(edge: { source: string; target: string }): void {
     replaceDefinition({ ...definition.value, entry_point: edge.target })
     return
   }
-  // X → 输出节点：生成 target:"END" 普通边并绑定；先做红线自检，成功后自动预检。
-  if (isOutputNodeId(edge.target)) {
-    if (!definition.value.nodes.some(n => n.key === edge.source)) return
-    const bound = canvasOutputs.value.find(output => output.canvasId === edge.target)
-    if (bound?.source && bound.source !== edge.source) {
-      ElMessage.warning(`该输出节点已绑定终端 ${nodeLabelOf(definition.value, bound.source)}；请从「添加节点 → 输出」新建一个输出节点。`)
-      return
-    }
-    const verdict = canLinkToOutput(definition.value, edge.source)
-    if (!verdict.ok) { ElMessage.warning(verdict.hint); return }
-    const storedId = outputIdOf(edge.target)
-    let uiLayout = definition.value.ui_layout
-    if (storedId === null) uiLayout = storeOutputNode(uiLayout, { source: edge.source, x: bound?.position.x ?? 0, y: bound?.position.y ?? 0, fields: bound?.fields ?? [] }).uiLayout
-    else if (!bound?.source) uiLayout = bindOutputNode(uiLayout, storedId, edge.source)
-    replaceDefinition({ ...definition.value, edges: [...definition.value.edges, { source: edge.source, target: 'END', condition: null, label: null }], ui_layout: uiLayout })
-    void onPreflight()
-    return
-  }
+  const verdict = canConnectTaskNodes(definition.value, edge.source, edge.target)
+  if (!verdict.ok) { ElMessage.warning(verdict.hint); return }
   if (!definition.value.nodes.some(n => n.key === edge.source) || (edge.target !== 'END' && !definition.value.nodes.some(n => n.key === edge.target))) return
   replaceDefinition({ ...definition.value, edges: [...definition.value.edges, { ...edge, condition: null, label: null }] })
 }
@@ -550,26 +486,20 @@ function onSelectEdge(id: string): void {
   selectedEdgeId.value = id
   edgeDialogOpen.value = true
 }
-/** 删除/改写 X → END 边后，认领 X 的已存储输出节点解绑为悬空（可重新连线），而不是消失。 */
-function unbindOutputNodes(edges: EdgeV2DTO[], uiLayout: WorkflowDefinitionV2DTO['ui_layout']): WorkflowDefinitionV2DTO['ui_layout'] {
-  const endSources = new Set(edges.filter(edge => edge.target === 'END').map(edge => edge.source))
-  let next = uiLayout
-  for (const node of readOutputNodes(uiLayout)) {
-    if (node.source !== null && !endSources.has(node.source)) next = bindOutputNode(next, node.id, null)
-  }
-  return next
-}
 function onEdgeConfirm(patch: Pick<EdgeV2DTO, 'target' | 'condition' | 'label'>): void {
   if (topologyReadonly.value || !definition.value || !selectedEdgeId.value) return
   const index = Number(selectedEdgeId.value.replace('v2-edge-', ''))
+  const original = definition.value.edges[index]
+  const verdict = canConnectTaskNodes({ ...definition.value, edges: definition.value.edges.filter((_, i) => i !== index) }, original.source, patch.target)
+  if (!verdict.ok) { ElMessage.warning(verdict.hint); return }
   const edges = definition.value.edges.map((edge, i) => i === index ? { ...edge, ...patch } : edge)
-  replaceDefinition({ ...definition.value, edges, ui_layout: unbindOutputNodes(edges, definition.value.ui_layout) })
+  replaceDefinition({ ...definition.value, edges })
 }
 function removeEdge(): void {
   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
   const index = Number(selectedEdgeId.value?.replace('v2-edge-', ''))
   const edges = definition.value.edges.filter((_, i) => i !== index)
-  replaceDefinition({ ...definition.value, edges, ui_layout: unbindOutputNodes(edges, definition.value.ui_layout) })
+  replaceDefinition({ ...definition.value, edges })
   selectedEdgeId.value = null
 }
 function onDraftValidity(invalid: boolean, owner?: string): void {
@@ -727,7 +657,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <p v-if="definition && !definition.nodes.some(node => node.key === definition?.entry_point)" data-testid="entry-point-required" role="status" class="designer-draft-blockers">请选择入口节点。<button type="button" class="app-btn app-btn--secondary" @click="propertiesOpen = true">选择入口</button></p>
     <p v-if="deletionIssues.length" data-testid="deletion-issues" role="status" class="designer-draft-blockers">以下引用仍保留，请修复：{{ deletionIssues.join('；') }}</p>
     <NodeConfigDialog :open="nodeConfigOpen" :title="selectedNode ? `节点 ${selectedNode.name || selectedNode.key}` : '节点配置'" :close-blocked="nodeConfigCloseBlocked" @request-close="onRequestCloseNodeDialog">
-      <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :lastrun-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
+      <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :lastrun-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @update:flow-outputs="onMetaPatch({ outputs: $event })" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
         <template #lastrun>
           <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || edgeDialogOpen" @close="closeDebug" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
         </template>
@@ -750,7 +680,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       <WorkflowMetaPanelV2 v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" :kind-locked="!isNewMode" @patch="onMetaPatch" @draft-validity="onMetaValidity('workflow', $event)" />
     </WorkflowPropertiesDialog>
     <WorkflowSecretsDialog ref="secretsDialog" :secrets="definition?.secrets ?? {}" :readonly="!canEdit || isSaving" @patch="value => onMetaPatch({ secrets: value })" />
-    <IoSchemaDialog v-if="definition" ref="ioSchemaDialog" :definition="definition" :catalog="catalog" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @semantic-validity="outputSemanticInvalid = $event" @draft-validity="onMetaValidity('io', $event)" @remove="onRemoveOutputNode" />
+    <IoSchemaDialog v-if="definition" ref="ioSchemaDialog" :definition="definition" :catalog="catalog" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @semantic-validity="outputSemanticInvalid = $event" @draft-validity="onMetaValidity('io', $event)" />
   </div>
 </template>
 

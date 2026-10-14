@@ -6,7 +6,7 @@
 - 产品未上线，无历史兼容；当前schema_version="2"，保留快照/pin/审计，task正式output与chat文本Answer按kind区分。
 - 工作区：本地workflow-reimp，基准3ccf1f4a，初始干净；用户此前明确不使用worktree。
 - 执行：沿用当前会话实施；最终一次独立代码复核；验收由rdp-verification完成，PG/browser必需fresh，证据持久后才清理/交付。
-- 计划：docs/superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md；2026-10-14用户明确“确认”，计划与CONTRACT§4.20获批；当前会话实施，Task 1–4完成，Task5最终门禁进行中。
+- 计划：docs/superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md；2026-10-14用户明确“确认”，计划与CONTRACT§4.20获批；当前会话实施，Task 1–5完成，Task6完成门禁并准备提交。
 - 基线：复用刚完成且源码/锁一致的Spec01复验4198unit/1418FE、94.47%及编译/lint/type/build，见preflight/baseline-reference.json；不是Spec02验收。
 - 前置：既有G/C/L/X、Loop/Send/Callback/P6门控CLOSED；新SDK/reducer门控CLOSED：真实SDK与StateGraph离线8项通过；Task1全量unit/check及文档提交已完成。
 
@@ -15,9 +15,9 @@
 | O01 | CONTRACT§4.20、test_spec02_experiments.py | 单一当前契约/门控 | Task1完成；跨链路待后续 | preflight/ |
 | O02/O03 | output_bindings/node_output_contracts/OutputNode | S02-01..05，ref/原类型/runnable | Task2/3完成 | task-2/、task-3/ |
 | O04 | output_bindings/validation/topology | S02-06..10，共同写/required | Task4完成 | task-4/ |
-| O05 | checker/context/base/flow | 统一当前规则，无历史mode | Task3运行检查完成；Task5最终门禁进行中 | task-3/、task-5/ |
-| O06 | store/api/registry/debug/snippet | 精确pin/正文/事务/局部范围 | Task5实现/PG完成；最终全量和Task9待完成 | task-5/ |
-| O07 | taskOutputs/OutputNodeForm/canvas | 正式output保存运行 | NOT_RUN | 待Task6 |
+| O05 | checker/context/base/flow | 统一当前规则，无历史mode | Task3/5完成 | task-3/、task-5/ |
+| O06 | store/api/registry/debug/snippet | 精确pin/正文/事务/局部范围 | Task5完成；Task9最终fresh验收待完成 | task-5/ |
+| O07 | taskOutputs/OutputNodeForm/canvas | 正式output保存运行 | Task6完成门禁；独立复核待Task9 | task-6/ |
 | O08/O09/O10 | llm_structured/LLMNode/Provider facade | S02-11..16，格式/能力/usage/retry | NOT_RUN | SDK预探针，待Task1/7 |
 | O11 | LlmNodeForm/FieldDefEditor/catalog | LLM→output→子流 | NOT_RUN | 待Task8 |
 | O12 | 全门禁/PG/browser/review/报告 | 11场景与七维全部PASS | NOT_RUN | 待Task9 |
@@ -84,3 +84,10 @@ Task 5: 新追加不抹除子流显式binding冲突，conflicting-pin-red→gree
 Task 5: coverage run4323PASS/94.40%，但启动后曾修改pin-conflict源码；该输出标before-final-freeze作为诊断，不当最终源码证据。所有源码现冻结，再运行最终全量门禁。
 
 Task 5: final冻结源码fullunit4323PASS/472 deselected/330 coverage运行warnings（200.96s），workflow覆盖94.40%；make check0错误/0警告、diffcheck通过；PG2PASS；证据已保存task-5，准备提交。
+Task 5: complete (commits f8f18bd..3d3f76a, tests: uv run --no-sync pytest tests/unit/workflow/test_output_admission_paths.py -v → ============================== 30 passed in 1.51s ==============================)
+
+Task 6: BASE3d3f76a4；正式palette/绑定首轮RED2FAIL+缺helper，GREEN7项；保留输入/便签/chat现有测试，删除已退役task伪投影的实现与验收夹具，直接换成正式绑定测试，无格式转换。新增草稿聚合、无边END目标、画布改名、Loop成员禁选依次RED→GREEN；Task6源码门禁进行中。
+
+Task 6: 当前前端首次全量8FAIL/1349PASS，涉及退役伪投影夹具、合法重复条件边、输入位置异常默认和草稿聚合；逐项纠正。冻结helper签名在权威§4.20为(node,field,value)，新断言RED3项后对齐；追加count正规化夹具1FAIL已纠正。全量1362PASS与96.89%UI核心覆盖曾通过，之后增加sys/meta/原类型矩阵14项，sys首轮RED已修复，最终全量重新验收。
+
+Task 6: frozen源码frontend1372PASS（27.02s）/强制类型和构建PASS；后端4323PASS（191.21s）/makecheck0错误0警告/diffcheck PASS；核心4模块V8语句100%/分支91.58%，范围如README。Task5容器经id/label确认已单独清理，其他容器未触及。准备本地提交，继续Task7。
