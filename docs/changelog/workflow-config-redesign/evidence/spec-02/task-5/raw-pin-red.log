@@ -1,0 +1,23 @@
+......................F                                                  [100%]
+=================================== FAILURES ===================================
+_ test_raw_selected_child_is_normalized_before_parent_bindings_and_keeps_snapshot_facts _
+
+    def test_raw_selected_child_is_normalized_before_parent_bindings_and_keeps_snapshot_facts() -> None:
+        """Exact selected facts may need current inference, without rewriting their version body."""
+        child = definition()
+        child.workflow_id = "inferred_child"
+        parent = WorkflowDefinition(workflow_id="inferred_parent", entry_point="call", nodes=[
+            Node(key="call", type="subworkflow", config={"workflow_id": child.workflow_id, "version": 1, "inputs_mapping": {}}),
+            Node(key="out", type="output", inputs={"summary": {"ref": ["nodes", "call", "outputs", "summary"]}, "count": {"ref": ["nodes", "call", "outputs", "count"]}}),
+        ], edges=[Edge(source="call", target="out")])
+        ctx = ValidationContext(known_workflows={child.workflow_id: validation.WorkflowMeta(workflow_id=child.workflow_id, kind="task", versions=[1])}, workflow_versions={child.workflow_id: {1: child}})
+        before = child.model_dump_json(), parent.model_dump_json(), ctx.model_dump_json()
+>       assert validate_definition(parent, ctx).ok
+E       assert False
+E        +  where False = ValidationReport(issues=[ValidationIssue(code='OUTPUT_BINDING_INVALID', message='source type is unknown; declare the b...子流契约）：钉选历史依赖的内容不符合契约", path=('nodes', '0', 'config'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]).ok
+E        +    where ValidationReport(issues=[ValidationIssue(code='OUTPUT_BINDING_INVALID', message='source type is unknown; declare the b...子流契约）：钉选历史依赖的内容不符合契约", path=('nodes', '0', 'config'), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]) = validate_definition(WorkflowDefinition(schema_version='2', workflow_id='inferred_parent', kind='task', name='', description='', status='dr...{}, outputs=[], is_answer=False)], edges=[Edge(source='call', target='out', condition=None, label=None)], ui_layout={}), ValidationContext(phase=<Phase.save: 'save'>, known_workflows={'inferred_child': WorkflowMeta(workflow_id='inferred_ch...None, label=None), Edge(source='out', target='END', condition=None, label=None)], ui_layout={})}}, max_nesting_depth=3))
+
+tests/unit/workflow/test_output_admission_paths.py:229: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_raw_selected_child_is_normalized_before_parent_bindings_and_keeps_snapshot_facts
+1 failed, 22 passed in 1.73s

@@ -13,7 +13,13 @@ from app.core.langgraph.builtin_tool_names import BUILTIN_TOOL_NAMES
 from app.models.agent_assets import McpServerConfig
 from app.services.provider_facts import parse_model_ref
 from app.workflow.models import InvalidRefError, WorkflowValidationError
-from app.workflow.node_configs import HTTPConfig, LLMConfig, PythonConfig, ReactConfig
+from app.workflow.node_configs import (
+    _validate_model_resource_parameters,
+    HTTPConfig,
+    LLMConfig,
+    PythonConfig,
+    ReactConfig,
+)
 from app.workflow.node_types import builtin_node_descriptor
 from app.workflow.nodes.http_node import _check_request_method
 from app.workflow.nodes.llm_node import MESSAGE_TYPES
@@ -81,7 +87,8 @@ _SAFE_DSL_LOCATORS = frozenset(
 # Only trusted built-in field names are added; arbitrary plugin/config keys still
 # use the established wildcard locator and configuration values never travel.
 _SAFE_DSL_LOCATORS |= frozenset({"extra_params"}) | frozenset(
-    key for kind in ("llm", "react", "http", "python", "loop", "subworkflow")
+    key
+    for kind in ("llm", "react", "http", "python", "loop", "subworkflow")
     for key in builtin_node_descriptor(kind).config_schema.get("properties", {})
 )
 
@@ -178,6 +185,7 @@ def _provider_facts_report(
         reference = str(node.config["provider_ref"])
         try:
             provider, model = validator(db, reference)
+            _validate_model_resource_parameters(getattr(model, "extra_params", None) or {})
             if lock and db.get_bind().dialect.name == "postgresql":
                 db.exec(select(Provider).where(Provider.id == provider.id).with_for_update(read=True)).one_or_none()
                 db.exec(select(ModelConfig).where(ModelConfig.id == model.id).with_for_update(read=True)).one_or_none()

@@ -1,0 +1,11 @@
+uv run ruff check .
+All checks passed!
+uv run pyright
+/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/snippet.py
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/snippet.py:583:71 - error: "needed" is possibly unbound (reportPossiblyUnboundVariable)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/snippet.py:583:91 - error: Operator "-" not supported for types "frozenset[str] | Unbound" and "frozenset[str]"
+    Operator "-" not supported for types "Unbound" and "frozenset[str]" when expected type is "frozenset[str]" (reportOperatorIssue)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/snippet.py:583:91 - error: "needed" is possibly unbound (reportPossiblyUnboundVariable)
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/snippet.py:584:78 - error: "needed" is possibly unbound (reportPossiblyUnboundVariable)
+4 errors, 0 warnings, 0 informations
+make: *** [typecheck] Error 1

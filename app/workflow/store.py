@@ -47,7 +47,8 @@ from app.workflow.validation import (
     ValidationIssue,
     ValidationReport,
     WorkflowMeta,
-    _prepare_subworkflows,
+    _prepare_definition,
+    _validate_prepared_definition,
     _subworkflow_config,
     validate_definition,
 )
@@ -346,8 +347,8 @@ def _preview_definition(
     _validate_workflow_id(definition.workflow_id)
     with session.no_autoflush:
         ctx = _load_validation_context(session, definition, max_nesting_depth=max_nesting_depth)
-        report = validate_definition(definition, ctx)
-        prepared, _ = _prepare_subworkflows(definition, ctx)
+        prepared, preparation_issues = _prepare_definition(definition, ctx)
+        report = _validate_prepared_definition(prepared, ctx, preparation_issues)
         stored = session.get(WorkflowDefinitionAsset, definition.workflow_id)
         kind_issue = _kind_immutability_issue(stored.kind if stored is not None else None, definition)
         if kind_issue is not None:
@@ -431,7 +432,7 @@ def _publish_definition_committed(session: Session, workflow_id: str, comment: s
             report = validate_definition(current, ctx)
             if not report.ok:
                 raise _SaveValidationRejected(report)
-            prepared, _ = _prepare_subworkflows(current, ctx)
+            prepared, _ = _prepare_definition(current, ctx)
             stored = prepared.model_copy(
                 deep=True, update={"version": _next_version(session, workflow_id), "status": "published"}
             )
@@ -820,7 +821,7 @@ def save_version_snapshot(
             report = validate_definition(parsed, ctx)
             if not report.ok:
                 raise _SaveValidationRejected(report)
-            parsed, _ = _prepare_subworkflows(parsed, ctx)
+            parsed, _ = _prepare_definition(parsed, ctx)
             version = _next_version(session, workflow_id)
             rendered = _render_dsl_body(parsed.model_copy(deep=True, update={"version": version}))
             snapshot = WorkflowVersionAsset(

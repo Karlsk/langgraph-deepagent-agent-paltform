@@ -1,0 +1,16 @@
+...............F                                                         [100%]
+=================================== FAILURES ===================================
+_____ test_chat_structured_llm_is_rejected_in_full_build_debug_and_snippet _____
+
+    def test_chat_structured_llm_is_rejected_in_full_build_debug_and_snippet() -> None:
+        """Current chat remains a textual Answer and cannot opt into task structured generation."""
+        raw = WorkflowDefinition(workflow_id="chat_mode", kind="chat", entry_point="reply", nodes=[Node(key="reply", type="llm", is_answer=True, config={"output_mode": "structured", "business_schema": [{"key": "count", "type": "int"}]}, inputs={"user_prompt": "reply"})])
+        report = validate_definition(raw, ValidationContext())
+>       assert any(i.code == "NODE_CONFIG_INVALID" and i.path == ("nodes", "0", "config", "output_mode") for i in report.issues)
+E       assert False
+E        +  where False = any(<generator object test_chat_structured_llm_is_rejected_in_full_build_debug_and_snippet.<locals>.<genexpr> at 0x128353c60>)
+
+tests/unit/workflow/test_output_admission_paths.py:170: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_chat_structured_llm_is_rejected_in_full_build_debug_and_snippet
+1 failed, 15 passed in 1.58s

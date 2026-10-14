@@ -411,7 +411,7 @@ def test_node_deps_reach_nodes_through_the_builder() -> None:
     defn = dsl.WorkflowDefinition(
         workflow_id="wf_llm",
         entry_point="ask",
-        nodes=[dsl.Node(key="ask", type="llm")],
+        nodes=[dsl.Node(key="ask", type="llm", inputs={"user_prompt": "hello"})],
         edges=[dsl.Edge(source="ask", target="END")],
     )
     registry.register_workflow(defn)

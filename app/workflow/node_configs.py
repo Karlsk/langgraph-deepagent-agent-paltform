@@ -3,10 +3,36 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Mapping
 from typing import Annotated, Any, Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
+from pydantic import ValidationError, BaseModel, ConfigDict, Field, field_validator, model_serializer, model_validator
 from pydantic.json_schema import SkipJsonSchema
 from app.workflow.dsl import FieldDef
+
+
+RESERVED_GENERATION_PARAMETERS = frozenset(
+    {
+        "api_key",
+        "openai_api_key",
+        "anthropic_api_key",
+        "model",
+        "model_name",
+        "base_url",
+        "openai_api_base",
+        "api_key_env",
+        "base_url_env",
+        "provider_ref",
+        "max_retries",
+        "retry_base_delay",
+        "model_kwargs",
+        "http_client",
+        "http_async_client",
+        "callbacks",
+        "profile",
+        "structured_output_method",
+    }
+)
+EXPLICIT_GENERATION_PARAMETERS = frozenset({"temperature", "max_tokens", "max_completion_tokens", "top_p"})
 
 
 class _ModelCallConfig(BaseModel):
@@ -130,3 +156,26 @@ class PythonConfig(BaseModel):
 
 HTTP_METHODS: frozenset[str] = frozenset({"GET", "POST", "PUT", "DELETE"})
 MESSAGE_ROLES: frozenset[str] = frozenset({"system", "user", "ai", "assistant"})
+
+
+def _validate_model_resource_parameters(extra: Mapping[str, Any]) -> None:
+    """Validate resource declarations independently of runtime credentials and node overrides."""
+    forbidden = RESERVED_GENERATION_PARAMETERS - {"structured_output_method"}
+    if forbidden & extra.keys() or {"max_tokens", "max_completion_tokens"} <= extra.keys():
+        raise ValueError("model resource parameter conflicts with model assembly")
+    sampling = {
+        key: value
+        for key, value in extra.items()
+        if key in {"temperature", "top_p", "max_tokens", "max_completion_tokens"}
+    }
+    if "max_completion_tokens" in sampling:
+        sampling["max_tokens"] = sampling.pop("max_completion_tokens")
+    try:
+        LLMConfig.model_validate(sampling)
+    except ValidationError as exc:
+        raise ValueError("model resource parameter is invalid") from exc
+    if "structured_output_method" in extra and (
+        not isinstance(extra["structured_output_method"], str)
+        or extra["structured_output_method"] not in {"json", "json_schema"}
+    ):
+        raise ValueError("model resource parameter structured_output_method is invalid")

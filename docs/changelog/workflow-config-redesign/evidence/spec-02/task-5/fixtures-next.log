@@ -1,0 +1,67 @@
+........................................................................ [ 27%]
+...............................F........................................ [ 55%]
+........................................................................ [ 83%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+_______ test_invalid_topology_fails_before_unknown_plugin_instantiation ________
+
+    def test_invalid_topology_fails_before_unknown_plugin_instantiation() -> None:
+        """Invalid topology fails before unknown plugin instantiation."""
+        defn = make_definition(
+            entry_point="batch", nodes=[loop(["a", "b"]), Node(key="a", type="missing_plugin"), make_node("b")], edges=[]
+        )
+        with pytest.raises(WorkflowValidationError, match="LOOP_BODY_INVALID"):
+>           GraphBuilder().build_graph(defn)
+
+tests/unit/workflow/test_topology.py:131: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/workflow/graph_builder.py:233: in build_graph
+    topology = self._validate_definition(defn, default_edges)  # 2, before any node factory call
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.workflow.graph_builder.GraphBuilder object at 0x119cf1670>
+defn = WorkflowDefinition(schema_version='2', workflow_id='wf_test', kind='task', name='', description='', status='draft', en...ype.str: 'str'>, required=True, default=None, description='', fields=None)], is_answer=False)], edges=[], ui_layout={})
+default_edges = None
+
+    def _validate_definition(
+        self,
+        defn: WorkflowDefinition,
+        default_edges: dict[str, str] | None = None,
+    ) -> TopologyAnalysis:
+        """Graph-level validation (C5): every error names workflow_id and the offender."""
+        workflow_id = defn.workflow_id
+        if not workflow_id:
+            msg = "workflow_id must be non-empty"
+            raise ValueError(msg)
+        static_issues = [
+            (index, issue)
+            for index, node in enumerate(defn.nodes)
+            for issue in check_node_static(node)
+        ]
+        if static_issues:
+>           raise WorkflowValidationError(
+                "; ".join(
+                    f"{issue.code} at nodes/{index}/{'/'.join(issue.path)}: {issue.message}"
+                    for index, issue in static_issues
+                )
+            )
+E           app.workflow.models.WorkflowValidationError: NODE_TYPE_UNKNOWN at nodes/1/type: node type is not registered
+
+app/workflow/graph_builder.py:279: WorkflowValidationError
+
+During handling of the above exception, another exception occurred:
+
+    def test_invalid_topology_fails_before_unknown_plugin_instantiation() -> None:
+        """Invalid topology fails before unknown plugin instantiation."""
+        defn = make_definition(
+            entry_point="batch", nodes=[loop(["a", "b"]), Node(key="a", type="missing_plugin"), make_node("b")], edges=[]
+        )
+>       with pytest.raises(WorkflowValidationError, match="LOOP_BODY_INVALID"):
+E       AssertionError: Regex pattern did not match.
+E        Regex: 'LOOP_BODY_INVALID'
+E        Input: 'NODE_TYPE_UNKNOWN at nodes/1/type: node type is not registered'
+
+tests/unit/workflow/test_topology.py:130: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_topology.py::test_invalid_topology_fails_before_unknown_plugin_instantiation
+1 failed, 258 passed in 6.27s

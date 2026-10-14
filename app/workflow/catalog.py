@@ -18,6 +18,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.workflow.dsl import FieldDef, FieldType, WorkflowDefinition
+from app.workflow.output_bindings import normalize_output_definition
 from app.workflow.topology import analyze_topology
 from app.workflow.validation import (
     MAX_FIELDS_DEPTH,
@@ -125,10 +126,7 @@ def _config_entries(defn: WorkflowDefinition) -> list[CatalogEntry]:
 
 def _state_entries(defn: WorkflowDefinition) -> list[CatalogEntry]:
     """Restricted globals (V-19), annotated with the reducer that decides writes."""
-    return [
-        _entry(["state", name], var.type.value, f"reducer={var.reducer}")
-        for name, var in defn.state.items()
-    ]
+    return [_entry(["state", name], var.type.value, f"reducer={var.reducer}") for name, var in defn.state.items()]
 
 
 def _node_catalog(defn: WorkflowDefinition, owners: Mapping[str, str]) -> dict[str, NodeCatalog]:
@@ -157,6 +155,7 @@ def build_catalog(defn: WorkflowDefinition) -> VariableCatalog:
         A ``VariableCatalog`` whose entries are full ref paths ready to be
         dropped into ``{ref: [...]}`` / ``${...}`` value syntax.
     """
+    defn, _issues = normalize_output_definition(defn)
     return VariableCatalog(
         sys=_sys_entries(defn),
         input=[_entry(["input", "query"], "str")]

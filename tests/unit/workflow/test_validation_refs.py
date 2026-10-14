@@ -1038,7 +1038,7 @@ class TestNodeInputsUnknownKey:
         )
         assert len(self._run(bad)) == 1
 
-    def test_snapshot_python_loop_subworkflow_plugin_input_registry_unconstrained(self) -> None:
+    def test_open_inputs_and_subworkflow_mapping_admission_use_current_descriptors(self) -> None:
         defn = _defn(
             nodes=[
                 _py(
@@ -1055,10 +1055,8 @@ class TestNodeInputsUnknownKey:
             outputs=[FieldDef(key="step", type=FieldType.int)],
         )
         assert [
-            issue
-            for issue in check_contracts(defn, ValidationContext(node_admission="snapshot"))
-            if issue.code == "NODE_INPUTS_UNKNOWN_KEY"
-        ] == []
+            (i.code, i.path) for i in check_contracts(defn, ValidationContext()) if i.code == "NODE_INPUTS_UNKNOWN_KEY"
+        ] == [("NODE_INPUTS_UNKNOWN_KEY", ("nodes", "2", "inputs", "mapping"))]
 
 
 # ------------------------------------------------- 畸形引用形状（规则1 边界）

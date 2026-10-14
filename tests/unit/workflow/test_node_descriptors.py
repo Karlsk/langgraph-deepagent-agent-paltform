@@ -155,9 +155,9 @@ def test_plugin_descriptor_checker_and_catalog_share_registered_semantics() -> N
         for item in issues
     )
     assert build_catalog(definition).nodes["use"].outputs[0].path == ["nodes", "use", "outputs", "result"]
-    # The original plugin snapshot path retains open input semantics and no new checker.
-    historical = validate_definition(definition, ValidationContext(node_admission="snapshot"))
-    assert not any(item.code in {"NODE_CONFIG_INVALID", "REF_TYPE_INCOMPATIBLE"} for item in historical.issues)
+    # Phase changes do not alter plugin semantics.
+    saved = validate_definition(definition, ValidationContext())
+    assert {i.code for i in saved.issues} >= {"NODE_CONFIG_INVALID", "REF_TYPE_INCOMPATIBLE"}
     definition.nodes[1].inputs["unknown"] = "kept"
     assert any(
         item.code == "NODE_INPUTS_UNKNOWN_KEY" for item in validate_definition(definition, ValidationContext()).issues

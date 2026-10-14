@@ -6,17 +6,17 @@
 - 产品未上线，无历史兼容；当前schema_version="2"，保留快照/pin/审计，task正式output与chat文本Answer按kind区分。
 - 工作区：本地workflow-reimp，基准3ccf1f4a，初始干净；用户此前明确不使用worktree。
 - 执行：沿用当前会话实施；最终一次独立代码复核；验收由rdp-verification完成，PG/browser必需fresh，证据持久后才清理/交付。
-- 计划：docs/superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md；2026-10-14用户明确“确认”，计划与CONTRACT§4.20获批；当前会话实施，Task 1进行中。
+- 计划：docs/superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md；2026-10-14用户明确“确认”，计划与CONTRACT§4.20获批；当前会话实施，Task 1–4完成，Task5最终门禁进行中。
 - 基线：复用刚完成且源码/锁一致的Spec01复验4198unit/1418FE、94.47%及编译/lint/type/build，见preflight/baseline-reference.json；不是Spec02验收。
-- 前置：既有G/C/L/X、Loop/Send/Callback/P6门控CLOSED；新SDK/reducer门控CLOSED：真实SDK与StateGraph离线8项通过；Task1全量unit/check及文档提交仍进行中。
+- 前置：既有G/C/L/X、Loop/Send/Callback/P6门控CLOSED；新SDK/reducer门控CLOSED：真实SDK与StateGraph离线8项通过；Task1全量unit/check及文档提交已完成。
 
 | 原任务 | 实现/测试位置（计划） | 验收 | 状态 | 证据 |
 |---|---|---|---|---|
 | O01 | CONTRACT§4.20、test_spec02_experiments.py | 单一当前契约/门控 | Task1完成；跨链路待后续 | preflight/ |
-| O02/O03 | output_bindings/node_output_contracts/OutputNode | S02-01..05，ref/原类型/runnable | Task2实现；runnable待Task3 | 待Task2/3 |
-| O04 | output_bindings/validation/topology | S02-06..10，共同写/required | NOT_RUN | 待Task4 |
-| O05 | checker/context/base/flow | 统一当前规则，无历史mode | NOT_RUN | 待Task3–5 |
-| O06 | store/api/registry/debug/snippet | 精确pin/正文/事务/局部范围 | NOT_RUN | 待Task5/9 |
+| O02/O03 | output_bindings/node_output_contracts/OutputNode | S02-01..05，ref/原类型/runnable | Task2/3完成 | task-2/、task-3/ |
+| O04 | output_bindings/validation/topology | S02-06..10，共同写/required | Task4完成 | task-4/ |
+| O05 | checker/context/base/flow | 统一当前规则，无历史mode | Task3运行检查完成；Task5最终门禁进行中 | task-3/、task-5/ |
+| O06 | store/api/registry/debug/snippet | 精确pin/正文/事务/局部范围 | Task5实现/PG完成；最终全量和Task9待完成 | task-5/ |
 | O07 | taskOutputs/OutputNodeForm/canvas | 正式output保存运行 | NOT_RUN | 待Task6 |
 | O08/O09/O10 | llm_structured/LLMNode/Provider facade | S02-11..16，格式/能力/usage/retry | NOT_RUN | SDK预探针，待Task1/7 |
 | O11 | LlmNodeForm/FieldDefEditor/catalog | LLM→output→子流 | NOT_RUN | 待Task8 |
@@ -71,3 +71,16 @@ Task 4: 新绑定/writer/publish专项46PASS。首轮workflow scoped261FAIL/2859
 Task 4: Ruling: 当前样例合约验收只覆盖仓库内示例与SDN模板，不把gitignored本机用户草稿当单元fixture — 用户草稿须保留且不属历史兼容验收，单测不能依赖本机存量内容 — 若错误会少覆盖某个本机草稿，其编辑/保存受当前统一准入；独立canonical ref只读检查保留，未改用户文件。
 
 Task 4: fresh fullunit4293 PASS（157.12s），lint/typecheck0错误/0警告、核心87.38%、样例71项与diff check PASS；实际拓扑/required证明、快照/局部准入/审计回归通过。准备本地提交，下一步Task5统一当前规则与跨入口正规化。
+Task 4: complete (commits cbf1775..f8f18bd, tests: uv run --no-sync pytest tests/unit/workflow/test_output_publish.py tests/unit/workflow/test_publish_gate.py -v → ============================== 46 passed in 0.25s ==============================)
+
+Task 5: BASE f8f18bd8；当前准入/正规化/preview零写/镜像hash/debug/snippet首轮7FAIL，资源参数首轮7FAIL，局部位置与多provider引用时序5FAIL，direct model helper1FAIL，全部已各自GREEN（22项）。本任务独立PG容器pml-spec02-task5-pg-f8f18bd8，id=cde44eed05d0，labels task=workflow-config-redesign-spec02/purpose=task5-verification，127.0.0.1:15449，DB/user=workflow_fix01_test/workflow_test；迁移head w9e5c1a7f3d4完成，未触及deploy15432或其他容器。
+Task 5: Ruling: SDN模板保留未实现assign依赖，并按当前准入明确NODE_TYPE_UNKNOWN，不再借snapshot mode宣称完整可运行 — 模板自身原说明已声明P8运行未实现，Spec02不得新增assign或改变巡检业务逻辑 — 若错误会使这份开发模板暂不能保存/执行，需要未来实现其插件；正式output与其余已实现样例照常验收，用户草稿不改写。
+Task 5: 当前workflow专项首次20FAIL/3118PASS，主要为旧snapshot参数/未知类型豁免及相应夹具；移除历史兼容验收，改为当前参数拒绝/不可变事实验证，保留真实SDK/资源/权限回归。核心实现与更广回归/PG往返仍进行中，不标Task5完成。
+
+Task 5: raw精确子流正规化、whole-node-output ref推导、snippet UUID导入/手写省略契约、多provider output引用时序及build字段depth/json形状门禁已有RED→GREEN与回归。源码初次JSON字段测试被DSL模型自身拒绝，已修正为programmatic model_construct fault-injection；depth案例是新增compiler gate的有效RED。深copy预检回归发现原正规化过早复制600层child default，现返回原事实让既有选择范围preflight报DEBUG_INPUT_INVALID，source-only不展开其内部。191专项PASS；PG当前正式保存/快照/mirror/task/node-audit与精确父子pin往返2PASS（2.04s）；初次PG断言把execution_id误作列，已按现有meta字典修正，无DB结构修改。
+
+Task 5: 新追加不抹除子流显式binding冲突，conflicting-pin-red→green（74专项PASS）；初轮完整unit4322PASS/472 deselected/5既有warnings（157.86s）在此修复之前，现已按最终源码重新跑全量+workflow coverage。PG当前往返2PASS（2.04s）与节点meta.execution_id核对成功，Body/hash事实保持不变。本地4个gitignored YAML只读hash基线保存task-5，不读其凭据或改写。
+
+Task 5: coverage run4323PASS/94.40%，但启动后曾修改pin-conflict源码；该输出标before-final-freeze作为诊断，不当最终源码证据。所有源码现冻结，再运行最终全量门禁。
+
+Task 5: final冻结源码fullunit4323PASS/472 deselected/330 coverage运行warnings（200.96s），workflow覆盖94.40%；make check0错误/0警告、diffcheck通过；PG2PASS；证据已保存task-5，准备提交。

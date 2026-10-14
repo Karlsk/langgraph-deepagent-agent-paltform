@@ -6,7 +6,7 @@ import pytest
 from langchain_core.messages import AIMessage
 
 from app.workflow.dsl import FieldDef, FieldType, Node
-from app.workflow.models import ContractMismatchError
+from app.workflow.models import ConfigError, ContractMismatchError
 from app.workflow.node_descriptors import NodeDescriptor
 from app.workflow.node_types import check_node_static
 from app.workflow.nodes import factory
@@ -59,15 +59,14 @@ def test_factory_defaults_and_constructor_use_one_registration_snapshot() -> Non
 
 
 @pytest.mark.parametrize("provider_ref", [None, "offline/model"])
-def test_historical_extra_top_p_executes_but_new_submission_is_rejected(
+def test_extra_top_p_conflict_is_rejected_before_env_or_injected_factory(
     provider_ref: str | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Old extra generation representation reaches the actual model boundary unchanged."""
+    """Direct node assembly enforces the same parameter conflict contract."""
     config = {"provider_ref": provider_ref, "extra_params": {"top_p": 0.8}}
     declaration = Node(key="emit", type="llm", config=config, inputs={"user_prompt": "historical"})
-    assert any(issue.code == "NODE_PARAMETER_CONFLICT" for issue in check_node_static(declaration, mode="submission"))
-    assert check_node_static(declaration, mode="snapshot") == []
+    assert any(issue.code == "NODE_PARAMETER_CONFLICT" for issue in check_node_static(declaration))
     captured: list[dict[str, Any]] = []
 
     class Client:
@@ -88,6 +87,6 @@ def test_historical_extra_top_p_executes_but_new_submission_is_rejected(
     monkeypatch.setenv("OPENAI_API_KEY", "offline-test-only")
     monkeypatch.setattr("app.workflow.nodes.llm_node.ChatOpenAI", env_client)
     runtime = LLMNode("emit", config, declaration.inputs, deps=NodeDeps(chat_model_factory=provider_client))
-    result = runtime.build_runnable().invoke({})
-    assert result["nodes__emit__outputs"]["response"] == "historical response"
-    assert (captured[0] if provider_ref else captured[0]["model_kwargs"])["top_p"] == 0.8
+    with pytest.raises(ConfigError, match="parameter"):
+        runtime.build_runnable().invoke({})
+    assert captured == []

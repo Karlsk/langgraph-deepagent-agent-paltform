@@ -92,7 +92,9 @@ def test_sample_loads_as_dsl(path: Path) -> None:
 def test_sample_passes_save_phase_validation(path: Path) -> None:
     """Zero error-severity issues from the save-phase validation chain."""
     definition = _load(path)
-    ctx = ValidationContext(phase=Phase.save, node_admission="snapshot")
+    ctx = ValidationContext(
+        phase=Phase.save,
+    )
     assert check_structure(definition, ctx) == []
     report = validate_definition(definition, ctx)
     assert report.ok, [(issue.code, issue.message) for issue in report.issues]
@@ -148,18 +150,20 @@ def _sdn_definition() -> WorkflowDefinition:
     return _load(SDN_TEMPLATE)
 
 
-def test_sdn_sample_loads_as_dsl_and_validates() -> None:
-    """The sdn sample is schema-2 DSL and passes save-phase validation."""
+def test_sdn_template_loads_and_reports_unimplemented_assign_dependency() -> None:
+    """The template needs an assign plugin; current admission must report that dependency."""
     definition = _sdn_definition()
     assert definition.schema_version == "2"
     assert definition.workflow_id == "sdn_alert_inspection"
     assert (definition.kind, definition.entry_point) == ("task", "get_token")
     assert [field.key for field in definition.outputs] == ["report"]
 
-    ctx = ValidationContext(phase=Phase.save, node_admission="snapshot")
+    ctx = ValidationContext(
+        phase=Phase.save,
+    )
     assert check_structure(definition, ctx) == []
     report = validate_definition(definition, ctx)
-    assert report.ok, [(issue.code, issue.message) for issue in report.issues]
+    assert [(i.code, i.path) for i in report.issues] == [("NODE_TYPE_UNKNOWN", ("nodes", "8", "type"))]
 
 
 def test_sdn_sample_declares_loop_state_and_secrets() -> None:

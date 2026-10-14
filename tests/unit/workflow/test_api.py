@@ -1063,7 +1063,12 @@ def test_save_workflow_fills_defaults_when_new_fields_absent(save_client: TestCl
 
 def test_save_workflow_reports_validation_issues(save_client: TestClient, db_engine: Engine) -> None:
     """AD-V2-16: an error-severity issue from validate_definition is a hard 422 with the issue list."""
-    payload = _dsl_payload(workflow_id="no_outputs", outputs=[])
+    payload = _dsl_payload(
+        workflow_id="no_outputs",
+        outputs=[],
+        nodes=_DSL_PAYLOAD["nodes"][:2],
+        edges=[{"source": "classify", "target": "fetch"}, {"source": "fetch", "target": "END"}],
+    )
     response = _put(save_client, "no_outputs", payload)
 
     assert response.status_code == 422

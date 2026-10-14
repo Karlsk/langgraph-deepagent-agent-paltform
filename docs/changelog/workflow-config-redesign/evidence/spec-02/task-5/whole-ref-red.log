@@ -1,0 +1,18 @@
+.........................F                                               [100%]
+=================================== FAILURES ===================================
+_______ test_whole_declared_node_output_reference_infers_object_contract _______
+
+    def test_whole_declared_node_output_reference_infers_object_contract() -> None:
+        """The standard whole-output ref is typed from declarations rather than treated as unknown."""
+        raw = definition()
+        raw.nodes[1].inputs = {"bundle": {"ref": ["nodes", "work", "outputs"]}}
+        report = validate_definition(raw, ValidationContext())
+>       assert report.ok, report
+E       AssertionError: ValidationReport(issues=[ValidationIssue(code='OUTPUT_BINDING_INVALID', message='source type is unknown; declare the b...ind=task 必须声明非空 outputs（类型化输出契约）', path=('outputs',), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)])
+E       assert False
+E        +  where False = ValidationReport(issues=[ValidationIssue(code='OUTPUT_BINDING_INVALID', message='source type is unknown; declare the b...ind=task 必须声明非空 outputs（类型化输出契约）', path=('outputs',), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]).ok
+
+tests/unit/workflow/test_output_admission_paths.py:279: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_whole_declared_node_output_reference_infers_object_contract
+1 failed, 25 passed in 1.63s

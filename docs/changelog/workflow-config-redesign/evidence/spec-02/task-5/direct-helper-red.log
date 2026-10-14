@@ -1,0 +1,28 @@
+.....................F                                                   [100%]
+=================================== FAILURES ===================================
+__ test_direct_model_helper_rejects_extra_parameter_conflicts_before_factory ___
+
+    def test_direct_model_helper_rejects_extra_parameter_conflicts_before_factory() -> None:
+        """Direct node use shares the current assembly checks, including a custom injected factory."""
+        config = LLMConfig(provider_ref="offline/model", extra_params={"top_p": 0.8})
+        deps = NodeDeps(chat_model_factory=lambda *_: pytest.fail("illegal parameters reached custom factory"))
+        with pytest.raises(ConfigError, match="parameter"):
+>           build_chat_client(config, key="model", deps=deps)
+
+tests/unit/workflow/test_output_admission_paths.py:216: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/workflow/nodes/llm_node.py:355: in build_chat_client
+    return _client_from_provider(cfg, key=key, deps=deps, label=label)
+app/workflow/nodes/llm_node.py:392: in _client_from_provider
+    return factory(str(cfg.provider_ref), overrides)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_ = ('offline/model', {'top_p': 0.8})
+
+>   deps = NodeDeps(chat_model_factory=lambda *_: pytest.fail("illegal parameters reached custom factory"))
+E   Failed: illegal parameters reached custom factory
+
+tests/unit/workflow/test_output_admission_paths.py:214: Failed
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_direct_model_helper_rejects_extra_parameter_conflicts_before_factory
+1 failed, 21 passed in 1.82s

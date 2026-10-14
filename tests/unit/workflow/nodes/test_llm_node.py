@@ -630,11 +630,11 @@ def test_provider_generation_params_and_actual_identity(monkeypatch: pytest.Monk
 
 @pytest.mark.parametrize("extra", [{"api_key": "bad"}, {"max_retries": 4}, {"temperature": 0.1}])
 def test_extra_parameters_cannot_override_reserved_or_duplicate_fields(extra: dict[str, Any]) -> None:
-    """New submissions diagnose conflicts without tightening old snapshot assembly."""
+    """Current admission diagnoses reserved and duplicate generation fields."""
     declaration = Node(key="llm1", type="llm", config={"extra_params": extra})
-    issues = check_node_static(declaration, mode="submission")
+    issues = check_node_static(declaration)
     assert any(issue.path == ("config", "extra_params", next(iter(extra))) for issue in issues)
-    assert check_node_static(declaration, mode="snapshot") == []
+    assert check_node_static(declaration) == issues
 
 
 def test_concurrent_invocations_do_not_share_resolved_model_identity() -> None:

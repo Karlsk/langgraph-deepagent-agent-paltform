@@ -1,0 +1,98 @@
+.FF.FFF                                                                  [100%]
+=================================== FAILURES ===================================
+_ test_direct_validation_infers_flow_schema_before_structure_without_mutation __
+
+    def test_direct_validation_infers_flow_schema_before_structure_without_mutation() -> None:
+        """A task with formal bindings needs no manually duplicated result declaration."""
+        raw = definition()
+        before = raw.model_dump_json()
+>       assert validate_definition(raw, ValidationContext()).ok
+E       AssertionError: assert False
+E        +  where False = ValidationReport(issues=[ValidationIssue(code='KIND_OUTPUTS_REQUIRED', message='kind=task 必须声明非空 outputs（类型化输出契约）', path=('outputs',), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]).ok
+E        +    where ValidationReport(issues=[ValidationIssue(code='KIND_OUTPUTS_REQUIRED', message='kind=task 必须声明非空 outputs（类型化输出契约）', path=('outputs',), severity=<Severity.error: 'error'>, phase=<Phase.save: 'save'>)]) = validate_definition(WorkflowDefinition(schema_version='2', workflow_id='formal_admission', kind='task', name='', description='', status='d...target='out', condition=None, label=None), Edge(source='out', target='END', condition=None, label=None)], ui_layout={}), ValidationContext(phase=<Phase.save: 'save'>, known_workflows={}, chat_workflow_ids=set(), workflow_versions={}, max_nesting_depth=3))
+E        +      where ValidationContext(phase=<Phase.save: 'save'>, known_workflows={}, chat_workflow_ids=set(), workflow_versions={}, max_nesting_depth=3) = ValidationContext()
+
+tests/unit/workflow/test_output_admission_paths.py:66: AssertionError
+_ test_preview_and_put_return_identical_normalized_contract_and_zero_preview_writes _
+
+client = <starlette.testclient.TestClient object at 0x10d01d7f0>
+database_engine = Engine(sqlite://)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10ce1d7f0>
+
+    def test_preview_and_put_return_identical_normalized_contract_and_zero_preview_writes(
+        client: TestClient, database_engine: Engine, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Preview is read-only; committed mirrors and hashed snapshots contain the same schema."""
+        raw = definition().model_dump(mode="json")
+        with monkeypatch.context() as guard:
+            guard.setattr(Session, "commit", lambda *_: pytest.fail("preview wrote the database"))
+            response = client.post("/workflows/validate", json=raw)
+>       assert response.status_code == 200, response.text
+E       AssertionError: {"code":422,"message":"workflow validation failed: KIND_OUTPUTS_REQUIRED","data":{"metadata":{"issues":[{"field":"outputs","message":"workflow validation failed: KIND_OUTPUTS_REQUIRED","code":"KIND_OUTPUTS_REQUIRED"}]}}}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/unit/workflow/test_output_admission_paths.py:78: AssertionError
+------------------------------ Captured log setup ------------------------------
+WARNING  app.workflow.registry:registry.py:700 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-29/test_preview_and_put_return_id0", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-10-14T10:38:32.169209Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "func_name": "load_definitions_from_dir", "module": "registry", "filename": "registry.py", "lineno": 700, "environment": "development"}
+WARNING  app.workflow.registry:registry.py:700 {"directory": "/private/var/folders/xj/gz7y6_157c7b7xczk506l_q40000gn/T/pytest-of-gaorenjie/pytest-29/test_preview_and_put_return_id0/user_workflows", "event": "no_workflow_definitions_found", "logger": "app.workflow.registry", "level": "warning", "timestamp": "2026-10-14T10:38:32.169466Z", "pathname": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/registry.py", "func_name": "load_definitions_from_dir", "module": "registry", "filename": "registry.py", "lineno": 700, "environment": "development"}
+_ test_output_debug_uses_real_runnable_and_only_target_audit_despite_unrelated_errors _
+
+    def test_output_debug_uses_real_runnable_and_only_target_audit_despite_unrelated_errors() -> None:
+        """Output binds its supplied source value without executing source or unrelated nodes."""
+        raw = definition(unrelated_bad=True)
+        execution = prepare(raw, key="out", bindings=[{"path": ["nodes", "work", "outputs", "data", "title"], "value": 'debug "value"'}])
+        result = _execute_node_debug(execution, deps=NodeDeps(), max_nesting_depth=3)
+>       assert result.status == "success", result.error
+E       AssertionError: WorkflowValidationError: output node 'out' requires one binding per declared field
+E       assert 'failed' == 'success'
+E         
+E         - success
+E         + failed
+
+tests/unit/workflow/test_output_admission_paths.py:124: AssertionError
+_ test_output_snippet_normalizes_its_selected_contract_without_unrelated_scope[selection0] _
+
+selection = ('out',)
+
+    @pytest.mark.parametrize("selection", [("out",), ("work", "out")])
+    def test_output_snippet_normalizes_its_selected_contract_without_unrelated_scope(selection: tuple[str, ...]) -> None:
+        """Selected formal bindings keep internal refs or external requirements as appropriate."""
+        raw = definition(unrelated_bad=True).model_dump(mode="json")
+        raw["outputs"] = [{"key": "unrelated_unfinished"}]
+        result = _export_snippet(raw, node_keys=selection, ctx=ValidationContext(), limits=SnippetLimits())
+        assert result.report.ok and result.snippet is not None, result.report
+        out = next(node for node in result.snippet.nodes if node.type == "output")
+>       assert [field.key for field in out.outputs] == ["summary", "count"]
+E       AssertionError: assert [] == ['summary', 'count']
+E         
+E         Right contains 2 more items, first extra item: 'summary'
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_admission_paths.py:137: AssertionError
+_ test_output_snippet_normalizes_its_selected_contract_without_unrelated_scope[selection1] _
+
+selection = ('work', 'out')
+
+    @pytest.mark.parametrize("selection", [("out",), ("work", "out")])
+    def test_output_snippet_normalizes_its_selected_contract_without_unrelated_scope(selection: tuple[str, ...]) -> None:
+        """Selected formal bindings keep internal refs or external requirements as appropriate."""
+        raw = definition(unrelated_bad=True).model_dump(mode="json")
+        raw["outputs"] = [{"key": "unrelated_unfinished"}]
+        result = _export_snippet(raw, node_keys=selection, ctx=ValidationContext(), limits=SnippetLimits())
+        assert result.report.ok and result.snippet is not None, result.report
+        out = next(node for node in result.snippet.nodes if node.type == "output")
+>       assert [field.key for field in out.outputs] == ["summary", "count"]
+E       AssertionError: assert [] == ['summary', 'count']
+E         
+E         Right contains 2 more items, first extra item: 'summary'
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_admission_paths.py:137: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_direct_validation_infers_flow_schema_before_structure_without_mutation
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_preview_and_put_return_identical_normalized_contract_and_zero_preview_writes
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_output_debug_uses_real_runnable_and_only_target_audit_despite_unrelated_errors
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_output_snippet_normalizes_its_selected_contract_without_unrelated_scope[selection0]
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_output_snippet_normalizes_its_selected_contract_without_unrelated_scope[selection1]
+5 failed, 2 passed in 1.62s

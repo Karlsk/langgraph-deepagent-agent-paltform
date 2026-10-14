@@ -24,6 +24,8 @@ from app.workflow.node_configs import (
     PythonConfig,
     ReactConfig,
     OutputConfig,
+    RESERVED_GENERATION_PARAMETERS as RESERVED_GENERATION_PARAMETERS,
+    EXPLICIT_GENERATION_PARAMETERS as EXPLICIT_GENERATION_PARAMETERS,
     HTTP_METHODS,
     MESSAGE_ROLES,
 )
@@ -49,29 +51,6 @@ _CONFIG_MODELS: dict[str, type[BaseModel]] = {
     "loop": LoopConfig,
     "subworkflow": SubWorkflowNodeConfig,
 }
-RESERVED_GENERATION_PARAMETERS = frozenset(
-    {
-        "api_key",
-        "openai_api_key",
-        "anthropic_api_key",
-        "model",
-        "model_name",
-        "base_url",
-        "openai_api_base",
-        "api_key_env",
-        "base_url_env",
-        "provider_ref",
-        "max_retries",
-        "retry_base_delay",
-        "model_kwargs",
-        "http_client",
-        "http_async_client",
-        "callbacks",
-        "profile",
-        "structured_output_method",
-    }
-)
-EXPLICIT_GENERATION_PARAMETERS = frozenset({"temperature", "max_tokens", "max_completion_tokens", "top_p"})
 
 
 def _content_hash(value: Any) -> str:
@@ -243,8 +222,13 @@ def _restore_registry(snapshot: dict[str, _Registration]) -> None:
 
 
 def _generation_issues(node: Node) -> list[NodeStaticIssue]:
+    return _generation_config_issues(node.config)
+
+
+def _generation_config_issues(config: dict[str, Any]) -> list[NodeStaticIssue]:
+    """Reject generation conflicts for both static admission and direct model construction."""
     issues: list[NodeStaticIssue] = []
-    extra = node.config.get("extra_params", {})
+    extra = config.get("extra_params", {})
     if isinstance(extra, dict):
         for key in sorted(set(extra) & (RESERVED_GENERATION_PARAMETERS | EXPLICIT_GENERATION_PARAMETERS)):
             code = "NODE_PARAMETER_CONFLICT" if key in EXPLICIT_GENERATION_PARAMETERS else "NODE_PARAMETER_UNSUPPORTED"
@@ -255,14 +239,14 @@ def _generation_issues(node: Node) -> list[NodeStaticIssue]:
                     message="extra parameter conflicts with explicit configuration or model assembly",
                 )
             )
-    value = node.config.get("top_p")
+    value = config.get("top_p")
     if value is not None and (not isinstance(value, (int, float)) or isinstance(value, bool) or not 0 <= value <= 1):
         issues.append(
             NodeStaticIssue(
                 code="NODE_PARAMETER_UNSUPPORTED", path=("config", "top_p"), message="top_p must be between 0 and 1"
             )
         )
-    value = node.config.get("max_tokens")
+    value = config.get("max_tokens")
     if value is not None and isinstance(value, (int, float)) and value < 0:
         issues.append(
             NodeStaticIssue(
@@ -274,16 +258,12 @@ def _generation_issues(node: Node) -> list[NodeStaticIssue]:
     return issues
 
 
-def check_node_static(node: Node, *, mode: Literal["submission", "snapshot"]) -> list[NodeStaticIssue]:
-    """Validate original models in both modes; tighten only submitted nodes."""
+def check_node_static(node: Node) -> list[NodeStaticIssue]:
+    """Apply one current registration, config and parameter contract."""
     with _LOCK:
         registration = _REGISTRATIONS.get(node.type)
     if registration is None:
-        return (
-            []
-            if mode == "snapshot"
-            else [NodeStaticIssue(code="NODE_TYPE_UNKNOWN", path=("type",), message="node type is not registered")]
-        )
+        return [NodeStaticIssue(code="NODE_TYPE_UNKNOWN", path=("type",), message="node type is not registered")]
     issues: list[NodeStaticIssue] = []
     normalized_config = node.config
     if registration.config_model is not None:
@@ -301,8 +281,6 @@ def check_node_static(node: Node, *, mode: Literal["submission", "snapshot"]) ->
                         message="node config does not match its registered model",
                     )
                 )
-    if mode == "snapshot":
-        return issues
     descriptor = registration.descriptor
     for key, slot in descriptor.input_slots.items():
         if slot.required and key not in node.inputs and not any(other in node.inputs for other in slot.exclusive_with):

@@ -26,7 +26,7 @@ from app.core.config import settings
 from app.core.logging import logger
 from app.models.provider import DEFAULT_MODEL_REF, ModelConfig, Provider, ProviderHealth
 from app.services.provider_facts import _load_model_rows, parse_model_ref as parse_model_ref
-from app.workflow.node_types import RESERVED_GENERATION_PARAMETERS
+from app.workflow.node_configs import _validate_model_resource_parameters
 
 # Every effective field (including auth_config secrets) feeds the content
 # hash so key rotation / endpoint changes always drift the compile
@@ -82,16 +82,17 @@ def build_chat_model(
     Returns:
         A newly constructed ChatOpenAI instance.
     """
-    extra = model.extra_params or {}
-    if workflow_overrides is not None:
-        # New submissions reject assembly keys in the pure checker. Historical
-        # provider extras used to be ignored; they must neither reject old runs
-        # nor replace the resource's identity, endpoint, credentials or retries.
-        extra = {
-            key: value
-            for key, value in {**extra, **workflow_overrides}.items()
-            if key not in RESERVED_GENERATION_PARAMETERS
-        }
+    resource_extra = model.extra_params or {}
+    _validate_model_resource_parameters(resource_extra)
+    resource_extra = dict(resource_extra)
+    overrides = dict(workflow_overrides or {})
+    _validate_model_resource_parameters(overrides)
+    for layer in (resource_extra, overrides):
+        if "max_completion_tokens" in layer:
+            layer["max_tokens"] = layer.pop("max_completion_tokens")
+    extra = {**resource_extra, **overrides}
+    _validate_model_resource_parameters(extra)
+    extra.pop("structured_output_method", None)  # Technical capability metadata never enters SDK generation kwargs.
     kwargs: dict[str, object] = {
         "model": model.model_id,
         "api_key": SecretStr(str(provider.auth_config.get("api_key", ""))),
@@ -105,8 +106,7 @@ def build_chat_model(
         kwargs["max_completion_tokens"] = extra["max_tokens"]
 
     if workflow_overrides is not None:
-        # Preserve the original max_tokens mapping when both historical aliases
-        # exist, without passing a second budget through model_kwargs.
+        # Both budget aliases have already been checked for conflicts.
         if extra.get("max_tokens") is None and extra.get("max_completion_tokens") is not None:
             kwargs["max_completion_tokens"] = extra["max_completion_tokens"]
         kwargs["max_retries"] = 0

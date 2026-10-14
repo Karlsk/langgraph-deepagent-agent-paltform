@@ -49,7 +49,7 @@ def _ref_field(defn: WorkflowDefinition, path: list[str]) -> FieldDef | None:
         return _declared_leaf(defn.inputs, path[1:])
     if path[0] == "state" and len(path) == 2 and path[1] in defn.state:
         return FieldDef(key="value", type=defn.state[path[1]].type)
-    if path[0] == "nodes" and len(path) >= 4 and path[2] == "outputs":
+    if path[0] == "nodes" and len(path) >= 3 and path[2] == "outputs":
         node = next((node for node in defn.nodes if node.key == path[1]), None)
         if node is not None:
             descriptor = get_node_descriptor(node.type)
@@ -57,6 +57,8 @@ def _ref_field(defn: WorkflowDefinition, path: list[str]) -> FieldDef | None:
                 fields = effective_node_outputs(node, defaults=descriptor.default_outputs if descriptor else [])
             except ValueError:
                 return None
+            if len(path) == 3:
+                return FieldDef(key="outputs", type=FieldType.object, fields=fields)
             return _declared_leaf(fields, path[3:])
     if path[0] == "nodes" and len(path) == 4 and path[2:] == ["meta", "finished_at"]:
         return FieldDef(key="value", type=FieldType.str)
@@ -123,6 +125,12 @@ def normalize_output_definition(defn: WorkflowDefinition) -> tuple[WorkflowDefin
             continue
         try:
             node.outputs = effective_node_outputs(node, defaults=[])
+            if normalized.kind == "chat" and node.config.get("output_mode") == "structured":
+                issue(
+                    "NODE_CONFIG_INVALID",
+                    ("nodes", str(index), "config", "output_mode"),
+                    "structured LLM generation is only available to task workflows",
+                )
         except ValidationError:
             issue("NODE_CONFIG_INVALID", ("nodes", str(index), "config"), "invalid LLM mode or configuration")
         except ValueError:

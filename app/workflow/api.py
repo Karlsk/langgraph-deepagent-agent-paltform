@@ -348,7 +348,7 @@ def _validate_request_definition(
     issues = [
         ValidationIssue(code=issue.code, path=("nodes", str(index), *issue.path), message=issue.message)
         for index, node in enumerate(definition.nodes)
-        for issue in check_node_static(node, mode="submission")
+        for issue in check_node_static(node)
     ]
     return definition, ValidationReport(issues=[*_check_loop_configs(definition), *issues])
 
@@ -455,11 +455,17 @@ async def _snippet_require_bearer(request: Request) -> None:
         raise HTTPException(401, "authentication required", headers={"WWW-Authenticate": "Bearer"})
 
 
-@router.get("/workflows/node-types", response_model=HostApiResponse[NodeDescriptorCollection], dependencies=[Depends(_snippet_require_bearer)])
+@router.get(
+    "/workflows/node-types",
+    response_model=HostApiResponse[NodeDescriptorCollection],
+    dependencies=[Depends(_snippet_require_bearer)],
+)
 @limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_detail"][0])
 async def node_types(request: Request, _user: User = Depends(get_current_user)) -> JSONResponse:
     """Read authenticated static node semantics without a database dependency."""
-    return _project_to_host_envelope(ApiResponse(success=True, data=list_node_descriptors().model_dump(mode="json")), 200)
+    return _project_to_host_envelope(
+        ApiResponse(success=True, data=list_node_descriptors().model_dump(mode="json")), 200
+    )
 
 
 @router.get(

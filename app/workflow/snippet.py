@@ -37,6 +37,7 @@ from app.workflow.validation import (
     _debug_field,
     _debug_json_safe,
     _node_ref_sites,
+    _normalize_scoped_outputs,
     _prepare_subworkflows,
     _ref_shape_issue,
     _selected_child,
@@ -233,6 +234,7 @@ def _export_snippet(
         original = cast(dict[str, Any], cast(list[Any], raw["nodes"])[index])
         if node.type == "subworkflow":
             original["config"]["version"] = node.config["version"]
+        if node.type in {"subworkflow", "llm", "output"}:
             original["outputs"] = [_snippet_wire(field) for field in node.outputs]
         nodes.append(original)
     edges = []
@@ -543,6 +545,7 @@ def _prepare_snippet(
     )
     bounded = _snippet_capacity(candidate, limits)
     report.issues.extend(bounded.issues)
+    needed = frozenset(mapping.values())
     if report.ok:
         selected_keys = frozenset(mapping.values())
         sites = [
@@ -577,6 +580,13 @@ def _prepare_snippet(
     if not report.ok:
         return result()
     # Synchronize only selected immutable outputs, never upgrade pins or add globals.
-    proved, _issues = _prepare_subworkflows(candidate, ctx, node_keys=frozenset(mapping.values()), allow_pin=False)
+    selected_keys = frozenset(mapping.values())
+    proved, _issues = _prepare_subworkflows(
+        candidate, ctx, node_keys=needed, source_only=needed - selected_keys, allow_pin=False
+    )
+    proved, output_issues = _normalize_scoped_outputs(proved, selected_keys, needed)
+    report.issues.extend(output_issues)
+    if not report.ok:
+        return result()
     patch = SnippetPatch(nodes=proved.nodes[len(components["nodes"]) :], edges=patch.edges, layout=patch.layout)
     return result(patch)

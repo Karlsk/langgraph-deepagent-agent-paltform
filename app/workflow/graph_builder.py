@@ -62,7 +62,7 @@ from app.workflow.ports import NodeDeps
 from app.workflow.rules import _check_deadline
 from app.workflow.state import create_state, parallel_body_members
 from app.workflow.topology import TopologyAnalysis, analyze_topology
-from app.workflow.validation import effective_outputs
+from app.workflow.validation import _check_field_defs, effective_outputs
 from app.workflow.var_pool import VarPool
 
 logger = structlog.get_logger(__name__)
@@ -270,17 +270,18 @@ class GraphBuilder:
         if not workflow_id:
             msg = "workflow_id must be non-empty"
             raise ValueError(msg)
-        static_issues = [
-            (index, issue)
-            for index, node in enumerate(defn.nodes)
-            for issue in check_node_static(node, mode="snapshot")
-        ]
+        static_issues = [(index, issue) for index, node in enumerate(defn.nodes) for issue in check_node_static(node)]
         if static_issues:
             raise WorkflowValidationError(
                 "; ".join(
                     f"{issue.code} at nodes/{index}/{'/'.join(issue.path)}: {issue.message}"
                     for index, issue in static_issues
                 )
+            )
+        field_issues = _check_field_defs(defn)
+        if field_issues:
+            raise WorkflowValidationError(
+                "; ".join(f"{i.code} at {'/'.join(i.path or ())}: {i.message}" for i in field_issues)
             )
         effective = _effective_definition(defn, default_edges) if self.no_match_policy == "default" else defn
         analysis = analyze_topology(effective)

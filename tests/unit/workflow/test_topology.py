@@ -127,7 +127,7 @@ def test_invalid_topology_fails_before_unknown_plugin_instantiation() -> None:
     defn = make_definition(
         entry_point="batch", nodes=[loop(["a", "b"]), Node(key="a", type="missing_plugin"), make_node("b")], edges=[]
     )
-    with pytest.raises(WorkflowValidationError, match="LOOP_BODY_INVALID"):
+    with pytest.raises(WorkflowValidationError, match="NODE_TYPE_UNKNOWN"):
         GraphBuilder().build_graph(defn)
 
 
@@ -446,7 +446,7 @@ def test_unknown_plugin_valid_draft_can_be_validated_and_catalogued() -> None:
         result_bindings={"a": {"result": {"ref": ["nodes", "a", "outputs", "result"]}}},
     )
     assert [issue.code for issue in validate_definition(defn, ValidationContext()).issues] == ["NODE_TYPE_UNKNOWN"]
-    assert validate_definition(defn, ValidationContext(node_admission="snapshot")).ok
+    assert [issue.code for issue in validate_definition(defn, ValidationContext()).issues] == ["NODE_TYPE_UNKNOWN"]
     assert build_catalog(defn).nodes["a"].outputs[0].path == ["nodes", "a", "outputs", "result"]
 
 

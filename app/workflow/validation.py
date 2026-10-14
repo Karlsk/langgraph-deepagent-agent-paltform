@@ -32,9 +32,12 @@ from app.workflow.dsl import (
     Node,
     WorkflowDefinition,
 )
-from app.workflow.node_descriptors import DEFAULT_NODE_OUTPUTS as DEFAULT_NODE_OUTPUTS, INPUT_PARAM_TYPES
+from app.workflow.node_descriptors import (
+    DEFAULT_NODE_OUTPUTS as DEFAULT_NODE_OUTPUTS,
+    INPUT_PARAM_TYPES as INPUT_PARAM_TYPES,
+)
 from app.workflow.node_output_contracts import effective_node_outputs
-from app.workflow.output_bindings import check_output_writers, normalize_output_definition
+from app.workflow.output_bindings import _output_location_issues, check_output_writers, normalize_output_definition
 from app.workflow.node_types import check_node_static, get_node_descriptor
 from app.workflow.models import InvalidRefError, WorkflowRuleError, WorkflowValidationError
 from app.workflow.rules import SubWorkflowNodeConfig, check_nesting_kind, validate_inputs_mapping
@@ -231,7 +234,6 @@ class ValidationContext(BaseModel):
     chat_workflow_ids: set[str] = Field(default_factory=set)
     workflow_versions: dict[str, dict[int, WorkflowDefinition]] = Field(default_factory=dict)
     max_nesting_depth: int = Field(default=3, ge=1)
-    node_admission: Literal["submission", "snapshot"] = "submission"
 
 
 def validate_definition(
@@ -246,13 +248,57 @@ def validate_definition(
     5. check_publish_gate (phase=publish only).
     Any error-severity issue -> hard 422 at the API layer.
     """
-    prepared, preparation_issues = _prepare_subworkflows(defn, ctx)
+    prepared, preparation_issues = _prepare_definition(defn, ctx)
+    return _validate_prepared_definition(prepared, ctx, preparation_issues)
+
+
+def _prepare_definition(
+    defn: WorkflowDefinition, ctx: ValidationContext
+) -> tuple[WorkflowDefinition, list[ValidationIssue]]:
+    """Resolve exact pins, then infer current output contracts in one detached view."""
+    prepared, issues = _prepare_subworkflows(defn, ctx)
+    normalized, output_issues = normalize_output_definition(prepared)
+    unavailable = {
+        node.key
+        for node in prepared.nodes
+        if node.type == "subworkflow"
+        and ((config := _subworkflow_config(node)) is None or _selected_child(config, ctx) is None)
+    }
+    dependent_fields: set[str] = set()
+    for issue in output_issues:
+        if len(issue.path) >= 4 and issue.path[0] == "nodes" and issue.path[2] == "inputs":
+            node = prepared.nodes[int(issue.path[1])]
+            key = issue.path[3]
+            if any(
+                ref[:2] in {("nodes", key) for key in unavailable} for ref in extract_ref_paths(node.inputs.get(key))
+            ):
+                dependent_fields.add(key)
+                continue
+        if (
+            len(issue.path) >= 2
+            and issue.path[0] == "outputs"
+            and prepared.outputs[int(issue.path[1])].key in dependent_fields
+        ):
+            continue
+        # The registered config checker gives the precise offending config field.
+        if issue.code != "NODE_CONFIG_INVALID" or issue.path[-1:] != ("config",):
+            issues.append(ValidationIssue(code=issue.code, path=issue.path, message=issue.message, phase=ctx.phase))
+    return normalized, issues
+
+
+def _validate_prepared_definition(
+    prepared: WorkflowDefinition, ctx: ValidationContext, preparation_issues: list[ValidationIssue]
+) -> ValidationReport:
+    """Share the same checker order and prepared candidate with host preview/save."""
     issues = list(preparation_issues)
     for checker in (check_structure, check_contracts, check_refs, check_nesting):
         issues.extend(checker(prepared, ctx))
     if ctx.phase is Phase.publish:
         issues.extend(check_publish_gate(prepared, ctx))
-    return ValidationReport(issues=issues)
+    unique: dict[tuple[Any, ...], ValidationIssue] = {}
+    for issue in issues:
+        unique.setdefault((issue.code, issue.path, issue.phase, issue.severity), issue)
+    return ValidationReport(issues=list(unique.values()))
 
 
 def _structure_rules() -> list[Callable[[WorkflowDefinition], list[ValidationIssue]]]:
@@ -296,7 +342,7 @@ def check_contracts(
         if node.type == "python":
             issues.extend(_check_python_contract(node, i))
         issues.extend(_node_static_issues(node, i, ctx))
-        issues.extend(_check_inputs_registry(node, i, ctx.node_admission))
+        issues.extend(_check_inputs_registry(node, i))
     invalid_children = {
         node.key
         for node in defn.nodes
@@ -370,7 +416,34 @@ def _selected_child(config: SubWorkflowNodeConfig, ctx: ValidationContext) -> Wo
     child = ctx.workflow_versions.get(config.workflow_id, {}).get(config.version)
     if child is None or (child.workflow_id, child.version) != (config.workflow_id, config.version):
         return None
-    return child
+    return _selected_contract_view(child, ctx, frozenset())
+
+
+def _selected_contract_view(
+    child: WorkflowDefinition, ctx: ValidationContext, seen: frozenset[tuple[str, int]]
+) -> WorkflowDefinition:
+    """Derive exact descendant contracts while retaining the original immutable facts."""
+    identity = (child.workflow_id, child.version)
+    try:
+        view = child.model_copy(deep=True)
+    except (ValueError, RecursionError):
+        # Debug's existing preflight reports copy failures in the actual selected scope.
+        return child
+    seen = seen | {identity}
+    if len(seen) <= ctx.max_nesting_depth:
+        for node in view.nodes:
+            cfg = _subworkflow_config(node)
+            if node.type != "subworkflow" or cfg is None or cfg.version is None:
+                continue
+            nested = ctx.workflow_versions.get(cfg.workflow_id, {}).get(cfg.version)
+            if (
+                nested is not None
+                and (nested.workflow_id, nested.version) == (cfg.workflow_id, cfg.version)
+                and (nested.workflow_id, nested.version) not in seen
+            ):
+                node.outputs = _selected_contract_view(nested, ctx, seen).outputs
+    normalized, issues = normalize_output_definition(view)
+    return view if issues else normalized
 
 
 def _subworkflow_issue(code: str, node: Node, path: tuple[str, ...], detail: str) -> ValidationIssue:
@@ -472,7 +545,7 @@ def check_nesting(defn: WorkflowDefinition, ctx: ValidationContext) -> list[Vali
                 if child is not None:
                     node.outputs = [field.model_copy(deep=True) for field in child.outputs]
             for checker in (check_structure, check_contracts, check_refs):
-                for issue in checker(parent, ctx.model_copy(update={"node_admission": "snapshot"})):
+                for issue in checker(parent, ctx):
                     issues.append(_subworkflow_issue(issue.code, origin, locator, "钉选历史依赖的内容不符合契约"))
         for node in parent.nodes:
             if node.type != "subworkflow":
@@ -984,7 +1057,7 @@ def _node_static_issues(node: Node, index: int, ctx: ValidationContext) -> list[
         ValidationIssue(
             code=issue.code, path=("nodes", str(index), *issue.path), message=issue.message, phase=ctx.phase
         )
-        for issue in check_node_static(node, mode=ctx.node_admission)
+        for issue in check_node_static(node)
     ]
 
 
@@ -1010,16 +1083,10 @@ def _ref_type_compatible(accepted: frozenset[FieldType], actual: FieldType) -> b
     return actual in accepted or (FieldType.float in accepted and actual is FieldType.int)
 
 
-def _check_inputs_registry(
-    node: Node, index: int, mode: Literal["submission", "snapshot"] = "submission"
-) -> list[ValidationIssue]:
+def _check_inputs_registry(node: Node, index: int) -> list[ValidationIssue]:
     """§3.5: closed inputs key set for llm/http/react (other types are unconstrained)."""
     descriptor = get_node_descriptor(node.type)
-    known = (
-        INPUT_PARAM_TYPES.get(node.type)
-        if mode == "snapshot"
-        else (descriptor.input_slots if descriptor is not None and not descriptor.inputs_open else None)
-    )
+    known = descriptor.input_slots if descriptor is not None and not descriptor.inputs_open else None
     if known is None:
         return []
     return [
@@ -1091,7 +1158,6 @@ class _RefSite(NamedTuple):
     direct: bool
     phase: _RefPhase
     field: FieldDef | None = None
-    admission: Literal["submission", "snapshot"] = "submission"
 
     @property
     def late(self) -> bool:
@@ -1117,7 +1183,7 @@ def _node_ref_sites(
     """The same runtime input sites for full validation and isolated targets."""
     for key, value in node.inputs.items():
         for site in _sites_in(value, ("nodes", str(i), "inputs", key), node.key, key):
-            yield site._replace(admission=ctx.node_admission) if isinstance(site, _RefSite) else site
+            yield site
     config_keys = _LOOP_REF_CONFIG_KEYS if node.type == "loop" else ()
     if node.type == "subworkflow":
         config = _subworkflow_config(node)
@@ -1390,9 +1456,15 @@ def _check_typed_root(
     providers = [
         node.key
         for node in _terminal_nodes(defn)
-        if any(field.key == site.ref[1] for field in effective_outputs(node))
+        if (defn.kind == "chat" or node.type == "output")
+        and any(field.key == site.ref[1] for field in effective_outputs(node))
     ]
-    # V-23 reports missing/ambiguous providers once at the output declaration.
+    if defn.kind == "task" and providers:
+        if site.owner in providers and site.phase is _RefPhase.after_node:
+            return _check_visibility(scope, site, site.owner)
+        failures = [_check_visibility(scope, site, provider) for provider in providers]
+        return next((failure for failure in failures if failure), [])
+    # Chat's V-23 reports missing/ambiguous providers once at the declaration.
     return _check_visibility(scope, site, providers[0]) if len(providers) == 1 else []
 
 
@@ -1488,11 +1560,7 @@ def _check_node_ref(
     return issues or (_check_visibility(scope, site, key) if check_visibility else [])
 
 
-def _accepted_input_types(
-    kind: str, param: str, mode: Literal["submission", "snapshot"]
-) -> frozenset[FieldType] | None:
-    if mode == "snapshot":
-        return INPUT_PARAM_TYPES.get(kind, {}).get(param)
+def _accepted_input_types(kind: str, param: str) -> frozenset[FieldType] | None:
     descriptor = get_node_descriptor(kind)
     slot = descriptor.input_slots.get(param) if descriptor is not None else None
     return frozenset(slot.accepted_types) if slot is not None and slot.accepted_types else None
@@ -1513,7 +1581,7 @@ def _check_param_type(
     accepted = (
         frozenset({site.field.type})
         if site.field is not None
-        else _accepted_input_types(defn.nodes[owner_index].type, site.param or "", site.admission)
+        else _accepted_input_types(defn.nodes[owner_index].type, site.param or "")
     )
     if accepted is None or _ref_type_compatible(accepted, leaf_type):
         return []
@@ -1946,6 +2014,32 @@ def _debug_related_node_keys(definition: WorkflowDefinition, *, node_key: str) -
     return refs, frozenset(needed)
 
 
+def _normalize_scoped_outputs(
+    definition: WorkflowDefinition, selected: frozenset[str], needed: frozenset[str]
+) -> tuple[WorkflowDefinition, list[ValidationIssue]]:
+    """Infer selected contracts from related declarations without running unrelated rules."""
+    scoped = definition.model_copy(deep=True)
+    scoped.outputs = []
+    for node in scoped.nodes:
+        if node.key not in needed and node.type == "llm":
+            node.type = "unexecuted_declaration"
+        if node.key not in selected and node.type == "output":
+            node.type = "unexecuted_declaration"
+    normalized, raw_issues = normalize_output_definition(scoped)
+    result = definition.model_copy(deep=True)
+    for index, node in enumerate(result.nodes):
+        if node.key in needed:
+            node.outputs = normalized.nodes[index].outputs
+    issues = [
+        ValidationIssue(code=i.code, path=i.path, message=i.message)
+        for i in raw_issues
+        if i.path[0] == "nodes"
+        and definition.nodes[int(i.path[1])].key in selected
+        and (i.code != "NODE_CONFIG_INVALID" or i.path[-1:] != ("config",))
+    ]
+    return result, issues
+
+
 def _analyze_debug_target(
     definition: WorkflowDefinition,
     *,
@@ -1981,20 +2075,34 @@ def _analyze_debug_target(
         return None, ValidationReport(
             issues=[issue.model_copy(update={"path": ("definition", *(issue.path or ()))}) for issue in issues]
         )
+    prepared, output_issues = _normalize_scoped_outputs(prepared, frozenset({node_key}), frozenset(needed))
+    issues.extend(output_issues)
     issues.extend(_check_node_keys(prepared, node_keys=frozenset({node_key})))
     node = prepared.nodes[index]
     has_body = any(
         item.type == "loop" and isinstance(item.config.get("body"), list) and node_key in item.config["body"]
         for item in prepared.nodes
     )
-    needs_topology = has_body or any(
-        ref[0] in {"nodes", "output"} or ref[:2] in {("sys", "iteration_index"), ("sys", "iteration_item")}
-        for ref in refs
+    needs_topology = (
+        node.type == "output"
+        or has_body
+        or any(
+            ref[0] in {"nodes", "output"} or ref[:2] in {("sys", "iteration_index"), ("sys", "iteration_item")}
+            for ref in refs
+        )
     )
     facts = _analyze_topology(prepared, _debug_components(prepared, set(needed))) if needs_topology else None
     if facts is not None:
         issues.extend(ValidationIssue(code=item.code, message=item.message, path=item.path) for item in facts.issues)
         scope = _RefScope.build(prepared, facts=facts)
+        issues.extend(
+            ValidationIssue(code=i.code, path=i.path, message=i.message)
+            for i in _output_location_issues(prepared, facts)
+            if i.path[0] == "nodes"
+            and prepared.nodes[int(i.path[1])].key == node_key
+            or i.path[0] == "edges"
+            and prepared.edges[int(i.path[1])].source == node_key
+        )
     else:
         scope = _RefScope(
             positions={item.key: i for i, item in enumerate(prepared.nodes)},
@@ -2024,7 +2132,7 @@ def _analyze_debug_target(
             if len(providers) != 1:
                 issues.append(_issue("OUTPUT_KEY_UNPROJECTED", site, "无唯一终端提供者", "V-23"))
     issues.extend(_node_static_issues(node, index, ctx))
-    issues.extend(_check_inputs_registry(node, index, ctx.node_admission))
+    issues.extend(_check_inputs_registry(node, index))
     if node.type == "python":
         issues.extend(_check_python_contract(node, index))
     if node.type == "subworkflow":
@@ -2334,6 +2442,8 @@ def _validate_snippet_source(
     # Output providers contribute only selected declarations; their unrelated
     # node configuration and child call tree do not become execution scope.
     prepared, issues = _prepare_subworkflows(parsed, ctx, node_keys=needed, source_only=needed - selected_set)
+    prepared, output_issues = _normalize_scoped_outputs(prepared, selected_set, needed)
+    issues.extend(output_issues)
     issues = [
         issue.model_copy(
             update={"message": f"{issue.message}（version={prepared.nodes[int(issue.path[1])].config['version']}）"}
@@ -2344,6 +2454,14 @@ def _validate_snippet_source(
     ]
     related = _debug_components(prepared, set(needed))
     facts = _analyze_topology(prepared, related)
+    issues.extend(
+        ValidationIssue(code=i.code, path=i.path, message=i.message)
+        for i in _output_location_issues(prepared, facts)
+        if i.path[0] == "nodes"
+        and prepared.nodes[int(i.path[1])].key in selected_set
+        or i.path[0] == "edges"
+        and prepared.edges[int(i.path[1])].source in selected_set
+    )
     issues.extend(ValidationIssue(code=item.code, message=item.message, path=item.path) for item in facts.issues)
     issues.extend(_check_loop_configs(prepared, node_keys=related))
     scope = _RefScope.build(prepared, facts=facts)
@@ -2352,7 +2470,7 @@ def _validate_snippet_source(
             issues.append(_snippet_issue("NODE_KEY_INVALID", ("nodes", str(index), "key")))
         if node.key in selected_set:
             issues.extend(_node_static_issues(node, index, ctx))
-            issues.extend(_check_inputs_registry(node, index, ctx.node_admission))
+            issues.extend(_check_inputs_registry(node, index))
             if node.type == "python":
                 issues.extend(_check_python_contract(node, index))
     sites = []
@@ -2640,10 +2758,23 @@ def _validate_snippet_import(
     report.issues.extend(child_issues)
     local, local_children = _prepare_subworkflows(local, ctx, node_keys=keys, allow_pin=False)
     report.issues.extend(issue for issue in local_children if issue not in report.issues)
+    candidate, output_issues = _normalize_scoped_outputs(candidate, keys, needed)
+    report.issues.extend(output_issues)
+    local.nodes = [node.model_copy(deep=True) for node in candidate.nodes if node.key in keys]
     facts = _analyze_topology(candidate)
     scope = _RefScope.build(candidate, facts=facts)
     local_facts = _analyze_topology(local, component_sources=True)
     local_scope = _RefScope.build(local, facts=local_facts)
+    report.issues.extend(
+        ValidationIssue(
+            code=i.code,
+            path=("nodes", str(original_count + int(i.path[1])), *i.path[2:])
+            if i.path[0] == "nodes"
+            else ("edges", str(original_edges + int(i.path[1])), *i.path[2:]),
+            message=i.message,
+        )
+        for i in _output_location_issues(local, local_facts)
+    )
     # Component proof has no root-entry obligation; every other structural
     # diagnosis arises from actual copied endpoints/body/round/join facts.
     for issue in local_facts.issues:
@@ -2684,12 +2815,20 @@ def _validate_snippet_import(
         report if any(site.ref[:2] in {("sys", "history"), ("sys", "history_text")} for site in preliminary) else draft
     ).issues.extend(_check_memory(candidate))
     report.issues.extend(_check_secrets(candidate))
-    draft.issues.extend(_check_output_projection(candidate))
+    if candidate.kind == "task":
+        normalized_draft, output_issues = normalize_output_definition(candidate)
+        draft.issues.extend(ValidationIssue(code=i.code, path=i.path, message=i.message) for i in output_issues)
+        draft.issues.extend(
+            ValidationIssue(code=i.code, path=i.path, message=i.message)
+            for i in check_output_writers(normalized_draft, facts)
+        )
+    else:
+        draft.issues.extend(_check_output_projection(candidate))
     for index, node in enumerate(candidate.nodes):
         destination = report if node.key in keys else draft
         if node.key in keys:
             report.issues.extend(_node_static_issues(node, index, ctx))
-        destination.issues.extend(_check_inputs_registry(node, index, ctx.node_admission))
+        destination.issues.extend(_check_inputs_registry(node, index))
         if node.type == "python":
             destination.issues.extend(_check_python_contract(node, index))
     for path, _field, depth in _iter_declared_fields(candidate):

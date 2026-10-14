@@ -59,6 +59,7 @@ from app.workflow.nodes.base import (  # noqa: SLF001 — token reset per S11
     set_run_collector,
 )
 from app.workflow.outputs_contract import _ANSWER_COLLECTOR, _AnswerCollector, extract_answer, validate_outputs
+from app.workflow.output_bindings import normalize_output_definition
 from app.workflow.ports import NodeDeps, RunContext, RunEvent, RunRecorder
 from app.workflow.rules import (
     SubWorkflowNodeConfig,
@@ -285,6 +286,7 @@ class WorkflowRegistry:
         definition, build = self._resolve(workflow_id, version)  # 1
         run_id = run_ctx.run_id if run_ctx is not None else uuid.uuid4().hex
         ctx = self._build_run_context(definition, run_id, run_ctx)
+        runtime_definition = self._execution_view(definition)
         stack_token = _RUN_STACK.set((*_RUN_STACK.get(), workflow_id))
         context_token: Token[RunContext | None] | None = None
         loop_audit = _LoopAudit(self._deps.event_sink)
@@ -298,7 +300,7 @@ class WorkflowRegistry:
         status: Literal["success", "failed"] = "success"
         error_message: str | None = None
         start_reached = False
-        definition_token = _ACTIVE_DEFINITION.set(definition)
+        definition_token = _ACTIVE_DEFINITION.set(runtime_definition)
         answer_stream_policy = (
             _AnswerStreamPolicy(run_id, source)
             if definition.features.streaming
@@ -309,7 +311,7 @@ class WorkflowRegistry:
         )
         answer_stream_token = _ANSWER_STREAM_POLICY.set(answer_stream_policy)
         try:
-            initial = build_initial_state(definition, payload, secrets_env=dict(os.environ))  # 2
+            initial = build_initial_state(runtime_definition, payload, secrets_env=dict(os.environ))  # 2
             ctx = replace(ctx, input_data=deepcopy(initial["input"]))
             context_token = _RUN_CONTEXT.set(ctx)
             initial["sys"]["run_id"] = ctx.run_id
@@ -337,7 +339,9 @@ class WorkflowRegistry:
             _check_deadline()
             output = dict(final.get("output") or {})  # 5 projected channel (V-23)
             output_errors = (
-                validate_outputs(definition, output) if definition.kind == "task" or definition.outputs else []
+                validate_outputs(runtime_definition, output)
+                if runtime_definition.kind == "task" or runtime_definition.outputs
+                else []
             )
             if output_errors:
                 details = "; ".join(f"{error.field}: {error.message}" for error in output_errors)
@@ -494,7 +498,7 @@ class WorkflowRegistry:
         if meta is not None:
             meta.sub_run_id = run_id
         with _deadline_scope(cfg.timeout):
-            child_definition = self._definition_for(workflow_id, cfg.version)
+            child_definition = self._execution_view(self._definition_for(workflow_id, cfg.version))
             check_nesting_kind(parent_definition.kind, child_definition.kind)
             result = self.execute_workflow(workflow_id, payload, version=version, run_ctx=ctx)
             if result.status == "failed":
@@ -606,8 +610,14 @@ class WorkflowRegistry:
             return definition
 
     def _execution_view(self, definition: dsl.WorkflowDefinition) -> dsl.WorkflowDefinition:
-        """Compile historical declarations against selected child contracts without editing facts."""
+        """Derive current contracts from exact selected facts without rewriting their bodies."""
+        return self._contract_view(definition, frozenset())
+
+    def _contract_view(
+        self, definition: dsl.WorkflowDefinition, seen: frozenset[tuple[str, int]]
+    ) -> dsl.WorkflowDefinition:
         view = definition.model_copy(deep=True)
+        seen = seen | {(definition.workflow_id, definition.version)}
         for node in view.nodes:
             if node.type != "subworkflow":
                 continue
@@ -618,8 +628,10 @@ class WorkflowRegistry:
                 child = self._definition_for(cfg.workflow_id, cfg.version)
             except WorkflowNotFoundError:
                 continue  # Preserve runtime dangling-reference failure semantics.
-            node.outputs = deepcopy(child.outputs)
-        return view
+            if (child.workflow_id, child.version) not in seen and len(seen) <= self._max_nesting_depth:
+                node.outputs = deepcopy(self._contract_view(child, seen).outputs)
+        normalized, issues = normalize_output_definition(view)
+        return view if issues else normalized
 
     def _resolve(
         self,

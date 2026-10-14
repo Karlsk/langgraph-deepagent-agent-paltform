@@ -32,7 +32,7 @@ from app.workflow._callbacks import _invocation_config
 from app.workflow._events import _emit_with_fallback
 from app.workflow.answer_stream import _ANSWER_STREAM_POLICY
 from app.workflow.node_configs import LLMConfig as LLMConfig, ReactConfig
-from app.workflow.node_types import builtin_node_descriptor
+from app.workflow.node_types import _generation_config_issues, builtin_node_descriptor
 from app.workflow.dsl import FieldDef
 from app.workflow.models import ConfigError, ExecutionLog, LLMNodeError
 from app.workflow.nodes.base import BaseNode
@@ -56,8 +56,6 @@ MESSAGE_TYPES: dict[str, type[BaseMessage]] = {
 }
 
 DEFAULT_OUTPUTS: list[FieldDef] = builtin_node_descriptor("llm").default_outputs
-
-
 
 
 def _is_retryable_llm_error(exc: BaseException) -> bool:
@@ -350,8 +348,8 @@ def build_chat_client(cfg: LLMConfig | ReactConfig, *, key: str, deps: NodeDeps 
     ConfigError (never a silent env fallback — that would call the wrong
     endpoint with the wrong credentials); otherwise the env-var path below.
     """
-    # Submission checks own the new conflict rules. Historical snapshot
-    # assembly retains the original model_kwargs representation (S01-13).
+    if _generation_config_issues(cfg.model_dump()):
+        raise ConfigError("model generation parameter conflicts with current configuration")
     if cfg.provider_ref:
         return _client_from_provider(cfg, key=key, deps=deps, label=label)
     common: dict[str, Any] = {

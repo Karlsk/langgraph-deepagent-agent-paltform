@@ -420,7 +420,7 @@ class TestStructuralValidation:
 
     def test_unknown_node_type_fails_loudly(self) -> None:
         defn = make_definition(nodes=[Node(key="a", type="no_such_type")])
-        with pytest.raises(ValueError, match="no_such_type"):
+        with pytest.raises(WorkflowValidationError, match="NODE_TYPE_UNKNOWN"):
             GraphBuilder().build_graph(defn)
 
 

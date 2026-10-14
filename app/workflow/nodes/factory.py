@@ -30,11 +30,19 @@ from typing import Any, Protocol, cast, override
 from collections.abc import Iterator, MutableMapping
 
 from app.workflow.node_descriptors import NodeDescriptor
-from app.workflow.node_types import StaticCheck, _constructor, _construction_snapshot, _constructor_types, _unregister, register_type
+from app.workflow.node_types import (
+    StaticCheck,
+    _constructor,
+    _construction_snapshot,
+    _constructor_types,
+    _unregister,
+    register_type,
+)
 
 from app.workflow.dsl import FieldDef, Node
 from app.workflow.nodes.base import BaseNode
 from app.workflow.ports import NodeDeps
+
 
 class _ConstructorRegistry(MutableMapping[str, type[BaseNode]]):
     """Compatibility view over the single registration map (AD-08 fixtures)."""
@@ -80,7 +88,13 @@ class NodeConstructor(Protocol):
     ) -> BaseNode: ...
 
 
-def register_node_type(type_name: str, node_class: type[BaseNode], *, descriptor: NodeDescriptor | None = None, static_check: StaticCheck | None = None) -> None:
+def register_node_type(
+    type_name: str,
+    node_class: type[BaseNode],
+    *,
+    descriptor: NodeDescriptor | None = None,
+    static_check: StaticCheck | None = None,
+) -> None:
     """注册前校验 BaseNode 子类，否则 TypeError（R4）；同名覆盖 = 宿主插件重载."""
     if not (isinstance(node_class, type) and issubclass(node_class, BaseNode)):
         msg = f"node_class must be a BaseNode subclass, got {node_class!r}"
@@ -117,7 +131,7 @@ def create_node(node: Node, *, deps: NodeDeps | None = None, **ctor_kwargs: Any)
     )
     # Preserve constructor-owned v2 defaults and all declared contracts. A
     # descriptor supplies a contract only where a plugin had no default of its
-    # own; legacy two-argument registrations have no inferred defaults.
+    # own; opaque registrations have no inferred defaults.
     if not node.outputs and not runtime.outputs and default_outputs:
         runtime.outputs = default_outputs
     return runtime

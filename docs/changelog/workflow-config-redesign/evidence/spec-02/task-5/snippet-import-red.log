@@ -1,0 +1,52 @@
+.......................FF                                                [100%]
+=================================== FAILURES ===================================
+_ test_output_snippet_roundtrip_preserves_uuid_refs_and_normalizes_manual_contract[selection0] _
+
+selection = ('out',)
+
+    @pytest.mark.parametrize("selection", [("out",), ("work", "out")])
+    def test_output_snippet_roundtrip_preserves_uuid_refs_and_normalizes_manual_contract(selection: tuple[str, ...]) -> None:
+        """Imported output bindings use copied identities or explicit external variable bindings."""
+        exported = _export_snippet(definition().model_dump(mode="json"), node_keys=selection, ctx=ValidationContext(), limits=SnippetLimits())
+        assert exported.report.ok and exported.snippet is not None
+        document = exported.snippet.model_dump(mode="json")
+        next(node for node in document["nodes"] if node["type"] == "output")["outputs"] = []
+        draft = definition().model_dump(mode="json") if selection == ("out",) else {"workflow_id": "empty", "entry_point": "", "nodes": [], "edges": []}
+        pairs = [(["nodes", "work", "outputs", "data", "title"], ["nodes", "work", "outputs", "data", "title"])] if selection == ("out",) else []
+        imported = prepare_snippet(draft, document, pairs=pairs)
+        assert imported.ready_to_apply and imported.prepared is not None, imported.report
+        out = next(node for node in imported.prepared.nodes if node.type == "output")
+>       assert [field.key for field in out.outputs] == ["summary", "count"]
+E       AssertionError: assert [] == ['summary', 'count']
+E         
+E         Right contains 2 more items, first extra item: 'summary'
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_admission_paths.py:257: AssertionError
+_ test_output_snippet_roundtrip_preserves_uuid_refs_and_normalizes_manual_contract[selection1] _
+
+selection = ('work', 'out')
+
+    @pytest.mark.parametrize("selection", [("out",), ("work", "out")])
+    def test_output_snippet_roundtrip_preserves_uuid_refs_and_normalizes_manual_contract(selection: tuple[str, ...]) -> None:
+        """Imported output bindings use copied identities or explicit external variable bindings."""
+        exported = _export_snippet(definition().model_dump(mode="json"), node_keys=selection, ctx=ValidationContext(), limits=SnippetLimits())
+        assert exported.report.ok and exported.snippet is not None
+        document = exported.snippet.model_dump(mode="json")
+        next(node for node in document["nodes"] if node["type"] == "output")["outputs"] = []
+        draft = definition().model_dump(mode="json") if selection == ("out",) else {"workflow_id": "empty", "entry_point": "", "nodes": [], "edges": []}
+        pairs = [(["nodes", "work", "outputs", "data", "title"], ["nodes", "work", "outputs", "data", "title"])] if selection == ("out",) else []
+        imported = prepare_snippet(draft, document, pairs=pairs)
+        assert imported.ready_to_apply and imported.prepared is not None, imported.report
+        out = next(node for node in imported.prepared.nodes if node.type == "output")
+>       assert [field.key for field in out.outputs] == ["summary", "count"]
+E       AssertionError: assert [] == ['summary', 'count']
+E         
+E         Right contains 2 more items, first extra item: 'summary'
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_admission_paths.py:257: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_output_snippet_roundtrip_preserves_uuid_refs_and_normalizes_manual_contract[selection0]
+FAILED tests/unit/workflow/test_output_admission_paths.py::test_output_snippet_roundtrip_preserves_uuid_refs_and_normalizes_manual_contract[selection1]
+2 failed, 23 passed in 1.78s
