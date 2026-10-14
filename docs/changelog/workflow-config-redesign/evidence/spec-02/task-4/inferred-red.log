@@ -1,0 +1,18 @@
+..............F                                                          [100%]
+=================================== FAILURES ===================================
+_____ test_publish_uses_normalized_binding_contract_without_mutating_draft _____
+
+    def test_publish_uses_normalized_binding_contract_without_mutating_draft() -> None:
+        """Pure inference precedes publication; missing binding declarations never prove a result."""
+        definition = WorkflowDefinition(workflow_id="inferred", entry_point="out", nodes=[Node(key="out", type="output", inputs={"summary": "ok"})], outputs=[FieldDef(key="summary")])
+        before = definition.model_dump_json()
+>       assert publish(definition) == []
+E       assert [ValidationIs...: 'publish'>)] == []
+E         
+E         Left contains one more item: ValidationIssue(code='PUBLISH_OUTPUTS_INCOMPLETE', message="输出 'summary'（outputs/0），终端提供节点 []：无法证明每条成功到 END 的执行都产生该必填字段（V-23/P5）", path=('outputs', '0'), severity=<Severity.error: 'error'>, phase=<Phase.publish: 'publish'>)
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_publish.py:162: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_output_publish.py::test_publish_uses_normalized_binding_contract_without_mutating_draft
+1 failed, 14 passed in 0.34s

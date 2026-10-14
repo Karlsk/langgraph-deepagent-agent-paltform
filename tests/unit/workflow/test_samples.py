@@ -238,7 +238,7 @@ def test_sdn_sample_tail_is_report_chain() -> None:
         ("prepare_check", "prep"): True,
         ("prep", "llm_summary"): False,
         ("llm_summary", "report"): False,
-        ("report", "END"): False,
+        ("report", "result"): False,
     }
 
 

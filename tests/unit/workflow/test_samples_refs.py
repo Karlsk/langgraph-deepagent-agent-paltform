@@ -177,7 +177,7 @@ def test_sample_passes_check_refs(path: Path) -> None:
     assert check_refs(_load(path), _CTX) == []
 
 
-@pytest.mark.parametrize("path", _existing(_user_paths()) + [SDN_TEMPLATE], ids=lambda p: p.name)
+@pytest.mark.parametrize("path", _example_paths() + [SDN_TEMPLATE], ids=lambda p: p.name)
 def test_sample_validates_clean(path: Path) -> None:
     """The full save-time report stays clean for every tracked sample."""
     definition = _load(path)

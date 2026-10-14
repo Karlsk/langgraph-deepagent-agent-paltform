@@ -87,9 +87,14 @@ _SAVE_PAYLOAD = {
             "type": "probe",
             "inputs": {"response": "ok"},
             "outputs": [{"key": "response", "type": "str"}],
-        }
+        },
+        {
+            "key": "result",
+            "type": "output",
+            "inputs": {"response": {"ref": ["nodes", "greet", "outputs", "response"]}},
+        },
     ],
-    "edges": [{"source": "greet", "target": "END"}],
+    "edges": [{"source": "greet", "target": "result"}, {"source": "result", "target": "END"}],
 }
 
 

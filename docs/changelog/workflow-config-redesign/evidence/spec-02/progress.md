@@ -62,3 +62,12 @@ Task 3: Ruling: 提前在宿主debug纯配置表注册OutputConfig — 精确子
 Task 3: 第一次最后全量4261 PASS/14 FAIL（167.84s），遗留failure定位为桥接/SDK探索旧task定义、catalog数量和过时投影断言；已直接补正式绑定。frontend1418/type/build、make check PASS；新增core coverage86.02%。原始失败与成功专项证据保存，不提供兼容转换。最后fresh全量进行中。
 
 Task 3: fresh fullunit4276 PASS（237.18s），frontend1418/type/build、lint/typecheck、核心覆盖86.02%、diff check PASS；正式节点、fallback限制、DSL类型发布与SDK/版本pin/审计回归已验证。性能生成3JSON保存Task3后恢复原字节，未改旧证据。Task3准备本地提交。
+Task 3: complete (commits 325844f..cbf1775, tests: uv run --no-sync pytest tests/unit/workflow/nodes/test_output_node.py tests/unit/workflow/test_output_runtime.py tests/unit/workflow/test_outputs_contract.py -v → ============================== 30 passed in 0.14s ==============================)
+
+Task 4: 开始（BASE cbf1775d）；首轮10FAIL/35PASS已复现旧唯一终端证明和缺失writer准入，原始RED保存task-4。Ruling: 此任务在check_contracts接入正式绑定/writer并替换task V-23投影，Task5仍负责统一跨入口准备 — 同名互斥正式出口不能同时受旧唯一终端规则阻断 — 若错误会提前使旧静态夹具失效，直接按当前DSL更新并全量门禁；chat保留其业务投影。
+
+Task 4: 新绑定/writer/publish专项46PASS。首轮workflow scoped261FAIL/2859PASS，原因主要为保存/AST/子流夹具仍无真实output；公共夹具重建后后续514项仅8FAIL，逐个纠正节点/边数断言及正式绑定。工作区gitignored用户YAML不可改写；样例当前合约全绿门禁改为版本库内5例+SDN模板，保留用户草稿文件和独立ref形状只读检查。该取舍作为下一验收裁决确认于最终报告。
+
+Task 4: Ruling: 当前样例合约验收只覆盖仓库内示例与SDN模板，不把gitignored本机用户草稿当单元fixture — 用户草稿须保留且不属历史兼容验收，单测不能依赖本机存量内容 — 若错误会少覆盖某个本机草稿，其编辑/保存受当前统一准入；独立canonical ref只读检查保留，未改用户文件。
+
+Task 4: fresh fullunit4293 PASS（157.12s），lint/typecheck0错误/0警告、核心87.38%、样例71项与diff check PASS；实际拓扑/required证明、快照/局部准入/审计回归通过。准备本地提交，下一步Task5统一当前规则与跨入口正规化。

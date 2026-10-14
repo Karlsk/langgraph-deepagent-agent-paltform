@@ -27,13 +27,26 @@ EVIDENCE = Path(__file__).resolve().parents[3] / "docs/changelog/workflow-reimp/
 def many_paths(size: int) -> dict[str, Any]:
     """One selected node reads independently declared full paths, no duplicated graph per requirement."""
     register_semantic_plugins("future_plugin")
-    return {"schema_version": "2", "workflow_id": "many_paths", "entry_point": "copy", "inputs": [
-        {"key": f"field_{i}"} for i in range(size)], "nodes": [{"key": "copy", "type": "future_plugin", "inputs": {
-        f"field_{i}": {"ref": ["input", f"field_{i}"]} for i in range(size)}}], "edges": []}
+    return {
+        "schema_version": "2",
+        "workflow_id": "many_paths",
+        "entry_point": "copy",
+        "inputs": [{"key": f"field_{i}"} for i in range(size)],
+        "nodes": [
+            {
+                "key": "copy",
+                "type": "future_plugin",
+                "inputs": {f"field_{i}": {"ref": ["input", f"field_{i}"]} for i in range(size)},
+            }
+        ],
+        "edges": [],
+    }
 
 
 @pytest.mark.parametrize("name,size,repeats", [("ordinary", 3, 5), ("loop", 5, 5), ("many_paths", 128, 3)])
-def test_fixed_scale_prepare_concurrent_and_repeated_paste(name: str, size: int, repeats: int, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fixed_scale_prepare_concurrent_and_repeated_paste(
+    name: str, size: int, repeats: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Dropped dependencies or shared request mutation fails; timing is observational only."""
     source = ordinary_definition() if name == "ordinary" else loop_definition() if name == "loop" else many_paths(size)
     selection = ("copy",) if name != "loop" else ("body_a",)
@@ -43,17 +56,25 @@ def test_fixed_scale_prepare_concurrent_and_repeated_paste(name: str, size: int,
     target = deepcopy(source)
     bindings = tuple(SnippetBinding(source=dep.path, target=dep.path) for dep in exported.snippet.dependencies)
     if name == "ordinary":
-        bindings = (SnippetBinding(source=["nodes", "before", "outputs", "value"], target=["nodes", "before", "outputs", "value"]),)
+        bindings = (
+            SnippetBinding(
+                source=["nodes", "before", "outputs", "value"], target=["nodes", "before", "outputs", "value"]
+            ),
+        )
     original = deepcopy((target, snippet))
     catalog_calls: list[int] = []
     collect = validation._snippet_variables
+
     def observed(*args: Any, **kwargs: Any) -> Any:
         catalog_calls.append(1)
         return collect(*args, **kwargs)
+
     monkeypatch.setattr(validation, "_snippet_variables", observed)
 
     def prepare(_: int) -> Any:
-        result = _prepare_snippet(target, snippet=snippet, bindings=bindings, ctx=ValidationContext(), limits=SnippetLimits())
+        result = _prepare_snippet(
+            target, snippet=snippet, bindings=bindings, ctx=ValidationContext(), limits=SnippetLimits()
+        )
         assert result.ready_to_apply and result.prepared is not None, result.report
         assert len(result.requirements) == len(exported.snippet.dependencies)
         assert len(result.variables) >= len(result.requirements)
@@ -77,11 +98,21 @@ def test_fixed_scale_prepare_concurrent_and_repeated_paste(name: str, size: int,
     target["edges"].extend(_snippet_wire(first.prepared)["edges"])
     second = prepare(0)
     assert set(first.key_mapping.values()).isdisjoint(second.key_mapping.values())
-    observation = {"sample": name, "source_nodes": len(source["nodes"]), "source_edges": len(source["edges"]),
-                   "independent_paths": len(exported.snippet.dependencies), "single_requests": repeats,
-                   "concurrent_requests": repeats * 2, "workers": 4, "single_seconds": single_seconds,
-                   "concurrent_seconds": concurrent_seconds, "python_tracemalloc_peak_bytes": peak,
-                   "catalog_calls": len(catalog_calls), "catalog": "one collection per prepare request; no per-dependency graph copies", "production_slo_claim": False}
+    observation = {
+        "sample": name,
+        "source_nodes": len(source["nodes"]),
+        "source_edges": len(source["edges"]),
+        "independent_paths": len(exported.snippet.dependencies),
+        "single_requests": repeats,
+        "concurrent_requests": repeats * 2,
+        "workers": 4,
+        "single_seconds": single_seconds,
+        "concurrent_seconds": concurrent_seconds,
+        "python_tracemalloc_peak_bytes": peak,
+        "catalog_calls": len(catalog_calls),
+        "catalog": "one collection per prepare request; no per-dependency graph copies",
+        "production_slo_claim": False,
+    }
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     (EVIDENCE / f"performance-{name}.json").write_text(json.dumps(observation, indent=2) + "\n")
     Console().print(observation)
@@ -92,7 +123,9 @@ def test_fixed_scale_prepare_concurrent_and_repeated_paste(name: str, size: int,
 def test_graph_capacity_exact_boundary_before_semantic_analysis(kind: str, limit: int, delta: int) -> None:
     """Size rejection has a structured limit issue before parsing deliberately invalid elements."""
     raw = {kind: [None] * (limit + delta)}
-    limits = SnippetLimits(graph_nodes=limit if kind == "nodes" else 2048, graph_edges=limit if kind == "edges" else 8192)
+    limits = SnippetLimits(
+        graph_nodes=limit if kind == "nodes" else 2048, graph_edges=limit if kind == "edges" else 8192
+    )
     report = _snippet_capacity(raw, limits)
     assert report.ok is (delta <= 0)
     if delta > 0:
@@ -112,9 +145,19 @@ def test_json_container_depth_exact_boundary(delta: int) -> None:
 def test_selected_node_limit_exact_boundary(delta: int) -> None:
     """Selection expansion rejects an extra node without a partial export."""
     register_semantic_plugins("future_plugin")
-    raw = {"schema_version": "2", "workflow_id": "scale", "entry_point": "n_0", "nodes": [
-        {"key": f"n_{i}", "type": "future_plugin"} for i in range(8 + delta)], "edges": []}
-    result = _export_snippet(raw, node_keys=tuple(node["key"] for node in raw["nodes"]), ctx=ValidationContext(), limits=SnippetLimits(nodes=8))
+    raw = {
+        "schema_version": "2",
+        "workflow_id": "scale",
+        "entry_point": "n_0",
+        "nodes": [{"key": f"n_{i}", "type": "future_plugin"} for i in range(8 + delta)],
+        "edges": [],
+    }
+    result = _export_snippet(
+        raw,
+        node_keys=tuple(node["key"] for node in raw["nodes"]),
+        ctx=ValidationContext(),
+        limits=SnippetLimits(nodes=8),
+    )
     assert result.report.ok is (delta <= 0)
     assert (result.snippet is not None) is (delta <= 0)
 
@@ -123,8 +166,12 @@ def test_selected_node_limit_exact_boundary(delta: int) -> None:
 def test_necessary_child_closure_cumulative_node_limit(delta: int) -> None:
     """Small individual graphs still reject their cumulative necessary closure above the cap."""
     raw = ordinary_definition()
-    raw["nodes"][1].update(type="subworkflow", inputs={}, config={"workflow_id": "child", "version": 2, "inputs_mapping": {}}, outputs=[])
-    result = _export_snippet(raw, node_keys=("copy",), ctx=pinned_subworkflow_context(), limits=SnippetLimits(graph_nodes=4 + delta))
+    raw["nodes"][1].update(
+        type="subworkflow", inputs={}, config={"workflow_id": "child", "version": 2, "inputs_mapping": {}}, outputs=[]
+    )
+    result = _export_snippet(
+        raw, node_keys=("copy",), ctx=pinned_subworkflow_context(), limits=SnippetLimits(graph_nodes=5 + delta)
+    )
     assert result.report.ok is (delta >= 0)
     if delta < 0:
         assert result.snippet is None and any(issue.code == "SNIPPET_LIMIT_EXCEEDED" for issue in result.report.issues)
@@ -133,16 +180,22 @@ def test_necessary_child_closure_cumulative_node_limit(delta: int) -> None:
 @pytest.mark.parametrize("delta", [-1, 0, 1])
 def test_actual_request_byte_boundary(snippet_api_client: Any, monkeypatch: pytest.MonkeyPatch, delta: int) -> None:  # noqa: F811 — imported pytest fixture
     """Exact incoming bytes cross the limit before JSON/DSL work, without a partial success."""
-    body = json.dumps({"definition": ordinary_definition(), "node_keys": ["copy"]}, ensure_ascii=False, separators=(",", ":")).encode()
+    body = json.dumps(
+        {"definition": ordinary_definition(), "node_keys": ["copy"]}, ensure_ascii=False, separators=(",", ":")
+    ).encode()
     monkeypatch.setattr(api.settings, "WORKFLOW_SNIPPET_MAX_REQUEST_BYTES", len(body) + delta)
-    response = snippet_api_client.post("/api/v1/workflows/source/snippet", content=body, headers={"Content-Type": "application/json"})
+    response = snippet_api_client.post(
+        "/api/v1/workflows/source/snippet", content=body, headers={"Content-Type": "application/json"}
+    )
     assert response.status_code == (413 if delta < 0 else 200)
     if delta < 0:
         assert "snippet" not in response.json()["data"]
 
 
 @pytest.mark.parametrize("delta", [-1, 0, 1])
-def test_actual_complete_response_byte_boundary(snippet_api_client: Any, monkeypatch: pytest.MonkeyPatch, delta: int) -> None:  # noqa: F811 — imported pytest fixture
+def test_actual_complete_response_byte_boundary(
+    snippet_api_client: Any, monkeypatch: pytest.MonkeyPatch, delta: int  # noqa: F811 — imported pytest fixture
+) -> None:
     """Response size includes limit metadata and the complete envelope, not just nodes."""
     payload = {"definition": ordinary_definition(), "node_keys": ["copy"]}
     observed = snippet_api_client.post("/api/v1/workflows/source/snippet", json=payload)

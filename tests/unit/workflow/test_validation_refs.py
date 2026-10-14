@@ -43,7 +43,7 @@ from app.workflow.validation import (
     validate_definition,
 )
 
-from tests.unit.workflow.p4_fixtures import mapping_child
+from tests.unit.workflow.p4_fixtures import bind_result, mapping_child
 from tests.unit.workflow.test_subworkflow_validation import facts
 
 from tests.unit.workflow.semantic_plugins import register_semantic_plugins
@@ -876,10 +876,14 @@ class TestEffectiveOutputs:
             ], node_type
 
 
-class TestV23OutputProjection:
+class TestChatOutputProjection:
     @staticmethod
     def _run(defn: WorkflowDefinition) -> list[ValidationIssue]:
-        return [i for i in check_contracts(defn, _CTX) if i.code == "OUTPUT_KEY_UNPROJECTED"]
+        return [
+            i
+            for i in check_contracts(defn.model_copy(update={"kind": "chat"}), _CTX)
+            if i.code == "OUTPUT_KEY_UNPROJECTED"
+        ]
 
     def test_unique_hit_via_default_contract_green(self) -> None:
         defn = _defn(
@@ -1050,7 +1054,11 @@ class TestNodeInputsUnknownKey:
             edges=[_edge("free", "loopy"), _edge("loopy", "sub"), _edge("sub", "custom"), _edge("custom", "END")],
             outputs=[FieldDef(key="step", type=FieldType.int)],
         )
-        assert [issue for issue in check_contracts(defn, ValidationContext(node_admission="snapshot")) if issue.code == "NODE_INPUTS_UNKNOWN_KEY"] == []
+        assert [
+            issue
+            for issue in check_contracts(defn, ValidationContext(node_admission="snapshot"))
+            if issue.code == "NODE_INPUTS_UNKNOWN_KEY"
+        ] == []
 
 
 # ------------------------------------------------- 畸形引用形状（规则1 边界）
@@ -1241,7 +1249,9 @@ def _value_site_definition(site: str, value: Any) -> WorkflowDefinition:
             node.config["while"] = {"op": "eq", "left": value, "right": "x"}
         else:
             node.config.update(items=[1], exit_when={"op": "eq", "left": "x", "right": value})
-    return _defn(nodes, edges)
+    definition = _defn(nodes, edges)
+    bind_result(definition, source="end", bindings={"response": {"ref": ["nodes", "end", "outputs", "response"]}})
+    return definition
 
 
 @pytest.mark.parametrize(("site", "path"), _VALUE_SITES)

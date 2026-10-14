@@ -700,10 +700,14 @@ def test_mixed_tools_admit_each_static_name_at_original_index(
         selected.workflow_id = "mixed_child"
         selected.outputs = [FieldDef(key="result", type=FieldType.str)]
         selected.edges = [Edge(source="emit", target="END")]
+        bind_result(selected, source="emit", bindings={"result": {"ref": ["nodes", "emit", "outputs", "result"]}})
         root = caller("mixed_parent", child_id=selected.workflow_id)
         root.nodes[0].config["inputs_mapping"] = {"tool_name": "ask_human"}
         root.nodes[0].outputs = []
         root.outputs = [FieldDef(key="result", type=FieldType.str)]
+        bind_result(
+            root, source="call_child", bindings={"result": {"ref": ["nodes", "call_child", "outputs", "result"]}}
+        )
         seed(db, root, selected)
     else:
         root = selected

@@ -486,6 +486,17 @@ nodes:
     description: ''
     fields: null
   is_answer: false
+- key: result
+  type: output
+  name: 返回巡检报告
+  inputs:
+    report:
+      ref: [nodes, report, outputs, report]
+  config: {}
+  outputs:
+  - key: report
+    type: str
+    required: true
 edges:
 - source: get_token
   target: extract_token
@@ -572,9 +583,11 @@ edges:
   condition: null
   label: null
 - source: report
-  target: END
+  target: result
   condition: null
   label: null
+- source: result
+  target: END
 ui_layout:
   nodes:
     get_token:

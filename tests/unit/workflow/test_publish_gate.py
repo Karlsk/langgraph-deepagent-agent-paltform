@@ -21,7 +21,12 @@ pytestmark = pytest.mark.unit
 def node(key: str, *outputs: str, answer: bool = False) -> Node:
     """Build a pure declared producer; tests never instantiate executable nodes."""
     if outputs:
-        return Node(key=key, type="python", config={"code": "def main():\n    return " + repr(dict.fromkeys(outputs, "fixture value"))}, outputs=[FieldDef(key=name) for name in outputs])
+        return Node(
+            key=key,
+            type="python",
+            config={"code": "def main():\n    return " + repr(dict.fromkeys(outputs, "fixture value"))},
+            outputs=[FieldDef(key=name) for name in outputs],
+        )
     return Node(key=key, type="llm", inputs={"user_prompt": "fixture prompt"}, is_answer=answer)
 
 
@@ -38,6 +43,16 @@ def flow(
     nodes: list[Node], edges: list[Edge], *outputs: str, kind: Literal["task", "chat"] = "task"
 ) -> WorkflowDefinition:
     """Make a graph whose first declaration is its explicit entry."""
+    if kind == "task":
+        nodes = [
+            item.model_copy(
+                deep=True,
+                update={"type": "output", "config": {}, "inputs": {f.key: "fixture value" for f in item.outputs}},
+            )
+            if item.outputs and any(f.key in outputs for f in item.outputs)
+            else item
+            for item in nodes
+        ]
     return WorkflowDefinition(
         workflow_id="publish-proof",
         kind=kind,
@@ -194,7 +209,19 @@ def test_dispatch_cycle_cannot_assume_a_previous_round_produced_answer() -> None
 
 def test_unreachable_providers_do_not_count_and_issue_projection_is_located() -> None:
     """Disconnected declarations are editable drafts, not guaranteed producers."""
-    defn = flow([node("start"), Node(key="unused", type="python", config={"code": 'def main():\n    return {"value": "ok"}'}, outputs=[FieldDef(key="value")])], [], "value")
+    defn = flow(
+        [
+            node("start"),
+            Node(
+                key="unused",
+                type="python",
+                config={"code": 'def main():\n    return {"value": "ok"}'},
+                outputs=[FieldDef(key="value")],
+            ),
+        ],
+        [],
+        "value",
+    )
     assert validate_definition(defn, ValidationContext()).ok
     report = validate_definition(defn, ValidationContext(phase=Phase.publish))
     assert not report.ok
@@ -205,8 +232,9 @@ def test_optional_or_ambiguous_provider_does_not_prove_required_output() -> None
     """Completion alone cannot guarantee an optional producer field or invalid V-23 mapping."""
     defn = flow([node("emit", "value")], [], "value")
     defn.nodes[0].outputs[0].required = False
-    assert [item.code for item in gate(defn)] == ["PUBLISH_OUTPUTS_INCOMPLETE"]
-    defn.nodes.append(node("other", "value"))
+    # Formal bindings are always resolved; required=false does not skip a binding.
+    assert gate(defn) == []
+    defn.nodes[0].type = "python"
     assert [item.code for item in gate(defn)] == ["PUBLISH_OUTPUTS_INCOMPLETE"]
 
 

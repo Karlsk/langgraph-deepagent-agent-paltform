@@ -492,7 +492,7 @@ def test_parallel_terminal_fields_merge_and_duplicate_providers_reject() -> None
     assert compile_and_run(defn)["output"] == {"one": "1", "two": "2"}
     defn.nodes[-1].inputs["one"] = "duplicate"
     defn.nodes[-1].outputs.append(FieldDef(key="one"))
-    assert "OUTPUT_KEY_UNPROJECTED" in _codes(check_contracts(defn, _CTX))
+    assert "OUTPUT_WRITER_CONFLICT" in _codes(check_contracts(defn, _CTX))
 
 
 @pytest.mark.parametrize("default_target", ["left", "join"])

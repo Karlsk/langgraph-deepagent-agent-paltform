@@ -34,6 +34,7 @@ from app.workflow.dsl import (
 )
 from app.workflow.node_descriptors import DEFAULT_NODE_OUTPUTS as DEFAULT_NODE_OUTPUTS, INPUT_PARAM_TYPES
 from app.workflow.node_output_contracts import effective_node_outputs
+from app.workflow.output_bindings import check_output_writers, normalize_output_definition
 from app.workflow.node_types import check_node_static, get_node_descriptor
 from app.workflow.models import InvalidRefError, WorkflowRuleError, WorkflowValidationError
 from app.workflow.rules import SubWorkflowNodeConfig, check_nesting_kind, validate_inputs_mapping
@@ -47,7 +48,12 @@ from app.workflow.outputs_contract import (
 )
 from app.workflow.value_resolver import extract_ref_paths
 from app.workflow.snippet_models import (
-    JsonObject, SnippetBinding, SnippetDependency, SnippetFieldShape, SnippetPatch, SnippetVariable,
+    JsonObject,
+    SnippetBinding,
+    SnippetDependency,
+    SnippetFieldShape,
+    SnippetPatch,
+    SnippetVariable,
 )
 from app.workflow.var_pool import RESERVED_ROOTS, RefPath, VarPool, channel_name_for
 
@@ -142,8 +148,10 @@ ISSUE_CODES: frozenset[str] = frozenset(
         "NODE_INPUTS_UNKNOWN_KEY",
         # Output projection code (CONTRACT v2.2.1, V-23).
         "OUTPUT_KEY_UNPROJECTED",
-        "OUTPUT_BINDING_INVALID", "OUTPUT_BINDING_TYPE_MISMATCH",
-        "OUTPUT_SCHEMA_CONFLICT", "OUTPUT_WRITER_CONFLICT",
+        "OUTPUT_BINDING_INVALID",
+        "OUTPUT_BINDING_TYPE_MISMATCH",
+        "OUTPUT_SCHEMA_CONFLICT",
+        "OUTPUT_WRITER_CONFLICT",
         # Nesting rules defined by spec-p4.
         "NEST_CHAT_FORBIDDEN",
         "NEST_CYCLE",
@@ -295,7 +303,18 @@ def check_contracts(
         if node.type == "subworkflow"
         and ((config := _subworkflow_config(node)) is None or _selected_child(config, ctx) is None)
     }
-    if not any(node.key in invalid_children for node in _terminal_nodes(defn)):
+    if defn.kind == "task":
+        normalized, output_issues = normalize_output_definition(defn)
+        # Missing selected child facts already have a precise dependency issue.
+        if not invalid_children:
+            issues.extend(
+                ValidationIssue(code=i.code, path=i.path, message=i.message, phase=ctx.phase) for i in output_issues
+            )
+        issues.extend(
+            ValidationIssue(code=i.code, path=i.path, message=i.message, phase=ctx.phase)
+            for i in check_output_writers(normalized, analyze_topology(normalized))
+        )
+    elif not any(node.key in invalid_children for node in _terminal_nodes(defn)):
         issues.extend(_check_output_projection(defn))
     return issues
 
@@ -514,17 +533,33 @@ def check_publish_gate(
 ) -> list[ValidationIssue]:
     """Prove all required outputs, the chat outlet, and selected dependency status."""
     prepared, _ = _prepare_subworkflows(defn, ctx)
+    prepared, _ = normalize_output_definition(prepared)
     facts = analyze_topology(prepared)
-    terminals = [node for node in prepared.nodes if node.key in facts.terminals]
+    cycles = set().union(*facts.cycle_entries) if facts.cycle_entries else set()
+    terminals = [
+        node
+        for node in prepared.nodes
+        if node.key in facts.terminals
+        and (
+            prepared.kind == "chat"
+            or (node.type == "output" and node.key not in cycles and node.key not in facts.body_owner)
+        )
+    ]
     groups: dict[str, frozenset[str]] = {}
     for index, field in enumerate(prepared.outputs):
         providers = [
-            (node, output) for node in terminals for output in effective_outputs(node) if output.key == field.key
+            (node, output)
+            for node in terminals
+            for output in effective_outputs(node)
+            if output.key == field.key and (prepared.kind == "chat" or field.key in node.inputs)
         ]
-        # V-23 needs a unique provider; an optional node output is not proof of
-        # an always-present required workflow output, even when its node runs.
+        # Formal bindings always resolve. Chat projection still needs one required provider.
         groups[str(index)] = (
-            frozenset({providers[0][0].key}) if len(providers) == 1 and providers[0][1].required else frozenset()
+            frozenset(node.key for node, _ in providers)
+            if prepared.kind == "task"
+            else frozenset({providers[0][0].key})
+            if len(providers) == 1 and providers[0][1].required
+            else frozenset()
         )
     answer_index = next((i for i, field in enumerate(prepared.outputs) if field.key == "answer"), None)
     marked = [(i, node) for i, node in enumerate(prepared.nodes) if node.is_answer and node.type in {"llm", "react"}]
@@ -941,11 +976,14 @@ def _check_python_contract(node: Node, index: int) -> list[ValidationIssue]:
 
 # --- §3.5 inputs registry + V-23 output projection (check_contracts) --------
 
+
 # Compatibility exports reference the frozen pure v2 tables. Runtime lookups use
 # detached registered descriptors, so plugins share their admitted semantics.
 def _node_static_issues(node: Node, index: int, ctx: ValidationContext) -> list[ValidationIssue]:
     return [
-        ValidationIssue(code=issue.code, path=("nodes", str(index), *issue.path), message=issue.message, phase=ctx.phase)
+        ValidationIssue(
+            code=issue.code, path=("nodes", str(index), *issue.path), message=issue.message, phase=ctx.phase
+        )
         for issue in check_node_static(node, mode=ctx.node_admission)
     ]
 
@@ -972,7 +1010,9 @@ def _ref_type_compatible(accepted: frozenset[FieldType], actual: FieldType) -> b
     return actual in accepted or (FieldType.float in accepted and actual is FieldType.int)
 
 
-def _check_inputs_registry(node: Node, index: int, mode: Literal["submission", "snapshot"] = "submission") -> list[ValidationIssue]:
+def _check_inputs_registry(
+    node: Node, index: int, mode: Literal["submission", "snapshot"] = "submission"
+) -> list[ValidationIssue]:
     """§3.5: closed inputs key set for llm/http/react (other types are unconstrained)."""
     descriptor = get_node_descriptor(node.type)
     known = (
@@ -1082,7 +1122,9 @@ def _node_ref_sites(
     if node.type == "subworkflow":
         config = _subworkflow_config(node)
         child = _selected_child(config, ctx) if config is not None else None
-        mapping = node.config.get("inputs_mapping") if mapping_without_child else (config.inputs_mapping if config else None)
+        mapping = (
+            node.config.get("inputs_mapping") if mapping_without_child else (config.inputs_mapping if config else None)
+        )
         if isinstance(mapping, dict) and (child is not None or mapping_without_child):
             fields = {field.key: field for field in child.inputs} if child else {}
             for key, value in mapping.items():
@@ -1302,7 +1344,8 @@ def _check_ref_site(
     defn: WorkflowDefinition,
     scope: _RefScope,
     site: _RefSite,
-    *, check_visibility: bool = True,
+    *,
+    check_visibility: bool = True,
 ) -> list[ValidationIssue]:
     root = site.ref[0]
     invalid = _ref_shape_issue(site, root_only=True)
@@ -1331,7 +1374,8 @@ def _check_typed_root(
     scope: _RefScope,
     site: _RefSite,
     contract: list[FieldDef],
-    *, check_visibility: bool = True,
+    *,
+    check_visibility: bool = True,
 ) -> list[ValidationIssue]:
     invalid = _ref_shape_issue(site)
     if invalid is not None:
@@ -1416,7 +1460,8 @@ def _check_node_ref(
     defn: WorkflowDefinition,
     scope: _RefScope,
     site: _RefSite,
-    *, check_visibility: bool = True,
+    *,
+    check_visibility: bool = True,
 ) -> list[ValidationIssue]:
     ref = site.ref
     if len(ref) < 3:
@@ -1443,7 +1488,9 @@ def _check_node_ref(
     return issues or (_check_visibility(scope, site, key) if check_visibility else [])
 
 
-def _accepted_input_types(kind: str, param: str, mode: Literal["submission", "snapshot"]) -> frozenset[FieldType] | None:
+def _accepted_input_types(
+    kind: str, param: str, mode: Literal["submission", "snapshot"]
+) -> frozenset[FieldType] | None:
     if mode == "snapshot":
         return INPUT_PARAM_TYPES.get(kind, {}).get(param)
     descriptor = get_node_descriptor(kind)

@@ -45,7 +45,7 @@ from app.workflow.var_pool import VarPool
 from tests.unit.workflow.test_cli import _ECHO_YAML, _FAIL_YAML, _FailNode
 from tests.unit.workflow.test_graph_builder import ProbeNode  # noqa: F401 — registers the probe node type
 
-from tests.unit.workflow.p4_fixtures import leaf, mapping_child
+from tests.unit.workflow.p4_fixtures import bind_result, leaf, mapping_child
 from tests.unit.workflow.test_final_fix01 import alias_definition
 from tests.unit.workflow.test_validation_refs import _BAD_REFS, _VALUE_SITES, _value_site_definition
 
@@ -758,10 +758,16 @@ _DSL_PAYLOAD: dict[str, Any] = {
             "name": "Fetch",
             "inputs": {"url": "https://example.com", "method": "GET"},
         },
+        {
+            "key": "result",
+            "type": "output",
+            "inputs": {"response": {"ref": ["nodes", "fetch", "outputs", "response"]}},
+        },
     ],
     "edges": [
         {"source": "classify", "target": "fetch"},
-        {"source": "fetch", "target": "END"},
+        {"source": "fetch", "target": "result"},
+        {"source": "result", "target": "END"},
     ],
 }
 
@@ -843,7 +849,7 @@ def test_save_workflow_happy_path(save_client: TestClient) -> None:
     assert data["workflow_id"] == "save_test"
     assert data["kind"] == "task"
     assert data["entry_point"] == "classify"
-    assert [node["key"] for node in data["nodes"]] == ["classify", "fetch"]
+    assert [node["key"] for node in data["nodes"]] == ["classify", "fetch", "result"]
 
     registry = save_client.app.state.workflow_registry
     assert registry.has_workflow("save_test")
@@ -863,8 +869,16 @@ def test_save_workflow_persists_three_tables_and_snapshot(save_client: TestClien
         assert asset.kind == "task"
         assert asset.status == "draft"
         assert asset.version == 1
-        assert [(n.name, n.type) for n in asset.nodes] == [("classify", "llm"), ("fetch", "http")]
-        assert [(e.source, e.target) for e in asset.edges] == [("classify", "fetch"), ("fetch", "END")]
+        assert [(n.name, n.type) for n in asset.nodes] == [
+            ("classify", "llm"),
+            ("fetch", "http"),
+            ("result", "output"),
+        ]
+        assert [(e.source, e.target) for e in asset.edges] == [
+            ("classify", "fetch"),
+            ("fetch", "result"),
+            ("result", "END"),
+        ]
 
     versions = [snapshot.version for snapshot in _snapshots(db_engine, "save_test")]
     assert versions == [1]
@@ -893,8 +907,16 @@ def test_save_workflow_atomic_replace(save_client: TestClient) -> None:
     assert _put(save_client, "save_test", _DSL_PAYLOAD).status_code == 200
     replacement = _dsl_payload(
         entry_point="only_llm",
-        nodes=[{"key": "only_llm", "type": "llm", "inputs": {"user_prompt": "${input.query}"}}],
-        edges=[{"source": "only_llm", "target": "END"}],
+        nodes=[
+            {"key": "only_llm", "type": "llm", "inputs": {"user_prompt": "${input.query}"}},
+            {
+                "key": "result",
+                "type": "output",
+                "inputs": {"response": {"ref": ["nodes", "only_llm", "outputs", "response"]}},
+            },
+        ],
+        edges=[{"source": "only_llm", "target": "result"}, {"source": "result", "target": "END"}],
+        outputs=[{"key": "response", "type": "str"}],
     )
     assert _put(save_client, "save_test", replacement).status_code == 200
 
@@ -902,7 +924,7 @@ def test_save_workflow_atomic_replace(save_client: TestClient) -> None:
     assert registry.get_registry_stats()["workflow_count"] == 1
     stored = registry.get_uncompiled("save_test")
     assert stored is not None
-    assert len(stored.nodes) == 1
+    assert len(stored.nodes) == 2
     assert stored.entry_point == "only_llm"
 
 
@@ -1014,8 +1036,15 @@ def test_save_workflow_fills_defaults_when_new_fields_absent(save_client: TestCl
         "workflow_id": "minimal_wf",
         "entry_point": "start",
         "outputs": [{"key": "response", "type": "str"}],
-        "nodes": [{"key": "start", "type": "llm", "inputs": {"user_prompt": "hi"}}],
-        "edges": [{"source": "start", "target": "END"}],
+        "nodes": [
+            {"key": "start", "type": "llm", "inputs": {"user_prompt": "hi"}},
+            {
+                "key": "result",
+                "type": "output",
+                "inputs": {"response": {"ref": ["nodes", "start", "outputs", "response"]}},
+            },
+        ],
+        "edges": [{"source": "start", "target": "result"}, {"source": "result", "target": "END"}],
     }
     response = _put(save_client, "minimal_wf", minimal)
 
@@ -1071,7 +1100,7 @@ def test_save_workflow_rejects_unknown_entry_point(save_client: TestClient) -> N
 
     assert response.status_code == 422
     issues = response.json()["data"]["metadata"]["issues"]
-    assert [issue["code"] for issue in issues] == ["ENTRY_MISSING"]
+    assert [issue["code"] for issue in issues] == ["ENTRY_MISSING", "REF_NOT_GUARANTEED"]
     assert save_client.app.state.workflow_registry.list_uncompiled() == []
 
 
@@ -1123,9 +1152,14 @@ def test_save_workflow_accepts_unknown_node_type(save_client: TestClient) -> Non
                 "type": "shell",
                 "config": {"command": "ls"},
                 "outputs": [{"key": "response", "type": "json"}],
-            }
+            },
+            {
+                "key": "result",
+                "type": "output",
+                "inputs": {"response": {"ref": ["nodes", "custom", "outputs", "response"]}},
+            },
         ],
-        edges=[{"source": "custom", "target": "END"}],
+        edges=[{"source": "custom", "target": "result"}, {"source": "result", "target": "END"}],
     )
     response = _put(save_client, "plugin_wf", payload)
     assert response.status_code == 422
@@ -1150,9 +1184,14 @@ def _python_payload(config: dict[str, Any], workflow_id: str = "py_test") -> dic
                 "type": "python",
                 "config": config,
                 "outputs": [{"key": "upper", "type": "str"}],
-            }
+            },
+            {
+                "key": "result",
+                "type": "output",
+                "inputs": {"upper": {"ref": ["nodes", "transform", "outputs", "upper"]}},
+            },
         ],
-        "edges": [{"source": "transform", "target": "END"}],
+        "edges": [{"source": "transform", "target": "result"}, {"source": "result", "target": "END"}],
     }
 
 
@@ -1269,8 +1308,15 @@ def _http_payload(
         # 终端节点是 fetch(http)，V-23 同名投影要求 outputs 键唯一命中其 outputs 契约
         "outputs": [{"key": "response", "type": "json"}],
         "features": {"allow_private_networks": allow_private_networks},
-        "nodes": [{"key": "fetch", "type": "http", "inputs": inputs, "config": config or {}}],
-        "edges": [{"source": "fetch", "target": "END"}],
+        "nodes": [
+            {"key": "fetch", "type": "http", "inputs": inputs, "config": config or {}},
+            {
+                "key": "result",
+                "type": "output",
+                "inputs": {"response": {"ref": ["nodes", "fetch", "outputs", "response"]}},
+            },
+        ],
+        "edges": [{"source": "fetch", "target": "result"}, {"source": "result", "target": "END"}],
     }
 
 
@@ -1370,9 +1416,14 @@ def _subworkflow_payload(config: dict[str, Any], workflow_id: str = "wf_outer") 
                 "type": "subworkflow",
                 "config": config,
                 "outputs": [{"key": "result", "type": "str"}],
-            }
+            },
+            {
+                "key": "result",
+                "type": "output",
+                "inputs": {"result": {"ref": ["nodes", "call_inner", "outputs", "result"]}},
+            },
         ],
-        "edges": [{"source": "call_inner", "target": "END"}],
+        "edges": [{"source": "call_inner", "target": "result"}, {"source": "result", "target": "END"}],
     }
 
 
@@ -1382,6 +1433,7 @@ def test_save_workflow_subworkflow_node_accepted(save_client: TestClient) -> Non
     assert _put(save_client, "wf_inner", child.model_dump(mode="json")).status_code == 200
     payload = _subworkflow_payload({"workflow_id": "wf_inner", "inputs_mapping": {}})
     payload["outputs"] = child.model_dump(mode="json")["outputs"]
+    payload["nodes"][1]["inputs"] = {"value": {"ref": ["nodes", "call_inner", "outputs", "value"]}}
     response = _put(save_client, "wf_outer", payload)
     assert response.status_code == 200, response.text
     config = response.json()["data"]["nodes"][0]["config"]
@@ -1486,6 +1538,11 @@ def _payload_with_provider_ref(ref: str | None) -> dict[str, Any]:
     payload["nodes"] = [
         {"key": "classify", "type": "llm", "config": config, "inputs": {"user_prompt": "${input.query}"}},
         {"key": "fetch", "type": "http", "inputs": {"url": "https://example.com", "method": "GET"}},
+        {
+            "key": "result",
+            "type": "output",
+            "inputs": {"response": {"ref": ["nodes", "fetch", "outputs", "response"]}},
+        },
     ]
     return payload
 
@@ -1590,7 +1647,7 @@ def test_list_workflows_returns_uncompiled_dsl(save_client: TestClient) -> None:
     assert len(data) == 1
     assert data[0] == {
         "workflow_id": "save_test",
-        "node_count": 2,
+        "node_count": 3,
         "entry_point": "classify",
         "schema_version": "2",
         "kind": "task",
@@ -1624,8 +1681,8 @@ def test_get_workflow_uncompiled_json(save_client: TestClient) -> None:
     assert data["version"] == 1
     assert [field["key"] for field in data["inputs"]] == ["query"]
     assert [field["key"] for field in data["outputs"]] == ["response"]
-    assert [node["key"] for node in data["nodes"]] == ["classify", "fetch"]
-    assert data["edges"][1] == {"source": "fetch", "target": "END", "condition": None, "label": None}
+    assert [node["key"] for node in data["nodes"]] == ["classify", "fetch", "result"]
+    assert data["edges"][1] == {"source": "fetch", "target": "result", "condition": None, "label": None}
 
 
 def test_get_workflow_uncompiled_yaml_roundtrip(save_client: TestClient) -> None:
@@ -1721,8 +1778,13 @@ _CATALOG_LOOP_PAYLOAD: dict[str, Any] = {
             "inputs": {"value": "${sys.iteration_item}"},
             "outputs": [{"key": "value", "type": "str"}],
         },
+        {
+            "key": "result",
+            "type": "output",
+            "inputs": {"collected": {"ref": ["nodes", "iterate", "outputs", "collected"]}},
+        },
     ],
-    "edges": [{"source": "iterate", "target": "END"}],
+    "edges": [{"source": "iterate", "target": "result"}, {"source": "result", "target": "END"}],
 }
 
 
@@ -2019,9 +2081,11 @@ def _fix01_save_pair(code: str, *, valid: bool) -> dsl.WorkflowDefinition:
                 edges = [dsl.Edge(source="batch", target="inner"), dsl.Edge(source="inner", target="end")]
             else:
                 batch.config["body"] = ["inner"]
-    return dsl.WorkflowDefinition(
+    definition = dsl.WorkflowDefinition(
         workflow_id="fix01_save", entry_point=entry, nodes=nodes, edges=edges, outputs=end.outputs
     )
+    bind_result(definition, source="end", bindings={"done": {"ref": ["nodes", "end", "outputs", "done"]}})
+    return definition
 
 
 @pytest.mark.parametrize("code", _FIX01_CODES)
@@ -2108,6 +2172,7 @@ def test_fix01_python_entry_rejected_before_save_policy(save_client: TestClient,
     definition = dsl.WorkflowDefinition(
         workflow_id="python_contract", entry_point="a", nodes=[node], outputs=node.outputs
     )
+    bind_result(definition, source="a", bindings={"result": {"ref": ["nodes", "a", "outputs", "result"]}})
     response = _put(save_client, definition.workflow_id, definition.model_dump(mode="json", by_alias=True))
     assert response.status_code == 422
     assert response.json()["data"]["metadata"]["issues"][0]["code"] == "PYTHON_MAIN_MISSING"

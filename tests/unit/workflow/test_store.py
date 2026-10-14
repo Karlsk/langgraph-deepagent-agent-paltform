@@ -19,6 +19,7 @@ import yaml
 from app.workflow import dsl, store
 from app.workflow.dsl import WorkflowDefinition, load_dsl_from_yaml
 from app.workflow.validation import ISSUE_CODES, Severity
+from tests.unit.workflow.p4_fixtures import bind_result
 from tests.unit.workflow.test_graph_builder import ProbeNode  # noqa: F401 — registers the probe node type
 
 pytestmark = pytest.mark.unit
@@ -54,7 +55,7 @@ edges:
 
 
 def _make_definition(workflow_id: str = "test_wf", kind: Literal["chat", "task"] = "task") -> WorkflowDefinition:
-    return WorkflowDefinition(
+    definition = WorkflowDefinition(
         schema_version="2",
         workflow_id=workflow_id,
         kind=kind,
@@ -82,6 +83,12 @@ def _make_definition(workflow_id: str = "test_wf", kind: Literal["chat", "task"]
         ],
     )
 
+    if kind == "task":
+        bind_result(
+            definition, source="step_two", bindings={"result": {"ref": ["nodes", "step_two", "outputs", "result"]}}
+        )
+    return definition
+
 
 class TestUserWorkflowDir:
     def test_returns_path_ending_in_config_user(self) -> None:
@@ -106,7 +113,7 @@ class TestSaveDefinition:
         assert content["schema_version"] == "2"
         assert content["workflow_id"] == "test_wf"
         assert content["entry_point"] == "step_one"
-        assert len(content["nodes"]) == 2
+        assert len(content["nodes"]) == 3
 
     def test_roundtrip_save_then_load(self, tmp_path: Path) -> None:
         from app.workflow.store import save_definition

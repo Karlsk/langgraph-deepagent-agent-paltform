@@ -2,10 +2,10 @@
 
 from typing import Any
 
+from tests.unit.workflow.p4_fixtures import bind_result
 from app.workflow.dsl import WorkflowDefinition
 from app.workflow.validation import ValidationContext, WorkflowMeta
 from tests.unit.workflow.semantic_plugins import register_semantic_plugins
-
 
 
 def ordinary_definition() -> dict[str, Any]:
@@ -93,6 +93,7 @@ def pinned_subworkflow_context() -> ValidationContext:
             "nodes": [{"key": "work", "type": "future_plugin", "outputs": [{"key": "value"}]}],
         }
     )
+    bind_result(child, source="work", bindings={"value": {"ref": ["nodes", "work", "outputs", "value"]}})
     return ValidationContext(
         known_workflows={"child": WorkflowMeta(workflow_id="child", kind="task", versions=[2])},
         workflow_versions={"child": {2: child}},

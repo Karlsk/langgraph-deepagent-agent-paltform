@@ -19,6 +19,7 @@ from app.workflow.nodes.factory import register_node_type
 from app.workflow.validation import ValidationContext, validate_definition
 from app.workflow.var_pool import VarPool
 from tests.unit.workflow.semantic_plugins import register_semantic_plugins
+from tests.unit.workflow.p4_fixtures import bind_result
 from tests.unit.workflow.test_graph_builder import ProbeNode, make_node
 
 pytestmark = pytest.mark.unit
@@ -59,7 +60,10 @@ def alias_definition(case: str) -> WorkflowDefinition:
         edges += [
             Edge(source="a", target="b", condition=ConditionTree(op="truthy", left={"ref": ["output", "value"]}))
         ]
-    return WorkflowDefinition(workflow_id="output_alias", entry_point=entry, nodes=nodes, edges=edges, outputs=[VALUE])
+    nodes.append(Node(key="chat_reply", type="llm", is_answer=True, inputs={"user_prompt": "reply"}))
+    return WorkflowDefinition(
+        workflow_id="output_alias", kind="chat", entry_point=entry, nodes=nodes, edges=edges, outputs=[VALUE]
+    )
 
 
 @pytest.mark.parametrize(
@@ -194,6 +198,9 @@ def test_loop_invalid_bool_is_structured(key: str, value: Any) -> None:
         entry_point="batch",
         nodes=[Node(key="batch", type="loop", config={"body": ["a"], "items": [1], key: value}), make_node("a", {})],
         outputs=[FieldDef(key="collected", type=FieldType.list)],
+    )
+    bind_result(
+        definition, source="batch", bindings={"collected": {"ref": ["nodes", "batch", "outputs", "collected"]}}
     )
     issues = validate_definition(definition, ValidationContext()).issues
     assert [(issue.code, issue.path) for issue in issues if issue.code != "NODE_CONFIG_INVALID"] == [

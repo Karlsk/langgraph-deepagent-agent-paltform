@@ -2,10 +2,13 @@
 
 from collections.abc import Mapping
 from copy import deepcopy
+from itertools import combinations
 from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
+from app.workflow.conditions import evaluate_condition_static
+from app.workflow.models import InvalidRefError
 from app.workflow.dsl import FIELD_KEY_RE, FieldDef, FieldType, WorkflowDefinition
 from app.workflow.node_output_contracts import effective_node_outputs
 from app.workflow.node_types import get_node_descriptor
@@ -210,4 +213,88 @@ def _output_location_issues(defn: WorkflowDefinition, facts: TopologyAnalysis) -
                         message="output cannot have a business successor",
                     )
                 )
+    return issues
+
+
+def check_output_writers(defn: WorkflowDefinition, facts: TopologyAnalysis) -> list[OutputStaticIssue]:
+    """Prove disjoint first-match arms under a common dominating, nonrepeatable gate."""
+    issues = _output_location_issues(defn, facts)
+    if defn.kind != "task":
+        return issues
+    outgoing: dict[str, list[str]] = {}
+    conditional: set[str] = set()
+    invalid_gates: set[str] = set()
+    for source in facts.outer_nodes:
+        targets: list[str] = []
+        for edge in facts.outer_edges:
+            if edge.source != source:
+                continue
+            if edge.conditional:
+                conditional.add(source)
+                if edge.index >= len(defn.edges) or (condition := defn.edges[edge.index].condition) is None:
+                    # Mismatched facts cannot certify a conditional exclusion.
+                    invalid_gates.add(source)
+                    targets.append(edge.target)
+                    continue
+                try:
+                    matches = evaluate_condition_static(condition)
+                except InvalidRefError:
+                    targets.append(edge.target)
+                    continue
+                if not matches:
+                    continue
+                targets.append(edge.target)
+                break
+            targets.append(edge.target)
+        outgoing[source] = targets
+
+    def reachable(start: str) -> frozenset[str]:
+        seen: set[str] = set()
+        pending = [start]
+        while pending:
+            key = pending.pop()
+            if key in seen or key == "END":
+                continue
+            seen.add(key)
+            pending.extend(outgoing.get(key, []))
+        return frozenset(seen)
+
+    active = reachable(defn.entry_point)
+    cycles = set().union(*facts.cycle_entries) if facts.cycle_entries else set()
+    gates = {
+        source: {target: reachable(target) for target in set(outgoing[source])}
+        for source in (((conditional & active) - cycles - invalid_gates) if not facts.issues else ())
+    }
+
+    def exclusive(left: str, right: str) -> bool:
+        common = facts.guaranteed_before.get(left, frozenset()) & facts.guaranteed_before.get(right, frozenset())
+        for gate in common & gates.keys():
+            arms = gates[gate]
+            left_arms = {target for target, members in arms.items() if left in members}
+            right_arms = {target for target, members in arms.items() if right in members}
+            if len(left_arms) == len(right_arms) == 1 and left_arms.isdisjoint(right_arms):
+                return True
+        return False
+
+    writers: dict[str, list[tuple[int, str]]] = {}
+    for index, node in enumerate(defn.nodes):
+        if node.type == "output" and node.key in active:
+            for key in node.inputs:
+                writers.setdefault(key, []).append((index, node.key))
+    conflict_paths: set[tuple[str, ...]] = set()
+    for key, providers in writers.items():
+        for left, right in combinations(providers, 2):
+            if exclusive(left[1], right[1]):
+                continue
+            for index, _ in (left, right):
+                path = ("nodes", str(index), "inputs", key)
+                if path not in conflict_paths:
+                    conflict_paths.add(path)
+                    issues.append(
+                        OutputStaticIssue(
+                            code="OUTPUT_WRITER_CONFLICT",
+                            path=path,
+                            message=f"formal output field {key!r} may be written together; use one common output",
+                        )
+                    )
     return issues

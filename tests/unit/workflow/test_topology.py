@@ -114,10 +114,10 @@ def test_loop_body_never_projects_workflow_outputs() -> None:
     """Loop body never projects workflow outputs."""
     defn = body_definition(["a"], [])
     defn.outputs = [FieldDef(key="value")]
-    assert [i.code for i in check_contracts(defn, ValidationContext())] == ["OUTPUT_KEY_UNPROJECTED"]
+    assert [i.code for i in check_contracts(defn, ValidationContext())] == ["OUTPUT_BINDING_INVALID"]
     assert _output_projection(defn) == {}
     defn.outputs = [FieldDef(key="collected", type="list")]
-    assert check_contracts(defn, ValidationContext()) == []
+    assert [i.code for i in check_contracts(defn, ValidationContext())] == ["OUTPUT_BINDING_INVALID"]
     assert _output_projection(defn) == {}
     assert build_catalog(defn).nodes["a"].loop_key == "batch"
 
@@ -339,10 +339,10 @@ def test_conditional_end_source_is_also_a_projection_candidate() -> None:
     facts = analyze_topology(defn)
     assert facts.terminals == frozenset({"a", "b"})
     assert _output_projection(defn) == {}
-    assert check_contracts(defn, ValidationContext()) == []
+    assert [issue.code for issue in check_contracts(defn, ValidationContext())] == ["OUTPUT_BINDING_INVALID"]
     assert [entry.path for entry in build_catalog(defn).nodes["a"].outputs] == [["nodes", "a", "outputs", "value"]]
     defn.nodes[1] = make_node("b")
-    assert [issue.code for issue in check_contracts(defn, ValidationContext())] == ["OUTPUT_KEY_UNPROJECTED"]
+    assert [issue.code for issue in check_contracts(defn, ValidationContext())] == ["OUTPUT_BINDING_INVALID"]
     assert _output_projection(defn) == {}
 
 
@@ -443,6 +443,7 @@ def test_unknown_plugin_valid_draft_can_be_validated_and_catalogued() -> None:
         nodes=[Node(key="a", type="missing_plugin", outputs=[FieldDef(key="result")])],
         edges=[],
         outputs=[FieldDef(key="result")],
+        result_bindings={"a": {"result": {"ref": ["nodes", "a", "outputs", "result"]}}},
     )
     assert [issue.code for issue in validate_definition(defn, ValidationContext()).issues] == ["NODE_TYPE_UNKNOWN"]
     assert validate_definition(defn, ValidationContext(node_admission="snapshot")).ok

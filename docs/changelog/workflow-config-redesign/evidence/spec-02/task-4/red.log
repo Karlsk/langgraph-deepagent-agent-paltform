@@ -1,0 +1,155 @@
+F.F.FFFFFF.FF................................                            [100%]
+=================================== FAILURES ===================================
+_______ test_exclusive_same_field_covers_required_and_only_chosen_value ________
+
+    def test_exclusive_same_field_covers_required_and_only_chosen_value() -> None:
+        """Alternative formal writers collectively satisfy one required result."""
+        definition = flow([work("choose"), outlet("a", value="A"), outlet("b", value="B")], [edge("choose", "a", "a"), edge("choose", "b", True)])
+        assert writers(definition) == []
+>       assert publish(definition) == []
+E       assert [ValidationIs...: 'publish'>)] == []
+E         
+E         Left contains one more item: ValidationIssue(code='PUBLISH_OUTPUTS_INCOMPLETE', message="输出 'summary'（outputs/0），终端提供节点 []：无法证明每条成功到 END 的执行都产生该必填字段（V-23/P5）", path=('outputs', '0'), severity=<Severity.error: 'error'>, phase=<Phase.publish: 'publish'>)
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_publish.py:60: AssertionError
+___ test_parallel_same_field_reports_both_writer_bindings_and_build_rejects ____
+
+    def test_parallel_same_field_reports_both_writer_bindings_and_build_rejects() -> None:
+        """Coexecuting writers fail statically, even when their values are identical."""
+        definition = flow([work("split"), outlet("a"), outlet("b")], [edge("split", "a"), edge("split", "b")])
+>       assert {(i.code, i.path) for i in writers(definition)} == {("OUTPUT_WRITER_CONFLICT", ("nodes", str(i), "inputs", "summary")) for i in (1, 2)}
+E       AssertionError: assert set() == {('OUTPUT_WRI..., 'summary'))}
+E         
+E         Extra items in the right set:
+E         ('OUTPUT_WRITER_CONFLICT', ('nodes', '1', 'inputs', 'summary'))
+E         ('OUTPUT_WRITER_CONFLICT', ('nodes', '2', 'inputs', 'summary'))
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_publish.py:76: AssertionError
+__________ test_shared_and_join_then_exclusive_outputs_is_one_choice ___________
+
+    def test_shared_and_join_then_exclusive_outputs_is_one_choice() -> None:
+        """The same joined router is executed once, so both result branches are exclusive."""
+        definition = flow([work("split"), work("left"), work("right"), work("long"), work("join"), outlet("a"), outlet("b")], [edge("split", "left"), edge("split", "right"), edge("left", "join"), edge("right", "long"), edge("long", "join"), edge("join", "a", "a"), edge("join", "b", True)])
+>       assert writers(definition) == publish(definition) == []
+E       assert [] == [ValidationIs...: 'publish'>)]
+E         
+E         Right contains one more item: ValidationIssue(code='PUBLISH_OUTPUTS_INCOMPLETE', message="输出 'summary'（outputs/0），终端提供节点 []：无法证明每条成功到 END 的执行都产生该必填字段（V-23/P5）", path=('outputs', '0'), severity=<Severity.error: 'error'>, phase=<Phase.publish: 'publish'>)
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_publish.py:94: AssertionError
+__ test_independent_choices_or_overlapping_arms_do_not_prove_exclusion[False] __
+
+overlap = False
+
+    @pytest.mark.parametrize("overlap", [False, True])
+    def test_independent_choices_or_overlapping_arms_do_not_prove_exclusion(overlap: bool) -> None:
+        """An ancestor set or two locally conditional decisions is not a mutual exclusion proof."""
+        if overlap:
+            definition = flow([work("choose"), work("arm"), outlet("a"), outlet("b")], [edge("choose", "arm", "a"), edge("choose", "b", True), edge("arm", "a"), edge("arm", "b")])
+        else:
+            definition = flow([work("split"), work("left"), work("right"), outlet("a"), outlet("b")], [edge("split", "left"), edge("split", "right"), edge("left", "a", True), edge("right", "b", True)])
+>       assert {i.code for i in writers(definition)} == {"OUTPUT_WRITER_CONFLICT"}
+E       AssertionError: assert set() == {'OUTPUT_WRITER_CONFLICT'}
+E         
+E         Extra items in the right set:
+E         'OUTPUT_WRITER_CONFLICT'
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_publish.py:105: AssertionError
+__ test_independent_choices_or_overlapping_arms_do_not_prove_exclusion[True] ___
+
+overlap = True
+
+    @pytest.mark.parametrize("overlap", [False, True])
+    def test_independent_choices_or_overlapping_arms_do_not_prove_exclusion(overlap: bool) -> None:
+        """An ancestor set or two locally conditional decisions is not a mutual exclusion proof."""
+        if overlap:
+            definition = flow([work("choose"), work("arm"), outlet("a"), outlet("b")], [edge("choose", "arm", "a"), edge("choose", "b", True), edge("arm", "a"), edge("arm", "b")])
+        else:
+            definition = flow([work("split"), work("left"), work("right"), outlet("a"), outlet("b")], [edge("split", "left"), edge("split", "right"), edge("left", "a", True), edge("right", "b", True)])
+>       assert {i.code for i in writers(definition)} == {"OUTPUT_WRITER_CONFLICT"}
+E       AssertionError: assert set() == {'OUTPUT_WRITER_CONFLICT'}
+E         
+E         Extra items in the right set:
+E         'OUTPUT_WRITER_CONFLICT'
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_publish.py:105: AssertionError
+___ test_ordered_static_routes_prune_inactive_writer_and_missing_path[False] ___
+
+first = False
+
+    @pytest.mark.parametrize("first", [False, True])
+    def test_ordered_static_routes_prune_inactive_writer_and_missing_path(first: bool) -> None:
+        """False routes and edges after a true route cannot invent a contributing execution."""
+        definition = flow([work("choose"), outlet("a"), outlet("b"), work("skip")], [edge("choose", "skip", False), edge("choose", "a", first), edge("choose", "b", True)])
+>       assert writers(definition) == publish(definition) == []
+E       assert [] == [ValidationIs...: 'publish'>)]
+E         
+E         Right contains one more item: ValidationIssue(code='PUBLISH_OUTPUTS_INCOMPLETE', message="输出 'summary'（outputs/0），终端提供节点 []：无法证明每条成功到 END 的执行都产生该必填字段（V-23/P5）", path=('outputs', '0'), severity=<Severity.error: 'error'>, phase=<Phase.publish: 'publish'>)
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_publish.py:112: AssertionError
+___ test_ordered_static_routes_prune_inactive_writer_and_missing_path[True] ____
+
+first = True
+
+    @pytest.mark.parametrize("first", [False, True])
+    def test_ordered_static_routes_prune_inactive_writer_and_missing_path(first: bool) -> None:
+        """False routes and edges after a true route cannot invent a contributing execution."""
+        definition = flow([work("choose"), outlet("a"), outlet("b"), work("skip")], [edge("choose", "skip", False), edge("choose", "a", first), edge("choose", "b", True)])
+>       assert writers(definition) == publish(definition) == []
+E       assert [] == [ValidationIs...: 'publish'>)]
+E         
+E         Right contains one more item: ValidationIssue(code='PUBLISH_OUTPUTS_INCOMPLETE', message="输出 'summary'（outputs/0），终端提供节点 []：无法证明每条成功到 END 的执行都产生该必填字段（V-23/P5）", path=('outputs', '0'), severity=<Severity.error: 'error'>, phase=<Phase.publish: 'publish'>)
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_publish.py:112: AssertionError
+__________ test_duplicate_conditional_edges_do_not_duplicate_a_writer __________
+
+    def test_duplicate_conditional_edges_do_not_duplicate_a_writer() -> None:
+        """First-match routing chooses one target, including repeated target declarations."""
+        definition = flow([work("choose"), outlet("a"), outlet("b")], [edge("choose", "a", "a"), edge("choose", "a", "again"), edge("choose", "b", True)])
+>       assert writers(definition) == publish(definition) == []
+E       assert [] == [ValidationIs...: 'publish'>)]
+E         
+E         Right contains one more item: ValidationIssue(code='PUBLISH_OUTPUTS_INCOMPLETE', message="输出 'summary'（outputs/0），终端提供节点 []：无法证明每条成功到 END 的执行都产生该必填字段（V-23/P5）", path=('outputs', '0'), severity=<Severity.error: 'error'>, phase=<Phase.publish: 'publish'>)
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_publish.py:121: AssertionError
+_________ test_cycle_router_cannot_certify_multiple_exclusive_writers __________
+
+    def test_cycle_router_cannot_certify_multiple_exclusive_writers() -> None:
+        """A repeatable choice is conservatively rejected as an exclusion certificate."""
+        definition = flow([work("choose"), work("again"), outlet("a"), outlet("b")], [edge("choose", "again", "again"), edge("choose", "a", "a"), edge("choose", "b", True), edge("again", "choose")])
+>       assert {i.code for i in writers(definition)} == {"OUTPUT_WRITER_CONFLICT"}
+E       AssertionError: assert set() == {'OUTPUT_WRITER_CONFLICT'}
+E         
+E         Extra items in the right set:
+E         'OUTPUT_WRITER_CONFLICT'
+E         Use -v to get more diff
+
+tests/unit/workflow/test_output_publish.py:139: AssertionError
+__________ test_default_routing_uses_effective_topology_for_conflicts __________
+
+    def test_default_routing_uses_effective_topology_for_conflicts() -> None:
+        """Compiler fallback must not bypass the same-writer conflict proof."""
+        definition = flow([work("split"), work("left"), work("right"), outlet("a"), outlet("b")], [edge("split", "left"), edge("split", "right"), edge("left", "END", False), edge("right", "b")])
+>       with pytest.raises(WorkflowValidationError, match="OUTPUT_WRITER_CONFLICT"):
+E       Failed: DID NOT RAISE <class 'app.workflow.models.WorkflowValidationError'>
+
+tests/unit/workflow/test_output_publish.py:145: Failed
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_output_publish.py::test_exclusive_same_field_covers_required_and_only_chosen_value
+FAILED tests/unit/workflow/test_output_publish.py::test_parallel_same_field_reports_both_writer_bindings_and_build_rejects
+FAILED tests/unit/workflow/test_output_publish.py::test_shared_and_join_then_exclusive_outputs_is_one_choice
+FAILED tests/unit/workflow/test_output_publish.py::test_independent_choices_or_overlapping_arms_do_not_prove_exclusion[False]
+FAILED tests/unit/workflow/test_output_publish.py::test_independent_choices_or_overlapping_arms_do_not_prove_exclusion[True]
+FAILED tests/unit/workflow/test_output_publish.py::test_ordered_static_routes_prune_inactive_writer_and_missing_path[False]
+FAILED tests/unit/workflow/test_output_publish.py::test_ordered_static_routes_prune_inactive_writer_and_missing_path[True]
+FAILED tests/unit/workflow/test_output_publish.py::test_duplicate_conditional_edges_do_not_duplicate_a_writer
+FAILED tests/unit/workflow/test_output_publish.py::test_cycle_router_cannot_certify_multiple_exclusive_writers
+FAILED tests/unit/workflow/test_output_publish.py::test_default_routing_uses_effective_topology_for_conflicts
+10 failed, 35 passed in 0.36s

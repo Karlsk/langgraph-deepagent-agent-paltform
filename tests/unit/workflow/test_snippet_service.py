@@ -19,6 +19,7 @@ from app.schemas.workflow_snippet import SnippetExportRequest, SnippetPrepareReq
 from app.workflow import api
 from app.services.workflow import snippet as service
 from app.models.agent_assets import McpServerConfig
+from tests.unit.workflow.p4_fixtures import bind_result
 from app.workflow.dsl import WorkflowDefinition
 from app.workflow import graph_builder, store
 from app.workflow.nodes import factory, llm_node
@@ -128,7 +129,9 @@ def test_needed_facts_only_and_no_runtime_clients(db: Session, monkeypatch: pyte
         ("react", {"max_iterations": 0}, {"user_prompt": "x", "tools": ["ask_human"]}, "NODE_CONFIG_INVALID"),
     ],
 )
-def test_related_formal_static_admission_rejects(db: Session, kind: str, config: Any, inputs: Any, expected_code: str) -> None:
+def test_related_formal_static_admission_rejects(
+    db: Session, kind: str, config: Any, inputs: Any, expected_code: str
+) -> None:
     """Related formal static admission rejects."""
     draft = ordinary_definition()
     draft["nodes"][1].update(type=kind, config=config, inputs=inputs, outputs=[])
@@ -197,6 +200,7 @@ def child_draft(db: Session, *, pin: int | None = None, child_version: int = 2) 
             "nodes": [{"key": "work", "type": "future_plugin", "outputs": [{"key": "value"}]}],
         }
     )
+    bind_result(child, source="work", bindings={"value": {"ref": ["nodes", "work", "outputs", "value"]}})
     body = _render_dsl_body(child)
     db.add(WorkflowDefinitionAsset(workflow_id="child", entry_point="work", kind="task"))
     db.add(

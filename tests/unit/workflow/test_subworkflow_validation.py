@@ -234,6 +234,7 @@ def test_historical_refs_use_selected_descendant_outputs_without_mutating_facts(
     grandchild = leaf("grandchild")
     grandchild.outputs[0].type = selected_type
     grandchild.nodes[0].outputs[0].type = selected_type
+    grandchild.nodes[1].outputs[0].type = selected_type
     child = historical_output_consumer()
     parent = caller()
     parent.outputs = [field.model_copy(deep=True) for field in child.outputs]

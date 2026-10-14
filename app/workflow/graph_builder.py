@@ -46,7 +46,7 @@ from app.workflow.models import (
     WorkflowValidationError,
 )
 from app.workflow.node_types import check_node_static
-from app.workflow.output_bindings import _output_location_issues, normalize_output_definition
+from app.workflow.output_bindings import check_output_writers, normalize_output_definition
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import create_node
 from app.workflow.outputs_contract import (
@@ -294,7 +294,7 @@ class GraphBuilder:
             ):
                 raise ValueError(detail)
             raise WorkflowValidationError(detail)
-        locations = _output_location_issues(defn, analysis)
+        locations = check_output_writers(effective, analysis)
         if locations:
             raise WorkflowValidationError(
                 "; ".join(f"{issue.code} at {'/'.join(issue.path)}: {issue.message}" for issue in locations)

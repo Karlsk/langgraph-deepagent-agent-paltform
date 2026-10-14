@@ -186,9 +186,14 @@ def _http_dsl_payload(
                 "type": "http",
                 "inputs": {"url": url, "method": "GET"},
                 "config": config,
-            }
+            },
+            {
+                "key": "result",
+                "type": "output",
+                "inputs": {"response": {"ref": ["nodes", "fetch", "outputs", "response"]}},
+            },
         ],
-        "edges": [{"source": "fetch", "target": "END"}],
+        "edges": [{"source": "fetch", "target": "result"}, {"source": "result", "target": "END"}],
     }
 
 

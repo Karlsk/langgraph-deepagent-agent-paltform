@@ -9,6 +9,7 @@ import pytest
 from pydantic import BaseModel
 
 from tests.unit.workflow.semantic_plugins import register_semantic_plugins
+from tests.unit.workflow.p4_fixtures import bind_result
 
 from app.workflow.dsl import (
     ConditionOp,
@@ -45,7 +46,11 @@ def _task_definition() -> WorkflowDefinition:
         workflow_id="demo",
         kind="task",
         entry_point="greet",
-        nodes=[Node(key="greet", type="llm", inputs={"user_prompt": "fixture prompt"})],
+        nodes=[
+            Node(key="greet", type="llm", inputs={"user_prompt": "fixture prompt"}),
+            Node(key="result", type="output", inputs={"response": {"ref": ["nodes", "greet", "outputs", "response"]}}),
+        ],
+        edges=[Edge(source="greet", target="result")],
         outputs=[FieldDef(key="response", type=FieldType.str)],
     )
 
@@ -189,6 +194,7 @@ class TestCheckStructure:
             ],
             outputs=[FieldDef(key="response", type=FieldType.str)],
         )
+        bind_result(defn, source=consumer, bindings={"response": {"ref": ["nodes", consumer, "outputs", "response"]}})
         report = validate_definition(defn, ValidationContext())
         assert report.issues == []
         assert report.ok is True
@@ -302,9 +308,17 @@ class TestCheckStructure:
             kind="task",
             entry_point="greet",
             # 终端节点声明同名 outputs，V-23 投影才能唯一命中
-            nodes=[Node(key="greet", type="python", config={"code": 'def main():\n    return {"level3": {"inner": {"leaf": "ok"}}}'}, outputs=[nested.model_copy(deep=True)])],
+            nodes=[
+                Node(
+                    key="greet",
+                    type="python",
+                    config={"code": 'def main():\n    return {"level3": {"inner": {"leaf": "ok"}}}'},
+                    outputs=[nested.model_copy(deep=True)],
+                )
+            ],
             outputs=[nested],
         )
+        bind_result(defn, source="greet", bindings={"level3": {"ref": ["nodes", "greet", "outputs", "level3"]}})
         report = validate_definition(defn, ValidationContext())
         assert report.ok is True, [issue.message for issue in report.issues]
 
@@ -367,6 +381,8 @@ class TestStubCheckers:
         defn = _task_definition()
         object.__setattr__(defn, "entry_point", "nowhere")
         object.__setattr__(defn, "outputs", [])
+        defn.nodes = [defn.nodes[0]]
+        defn.edges = []
         report = validate_definition(defn, ValidationContext())
         codes = {issue.code for issue in report.issues}
         assert "ENTRY_MISSING" in codes
@@ -499,7 +515,12 @@ class TestLoopStructure:
 
     def test_body_fanout_rejected(self) -> None:
         defn = _loop_definition(
-            [_loop_node(config={"items": [1], "body": ["m0", "m1", "m2"]}), _member("m0"), _member("m1"), _member("m2")],
+            [
+                _loop_node(config={"items": [1], "body": ["m0", "m1", "m2"]}),
+                _member("m0"),
+                _member("m1"),
+                _member("m2"),
+            ],
             [*_chain(["m0", "m1"]), Edge(source="m0", target="m2"), Edge(source="loop1", target="END")],
         )
         issues = check_structure(defn, ValidationContext())
@@ -612,6 +633,7 @@ def test_fix01_main_binding_must_match_callable_entry(code: str, inputs: dict, e
     """Require a module callable whose explicit parameters match keyword invocation."""
     node = Node(key="a", type="python", config={"code": code}, inputs=inputs, outputs=[FieldDef(key="result")])
     defn = WorkflowDefinition(workflow_id="python_contract", entry_point="a", nodes=[node], outputs=node.outputs)
+    bind_result(defn, source="a", bindings={"result": {"ref": ["nodes", "a", "outputs", "result"]}})
     issues = validate_definition(defn, ValidationContext()).issues
     assert [issue.code for issue in issues] == ([] if expected is None else [expected])
 
@@ -652,6 +674,7 @@ def test_fix01_main_module_rebinding_rejected(write: str) -> None:
         outputs=[FieldDef(key="result")],
     )
     defn = WorkflowDefinition(workflow_id="python_contract", entry_point="a", nodes=[node], outputs=node.outputs)
+    bind_result(defn, source="a", bindings={"result": {"ref": ["nodes", "a", "outputs", "result"]}})
     issues = validate_definition(defn, ValidationContext()).issues
     assert [issue.code for issue in issues] == ["PYTHON_MAIN_MISSING"]
     assert issues[0].path == ("nodes", "0", "config", "code")
@@ -696,6 +719,7 @@ def test_fix01_loop_configuration_save_gate(config: dict, code: str | None, tail
         nodes=[loop, Node(key="body", type="unknown_plugin")],
         outputs=[FieldDef(key="collected", type=FieldType.list)],
     )
+    bind_result(defn, source="batch", bindings={"collected": {"ref": ["nodes", "batch", "outputs", "collected"]}})
     issues = validate_definition(defn, ValidationContext()).issues
     # Keep the original specific loop diagnostic, alongside shared shape admission.
     assert [issue.code for issue in issues if issue.code != "NODE_CONFIG_INVALID"] == ([] if code is None else [code])
@@ -705,19 +729,28 @@ def test_fix01_loop_configuration_save_gate(config: dict, code: str | None, tail
         assert "secret-marker" not in issues[0].message
 
 
-@pytest.mark.parametrize(("suffix", "invalid"), [
-    ("class Helper:\n    global main\n    main = 7", True),
-    ("class Helper:\n    global main\n    def main(value):\n        return {'result': value}", True),
-    ("class Helper:\n    if True:\n        global main\n        del main", True),
-    ("class Helper:\n    class Inner:\n        global main\n        main = 7", True),
-    ("class Helper:\n    main = 7", False),
-    ("class Helper:\n    def other():\n        global main\n        main = 7\n    main = 8", False),
-    ("def helper():\n    global main\n    main = 7", False),
-])
+@pytest.mark.parametrize(
+    ("suffix", "invalid"),
+    [
+        ("class Helper:\n    global main\n    main = 7", True),
+        ("class Helper:\n    global main\n    def main(value):\n        return {'result': value}", True),
+        ("class Helper:\n    if True:\n        global main\n        del main", True),
+        ("class Helper:\n    class Inner:\n        global main\n        main = 7", True),
+        ("class Helper:\n    main = 7", False),
+        ("class Helper:\n    def other():\n        global main\n        main = 7\n    main = 8", False),
+        ("def helper():\n    global main\n    main = 7", False),
+    ],
+)
 def test_fix01_executed_class_globals_follow_module_binding_scope(suffix: str, invalid: bool) -> None:
     """Inspect executed class globals without confusing uncalled function scopes."""
-    node = Node(key="a", type="python", inputs={"value": "x"}, outputs=[FieldDef(key="result")],
-                config={"code": _MAIN_VALUE + "\n" + suffix})
+    node = Node(
+        key="a",
+        type="python",
+        inputs={"value": "x"},
+        outputs=[FieldDef(key="result")],
+        config={"code": _MAIN_VALUE + "\n" + suffix},
+    )
     defn = WorkflowDefinition(workflow_id="class_scope", entry_point="a", nodes=[node], outputs=node.outputs)
+    bind_result(defn, source="a", bindings={"result": {"ref": ["nodes", "a", "outputs", "result"]}})
     issues = validate_definition(defn, ValidationContext()).issues
     assert [issue.code for issue in issues] == (["PYTHON_MAIN_MISSING"] if invalid else [])
