@@ -11,14 +11,16 @@ import type {
   CatalogEntryDTO, FieldDefDTO, FieldTypeDTO, NodeV2DTO, VariableCatalogDTO, WorkflowDefinitionV2DTO,
 } from './v2Model'
 import { refLabelOf } from './labels'
-import type { NodeDescriptorCollectionDTO } from './nodeDescriptors'
+import { llmGenerationOutputs, type NodeDescriptorCollectionDTO } from './nodeDescriptors'
 import { cloneV2Value } from './v2Model'
 
 const FIELD_TYPES: ReadonlySet<string> = new Set(['str', 'int', 'float', 'bool', 'json', 'list', 'object'])
 
 /** Non-empty declarations win; absent server semantics stay explicitly unresolved. */
-export function effectiveOutputs(node: Pick<NodeV2DTO, 'type' | 'outputs'>, descriptors: NodeDescriptorCollectionDTO | null = null): FieldDefDTO[] {
-  return node.outputs.length ? node.outputs : cloneV2Value(descriptors?.node_types.find(item => item.type === node.type)?.default_outputs ?? [])
+export function effectiveOutputs(node: Pick<NodeV2DTO, 'type' | 'outputs'> & Partial<Pick<NodeV2DTO, 'config'>>, descriptors: NodeDescriptorCollectionDTO | null = null): FieldDefDTO[] {
+  if (node.outputs.length) return node.outputs
+  if (node.type === 'llm') return llmGenerationOutputs(node.config ?? {}, descriptors) ?? []
+  return cloneV2Value(descriptors?.node_types.find(item => item.type === node.type)?.default_outputs ?? [])
 }
 
 /** loop body 成员集合；这些节点不参与外层拓扑（topology.py `outer = nodes - owners.keys()`）。 */

@@ -3,7 +3,7 @@ import { useNodeDescriptorContext } from '@/composables/useNodeDescriptors'
 import type { LocatedV2Issue } from '@/workflow/v2Issues'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { FieldDefDTO, NodeV2DTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
-import { OUTPUT_MODE_LABELS } from '@/workflow/nodeDescriptors'
+import { llmGenerationOutputs, sameFieldDeclarations, OUTPUT_MODE_LABELS } from '@/workflow/nodeDescriptors'
 import { effectiveOutputs } from '@/workflow/v2Catalog'
 import LlmNodeForm from './LlmNodeForm.vue'
 import HttpNodeForm from './HttpNodeForm.vue'
@@ -23,6 +23,14 @@ function validity(section: string, invalid: boolean): void { errors.value[sectio
 onMounted(() => { emit('draft-validity', Object.values(errors.value).some(Boolean), props.node?.key) })
 onBeforeUnmount(() => { emit('draft-validity', false, props.node?.key) })
 function patch(value: Partial<NodeV2DTO>): void { if (!props.readonly) { emit('draft-change'); emit('update:node', value) } }
+function configPatch(config: Record<string, unknown>): void {
+  const node = props.node
+  if (node?.type !== 'llm') { patch({ config }); return }
+  const previous = llmGenerationOutputs(node.config, descriptors.value)
+  const next = llmGenerationOutputs(config, descriptors.value)
+  const replaceable = node.outputs.length === 0 || (previous !== null && sameFieldDeclarations(node.outputs, previous))
+  patch({ config, ...(next && replaceable ? { outputs: next } : {}) })
+}
 /** 只读输出契约：node.outputs 非空用它，否则回落类型默认（object 展平一层）。 */
 const outputSource = computed(() => {
   const descriptor = descriptors.value?.node_types.find(item => item.type === props.node?.type)
@@ -32,10 +40,14 @@ const outputContract = computed(() => {
   const node = props.node
   if (!node) return []
   const entries: { path: string; type: string }[] = []
-  for (const field of effectiveOutputs(node, descriptors.value)) {
-    entries.push({ path: field.key, type: field.type })
-    if (field.type === 'object') for (const child of field.fields ?? []) entries.push({ path: `${field.key}.${child.key}`, type: child.type })
+  function expand(fields: FieldDefDTO[], prefix = '', depth = 1): void {
+    for (const field of fields) {
+      const path = prefix + field.key
+      entries.push({ path, type: field.type })
+      if (field.type === 'object' && depth < 3) expand(field.fields ?? [], path + '.', depth + 1)
+    }
   }
+  expand(effectiveOutputs(node, descriptors.value))
   return entries
 })
 function selectTab(tab: 'settings' | 'lastrun'): void {
@@ -61,7 +73,7 @@ function selectTab(tab: 'settings' | 'lastrun'): void {
           <label v-if="node.type === 'llm' || node.type === 'react'">Answer <input data-testid="node-is-answer" type="checkbox" :checked="node.is_answer" :disabled="readonly" @change="patch({ is_answer: ($event.target as HTMLInputElement).checked })" /></label>
         </fieldset>
         <OutputNodeForm v-if="node.type === 'output'" :node="node" :definition="definition" :catalog="catalog" :readonly="readonly" @update:node="patch" @update:flow-outputs="emit('update:flowOutputs', $event)" @draft-validity="validity('ports', $event)" @draft-change="emit('draft-change')" />
-        <component :is="form" v-else-if="form" :key="node.key" :node-key="node.key" :config="node.config" :inputs="node.inputs" :definition="definition" :catalog="catalog" :readonly="readonly" @update:config="patch({ config: $event })" @update:inputs="patch({ inputs: $event })" @draft-validity="validity('ports', $event)" @draft-change="emit('draft-change')" />
+        <component :is="form" v-else-if="form" :key="node.key" :node-key="node.key" :config="node.config" :inputs="node.inputs" :definition="definition" :catalog="catalog" :readonly="readonly" @update:config="configPatch" @update:inputs="patch({ inputs: $event })" @draft-validity="validity('ports', $event)" @draft-change="emit('draft-change')" />
         <p v-else>此类型使用下方通用 JSON 编辑；是否可运行以服务端校验为准。</p>
         <section class="node-config-panel__outputs">
           <h3 data-testid="node-outputs-title">输出契约（{{ outputSource }}，只读）</h3>

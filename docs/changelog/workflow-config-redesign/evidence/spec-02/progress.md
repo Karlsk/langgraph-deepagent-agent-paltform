@@ -6,7 +6,7 @@
 - 产品未上线，无历史兼容；当前schema_version="2"，保留快照/pin/审计，task正式output与chat文本Answer按kind区分。
 - 工作区：本地workflow-reimp，基准3ccf1f4a，初始干净；用户此前明确不使用worktree。
 - 执行：沿用当前会话实施；最终一次独立代码复核；验收由rdp-verification完成，PG/browser必需fresh，证据持久后才清理/交付。
-- 计划：docs/superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md；2026-10-14用户明确“确认”，计划与CONTRACT§4.20获批；当前会话实施，Task 1–6完成，Task7最终門禁通过准备提交。
+- 计划：docs/superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md；2026-10-14用户明确“确认”，计划与CONTRACT§4.20获批；当前会话实施，Task 1–7完成，Task8最终门禁通过准备提交。
 - 基线：复用刚完成且源码/锁一致的Spec01复验4198unit/1418FE、94.47%及编译/lint/type/build，见preflight/baseline-reference.json；不是Spec02验收。
 - 前置：既有G/C/L/X、Loop/Send/Callback/P6门控CLOSED；新SDK/reducer门控CLOSED：真实SDK与StateGraph离线8项通过；Task1全量unit/check及文档提交已完成。
 
@@ -19,7 +19,7 @@
 | O06 | store/api/registry/debug/snippet | 精确pin/正文/事务/局部范围 | Task5完成；Task9最终fresh验收待完成 | task-5/ |
 | O07 | taskOutputs/OutputNodeForm/canvas | 正式output保存运行 | Task6完成门禁；独立复核待Task9 | task-6/ |
 | O08/O09/O10 | llm_structured/LLMNode/Provider facade | S02-11..16，格式/能力/usage/retry | Task7完成门禁；最终独立复核待Task9 | task-1/、task-7/ |
-| O11 | LlmNodeForm/FieldDefEditor/catalog | LLM→output→子流 | NOT_RUN | 待Task8 |
+| O11 | LlmNodeForm/FieldDefEditor/catalog | LLM→output→子流 | Task8完成门禁；最终独立复核待Task9 | task-8/ |
 | O12 | 全门禁/PG/browser/review/报告 | 11场景与七维全部PASS | NOT_RUN | 待Task9 |
 
 2026-10-14实施准备：已确定实际触点、任务边界与精确接口，写出计划和待审增补；产品源码未变。用户已确认，执行Task1，不重复确认worktree、产品阶段或执行器。
@@ -106,3 +106,12 @@ Task 7: 初次fullunit8FAIL/4362PASS/94.35%覆盖（196.26s）。3项旧调试�
 Task 7: 修复全量发现后LLM/registry审计/worker隔离/EXP专项77PASS（56.99s）及make check0错误0警告。最终全量+覆盖正在同一冻结源码上运行；所有失败输出已持久保存，暂不标Task7完成。
 
 Task 7: final冻结源码4370PASS/472 deselected/324 coverage运行warnings（195.49s），workflow94.35%；makecheck0错误0警告/diffcheck PASS，SDK/LLM/ReAct/provider与privacy/worker回归完成；三份性能生成证据已保存并恢复原字节。准备本地提交，继续Task8 UI字段表。
+Task 7: complete (commits 880075e..3b9db17, tests: uv run --no-sync pytest tests/unit/workflow/test_llm_structured.py tests/unit/llm/test_workflow_model_capabilities.py -v → ============================== 47 passed in 0.48s ==============================)
+
+Task 8: BASE3b9db179，模式/业务字段/采样省略/下游引用新测试首轮8FAIL，记录task-8/red.log；只使用当前DSL DTO，字段模型保留合法optional omission语义，不增加旧格式转换。模式/字段表是用户显式操作；仅此前与生成模式契约一致的Node.outputs（或隐式空声明）同步更新，用户手写冲突保留供服务端定位。
+
+Task8 wrapper首轮复制脚本误改旧performance backup路径，在pytest启动前FileNotFoundError；仅修正wrapper目标路径，不视作产品或测试结果。后端源码仍为Task7冻结提交，按本任务门禁重新执行全量。
+
+Task8: frontend1383PASS/强制类型构建design-tokens PASS，核心范围99.75%语句/92.08%分支/81.81%函数；backend descriptor16项与makecheck0错误0警告 PASS，fixture当前一致无需重写。后端源码未变，完整unit门禁进行中。
+
+Task8: final fullunit4370PASS（155.97s）/5既有warnings；其余前端/构建/类型/描述漂移/check门禁全部PASS；source冻结，准备本地提交后开始唯一独立最终review与fresh验收。

@@ -50,3 +50,47 @@ export function isNodeDescriptorCollection(value: unknown): value is NodeDescrip
       && ['ordinary', 'loop'].includes(String(item.capabilities.topology))
   })
 }
+
+/** Current generation contract; model metadata always comes from the server descriptor. */
+export function llmGenerationOutputs(config: Record<string, unknown>, descriptors: NodeDescriptorCollectionDTO | null): FieldDefDTO[] | null {
+  const descriptor = descriptors?.node_types.find(item => item.type === 'llm')
+  if (!descriptor) return null
+  const fields = cloneV2Value(descriptor.default_outputs)
+  const mode = config.output_mode ?? 'text'
+  if (mode === 'text') return fields
+  if (mode !== 'structured') return null
+  const business = businessFieldView(config, descriptors)
+  if (business === null) return null
+  return fields.map(field => field.key === 'response'
+    ? { key: 'result', type: 'object', required: true, default: null, description: '', fields: cloneV2Value(business) }
+    : field)
+}
+/** Compare FieldDef semantics, including current optional wire omissions. */
+export function sameFieldDeclarations(left: FieldDefDTO[], right: FieldDefDTO[]): boolean {
+  const canonical = (fields: FieldDefDTO[]): unknown => fields.map(field => ({ key: field.key, type: field.type, required: field.required, default: field.default ?? null, description: field.description, fields: field.fields == null ? null : canonical(field.fields) }))
+  return JSON.stringify(canonical(left)) === JSON.stringify(canonical(right))
+}
+export function isBusinessFieldList(value: unknown): value is FieldDefDTO[] { return isFieldList(value) }
+
+/** Resolve current FieldDef omissions using the authoritative config schema defaults. */
+export function businessFieldView(config: Record<string, unknown>, descriptors: NodeDescriptorCollectionDTO | null): FieldDefDTO[] | null {
+  const descriptor = descriptors?.node_types.find(item => item.type === 'llm')
+  const definitions = descriptor?.config_schema.$defs
+  const fieldSchema = isRecord(definitions) ? definitions.FieldDef : undefined
+  const properties = isRecord(fieldSchema) && isRecord(fieldSchema.properties) ? fieldSchema.properties : {}
+  const defaults = Object.fromEntries(Object.entries(properties).flatMap(([key, value]) => isRecord(value) && Object.hasOwn(value, 'default') ? [[key, value.default]] : []))
+  function fields(raw: unknown): FieldDefDTO[] | null {
+    if (!Array.isArray(raw)) return null
+    const result: FieldDefDTO[] = []
+    for (const item of raw) {
+      if (!isRecord(item) || typeof item.key !== 'string') return null
+      const field = { ...defaults, ...item }
+      if (!FIELD_TYPES.has(String(field.type)) || typeof field.required !== 'boolean' || typeof field.description !== 'string') return null
+      let children: FieldDefDTO[] | null = null
+      if (field.fields != null) { children = fields(field.fields); if (children === null) return null }
+      result.push({ ...field, fields: children } as unknown as FieldDefDTO)
+    }
+    return result
+  }
+  return fields(config.business_schema ?? [])
+}

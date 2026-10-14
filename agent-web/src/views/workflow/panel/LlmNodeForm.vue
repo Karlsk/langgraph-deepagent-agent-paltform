@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
-import type { VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import type { FieldDefDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import NodeValueFieldsV2 from './NodeValueFieldsV2.vue'
 import PromptTextarea from './PromptTextarea.vue'
+import FieldDefEditor from './FieldDefEditor.vue'
+import { businessFieldView } from '@/workflow/nodeDescriptors'
+import { useNodeDescriptorContext } from '@/composables/useNodeDescriptors'
 import { useProviderModels } from '@/composables/useProviderModels'
 
 interface Props {
@@ -35,9 +38,9 @@ const formModel = reactive<Record<string, unknown>>({
   llm_type: props.config.llm_type ?? 'openai',
   model_name: props.config.model_name ?? 'gpt-4o-mini',
   provider_ref: props.config.provider_ref ?? null,
-  temperature: props.config.temperature ?? 0.7,
-  max_tokens: props.config.max_tokens ?? null,
-  top_p: props.config.top_p ?? null,
+  temperature: props.config.temperature,
+  max_tokens: props.config.max_tokens,
+  top_p: props.config.top_p,
   max_retries: props.config.max_retries ?? 3,
   retry_base_delay: props.config.retry_base_delay ?? 1,
 })
@@ -48,9 +51,9 @@ watch(
     formModel.llm_type = newConfig.llm_type ?? 'openai'
     formModel.model_name = newConfig.model_name ?? 'gpt-4o-mini'
     formModel.provider_ref = newConfig.provider_ref ?? null
-    formModel.temperature = newConfig.temperature ?? 0.7
-    formModel.max_tokens = newConfig.max_tokens ?? null
-    formModel.top_p = newConfig.top_p ?? null
+    formModel.temperature = newConfig.temperature
+    formModel.max_tokens = newConfig.max_tokens
+    formModel.top_p = newConfig.top_p
     formModel.max_retries = newConfig.max_retries ?? 3
     formModel.retry_base_delay = newConfig.retry_base_delay ?? 1
   },
@@ -62,9 +65,28 @@ function onFieldChange() {
   emit('draft-change')
   // 先铺 props.config 再覆盖表单键：避免丢掉表单不认识的既有键
   // （如 nodeCatalog 注入的 base_url_env / extra_params）
-  emit('update:config', { ...props.config, ...formModel })
+  const config = { ...props.config, ...formModel }
+  for (const key of ['temperature', 'max_tokens', 'top_p']) if (config[key] === undefined || config[key] === null) delete config[key]
+  emit('update:config', config)
 }
 
+const structuredAvailable = computed(() => props.nodeType === 'llm' && props.definition?.kind === 'task')
+const outputMode = computed(() => props.config.output_mode ?? 'text')
+const descriptors = useNodeDescriptorContext()
+const schemaView = computed(() => businessFieldView(props.config, descriptors.value))
+const schemaValid = computed(() => schemaView.value !== null)
+const businessSchema = computed(() => schemaView.value ?? [])
+function mode(value: string): void {
+  if (props.readonly || !structuredAvailable.value || errors.value.schema) return
+  emit('draft-change')
+  emit('update:config', { ...props.config, output_mode: value })
+}
+function schema(fields: FieldDefDTO[]): void {
+  if (props.readonly || !structuredAvailable.value) return
+  emit('draft-change')
+  emit('update:config', { ...props.config, business_schema: fields })
+}
+function clearSampling(key: string): void { if (!props.readonly) { formModel[key] = undefined; onFieldChange() } }
 const hasProviderRef = computed(
   () => typeof formModel.provider_ref === 'string' && formModel.provider_ref.length > 0,
 )
@@ -204,6 +226,18 @@ onMounted(() => {
       <button data-testid="llm-add-message" type="button" class="app-btn app-btn--secondary" :disabled="readonly" @click="addMessage">+ 添加消息</button>
     </section>
 
+    <section v-if="structuredAvailable" class="llm-section">
+      <label>输出模式 <select data-testid="llm-output-mode" :value="outputMode" :disabled="readonly || errors.schema" @change="mode(($event.target as HTMLSelectElement).value)">
+        <option value="text">文本</option><option value="structured">结构化业务结果</option>
+      </select></label>
+      <div v-if="outputMode === 'structured'" data-testid="llm-business-schema">
+        <p>声明 result 的业务字段；模型身份和 token 统计由系统提供。result 包装计入三层字段深度。</p>
+        <FieldDefEditor v-if="schemaValid" :model-value="businessSchema" path="business-" :readonly="readonly" @update:model-value="schema" @draft-validity="validity('schema', $event)" />
+        <p v-else role="alert">业务字段声明形状无效；原文已保留，请在节点 JSON 中修正。</p>
+        <p v-if="!businessSchema.length" role="alert">结构化模式至少需要一个业务字段。</p>
+      </div>
+    </section>
+
     <details class="llm-section" data-testid="llm-context-section">
       <summary>上下文（messages / tools · JSON）</summary>
       <NodeValueFieldsV2
@@ -248,15 +282,17 @@ onMounted(() => {
           </el-select>
         </label>
         <p v-if="hasProviderRef" class="llm-node-form__hint">由所选 provider 决定，不可单独修改。</p>
-        <label>Temperature
+        <label data-testid="sampling-temperature">Temperature
           <el-input-number v-model="formModel.temperature" :min="0" :max="2" :step="0.1" :precision="1" :disabled="props.readonly" @change="onFieldChange" />
         </label>
-        <label>Max tokens
+        <label data-testid="sampling-max_tokens">Max tokens
           <el-input-number v-model="formModel.max_tokens" :min="0" :step="256" :disabled="props.readonly" @change="onFieldChange" />
         </label>
-        <label>Top p
+        <label data-testid="sampling-top_p">Top p
           <el-input-number v-model="formModel.top_p" :min="0" :max="1" :step="0.05" :precision="2" :disabled="props.readonly" @change="onFieldChange" />
         </label>
+        <button v-for="key in ['temperature', 'max_tokens', 'top_p']" :key="key" type="button" class="app-btn app-btn--secondary" :data-testid="`clear-${key}`" :disabled="readonly || formModel[key] === undefined" @click="clearSampling(key)">清除 {{ key }} 覆盖</button>
+        <p data-testid="sampling-priority" class="llm-node-form__hint">未覆盖参数{{ hasProviderRef ? '使用资源默认，再使用 SDK 默认' : '使用 SDK 默认（环境路径没有资源默认）' }}；显式 0 会保留。</p>
       </div>
     </details>
 
