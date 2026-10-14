@@ -1,0 +1,33 @@
+import json
+import inspect
+from importlib.metadata import version
+import httpx
+from rich.console import Console
+from langchain_openai import ChatOpenAI
+from langchain_anthropic import ChatAnthropic
+from langchain_core.messages import HumanMessage
+
+console=Console()
+requests=[]
+contents=['{"summary":"ok","count":0}','not-json']
+def respond(request):
+    requests.append(json.loads(request.content))
+    content=contents.pop(0)
+    return httpx.Response(200,json={"id":"offline","object":"chat.completion","created":0,"model":"gpt-4o-2024-08-06","choices":[{"index":0,"message":{"role":"assistant","content":content,"refusal":None},"finish_reason":"stop"}],"usage":{"prompt_tokens":2,"completion_tokens":3,"total_tokens":5}},request=request)
+
+schema={"title":"BusinessResult","type":"object","properties":{"summary":{"type":"string"},"count":{"type":"integer"}},"required":["summary","count"],"additionalProperties":False}
+with httpx.Client(transport=httpx.MockTransport(respond)) as http_client:
+    client=ChatOpenAI(model='gpt-4o-2024-08-06',api_key='offline-dummy',base_url='https://api.openai.com/v1',max_retries=0,http_client=http_client)
+    runnable=client.with_structured_output(schema,method='json_schema',include_raw=True,strict=False)
+    good=runnable.invoke([HumanMessage(content='offline')])
+    bad=runnable.invoke([HumanMessage(content='offline')])
+    assert good['parsed']=={'summary':'ok','count':0}
+    console.print(good['raw'].usage_metadata)
+    assert {k:good['raw'].usage_metadata[k] for k in ['input_tokens','output_tokens','total_tokens']}=={'input_tokens':2,'output_tokens':3,'total_tokens':5}
+    assert good['parsing_error'] is None
+    assert bad['parsed'] is None and bad['parsing_error'] is not None
+    assert len(requests)==2
+    assert all(r['response_format']['type']=='json_schema' for r in requests)
+    assert all('temperature' not in r and 'max_tokens' not in r for r in requests)
+    result={'versions':{x:version(x) for x in ['langchain-core','langchain-openai','langchain-anthropic','langgraph','pydantic']},'openai_signature':str(inspect.signature(client.with_structured_output)),'native_profile':client.profile,'native_raw_parsed_usage':'PASS','parsing_error_retains_raw':'PASS','request_count':len(requests),'omitted_sampling_parameters':'PASS','anthropic_signature':str(inspect.signature(ChatAnthropic.with_structured_output)),'anthropic_max_tokens_default':'installed SDK validator reads model profile then SDK fallback; engine need not supply 4096','limitations':['HTTPX MockTransport only; no TCP, no actual vendor capability or endpoint was tested','Gateway support must not be inferred from a familiar model ID','SDK parser remains permissive; workflow must strictly parse generated JSON and validate FieldDef itself']}
+    console.print_json(data=result)

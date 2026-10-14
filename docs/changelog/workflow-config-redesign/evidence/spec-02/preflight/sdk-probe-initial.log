@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/private/tmp/spec02-preflight-i7sprudx/sdk_probe.py", line 25, in <module>
+    assert good['raw'].usage_metadata=={'input_tokens':2,'output_tokens':3,'total_tokens':5}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

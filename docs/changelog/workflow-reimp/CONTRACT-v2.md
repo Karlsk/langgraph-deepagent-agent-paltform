@@ -1595,6 +1595,63 @@ ValidationContext尾部字段为 `node_admission: Literal["submission","snapshot
 
 删除按完整新DSL一次安装，入口清空、body同步、无隐式补边，数据引用/输出草稿/outputs保留失效定位；含body Loop选择保留/删除成员/取消。JSON语法草稿保留或显式放弃，语义错误允许继续编辑，由正式校验阻断。
 
+
+### 4.20 Spec 02 正式输出与结构化LLM（实施增补，待计划审阅）
+
+> 用户2026-10-14调用rdp-imp实施Spec02，产品尚未上线、单一当前DSL已明确。[实施计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)首次生成，待用户审阅。本节是完整可审阅增补，**尚未切换现行代码/§4.5/4.7/4.8/4.10/V-23**。批准计划后Task1定向同步这些条款再编码；不另建第二份spec或兼容提案。
+
+**范围与输出规则**：schema_version="2"。task的正式output节点直接替代终端同名投影；chat按kind保留当前文本Answer/声明answer取值与stream机制。output.config={}，inputs任意结果字段绑定，全部必需解析；outputs为正规化字段契约。output仅task外层，不在Loop body/普通回边，不允许业务后继，只到END。运行走BaseNode统一模板，节点返回字典，编译包装才写流output；task使用冲突检测reducer，chat保持自身投影/reducer。重复写同名字段即使值相同也失败，不last-wins。
+
+**纯正规化与检查接口**：
+
+```python
+# app/workflow/node_output_contracts.py
+def llm_output_contract(config: LLMConfig) -> list[FieldDef]: ...
+def effective_node_outputs(node: Node, *, defaults: list[FieldDef]) -> list[FieldDef]: ...
+
+# app/workflow/output_bindings.py
+class OutputStaticIssue(BaseModel):
+    code: str
+    path: tuple[str, ...]  # 完整DSL路径
+    message: str
+
+def normalize_output_definition(defn: WorkflowDefinition) -> tuple[WorkflowDefinition, list[OutputStaticIssue]]: ...
+def check_output_writers(defn: WorkflowDefinition, facts: TopologyAnalysis) -> list[OutputStaticIssue]: ...
+
+# app/workflow/outputs_contract.py
+def validate_field_values(fields: list[FieldDef], values: dict[str, Any], *, prefix: str = "") -> list[FieldError]: ...
+```
+
+正规化只返回隔离副本，幂等且不读DB/client/环境。宿主先解析精确子流pin，再推导LLM模式/正式绑定及流schema；同一逻辑用于preview/save/build/catalog。ref取声明原类型，模板str，字面量按FieldType；json子路径/list索引拒绝，未知类型须显式声明，不能猜str。流同名类型/对象结构须一致；已有required/default/description保留，新字段required=true；未声明绑定/没有提供者/显式类型冲突报错，不静默删声明或放宽required。推导来源可以从正规化nodes.inputs与对应字段路径确定，不存ui_layout执行值。
+
+节点、流、子流和结构化结果复用同一运行检查：bool不是int，int→float允许，list检查实际列表，object检查实际mapping及声明子字段/extra键，json黑盒。输出不填default、不补null、不裁剪；缺绑定始终失败，optional只影响不同成功路径可缺字段。
+
+**错误与发布**：新增OUTPUT_BINDING_INVALID、OUTPUT_BINDING_TYPE_MISMATCH、OUTPUT_SCHEMA_CONFLICT、OUTPUT_WRITER_CONFLICT；引用本身的非法仍使用既有REF族，配置/不允许的拓扑沿NODE_CONFIG_INVALID/GRAPH_TOPOLOGY_INVALID。绑定定位nodes/{index}/inputs/{key}，契约定位nodes/{index}/outputs，流合并定位outputs/{index}，writer冲突定位各相关output字段。required未证继续PUBLISH_OUTPUTS_INCOMPLETE。条件互斥同名同型允许，可能共同执行或不能证明互斥拒绝；复用拓扑guaranteed_before/有效同轮边与guaranteed_completion_groups，不用字段并集证明所有成功路径。Loop零轮body不提供required证据，绑定scope和实际必需解析有效。运行冲突/最终类型失败沿ContractMismatchError，审计终态failed，不增加异常类。
+
+**统一准入**：删除ValidationContext.node_admission及其调用方区分；`check_node_static(node: Node) -> list[NodeStaticIssue]`无mode。PUT/preview/build/快照按当前规则；debug/snippet保留相关范围，不因根输出或无关坏配置扩大阻断。GraphBuilder、NodeDeps、ChatModelFactory、RunResult和既有异常族签名保持，快照加载不回填正文/hash。
+
+**LLM配置与参数**：LLMConfig增加output_mode:Literal["text","structured"]="text"及business_schema:list[FieldDef]；structured要求至少1字段/深度≤3，text允许保留合法的未启用schema草稿但不用于生成。text输出response/model/tokens；structured输出result:object{business_schema}/model/tokens。显式Node.outputs须与模式契约一致；ReAct只保留自己的模型调用字段/result/messages，chat不允许structured。
+
+LLM/ReAct共用私有模型调用配置基类，LLM独有mode/schema，React不继承结构化字段。现有公开helper仅扩宽cfg类型，其余参数/返回保持：`build_chat_client(cfg: LLMConfig | ReactConfig, *, key: str, deps: NodeDeps | None, label: str = "LLMNode") -> Any`；`resolve_api_key(cfg: LLMConfig | ReactConfig, *, key: str, label: str = "LLMNode") -> str`；`resolve_base_url(cfg: LLMConfig | ReactConfig) -> str | None`。这些属于待审增补中的明确签名变化，不能按旧签名比对忽略。
+
+LLM/ReAct的temperature/max_tokens/top_p在内部可用None表示省略，但wire显式null拒绝；只有实际设置的值进入override/持久化，0保留。描述defaults不生成采样null或固定0.7。节点显式→资源默认→SDK默认；环境路径省略覆盖由SDK决定，不再强行传4096。参数能力/range以已验证adapter明确支持为准，未知网关不按model_id猜；SDK/server拒绝给脱敏诊断。extra_params不得重复正规参数或伪装覆盖端点/凭据/model/retry/profile/结构化能力；LLM/React仅单模型tenacity，SDK retry=0。
+
+**结构化策略与接口**：模型资源ModelConfig.extra_params中技术元数据`structured_output_method: Literal["json_schema","json"]`缺省json，非法声明拒绝。仅宿主消费并移出SDK生成参数；以返回model.profile声明结构化能力，节点extra不得覆盖。此声明通过现有资源高级JSON配置，不新增DB列、资源CRUD或NodeDeps参数。环境路径只在已验证官方endpoint的SDK profile明确支持且adapter能表达schema时原生，未知/自定义endpoint只JSON，不发探测请求。声明原生不支持或一次请求被拒时明确失败，不悄悄重试JSON；没有实际vendor能力探测。
+
+```python
+# app/workflow/llm_structured.py
+class StructuredResult(NamedTuple):
+    result: dict[str, Any]
+    raw: Any
+
+def prepare_structured_invocation(model: Any, fields: list[FieldDef]) -> tuple[Any, bool]: ...
+def decode_structured_result(response: Any, fields: list[FieldDef], *, native: bool) -> StructuredResult: ...
+```
+
+原生OpenAI使用已验证with_structured_output(method="json_schema",include_raw=True,strict=False)，Anthropic使用method="json_schema",include_raw=True；SDK具体kwargs由Task1矩阵验证。unknown能力使用固定schema JSON指令，严格json.loads对象/重复键/字段检查，不剥围栏/多余文本、不自动纠正、不再发第二次请求。原生也检查实际生成内容和解析错误，不把SDK宽松parser当业务校验。格式错误不重试；raw usage/span/callback在解析失败时仍保留，model身份按实际响应/client局部读取。
+
+**前端与验收**：output是真实Node，值/契约存inputs/outputs，布局只存位置；task删除旧伪输出执行配置，开始/注释仍可布局。LLM模式/字段表只task，元信息只读；清采样覆盖删除键，保存/重载保持0，模式切换保留schema与失效ref可定位。精确原子编辑helper：`setOutputBinding(node: NodeV2DTO, field: FieldDefDTO, value: unknown): NodeV2DTO`和`removeOutputBinding(node: NodeV2DTO, key: string): NodeV2DTO`。不实施Spec03全部表单/consumer API或Spec04history。O01–O12和S02-01..16全部通过独立复核、fresh自动/PG/浏览器和rdp-verification后才标完成。
+
 ## 5. 异常族契约（单点定义于 `app/workflow/models.py`，v1+v2 共用）
 
 ```python

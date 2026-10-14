@@ -154,3 +154,9 @@ S02-16：LLM/ReAct模型采样参数temperature/max_tokens/top_p缺省表示“�
 ## 9. 文档收口与实施状态
 
 2026-10-14已收口D01–D04、S02-01..16及O01–O12的目标范围，采用单一当前契约。所有任务仍待实施；不得把已完成的Spec 01参数修复或本次文档编辑当作本阶段功能。完成须具备正式output、路径证明、结构化生成、统一检查和全部当前功能验收证据。
+
+## 10. 实施准备（2026-10-14）
+
+用户调用rdp-imp实施本spec；沿用本地workflow-reimp、不使用worktree、当前会话实施及最终独立复核。已形成[实施计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)和CONTRACT-v2§4.20可审阅增补，计划首次生成，待确认后同步现行契约并开始Task1；产品任务尚未实施。
+
+当前SDK预探针证明原生raw/parsed/error/usage包装与参数省略，不证明实际vendor能力；当前OpenAI SDK profile为空，采用明确模型资源structured_output_method能力声明，未知能力严格JSON。完整前置与唯一状态见[实施账本](evidence/spec-02/progress.md)和[预检查](evidence/spec-02/preflight/README.md)。不会另开第二份spec或重新询问上线前提/worktree选择。
