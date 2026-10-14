@@ -1,6 +1,6 @@
 # Spec 02：正式输出映射与 LLM 结构化结果
 
-> 状态：设计已收口（2026-10-14）、待实施。产品尚未上线，无历史版本兼容要求。依赖：[总设计](00-overall-design.md) D01–D04、[spec 01](spec-01-node-descriptors-consistency.md)。
+> 状态：计划与CONTRACT§4.20已获用户确认（2026-10-14），实施进行中。产品尚未上线，无历史版本兼容要求。依赖：[总设计](00-overall-design.md) D01–D04、[spec 01](spec-01-node-descriptors-consistency.md)。
 > 本阶段直接统一当前task执行契约，继续使用schema_version="2"格式标识。output节点、输出检查和结构化LLM按本文实施；编码前同步权威契约中受影响接口与V-23规则，不保留旧投影解释器。
 
 ## 1. 问题与交付
@@ -157,6 +157,6 @@ S02-16：LLM/ReAct模型采样参数temperature/max_tokens/top_p缺省表示“�
 
 ## 10. 实施准备（2026-10-14）
 
-用户调用rdp-imp实施本spec；沿用本地workflow-reimp、不使用worktree、当前会话实施及最终独立复核。已形成[实施计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)和CONTRACT-v2§4.20可审阅增补，计划首次生成，待确认后同步现行契约并开始Task1；产品任务尚未实施。
+用户调用rdp-imp实施本spec；沿用本地workflow-reimp、不使用worktree、当前会话实施及最终独立复核。已形成[实施计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)和CONTRACT-v2§4.20可审阅增补，用户已“确认”计划与增补，Task1同步现行契约并执行离线门控；产品任务按计划依次实施。
 
 当前SDK预探针证明原生raw/parsed/error/usage包装与参数省略，不证明实际vendor能力；当前OpenAI SDK profile为空，采用明确模型资源structured_output_method能力声明，未知能力严格JSON。完整前置与唯一状态见[实施账本](evidence/spec-02/progress.md)和[预检查](evidence/spec-02/preflight/README.md)。不会另开第二份spec或重新询问上线前提/worktree选择。

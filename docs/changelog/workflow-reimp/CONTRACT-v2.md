@@ -16,9 +16,9 @@
 > [spec-p5](spec-p5-chat-memory-endpoints-publish.md) · [spec-p6](spec-p6-streaming-debug-snippet.md) · [spec-p6-01b](spec-p6-01b-sse.md) · [spec-p6-02](spec-p6-02-single-node-debug.md) · [spec-p6-03](spec-p6-03-snippet-copy-paste.md) ·
 > [spec-p7](spec-p7-neo4j-node.md) · [spec-p8](spec-p8-assign-merge-state.md)
 
-> **2026-10-14 产品前提与01–04文档收口（用户确认）**：产品尚未上线，无历史版本兼容要求。后续按一套当前契约演进，不新增schema3、双解释器、转换器、旧版编辑器或历史业务数据迁移门禁。发布快照、pin、聊天历史、审计与安全仍是产品要求。Spec 01已实施并完成文档收口；02–04设计已收口、待实施，编码前同步本阶段接口。旧批准/验收记录保留其时点，本次只修改文档、不改代码或数据库。
+> **2026-10-14 产品前提与01–04文档收口（用户确认）**：产品尚未上线，无历史版本兼容要求。后续按一套当前契约演进，不新增schema3、双解释器、转换器、旧版编辑器或历史业务数据迁移门禁。发布快照、pin、聊天历史、审计与安全仍是产品要求。Spec 01已实施并完成文档收口；02已批准计划并开始实施，03–04设计已收口、待实施。旧批准/验收记录保留其时点，本次只修改文档、不改代码或数据库。
 >
-> **2026-10-13 Spec 01 定向修订（批准记录）**：配置/描述共享、提交准入与历史快照策略、只读描述接口及删除草稿规则见[已批准修订](../workflow-config-redesign/spec-01-contract-proposal.md)。本增补仅覆盖 spec 01，schema 2、V-23、旧容器输出、原公开函数签名与其他阶段保持。实施计划及实现已完成，最新状态见[当前收口报告](../workflow-config-redesign/evidence/spec-01/prelaunch-closeout/verification-report.md)。
+> **2026-10-13 Spec 01 定向修订（批准记录）**：配置/描述共享、提交准入与历史快照策略、只读描述接口及删除草稿规则见[已批准修订](../workflow-config-redesign/spec-01-contract-proposal.md)。本批准记录反映Spec01时点；Spec02已获批，当前输出/参数/准入以§4.20及同步正文为准。实施计划及实现已完成，最新状态见[当前收口报告](../workflow-config-redesign/evidence/spec-01/prelaunch-closeout/verification-report.md)。
 
 ## 0. 四项裁决决策（2026-09-20 用户已拍板）
 
@@ -477,7 +477,7 @@ ISSUE_CODES: frozenset[str] = frozenset({
     "KIND_IMMUTABLE",
     # P6-01A 编辑器预检与 PUT 共享的输入定位码
     "DSL_SHAPE_INVALID", "NODE_POLICY_INVALID",
-    # Spec 01 新提交准入（2026-10-13 用户已批准；snapshot 不追溯收紧）
+    # Spec 01/02 当前统一节点准入（所有来源同一规则）
     "NODE_TYPE_UNKNOWN", "NODE_CONFIG_INVALID", "NODE_PARAMETER_CONFLICT",
     "NODE_PARAMETER_UNSUPPORTED", "NODE_INPUT_REQUIRED",
     # P6-02 请求调试的定位码（不新增异常类；§4.16/spec §2）
@@ -501,8 +501,10 @@ ISSUE_CODES: frozenset[str] = frozenset({
     # 契约（spec-p2 §3.5 / §4.8）
     "PYTHON_MAIN_MISSING", "PYTHON_PARAMS_MISMATCH", "PYTHON_RETURN_KEYS",
     "NODE_INPUTS_UNKNOWN_KEY",
-    # output 同名投影（v2.2.1，V-23；spec-p2 §12 缺口闭合，2026-09-22 用户裁决）
+    # chat声明output保留同名投影；task正式绑定（§4.20）
     "OUTPUT_KEY_UNPROJECTED",
+    "OUTPUT_BINDING_INVALID", "OUTPUT_BINDING_TYPE_MISMATCH",
+    "OUTPUT_SCHEMA_CONFLICT", "OUTPUT_WRITER_CONFLICT",
     # 嵌套（spec-p4）
     "NEST_CHAT_FORBIDDEN", "NEST_CYCLE", "NEST_DEPTH", "SUBWORKFLOW_NOT_FOUND",
     "MAPPING_MISSING_FIELD", "MAPPING_EXTRA_KEY",
@@ -543,13 +545,12 @@ class ValidationContext(BaseModel):
     chat_workflow_ids: set[str] = set()             # kind 推断（P1）
     workflow_versions: dict[str, dict[int, WorkflowDefinition]] = Field(default_factory=dict)
     max_nesting_depth: int = Field(default=3, ge=1)
-    node_admission: Literal["submission", "snapshot"] = "submission"  # Spec 01
     # P4：宿主加载的隔离快照事实；第一层 key=id，第二层 key=version。
 
 def validate_definition(defn: WorkflowDefinition,
                         ctx: ValidationContext) -> ValidationReport:
     """保存/发布期总入口。内部按序调用子检查器并聚合：
-       1 check_structure（spec-p1）2 check_contracts（节点 inputs/AST/outputs 声明 + output 同名投影 V-23）
+       1 check_structure（spec-p1）2 check_contracts（节点 inputs/AST/outputs 声明 + 按kind的正式输出 V-23）
        3 check_refs（spec-p2 §4 八规则，v2.2.1 计数修正）4 check_nesting（spec-p4 rules）
        5 check_publish_gate（phase=publish 时）
        任一 error → PUT/Publish 422（api 层序列化 to_http_422）。"""
@@ -683,8 +684,9 @@ class BaseNode(ABC):
         return RunnableLambda(_fn)"""
 
 def _validate_outputs_contract(node: BaseNode, out: dict) -> None:
-    """单点实现：空契约豁免；str/int/float/bool 严格；list/dict/json 宽松（只验 key 存在）；
-    object 验已声明子键。违例 → ContractMismatchError（消息列出多/缺哪些 key）。"""
+    """单点实现复用validate_field_values：str/int/float/bool严格，bool不作int/float；
+    list验实际列表；object验mapping、已声明子字段及extra；json黑盒。
+    输出不补default/null，不裁剪；违例 → ContractMismatchError。"""
 ```
 
 **v2.1.0 唯一例外（spec-p8）**：`AssignNode` **覆写** `build_runnable`（写 state 不走
@@ -702,11 +704,12 @@ outputs dict 模板：execute 内经 `pool.set_state(var, value)` 收集，drain
 
 | 类型 | inputs keys（值语法） | config 模型（v2 字段） | 默认 outputs |
 | --- | --- | --- | --- |
-| llm | `system_prompt`、`user_prompt`（模板/引用）；可选 `messages: [{role, content}]`（显式逃生舱） | `LLMConfig`：llm_type/model_name/base_url(+env)/api_key_env/temperature/max_tokens/top_p/max_retries/retry_base_delay/extra_params/provider_ref（去 system_prompt，迁 inputs） | `response: str`、`model: str`、`tokens: object{in,out,total}` |
+| llm | `system_prompt`、`user_prompt`（模板/引用）；可选 `messages: [{role, content}]`（显式逃生舱） | `LLMConfig`：llm_type/model_name/base_url(+env)/api_key_env/temperature/max_tokens/top_p/max_retries/retry_base_delay/extra_params/provider_ref/output_mode/business_schema（参数省略规则见§4.20） | text：`response: str`、`model: str`、`tokens: object{in,out,total}`；structured：`result: object{business_schema}`、model/tokens |
 | http | `url/method/headers/body/params/query`（全部值语法） | `HTTPConfig`：timeout/max_retries/retry_base_delay/retry_on_status/mock_enabled/mock_responses/verify_ssl（去 url/method/body_template/response_path，全迁 inputs） | `status_code: int`、`url: str`、`response: json`（默认黑盒；可改 object+fields） |
 | python | 模块顶层同步 `main`，普通/keyword-only 形参名集合 = inputs keys；可按 kwargs 调用，拒绝 positional-only、*args、**kwargs、多定义或覆盖 main（AST 强校验） | `PythonConfig`：code/sandboxed（去 entry/state_keys/inputs dot-path） | 必须显式声明（缺失 → error） |
-| react | 同 llm + `tools`（list，值语法） | `ReactConfig`：max_iterations/tool 配置 | `result: str`、`messages: list` |
+| react | 同 llm + `tools`（list，值语法） | `ReactConfig`：模型调用字段/max_iterations/tool配置，无output_mode/business_schema | `result: str`、`messages: list` |
 | loop | —（见 LoopConfig） | `LoopConfig`（nodes/loop_node.py） | `collected: list` |
+| output（Spec 02） | 任意结果名，统一值语法；每个绑定必需解析 | 空config={}；仅task外层/END | 绑定正规化契约（§4.20） |
 | subworkflow | —（映射在 config） | `SubWorkflowNodeConfig`（spec-p4 §3，微调见 §11.3） | 子流 outputs 契约（P4 自动同步） |
 | neo4j（v2.1.0） | `graph_db_name`、`event_name`（值语法，任意形态）+ 可选 `current_node`（v2.1.1，supervision 游标，推荐 `{ref: [state, current_node]}`） | `Neo4jNodeConfig`：`graph_db: Literal["neo4j"]`、`function: Literal["plan_supervision", "plan_simple"]` | 恰一个 `json_str: str` |
 | assign（v2.1.0） | —（写入项在 config.values，统一值语法） | `AssignNodeConfig`：`values: dict[str, Any]`（key=state 变量名） | 无（覆写 build_runnable，见 §4.7） |
@@ -871,7 +874,8 @@ def create_state(defn: WorkflowDefinition) -> type[BaseModel]:
        state__{var}：reducer=add → Annotated[list, operator.add]（assign 单元素追加），
          reducer=last → LastValue；写守卫保留。
        每普通节点 outputs/meta：LastValue dict，每次完整覆盖（包括空 dict）。
-       workflow output：按字段合并不同终端贡献；同名多提供者保存期拒绝（V-23）。
+       task output：只合并正式output节点贡献，重复键即使同值也ContractMismatchError。
+       chat output：保留终端同名投影及可选字段替换清理，不使用task冲突reducer（V-23）。
        loop outputs：dict，collected 单点维护完整列表或等价幂等增量，禁止完整列表反复 add。
        并行实例内部 outputs 始终为该实例字典；聚合 channel 可按 EXP 调整，
          不得把聚合 list 暴露成节点 outputs。不得机械要求所有聚合使用 add reducer。
@@ -1587,18 +1591,18 @@ StaticCheck=Callable[[Node],list[NodeStaticIssue]]。构造类须是BaseNode子�
 
 认证限流 `GET /api/v1/workflows/node-types` 在动态ID路由前登记，宿主200信封data={revision,node_types}，按type排序；无DB依赖，不返凭据/环境值。初始化不构造client、工具或资源。
 
-ValidationContext尾部字段为 `node_admission: Literal["submission","snapshot"] = "submission"`。当前submission检查节点配置模型与静态参数/必需输入；snapshot路径保留构造模型和动态安全门禁。02的O05统一当前静态规则，不以历史兼容为保留此区分的理由。debug/snippet仍只检查实际相关范围，不能扩大无关错误阻断。
+Spec02统一当前规则：ValidationContext不再包含node_admission；`check_node_static(node: Node) -> list[NodeStaticIssue]`无mode，所有来源检查配置/静态参数/必需输入。debug/snippet仍只检查实际相关范围，不能扩大无关错误阻断。
 
-配置模型在纯模块，节点模块重导出同一类；默认输出/input接受类型单源，validation/catalog禁止导入运行节点或factory。当前节点/流容器差异已回归记录，02统一list/object检查，json保持黑盒。参数temperature/max_tokens/top_p/extra_params零值保真，LLM/React仅在单模型调用边界tenacity重试，工作流SDK retry=0；React不得重放已执行工具。实际响应/client模型身份用于输出和审计，调用间不共享。
+配置模型在纯模块，节点模块重导出同一类；默认输出/input接受类型单源，validation/catalog禁止导入运行节点或factory。节点/流统一list/object检查，json保持黑盒，见§4.20。参数temperature/max_tokens/top_p/extra_params零值保真，LLM/React仅在单模型调用边界tenacity重试，工作流SDK retry=0；React不得重放已执行工具。实际响应/client模型身份用于输出和审计，调用间不共享。
 
-当前宿主装配扩展为 `build_chat_model(provider: Provider, model: ModelConfig, *, workflow_overrides: dict[str,Any] | None = None) -> ChatOpenAI`，能力通过service facade注入，workflow不得直接import宿主store。节点覆盖资源参数，保留键不能覆盖端点/凭据/model/重试；模型行与配置dict不原地修改。当前LLM默认temperature=0.7；02直接改为省略覆盖、跟随资源默认，无旧默认兼容分支。
+当前宿主装配扩展为 `build_chat_model(provider: Provider, model: ModelConfig, *, workflow_overrides: dict[str,Any] | None = None) -> ChatOpenAI`，能力通过service facade注入，workflow不得直接import宿主store。节点覆盖资源参数，保留键不能覆盖端点/凭据/model/重试；模型行与配置dict不原地修改。LLM/ReAct采样缺省不覆盖、跟随资源/SDK默认；显式null拒绝、0保真，无固定0.7或旧默认兼容分支。
 
 删除按完整新DSL一次安装，入口清空、body同步、无隐式补边，数据引用/输出草稿/outputs保留失效定位；含body Loop选择保留/删除成员/取消。JSON语法草稿保留或显式放弃，语义错误允许继续编辑，由正式校验阻断。
 
 
-### 4.20 Spec 02 正式输出与结构化LLM（实施增补，待计划审阅）
+### 4.20 Spec 02 正式输出与结构化LLM（2026-10-14 用户已批准）
 
-> 用户2026-10-14调用rdp-imp实施Spec02，产品尚未上线、单一当前DSL已明确。[实施计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)首次生成，待用户审阅。本节是完整可审阅增补，**尚未切换现行代码/§4.5/4.7/4.8/4.10/V-23**。批准计划后Task1定向同步这些条款再编码；不另建第二份spec或兼容提案。
+> 用户2026-10-14明确“确认”，批准[实施计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)与本节完整增补。本节及同步后的§4.5/4.7/4.8/4.10/V-23为Spec02当前实施契约；批准不等于实现或验收完成。采用一套当前schema 2，不另建兼容解释器或提案。
 
 **范围与输出规则**：schema_version="2"。task的正式output节点直接替代终端同名投影；chat按kind保留当前文本Answer/声明answer取值与stream机制。output.config={}，inputs任意结果字段绑定，全部必需解析；outputs为正规化字段契约。output仅task外层，不在Loop body/普通回边，不允许业务后继，只到END。运行走BaseNode统一模板，节点返回字典，编译包装才写流output；task使用冲突检测reducer，chat保持自身投影/reducer。重复写同名字段即使值相同也失败，不last-wins。
 
@@ -1632,7 +1636,7 @@ def validate_field_values(fields: list[FieldDef], values: dict[str, Any], *, pre
 
 **LLM配置与参数**：LLMConfig增加output_mode:Literal["text","structured"]="text"及business_schema:list[FieldDef]；structured要求至少1字段/深度≤3，text允许保留合法的未启用schema草稿但不用于生成。text输出response/model/tokens；structured输出result:object{business_schema}/model/tokens。显式Node.outputs须与模式契约一致；ReAct只保留自己的模型调用字段/result/messages，chat不允许structured。
 
-LLM/ReAct共用私有模型调用配置基类，LLM独有mode/schema，React不继承结构化字段。现有公开helper仅扩宽cfg类型，其余参数/返回保持：`build_chat_client(cfg: LLMConfig | ReactConfig, *, key: str, deps: NodeDeps | None, label: str = "LLMNode") -> Any`；`resolve_api_key(cfg: LLMConfig | ReactConfig, *, key: str, label: str = "LLMNode") -> str`；`resolve_base_url(cfg: LLMConfig | ReactConfig) -> str | None`。这些属于待审增补中的明确签名变化，不能按旧签名比对忽略。
+LLM/ReAct共用私有模型调用配置基类，LLM独有mode/schema，React不继承结构化字段。现有公开helper仅扩宽cfg类型，其余参数/返回保持：`build_chat_client(cfg: LLMConfig | ReactConfig, *, key: str, deps: NodeDeps | None, label: str = "LLMNode") -> Any`；`resolve_api_key(cfg: LLMConfig | ReactConfig, *, key: str, label: str = "LLMNode") -> str`；`resolve_base_url(cfg: LLMConfig | ReactConfig) -> str | None`。这些是本次用户批准的明确签名变化，不能按旧签名比对忽略。
 
 LLM/ReAct的temperature/max_tokens/top_p在内部可用None表示省略，但wire显式null拒绝；只有实际设置的值进入override/持久化，0保留。描述defaults不生成采样null或固定0.7。节点显式→资源默认→SDK默认；环境路径省略覆盖由SDK决定，不再强行传4096。参数能力/range以已验证adapter明确支持为准，未知网关不按model_id猜；SDK/server拒绝给脱敏诊断。extra_params不得重复正规参数或伪装覆盖端点/凭据/model/retry/profile/结构化能力；LLM/React仅单模型tenacity，SDK retry=0。
 
@@ -1747,10 +1751,11 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
   兜首轮安全）；③ 环外引用仅允许 **exit 节点**（拥有离环条件出边的节点）的末轮
   outputs + state，其余环成员 → `CYCLE_MEMBER_INVISIBLE`（exit 节点角色等价于
   loop 节点的 `collected`：环对外的结论门面）。
-- **V-23 output 同名投影**（v2.2.1，spec-p2 §12 缺口闭合）：workflow `outputs` 的每个 key
-  必须在外层终端节点（无外层后继或显式到 END；排除 loop body）的 outputs 契约中**唯一**命中同名 key（0 命中 / ≥2 命中均报
-  `OUTPUT_KEY_UNPROJECTED`，check_contracts）；编译期把命中节点 `nodes.<key>.outputs.<K>`
-  直投 `output.<K>`，不同终端字段合并而非覆盖（同名直投，不新造字段、不引入显式映射声明）。
+- **V-23 正式输出（2026-10-14 Spec02批准替代）**：task只由真实output节点绑定结果，
+  同名同型且可证互斥的提供者允许；共同执行或无法证明互斥拒绝（OUTPUT_WRITER_CONFLICT）。
+  类型/schema/绑定问题见§4.20；发布对每条成功END证明required，运行重复写同名字段失败。
+  chat保留外层终端唯一同名提供者的声明输出投影（OUTPUT_KEY_UNPROJECTED）及文本Answer，
+  不接受正式output节点或structured LLM。task不保留旧终端投影执行路径。
 
 **P6-03 片段行为补充（v2.6.3）**：独立副本、完整 loop 闭包、显式完整路径 binding、不可变子 pin、无写入准备及原子应用遵守 §4.18。允许待接线草稿只改变编辑状态，不放宽 V-03、loop/body 边界、正式前驱保证或输出/发布门禁。片段内部非法引用不能作为待接线诊断跳过。
 
@@ -1760,6 +1765,7 @@ class WorkflowRuleError(WorkflowEngineError): ...     # 嵌套规则（禁嵌 ch
 
 | EXP | 内容 | 阻塞 |
 | --- | --- | --- |
+| **Spec02 SDK/reducer（CLOSED，2026-10-14）** | 两家原生raw/parsed/errors/usage/callback、省略参数、未知网关JSON路径；真实StateGraph字段合并/冲突/checkpoint serde，8项离线实测见api-exploration-1x追加节 | Spec02 Task2–8依赖编码；不替代产品验收 |
 | **EXP-SEND** | `Send`/map-reduce 与 checkpointer 重放、add-reducer channel 并发累积、NodeMeta.iteration_index 注入、条件路由组合边界实测 | TC-P2-12（并行 loop） |
 | **EXP-LOOPCYCLE** | 图环 + conditional edges + `recursion_limit` 注入 + checkpoint 断点恢复实测（含 §4.9 公式验证） | TC-P2-09（loop 串行） |
 | **EXP-VARCHAN** | pydantic 动态 state + `nodes__{key}__outputs` channel 并发写（两节点同 superstep 写不同 channel）+ extra="forbid" 行为复核 | TC-P2-03 |
@@ -1882,7 +1888,7 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 | spec-p2 §3.1 | `class RefPath = tuple[...]`（语法错误） | `RefPath: TypeAlias = tuple[str, ...]` |
 | spec-p2 §3.1/§3.3 | `WorkflowError` 基类；`ConditionTree` 定义于 conditions.py | `WorkflowEngineError`；模型移 dsl.py（数据/行为分离） |
 | spec-p2 §3.5 | llm outputs `tokens: object` | `tokens: object{in,out,total}`（fields 显式） |
-| spec-p2 §4.x/§12 | `output` 通道（流级 outputs）投影规则缺失 | **已闭合（v2.2.1）**：冻结「同名投影」为规范形态（V-23，唯一命中 + 直投），保存期校验 `OUTPUT_KEY_UNPROJECTED`（check_contracts）；投影实现归编译器，P5 `validate_outputs` 只做类型复核 |
+| spec-p2 §4.x/§12 | `output` 通道（流级 outputs）投影规则缺失 | **已闭合（v2.2.1）**：冻结「同名投影」为规范形态（V-23，唯一命中 + 直投），保存期校验 `OUTPUT_KEY_UNPROJECTED`（check_contracts）；此为2026-09-22历史闭合记录，task已由Spec02正式绑定替代；chat保留投影，见现行V-23/§4.20 |
 | spec-p3 §3 | `RunRecorder.finish_run(run_id, result: RunResult)` | 保留；`RunResult` 唯一定义于 `models.py`，`registry.py` 原路径直接重导出，字段冻结于 §4.11（v1 形态 + workflow_version/root_run_id） |
 | spec-p3 §4 | 建表/回填 migration | 审计两表由 P1 建好；v2.4.0 仅允许节点 `meta` JSON 列的保留数据增量迁移；不重建表，`root_run_id` 历史回填仍作废 |
 | spec-p4 §3 | `WorkflowRuleError(WorkflowError)`；`validate_inputs_mapping -> list[str]` | 基类改 `WorkflowEngineError`；返回沿用 list[str]（规则级，不与 ValidationIssue 混用） |
@@ -1899,13 +1905,15 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 3. run 保留策略（TC-P3-09）是否级联删 `workflow_node_runs`。**已裁决**：是（FK CASCADE 已保证，debug TTL 清理只删主行即可）。
 4. loop body 内 fan-out（body 含并行分支）。**已裁决**：P2 保存期拒绝（新 issue code `LOOP_BODY_FANOUT`，已加入 §4.5 ISSUE_CODES）；P6 再评估放开。
 5. **Fix-01 原生执行预算门控 CLOSED（Task 2，2026-09-24）**：39 项原生实验覆盖长链、条件/嵌套 fan-out、重复激活、独立 loops、Send 与单入口环；§4.9 冻结 W+1 与子图 B+1。旧基础 25/深嵌套/公式不变结论撤销；生产实现必须复测并核对合成节点账本，同图嵌套及外部回边重入 loop 仍非法。
-6. react 节点 `tools` 引用在 catalog 的暴露形态。**已闭环（2026-09-24 用户裁决，TC-P2-13）**：catalog **不新增 tools 段、不暴露工具清单**——它是变量目录，不是工具注册表；react 节点在 `nodes.<key>` 下只出 `outputs`（`result`/`messages`）与 `meta`，`tools` 引用的合法性由 `check_refs` 规则1/2 判定（`INPUT_PARAM_TYPES["react"]["tools"] = {list, json}`）。§4.6 冻结签名不变（`VariableCatalog` 仍为 `sys/input/config/state/nodes` 五段，无 secrets 段）。同轮定稿三项实现口径：① `CatalogEntry.path` 为**完整 ref 路径**（如 `["nodes","fetch","outputs","response"]`），可直接落入 `{ref:[...]}`/`${...}`；② `sys.iteration_index/iteration_item` **仅当定义含 loop 节点时**列出（chat 键仍按 `kind=chat` 门控，V-12）；③ `NodeCatalog.meta` **只列 `finished_at`**（str）。展开规则复用保存期口径：`type=json` 黑盒不展开、嵌套止于 `MAX_FIELDS_DEPTH`、节点 outputs 取 `effective_outputs`（声明优先，空则回落类型默认）。
+6. react 节点 `tools` 引用在 catalog 的暴露形态。**已闭环（2026-09-24 用户裁决，TC-P2-13）**：catalog **不新增 tools 段、不暴露工具清单**——它是变量目录，不是工具注册表；react 节点在 `nodes.<key>` 下只出 `outputs`（`result`/`messages`）与 `meta`，`tools` 引用的合法性由 `check_refs` 规则1/2 判定（`INPUT_PARAM_TYPES["react"]["tools"] = {list, json}`）。§4.6 冻结签名不变（`VariableCatalog` 仍为 `sys/input/config/state/nodes` 五段，无 secrets 段）。同轮定稿三项实现口径：① `CatalogEntry.path` 为**完整 ref 路径**（如 `["nodes","fetch","outputs","response"]`），可直接落入 `{ref:[...]}`/`${...}`；② `sys.iteration_index/iteration_item` **仅当定义含 loop 节点时**列出（chat 键仍按 `kind=chat` 门控，V-12）；③ `NodeCatalog.meta` **只列 `finished_at`**（str）。展开规则复用保存期口径：`type=json` 黑盒不展开、嵌套止于 `MAX_FIELDS_DEPTH`、节点outputs取§4.20有效模式契约（其他类型声明优先，空则回落描述默认）。
 7. sdn 存量明文密钥：~~切换日批量迁移将报 error，该流置 `needs_migration` 不可执行~~（迁移器删除后该路径作废）。**已裁决（2026-09-21）+ 已落地（2026-09-22，P1）**：不给一次性豁免开关；sdn 样例已按新 DSL 手工重写为 `state` + `assign` + 条件回边的 dispatch 规范形态（spec-p8 §2.5 参考实现），密钥改为 `secrets.sdn_password.env: SDN_PASSWORD`（R5，`.env.example` 已登记注释项）；保存期校验对该样例零 error 级 issue。其余用户流如遇同类 error，一律 422 拒绝 + 人工修复后重新 PUT（AD-V2-20）。
 8. sdn DSL 已保留为 tracked `app/sdn/config/sdn_alert_inspection.template.yaml`，由 `test_samples.py` / `test_samples_refs.py` 无条件校验。它是 P8 规范参考，不能据此宣称 assign/dispatch 业务能力已交付。Fix-01 条件 body、task 子流和负例全部在 tracked examples/fixtures，验收不依赖 ignored user YAML。
-9. 流级 `output` 通道的投影规则（v2.2.0 ⑥）。**已闭合（2026-09-22 用户裁决，v2.2.1）**：「同名投影」冻结为规范形态（V-23）——workflow `outputs` 的每个 key 必须在终端节点 outputs 契约中**唯一**命中同名 key（0 命中/多命中 → 保存期 `OUTPUT_KEY_UNPROJECTED`，check_contracts，TC-P2-04 附用例），编译期直投 `output.<key>`。投影实现归编译器（graph_builder），P5 `outputs_contract.validate_outputs` 只做运行期类型复核。
+9. **历史裁决，task已由Spec02正式output替代（见现行V-23/§4.20）**。流级 `output` 通道的投影规则（v2.2.0 ⑥）。**已闭合（2026-09-22 用户裁决，v2.2.1）**：「同名投影」冻结为规范形态（V-23）——workflow `outputs` 的每个 key 必须在终端节点 outputs 契约中**唯一**命中同名 key（0 命中/多命中 → 保存期 `OUTPUT_KEY_UNPROJECTED`，check_contracts，TC-P2-04 附用例），编译期直投 `output.<key>`。投影实现归编译器（graph_builder），P5 `outputs_contract.validate_outputs` 只做运行期类型复核。
 10. `kind` 可变性与 AgentApp 绑定校验（**已裁决，2026-10-10 用户裁决，v2.6.5**）。原状：PUT 的 upsert 直接覆写 `kind`，创建/改绑 App 接受任意 `workflow_id` 字符串，错误只在发布期或运行期暴露；前端绑定下拉列出全部工作流。两项裁决：① **`kind` 首次保存后不可变**——新增 issue code `KIND_IMMUTABLE`（已加入 §4.5 ISSUE_CODES）并**走 report 通道**而非新异常，使 PUT 与 `POST /workflows/validate` 给出同形态的字段级 422（定位 `kind`），删除后以同 ID 重建是唯一改类型途径；② **绑定期门禁取最严口径「存在 + `kind=chat` + `status=published`」**，创建与改绑同校验，前端下拉按同一条件过滤。先例：`LOOP_BODY_FANOUT`（本条第 4 项）同为「保存期新码 + 后续再评估放宽」。遗留非阻塞项：已绑定的 App 若目标后续被取消发布/改类型，下拉会显示裸值且再次保存将 422（`SubWorkflowNodeForm.vue` 的「保留当前值」禁用项是同类问题的既有解法），本次不实现。
 
 ## 13. 变更管理与 Phase 自检
+
+- **2026-10-14 Spec02计划与§4.20获批**：用户“确认”批准0151be36所呈现文档；同步正式task输出、统一类型检查、采样省略、单一当前准入和精确新增接口。仅Task1实验通过可解除依赖门控，整体功能与验收完成状态见Spec02账本；不更改不可变快照/hash，不操作数据库。
 
 - **2026-10-14 上线前01–04文档收口**：用户明确产品尚未上线、无兼容性问题；01已实现/复验/收口，02–04仅设计收口、待实施。移除双schema/解释器/转换器/旧版编辑器和历史兼容门禁；继续使用当前schema_version="2"，保留快照/pin/审计功能。§4.19集中当前DTO/注册/API与实际入口事实，归档提案不再是独立契约来源。本次只修改文档，不删除兼容代码、数据库或原验收证据；后续02 O05实现统一检查。
 

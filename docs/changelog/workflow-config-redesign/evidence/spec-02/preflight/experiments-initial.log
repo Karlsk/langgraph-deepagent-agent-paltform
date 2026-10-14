@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 8 items
+
+tests/unit/workflow/test_spec02_experiments.py::test_native_wrapper_retains_raw_usage_callbacks_and_parsing_error[{"summary":"ok","count":0}-openai] PASSED [ 12%]
+tests/unit/workflow/test_spec02_experiments.py::test_native_wrapper_retains_raw_usage_callbacks_and_parsing_error[{"summary":"ok","count":0}-anthropic] PASSED [ 25%]
+tests/unit/workflow/test_spec02_experiments.py::test_native_wrapper_retains_raw_usage_callbacks_and_parsing_error[not-json-openai] PASSED [ 37%]
+tests/unit/workflow/test_spec02_experiments.py::test_native_wrapper_retains_raw_usage_callbacks_and_parsing_error[not-json-anthropic] PASSED [ 50%]
+tests/unit/workflow/test_spec02_experiments.py::test_unknown_gateway_can_make_one_json_text_request_without_native_options PASSED [ 62%]
+tests/unit/workflow/test_spec02_experiments.py::test_native_parallel_output_reducer_rejects_duplicate_keys[True] PASSED [ 75%]
+tests/unit/workflow/test_spec02_experiments.py::test_native_parallel_output_reducer_rejects_duplicate_keys[False] PASSED [ 87%]
+tests/unit/workflow/test_spec02_experiments.py::test_native_distinct_fields_checkpoint_resume_and_serialization PASSED [100%]
+
+============================== 8 passed in 0.28s ===============================

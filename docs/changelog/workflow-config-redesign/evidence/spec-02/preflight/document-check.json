@@ -1,0 +1,9 @@
+{
+  "checked_files": [
+    "docs/changelog/workflow-reimp/CONTRACT-v2.md",
+    "docs/changelog/workflow-config-redesign/spec-02-output-contract.md",
+    "docs/superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md"
+  ],
+  "broken_links": [],
+  "tests_sha256": "0904dcc679c2b9cb409e852b9c1db6a6b2186992af82caed4613b3f1508c8ff6"
+}

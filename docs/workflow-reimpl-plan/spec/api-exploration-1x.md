@@ -658,3 +658,30 @@ Task 0 fix round 1 records exact installed-launch admission and expanded DNS/UDP
 refusal regressions in the linked exploration record. Historical guard observations
 do not prove categorical historical zero I/O. EXP-P6-03 is now CLOSED after the controller's two independent re-review seats;
 historical limitations and the non-blocking sentinel-independence finding remain.
+
+## Spec 02 正式输出与结构化SDK门控（2026-10-14，CLOSED）
+
+用户已确认Spec02实施计划与CONTRACT-v2§4.20；本节只关闭技术可行性门控，
+不代表正式output/结构化生成产品代码、发布证明或PG/browser验收已完成。
+安装版本：Python3.13.11、langchain-core1.5.4、langchain-openai1.0.2、
+langchain-anthropic1.5.5、langgraph1.2.11、pydantic2.11.1；锁文件未变。
+
+复現命令：`UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache uv run --no-sync pytest tests/unit/workflow/test_spec02_experiments.py -v`。
+真实SDK + HTTPX MockTransport + 禁TCP/DNS；真实StateGraph/MemorySaver/JsonPlusSerializer，
+**8 passed**，[原始输出](../../changelog/workflow-config-redesign/evidence/spec-02/preflight/experiments-initial.log)。
+
+- OpenAI原生method=json_schema/include_raw=True/strict=False；Anthropic原生
+  method=json_schema/include_raw=True：成功parsed字典，解析失败parsed=None/parsing_error保留。
+  两者raw均保留2/3/5 usage，真实模型callback start/end精确同run_id，每次生成恰1请求。
+- 没有节点覆盖时两者请求不带temperature/top_p；OpenAI不带max_tokens；Anthropic用
+  SDK按profile得到的max_tokens。引擎无需固定4096。历史EXP-L1的旧版本默认观察不作当前规则。
+- OpenAI1.0.2熟悉model_id的profile仍None；未知网关普通invoke可用固定JSON指令，
+  恰1请求且无response_format。仅证明离线调用形态，不证明网关/vendor真实能力。
+  资源显式structured_output_method声明与原生失败不降级策略以批准§4.20为准。
+- 真实StateGraph同superstep的不同输出字段合并成功，重复同名字段不论同值/异值均由
+  私有实验reducer拒绝；不同字段通过MemorySaver中断/resume后值不变，JSON serde往返不变。
+  实验reducer不替代生产state/编译器回归；生产必须复测并保持chat自身更新语义。
+- SDK JSON解析宽松性不作为业务校验；正式严格对象/重复键/字段校验仍由Task7实现。
+
+先前预探针usage精确字典断言忽略details导致失败，已改为读取in/out/total，
+原始失败与修正证据仍保留于同一preflight目录；正式实验首跑8项通过，无真实网络/LLM。

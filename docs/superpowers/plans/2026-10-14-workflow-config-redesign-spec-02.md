@@ -175,4 +175,4 @@
 | O11 | 8 | LLM→output→子流与模式字段表 |
 | O12 | 9 | 全部自动/PG/真实浏览器/七维与文档 |
 
-2026-10-14已恢复本地分支、确认无已存Spec02计划或实施记录，生成本计划与§4.20待审增补。SDK预探针通过但不等于Task1全部EXP关闭；Tasks1–9尚未开始，下一步是用户审阅本计划后同步契约和关闭离线门控。进度唯一来源：[Spec02账本](../../changelog/workflow-config-redesign/evidence/spec-02/progress.md)。
+2026-10-14已恢复本地分支、确认无已存Spec02计划或实施记录，生成本计划与§4.20待审增补。SDK预探针通过但不等于Task1全部EXP关闭；2026-10-14用户确认本计划与§4.20，Task1开始同步契约和关闭离线门控；其余任务依次执行。进度唯一来源：[Spec02账本](../../changelog/workflow-config-redesign/evidence/spec-02/progress.md)。
