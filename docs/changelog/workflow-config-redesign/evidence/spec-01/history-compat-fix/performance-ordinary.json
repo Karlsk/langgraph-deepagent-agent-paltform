@@ -1,0 +1,15 @@
+{
+  "sample": "ordinary",
+  "source_nodes": 3,
+  "source_edges": 3,
+  "independent_paths": 1,
+  "single_requests": 5,
+  "concurrent_requests": 10,
+  "workers": 4,
+  "single_seconds": 0.141254499999377,
+  "concurrent_seconds": 0.2274186250006096,
+  "python_tracemalloc_peak_bytes": 8184436,
+  "catalog_calls": 16,
+  "catalog": "one collection per prepare request; no per-dependency graph copies",
+  "production_slo_claim": false
+}

@@ -1,4 +1,4 @@
-# Spec 01 七维验收报告
+# Spec 01 七维验收报告（原收口时点）
 
 **对象**：[spec 01](../../../spec-01-node-descriptors-consistency.md)；2026-10-13 验证、2026-10-14 收口；本地 workflow-reimp，无 worktree。基准为总体设计、用户批准提案、实施计划、AGENTS.md 与 CONTRACT-v2 §4.19。产品基线 f0ec797b；Tasks 1–5 截至 30eedc37，最终修复源码的逐文件 SHA256 见 [source-fingerprints.json](source-fingerprints.json)。本报告只关闭 spec 01，02–04 未实施/未冻结。
 
@@ -61,3 +61,6 @@ v2 list/无fields object/json 原节点检查不收紧；workflow 输出检查�
 完整自主裁决见 [执行账本](../progress.md)，终审 Declined to judge 原项见 independent-review.md。revision遵守已批准内容hash定义，不增设客户端固定值白名单；未发生新的契约变更。Deferred minors：无。spec02–04继续等待各自批准/实施。工作留在本地分支，无push/merge/deploy；验收证据持久后清理本任务容器、服务器及scratch，保留用户无关改动。
 
 收口新增只读 contracts_check.py 最初因证据脚本使用 assert 触发 Ruff S101（check-closeout.log，exit2）；改为显式检查后 check-closeout-green.log 通过。该变化不影响产品和已完成全量测试。
+
+
+**2026-10-14 后续再验证已发现本文历史覆盖遗漏并完成补修**：最新参数兼容、4198unit/PG48/独立限定复核及当前工作区前端副本错误限制，见[后续补修报告](../history-compat-fix/verification-report.md)。本报告的旧结果保留其实际执行时点，不能单独用于宣称当前全部历史输入或当前工作区均通过。

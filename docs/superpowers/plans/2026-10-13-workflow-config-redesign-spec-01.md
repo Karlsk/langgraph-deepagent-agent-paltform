@@ -124,11 +124,25 @@
 - [x] 对照 N01–N09/S01-01..13、原spec §7逐项核对；遗漏强制验收或重要问题不能宣布通过。报告与spec/README状态一致，相对链接可读。其他三份spec继续未实施。
 - [x] conventional commit 验收/收口文档；全部证据持久核对后再使用 finishing-a-development-branch，遵循本地分支已有选择，未经授权不push/merge。
 
+### Task 7: S01-11/S01-13 历史 Provider 装配兼容补修
+
+2026-10-14 用户要求“修复后commit”，基准 a72e9699；复用本地当前分支与已批准契约。只修新验收揭示的历史兼容遗漏，公开签名、提交准入与安全边界不变。
+
+**Files:** llm_store.py；新增正式 runnable/Provider facade 回归；扩展 test_node_descriptors_history.py；evidence/spec-01/history-compat-fix；spec/总设计/README 与验收报告状态。
+
+**Interfaces:** 保留 ChatModelFactory/resolve_chat_model 两参数和 build_chat_model 关键字扩展。历史额外保留键不参与装配；模型/端点/凭据仍来自 Provider，SDK重试固定0；新提交保持字段级拒绝。原 max_tokens 映射具有优先权，零值保真，不在历史装配新增参数冲突门禁。
+
+- [x] RED：历史保留键在实际 facade→store→runnable 路径不拒绝/不覆盖；原文/模型行不变；新提交仍拒绝。额外 token 两种表示不会引入新的历史拒绝。
+- [x] RED→GREEN：旧 published root/子 pin 的 warm/cold 执行及 SQL零写；一次性 PostgreSQL，覆盖所有本次边界。
+- [x] GREEN：最小参数过滤和确定性映射；不改 DSL、准入策略、factory签名或SDK族。
+- [x] 相关专项、全量unit+coverage+durations、lint/typecheck/compileall、公共接口复验；未改FE证据明确复用。
+- [x] 独立仅补丁复核；持久记录 RED/结果/裁决；七维验收与原状态同步；conventional commit 当前分支。持久证据核对后清理本任务测试资源，不push/merge。
+
 ## 待确认与恢复点
 
 2026-10-13 用户明确确认两份文档并要求开始实施。当前会话逐任务实施、最终独立复核。若用户选择逐任务子代理则切换执行器并沿相同任务边界执行；不重新探索或重复基线。
 
-2026-10-14 恢复点：Tasks 1–6 已实现、独立终审与产品验收通过；证据已持久记录。spec 02–04 未实施。任务输出先持久交接，再验收，再保留当前本地分支交付。
+2026-10-14 恢复点：Tasks 1–7 已实现；Task7关闭后续验证揭示的历史装配遗漏，独立限定复核/后端和已跟踪前端门禁通过，当前工作区未跟踪副本的前端检查FAIL仍明确保留。证据已持久记录。spec 02–04 未实施。任务输出先持久交接，再验收，再保留当前本地分支交付。
 
 ## 执行记录入口
 

@@ -1,6 +1,6 @@
 # Spec 01：节点描述统一与配置一致性
 
-> 状态：已实现并验收（2026-10-14 收口）；N01–N09 完成。基线：`f0ec797b`；依赖：[总设计](00-overall-design.md)。
+> 状态：已跟踪源码已实现并验收；2026-10-14 S01-11/13 历史参数补修完成。当前工作区前端仍受用户未跟踪副本语法错误阻断，详见补修记录。基线：`f0ec797b`；依赖：[总设计](00-overall-design.md)。
 > 目标：用户已填写的配置不因其他区域编辑丢失；已知节点在预检、保存、编译、目录和调试中具有一致的静态语义。
 
 > **2026-10-13 实施准备**：用户已授权按本 spec 实施，并明确使用本地 `workflow-reimp` 分支、不使用 worktree。[基线](evidence/spec-01/baseline/README.md)通过；[契约定向修订提案](spec-01-contract-proposal.md)与[实施计划](../../superpowers/plans/2026-10-13-workflow-config-redesign-spec-01.md)已获用户确认，权威契约已定向同步。N01–N09 已实现、独立终审并完成七维验收；见[执行账本](evidence/spec-01/progress.md)与[验收报告](evidence/spec-01/final/verification-report.md)。spec 02–04 继续未实施、未冻结。
@@ -120,3 +120,10 @@ N02→N03、N04→N05、N06→N07严格RED/GREEN；N03与N05可并行；N08依�
 - [x] 历史 published/root/子 pin 的冷热执行与正文/hash/事务零改写；公共签名、依赖方向与目录无凭据检查通过。
 
 [七维验收](evidence/spec-01/final/verification-report.md)、[独立终审](evidence/spec-01/final/independent-review.md)、[持久证据入口](evidence/spec-01/final/README.md)。工作保留在本地 workflow-reimp，未 push/merge/deploy；没有产品数据库迁移。原代码事实和前期审批记录保留调查时点边界。
+
+
+## 9. S01-11/S01-13 后续验证与补修（2026-10-14）
+
+只读再验证发现旧 Provider extra_params 的保留键及 token 双表示在实际装配时被新增门禁拒绝，推翻原历史兼容验收的覆盖完整性。用户随后要求“修复后commit”。新增35回归先RED，扩展PG3场景先RED，再最小修复装配：旧保留键不参与client配置，Provider资源权威、SDK retry0，新提交继续字段级拒绝；token预算按原max_tokens映射优先，0保真；不改正文/hash/公开签名。
+
+修复后独立限定复核C0/I0/M0通过，87专项/4198全量unit/PG48通过；已跟踪前端只读导出1418 tests、typecheck/build通过。当前工作区未跟踪的v2IoNodes 2.ts存在语法错误，force typecheck仍FAIL，未修改或提交；不将已跟踪源的通过结果称为当前工作区整体通过。完整证据见 [补修验收](evidence/spec-01/history-compat-fix/verification-report.md)；原第8节数字保留之前时点。

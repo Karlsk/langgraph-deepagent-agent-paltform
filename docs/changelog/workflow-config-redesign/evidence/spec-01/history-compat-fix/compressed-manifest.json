@@ -1,0 +1,104 @@
+[
+  {
+    "original": "prior-probe-unavailable.log",
+    "compressed": "prior-probe-unavailable.log.gz",
+    "bytes": 211,
+    "sha256": "5051035d012b164047554e0ffb00a2404d738a7876df08dcbb7530f7110cc479"
+  },
+  {
+    "original": "backend-final.log",
+    "compressed": "backend-final.log.gz",
+    "bytes": 169033,
+    "sha256": "9f7222b69ebf63a70554412e72a31e7c74cd947d85e694d676993c80dacb897f"
+  },
+  {
+    "original": "frontend-tracked-test.log",
+    "compressed": "frontend-tracked-test.log.gz",
+    "bytes": 11415813,
+    "sha256": "1b7aa47762fea2cd030461811aa724acb7cdc1a37cc0f6d6702652f4f47ef970"
+  },
+  {
+    "original": "unit-red.log",
+    "compressed": "unit-red.log.gz",
+    "bytes": 341769,
+    "sha256": "4b691edb9fc25cd7da161ab30f032ccc5c3f7f779779b274a7aac132489c9496"
+  },
+  {
+    "original": "compatibility.log",
+    "compressed": "compatibility.log.gz",
+    "bytes": 3927,
+    "sha256": "747b85d3ba0d87afda8b8f0b101a4eae97ac79a01950df87761781bd5842a4a0"
+  },
+  {
+    "original": "postgresql-red.log",
+    "compressed": "postgresql-red.log.gz",
+    "bytes": 64851,
+    "sha256": "4451fc76f4a37c945ec7471e38173c88551fafbff73bcc9f4107fa718a9725a1"
+  },
+  {
+    "original": "frontend-tracked-typecheck.log",
+    "compressed": "frontend-tracked-typecheck.log.gz",
+    "bytes": 52,
+    "sha256": "6767c11e54b592c78cb505e2231579ee1e6f897385801b77c6660eb28c78d5c4"
+  },
+  {
+    "original": "frontend-tracked-build.log",
+    "compressed": "frontend-tracked-build.log.gz",
+    "bytes": 8957,
+    "sha256": "889752621af02eaba596ad2f20ecc44735db1e53c5c0dd8c1d7ec2cd53667cc4"
+  },
+  {
+    "original": "frontend-typecheck-force.log",
+    "compressed": "frontend-typecheck-force.log.gz",
+    "bytes": 251,
+    "sha256": "5d4c12abb99874b208691cd8b1e44952dd8047e7f5a895a307feecdb3b450249"
+  },
+  {
+    "original": "unit-green.log",
+    "compressed": "unit-green.log.gz",
+    "bytes": 179,
+    "sha256": "85ea3addbfcefb6fa8d6b3a7d51adfac7b8c7cfe909435ef2b382ea4eb4c5119"
+  },
+  {
+    "original": "postgresql-green.log",
+    "compressed": "postgresql-green.log.gz",
+    "bytes": 99,
+    "sha256": "f236b8190d68aebdb54c09a954669b98f1f4d33a3678e122ae825c95441587f6"
+  },
+  {
+    "original": "frontend-typecheck.log",
+    "compressed": "frontend-typecheck.log.gz",
+    "bytes": 3501,
+    "sha256": "42f82f8cdbcad92d0306248ef4907209d201681c8db102cdeccbc23b5b16ed1f"
+  },
+  {
+    "original": "check.log",
+    "compressed": "check.log.gz",
+    "bytes": 109,
+    "sha256": "abb5aea54f6ba93be606db481e0a8e561f5cd7f20b7dc89e50cca859b005fab0"
+  },
+  {
+    "original": "importtime.log",
+    "compressed": "importtime.log.gz",
+    "bytes": 13157,
+    "sha256": "e4c939d49ecc350f663e84f13b39cee9e372cde84c9e3e6b14bf2d43d76eb993"
+  },
+  {
+    "original": "coverage.json",
+    "compressed": "coverage.json.gz",
+    "bytes": 411453,
+    "sha256": "e2170b449dcb6c8d7a634fd6110a24aa2922d5c584f9f46fdd5275e158a820c3"
+  },
+  {
+    "original": "task7-tests.log",
+    "compressed": "task7-tests.log.gz",
+    "bytes": 179,
+    "sha256": "5cee27c711e0fbdbe6dfc4c68ebd40ddda3af3a19788f62d531785e254441787"
+  },
+  {
+    "original": "task7-done.log",
+    "compressed": "task7-done.log.gz",
+    "bytes": 522,
+    "sha256": "4a6cad4e35b1d0bf834bd80942841ad6ff1b8d1e520e0851b99d89caa448873b"
+  }
+]

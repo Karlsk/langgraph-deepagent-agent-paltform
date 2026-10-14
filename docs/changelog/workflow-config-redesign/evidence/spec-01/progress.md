@@ -33,3 +33,9 @@ Final: fixed Loop choice pointer interception — 浏览器DOM命中pane RED→�
 Final: Ruling: revision依据批准的内容hash接口，不设客户端已知值枚举 — 新合法描述revision本应可加载，坏DTO仍拒绝 — 若错误，会接受形状合法但语义与客户端预期不同的新描述；不影响历史执行身份，接口和门禁已有行为测试。
 Final: minor (deferred): none。独立终审Declined to judge完整保留于final/independent-review.md；此前P6阶段Minor不属于本次范围。
 Task 6: complete (commits 30eedc3..20e89af, tests: uv run --no-sync pytest tests/unit/workflow/test_node_descriptor_review_regressions.py tests/unit/workflow/test_node_descriptors.py tests/unit/workflow/nodes/test_factory.py tests/unit/workflow/nodes/test_llm_node.py -q → 86 passed in 1.14s)
+
+2026-10-14 rdp-verification 再验证：fullunit4163/FE1418通过，但旧provider extra_params max_retries/model_name 的snapshot/coldbuild放行、实际装配失败；S01-11/13验收重开。用户随后明确“修复后commit”，授权Task7补修与复验。原已验收记录保留其时点，新结论以补修证据为准。
+Pre-flight Task7：new-submission checker继续拒绝保留键；runtime历史装配保留原合法范围，无新增公开策略参数；model/endpoint/auth/retries不可由extra覆盖。依赖Task2/4接口不变，Task6旧top_p回归扩展同一PG入口。
+
+Task 7: GREEN；35新单元RED失败、PG新增3失败/4既有通过；最小修复后87专项、4198全量unit、48PG通过。独立限定复核C0/I0/M0；74签名/app.main/compile/lint/type通过。已跟踪FE只读导出1418/type/build通过，当前工作区用户未跟踪副本造成typecheck FAIL（TS1109/TS1005，v2IoNodes 2.ts:88），不改用户文件、不宣称整工作区全绿。持久报告history-compat-fix/verification-report.md。
+Task 7: complete (commits a72e969..a654d29, tests: uv run --no-sync pytest tests/unit/llm/test_workflow_historical_parameters.py tests/unit/llm/test_llm_store.py tests/unit/llm/test_provider_service.py tests/unit/workflow/test_node_admission.py tests/unit/workflow/test_node_descriptor_review_regressions.py -q → 87 passed in 0.54s)

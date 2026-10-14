@@ -1,0 +1,218 @@
+{
+  "source_commit": "a654d291274d62ae97bf006e77b0e481625fc3c3",
+  "branch": "workflow-reimp",
+  "date": "2026-10-14",
+  "commands": [
+    {
+      "log": "unit-red.log.gz",
+      "exit_code": 1,
+      "result": "35 expected failures"
+    },
+    {
+      "log": "postgresql-red.log.gz",
+      "exit_code": 1,
+      "result": "3 expected failures / 4 existing passed"
+    },
+    {
+      "log": "unit-green.log.gz",
+      "exit_code": 0,
+      "result": "87 passed"
+    },
+    {
+      "log": "postgresql-green.log.gz",
+      "exit_code": 0,
+      "result": "48 passed"
+    },
+    {
+      "log": "backend-final.log.gz",
+      "exit_code": 0,
+      "result": "4198 passed / 470 deselected / 329 warnings /190.84s"
+    },
+    {
+      "log": "check.log.gz",
+      "exit_code": 0,
+      "result": "Ruff and Pyright passed"
+    },
+    {
+      "log": "compileall.log",
+      "exit_code": 0,
+      "result": "compileall passed"
+    },
+    {
+      "log": "compatibility.log.gz",
+      "exit_code": 0,
+      "result": "74 signatures / app.main external TCP blocked"
+    },
+    {
+      "log": "frontend-typecheck.log.gz",
+      "exit_code": 2,
+      "result": "working directory declaration cache missing for user copies"
+    },
+    {
+      "log": "frontend-typecheck-force.log.gz",
+      "exit_code": 2,
+      "result": "user v2IoNodes 2.ts syntax errors line88"
+    },
+    {
+      "log": "frontend-tracked-typecheck.log.gz",
+      "exit_code": 0,
+      "result": "read-only tracked source export passed"
+    },
+    {
+      "log": "frontend-tracked-build.log.gz",
+      "exit_code": 0,
+      "result": "read-only tracked source export passed"
+    },
+    {
+      "log": "frontend-tracked-test.log.gz",
+      "exit_code": 0,
+      "result": "tracked source export 1418/127 passed"
+    },
+    {
+      "log": "prior-probe-unavailable.log.gz",
+      "exit_code": 2,
+      "result": "old private probe unavailable, not a gate"
+    },
+    {
+      "log": "task7-done.log.gz",
+      "exit_code": 0,
+      "command": "task-done PLAN 7 a72e9699d4fc8552bd278d73399e2fe14ca15439 -- uv run --no-sync pytest tests/unit/llm/test_workflow_historical_parameters.py tests/unit/llm/test_llm_store.py tests/unit/llm/test_provider_service.py tests/unit/workflow/test_node_admission.py tests/unit/workflow/test_node_descriptor_review_regressions.py -q",
+      "result": "87 passed in 0.54s / ledger Task7 complete"
+    }
+  ],
+  "environment": {
+    "postgresql": "task owned 127.0.0.1:15449/workflow_fix01_test; container and dedicated anonymous volume removed; credentials omitted",
+    "network": "non-loopback Python TCP blocked for full gates; prepare download separately disclosed",
+    "frontend_export": "git archive of HEAD tracked agent-web; package symlinks with isolated cache; no worktree"
+  },
+  "artifacts": {
+    "README.md": {
+      "bytes": 1134,
+      "sha256": "16d64597fb4359030fddaf172c15c70eff45cc7aa2f22c899d6fa21c0cad1fe9"
+    },
+    "backend-final.log.gz": {
+      "bytes": 9425,
+      "sha256": "7565c04445f7a3806755166317849dd58777b9a2d341070e3f61fe942c726a2b"
+    },
+    "bootstrap-note.md": {
+      "bytes": 459,
+      "sha256": "d214692d82ee8e8a2229ebdc56d0c72b758981dcb907b0cf0d7c0890c3e37ae1"
+    },
+    "check.log.gz": {
+      "bytes": 100,
+      "sha256": "c6909ad2c6f992b981faf681e414e0f6466c0f1510d16674a105d2aa0e83c96a"
+    },
+    "cleanup.md": {
+      "bytes": 684,
+      "sha256": "3b43610c76dc31a1946cceeedc69d5ea6e806464a7c389e999c9f5604580780c"
+    },
+    "compatibility.log.gz": {
+      "bytes": 1012,
+      "sha256": "3ef6ed20c9baf03432adf9e5b5a4028d48d32e92a917f27bd6b9d60e5c6d2ea6"
+    },
+    "compileall.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "compressed-manifest.json": {
+      "bytes": 3265,
+      "sha256": "5a322704f8f6a7381d1d82ffd78fee55cde6704d32f369f2456b78a757798888"
+    },
+    "coverage-summary.json": {
+      "bytes": 14885,
+      "sha256": "09c81bb66562aec3050bfa7474febaf546e8aed128588027790e15d49692fe6b"
+    },
+    "coverage.json.gz": {
+      "bytes": 37530,
+      "sha256": "ce15efcce1b025825cbd55e6713917d308054587b5692dddd67301229c00da9b"
+    },
+    "frontend-tracked-build.log.gz": {
+      "bytes": 2106,
+      "sha256": "7068a7f7b901ff3035f612b71057a16a2492dea0f68bb9dd9856e98eadb11c46"
+    },
+    "frontend-tracked-test.log.gz": {
+      "bytes": 161498,
+      "sha256": "d338367cb783000e1afb661ab8ac1fd9df1eb95d36e7e6c4d392faaef44fa9d2"
+    },
+    "frontend-tracked-typecheck.log.gz": {
+      "bytes": 72,
+      "sha256": "8f0b1ab7d4285168a76f549f2d66a929f3c0547bdd616f92652572081ec25c2f"
+    },
+    "frontend-typecheck-force.log.gz": {
+      "bytes": 155,
+      "sha256": "51e4ad11e2e78e73639e13e4068c6dc7bd6a315e469cbfc3928bc41920fe6015"
+    },
+    "frontend-typecheck.log.gz": {
+      "bytes": 409,
+      "sha256": "27f953de71e34ffd49900c2a61b8894f51fe80d6dffc04403b2224bdbd7dfd56"
+    },
+    "importtime.log.gz": {
+      "bytes": 2706,
+      "sha256": "b5e9df63ce0f7a09fef5e9f98751a4411fa5b1904c49dd3bf21eacd6e5014f86"
+    },
+    "limited-review.md": {
+      "bytes": 955,
+      "sha256": "bd98d443807040cbe169c234e5ed3e29f8c4fec361f2664e5d91254bed264edc"
+    },
+    "network-guard.txt": {
+      "bytes": 576,
+      "sha256": "325cd7655d0335cf5df77d4c205abba7a50953036b8421ce5ddd74eecc5e9568"
+    },
+    "patch.diff.gz": {
+      "bytes": 3499,
+      "sha256": "cb065847f46411d200133f13ec5563661d9274fee55d5507806209a2eb4848b3"
+    },
+    "performance-loop.json": {
+      "bytes": 427,
+      "sha256": "9db6b4be8f403c00c592f14ff3a5d5bc8b5b48d4480c96e8770b18f28dd4a9f2"
+    },
+    "performance-many_paths.json": {
+      "bytes": 434,
+      "sha256": "1e369159f4d93eb2dda402ee4432cad467e610114e92bf6586c51aa4bef9625b"
+    },
+    "performance-ordinary.json": {
+      "bytes": 430,
+      "sha256": "0879fbb4f28dca5afe46cd07b5947ab3e7e7af7f98541ee25ef1ae7e658bd15b"
+    },
+    "postgresql-green.log.gz": {
+      "bytes": 52,
+      "sha256": "3276d985cd67d08809cb878d6adde7714b4edd955dc0acf7248fdd5d6c81b38a"
+    },
+    "postgresql-red.log.gz": {
+      "bytes": 4580,
+      "sha256": "4fb34321e78d809810664ca01fcd399c0c6a93d969b8772008399807ab7e3a1f"
+    },
+    "prior-probe-unavailable.log.gz": {
+      "bytes": 186,
+      "sha256": "fa3a79607e00bd85c84bccda96988fec82798a90cae0b6fbbc36d31fc88fee54"
+    },
+    "source-fingerprints.json": {
+      "bytes": 612,
+      "sha256": "387569744aebe8527ad42e5e8aca5f4b7487520d4d8e2e88c9f3e97bf40755e5"
+    },
+    "task7-brief.txt": {
+      "bytes": 2300,
+      "sha256": "71e91b9941f6c895843020c7ffcde0c17f51229e0d375b5b2377280301e8ccfc"
+    },
+    "task7-done.log.gz": {
+      "bytes": 248,
+      "sha256": "42639b657088e4b996a2115cb2e2572f77544dfb9407638bf133da947aed640f"
+    },
+    "task7-tests.log.gz": {
+      "bytes": 61,
+      "sha256": "bf5ab24eac213afe9ef117c6ed98851326fa469bec2257323e06257f021993f2"
+    },
+    "unit-green.log.gz": {
+      "bytes": 61,
+      "sha256": "5a40c220b2bc025451eb2ae41dd0dc965599050aaffc290de38cd9ea3a3b4ec9"
+    },
+    "unit-red.log.gz": {
+      "bytes": 11022,
+      "sha256": "040d359716b7a41e51cea7964ed687aa9065f6c3e95c0901e6cfdb2a8bc9f528"
+    },
+    "verification-report.md": {
+      "bytes": 4761,
+      "sha256": "9c7dc7a29c5c87c70cd02ed98e6847ad91c98b957689732092a634e5747771d4"
+    }
+  }
+}

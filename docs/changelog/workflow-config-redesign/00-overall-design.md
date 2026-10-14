@@ -143,3 +143,6 @@ LLM 的结构化结果必须由生成、解析、校验共同实现，不能仅�
 spec 01 的 N01–N09 完成：配置分区/模型绑定/参数装配、原子删除与草稿错误所有权、纯节点描述与准入、前端权威描述消费。独立终审两项 Important 已修复；后端4163、前端1418、一次性 PostgreSQL45、真实浏览器与七维验收通过，workflow覆盖94.47%。详见 [spec 01](spec-01-node-descriptors-consistency.md) 和 [验收报告](evidence/spec-01/final/verification-report.md)。
 
 spec 02 输出契约、spec 03 专用表单与引用、spec 04 编排和撤销继续为未实施/未冻结。没有 schema3、真实 output 节点、数据库迁移或部署。上方现状调查条目保留2026-10-13源码基准时点，不能据其旧缺口推断 spec 01 尚未交付。
+
+
+2026-10-14 后续补修：spec01历史Provider额外参数的装配拒绝遗漏已按S01-11/13修复，见[补修验收](evidence/spec-01/history-compat-fix/verification-report.md)。后端4198、PG48、已跟踪前端1418/类型/构建通过；当前工作区因用户未跟踪副本错误仍无法通过前端类型检查，未把这个范围外问题隐藏成通过。spec02–04状态不变。
