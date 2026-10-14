@@ -1818,6 +1818,8 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 
 ## 13. 变更管理与 Phase 自检
 
+- **2026-10-14 Spec 01 获批范围验收收口**：§4.19 的已批准描述/注册扩展与新提交/历史快照策略已实现，N01–N09 完成；独立终审两项 Important 经一次行为回归修复，后端4163、前端1418、一次性PG45与真实浏览器通过，workflow覆盖94.47%。[七维报告](../workflow-config-redesign/evidence/spec-01/final/verification-report.md)记录源码指纹、历史行为变化、完整证据和边界。只更新交付事实，不更改冻结语义；spec02–04未实施/未冻结，无数据库迁移、push/merge/deploy。
+
 - **2026-10-13 v2.7.0 节点 key 值域放宽为 slug ∪ uuid4（用户裁决：key 改为前端自动生成的不可变 uuid，界面以 name 展示；无存量迁移）**：
   §4.1 拆分冻结正则——新增 `FIELD_KEY_RE`（`^[a-z][a-z0-9_]*$`，专管 FieldDef/SnippetFieldShape 等
   用户命名空间字段 key，**不接受 uuid 形态**），`NODE_KEY_RE` 改为双形态

@@ -1,11 +1,11 @@
 # Workflow 配置与编排改造 specs
 
-> 创建日期：2026-10-13。状态：**spec 01 已获批准并实施中；spec 02–04 为设计草案，未实施、未冻结**。
+> 创建日期：2026-10-13。状态：**spec 01 已获批准、实现并验收（2026-10-14 收口）；spec 02–04 为设计草案，未实施、未冻结**。
 > Python 基线：`workflow-reimp` / `f0ec797ba273b46a08a74dee81dbecbf29de13ce`。
 > Go 对照基线：`59d701c`，项目 `go-hify` 的 `internal/workflow` 与 `web/src/views/workflow`。
-> 本次仅新增本目录文档；未修改产品代码、旧 CONTRACT、数据库、依赖或测试。
+> 创建时点只新增本目录文档；后续已批准的 spec 01 产品实施与验收见下条记录。
 
-> **2026-10-13 后续实施授权**：用户另行要求 `$rdp-imp spec-01-node-descriptors-consistency.md`，参考总体设计，并指定本地 `workflow-reimp` 分支、不创建 worktree。spec 01 已完成[编码前基线](evidence/spec-01/baseline/README.md)，[契约提案](spec-01-contract-proposal.md)与[实施计划](../../superpowers/plans/2026-10-13-workflow-config-redesign-spec-01.md)已获用户确认，定向契约已同步；spec 01 进入实施，独立复核/验收未开始。下文“仅探索和文档授权”及“未运行测试”属于此前文档调查时点；spec 02–04 继续未实施、未冻结。
+> **2026-10-13 后续实施授权**：用户另行要求 `$rdp-imp spec-01-node-descriptors-consistency.md`，参考总体设计，并指定本地 `workflow-reimp` 分支、不创建 worktree。spec 01 已完成[编码前基线](evidence/spec-01/baseline/README.md)，[契约提案](spec-01-contract-proposal.md)与[实施计划](../../superpowers/plans/2026-10-13-workflow-config-redesign-spec-01.md)已获用户确认，定向契约已同步；spec 01 的 N01–N09 已实施，独立终审两项 Important 经一次修复关闭，七维/真实浏览器/一次性 PG 验收通过；见[验收报告](evidence/spec-01/final/verification-report.md)与[证据](evidence/spec-01/final/README.md)。下文“仅探索和文档授权”及“未运行测试”属于此前文档调查时点；spec 02–04 继续未实施、未冻结。
 
 ## 1. 目标与结论
 
@@ -27,11 +27,11 @@
 
 ## 3. 草案与现行契约的关系
 
-现行权威仍为 [CONTRACT-v2.md](../workflow-reimp/CONTRACT-v2.md)。该文件头部状态仍为 v2.6.5，§13 已记录最新 v2.7.0 的 UUID 与显示名裁决；不能只读取头部判断现状。
+现行权威仍为 [CONTRACT-v2.md](../workflow-reimp/CONTRACT-v2.md)。§4.19/§13 已同步本次获批描述接口与新提交/快照策略；既有 UUID 与显示名裁决保持。
 
 本目录不构成对现行冻结契约的自动覆盖。尤其以下内容属于**建议的新契约**：统一描述 API、DSL `schema_version: "3"`、真实 output 节点、结构化 LLM 配置、按消费者获取变量候选和历史版本输入契约接口。实施前需将接受的决策落实到新的权威契约；有冲突时不得直接修改旧实现以“兼容”本草案。
 
-用户本次授权的是最新代码探索和 spec 落盘，不是实施、发布、提交或数据库迁移。本文档中任务全部未开始；勾选仅在完成实现与验证后进行。
+创建时点用户仅授权代码探索和 spec 落盘；后续另行批准 spec 01 提案与计划并要求实施，现仅 spec 01 已完成实现和验证。spec 02–04 仍未开始，未授权发布或数据库迁移。
 
 ## 4. 最新提交纳入情况
 
@@ -47,8 +47,10 @@
 
 “不可变 key”当前是普通前端编辑约束：全文 DSL 替换仍能删除旧节点并添加新身份，后端并未建立跨版本节点身份不可修改约束。本计划不新增一个无法区分“改 key”与“删旧建新”的数据库门禁。
 
-## 5. 验证声明
+## 5. 创建时点验证声明
 
 调查使用源码、git 差异和测试代码；没有运行 pytest、Vitest、类型检查、构建、浏览器或真实模型调用。已有测试是验证资产，不能当作本次通过记录。实施验收必须包含自动化与真实浏览器；不能用 happy-dom 事件测试代替鼠标、输入法、拖拽和完整保存运行链路。
 
 本目录最终检查仅验证文档结构、相对链接、任务编号和 git 改动范围。运行门禁与用例详见各 spec。
+
+2026-10-14 当前验收：spec 01 后端4163、前端1418、一次性PG45及真实浏览器通过；详见上方七维报告。下面的“未运行”声明仅保留原文档调查时点，不代表当前 spec 01 状态。

@@ -1,0 +1,2034 @@
+........................................................................ [  1%]
+........................................................................ [  3%]
+........................................................................ [  5%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 25%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 55%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 67%]
+........................................................................ [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+......................................................                   [100%]
+=============================== warnings summary ===============================
+tests/unit/agents/test_mcp_stdio_registry.py::test_sync_skips_new_server_when_probe_fails
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/base.py:1576: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x163c3ba60>
+    def __iter__(self) -> Iterator[_COL_co]:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_mcp_stdio_registry.py::test_sync_updates_only_when_content_changes
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1131: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x163d3c400>
+    def __get__(self, obj, cls):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_models_agent_assets.py::test_agent_app_json_fields_accept_list_and_dict
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:2285: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x163d3d030>
+    class RewriteSymbolics(ast.NodeTransformer):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_models_agent_assets.py::test_agent_app_json_fields_accept_list_and_dict
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:2285: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x163d3c6d0>
+    class RewriteSymbolics(ast.NodeTransformer):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_publish_workflow_app.py::test_publish_workflow_app_hash_tracks_content
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/base.py:742: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x163b504f0>
+    s = cls.__new__(cls)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_publish_workflow_app.py::test_publish_workflow_app_hash_tracks_content
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/base.py:742: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x163d3c130>
+    s = cls.__new__(cls)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_publish_workflow_app.py::test_publish_workflow_app_hash_tracks_content
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/base.py:742: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x163d3ca90>
+    s = cls.__new__(cls)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_publish_workflow_app.py::test_publish_workflow_app_hash_tracks_content
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/base.py:742: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x163d3c5e0>
+    s = cls.__new__(cls)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_publish_workflow_app.py::test_workflow_publish_lock_wait_keeps_event_loop_responsive
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/base.py:1519: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1640baf20>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_publish_workflow_app.py::test_workflow_publish_lock_wait_keeps_event_loop_responsive
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/base.py:1519: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1642a87c0>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_publish_workflow_app.py::test_workflow_publish_lock_wait_keeps_event_loop_responsive
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/base.py:1519: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1642a9d50>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_publish_workflow_app.py::test_workflow_publish_lock_wait_keeps_event_loop_responsive
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/base.py:1519: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1644947c0>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_success_path
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164b6ee30>
+    return compile(source, filename, mode, flags,
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_success_path
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164c525c0>
+    return compile(source, filename, mode, flags,
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_allowed_tools_filter_reaches_model
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/sqlite/base.py:1947: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3ef20>
+    @util.memoized_property
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_passes_langfuse_callback_when_tracing_enabled
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:446: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164c51f30>
+    ctr = cls.__dict__.get("__init__", False)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_passes_langfuse_callback_when_tracing_enabled
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:446: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164b6e6b0>
+    ctr = cls.__dict__.get("__init__", False)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_passes_langfuse_callback_when_tracing_enabled
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:446: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3d300>
+    ctr = cls.__dict__.get("__init__", False)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_passes_langfuse_callback_when_tracing_enabled
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:446: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3f4c0>
+    ctr = cls.__dict__.get("__init__", False)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_persists_error_trace_and_reraises
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:421: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164c531f0>
+    visitor = getattr(self, method, self.generic_visit)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_persists_error_trace_and_reraises
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:421: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164c506d0>
+    visitor = getattr(self, method, self.generic_visit)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_persists_error_trace_and_reraises
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:421: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3df30>
+    visitor = getattr(self, method, self.generic_visit)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_persists_error_trace_and_reraises
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:421: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3c5e0>
+    visitor = getattr(self, method, self.generic_visit)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_persists_error_trace_and_reraises
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:421: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b38220>
+    visitor = getattr(self, method, self.generic_visit)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_runner.py::test_run_subagent_once_persists_error_trace_and_reraises
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:421: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b39990>
+    visitor = getattr(self, method, self.generic_visit)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_workflow_bridge.py::test_host_binds_each_refreshed_selection[deleted-False]
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x163d3fe20>
+    return compile(source, filename, mode, flags,
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_workflow_bridge.py::test_host_binds_each_refreshed_selection[deleted-False]
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164495300>
+    return compile(source, filename, mode, flags,
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_workflow_bridge.py::test_host_binds_each_refreshed_selection[deleted-False]
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164c53970>
+    return compile(source, filename, mode, flags,
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_workflow_bridge.py::test_host_binds_each_refreshed_selection[deleted-False]
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3f970>
+    return compile(source, filename, mode, flags,
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/agents/test_workflow_bridge.py::test_host_binds_each_refreshed_selection[deleted-False]
+  /Users/gaorenjie/miniconda3/lib/python3.13/ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b3b1f0>
+    return compile(source, filename, mode, flags,
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_get_subagent_returns_row_or_404
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:2763: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165fbf880>
+    def __init__(self, name, kind, *, default=_empty, annotation=_empty):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_get_subagent_returns_row_or_404
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:2763: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16699b790>
+    def __init__(self, name, kind, *, default=_empty, annotation=_empty):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_get_subagent_returns_row_or_404
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:2763: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1669986d0>
+    def __init__(self, name, kind, *, default=_empty, annotation=_empty):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_subagent_unknown_name_404
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:408: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x166999d50>
+    self._tasks: set[asyncio.Task] = set()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_subagent_unknown_name_404
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:408: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x166998f40>
+    self._tasks: set[asyncio.Task] = set()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_subagent_unknown_name_404
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:408: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164c524d0>
+    self._tasks: set[asyncio.Task] = set()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_subagent_skill_names_bumps_hash_and_version
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:2068: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164c53d30>
+    def get_debug(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_subagent_skill_names_bumps_hash_and_version
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:2068: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16699b4c0>
+    def get_debug(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_subagent_skill_names_bumps_hash_and_version
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:2068: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1669989a0>
+    def get_debug(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_subagent_test_runner_failure_500
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:396: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x166998d60>
+    return object.__new__(cls)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_subagent_test_runner_failure_500
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:396: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16699a200>
+    return object.__new__(cls)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_subagent_test_runner_failure_500
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:396: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165fbc6d0>
+    return object.__new__(cls)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_get_trace_detail_includes_events
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:396: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x166998b80>
+    return object.__new__(cls)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_get_trace_detail_includes_events
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:396: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x166998a90>
+    return object.__new__(cls)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_get_trace_detail_includes_events
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:396: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b39d50>
+    return object.__new__(cls)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_list_skills_returns_metadata
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:345: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16699bd30>
+    return ".".join([x for x in (module, qualname) if x])
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_list_skills_returns_metadata
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:345: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b3b2e0>
+    return ".".join([x for x in (module, qualname) if x])
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_list_skills_returns_metadata
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py:345: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b3a6b0>
+    return ".".join([x for x in (module, qualname) if x])
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_skill_empty_payload_rejected
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:853: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b3a110>
+    handle = events.Handle(callback, args, self, context)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_skill_empty_payload_rejected
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:853: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b38130>
+    handle = events.Handle(callback, args, self, context)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_skill_empty_payload_rejected
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:853: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3fa60>
+    handle = events.Handle(callback, args, self, context)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_get_skill_content_selfheals_lost_disk_file
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/fastapi/applications.py:1042: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3c7c0>
+    app = cls(app, *args, **kwargs)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_get_skill_content_selfheals_lost_disk_file
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/fastapi/applications.py:1042: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3ee30>
+    app = cls(app, *args, **kwargs)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_get_skill_content_selfheals_lost_disk_file
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/fastapi/applications.py:1042: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b38f40>
+    app = cls(app, *args, **kwargs)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_refresh_single_unknown_skill_404
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/fastapi/applications.py:1042: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3f5b0>
+    app = cls(app, *args, **kwargs)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_refresh_single_unknown_skill_404
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/fastapi/applications.py:1042: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e1ad40>
+    app = cls(app, *args, **kwargs)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_refresh_single_unknown_skill_404
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/fastapi/applications.py:1042: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e1b880>
+    app = cls(app, *args, **kwargs)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_delete_skill_referenced_by_app_rejected
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1781: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e18040>
+    return dict.get(instance_dict, attr, _sentinel)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_delete_skill_referenced_by_app_rejected
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1781: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b39b70>
+    return dict.get(instance_dict, attr, _sentinel)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_delete_skill_referenced_by_app_rejected
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1781: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e1bb50>
+    return dict.get(instance_dict, attr, _sentinel)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_skill_generate_llm_failure_500
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2852: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e19300>
+    @contextmanager
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_skill_generate_llm_failure_500
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2852: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e1b790>
+    @contextmanager
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_skill_generate_llm_failure_500
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2852: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a03f10>
+    @contextmanager
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_get_agent_app_returns_row_or_404
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_known_annotated_metadata.py:107: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e1a4d0>
+    def expand_grouped_metadata(annotations: Iterable[Any]) -> Iterable[Any]:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_get_agent_app_returns_row_or_404
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_known_annotated_metadata.py:107: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e1be20>
+    def expand_grouped_metadata(annotations: Iterable[Any]) -> Iterable[Any]:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_get_agent_app_returns_row_or_404
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_known_annotated_metadata.py:107: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a02a70>
+    def expand_grouped_metadata(annotations: Iterable[Any]) -> Iterable[Any]:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_agent_app_unknown_id_404
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:108: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e1b5b0>
+    def __init__(self, func, args, kwds):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_agent_app_unknown_id_404
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:108: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a027a0>
+    def __init__(self, func, args, kwds):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_agent_app_unknown_id_404
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:108: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a01210>
+    def __init__(self, func, args, kwds):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_published_app_content_edit_reverts_status_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2697: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a02890>
+    self._recursively_seen = set()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_published_app_content_edit_reverts_status_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2697: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e1bf10>
+    self._recursively_seen = set()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_published_app_content_edit_reverts_status_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2697: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168cf0310>
+    self._recursively_seen = set()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_workflow_app_rejects_unknown_workflow
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:1307: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a03e20>
+    return attr.startswith('__') and attr.endswith('__')
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_workflow_app_rejects_unknown_workflow
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:1307: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168cf3e20>
+    return attr.startswith('__') and attr.endswith('__')
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_rebind_keeps_the_previous_target_on_rejection
+  <string>:2: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a026b0>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_rebind_keeps_the_previous_target_on_rejection
+  <string>:2: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168cf27a0>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_rebind_keeps_the_previous_target_on_rejection
+  <string>:2: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e1a110>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_publish_unknown_tool_whitelist_rejected
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/orm/context.py:2630: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168cf3b50>
+    _MapperEntity(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_publish_subagent_missing_skill_reference_rejected
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1781: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169dcca90>
+    return dict.get(instance_dict, attr, _sentinel)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_publish_subagent_missing_skill_reference_rejected
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1781: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169dccd60>
+    return dict.get(instance_dict, attr, _sentinel)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_publish_subagent_missing_skill_reference_rejected
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1781: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a035b0>
+    return dict.get(instance_dict, attr, _sentinel)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_publish_missing_model_reference_rejected
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:2068: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169dcd990>
+    def get_debug(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_publish_missing_model_reference_rejected
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:2068: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169dcc7c0>
+    def get_debug(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_default_agent_app_still_demotes_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2700: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa32e0>
+    @contextmanager
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_default_agent_app_still_demotes_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2700: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa07c0>
+    @contextmanager
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_default_agent_app_still_demotes_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2700: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169dcf790>
+    @contextmanager
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:936: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa06d0>
+    args = tuple(self._resolve_forward_ref(a) if isinstance(a, ForwardRef) else a for a in args)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:936: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168cf3790>
+    args = tuple(self._resolve_forward_ref(a) if isinstance(a, ForwardRef) else a for a in args)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:936: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a6bbe20>
+    args = tuple(self._resolve_forward_ref(a) if isinstance(a, ForwardRef) else a for a in args)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16699a2f0>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1669985e0>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164b6ff10>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164c52020>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b38d60>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1669994e0>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3c130>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b3ba60>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e19c60>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e18b80>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a01c60>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a034c0>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3e6b0>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168cf3a60>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168cf07c0>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169dcfe20>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a02e30>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168cf2110>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa3880>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[sh]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:843: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a6bb6a0>
+    def _generate_schema_from_get_schema_method(self, obj: Any, source: Any) -> core_schema.CoreSchema | None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[fish]
+  /Users/gaorenjie/miniconda3/lib/python3.13/_weakrefset.py:85: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a025c0>
+    def add(self, item):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[fish]
+  /Users/gaorenjie/miniconda3/lib/python3.13/_weakrefset.py:85: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a006d0>
+    def add(self, item):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_stdio_command_outside_allowlist_rejected[fish]
+  /Users/gaorenjie/miniconda3/lib/python3.13/_weakrefset.py:85: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a005e0>
+    def add(self, item):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_python_inline_execution_rejected[args1]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:936: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a00d60>
+    args = tuple(self._resolve_forward_ref(a) if isinstance(a, ForwardRef) else a for a in args)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_python_inline_execution_rejected[args1]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:936: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3d120>
+    args = tuple(self._resolve_forward_ref(a) if isinstance(a, ForwardRef) else a for a in args)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_python_inline_execution_rejected[args1]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:936: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a01e40>
+    args = tuple(self._resolve_forward_ref(a) if isinstance(a, ForwardRef) else a for a in args)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_python_inline_execution_rejected[args1]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:936: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b39a80>
+    args = tuple(self._resolve_forward_ref(a) if isinstance(a, ForwardRef) else a for a in args)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_mcp_server_stdio_command_revalidated
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:2121: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a004f0>
+    if not getattr(cls, "_is_protocol", False):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_mcp_server_stdio_command_revalidated
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:2121: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3c400>
+    if not getattr(cls, "_is_protocol", False):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_mcp_server_stdio_command_revalidated
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:2121: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164c522f0>
+    if not getattr(cls, "_is_protocol", False):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_tool_collision_rejected
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_model_construction.py:284: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168a018a0>
+    def __subclasscheck__(self, subclass: type[Any]) -> bool:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_tool_collision_rejected
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_model_construction.py:284: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3f880>
+    def __subclasscheck__(self, subclass: type[Any]) -> bool:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_tool_collision_rejected
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_model_construction.py:284: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164c526b0>
+    def __subclasscheck__(self, subclass: type[Any]) -> bool:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_mcp_server_headers_merge_and_reject_plaintext
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:173: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b3a3e0>
+    def _type_check(arg, msg, is_argument=True, module=None, *, allow_special_forms=False):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_mcp_server_headers_merge_and_reject_plaintext
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:173: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16699a020>
+    def _type_check(arg, msg, is_argument=True, module=None, *, allow_special_forms=False):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_mcp_server_headers_merge_and_reject_plaintext
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:173: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1669998a0>
+    def _type_check(arg, msg, is_argument=True, module=None, *, allow_special_forms=False):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_mcp_server_transport_switch_requires_matching_fields
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic_core/core_schema.py:4223: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b3a020>
+    return {k: v for k, v in kwargs.items() if v is not None}
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_mcp_server_transport_switch_requires_matching_fields
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic_core/core_schema.py:4223: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16699b2e0>
+    return {k: v for k, v in kwargs.items() if v is not None}
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_patch_mcp_server_transport_switch_requires_matching_fields
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic_core/core_schema.py:4223: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165fbdd50>
+    return {k: v for k, v in kwargs.items() if v is not None}
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_sse_pairing_violations_rejected[overrides1]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_core_utils.py:67: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b389a0>
+    def get_type_ref(type_: Any, args_override: tuple[type[Any], ...] | None = None) -> str:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_sse_pairing_violations_rejected[overrides1]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_core_utils.py:67: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1669988b0>
+    def get_type_ref(type_: Any, args_override: tuple[type[Any], ...] | None = None) -> str:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_create_mcp_server_sse_pairing_violations_rejected[overrides1]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_core_utils.py:67: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa2f20>
+    def get_type_ref(type_: Any, args_override: tuple[type[Any], ...] | None = None) -> str:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_stdio_sync_without_changes_keeps_caches
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/starlette/routing.py:689: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164b6fc40>
+    app: typing.Any = scope.get("app")
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_stdio_sync_without_changes_keeps_caches
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/starlette/routing.py:689: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa2d40>
+    app: typing.Any = scope.get("app")
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_stdio_sync_without_changes_keeps_caches
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/starlette/routing.py:689: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa2890>
+    app: typing.Any = scope.get("app")
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_list_mcp_server_tools_error_mapping[error1-502]
+  /Users/gaorenjie/miniconda3/lib/python3.13/functools.py:77: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16699b1f0>
+    return partial(update_wrapper, wrapped=wrapped,
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_list_mcp_server_tools_error_mapping[error1-502]
+  /Users/gaorenjie/miniconda3/lib/python3.13/functools.py:77: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b3ac50>
+    return partial(update_wrapper, wrapped=wrapped,
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_call_mcp_server_tool_error_mapping[error0-422]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/fastapi/applications.py:1042: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168cf06d0>
+    app = cls(app, *args, **kwargs)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_call_mcp_server_tool_error_mapping[error0-422]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/fastapi/applications.py:1042: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169dcdf30>
+    app = cls(app, *args, **kwargs)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_list_subagents_page_respects_page_size_window
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2700: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8de40>
+    @contextmanager
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_list_subagents_page_respects_page_size_window
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2700: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8f970>
+    @contextmanager
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_list_subagents_page_respects_page_size_window
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2700: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8d030>
+    @contextmanager
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_list_mcp_servers_page_returns_page_result
+  <string>:2: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8d5d0>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_list_mcp_servers_page_returns_page_result
+  <string>:2: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8f880>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_list_mcp_servers_page_returns_page_result
+  <string>:2: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8c220>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_associate_user_endpoint_calls_service
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:486: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8ee30>
+    self._exit_callbacks = deque()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_agent_apps_api.py::test_associate_user_endpoint_calls_service
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:486: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a7c15d0>
+    self._exit_callbacks = deque()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_auth.py::test_login_returns_login_response_with_refresh_token
+  /Users/gaorenjie/miniconda3/lib/python3.13/threading.py:293: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a7c1a80>
+    if hasattr(lock, '_acquire_restore'):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_auth.py::test_login_returns_login_response_with_refresh_token
+  /Users/gaorenjie/miniconda3/lib/python3.13/threading.py:293: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a7c2200>
+    if hasattr(lock, '_acquire_restore'):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_list_providers_masks_every_row
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:853: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16da13100>
+    handle = events.Handle(callback, args, self, context)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_list_providers_masks_every_row
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:853: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1708df790>
+    handle = events.Handle(callback, args, self, context)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_list_providers_masks_every_row
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:853: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16db5e7a0>
+    handle = events.Handle(callback, args, self, context)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_list_providers_masks_every_row
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:853: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16da12f20>
+    handle = events.Handle(callback, args, self, context)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_list_providers_masks_every_row
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:853: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16da135b0>
+    handle = events.Handle(callback, args, self, context)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_list_providers_masks_every_row
+  /Users/gaorenjie/miniconda3/lib/python3.13/asyncio/base_events.py:853: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170ab6c50>
+    handle = events.Handle(callback, args, self, context)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_patch_provider_explicit_null_on_required_field_rejected[enabled]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:411: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170ab6d40>
+    def _gen_cache_key(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_patch_provider_explicit_null_on_required_field_rejected[enabled]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:411: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16da116c0>
+    def _gen_cache_key(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_patch_provider_explicit_null_on_required_field_rejected[enabled]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:411: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16da126b0>
+    def _gen_cache_key(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_patch_provider_explicit_null_on_required_field_rejected[enabled]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:411: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170ab7970>
+    def _gen_cache_key(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_patch_provider_explicit_null_on_required_field_rejected[enabled]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:411: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16db5d030>
+    def _gen_cache_key(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_patch_provider_explicit_null_on_required_field_rejected[enabled]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:411: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170862a70>
+    def _gen_cache_key(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_patch_provider_explicit_null_on_required_field_rejected[enabled]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/schema.py:411: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170dcaa70>
+    def _gen_cache_key(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_list_providers_page_enriches_model_count_and_health
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/sqlite/base.py:974: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170dca3e0>
+    super().__init__(**kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_list_providers_page_enriches_model_count_and_health
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/sqlite/base.py:974: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170dc9b70>
+    super().__init__(**kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_list_providers_page_enriches_model_count_and_health
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/sqlite/base.py:974: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170dca020>
+    super().__init__(**kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_list_providers_page_enriches_model_count_and_health
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/sqlite/base.py:974: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170dc89a0>
+    super().__init__(**kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_list_providers_page_enriches_model_count_and_health
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/sqlite/base.py:974: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16db5fc40>
+    super().__init__(**kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_list_providers_page_enriches_model_count_and_health
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/sqlite/base.py:974: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170ab66b0>
+    super().__init__(**kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_missing_404
+  /Users/gaorenjie/miniconda3/lib/python3.13/threading.py:303: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170ab7100>
+    def __enter__(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_missing_404
+  /Users/gaorenjie/miniconda3/lib/python3.13/threading.py:303: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16db5c6d0>
+    def __enter__(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_missing_404
+  /Users/gaorenjie/miniconda3/lib/python3.13/threading.py:303: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170dca4d0>
+    def __enter__(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_missing_404
+  /Users/gaorenjie/miniconda3/lib/python3.13/threading.py:303: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170dcbf10>
+    def __enter__(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_missing_404
+  /Users/gaorenjie/miniconda3/lib/python3.13/threading.py:303: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b04f0>
+    def __enter__(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_missing_404
+  /Users/gaorenjie/miniconda3/lib/python3.13/threading.py:303: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b3c40>
+    def __enter__(self):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a6bb790>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3f010>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165b3a200>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164d3d8a0>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x166998040>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa16c0>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa3c40>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e19210>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa1b70>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8e110>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8fe20>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a7c0400>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a7c1300>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170ab53f0>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170dcbb50>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b27a0>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_provider_test_disabled_422
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:112: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b0220>
+    doc = getattr(func, "__doc__", None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_create_model_returns_201_with_fields
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1819: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a7c14e0>
+    *[make_weakref(entry) for entry in _static_getmro(klass)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_create_model_returns_201_with_fields
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1819: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a7c1030>
+    *[make_weakref(entry) for entry in _static_getmro(klass)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_create_model_returns_201_with_fields
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1819: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a7c1c60>
+    *[make_weakref(entry) for entry in _static_getmro(klass)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_create_model_returns_201_with_fields
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1819: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a7c05e0>
+    *[make_weakref(entry) for entry in _static_getmro(klass)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_create_model_returns_201_with_fields
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1819: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x167e18a90>
+    *[make_weakref(entry) for entry in _static_getmro(klass)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_create_model_returns_201_with_fields
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1819: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8e200>
+    *[make_weakref(entry) for entry in _static_getmro(klass)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_create_model_returns_201_with_fields
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:1819: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164b6f2e0>
+    *[make_weakref(entry) for entry in _static_getmro(klass)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_provider_hard_cascade_purges_models_and_health
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_model_construction.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b1d50>
+    return hasattr(subclass, '__pydantic_decorators__') and super().__subclasscheck__(subclass)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_provider_hard_cascade_purges_models_and_health
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_model_construction.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b2020>
+    return hasattr(subclass, '__pydantic_decorators__') and super().__subclasscheck__(subclass)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_provider_hard_cascade_purges_models_and_health
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_model_construction.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x164b6df30>
+    return hasattr(subclass, '__pydantic_decorators__') and super().__subclasscheck__(subclass)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_provider_hard_cascade_purges_models_and_health
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_model_construction.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b0b80>
+    return hasattr(subclass, '__pydantic_decorators__') and super().__subclasscheck__(subclass)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_provider_hard_cascade_purges_models_and_health
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_model_construction.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a7c2d40>
+    return hasattr(subclass, '__pydantic_decorators__') and super().__subclasscheck__(subclass)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_provider_hard_cascade_purges_models_and_health
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_model_construction.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170861b70>
+    return hasattr(subclass, '__pydantic_decorators__') and super().__subclasscheck__(subclass)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_provider_hard_emits_audit_log
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:846: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16db5f6a0>
+    get_schema = getattr(obj, '__get_pydantic_core_schema__', None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_provider_hard_emits_audit_log
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:846: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16699a890>
+    get_schema = getattr(obj, '__get_pydantic_core_schema__', None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_provider_hard_emits_audit_log
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:846: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a7c25c0>
+    get_schema = getattr(obj, '__get_pydantic_core_schema__', None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_provider_hard_emits_audit_log
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:846: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8d7b0>
+    get_schema = getattr(obj, '__get_pydantic_core_schema__', None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_provider_hard_emits_audit_log
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:846: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b2980>
+    get_schema = getattr(obj, '__get_pydantic_core_schema__', None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_provider_hard_emits_audit_log
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:846: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170ab64d0>
+    get_schema = getattr(obj, '__get_pydantic_core_schema__', None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_model_hard_unblocks_same_name_recreate
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:486: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a7c0220>
+    self._exit_callbacks = deque()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_model_hard_unblocks_same_name_recreate
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:486: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168cf3970>
+    self._exit_callbacks = deque()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_model_hard_unblocks_same_name_recreate
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:486: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x165fbd030>
+    self._exit_callbacks = deque()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_model_hard_unblocks_same_name_recreate
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:486: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b1a80>
+    self._exit_callbacks = deque()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_delete_model_hard_unblocks_same_name_recreate
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:486: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170ab5e40>
+    self._exit_callbacks = deque()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_get_deleted_provider_by_name_returns_404_when_active
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:1435: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16da11f30>
+    def __init__(self, origin, args, *, inst=True, name=None):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_get_deleted_provider_by_name_returns_404_when_active
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:1435: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa0e50>
+    def __init__(self, origin, args, *, inst=True, name=None):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_get_deleted_provider_by_name_returns_404_when_active
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:1435: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170ab7880>
+    def __init__(self, origin, args, *, inst=True, name=None):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_get_deleted_provider_by_name_returns_404_when_active
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:1435: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa2a70>
+    def __init__(self, origin, args, *, inst=True, name=None):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_get_deleted_provider_by_name_returns_404_when_active
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:1435: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b26b0>
+    def __init__(self, origin, args, *, inst=True, name=None):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_providers_api.py::test_get_deleted_provider_by_name_returns_404_when_active
+  /Users/gaorenjie/miniconda3/lib/python3.13/typing.py:1435: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170dca5c0>
+    def __init__(self, origin, args, *, inst=True, name=None):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_create_session_associates_user
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:479: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169dcd210>
+    @staticmethod
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_create_session_associates_user
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:479: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8fc40>
+    @staticmethod
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_create_session_associates_user
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:479: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b1300>
+    @staticmethod
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_create_session_associates_user
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:479: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1708608b0>
+    @staticmethod
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_create_session_associates_user
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:479: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16da134c0>
+    @staticmethod
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_create_session_associates_user
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:479: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170dca6b0>
+    @staticmethod
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_create_session_associates_user
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:479: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1708dfe20>
+    @staticmethod
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_create_session_associates_user
+  /Users/gaorenjie/miniconda3/lib/python3.13/contextlib.py:479: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1720227a0>
+    @staticmethod
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_export_session_history_empty_messages
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/annotation.py:293: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1708de3e0>
+    self._annotations = util.immutabledict(values)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_export_session_history_empty_messages
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/annotation.py:293: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa35b0>
+    self._annotations = util.immutabledict(values)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_export_session_history_empty_messages
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/annotation.py:293: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1708ddb70>
+    self._annotations = util.immutabledict(values)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_export_session_history_empty_messages
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/annotation.py:293: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172023e20>
+    self._annotations = util.immutabledict(values)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_export_session_history_empty_messages
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/annotation.py:293: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172020e50>
+    self._annotations = util.immutabledict(values)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_export_session_history_empty_messages
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/annotation.py:293: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172816c50>
+    self._annotations = util.immutabledict(values)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/api/test_sessions.py::test_export_session_history_empty_messages
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/annotation.py:293: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728163e0>
+    self._annotations = util.immutabledict(values)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/db/test_agent_workspace_migration.py::test_downgrade_removes_workspace_schema
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7308: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x17286b790>
+    def visit_datetime(self, type_: sqltypes.DateTime, **kw: Any) -> str:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/models/test_refresh_token.py::test_revoked_and_last_used_at_are_mutable
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7337: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728149a0>
+    def visit_string(self, type_: sqltypes.String, **kw: Any) -> str:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/scripts/test_migrate_workspace.py::test_apply_migrates_global_and_associated_user_layer
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:446: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172817100>
+    ctr = cls.__dict__.get("__init__", False)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/scripts/test_migrate_workspace.py::test_apply_is_idempotent
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/type_api.py:2329: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b0e50>
+    def to_instance(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/scripts/test_migrate_workspace.py::test_backfill_sets_agent_workspace_fields
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/type_api.py:2329: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b0d60>
+    def to_instance(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agent_apps_service.py::test_patch_transitions_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7338: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172815120>
+    return self.visit_VARCHAR(type_, **kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agent_apps_service.py::test_patch_transitions_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7338: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172817010>
+    return self.visit_VARCHAR(type_, **kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agent_apps_service.py::test_patch_transitions_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7338: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728176a0>
+    return self.visit_VARCHAR(type_, **kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agent_apps_service.py::test_patch_transitions_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7338: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16da13880>
+    return self.visit_VARCHAR(type_, **kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agent_apps_service.py::test_patch_transitions_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7338: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168cf0220>
+    return self.visit_VARCHAR(type_, **kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agent_apps_service.py::test_patch_transitions_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7338: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b15d0>
+    return self.visit_VARCHAR(type_, **kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agent_apps_service.py::test_patch_transitions_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7338: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728ac400>
+    return self.visit_VARCHAR(type_, **kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agent_apps_service.py::test_patch_transitions_to_draft
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7338: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728ad7b0>
+    return self.visit_VARCHAR(type_, **kw)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agents_service.py::test_list_subagent_cfgs_returns_effective_set
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/type_api.py:2329: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x173b8d990>
+    def to_instance(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agents_service.py::test_validate_subagent_skill_visibility
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1416: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170dc8c70>
+    kw.update(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agents_service.py::test_validate_subagent_skill_visibility
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1416: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b2200>
+    kw.update(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agents_service.py::test_validate_subagent_skill_visibility
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1416: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16a6bb3d0>
+    kw.update(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agents_service.py::test_validate_subagent_skill_visibility
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1416: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728144f0>
+    kw.update(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agents_service.py::test_validate_subagent_skill_visibility
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1416: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728694e0>
+    kw.update(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agents_service.py::test_validate_subagent_skill_visibility
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1416: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728ae980>
+    kw.update(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agents_service.py::test_validate_subagent_skill_visibility
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1416: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728acc70>
+    kw.update(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agents_service.py::test_validate_subagent_skill_visibility
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1416: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x173b8c220>
+    kw.update(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agents_service.py::test_validate_subagent_skill_visibility
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1416: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x173b8d120>
+    kw.update(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agents_service.py::test_validate_subagent_skill_visibility
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1416: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x173b8e6b0>
+    kw.update(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_agents_service.py::test_validate_subagent_skill_visibility
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1416: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x173b8d7b0>
+    kw.update(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_db_service.py::test_invalidate_user_layer_cache_clears_hash
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1301: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728af100>
+    raise AttributeError(key)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_db_service.py::test_invalidate_user_layer_cache_clears_hash
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py:1301: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x17492b100>
+    raise AttributeError(key)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_refresh_token_store.py::test_create_respects_settings_ttl
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:2212: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16da12a70>
+    cursor.close()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_refresh_token_store.py::test_rotate_revokes_old
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/orm/loading.py:811: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172815990>
+    def _instance_processor(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_refresh_token_store.py::test_revoke_idempotent
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7263: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172815a80>
+    def visit_VARCHAR(self, type_: sqltypes.String, **kw: Any) -> str:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_refresh_token_store.py::test_revoke_idempotent
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/compiler.py:7263: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x162e048b0>
+    def visit_VARCHAR(self, type_: sqltypes.String, **kw: Any) -> str:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_refresh_token_store.py::test_count_active
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/type_api.py:2341: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172815210>
+    def adapt_type(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_runtime_context_record.py::test_ainvoke_writes_user_and_assistant_rows
+  /Users/gaorenjie/miniconda3/lib/python3.13/inspect.py:2508: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728ad120>
+    _get_signature_of = functools.partial(_signature_from_callable,
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_runtime_context_record.py::test_non_numeric_user_id_skips_l2
+  /Users/gaorenjie/miniconda3/lib/python3.13/enum.py:695: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728158a0>
+    def __call__(cls, value, names=_not_given, *values, module=None, qualname=None, type=None, start=1, boundary=None):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_runtime_context_record.py::test_non_numeric_user_id_skips_l2
+  /Users/gaorenjie/miniconda3/lib/python3.13/enum.py:695: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172815e40>
+    def __call__(cls, value, names=_not_given, *values, module=None, qualname=None, type=None, start=1, boundary=None):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_runtime_context_record.py::test_non_numeric_user_id_skips_l2
+  /Users/gaorenjie/miniconda3/lib/python3.13/enum.py:695: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172022c50>
+    def __call__(cls, value, names=_not_given, *values, module=None, qualname=None, type=None, start=1, boundary=None):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_runtime_context_record.py::test_non_numeric_user_id_skips_l2
+  /Users/gaorenjie/miniconda3/lib/python3.13/enum.py:695: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728ae5c0>
+    def __call__(cls, value, names=_not_given, *values, module=None, qualname=None, type=None, start=1, boundary=None):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_session_naming.py::test_claim_session_name_skips_named_rows
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/orm/session.py:1152: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728ae3e0>
+    @_StateChange.declare_states(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_session_naming.py::test_naming_disabled_truncates_only
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/base.py:1578: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728af010>
+    return iter([col for _, col, _ in self._collection])
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_session_naming.py::test_llm_failure_falls_back_to_default_model
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/engine/base.py:132: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728aec50>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_sessions_service.py::test_list_user_sessions_paginates_filters_and_scopes
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/sqlite/base.py:1790: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728171f0>
+    def visit_DATETIME(self, type_, **kw):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_sessions_service.py::test_delete_session_cascade_cleans_all_three_layers
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/visitors.py:137: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728693f0>
+    meth = getter(visitor)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_sessions_service.py::test_delete_session_cascade_cleans_all_three_layers
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/visitors.py:137: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16da10130>
+    meth = getter(visitor)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_sessions_service.py::test_delete_session_cascade_cleans_all_three_layers
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/visitors.py:137: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172817970>
+    meth = getter(visitor)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_sessions_service.py::test_delete_session_cascade_cleans_all_three_layers
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/visitors.py:137: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x173b8f3d0>
+    meth = getter(visitor)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_sessions_service.py::test_delete_session_cascade_cleans_all_three_layers
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/visitors.py:137: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x173b8f880>
+    meth = getter(visitor)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_sessions_service.py::test_delete_session_cascade_cleans_all_three_layers
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/visitors.py:137: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x173b8c6d0>
+    meth = getter(visitor)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_sessions_service.py::test_delete_session_cascade_cleans_all_three_layers
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/visitors.py:137: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x17492b880>
+    meth = getter(visitor)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_sessions_service.py::test_read_or_rebuild_l2_prefers_existing_file
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/base.py:660: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16ab8f100>
+    @classmethod
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/services/test_sessions_service.py::test_count_messages_uses_same_entry_as_read
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/type_api.py:2329: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x174928b80>
+    def to_instance(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/test_bundle.py::TestExport::test_export_omitted_type_not_included
+  /Users/gaorenjie/miniconda3/lib/python3.13/functools.py:55: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x173b8e2f0>
+    pass
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/test_bundle.py::TestExport::test_export_omitted_type_not_included
+  /Users/gaorenjie/miniconda3/lib/python3.13/functools.py:55: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16da10f40>
+    pass
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/test_bundle.py::TestExport::test_export_omitted_type_not_included
+  /Users/gaorenjie/miniconda3/lib/python3.13/functools.py:55: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728154e0>
+    pass
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/test_bundle.py::TestExport::test_export_omitted_type_not_included
+  /Users/gaorenjie/miniconda3/lib/python3.13/functools.py:55: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728ac5e0>
+    pass
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/test_bundle.py::TestExport::test_export_omitted_type_not_included
+  /Users/gaorenjie/miniconda3/lib/python3.13/functools.py:55: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x174929a80>
+    pass
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/test_bundle.py::TestExport::test_export_omitted_type_not_included
+  /Users/gaorenjie/miniconda3/lib/python3.13/functools.py:55: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x17492ad40>
+    pass
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/test_bundle.py::TestExport::test_export_omitted_type_not_included
+  /Users/gaorenjie/miniconda3/lib/python3.13/functools.py:55: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x175b6d120>
+    pass
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/test_bundle.py::TestExport::test_export_omitted_type_not_included
+  /Users/gaorenjie/miniconda3/lib/python3.13/functools.py:55: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x175b6f1f0>
+    pass
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/test_bundle.py::TestExport::test_export_omitted_type_not_included
+  /Users/gaorenjie/miniconda3/lib/python3.13/functools.py:55: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x175b6e3e0>
+    pass
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/test_bundle.py::TestExport::test_export_omitted_type_not_included
+  /Users/gaorenjie/miniconda3/lib/python3.13/functools.py:55: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x175ea9120>
+    pass
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/nodes/test_http_node.py::TestConfig::test_v1_fields_rejected[response_path]
+  <string>:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x175b6cb80>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/nodes/test_http_node.py::TestConfig::test_v1_fields_rejected[response_path]
+  <string>:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x175b6de40>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/nodes/test_http_node.py::TestConfig::test_v1_fields_rejected[response_path]
+  <string>:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x175b6c8b0>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/nodes/test_http_node.py::TestConfig::test_v1_fields_rejected[response_path]
+  <string>:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b05e0>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/nodes/test_http_node.py::TestConfig::test_v1_fields_rejected[response_path]
+  <string>:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x17286b4c0>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/nodes/test_http_node.py::TestConfig::test_v1_fields_rejected[response_path]
+  <string>:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x17492bc40>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/nodes/test_http_node.py::TestConfig::test_v1_fields_rejected[response_path]
+  <string>:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728ae6b0>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/nodes/test_http_node.py::TestConfig::test_v1_fields_rejected[response_path]
+  <string>:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x17492a4d0>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/nodes/test_http_node.py::TestConfig::test_v1_fields_rejected[response_path]
+  <string>:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x173b8d3f0>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/nodes/test_http_node.py::TestConfig::test_v1_fields_rejected[response_path]
+  <string>:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x173b8c8b0>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/nodes/test_http_node.py::TestConfig::test_v1_fields_rejected[response_path]
+  <string>:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x175eab3d0>
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/nodes/test_react_node.py::test_react_retries_model_only_without_replaying_tool
+tests/unit/workflow/test_single_node_execution.py::test_actual_react_graph_with_fake_model_and_tool
+tests/unit/workflow/test_single_node_execution.py::test_real_react_budget_bounds_tool_calls_and_inherits_callbacks[1]
+tests/unit/workflow/test_single_node_execution.py::test_real_react_budget_bounds_tool_calls_and_inherits_callbacks[2]
+tests/unit/workflow/test_single_node_execution.py::test_real_react_budget_bounds_tool_calls_and_inherits_callbacks[3]
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py:134: LangGraphDeprecatedSinceV10: create_react_agent has been moved to `langchain.agents`. Please update your import to `from langchain.agents import create_agent`. Deprecated in LangGraph V1.0 to be removed in V2.0.
+    agent = create_react_agent(model=self._retry_model(model, tools), tools=tools)
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b35b0>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa2b60>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1719b3010>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x169fa0310>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170ab6a70>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16da10b80>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x170dc9030>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1720235b0>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x172817a60>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1728aeb60>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x173b8ef20>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x17492a890>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1749288b0>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/workflow/test_api.py::test_execute_failure_includes_execution_logs
+  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/lib/python3.13/site-packages/sqlalchemy/sql/dml.py:271: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x175eaaf20>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.13.11-final-0 _______________
+
+Name                                     Stmts   Miss  Cover   Missing
+----------------------------------------------------------------------
+app/workflow/__init__.py                     1      0   100%
+app/workflow/__main__.py                     2      0   100%
+app/workflow/_audit.py                      73      1    99%   138
+app/workflow/_callbacks.py                  12      0   100%
+app/workflow/_events.py                     53      8    85%   39, 46-51, 67
+app/workflow/answer_stream.py               47      4    91%   42-44, 52
+app/workflow/api.py                        969     66    93%   263, 276-284, 297, 384-388, 405, 408-410, 423, 446-447, 538, 560-569, 579-584, 783-787, 794, 841-842, 1242-1244, 1283-1285, 1311-1313, 1690-1701, 1710, 1723, 1908, 1920, 1977, 2026, 2071, 2074, 2101, 2132-2133
+app/workflow/catalog.py                     57      0   100%
+app/workflow/cli.py                         92      4    96%   135-138
+app/workflow/conditions.py                  78      1    99%   132
+app/workflow/dsl.py                        144      0   100%
+app/workflow/graph_builder.py              402     13    97%   242, 253, 265-266, 272, 337-339, 401-405, 407-408, 690
+app/workflow/logging_conf.py                57      0   100%
+app/workflow/loop_config.py                 35      0   100%
+app/workflow/models.py                      43      0   100%
+app/workflow/node_configs.py                44      0   100%
+app/workflow/node_descriptors.py            33      0   100%
+app/workflow/node_types.py                 147      2    99%   247, 307
+app/workflow/nodes/__init__.py               8      0   100%
+app/workflow/nodes/base.py                 138      1    99%   213
+app/workflow/nodes/factory.py               49      1    98%   51
+app/workflow/nodes/http_node.py            147      4    97%   93-94, 184, 224
+app/workflow/nodes/llm_node.py             221      5    98%   77-79, 213, 243
+app/workflow/nodes/loop_node.py            269      1    99%   273
+app/workflow/nodes/python_node.py           62      2    97%   101-102
+app/workflow/nodes/react_node.py           124      2    98%   175-179
+app/workflow/nodes/subworkflow_node.py      52      0   100%
+app/workflow/outputs_contract.py           116      0   100%
+app/workflow/ports.py                       64      0   100%
+app/workflow/registry.py                   308      2    99%   465, 486
+app/workflow/rules.py                      154      5    97%   124, 132, 167, 195-196
+app/workflow/sandbox.py                    113      2    98%   263-264
+app/workflow/sandbox_worker.py              85     51    40%   170, 178-198, 203, 208-217, 222-223, 228-250, 254
+app/workflow/security.py                    34      6    82%   46-47, 64-65, 71-72
+app/workflow/single_node.py                 91      0   100%
+app/workflow/snippet.py                    337      6    98%   140, 220, 266-268, 396
+app/workflow/snippet_models.py             132      0   100%
+app/workflow/state.py                       48      2    96%   81, 83
+app/workflow/store.py                      604    170    72%   95-96, 129-130, 155, 159, 169-208, 219, 238, 241-243, 251-253, 552-553, 622-623, 650, 669, 686, 690-691, 709-710, 716, 719, 722-728, 754-767, 779-781, 810-844, 872, 917, 928, 930-932, 983-986, 999-1021, 1039-1066, 1075-1077
+app/workflow/topology.py                   369      1    99%   599
+app/workflow/validation.py                1468     54    96%   688, 696, 787-788, 799, 832, 849, 864, 873-874, 1368, 1406, 1459, 1485, 1536, 1655-1656, 1678-1679, 1771, 1775-1776, 1868, 1909, 1999, 2007-2008, 2028, 2030, 2097, 2119-2120, 2133, 2257-2258, 2273, 2276, 2304, 2313-2319, 2335, 2385, 2395-2396, 2401, 2404, 2551, 2656-2657, 2701, 2711-2719
+app/workflow/value_resolver.py             110      0   100%
+app/workflow/var_pool.py                   114      0   100%
+----------------------------------------------------------------------
+TOTAL                                     7506    414    94%
+Coverage JSON written to file docs/changelog/workflow-config-redesign/evidence/spec-01/final/coverage.json
+============================= slowest 10 durations =============================
+2.64s call     tests/unit/workflow/test_snippet_performance.py::test_fixed_scale_prepare_concurrent_and_repeated_paste[many_paths-128-3]
+2.62s call     tests/unit/workflow/test_api_node_debug.py::test_cold_debug_import_does_not_initialize_database
+2.43s call     tests/unit/workflow/test_p6_debug_exploration.py::test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[flush_failure]
+2.30s call     tests/unit/workflow/test_node_debug_preparation.py::test_cold_preparation_import_constructs_no_model_or_tool
+2.16s teardown tests/unit/workflow/test_version_pinning.py::test_default_route_scope_restores_outer_options_after_exception
+2.09s call     tests/unit/workflow/test_p6_debug_exploration.py::test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[normal]
+2.09s call     tests/unit/workflow/test_p6_debug_exploration.py::test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[body_failure]
+2.08s call     tests/unit/workflow/test_p6_debug_exploration.py::test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[resource_failure]
+2.07s call     tests/unit/workflow/test_p6_debug_exploration.py::test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[client_failure]
+2.06s call     tests/unit/workflow/test_p6_debug_exploration.py::test_offline_sdk_closes_owned_consumers_and_clients_on_every_exit[handler_failure]
+4158 passed, 464 deselected, 325 warnings in 212.79s (0:03:32)

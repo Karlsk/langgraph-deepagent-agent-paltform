@@ -23,3 +23,13 @@ Task 4: implementation_and_checks_passed；基准 ffaa055；N06/N07 RED→GREEN�
 Task 4: complete (commits ffaa055..0eeb37f, tests: uv run --no-sync pytest tests/unit/workflow/test_node_descriptors.py tests/unit/workflow/test_node_admission.py tests/unit/workflow/test_node_descriptor_paths.py -q → 28 passed in 1.79s)
 
 Task 5: implementation gates green — N08 authoritative descriptors; FE 1418/127, BE 4158, lint/type/build/token passed; evidence task-5/README.md. PostgreSQL/browser ongoing Task 6, not milestone completion.
+Task 5: complete (commits 0eeb37f..30eedc3, tests: npm --prefix agent-web run test -- tests/workflow/node-descriptors.spec.ts tests/components/workflow-node-forms-v2.spec.ts tests/design-tokens.spec.ts →    Duration  2.16s (transform 1.02s, setup 343ms, collect 1.49s, tests 129ms, environment 707ms, prepare 515ms))
+
+
+Task 6: in_progress；基准30eedc37。2026-10-13 独立fresh终审 Critical0/Important2/Minor0；两项 Important 一次修复，review-red 五用例真实失败，review-green 86通过；最终unit4163/FE1418/PG45、workflow94.47%、真实浏览器通过。报告2026-10-14收口；未再派复审。
+Final: fixed historical extra_params admission leak — test_historical_extra_top_p_executes_but_new_submission_is_rejected RED→GREEN，suite4163/4163；PG旧root/旧子pin环境和provider实跑且零写入。
+Final: fixed plugin default output runtime contract — test_explicit_plugin_defaults_enforce_the_real_runnable / test_factory_defaults_and_constructor_use_one_registration_snapshot RED→GREEN，suite4163/4163。
+Final: fixed Loop choice pointer interception — 浏览器DOM命中pane RED→层叠修复命中按钮且三策略 GREEN；suite1418/1418。
+Final: Ruling: revision依据批准的内容hash接口，不设客户端已知值枚举 — 新合法描述revision本应可加载，坏DTO仍拒绝 — 若错误，会接受形状合法但语义与客户端预期不同的新描述；不影响历史执行身份，接口和门禁已有行为测试。
+Final: minor (deferred): none。独立终审Declined to judge完整保留于final/independent-review.md；此前P6阶段Minor不属于本次范围。
+Task 6: complete (commits 30eedc3..20e89af, tests: uv run --no-sync pytest tests/unit/workflow/test_node_descriptor_review_regressions.py tests/unit/workflow/test_node_descriptors.py tests/unit/workflow/nodes/test_factory.py tests/unit/workflow/nodes/test_llm_node.py -q → 86 passed in 1.14s)

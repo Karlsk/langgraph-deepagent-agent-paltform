@@ -1,0 +1,78 @@
+{
+  "schema_version": "2",
+  "workflow_id": "browser_spec01",
+  "kind": "task",
+  "name": "",
+  "description": "",
+  "status": "draft",
+  "entry_point": "agent",
+  "version": 1,
+  "inputs": [],
+  "outputs": [
+    {
+      "key": "response",
+      "type": "str",
+      "required": true,
+      "default": null,
+      "description": "",
+      "fields": null
+    }
+  ],
+  "features": {
+    "memory": null,
+    "streaming": false,
+    "timeout": 600,
+    "allow_private_networks": true
+  },
+  "config": {},
+  "secrets": {},
+  "state": {},
+  "max_cycles": 25,
+  "nodes": [
+    {
+      "key": "agent",
+      "type": "react",
+      "name": "Shared",
+      "inputs": {
+        "user_prompt": "initial prompt",
+        "tools": []
+      },
+      "config": {
+        "model_name": "same-model",
+        "max_iterations": 10,
+        "mcp_servers": []
+      },
+      "outputs": [],
+      "is_answer": false
+    },
+    {
+      "key": "other",
+      "type": "llm",
+      "name": "Shared",
+      "inputs": {
+        "user_prompt": "other prompt"
+      },
+      "config": {
+        "model_name": "same-model"
+      },
+      "outputs": [],
+      "is_answer": false
+    }
+  ],
+  "edges": [
+    {
+      "source": "agent",
+      "target": "other",
+      "condition": null,
+      "label": null
+    },
+    {
+      "source": "other",
+      "target": "END",
+      "condition": null,
+      "label": null
+    }
+  ],
+  "ui_layout": {},
+  "metadata": {}
+}

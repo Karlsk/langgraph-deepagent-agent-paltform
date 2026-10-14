@@ -38,7 +38,7 @@
 | N04/N05 | 删除纯函数、Designer/Canvas/Panel、草稿所有权 | S01-05..08 | 已完成 | evidence/spec-01/task-3 |
 | N06/N07 | 纯描述/配置/注册、validation/catalog/build/API/debug/snippet | S01-09..13 | 已完成 | evidence/spec-01/task-4 |
 | N08 | 前端描述 DTO/API/composable/catalog/专用面板 | S01-10、描述消费 | 已完成 | evidence/spec-01/task-5 |
-| N09 | 全量门禁、PG、浏览器、独立复核、七维验收与收口 | spec §7 全部 | 未开始 | evidence/spec-01/final |
+| N09 | 全量门禁、PG、浏览器、独立复核、七维验收与收口 | spec §7 全部 | 已完成 | evidence/spec-01/final |
 
 所有 evidence 路径位于 `docs/changelog/workflow-config-redesign/`。记录每项执行命令、exit code、源码指纹、RED原因、GREEN结果及复核发现，不以临时目录为唯一来源。确认记录需写入本账本，不能假定当前未批准选项有效。
 
@@ -116,19 +116,19 @@
 
 **Interfaces:** 最终源码指纹、N01–N09映射、S01-01..13证据、逐参数兼容变化、独立复核报告、七维验收报告。
 
-- [ ] 用新回归 RED→GREEN 验证一次性 PostgreSQL 的旧 published、父流旧子 pin、冷缓存/重启及事务不产生额外写入；复用受影响 save/preview/debug/snippet 产品链。只连接 fixture 限定的一次性 test DB，无可用 DB 则明确未完成。
-- [ ] 真 dev server/browser：Agent参数→高级→提示词→保存重载；两个同模型名 provider/环境路径→fake实际调用；右键/键盘/批量/面板删除与 Loop选择/依赖提示；无效JSON关闭/重开/修复；同名显示名消歧。保存截图、console/network、文档前后及fake调用证据，不执行真实工具/LLM。
-- [ ] 主代理派独立复核者（实施者不再派发）：完整范围契约与质量复核；重要问题修复后限定复核；不能只采纳完成口头结论。若用户选择 SDD，任务复核后仍需最终跨任务复核，已有合格同范围复核不重复。
-- [ ] 读取 rdp-imp/references/acceptance.md，交同一源码与证据给 rdp-verification：compileall、backend unit/lint/typecheck、frontend type-check/test/build、workflow覆盖率、依赖/公共签名、历史兼容、导入/测试耗时；覆盖核心新分支，记录真实浏览器/PG结论。
-- [ ] 在最终快照运行要求的门禁并保存 exit code；已有同源有效证据可复用，不为得到更漂亮数字重复全部流程。
-- [ ] 对照 N01–N09/S01-01..13、原spec §7逐项核对；遗漏强制验收或重要问题不能宣布通过。报告与spec/README状态一致，相对链接可读。其他三份spec继续未实施。
-- [ ] conventional commit 验收/收口文档；全部证据持久核对后再使用 finishing-a-development-branch，遵循本地分支已有选择，未经授权不push/merge。
+- [x] 用新回归 RED→GREEN 验证一次性 PostgreSQL 的旧 published、父流旧子 pin、冷缓存/重启及事务不产生额外写入；复用受影响 save/preview/debug/snippet 产品链。只连接 fixture 限定的一次性 test DB，无可用 DB 则明确未完成。
+- [x] 真 dev server/browser：Agent参数→高级→提示词→保存重载；两个同模型名 provider/环境路径→fake实际调用；右键/键盘/批量/面板删除与 Loop选择/依赖提示；无效JSON关闭/重开/修复；同名显示名消歧。保存截图、console/network、文档前后及fake调用证据，不执行真实工具/LLM。
+- [x] 主代理派独立复核者（实施者不再派发）：完整范围契约与质量复核；重要问题修复后限定复核；不能只采纳完成口头结论。若用户选择 SDD，任务复核后仍需最终跨任务复核，已有合格同范围复核不重复。
+- [x] 读取 rdp-imp/references/acceptance.md，交同一源码与证据给 rdp-verification：compileall、backend unit/lint/typecheck、frontend type-check/test/build、workflow覆盖率、依赖/公共签名、历史兼容、导入/测试耗时；覆盖核心新分支，记录真实浏览器/PG结论。
+- [x] 在最终快照运行要求的门禁并保存 exit code；已有同源有效证据可复用，不为得到更漂亮数字重复全部流程。
+- [x] 对照 N01–N09/S01-01..13、原spec §7逐项核对；遗漏强制验收或重要问题不能宣布通过。报告与spec/README状态一致，相对链接可读。其他三份spec继续未实施。
+- [x] conventional commit 验收/收口文档；全部证据持久核对后再使用 finishing-a-development-branch，遵循本地分支已有选择，未经授权不push/merge。
 
 ## 待确认与恢复点
 
 2026-10-13 用户明确确认两份文档并要求开始实施。当前会话逐任务实施、最终独立复核。若用户选择逐任务子代理则切换执行器并沿相同任务边界执行；不重新探索或重复基线。
 
-独立复核/产品验收均未发生；基线通过不等于 spec 01 已实现。任务输出先持久交接，再验收，再分支交付。
+2026-10-14 恢复点：Tasks 1–6 已实现、独立终审与产品验收通过；证据已持久记录。spec 02–04 未实施。任务输出先持久交接，再验收，再保留当前本地分支交付。
 
 ## 执行记录入口
 

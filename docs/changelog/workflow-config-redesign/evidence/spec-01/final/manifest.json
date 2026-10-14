@@ -1,0 +1,410 @@
+{
+  "validated_on": "2026-10-13",
+  "closed_on": "2026-10-14",
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "branch": "workflow-reimp",
+  "source_commit": "20e89af8a584c5041373296c5a9b38eff9801b47",
+  "uv_cache": "/private/tmp/workflow-config-redesign-uv-cache",
+  "commands": [
+    {
+      "command": "uv run --no-sync pytest -m unit --strict-markers --cov=app/workflow --cov-report=term-missing --cov-report=json:docs/changelog/workflow-config-redesign/evidence/spec-01/final/coverage-final.json --durations=10 -q",
+      "exit_code": 0,
+      "log": "backend-final.log",
+      "result": "4163 passed; 467 deselected; 327 warnings; 230.25s; 94.4725626%"
+    },
+    {
+      "command": "npm --prefix agent-web run test -- --coverage --coverage.include=src/workflow/nodeDescriptors.ts --coverage.include=src/workflow/v2Deletion.ts --coverage.include=src/composables/useNodeDescriptors.ts --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory=../docs/changelog/workflow-config-redesign/evidence/spec-01/final/frontend-coverage",
+      "exit_code": 0,
+      "log": "frontend-final.log.gz",
+      "result": "1418 passed; 127 files; 43.16s; scope stmt100/branch96.19%"
+    },
+    {
+      "command": "uv run --no-sync pytest -m integration tests/integration/workflow/test_node_descriptors_history.py tests/integration/workflow/test_version_pinning.py tests/integration/workflow/test_fix01_persistence.py -q",
+      "exit_code": 0,
+      "log": "postgresql-acceptance-final.log",
+      "result": "45 passed;12.10s",
+      "environment": "strict guarded task-owned PostgreSQL URL; credentials omitted"
+    },
+    {
+      "command": "make check",
+      "exit_code": 0,
+      "log": "check-closeout-green.log",
+      "result": "ruff passed; pyright0 errors0 warnings"
+    },
+    {
+      "command": "uv run --no-sync python -m compileall -q app/workflow app/services/llm tests docs/changelog/workflow-config-redesign/evidence/spec-01/final",
+      "exit_code": 0,
+      "log": "compileall-closeout.log"
+    },
+    {
+      "command": "npm --prefix agent-web run type-check",
+      "exit_code": 0,
+      "log": "frontend-typecheck.log.gz"
+    },
+    {
+      "command": "npm --prefix agent-web run build",
+      "exit_code": 0,
+      "log": "frontend-build.log.gz"
+    },
+    {
+      "command": "LANGFUSE_TRACING_ENABLED=false UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache uv run --no-sync python -c 'import app.main; from rich.console import Console; Console().print(\"app.main import passed\")'",
+      "exit_code": 0,
+      "log": "import-main.log.gz",
+      "result": "app.main import passed"
+    },
+    {
+      "command": "UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache uv run --no-sync python -X importtime -c 'import app.workflow.node_types'",
+      "exit_code": 0,
+      "log": "importtime.log"
+    },
+    {
+      "command": "uv run --no-sync python docs/changelog/workflow-config-redesign/evidence/spec-01/final/contracts_check.py",
+      "exit_code": 0,
+      "log": "contracts.log.gz",
+      "result": "74 signatures;22 old routes;5 pure modules"
+    },
+    {
+      "command": "review regression initial pytest",
+      "exit_code": 1,
+      "log": "review-red.log.gz",
+      "result": "5 expected behavioral failures"
+    },
+    {
+      "command": "review regression and related pytest",
+      "exit_code": 0,
+      "log": "review-green.log",
+      "result": "86 passed"
+    },
+    {
+      "command": "task-done plan 6 30eedc37 -- targeted pytest",
+      "exit_code": 0,
+      "log": "task6-done.log",
+      "result": "86 passed; ledger complete"
+    },
+    {
+      "command": "make check after adding evidence-only contracts_check.py",
+      "exit_code": 2,
+      "log": "check-closeout.log",
+      "result": "S101 evidence script asserts; corrected to explicit require and rechecked"
+    },
+    {
+      "command": "verify compressed evidence SHA256, source fingerprints and Markdown relative links",
+      "exit_code": 0,
+      "log": "integrity-check.log"
+    }
+  ],
+  "raw_artifacts": {
+    "backend-check.log": {
+      "bytes": 109,
+      "sha256": "abb5aea54f6ba93be606db481e0a8e561f5cd7f20b7dc89e50cca859b005fab0"
+    },
+    "compileall.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source-fingerprints.json": {
+      "bytes": 10968,
+      "sha256": "35513708e7577c135e4b74ca71507879f654b8f4f9fee04694f0ae3020137e60"
+    },
+    "browser-provider-run.png": {
+      "bytes": 90061,
+      "sha256": "d78da12963f2a9a7481849b4ed40f4d91cf22da34a06938b0e082a3555b3c39c"
+    },
+    "coverage.json.gz": {
+      "bytes": 37012,
+      "sha256": "ea20d841fbb475e75c57b5f8f47e427848f8321f53f5c66cbcf0a4161730edd7"
+    },
+    "browser-delete-batch.json": {
+      "bytes": 634,
+      "sha256": "f052fa0c17e2e8a4edbac9f3460613d0d8f2f6c7e69d7c6e2672241711c1dc09"
+    },
+    "backend-final.log": {
+      "bytes": 167115,
+      "sha256": "b50e96173ea827fc692dedb1ba258a0c74cdeb804528ea499544b8e178554689"
+    },
+    "browser_harness.py": {
+      "bytes": 7616,
+      "sha256": "e25de792fe50543f45e48a509ae20086f49866a851a9c2bb8045939948591142"
+    },
+    "coverage-summary.json": {
+      "bytes": 14484,
+      "sha256": "08b77dd1ed87d463e44451f1e863a61ae40cd7f0e8fd2d543ba09594b673b535"
+    },
+    "task6-done.log": {
+      "bytes": 482,
+      "sha256": "f8c11c85914188051931c4bd459cd5d734b1076a014bd1f9d46fe45ce50d5bf5"
+    },
+    "browser-environment-run.png": {
+      "bytes": 37977,
+      "sha256": "50e1bf23bcace206190e3cc3760689f2be4cec34ddfbab98eb516c0e20020dbd"
+    },
+    "browser-invalid-draft.png": {
+      "bytes": 82501,
+      "sha256": "c61b51b622456ff127dd2dfd3d1aa034b685a0b2c255b2c657d7868b2ba8f15b"
+    },
+    "performance-loop.json": {
+      "bytes": 428,
+      "sha256": "8640e178a77b6e44ce8022870b4598631f424398aaed7101986fc39bafce48b7"
+    },
+    "postgresql-api.log.gz": {
+      "bytes": 1298,
+      "sha256": "8be6826c33697da4dfafff61b980146afce9601aa582a87bc1081c58efb9ca0d"
+    },
+    "performance-ordinary.json": {
+      "bytes": 433,
+      "sha256": "2409549367b12ed9c25fbb1dd7203fbcc1f7ecf6985106239011d37c83290bf3"
+    },
+    "browser-delete-menu.json": {
+      "bytes": 1381,
+      "sha256": "530733e6c94e5e44c606a42b221841dd4870cb8bb4490b2f0bd3e8b5bc01d61f"
+    },
+    "compileall-closeout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "check-closeout.log": {
+      "bytes": 1819,
+      "sha256": "7a833f121edfac6bafbec051657ffc5fa0d0adbaa855641bca6c8abe0a0de0d0"
+    },
+    "review-green.log": {
+      "bytes": 179,
+      "sha256": "7054b22c7e8eaa9e3de5f841503eb503b9b24bfc8c576d5f9368a74645075b0b"
+    },
+    "independent-review.md": {
+      "bytes": 3557,
+      "sha256": "23367f95f09182eba497aacdca6f909691ee16953cfeb2bf1a17e964149c03de"
+    },
+    "postgresql-final.log": {
+      "bytes": 99,
+      "sha256": "ac6583eb96ffc96d40f0bad894094bcf79be9d62e35f6c300549c07f1e260c9a"
+    },
+    "integrity-check.log": {
+      "bytes": 100,
+      "sha256": "6bd309cc67941b630ddc69bec2747e257c5d5ec848d2bf22108d3251744dff1d"
+    },
+    "browser-final.png": {
+      "bytes": 89017,
+      "sha256": "90cc9c0a9dd9c0a84563702c55258839f87852cc2eeb41c629b1246637fbb596"
+    },
+    "postgresql-initial.log.gz": {
+      "bytes": 3351,
+      "sha256": "7f15e2e85965ca3f642a4efaf9a7bda75165b5bdea295459677bbd05e654b11c"
+    },
+    "source-changes.diff.gz": {
+      "bytes": 76604,
+      "sha256": "0728889e5f7ceff4e1da9277faf45c48eaf08003ffb26ab2dc16d293665cd2a2"
+    },
+    "compressed-manifest.json": {
+      "bytes": 2304,
+      "sha256": "e97b9a6a2af81ba06684fd7b72f5ce4ac627fd9fca63f547b34a0a41bfc33296"
+    },
+    "frontend-final.log.gz": {
+      "bytes": 161386,
+      "sha256": "6664c1a1e402aad2473fad39e462d1a6b96fa0d477a44f125df8474fac3d7f47"
+    },
+    "browser-loop-choice.png": {
+      "bytes": 125612,
+      "sha256": "abbe67d3b5f4dea140dd9abc0f060e566d45a4fcc329c563cfc33b7e7c039d4d"
+    },
+    "coverage-final.json.gz": {
+      "bytes": 37009,
+      "sha256": "706c777cd698ad13846160dd28bd092c333658852022465eab4a9171d314c152"
+    },
+    "browser-network.json": {
+      "bytes": 2701,
+      "sha256": "5c20ac659639510c74f48012d21eed1b51695699e6146ed5da9889b9a11bc688"
+    },
+    "browser-after-reload.json": {
+      "bytes": 1507,
+      "sha256": "753e0021f7072402eaf06021b3024dd967ccc5c825456de505e644411f3ed484"
+    },
+    "postgresql-acceptance.log": {
+      "bytes": 99,
+      "sha256": "52e1e1987391ce2df46f3b84d716cabb6e8ea1ef8363da92121c12f1f606a1ca"
+    },
+    "browser-loop-click-red.json": {
+      "bytes": 2946,
+      "sha256": "21fe85adcf724e8ddf2fa91baa97a32e62901b1404dc55e55048af82554f0796"
+    },
+    "browser-invalid-draft.txt": {
+      "bytes": 9456,
+      "sha256": "3a97fa6949bab8ec8a02bc9cfeadf8d3d9f43dd5fc69b0d15bbaac0d8400394f"
+    },
+    "postgresql-acceptance-final.log": {
+      "bytes": 100,
+      "sha256": "b5aec985ca5eca21d3d0f078ee6afbbccbd7a1ee8e271944203e21c32248de83"
+    },
+    "check-final.log": {
+      "bytes": 109,
+      "sha256": "abb5aea54f6ba93be606db481e0a8e561f5cd7f20b7dc89e50cca859b005fab0"
+    },
+    "browser-backend-runtime.log.gz": {
+      "bytes": 1861,
+      "sha256": "82c96a0949e54dbbc6f32b2b89702ef038ace4360b072715b91bf3995e948a9f"
+    },
+    "compileall-final.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "browser-backend.log": {
+      "bytes": 11995,
+      "sha256": "bf22382b294ee5216956662ca6b155f89c2c40304751b49af419b70924306102"
+    },
+    "README.md": {
+      "bytes": 2071,
+      "sha256": "077b128afa25df2e6777331f3d5a0797a649c7053b53d43280288c45c16a4151"
+    },
+    "browser-providers.json": {
+      "bytes": 1918,
+      "sha256": "0ed98256def7df4bf9dbb337de54e250340d7c1bd9216c9ac0ec7e525a55ea11"
+    },
+    "browser-backend-2.log": {
+      "bytes": 7364,
+      "sha256": "cb18164e06e4c008e60538ea40537f1dabc339a9575d57af17b995397fceb11d"
+    },
+    "contracts.json": {
+      "bytes": 5802,
+      "sha256": "52b493e6b090f70a18b1618103ec48ede9b27afd4b849be60e36e3fa5342b846"
+    },
+    "postgresql-api-green.log.gz": {
+      "bytes": 1274,
+      "sha256": "5586d0bdf35b25ce93eaad785a814792bd9326623b33d048f971d4cdb7682847"
+    },
+    "browser-before.json": {
+      "bytes": 1426,
+      "sha256": "81ac6e45a7d9085e379ab490469a879ebbce08a1cce8f50912caf56468834c8a"
+    },
+    "postgresql-api-green2.log": {
+      "bytes": 98,
+      "sha256": "c8842096747d50c47c261987b0a490fcb1f3005509243fe3c3aac6d16c95bf23"
+    },
+    "browser-backend-3.log": {
+      "bytes": 7364,
+      "sha256": "1ed52ab5e5ee774644c16f704e5ea58e42e7d4e9c8e4ef86b65cea4b5eae83e1"
+    },
+    "browser-final-dom.txt": {
+      "bytes": 6419,
+      "sha256": "2f45639df8bfbfaf993e532412a4f1fd6403fae4973a6e225360c1b9e7a7cfdd"
+    },
+    "browser-delete-keyboard.json": {
+      "bytes": 1381,
+      "sha256": "530733e6c94e5e44c606a42b221841dd4870cb8bb4490b2f0bd3e8b5bc01d61f"
+    },
+    "browser-console.json": {
+      "bytes": 925,
+      "sha256": "1e4c6ced80c5d8f99dbe43ac64cbabdd86478c1f7e585ddab34e23d8739c7e33"
+    },
+    "task5-done.log": {
+      "bytes": 516,
+      "sha256": "6eddd075902be8207a00687d93f70dc8e9a3b9bf5ac8bfec5a130a323cc47e9c"
+    },
+    "frontend-build.log.gz": {
+      "bytes": 2067,
+      "sha256": "ba4d7ddbb79b73d53e531ebe7d16b70362c6abb255a572b5037f0296aa08c0fe"
+    },
+    "postgresql-green.log": {
+      "bytes": 99,
+      "sha256": "d1a5575bf639419be60d8a11dc9b9919e9b18ff2bca7578f94314809eeb43ac9"
+    },
+    "performance-many_paths.json": {
+      "bytes": 434,
+      "sha256": "31632855bb4781321374ab148bfcdb83ae6018d43e8cd1e73905de9b9df1efa5"
+    },
+    "browser-backend-4.log": {
+      "bytes": 7473,
+      "sha256": "67f0b5da8543c9618b2620688b2b33649a22f3cfda7eff637cc8024ba39d0ad4"
+    },
+    "backend-unit-coverage.log": {
+      "bytes": 167533,
+      "sha256": "74557dcc3ad9d83b2dc80e461e29944dcd5bd56f4ce72a7508987db0ceca85d8"
+    },
+    "contracts.log.gz": {
+      "bytes": 97,
+      "sha256": "2a592be77ba41f85be99e943f4efdba6d9a75a0e98abd569bf148373756c661f"
+    },
+    "browser-fake-calls.json": {
+      "bytes": 2508,
+      "sha256": "68c958cfebc1844ee58808c06e0d4987f15ec0dab05302fd906dbf420de32cdc"
+    },
+    "browser-loop-members.json": {
+      "bytes": 634,
+      "sha256": "f052fa0c17e2e8a4edbac9f3460613d0d8f2f6c7e69d7c6e2672241711c1dc09"
+    },
+    "browser-backend-5.log": {
+      "bytes": 4066,
+      "sha256": "ad21e5ced54b3115acff49701e947c64006b7123c02730c24f90d5f1c5f8eef5"
+    },
+    "browser-delete-panel.json": {
+      "bytes": 1381,
+      "sha256": "530733e6c94e5e44c606a42b221841dd4870cb8bb4490b2f0bd3e8b5bc01d61f"
+    },
+    "verification-report.md": {
+      "bytes": 8685,
+      "sha256": "35a8d144d9fbcb1e22fae0b30c30dc4454593b7d9f97605f380a96fd87b8ebdd"
+    },
+    "import-main.log.gz": {
+      "bytes": 866,
+      "sha256": "c63864a277d97ab4d277752daf973ea8b324fc0bcc2a26ed6d3df2f20717d674"
+    },
+    "browser-delete-confirm.png": {
+      "bytes": 89236,
+      "sha256": "633b2c3926fabbd1a6ff3064c681430dc65f5c6f383dc7f4ba00069bc08b9306"
+    },
+    "frontend-typecheck.log.gz": {
+      "bytes": 64,
+      "sha256": "5f3daaced42a8454fd4d36b0b9f3bd769a99db391108e0f149b3d0a1e248fcfc"
+    },
+    "review-red.log.gz": {
+      "bytes": 4192,
+      "sha256": "57369ed5ce7a15bd0ddd8ff5d529fb24fb7c02583151e4f7398c7cda505ce8c2"
+    },
+    "cleanup.md": {
+      "bytes": 840,
+      "sha256": "3374e4ec8d17fd3d188ae0f8680891322835d75fd6547538e6a7d475325d8f21"
+    },
+    "browser-frontend.log": {
+      "bytes": 447,
+      "sha256": "da6e1d4b28d9182835629e4aad4ac26fd94fa7ee776578a495e7ebfcb0046389"
+    },
+    "browser-environment.png": {
+      "bytes": 89070,
+      "sha256": "52f786afeaf525702d1ee69174c8bf7ef399b98937f5dcfa6f22779ef14ca82a"
+    },
+    "importtime.log": {
+      "bytes": 12995,
+      "sha256": "7eadf725d1d3a8cde7253b560b33150c240e6f5237f167d513faa29a358cbd74"
+    },
+    "browser-provider-selection.png": {
+      "bytes": 82806,
+      "sha256": "38a5b6f59539d084c03297404e834f6082e177a3a41aaf5dcc382a250179f2dc"
+    },
+    "contracts_check.py": {
+      "bytes": 5107,
+      "sha256": "d330307c17e487b8b3f3178dec1fd19bc0e77070218b99e08aa87a45f3177ee1"
+    },
+    "scratch-brief-task6.txt": {
+      "bytes": 2927,
+      "sha256": "b5644c5c179ae408d410763cd7a51795c79ad35b8dcd9b42d99e58326963e941"
+    },
+    "check-closeout-green.log": {
+      "bytes": 109,
+      "sha256": "abb5aea54f6ba93be606db481e0a8e561f5cd7f20b7dc89e50cca859b005fab0"
+    },
+    "browser-loop-keep.json": {
+      "bytes": 1952,
+      "sha256": "6a2616b8dec4c1598dac84deec69a05d29bd1b95f036d1443546084dcfa314e5"
+    },
+    "task6-tests.log": {
+      "bytes": 179,
+      "sha256": "700166277613ffa65a21f38896d813342f70a83d3cdd7063ee3f4b60f3d3af77"
+    },
+    "browser-variable-selection.json": {
+      "bytes": 462,
+      "sha256": "b8b7897fc2f7bcf356c87a731ded17da188f42fec95d36b68d49cc4d22d5bbc5"
+    },
+    "frontend-coverage/coverage-final.json": {
+      "bytes": 31990,
+      "sha256": "1a0940e275ebdd80a2c0d378734f9e31d00553d7cbdbb130c454c3dd886be186"
+    }
+  }
+}

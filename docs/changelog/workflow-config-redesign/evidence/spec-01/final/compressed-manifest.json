@@ -1,0 +1,74 @@
+[
+  {
+    "original": "coverage.json",
+    "compressed": "coverage.json.gz",
+    "sha256": "975f777346ec93dacf2f077604996f53c04ae9b6632b93fbd9ed1c90e6457e4a",
+    "bytes": 403956
+  },
+  {
+    "original": "coverage-final.json",
+    "compressed": "coverage-final.json.gz",
+    "sha256": "948671a2554b327df9e1bdab915d2829fe9d8945043aed4adb7d19d26a447781",
+    "bytes": 403972
+  },
+  {
+    "original": "frontend-final.log",
+    "compressed": "frontend-final.log.gz",
+    "sha256": "6ba38a98dca0e003123771efbe3c22aa33440bf81995c0ab48509021c717c836",
+    "bytes": 11420201
+  },
+  {
+    "original": "postgresql-initial.log",
+    "compressed": "postgresql-initial.log.gz",
+    "sha256": "1a28f5e2417a7f5dcb34c56b9b408924dc1df2fddca73aa10f53e1531893b88d",
+    "bytes": 23311
+  },
+  {
+    "original": "import-main.log",
+    "compressed": "import-main.log.gz",
+    "sha256": "c5efee599f05aa5b9859750e1d2114a8468cf98c5a8d239867d7c7ef48c92efb",
+    "bytes": 3659
+  },
+  {
+    "original": "contracts.log",
+    "compressed": "contracts.log.gz",
+    "sha256": "d3552fbb8a5795b5c672486d592d200f3f0aa42af0cc7a59dbe00595c9e514bf",
+    "bytes": 84
+  },
+  {
+    "original": "postgresql-api-green.log",
+    "compressed": "postgresql-api-green.log.gz",
+    "sha256": "c9b424f358d52576909af9f48bdc25fc993a2bcf32064db7919f4b1e508e4e7f",
+    "bytes": 2987
+  },
+  {
+    "original": "postgresql-api.log",
+    "compressed": "postgresql-api.log.gz",
+    "sha256": "2fe62ee7e01f1a7a429ee301cb06d93aebdbb4bf9cb43ad7ce16e6694fc4e7c0",
+    "bytes": 3747
+  },
+  {
+    "original": "browser-backend-runtime.log",
+    "compressed": "browser-backend-runtime.log.gz",
+    "sha256": "82a9fb2c8dacf0e811679dcf3e5ea01aca7377a7c872707eefbe9ef6c3411aa1",
+    "bytes": 12207
+  },
+  {
+    "original": "review-red.log",
+    "compressed": "review-red.log.gz",
+    "sha256": "1e944d210e9ee461e5b1c556eb52f8bc034ff96335ba39be18be64e7b9d618bd",
+    "bytes": 41793
+  },
+  {
+    "original": "frontend-build.log",
+    "compressed": "frontend-build.log.gz",
+    "sha256": "73ba500a22ad9b7ca8d1274fd47948d6de5639e92b134c4004ed465024418d76",
+    "bytes": 8804
+  },
+  {
+    "original": "frontend-typecheck.log",
+    "compressed": "frontend-typecheck.log.gz",
+    "sha256": "b8ee705ba348b861ac08b577d0590c5e7cb4056ead97f250af50c167e1c793b2",
+    "bytes": 44
+  }
+]

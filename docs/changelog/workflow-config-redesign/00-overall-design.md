@@ -1,6 +1,6 @@
 # Workflow 配置与编排改造：总设计
 
-> 状态：设计草案；日期：2026-10-13；基线：`f0ec797b`。
+> 状态：总体设计；spec 01 已实现并验收（2026-10-14 收口），spec 02–04 未实施、未冻结；创建日期：2026-10-13；基线：`f0ec797b`。
 > 本文的目标方案尚未替代 [CONTRACT-v2.md](../workflow-reimp/CONTRACT-v2.md)。导航与授权边界见 [README](README.md)。
 
 ## 1. 用户问题与改造范围
@@ -136,3 +136,10 @@ LLM 的结构化结果必须由生成、解析、校验共同实现，不能仅�
 前端：在 agent-web 执行 `npm run type-check`、`npm run test`、`npm run build`；按 agent-web/README.md 的设计 token 门禁检查。真实 dev server/browser 验证黄金路径、边界和console/network，不能只给happy-dom测试通过。
 
 测试数据使用stub/provider fake、临时DB和测试账号；真实LLM是可选独立冒烟，不进入确定性自动门禁。工具/HTTP调试可能产生真实副作用，浏览器验收使用测试资源。
+
+
+## 9. 当前交付状态（2026-10-14）
+
+spec 01 的 N01–N09 完成：配置分区/模型绑定/参数装配、原子删除与草稿错误所有权、纯节点描述与准入、前端权威描述消费。独立终审两项 Important 已修复；后端4163、前端1418、一次性 PostgreSQL45、真实浏览器与七维验收通过，workflow覆盖94.47%。详见 [spec 01](spec-01-node-descriptors-consistency.md) 和 [验收报告](evidence/spec-01/final/verification-report.md)。
+
+spec 02 输出契约、spec 03 专用表单与引用、spec 04 编排和撤销继续为未实施/未冻结。没有 schema3、真实 output 节点、数据库迁移或部署。上方现状调查条目保留2026-10-13源码基准时点，不能据其旧缺口推断 spec 01 尚未交付。

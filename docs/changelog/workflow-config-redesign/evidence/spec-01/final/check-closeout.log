@@ -1,0 +1,43 @@
+uv run ruff check .
+docs/changelog/workflow-config-redesign/evidence/spec-01/final/contracts_check.py:79:13: S101 Use of `assert` detected
+   |
+77 |             if name == approved.get(path):
+78 |                 continue
+79 |             assert current.get(name) == signature, (path, name, signature, current.get(name))
+   |             ^^^^^^ S101
+80 |             checked.append(path + ":" + name)
+81 |     api_path = "app/workflow/api.py"
+   |
+
+docs/changelog/workflow-config-redesign/evidence/spec-01/final/contracts_check.py:84:5: S101 Use of `assert` detected
+   |
+82 |     old_routes = routes(baseline(api_path))
+83 |     new_routes = routes(ast.parse((ROOT / api_path).read_text()))
+84 |     assert set(old_routes) <= set(new_routes)
+   |     ^^^^^^ S101
+85 |     assert new_routes.index("router.get /workflows/node-types") < next(
+86 |         index for index, path in enumerate(new_routes) if "{workflow_id}" in path
+   |
+
+docs/changelog/workflow-config-redesign/evidence/spec-01/final/contracts_check.py:85:5: S101 Use of `assert` detected
+   |
+83 |     new_routes = routes(ast.parse((ROOT / api_path).read_text()))
+84 |     assert set(old_routes) <= set(new_routes)
+85 |     assert new_routes.index("router.get /workflows/node-types") < next(
+   |     ^^^^^^ S101
+86 |         index for index, path in enumerate(new_routes) if "{workflow_id}" in path
+87 |     )
+   |
+
+docs/changelog/workflow-config-redesign/evidence/spec-01/final/contracts_check.py:99:13: S101 Use of `assert` detected
+    |
+ 97 |                 else []
+ 98 |             )
+ 99 |             assert not any(
+    |             ^^^^^^ S101
+100 |                 module.startswith(("app.core", "app.services", "app.workflow.nodes")) for module in modules
+101 |             ), (name, modules)
+    |
+
+Found 4 errors.
+make: *** [lint] Error 1

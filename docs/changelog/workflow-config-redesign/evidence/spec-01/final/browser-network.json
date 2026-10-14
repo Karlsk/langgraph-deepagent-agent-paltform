@@ -1,0 +1,142 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/node-types",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/browser_spec01",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/browser_spec01",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/browser_spec01/tasks/updates",
+    "status": 404
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/browser_spec01/runs",
+    "status": 404
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/workflows/browser_spec01/tasks/stream",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/providers",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/providers",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/providers/alpha/models",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/providers/beta/models",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/workflows/validate",
+    "status": 200
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/workflows/browser_spec01",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/node-types",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/browser_spec01",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/browser_spec01",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/browser_spec01/tasks/updates",
+    "status": 404
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/browser_spec01/runs",
+    "status": 404
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/workflows/browser_spec01/tasks/stream",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/providers",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/providers",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/providers/alpha/models",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/providers/beta/models",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/workflows/validate",
+    "status": 200
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/workflows/browser_spec01",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/browser_spec01",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/browser_spec01/tasks/updates",
+    "status": 404
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/workflows/browser_spec01/runs",
+    "status": 404
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/workflows/browser_spec01/tasks/stream",
+    "status": 200
+  }
+]

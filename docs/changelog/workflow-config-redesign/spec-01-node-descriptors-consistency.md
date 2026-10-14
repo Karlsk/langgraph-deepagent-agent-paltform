@@ -1,9 +1,9 @@
 # Spec 01：节点描述统一与配置一致性
 
-> 状态：实施中；N01–N07 已实现并通过任务门禁；N08/N09 待实施。基线：`f0ec797b`；依赖：[总设计](00-overall-design.md)。
+> 状态：已实现并验收（2026-10-14 收口）；N01–N09 完成。基线：`f0ec797b`；依赖：[总设计](00-overall-design.md)。
 > 目标：用户已填写的配置不因其他区域编辑丢失；已知节点在预检、保存、编译、目录和调试中具有一致的静态语义。
 
-> **2026-10-13 实施准备**：用户已授权按本 spec 实施，并明确使用本地 `workflow-reimp` 分支、不使用 worktree。[基线](evidence/spec-01/baseline/README.md)通过；[契约定向修订提案](spec-01-contract-proposal.md)与[实施计划](../../superpowers/plans/2026-10-13-workflow-config-redesign-spec-01.md)已获用户确认，权威契约已定向同步。N01–N07 已实现；任务证据见 [执行账本](evidence/spec-01/progress.md)，N08/N09 尚未完成。
+> **2026-10-13 实施准备**：用户已授权按本 spec 实施，并明确使用本地 `workflow-reimp` 分支、不使用 worktree。[基线](evidence/spec-01/baseline/README.md)通过；[契约定向修订提案](spec-01-contract-proposal.md)与[实施计划](../../superpowers/plans/2026-10-13-workflow-config-redesign-spec-01.md)已获用户确认，权威契约已定向同步。N01–N09 已实现、独立终审并完成七维验收；见[执行账本](evidence/spec-01/progress.md)与[验收报告](evidence/spec-01/final/verification-report.md)。spec 02–04 继续未实施、未冻结。
 
 ## 1. 范围与前提
 
@@ -94,8 +94,8 @@ S01-13：默认字段单源必须保留版本语义：v2固定输出、配置默
 - [x] N05：实现最小原子删除与草稿错误所有权，GREEN。
 - [x] N06：RED覆盖注册描述、默认契约隔离、未知类型、静态准入与目录一致。
 - [x] N07：实现共同描述、纯静态校验及只读接口；接入既有路径。
-- [ ] N08：前端消费描述生成默认值，固定/声明/依赖输出来源可识别。
-- [ ] N09：门禁、真实浏览器和受影响集成验证；更新验收事实。
+- [x] N08：前端消费描述生成默认值，固定/声明/依赖输出来源可识别。
+- [x] N09：门禁、真实浏览器和受影响集成验证；更新验收事实。
 
 N02→N03、N04→N05、N06→N07严格RED/GREEN；N03与N05可并行；N08依赖N07。不得用通过旧测试代替新反例失败记录。
 
@@ -108,3 +108,15 @@ N02→N03、N04→N05、N06→N07严格RED/GREEN；N03与N05可并行；N08依�
 后端unit/lint/typecheck、前端type-check/test/build均通过，覆盖率按总设计执行。浏览器必须验证编辑Agent参数→高级配置→保存重载、模型选择→实际mock调用、键盘/右键/批量删除、无效JSON关闭与修复、同名显示名选择。若浏览器受环境限制，验收标“未完成”，不得以静态推断替代。
 
 完成结果：现行v2行为保留；01引入的准入变化已有权威契约更新；本阶段无数据库数据迁移，产品简单表单仍由03交付。
+
+
+## 8. 2026-10-14 验收收口
+
+- [x] N01–N09、S01-01..13 的任务门禁与新行为 RED→GREEN 已完成。
+- [x] 独立终审 Important 2 经一次修复闭环；无遗留 Critical/Important/Minor。
+- [x] 后端 4163 unit、前端 1418 tests、一次性 PostgreSQL 45 integration；lint/typecheck/compileall/type-check/build 通过。
+- [x] workflow 覆盖率94.47%（≥80%）；三个新增前端核心模块语句/行100%，实际范围见报告。
+- [x] 真实浏览器完成连续编辑/保存重载、环境与同名 Provider 实际 fake 调用、四类删除、Loop 三策略、无效 JSON 保留/修复、同名变量选择。
+- [x] 历史 published/root/子 pin 的冷热执行与正文/hash/事务零改写；公共签名、依赖方向与目录无凭据检查通过。
+
+[七维验收](evidence/spec-01/final/verification-report.md)、[独立终审](evidence/spec-01/final/independent-review.md)、[持久证据入口](evidence/spec-01/final/README.md)。工作保留在本地 workflow-reimp，未 push/merge/deploy；没有产品数据库迁移。原代码事实和前期审批记录保留调查时点边界。
