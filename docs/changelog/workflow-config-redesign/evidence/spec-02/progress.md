@@ -130,3 +130,5 @@ Task 9: complete (commits d87ebd4..cf7f0c0, tests: uv run --no-sync pytest tests
 Task9最终收口：最终unit4381/PG400/FE1386、make check0错误0警告、compileall、type/build、冻结签名、dependency/app import和性能冒烟均PASS；workflow94.37%、合并host LLM94.13%、前端核心5文件99.81%。最终源码cf7f0c05，随后8测试仅格式化AST相同；source-fingerprint/diff记录实际字节。唯一review三Important修复闭环，无deferred Minor；完整O/S/场景映射见final/verification-report.md。
 
 Task9环境事件纠正边界：最终harness仅禁memory_add，真实L2 context_record保持并验证新chat两轮/刷新历史；上面早期“记忆/上下文都禁用”的初步记录不作为最终事实。最终guard为lazy HTTP block和owned15449 TCP-only，真实vendor请求的旧chat证据排除。原始失败与修复输出均保留。
+
+Task9交付：代码修复cf7f0c05、验收证据与状态8e6878dd已提交；doc gzip链接再次全量校验。专用PG容器/8009后端/5179 Vite/自建tab/本计划scratch在证据提交后清理，身份及复制字节核验见final/cleanup.json。finishing-a-development-branch沿用当前分支本地交付，未push/merge/deploy，无未完成Spec02任务。

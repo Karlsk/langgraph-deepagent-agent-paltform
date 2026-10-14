@@ -1,6 +1,10 @@
 {
   "status": "PASS",
-  "local_links_checked": 6,
+  "documents": 7,
+  "local_links_checked": 125,
+  "source_file_sha256_verified": 700,
+  "compressed_sha256_verified": true,
   "O01_to_O12_completed": true,
-  "compressed_sha256_verified": true
+  "cleanup": "PASS",
+  "note": "Final check after compressed-link correction and owned-resource cleanup."
 }

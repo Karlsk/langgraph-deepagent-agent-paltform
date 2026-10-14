@@ -18,7 +18,7 @@
 | 依赖、现有产品回归 | PASS；历史兼容N/A | kernel依赖方向通过，仅既有api/security composition roots使用app.core；隔离app.main导入通过；保留快照/pin/history/audit/SSE回归。产品未上线，不执行历史DSL转换/兼容门禁 |
 | 性能冒烟 | PASS | 单元最慢3.97s（冷导入隔离），无>5s；纯模块导入无DB/网络副作用；snippet三规模并发/重复粘贴性能测试通过，无生产SLO声明 |
 
-原始输出：[unit](unit-final.log.gz)、[PG](pg-accepted-current.log)、[前端与覆盖](frontend-accepted-current.log.gz)、[make check](check-accepted.log)、[type-check](frontend-type-accepted.log.gz)、[build](frontend-build-accepted.log.gz)、[compileall](compileall.log)、[新签名](signatures.json)、[既有签名](established-signatures.log.gz)、[依赖](dependencies.json)、[app import](app-import.log.gz)、[importtime](import-time.log.gz)。所有最终门禁退出0；旧失败日志仅作诊断。
+原始输出：[unit](unit-final.log.gz)、[PG](pg-accepted-current.log)、[前端与覆盖](frontend-accepted-current.log.gz)、[make check](check-accepted.log)、[type-check](frontend-type-accepted.log.gz)、[build](frontend-build-accepted.log.gz)、[compileall](compileall.log)、[新签名](signatures.json)、[既有签名](established-signatures.log)、[依赖](dependencies.json)、[app import](app-import.log.gz)、[importtime](import-time.log.gz)。所有最终门禁退出0；旧失败日志仅作诊断。
 
 覆盖率逐模块和缺失行见[完整JSON](coverage.json.gz)及[摘要](coverage-summary.json)。低于80%的单模块：既有host service 73.91%、sandbox_worker 40%、store 71.85%；主要是子进程及真实PG路径未计入unit覆盖。本阶段门槛是workflow整体80%，新model_parameters 100%、outputs_contract 100%、output_bindings 90%、OutputNode 96%、LLMNode 97%。建议后续用子进程覆盖汇集/PG coverage补齐这些既有路径；不将unit数字冒充其覆盖。前端核心范围为taskOutputs、nodeDescriptors、v2Catalog、OutputNodeForm、LlmNodeForm；分支90.83%、函数83.33%，不是整个前端覆盖率。
 
@@ -98,7 +98,7 @@ Task9结束专项139 passed/3 warnings/5.98s，在最终全量之后只确认当
 
 浏览器无JS error，有一条既有Element Plus width0警告，见browser-console.json。backend重启使旧InMemory task id补读404，发生在新的POST /tasks/stream之前，持久审计回退200；新运行成功，PG/live重放测试通过。327 unit warnings包括覆盖收集与既有ReAct弃用及三项测试有意传递use_responses_api的SDK提示；PG两条ReAct弃用；构建有既有Rollup注释/chunk提示。保留范围界限：实际供应商原生能力、生产Langfuse平台与生产lifespan未在线验证；SDK callbacks/raw usage/离线trace已覆盖。
 
-PG只使用带task/purpose标签的容器`pml-spec02-final-pg-d87ebd4f`（id `0e974c221394f516d59fb0438c72eba62463011bf13acf1a33f4fb341fb71469`），127.0.0.1:15449，workflow_fix01_test/workflow_test，migration head `w9e5c1a7f3d4`；身份/label见pg-identity.json和pg-labels.json，迁移输出见pg-migration.log。部署15432/8000及其他容器未使用。仅在证据持久化提交后清理本次容器、8009后端、5179 Vite及自建浏览器tab。清理结果另存cleanup.json。
+PG只使用带task/purpose标签的容器`pml-spec02-final-pg-d87ebd4f`（id `0e974c221394f516d59fb0438c72eba62463011bf13acf1a33f4fb341fb71469`），127.0.0.1:15449，workflow_fix01_test/workflow_test，migration head `w9e5c1a7f3d4`；身份/label见pg-identity.json和pg-labels.json，迁移输出见pg-migration.log。部署15432/8000及其他容器未使用。仅在证据持久化提交后清理本次容器、8009后端、5179 Vite及自建浏览器tab。清理已完成，见[清理记录](cleanup.json)；容器身份和两个进程命令再次核验后移除，当前分支及其他资源保留。
 
 SDN开发模板的assign仍为P8未实现依赖，按当前准入报NODE_TYPE_UNKNOWN；不是Spec02待修漏洞。用户草稿不改写或删除；版本、审计、聊天历史作为当前产品功能保留，历史DSL兼容N/A。
 
