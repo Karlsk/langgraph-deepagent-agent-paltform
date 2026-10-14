@@ -80,7 +80,17 @@ def snapshot_fingerprint(session: Session) -> tuple[list[tuple], list[tuple]]:
     return versions, current
 
 
-@pytest.mark.parametrize("binding", ["range-provider", "extra-provider", "extra-environment"])
+@pytest.mark.parametrize(
+    "binding",
+    [
+        "range-provider",
+        "extra-provider",
+        "extra-environment",
+        "reserved-provider",
+        "reserved-model-provider",
+        "token-alias-provider",
+    ],
+)
 def test_old_published_root_and_child_pin_execute_warm_and_cold_without_rewrites(
     pg_session: Session,
     mirror_dir: Path,
@@ -93,6 +103,19 @@ def test_old_published_root_and_child_pin_execute_warm_and_cold_without_rewrites
         child.nodes[0].config = {"extra_params": {"top_p": 0.8}}
         if binding == "extra-provider":
             child.nodes[0].config["provider_ref"] = "offline/model"
+    legacy_assembly = {
+        "max_retries": 41,
+        "model_name": "unused-old-hint",
+        "base_url": "https://unused.invalid",
+        "api_key": "unused-offline-only",
+    }
+    if binding == "reserved-provider":
+        child.nodes[0].config = {"provider_ref": "offline/model", "extra_params": legacy_assembly}
+    if binding == "token-alias-provider":
+        child.nodes[0].config = {
+            "provider_ref": "offline/model",
+            "extra_params": {"max_tokens": 17, "max_completion_tokens": 23},
+        }
     assert any(
         issue.code in {"NODE_PARAMETER_UNSUPPORTED", "NODE_PARAMETER_CONFLICT"}
         for issue in check_node_static(child.nodes[0], mode="submission")
@@ -140,7 +163,12 @@ def test_old_published_root_and_child_pin_execute_warm_and_cold_without_rewrites
         calls.append((ref, overrides.copy()))
         return llm_store.build_chat_model(
             Provider(name="offline", type="openai", auth_config={"api_key": "offline-only"}),
-            ModelConfig(name="model", model_id="historical-model", provider_id=1),
+            ModelConfig(
+                name="model",
+                model_id="historical-model",
+                provider_id=1,
+                extra_params=legacy_assembly if binding == "reserved-model-provider" else {},
+            ),
             workflow_overrides=overrides,
         )
 
@@ -177,8 +205,20 @@ def test_old_published_root_and_child_pin_execute_warm_and_cold_without_rewrites
     assert len(clients) == 4
     if binding == "extra-environment":
         assert all(client["model_kwargs"]["top_p"] == 0.8 for client in clients)
+    elif binding == "token-alias-provider":
+        assert all(client["max_completion_tokens"] == 17 and client["model_kwargs"] == {} for client in clients)
+    elif binding == "reserved-provider":
+        assert all(client["model_kwargs"] == {} for client in clients)
     else:
-        assert all(client["top_p"] == (2 if binding == "range-provider" else 0.8) for client in clients)
+        assert all(
+            client["top_p"] == (2 if binding in {"range-provider", "reserved-model-provider"} else 0.8)
+            for client in clients
+        )
+    assert all(
+        client["model"] == "historical-model" and "base_url" not in client
+        for client in clients
+        if binding != "extra-environment"
+    )
     assert all(client["max_retries"] == 0 for client in clients)
     assert writes == []
     assert snapshot_fingerprint(pg_session) == before

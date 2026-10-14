@@ -26,6 +26,7 @@ from app.core.config import settings
 from app.core.logging import logger
 from app.models.provider import DEFAULT_MODEL_REF, ModelConfig, Provider, ProviderHealth
 from app.services.provider_facts import _load_model_rows, parse_model_ref as parse_model_ref
+from app.workflow.node_types import RESERVED_GENERATION_PARAMETERS
 
 # Every effective field (including auth_config secrets) feeds the content
 # hash so key rotation / endpoint changes always drift the compile
@@ -83,7 +84,14 @@ def build_chat_model(
     """
     extra = model.extra_params or {}
     if workflow_overrides is not None:
-        extra = {**extra, **workflow_overrides}
+        # New submissions reject assembly keys in the pure checker. Historical
+        # provider extras used to be ignored; they must neither reject old runs
+        # nor replace the resource's identity, endpoint, credentials or retries.
+        extra = {
+            key: value
+            for key, value in {**extra, **workflow_overrides}.items()
+            if key not in RESERVED_GENERATION_PARAMETERS
+        }
     kwargs: dict[str, object] = {
         "model": model.model_id,
         "api_key": SecretStr(str(provider.auth_config.get("api_key", ""))),
@@ -97,28 +105,17 @@ def build_chat_model(
         kwargs["max_completion_tokens"] = extra["max_tokens"]
 
     if workflow_overrides is not None:
-        reserved = {
-            "model",
-            "model_name",
-            "api_key",
-            "openai_api_key",
-            "base_url",
-            "openai_api_base",
-            "max_retries",
-            "model_kwargs",
-            "http_client",
-            "http_async_client",
-            "callbacks",
-        }
-        if set(extra) & reserved:
-            raise ValueError("unsupported workflow model assembly parameters")
-        if "max_tokens" in extra and "max_completion_tokens" in extra:
-            raise ValueError("conflicting max_tokens and max_completion_tokens")
+        # Preserve the original max_tokens mapping when both historical aliases
+        # exist, without passing a second budget through model_kwargs.
+        if extra.get("max_tokens") is None and extra.get("max_completion_tokens") is not None:
+            kwargs["max_completion_tokens"] = extra["max_completion_tokens"]
         kwargs["max_retries"] = 0
         if extra.get("top_p") is not None:
             kwargs["top_p"] = extra["top_p"]
         kwargs["model_kwargs"] = {
-            key: value for key, value in extra.items() if key not in {"temperature", "max_tokens", "top_p"}
+            key: value
+            for key, value in extra.items()
+            if key not in {"temperature", "max_tokens", "max_completion_tokens", "top_p"}
         }
 
     logger.debug(
