@@ -191,13 +191,19 @@ class TestValidateOutputsContract:
     @pytest.mark.parametrize("declared", [FieldType.list, FieldType.json])
     def test_loose_types_check_presence_only(self, declared: FieldType) -> None:
         node = FakeNode(outputs=[FieldDef(key="v", type=declared)])
-        _validate_outputs_contract(node, {"v": "not-even-a-container"})
+        if declared is FieldType.json:
+            _validate_outputs_contract(node, {"v": "not-even-a-container"})
+        else:
+            with pytest.raises(ContractMismatchError):
+                _validate_outputs_contract(node, {"v": "not-even-a-container"})
         with pytest.raises(ContractMismatchError):
             _validate_outputs_contract(node, {})
 
     def test_object_without_declared_fields_is_black_box(self) -> None:
         node = FakeNode(outputs=[FieldDef(key="v", type=FieldType.object)])
-        _validate_outputs_contract(node, {"v": "anything-goes"})
+        with pytest.raises(ContractMismatchError):
+            _validate_outputs_contract(node, {"v": "anything-goes"})
+        _validate_outputs_contract(node, {"v": {"unknown": True}})
 
     def test_object_verifies_declared_subkeys(self) -> None:
         node = FakeNode(
@@ -212,7 +218,8 @@ class TestValidateOutputsContract:
                 )
             ]
         )
-        _validate_outputs_contract(node, {"tokens": {"in": 1, "out": 2, "extra": True}})
+        with pytest.raises(ContractMismatchError, match="tokens.extra"):
+            _validate_outputs_contract(node, {"tokens": {"in": 1, "out": 2, "extra": True}})
         with pytest.raises(ContractMismatchError) as missing:
             _validate_outputs_contract(node, {"tokens": {"in": 1}})
         assert "out" in str(missing.value)

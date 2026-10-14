@@ -65,6 +65,7 @@ def _identity_definition() -> dsl.WorkflowDefinition:
         ],
         nodes=[make_node("a", inputs=values)],
         outputs=[dsl.FieldDef(key=name, type=dsl.FieldType.str) for name in values],
+        result_bindings={"a": {name: {"ref": ["nodes", "a", "outputs", name]} for name in values}},
     )
 
 
@@ -84,7 +85,10 @@ def test_normalized_detached_inputs_identity_and_paired_nodes() -> None:
     assert ctx.input_data["name"] == "Ada"
     assert result.run_id == result.output["run_id"] == ctx.run_id == ctx.root_run_id
     assert len(ctx.trace_id) == 32 and ctx.trace_id == result.output["trace_id"]
-    assert recorder.nodes == [(ctx.run_id, "a", "probe", result.output)]
+    assert recorder.nodes == [
+        (ctx.run_id, "a", "probe", result.output),
+        (ctx.run_id, "formal_result_0", "output", result.output),
+    ]
     assert recorder.ends[0][:4] == (ctx.run_id, "a", result.output, None)
     assert yaml.safe_load(ctx.definition_snapshot)["workflow_id"] == "wf_test"
     assert _RUN_CONTEXT.get() is None and _RUN_STACK.get() == () and get_run_collector() is None
@@ -95,12 +99,17 @@ def test_recorder_exceptions_are_safe_and_do_not_change_result(method: str) -> N
     """Each audit boundary is best effort without exposing exception payloads."""
     recorder = Recorder(method)
     registry = WorkflowRegistry(recorder=recorder)
-    registry.register_workflow(make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)]))
+    registry.register_workflow(
+        make_definition(
+            outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+            result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+        )
+    )
     with structlog.testing.capture_logs() as logs:
         result = registry.execute_workflow("wf_test", {})
     assert result.status == "success" and result.output == {"value": "from_a"}
     assert len(recorder.finished) == 1
-    assert len(recorder.nodes) == len(recorder.ends) == 1
+    assert len(recorder.nodes) == len(recorder.ends) == 2
     assert any(log["event"] == "workflow_recorder_failed" for log in logs)
     assert "payload-canary-947" not in repr(logs)
     assert _RUN_CONTEXT.get() is None and get_run_collector() is None
@@ -111,7 +120,12 @@ def test_partial_recorder_method_failure_remains_best_effort(monkeypatch: pytest
     recorder = Recorder("start_run")
     monkeypatch.setattr(recorder, "start_run", partial(recorder.start_run))
     registry = WorkflowRegistry(recorder=recorder)
-    registry.register_workflow(make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)]))
+    registry.register_workflow(
+        make_definition(
+            outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+            result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+        )
+    )
     with structlog.testing.capture_logs() as logs:
         result = registry.execute_workflow("wf_test", {})
     assert result.status == "success" and result.output == {"value": "from_a"}
@@ -151,13 +165,32 @@ def test_invalid_initial_input_never_reaches_run_start() -> None:
     assert recorder.started == recorder.finished == recorder.nodes == recorder.ends == []
 
 
-def test_task_output_violation_finishes_failed_run() -> None:
+def test_task_output_violation_finishes_failed_run(monkeypatch: pytest.MonkeyPatch) -> None:
     """Final output contract failures must close an already started audit run."""
     recorder = Recorder()
     registry = WorkflowRegistry(recorder=recorder)
     registry.register_workflow(
-        make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.int)])
+        make_definition(
+            outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+            result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+        )
     )
+    original = registry._builder.build_graph
+
+    def corrupt_result(*args: Any, **kwargs: Any) -> Any:
+        built = original(*args, **kwargs)
+        invoke = built.compiled_graph.invoke
+
+        def invalid(*inner_args: Any, **inner_kwargs: Any) -> dict:
+            final = invoke(*inner_args, **inner_kwargs)
+            final["output"]["value"] = 1
+            return final
+
+        built.compiled_graph.invoke = invalid
+        return built
+
+    registry._compiled.clear()
+    monkeypatch.setattr(registry._builder, "build_graph", corrupt_result)
     result = registry.execute_workflow("wf_test", {})
     assert result.status == "failed"
     assert len(recorder.started) == 1
@@ -175,6 +208,7 @@ def test_nested_lineage_and_parent_link_survive_child_failure(failure: str) -> N
         inputs=[dsl.FieldDef(key="child_name", type=dsl.FieldType.str)],
         nodes=[make_node("a", inputs={"value": 7 if failure == "contract" else {"ref": ["input", "child_name"]}})],
         outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
     )
     if failure != "missing":
         registry.register_workflow(child)
@@ -246,11 +280,16 @@ def test_audit_metadata_is_invocation_private_and_not_a_variable(monkeypatch: py
             ],
             edges=[dsl.Edge(source="a", target="b"), dsl.Edge(source="b", target="END")],
             outputs=[dsl.FieldDef(key="observed", type=dsl.FieldType.object)],
+            result_bindings={"b": {"observed": {"ref": ["nodes", "b", "outputs", "observed"]}}},
         )
     )
     result = registry.execute_workflow("wf_test", {})
     assert result.status == "success"
     assert set(result.output["observed"]) == {"finished_at"}
     assert len(seen) == 2 and seen[0] is not seen[1]
-    assert all(end[4].span_id == "private-span" and end[4].tokens == {"in": 2, "out": 3} for end in recorder.ends)
+    assert all(
+        end[4].span_id == "private-span" and end[4].tokens == {"in": 2, "out": 3}
+        for end in recorder.ends
+        if end[1] in {"a", "b"}
+    )
     assert _NODE_META.get() is None

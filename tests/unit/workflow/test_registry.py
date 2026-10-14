@@ -130,7 +130,10 @@ def test_register_and_get() -> None:
 def test_register_with_frozen_defn_keyword_executes() -> None:
     """The documented defn keyword registers a runnable definition."""
     registry = WorkflowRegistry()
-    defn = make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+    defn = make_definition(
+        outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+    )
 
     assert registry.register_workflow(defn=defn) == "wf_test"
     assert registry.get_workflow_definition("wf_test") == defn
@@ -142,7 +145,10 @@ def test_register_with_frozen_defn_keyword_executes() -> None:
 def test_register_uncompiled_executes_lazily_and_caches_the_compile() -> None:
     """register_uncompiled stores the definition only; the first execute compiles once (cache key (id, version))."""
     registry = WorkflowRegistry()
-    defn = make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+    defn = make_definition(
+        outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+    )
     registry.register_uncompiled(defn)
     assert registry.has_workflow("wf_test")
 
@@ -196,7 +202,10 @@ def test_query_lenient_returns_for_unknown_id() -> None:
 def test_re_register_new_version_recompiles_and_old_pin_stays_cached() -> None:
     """A bumped version compiles fresh; an explicit old version still runs the cached graph."""
     registry = WorkflowRegistry()
-    first = make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+    first = make_definition(
+        outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+    )
     first.version = 1
     registry.register_workflow(first)
     assert registry.execute_workflow("wf_test", {}).output == {"value": "from_a"}
@@ -204,6 +213,7 @@ def test_re_register_new_version_recompiles_and_old_pin_stays_cached() -> None:
     second = make_definition(
         nodes=[make_node("a", inputs={"value": "v2"})],
         outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
     )
     second.version = 2
     registry.register_workflow(second)
@@ -228,9 +238,17 @@ def test_register_same_version_drops_stale_cache_entry() -> None:
     """Re-registering under the same version invalidates the cached compile of that key."""
     registry = WorkflowRegistry()
     outputs = [dsl.FieldDef(key="value", type=dsl.FieldType.str)]
-    registry.register_workflow(make_definition(outputs=outputs))
+    registry.register_workflow(
+        make_definition(outputs=outputs, result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}})
+    )
     assert registry.execute_workflow("wf_test", {}).output == {"value": "from_a"}
-    registry.register_workflow(make_definition(nodes=[make_node("a", inputs={"value": "fresh"})], outputs=outputs))
+    registry.register_workflow(
+        make_definition(
+            nodes=[make_node("a", inputs={"value": "fresh"})],
+            outputs=outputs,
+            result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+        )
+    )
     assert registry.execute_workflow("wf_test", {}).output == {"value": "fresh"}
 
 
@@ -244,6 +262,7 @@ def test_execute_returns_projected_run_result() -> None:
         nodes=[make_node("a"), make_node("b", inputs={"value": {"ref": ["nodes", "a", "outputs", "value"]}})],
         edges=[dsl.Edge(source="a", target="b"), dsl.Edge(source="b", target="END")],
         outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        result_bindings={"b": {"value": {"ref": ["nodes", "b", "outputs", "value"]}}},
     )
     registry.register_workflow(defn)
     result = registry.execute_workflow("wf_test", {})
@@ -358,6 +377,7 @@ def test_secrets_resolve_from_process_env() -> None:
         nodes=[make_node("a", inputs={"value": {"ref": ["secrets", "token"]}})],
         secrets={"token": dsl.SecretRef(env="WF_TEST_TOKEN")},
         outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
     )
     registry.register_workflow(defn)
     with pytest.MonkeyPatch.context() as mp:
@@ -420,8 +440,18 @@ nodes:
     outputs:
       - key: value
         type: str
+  - key: result
+    type: output
+    config: {{}}
+    inputs:
+      value: {{ref: [nodes, start, outputs, value]}}
+    outputs:
+      - key: value
+        type: str
 edges:
   - source: start
+    target: result
+  - source: result
     target: END
 """
 
@@ -515,7 +545,12 @@ def test_failed_compile_can_retry_and_concurrent_first_use_shares_complete_graph
 ) -> None:
     """A failed build poisons no cache; simultaneous callers see one complete success."""
     registry = WorkflowRegistry()
-    registry.register_uncompiled(make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)]))
+    registry.register_uncompiled(
+        make_definition(
+            outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+            result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+        )
+    )
     original = GraphBuilder.build_graph
     attempts: list[int] = []
     start = Barrier(4)
@@ -544,7 +579,12 @@ def test_failed_compile_can_retry_and_concurrent_first_use_shares_complete_graph
 def test_eager_failed_replacement_keeps_previous_definition_and_graph(monkeypatch: pytest.MonkeyPatch) -> None:
     """Explicit eager registration publishes only a completely built replacement."""
     registry = WorkflowRegistry()
-    registry.register_workflow(make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)]))
+    registry.register_workflow(
+        make_definition(
+            outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+            result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+        )
+    )
     replacement = make_definition().model_copy(update={"version": 2})
     with monkeypatch.context() as changes:
         changes.setattr(GraphBuilder, "build_graph", lambda *args, **kwargs: (_ for _ in ()).throw(ValueError("bad")))
@@ -584,6 +624,7 @@ def test_resolved_build_keeps_default_created_cycle_budget_after_replacement(mon
             dsl.Edge(source="b", target="a"),
             dsl.Edge(source="finish", target="END"),
         ],
+        result_bindings={"finish": {"value": {"ref": ["nodes", "finish", "outputs", "value"]}}},
     )
     recorder = _RecordingRecorder()
     registry = WorkflowRegistry(no_match_policy="default", recorder=recorder)
@@ -603,10 +644,10 @@ def test_resolved_build_keeps_default_created_cycle_budget_after_replacement(mon
     assert earlier is not later
     # Two variants share an id/version but retain different actual routing graphs.
     with _compiled_budget(earlier):
-        assert registry._builder.recursion_limit(defn) == 22
+        assert registry._builder.recursion_limit(defn) == 23
     with _compiled_budget(later):
-        assert registry._builder.recursion_limit(defn) == 4
-    assert registry._builder.recursion_limit(defn) == 4
+        assert registry._builder.recursion_limit(defn) == 5
+    assert registry._builder.recursion_limit(defn) == 5
     calls.clear()
     assert registry.execute_workflow(defn.workflow_id, {}).status == "success"
     assert calls.count("a") == 1

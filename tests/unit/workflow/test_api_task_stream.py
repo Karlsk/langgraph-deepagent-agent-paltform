@@ -88,6 +88,8 @@ def test_prestream_failure_has_no_run(
     if condition == "kind":
         definition = client.app.state.workflow_registry.get_workflow_definition(workflow_id)
         definition.kind = "chat"
+        definition.nodes = [node for node in definition.nodes if node.type != "output"]
+        definition.edges = []
         definition.outputs[0].key = "answer"
         definition.nodes[0].outputs[0].key = "answer"
         definition.nodes[0].inputs = {"answer": "hello"}

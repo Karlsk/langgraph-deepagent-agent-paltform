@@ -8,7 +8,7 @@ from app.core.config import Settings
 from app.workflow import validation
 from app.workflow.dsl import Edge, FieldDef, FieldType, Node, WorkflowDefinition
 from app.workflow.validation import Severity, ValidationContext, WorkflowMeta, validate_definition
-from tests.unit.workflow.p4_fixtures import caller, historical_output_consumer, leaf
+from tests.unit.workflow.p4_fixtures import bind_result, caller, historical_output_consumer, leaf
 from tests.unit.workflow.semantic_plugins import register_semantic_plugins
 
 pytestmark = pytest.mark.unit
@@ -200,6 +200,7 @@ def test_preparation_error_suppresses_dependent_output_noise() -> None:
         )
     )
     parent.edges = [Edge(source="call_child", target="consume"), Edge(source="consume", target="END")]
+    bind_result(parent, source="consume", bindings={"value": {"ref": ["nodes", "consume", "outputs", "value"]}})
     assert codes(parent, facts(leaf())) == ["SUBWORKFLOW_CONFIG_INVALID", "NODE_CONFIG_INVALID"]
 
 
@@ -212,6 +213,7 @@ def test_output_refs_use_selected_child_contract_not_client_declaration() -> Non
     )
     parent.edges = [Edge(source="call_child", target="consume"), Edge(source="consume", target="END")]
     parent.outputs = [FieldDef(key="response", type=FieldType.str)]
+    bind_result(parent, source="consume", bindings={"response": {"ref": ["nodes", "consume", "outputs", "response"]}})
     assert codes(parent, facts(leaf())) == ["REF_TYPE_INCOMPATIBLE"]
 
 
@@ -235,6 +237,9 @@ def test_historical_refs_use_selected_descendant_outputs_without_mutating_facts(
     child = historical_output_consumer()
     parent = caller()
     parent.outputs = [field.model_copy(deep=True) for field in child.outputs]
+    bind_result(
+        parent, source="call_child", bindings={"response": {"ref": ["nodes", "call_child", "outputs", "response"]}}
+    )
     ctx = facts(child, grandchild)
     before, facts_before = parent.model_dump(), ctx.model_dump()
     report = validate_definition(parent, ctx)

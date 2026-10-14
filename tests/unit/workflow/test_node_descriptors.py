@@ -97,7 +97,7 @@ def test_cold_pure_imports_do_not_load_runtime_or_host() -> None:
     script = """import sys, json
 from app.workflow.node_types import list_node_descriptors
 value = list_node_descriptors().model_dump(mode="json")
-assert len(value["node_types"]) == 6
+assert len(value["node_types"]) == 7
 assert not any(name.startswith(("app.core", "app.services", "app.workflow.nodes", "langchain", "langgraph", "httpx")) for name in sys.modules)
 print(json.dumps(value, sort_keys=True))
 """
@@ -109,38 +109,73 @@ print(json.dumps(value, sort_keys=True))
         env={**os.environ, "OPENAI_API_KEY": "spec01-never-export-key"},
     )
     assert result.returncode == 0, result.stderr
-    assert len(json.loads(result.stdout)["node_types"]) == 6
+    assert len(json.loads(result.stdout)["node_types"]) == 7
     assert "spec01-never-export-key" not in result.stdout
 
 
 def test_plugin_descriptor_checker_and_catalog_share_registered_semantics() -> None:
     """One plugin registration supplies defaults, input type checks and field issues."""
     descriptor = NodeDescriptor(
-        type='semantic_plugin', inputs_open=False,
-        input_slots={'text': InputSlot(accepted_types=[FieldType.str], required=True)},
-        default_outputs=[FieldDef(key='result', type=FieldType.str)],
+        type="semantic_plugin",
+        inputs_open=False,
+        input_slots={"text": InputSlot(accepted_types=[FieldType.str], required=True)},
+        default_outputs=[FieldDef(key="result", type=FieldType.str)],
     )
+
     def static_check(node: Node) -> list[NodeStaticIssue]:
-        return [NodeStaticIssue(code='NODE_CONFIG_INVALID', path=('config', 'setting'), message='setting required')] if not node.config.get('setting') else []
-    factory.register_node_type('semantic_plugin', RecordingNode, descriptor=descriptor, static_check=static_check)
-    root = Node(key='root', type='semantic_plugin', config={'setting': True}, inputs={'text': 'literal'}, outputs=[FieldDef(key='number', type=FieldType.int)])
-    consumer = Node(key='use', type='semantic_plugin', inputs={'text': {'ref': ['nodes', 'root', 'outputs', 'number']}})
-    definition = WorkflowDefinition(workflow_id='plugin_semantics', entry_point='root', nodes=[root, consumer], edges=[Edge(source='root', target='use')])
+        return (
+            [NodeStaticIssue(code="NODE_CONFIG_INVALID", path=("config", "setting"), message="setting required")]
+            if not node.config.get("setting")
+            else []
+        )
+
+    factory.register_node_type("semantic_plugin", RecordingNode, descriptor=descriptor, static_check=static_check)
+    root = Node(
+        key="root",
+        type="semantic_plugin",
+        config={"setting": True},
+        inputs={"text": "literal"},
+        outputs=[FieldDef(key="number", type=FieldType.int)],
+    )
+    consumer = Node(
+        key="use", type="semantic_plugin", inputs={"text": {"ref": ["nodes", "root", "outputs", "number"]}}
+    )
+    definition = WorkflowDefinition(
+        workflow_id="plugin_semantics",
+        entry_point="root",
+        nodes=[root, consumer],
+        edges=[Edge(source="root", target="use")],
+    )
     issues = validate_definition(definition, ValidationContext(phase=Phase.publish)).issues
-    assert any(item.code == 'REF_TYPE_INCOMPATIBLE' for item in issues)
-    assert any(item.code == 'NODE_CONFIG_INVALID' and item.path == ('nodes', '1', 'config', 'setting') and item.phase is Phase.publish for item in issues)
-    assert build_catalog(definition).nodes['use'].outputs[0].path == ['nodes', 'use', 'outputs', 'result']
+    assert any(item.code == "REF_TYPE_INCOMPATIBLE" for item in issues)
+    assert any(
+        item.code == "NODE_CONFIG_INVALID"
+        and item.path == ("nodes", "1", "config", "setting")
+        and item.phase is Phase.publish
+        for item in issues
+    )
+    assert build_catalog(definition).nodes["use"].outputs[0].path == ["nodes", "use", "outputs", "result"]
     # The original plugin snapshot path retains open input semantics and no new checker.
-    historical = validate_definition(definition, ValidationContext(node_admission='snapshot'))
-    assert not any(item.code in {'NODE_CONFIG_INVALID', 'REF_TYPE_INCOMPATIBLE'} for item in historical.issues)
-    definition.nodes[1].inputs['unknown'] = 'kept'
-    assert any(item.code == 'NODE_INPUTS_UNKNOWN_KEY' for item in validate_definition(definition, ValidationContext()).issues)
+    historical = validate_definition(definition, ValidationContext(node_admission="snapshot"))
+    assert not any(item.code in {"NODE_CONFIG_INVALID", "REF_TYPE_INCOMPATIBLE"} for item in historical.issues)
+    definition.nodes[1].inputs["unknown"] = "kept"
+    assert any(
+        item.code == "NODE_INPUTS_UNKNOWN_KEY" for item in validate_definition(definition, ValidationContext()).issues
+    )
 
 
 def test_frontend_server_fixture_cannot_drift_from_builtin_descriptors() -> None:
     """Frontend test defaults are generated server facts, not a second semantic table."""
     fixture = json.loads((Path(__file__).parents[3] / "agent-web/tests/fixtures/node-descriptors.json").read_text())
-    assert {item["type"] for item in fixture["node_types"]} == {"llm", "react", "http", "python", "loop", "subworkflow"}
+    assert {item["type"] for item in fixture["node_types"]} == {
+        "llm",
+        "react",
+        "http",
+        "python",
+        "loop",
+        "subworkflow",
+        "output",
+    }
     for item in fixture["node_types"]:
         descriptor = get_node_descriptor(item["type"])
         assert descriptor is not None

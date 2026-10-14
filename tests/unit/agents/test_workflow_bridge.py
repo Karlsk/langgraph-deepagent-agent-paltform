@@ -19,7 +19,7 @@ from app.workflow.dsl import FieldDef, FieldType, Node, WorkflowDefinition
 from app.workflow.models import WorkflowNotFoundError
 from app.workflow.nodes.python_node import PythonNode
 from app.workflow.registry import WorkflowRegistry
-from tests.unit.workflow.p4_fixtures import caller, leaf
+from tests.unit.workflow.p4_fixtures import bind_result, caller, leaf
 
 pytestmark = pytest.mark.unit
 
@@ -62,7 +62,7 @@ def test_host_binds_each_refreshed_selection(monkeypatch: pytest.MonkeyPatch, in
     field = FieldDef(key="value", type=FieldType.int)
 
     def leaf(key: str, value: int) -> WorkflowDefinition:
-        return WorkflowDefinition(
+        definition = WorkflowDefinition(
             workflow_id=key,
             entry_point="a",
             outputs=[field],
@@ -75,9 +75,11 @@ def test_host_binds_each_refreshed_selection(monkeypatch: pytest.MonkeyPatch, in
                 )
             ],
         )
+        bind_result(definition, source="a", bindings={"value": {"ref": ["nodes", "a", "outputs", "value"]}})
+        return definition
 
     def caller(key: str, child: str) -> WorkflowDefinition:
-        return WorkflowDefinition(
+        definition = WorkflowDefinition(
             workflow_id=key,
             entry_point="call",
             outputs=[field],
@@ -90,6 +92,8 @@ def test_host_binds_each_refreshed_selection(monkeypatch: pytest.MonkeyPatch, in
                 )
             ],
         )
+        bind_result(definition, source="call", bindings={"value": {"ref": ["nodes", "call", "outputs", "value"]}})
+        return definition
 
     parent = caller("parent", "middle" if intermediate else "old_child")
     middle = caller("middle", "old_child")
@@ -156,6 +160,7 @@ def test_selected_versions_are_registry_specific_nested_and_reset() -> None:
             )
         ],
     )
+    bind_result(old, source="a", bindings={"value": {"ref": ["nodes", "a", "outputs", "value"]}})
     new = old.model_copy(deep=True, update={"version": 2})
     new.nodes[0].config["code"] = "def main():\n    return {'value': 2}"
     first.register_uncompiled(old)
@@ -194,6 +199,7 @@ def test_selected_child_propagates_through_parallel_send(monkeypatch: pytest.Mon
             )
         ],
     )
+    bind_result(child, source="a", bindings={"value": {"ref": ["nodes", "a", "outputs", "value"]}})
     parent = WorkflowDefinition(
         workflow_id="parent",
         entry_point="batch",
@@ -208,6 +214,7 @@ def test_selected_child_propagates_through_parallel_send(monkeypatch: pytest.Mon
             ),
         ],
     )
+    bind_result(parent, source="batch", bindings={"collected": {"ref": ["nodes", "batch", "outputs", "collected"]}})
     new = child.model_copy(deep=True, update={"version": 2})
     new.nodes[0].config["code"] = "def main():\n    return {'value': 99}"
     registry = WorkflowRegistry()
@@ -253,6 +260,7 @@ def test_concurrent_invocations_keep_independent_current_selections(monkeypatch:
             )
         ],
     )
+    bind_result(old, source="a", bindings={"value": {"ref": ["nodes", "a", "outputs", "value"]}})
     new = old.model_copy(deep=True, update={"version": 2})
     new.nodes[0].config["code"] = "def main():\n    return {'value': 2}"
     registry = WorkflowRegistry()

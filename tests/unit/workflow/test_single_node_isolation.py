@@ -26,7 +26,7 @@ from app.workflow.dsl import FieldDef, FieldType, Node, Edge, WorkflowDefinition
 from app.services.workflow.node_debug import _execute_node_debug
 from app.services.workflow.memory_run_recorder import MemoryRunRecorder
 from tests.unit.workflow.test_single_node_execution import prepare
-from tests.unit.workflow.p4_fixtures import caller
+from tests.unit.workflow.p4_fixtures import bind_result, caller
 from tests.unit.workflow.p6_debug_fixtures import debug_python
 from app.workflow.nodes.factory import create_node
 from app.workflow.ports import NodeDeps, RunContext
@@ -81,6 +81,7 @@ def test_child_loop_no_sink_never_stringifies_output(monkeypatch: pytest.MonkeyP
         nodes=[Node(key="loop", type="loop", config={"items": [1], "body": ["emit"]}), debug_python()],
         edges=[Edge(source="loop", target="END")],
     )
+    bind_result(child, source="loop", bindings={"collected": {"ref": ["nodes", "loop", "outputs", "collected"]}})
     execution = prepare(caller("draft"), selected={("child", 1): child})
     monkeypatch.setattr("app.workflow.nodes.python_node.run_sandboxed", lambda *a, **kw: {"value": UnsafeString()})
     UnsafeString.calls = 0
@@ -287,6 +288,7 @@ def test_child_exception_observes_short_deadline_before_reset(monkeypatch: pytes
     child = leaf("child")
     child.nodes.append(debug_python("after"))
     child.edges = [Edge(source="emit", target="after"), Edge(source="after", target="END")]
+    bind_result(child, source="after", bindings={"value": {"ref": ["nodes", "emit", "outputs", "value"]}})
     execution = prepare(caller("draft", timeout=2), selected={("child", 1): child}, timeout=600)
     original = run_sandboxed
     calls: list[bool] = []

@@ -31,7 +31,7 @@ from app.schemas.workflow_debug import DebugLimits, DebugPrepareRequest
 from app.services.workflow import node_debug as debug
 from app.workflow.dsl import Edge, FieldDef, FieldType, Node, SecretRef, WorkflowDefinition
 from app.workflow.models import WorkflowNotFoundError
-from tests.unit.workflow.p4_fixtures import caller, leaf
+from tests.unit.workflow.p4_fixtures import bind_result, caller, leaf
 from tests.unit.workflow.p6_debug_fixtures import debug_definition, debug_python
 
 pytestmark = pytest.mark.unit
@@ -238,19 +238,22 @@ def test_invalid_actual_timeout_is_located_before_limits(db: Session, timeout: i
     assert report.issues[0].path == ("definition", "features", "timeout")
 
 
-def test_terminal_alias_loads_stale_empty_child_declarations(db: Session) -> None:
-    """Verify terminal alias loads stale empty child declarations."""
+def test_formal_output_ref_cannot_read_a_parallel_future_result(db: Session) -> None:
+    """A formal exit cannot precede a parallel consumer merely through an END edge."""
     root = caller(pin=None)
     root.nodes[0].outputs = []
     root.nodes.append(debug_python("consume", {"ref": ["output", "value"]}))
     root.nodes[-1].outputs = [FieldDef(key="result", type=FieldType.json)]
     root.nodes[-1].config["code"] = 'def main(value):\n    return {"result": value}'
-    root.edges = [Edge(source="call_child", target="END"), Edge(source="call_child", target="consume")]
+    root.edges = [
+        Edge(source="call_child", target="result"),
+        Edge(source="result", target="END"),
+        Edge(source="call_child", target="consume"),
+    ]
     seed(db, root, leaf())
     prepared, report = assemble(db, root, key="consume")
-    assert report.ok and prepared is not None
-    assert prepared.target.definition.nodes[0].config["version"] == 1
-    assert prepared.target.requirements[0].path == ("output", "value")
+    assert prepared is None and not report.ok
+    assert {issue.code for issue in report.issues} == {"REF_SIBLING_INVISIBLE"}
 
 
 def test_selected_closure_keeps_same_child_two_versions(db: Session) -> None:
@@ -261,6 +264,7 @@ def test_selected_closure_keeps_same_child_two_versions(db: Session) -> None:
     other.key = "other"
     middle.nodes.append(other)
     middle.edges = [Edge(source="call_child", target="other"), Edge(source="other", target="END")]
+    bind_result(middle, source="other", bindings={"value": {"ref": ["nodes", "other", "outputs", "value"]}})
     seed(db, root, middle, leaf(version=1), leaf(version=2))
     prepared, report = assemble(db, root)
     assert report.ok and prepared is not None

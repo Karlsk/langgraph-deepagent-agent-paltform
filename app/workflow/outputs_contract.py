@@ -81,6 +81,12 @@ def _check_fields(
     return resolved, sorted(errors, key=lambda error: error.field)
 
 
+def validate_field_values(fields: list[FieldDef], values: dict[str, Any], *, prefix: str = "") -> list[FieldError]:
+    """Check node/flow/business outputs without filling defaults or altering values."""
+    _, errors = _check_fields(fields, values, prefix, fill_defaults=False)
+    return errors
+
+
 def validate_inputs(defn: WorkflowDefinition, payload: dict) -> list[FieldError]:
     """Pure task input check, including optional defaults without changing payload."""
     _, errors = _check_fields(defn.inputs, payload)
@@ -89,8 +95,7 @@ def validate_inputs(defn: WorkflowDefinition, payload: dict) -> list[FieldError]
 
 def validate_outputs(defn: WorkflowDefinition, output: dict) -> list[FieldError]:
     """Pure check of declared workflow output fields and nested object fields."""
-    _, errors = _check_fields(defn.outputs, output, fill_defaults=False)
-    return errors
+    return validate_field_values(defn.outputs, output)
 
 
 def _normalize_task_inputs(defn: WorkflowDefinition, payload: dict) -> dict[str, Any]:

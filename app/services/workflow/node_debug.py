@@ -52,6 +52,7 @@ from app.workflow.ports import NodeDeps, RunContext
 from app.workflow.single_node import _execute_single_node
 from app.workflow.outputs_contract import _state_var_default
 from app.workflow.var_pool import VarPool
+from app.workflow.node_configs import OutputConfig
 from app.workflow.loop_config import LoopConfig
 from app.workflow.models import ConfigError, InvalidRefError, WorkflowNotFoundError, WorkflowValidationError
 from app.workflow.nodes.http_node import HTTPConfig, _normalize_request
@@ -80,6 +81,7 @@ _CONFIG_MODELS: dict[str, type[BaseModel]] = {
     "llm": LLMConfig,
     "react": ReactConfig,
     "loop": LoopConfig,
+    "output": OutputConfig,
 }
 
 

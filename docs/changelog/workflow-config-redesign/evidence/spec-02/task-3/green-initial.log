@@ -1,0 +1,38 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 28 items
+
+tests/unit/workflow/nodes/test_output_node.py::test_runnable_resolves_original_types_templates_and_nested_values PASSED [  3%]
+tests/unit/workflow/nodes/test_output_node.py::test_optional_binding_missing_ref_still_fails_and_default_is_not_filled PASSED [  7%]
+tests/unit/workflow/nodes/test_output_node.py::test_shared_node_output_gate_rejects_bad_container_or_child[field0-wrong] PASSED [ 10%]
+tests/unit/workflow/nodes/test_output_node.py::test_shared_node_output_gate_rejects_bad_container_or_child[field1-1] PASSED [ 14%]
+tests/unit/workflow/nodes/test_output_node.py::test_shared_node_output_gate_rejects_bad_container_or_child[field2-value2] PASSED [ 17%]
+tests/unit/workflow/nodes/test_output_node.py::test_shared_node_output_gate_rejects_bad_container_or_child[field3-value3] PASSED [ 21%]
+tests/unit/workflow/nodes/test_output_node.py::test_json_binding_remains_an_unmodified_blackbox PASSED [ 25%]
+tests/unit/workflow/nodes/test_output_node.py::test_output_uses_standard_node_audit_and_event_identity PASSED [ 28%]
+tests/unit/workflow/test_output_runtime.py::test_terminal_business_node_is_rejected_as_an_unbound_task_result PASSED [ 32%]
+tests/unit/workflow/test_output_runtime.py::test_only_output_nodes_write_task_result PASSED [ 35%]
+tests/unit/workflow/test_output_runtime.py::test_parallel_distinct_formal_fields_merge PASSED [ 39%]
+tests/unit/workflow/test_output_runtime.py::test_output_node_rejects_invalid_location_or_config[chat] PASSED [ 42%]
+tests/unit/workflow/test_output_runtime.py::test_output_node_rejects_invalid_location_or_config[successor] PASSED [ 46%]
+tests/unit/workflow/test_output_runtime.py::test_output_node_rejects_invalid_location_or_config[body] PASSED [ 50%]
+tests/unit/workflow/test_output_runtime.py::test_output_node_rejects_invalid_location_or_config[cycle] PASSED [ 53%]
+tests/unit/workflow/test_output_runtime.py::test_output_node_rejects_invalid_location_or_config[config] PASSED [ 57%]
+tests/unit/workflow/test_output_runtime.py::test_task_reducer_rejects_even_identical_repeat_while_chat_replaces_owned_fields PASSED [ 60%]
+tests/unit/workflow/test_outputs_contract.py::test_required_default_still_requires_explicit_input PASSED [ 64%]
+tests/unit/workflow/test_outputs_contract.py::test_optional_nested_defaults_are_detached_from_declaration_and_caller PASSED [ 67%]
+tests/unit/workflow/test_outputs_contract.py::test_int_rejects_non_integer_values[True] PASSED [ 71%]
+tests/unit/workflow/test_outputs_contract.py::test_int_rejects_non_integer_values[1] PASSED [ 75%]
+tests/unit/workflow/test_outputs_contract.py::test_int_rejects_non_integer_values[1.2] PASSED [ 78%]
+tests/unit/workflow/test_outputs_contract.py::test_float_accepts_int_but_rejects_bool PASSED [ 82%]
+tests/unit/workflow/test_outputs_contract.py::test_input_errors_are_sorted_and_recursive_without_mutation PASSED [ 85%]
+tests/unit/workflow/test_outputs_contract.py::test_output_errors_are_sorted_and_recursive_without_mutation PASSED [ 89%]
+tests/unit/workflow/test_outputs_contract.py::test_json_is_black_box_and_untyped_object_still_requires_mapping PASSED [ 92%]
+tests/unit/workflow/test_outputs_contract.py::test_missing_optional_output_is_accepted_even_with_default PASSED [ 96%]
+tests/unit/workflow/test_outputs_contract.py::test_shared_field_values_do_not_fill_or_mutate_optional_output_defaults PASSED [100%]
+
+============================== 28 passed in 0.45s ==============================

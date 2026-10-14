@@ -43,6 +43,7 @@ def loop_definition(
         nodes=[dsl.Node(key="bounded_loop", type="loop", config=config), body],
         edges=[dsl.Edge(source="bounded_loop", target="END")],
         outputs=[dsl.FieldDef(key="collected", type=dsl.FieldType.list)],
+        result_bindings={"bounded_loop": {"collected": {"ref": ["nodes", "bounded_loop", "outputs", "collected"]}}},
     )
 
 
@@ -95,7 +96,7 @@ def test_failed_loop_drains_before_finish_run_and_next_run_is_clean(parallel: bo
     registry.register_workflow(loop_definition(parallel=parallel, empty=True))
     again = registry.execute_workflow("wf_test", {})
     assert again.status == "success"
-    assert len([end for end in recorder.ends if end[0] == again.run_id]) == 1
+    assert len([end for end in recorder.ends if end[0] == again.run_id]) == 2
     assert closed_before_run == [True, True]
 
 

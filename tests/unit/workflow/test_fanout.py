@@ -483,10 +483,15 @@ def test_parallel_terminal_fields_merge_and_duplicate_providers_reject() -> None
         nodes=[make_node("a"), make_node("left", {"one": "1"}), make_node("right", {"two": "2"})],
         edges=[Edge(source="a", target="left"), Edge(source="a", target="right")],
         outputs=[FieldDef(key="one"), FieldDef(key="two")],
+        result_bindings={
+            "left": {"one": {"ref": ["nodes", "left", "outputs", "one"]}},
+            "right": {"two": {"ref": ["nodes", "right", "outputs", "two"]}},
+        },
     )
     assert not check_contracts(defn, _CTX)
     assert compile_and_run(defn)["output"] == {"one": "1", "two": "2"}
-    defn.nodes[-1] = make_node("right", {"one": "duplicate", "two": "2"})
+    defn.nodes[-1].inputs["one"] = "duplicate"
+    defn.nodes[-1].outputs.append(FieldDef(key="one"))
     assert "OUTPUT_KEY_UNPROJECTED" in _codes(check_contracts(defn, _CTX))
 
 

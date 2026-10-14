@@ -28,12 +28,21 @@ def test_same_workflow_overlaps_while_rebuild_preserves_each_snapshot() -> None:
 
     recorder = PausedRecorder()
     registry = WorkflowRegistry(recorder=recorder)
-    definition = make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+    definition = make_definition(
+        outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+    )
     registry.register_workflow(definition)
     with ThreadPoolExecutor(max_workers=2) as workers:
         futures = [workers.submit(registry.execute_workflow, "wf_test", {}) for _ in range(2)]
         rendezvous.wait(timeout=10)
-        updated = definition.model_copy(deep=True, update={"version": 2, "nodes": [make_node("a", {"value": "new"})]})
+        updated = definition.model_copy(
+            deep=True,
+            update={
+                "version": 2,
+                "nodes": [make_node("a", {"value": "new"}), definition.nodes[1].model_copy(deep=True)],
+            },
+        )
         registry.register_workflow(updated)
         released.wait(timeout=10)
         results = [future.result(timeout=10) for future in futures]
@@ -46,4 +55,4 @@ def test_same_workflow_overlaps_while_rebuild_preserves_each_snapshot() -> None:
     assert all(
         yaml.safe_load(ctx.definition_snapshot) == definition.model_dump(mode="json") for ctx in recorder.started
     )
-    assert len(recorder.nodes) == len(recorder.ends) == 2
+    assert len(recorder.nodes) == len(recorder.ends) == 4

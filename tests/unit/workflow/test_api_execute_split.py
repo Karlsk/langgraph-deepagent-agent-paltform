@@ -25,6 +25,7 @@ def execute_client(tmp_path, db_engine: Engine) -> Generator[TestClient, None, N
     """Reuse the established real HTTP harness."""
     yield from api_fixtures.client.__wrapped__(tmp_path, db_engine)
 
+
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("isolated_user_workflow_dir")]
 
 
@@ -60,6 +61,8 @@ def test_execute_chat_uses_same_kind_split(client: TestClient, db_engine: Engine
     """The compatibility route rejects chat and still advertises deprecation."""
     definition = client.app.state.workflow_registry.get_workflow_definition("echo_demo")
     definition.kind = "chat"
+    definition.nodes = [node for node in definition.nodes if node.type != "output"]
+    definition.edges = []
     definition.outputs[0].key = "answer"
     definition.nodes[0].outputs[0].key = "answer"
     definition.nodes[0].inputs = {"answer": "hello"}
@@ -86,7 +89,9 @@ def test_execute_auth_failure_keeps_deprecation_headers(client: TestClient, monk
 
 def test_execute_malformed_json_keeps_deprecation_header(client: TestClient) -> None:
     """Framework JSON parsing failures retain the compatibility header."""
-    response = client.post("/workflows/echo_demo/execute", content="{bad", headers={"Content-Type": "application/json"})
+    response = client.post(
+        "/workflows/echo_demo/execute", content="{bad", headers={"Content-Type": "application/json"}
+    )
     assert response.status_code == 422
     assert response.headers["Deprecation"] == 'version="workflow.execute"'
 

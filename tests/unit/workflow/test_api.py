@@ -127,66 +127,96 @@ def _configure_database(app: FastAPI, engine: Engine) -> None:
 
 
 _SECOND_YAML = """
-schema_version: "2"
+schema_version: '2'
 workflow_id: alpha_workflow
 kind: task
 name: alpha workflow
-description: "second workflow for list testing"
+description: second workflow for list testing
 entry_point: step_one
 outputs:
+- key: result
+  type: str
+nodes:
+- key: step_one
+  type: probe
+  inputs:
+    result: step one done
+  outputs:
   - key: result
     type: str
-nodes:
-  - key: step_one
-    type: probe
-    inputs:
-      result: step one done
-    outputs:
-      - key: result
-        type: str
-  - key: step_two
-    type: probe
-    inputs:
-      result: step two done
-    outputs:
-      - key: result
-        type: str
+- key: step_two
+  type: probe
+  inputs:
+    result: step two done
+  outputs:
+  - key: result
+    type: str
+- key: result_0
+  type: output
+  inputs:
+    result:
+      ref:
+      - nodes
+      - step_two
+      - outputs
+      - result
+  config: {}
+  outputs:
+  - key: result
+    type: str
 edges:
-  - source: step_one
-    target: step_two
-  - source: step_two
-    target: END
+- source: step_one
+  target: step_two
+- source: step_two
+  target: result_0
+- source: result_0
+  target: END
 """
 
 _DETAIL_YAML = """
-schema_version: "2"
+schema_version: '2'
 workflow_id: detail_test
 kind: task
 name: detail test
 entry_point: step_a
 outputs:
+- key: result
+  type: str
+nodes:
+- key: step_a
+  type: probe
+  inputs:
+    result: step a done
+  outputs:
   - key: result
     type: str
-nodes:
-  - key: step_a
-    type: probe
-    inputs:
-      result: step a done
-    outputs:
-      - key: result
-        type: str
-  - key: step_b
-    type: probe
-    inputs:
-      result: step b done
-    outputs:
-      - key: result
-        type: str
+- key: step_b
+  type: probe
+  inputs:
+    result: step b done
+  outputs:
+  - key: result
+    type: str
+- key: result_0
+  type: output
+  inputs:
+    result:
+      ref:
+      - nodes
+      - step_b
+      - outputs
+      - result
+  config: {}
+  outputs:
+  - key: result
+    type: str
 edges:
-  - source: step_a
-    target: step_b
-  - source: step_b
-    target: END
+- source: step_a
+  target: step_b
+- source: step_b
+  target: result_0
+- source: result_0
+  target: END
 ui_layout:
   nodes:
     step_a:
@@ -198,28 +228,43 @@ ui_layout:
 """
 
 _REDACT_DEMO_YAML = """
-schema_version: "2"
+schema_version: '2'
 workflow_id: secret_demo
 kind: task
 name: secret demo
 entry_point: leaky
 outputs:
+- key: result
+  type: str
+nodes:
+- key: leaky
+  type: leaky_probe
+  inputs:
+    api_key: sk-live-leak-999
+    result: ok
+  outputs:
+  - key: api_key
+    type: str
   - key: result
     type: str
-nodes:
-  - key: leaky
-    type: leaky_probe
-    inputs:
-      api_key: sk-live-leak-999
-      result: ok
-    outputs:
-      - key: api_key
-        type: str
-      - key: result
-        type: str
+- key: result_0
+  type: output
+  inputs:
+    result:
+      ref:
+      - nodes
+      - leaky
+      - outputs
+      - result
+  config: {}
+  outputs:
+  - key: result
+    type: str
 edges:
-  - source: leaky
-    target: END
+- source: leaky
+  target: result_0
+- source: result_0
+  target: END
 """
 
 _LONG_VALUE: str = "x" * 600
@@ -241,8 +286,18 @@ nodes:
     outputs:
       - key: blob
         type: str
+  - key: result
+    type: output
+    config: {{}}
+    inputs:
+      blob: {{ref: [nodes, verbose, outputs, blob]}}
+    outputs:
+      - key: blob
+        type: str
 edges:
   - source: verbose
+    target: result
+  - source: result
     target: END
 """
 
@@ -390,10 +445,10 @@ def test_list_workflows_returns_summaries_sorted(tmp_path: Path, db_engine: Engi
     data = response.json()["data"]
     assert len(data) == 2
     assert data[0]["workflow_id"] == "alpha_workflow"
-    assert data[0]["node_count"] == 2
+    assert data[0]["node_count"] == 3
     assert data[0]["entry_point"] == "step_one"
     assert data[1]["workflow_id"] == "echo_demo"
-    assert data[1]["node_count"] == 1
+    assert data[1]["node_count"] == 2
     assert data[1]["entry_point"] == "greet"
 
 
@@ -442,7 +497,7 @@ def test_get_workflow_json_projection(client: TestClient) -> None:
     assert data["schema_version"] == "2"
     assert data["workflow_id"] == "detail_test"
     assert data["entry_point"] == "step_a"
-    assert len(data["nodes"]) == 2
+    assert len(data["nodes"]) == 3
     assert "edges" in data
 
 
@@ -859,8 +914,16 @@ def test_save_workflow_supersedes_compiled_definition(save_client: TestClient) -
             workflow_id="save_test",
             entry_point="greet",
             outputs=[dsl.FieldDef(key="value")],
-            nodes=[dsl.Node(key="greet", type="probe", inputs={"value": "old"})],
-            edges=[dsl.Edge(source="greet", target="END")],
+            nodes=[
+                dsl.Node(key="greet", type="probe", inputs={"value": "old"}),
+                dsl.Node(
+                    key="result",
+                    type="output",
+                    inputs={"value": {"ref": ["nodes", "greet", "outputs", "value"]}},
+                    outputs=[dsl.FieldDef(key="value")],
+                ),
+            ],
+            edges=[dsl.Edge(source="greet", target="result"), dsl.Edge(source="result", target="END")],
         )
     )
     assert registry.has_workflow("save_test")
@@ -1591,9 +1654,16 @@ _LAZY_DSL_PAYLOAD: dict[str, Any] = {
             "type": "probe",
             "inputs": {"value": "lazy hello"},
             "outputs": [{"key": "value", "type": "str"}],
-        }
+        },
+        {
+            "key": "result",
+            "type": "output",
+            "config": {},
+            "inputs": {"value": {"ref": ["nodes", "start", "outputs", "value"]}},
+            "outputs": [{"key": "value", "type": "str"}],
+        },
     ],
-    "edges": [{"source": "start", "target": "END"}],
+    "edges": [{"source": "start", "target": "result"}, {"source": "result", "target": "END"}],
 }
 
 
@@ -1711,7 +1781,9 @@ def test_get_workflow_catalog_serves_an_uncompiled_draft(save_client: TestClient
 
     data = save_client.get("/workflows/save_test/catalog").json()["data"]
     assert _catalog_paths(data["input"]) == [["input", "query"]]
-    assert _catalog_paths(data["nodes"]["classify"]["outputs"]) == [["nodes", "classify", "outputs", key] for key in ("response", "model", "tokens")] + [["nodes", "classify", "outputs", "tokens", key] for key in ("in", "out", "total")]
+    assert _catalog_paths(data["nodes"]["classify"]["outputs"]) == [
+        ["nodes", "classify", "outputs", key] for key in ("response", "model", "tokens")
+    ] + [["nodes", "classify", "outputs", "tokens", key] for key in ("in", "out", "total")]
     # http 未声明 outputs → 冻结默认契约；response 是 json 黑盒，不展开子路径（§3.4）
     assert _catalog_paths(data["nodes"]["fetch"]["outputs"]) == [
         ["nodes", "fetch", "outputs", "status_code"],
@@ -2097,24 +2169,38 @@ def test_execute_response_uses_selected_node_count(client: TestClient, monkeypat
     """A later registry publication cannot change the selected run's audit count."""
     registry = client.app.state.workflow_registry
     later = registry.get_workflow_definition("detail_test")
-    assert len(later.nodes) == 2
+    assert len(later.nodes) == 3
     monkeypatch.setattr(registry, "get_workflow_definition", lambda workflow_id: later)
     response = client.post("/workflows/echo_demo/execute", json={})
     assert response.status_code == 200
     run_id = response.json()["data"]["run_id"]
     detail = client.get(f"/workflows/echo_demo/runs/{run_id}").json()["data"]
-    assert detail["node_count"] == 1
+    assert detail["node_count"] == 2
 
 
-@pytest.mark.parametrize('config,code,field', [
-    ({'temperature': 9}, 'NODE_CONFIG_INVALID', 'nodes/0/config/temperature'),
-    ({'top_p': 2}, 'NODE_PARAMETER_UNSUPPORTED', 'nodes/0/config/top_p'),
-    ({'extra_params': {'temperature': 0}}, 'NODE_PARAMETER_CONFLICT', 'nodes/0/config/extra_params/temperature'),
-])
-def test_spec01_put_and_preview_share_parameter_diagnostics(save_client: TestClient, config: dict[str, Any], code: str, field: str) -> None:
+@pytest.mark.parametrize(
+    "config,code,field",
+    [
+        ({"temperature": 9}, "NODE_CONFIG_INVALID", "nodes/0/config/temperature"),
+        ({"top_p": 2}, "NODE_PARAMETER_UNSUPPORTED", "nodes/0/config/top_p"),
+        ({"extra_params": {"temperature": 0}}, "NODE_PARAMETER_CONFLICT", "nodes/0/config/extra_params/temperature"),
+    ],
+)
+def test_spec01_put_and_preview_share_parameter_diagnostics(
+    save_client: TestClient, config: dict[str, Any], code: str, field: str
+) -> None:
     """Both real HTTP admission paths expose the same safe code and fixed-field locator."""
-    payload = _dsl_payload(workflow_id='shared_admission', entry_point='step', nodes=[{'key': 'step', 'type': 'llm', 'inputs': {'user_prompt': 'hello'}, 'config': config}])
-    for response in [_put(save_client, 'shared_admission', payload), save_client.post('/workflows/validate', json=payload)]:
+    payload = _dsl_payload(
+        workflow_id="shared_admission",
+        entry_point="step",
+        nodes=[{"key": "step", "type": "llm", "inputs": {"user_prompt": "hello"}, "config": config}],
+    )
+    for response in [
+        _put(save_client, "shared_admission", payload),
+        save_client.post("/workflows/validate", json=payload),
+    ]:
         assert response.status_code == 422
-        assert any(item['code'] == code and item['field'] == field for item in response.json()['data']['metadata']['issues'])
-    assert 'shared_admission' not in save_client.app.state.workflow_registry.list_workflows()
+        assert any(
+            item["code"] == code and item["field"] == field for item in response.json()["data"]["metadata"]["issues"]
+        )
+    assert "shared_admission" not in save_client.app.state.workflow_registry.list_workflows()

@@ -190,7 +190,7 @@ class WorkflowRegistry:
                 if default_edges is not None
                 else self._registered_default_edges.get(key, self._default_edges.get(workflow_id))
             )
-            result = self._builder.build_graph(defn, default_edges=edges)
+            result = self._builder.build_graph(self._execution_view(defn), default_edges=edges)
             self._definitions[workflow_id] = defn
             self._registered_versions[key] = defn
             self._registered_default_edges[key] = edges

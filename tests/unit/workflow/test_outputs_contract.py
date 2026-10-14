@@ -9,7 +9,13 @@ import pytest
 
 from app.workflow.dsl import FieldDef, FieldType, Node, WorkflowDefinition
 from app.workflow.models import WorkflowValidationError
-from app.workflow.outputs_contract import FieldError, _normalize_task_inputs, validate_inputs, validate_outputs
+from app.workflow.outputs_contract import (
+    FieldError,
+    _normalize_task_inputs,
+    validate_inputs,
+    validate_outputs,
+    validate_field_values,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -113,9 +119,7 @@ def test_output_errors_are_sorted_and_recursive_without_mutation() -> None:
 
 def test_json_is_black_box_and_untyped_object_still_requires_mapping() -> None:
     """JSON accepts any value while object retains its container constraint."""
-    defn = _definition(
-        inputs=[FieldDef(key="blob", type=FieldType.json), FieldDef(key="obj", type=FieldType.object)]
-    )
+    defn = _definition(inputs=[FieldDef(key="blob", type=FieldType.json), FieldDef(key="obj", type=FieldType.object)])
     assert validate_inputs(defn, {"blob": object(), "obj": {"anything": True}}) == []
     assert [error.field for error in validate_inputs(defn, {"blob": None, "obj": []})] == ["obj"]
 
@@ -132,3 +136,16 @@ def test_missing_optional_output_is_accepted_even_with_default() -> None:
         ]
     )
     assert validate_outputs(defn, {"result": {}}) == []
+
+
+def test_shared_field_values_do_not_fill_or_mutate_optional_output_defaults() -> None:
+    """The common node/flow/structured gate leaves genuinely absent outputs absent."""
+    fields = [
+        FieldDef(key="value", type="object", fields=[FieldDef(key="count", type="int", required=False, default=7)])
+    ]
+    values = {"value": {}}
+    assert validate_field_values(fields, values, prefix="result.") == []
+    assert values == {"value": {}}
+    assert [error.field for error in validate_field_values(fields, {"value": {"count": True}}, prefix="result.")] == [
+        "result.value.count"
+    ]

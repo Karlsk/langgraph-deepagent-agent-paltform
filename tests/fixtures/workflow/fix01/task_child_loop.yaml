@@ -44,4 +44,21 @@ nodes:
     type: str
   - key: parent
     type: str
-edges: []
+- key: result
+  type: output
+  config: {}
+  inputs:
+    collected:
+      ref:
+      - nodes
+      - batch
+      - outputs
+      - collected
+  outputs:
+  - key: collected
+    type: list
+edges:
+- source: batch
+  target: result
+- source: result
+  target: END

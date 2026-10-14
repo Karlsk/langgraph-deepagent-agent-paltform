@@ -110,13 +110,40 @@ def make_definition(
     state: dict[str, StateVar] | None = None,
     max_cycles: int = 25,
     features: FeaturesConfig | None = None,
+    result_bindings: dict[str, dict[str, Any]] | None = None,
 ) -> WorkflowDefinition:
     """Build a minimal v2 WorkflowDefinition."""
+    declared_nodes = list(nodes) if nodes is not None else [make_node("a")]
+    declared_edges = list(edges) if edges is not None else [Edge(source="a", target="END")]
+    fields = outputs or []
+    for index, (exit_key, bindings) in enumerate((result_bindings or {}).items()):
+        result_key = f"formal_result_{index}"
+        declared_nodes.append(
+            Node(
+                key=result_key,
+                type="output",
+                inputs=bindings,
+                outputs=[field.model_copy(deep=True) for field in fields if field.key in bindings],
+            )
+        )
+        exit_edges = [edge for edge in declared_edges if edge.source == exit_key]
+        if any(edge.target == "END" for edge in exit_edges):
+            declared_edges = [
+                edge.model_copy(update={"target": result_key})
+                if edge.source == exit_key and edge.target == "END"
+                else edge
+                for edge in declared_edges
+            ]
+        elif not exit_edges:
+            declared_edges.append(Edge(source=exit_key, target=result_key))
+        else:
+            raise ValueError("fixture result binding needs an explicit or implicit successful exit")
+        declared_edges.append(Edge(source=result_key, target="END"))
     return WorkflowDefinition(
         workflow_id=workflow_id,
         entry_point=entry_point,
-        nodes=nodes if nodes is not None else [make_node("a")],
-        edges=edges if edges is not None else [Edge(source="a", target="END")],
+        nodes=declared_nodes,
+        edges=declared_edges,
         inputs=inputs if inputs is not None else [],
         outputs=outputs if outputs is not None else [],
         secrets=secrets if secrets is not None else {},
@@ -665,6 +692,7 @@ class TestOutputProjection:
         """同名投影: the terminal node's declared key lands in the output channel."""
         defn = make_definition(
             outputs=[FieldDef(key="value", type=FieldType.str)],
+            result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
         )
         final = compile_and_run(defn)
         assert final["output"] == {"value": "from_a"}
@@ -688,6 +716,10 @@ class TestOutputProjection:
                 FieldDef(key="a_val", type=FieldType.str),
                 FieldDef(key="b_val", type=FieldType.str),
             ],
+            result_bindings={
+                "branch_a": {"a_val": {"ref": ["nodes", "branch_a", "outputs", "a_val"]}},
+                "branch_b": {"b_val": {"ref": ["nodes", "branch_b", "outputs", "b_val"]}},
+            },
         )
         final = compile_and_run(defn)
         assert final["output"] == {"a_val": "A", "b_val": "B"}
@@ -725,12 +757,16 @@ class TestOutputProjection:
                 FieldDef(key="a_val", type=FieldType.str),
                 FieldDef(key="b_val", type=FieldType.str),
             ],
+            result_bindings={
+                "branch_a": {"a_val": {"ref": ["nodes", "branch_a", "outputs", "a_val"]}},
+                "branch_b": {"b_val": {"ref": ["nodes", "branch_b", "outputs", "b_val"]}},
+            },
         )
         final = compile_and_run(defn)
         assert final["output"] == {"a_val": "A"}
 
     def test_non_terminal_owner_is_not_projected(self) -> None:
-        """V-23 allows projection only from terminal nodes; an upstream owner stays silent."""
+        """An explicit final binding can read a guaranteed upstream business value."""
         defn = make_definition(
             nodes=[
                 make_node("a", inputs={"value": "upstream"}),
@@ -738,9 +774,10 @@ class TestOutputProjection:
             ],
             edges=[Edge(source="a", target="b"), Edge(source="b", target="END")],
             outputs=[FieldDef(key="value", type=FieldType.str)],
+            result_bindings={"b": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
         )
         final = compile_and_run(defn)
-        assert final["output"] == {}
+        assert final["output"] == {"value": "upstream"}
 
     def test_ambiguous_owner_is_skipped_until_save_time_rejects_it(self) -> None:
         """Two terminal owners of one key do not project; OUTPUT_KEY_UNPROJECTED lands in TC-P2-04."""
@@ -773,8 +810,8 @@ class TestOutputProjection:
             ],
             outputs=[FieldDef(key="value", type=FieldType.str)],
         )
-        final = compile_and_run(defn)
-        assert final["output"] == {}
+        with pytest.raises(WorkflowValidationError, match="OUTPUT_BINDING_INVALID"):
+            compile_and_run(defn)
 
 
 # ---------------------------------------------------------------------------
@@ -792,7 +829,9 @@ class TestOutputProjectionContract:
             inputs=[FieldDef(key="query", type=FieldType.str)],
             outputs=[FieldDef(key="response", type=FieldType.str)],
         )
-        assert _output_projection(defn) == {"response": ["ask"]}
+        assert _output_projection(defn) == {}
+        with pytest.raises(WorkflowValidationError, match="OUTPUT_BINDING_INVALID"):
+            GraphBuilder().build_graph(defn)
 
     def test_declared_outputs_replace_defaults(self) -> None:
         """Declared outputs replace the defaults wholesale, so response stops projecting."""
@@ -812,7 +851,9 @@ class TestOutputProjectionContract:
                 FieldDef(key="response", type=FieldType.json),
             ],
         )
-        assert _output_projection(defn) == {"status_code": ["fetch"]}
+        assert _output_projection(defn) == {}
+        with pytest.raises(WorkflowValidationError, match="OUTPUT_BINDING_INVALID"):
+            GraphBuilder().build_graph(defn)
 
     def test_non_terminal_never_projects(self) -> None:
         defn = make_definition(
@@ -820,7 +861,7 @@ class TestOutputProjectionContract:
             edges=[Edge(source="a", target="b"), Edge(source="b", target="END")],
             outputs=[FieldDef(key="value", type=FieldType.str)],
         )
-        assert _output_projection(defn) == {"value": ["b"]}
+        assert _output_projection(defn) == {}
 
 
 @pytest.mark.parametrize("boundary", ["payload", "config", "input_default", "state_last", "state_add"])

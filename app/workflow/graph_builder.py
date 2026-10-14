@@ -46,6 +46,7 @@ from app.workflow.models import (
     WorkflowValidationError,
 )
 from app.workflow.node_types import check_node_static
+from app.workflow.output_bindings import _output_location_issues, normalize_output_definition
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import create_node
 from app.workflow.outputs_contract import (
@@ -223,6 +224,11 @@ class GraphBuilder:
         default_edges: dict[str, str] | None = None,
     ) -> BuildResult:
         """Six-step build (CONTRACT §4.9, order frozen)."""
+        defn, issues = normalize_output_definition(defn)
+        if issues:
+            raise WorkflowValidationError(
+                "; ".join(f"{issue.code} at {'/'.join(issue.path)}: {issue.message}" for issue in issues)
+            )
         state_model = create_state(defn)  # 1
         topology = self._validate_definition(defn, default_edges)  # 2, before any node factory call
         graph = StateGraph(state_model)
@@ -265,14 +271,17 @@ class GraphBuilder:
             msg = "workflow_id must be non-empty"
             raise ValueError(msg)
         static_issues = [
-            (index, issue) for index, node in enumerate(defn.nodes)
+            (index, issue)
+            for index, node in enumerate(defn.nodes)
             for issue in check_node_static(node, mode="snapshot")
         ]
         if static_issues:
-            raise WorkflowValidationError("; ".join(
-                f"{issue.code} at nodes/{index}/{'/'.join(issue.path)}: {issue.message}"
-                for index, issue in static_issues
-            ))
+            raise WorkflowValidationError(
+                "; ".join(
+                    f"{issue.code} at nodes/{index}/{'/'.join(issue.path)}: {issue.message}"
+                    for index, issue in static_issues
+                )
+            )
         effective = _effective_definition(defn, default_edges) if self.no_match_policy == "default" else defn
         analysis = analyze_topology(effective)
         if analysis.issues:
@@ -285,6 +294,11 @@ class GraphBuilder:
             ):
                 raise ValueError(detail)
             raise WorkflowValidationError(detail)
+        locations = _output_location_issues(defn, analysis)
+        if locations:
+            raise WorkflowValidationError(
+                "; ".join(f"{issue.code} at {'/'.join(issue.path)}: {issue.message}" for issue in locations)
+            )
         return analysis
 
     def _add_nodes(
@@ -304,6 +318,7 @@ class GraphBuilder:
         (``__body__`` / ``__finalize__``) and takes its body members out of the
         graph, since one Send instance runs the whole body wrapper.
         """
+        output_keys = {node.key for node in defn.nodes if node.type == "output"}
         nodes_map: dict[str, BaseNode] = {}
         owners = _output_projection(defn, topology)
         parallel_bodies = parallel_body_members(defn)
@@ -331,7 +346,9 @@ class GraphBuilder:
                     scope = loops[topology.body_owner[key]]
                     runnable = RunnableLambda(scope._iteration_view) | runnable
                 owner_keys = [output for output in owners if owners[output] == [key]]
-                if owner_keys:
+                if defn.kind == "task" and key in output_keys:
+                    runnable = _formal_output_runnable(runnable, key)
+                elif owner_keys:
                     runnable = _projected_runnable(runnable, key, owner_keys)
                 graph.add_node(graph_name, runnable)
             except Exception:
@@ -490,6 +507,8 @@ def _output_projection(defn: WorkflowDefinition, topology: TopologyAnalysis | No
     check; ambiguous and unmatched keys are skipped defensively here because
     compilation also runs on definitions saved before that check existed.
     """
+    if defn.kind == "task":
+        return {}
     terminals = (topology or analyze_topology(defn)).terminals
     contract_keys = {output.key for output in defn.outputs}
     owners: dict[str, list[str]] = {}
@@ -518,6 +537,16 @@ def _answer_runnable(runnable: Any, defn: WorkflowDefinition, node_key: str) -> 
         return updates
 
     return RunnableLambda(_invoke)
+
+
+def _formal_output_runnable(runnable: Any, node_key: str) -> Any:
+    """Publish the already checked complete binding dictionary without projection."""
+    channel = f"nodes__{node_key}__outputs"
+
+    def publish(updates: dict[str, Any]) -> dict[str, Any]:
+        return {**updates, "output": deepcopy(updates[channel])}
+
+    return runnable | RunnableLambda(publish)
 
 
 def _projected_runnable(runnable: Any, node_key: str, projected_keys: list[str]) -> Any:

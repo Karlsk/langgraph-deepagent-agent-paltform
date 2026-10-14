@@ -1,3 +1,4 @@
+# 当前 task 示例：结果由正式 output 节点绑定；布局不参与执行。
 schema_version: '2'
 workflow_id: fix01_conditional_loop
 entry_point: batch
@@ -77,6 +78,19 @@ nodes:
   outputs:
   - key: value
     type: json
+- key: result_0
+  type: output
+  inputs:
+    collected:
+      ref:
+      - nodes
+      - batch
+      - outputs
+      - collected
+  config: {}
+  outputs:
+  - key: collected
+    type: list
 edges:
 - source: choose
   target: left
@@ -103,3 +117,7 @@ edges:
   target: finish
 - source: right
   target: finish
+- source: batch
+  target: result_0
+- source: result_0
+  target: END

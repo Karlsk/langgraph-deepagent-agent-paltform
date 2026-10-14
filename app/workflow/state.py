@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from app.workflow.dsl import FieldType, StateVar, WorkflowDefinition
 from app.workflow.loop_config import _parsed_loop_configs
+from app.workflow.models import ContractMismatchError
 
 # Loose containers pass through untouched; scalars keep their declared type.
 _SCALAR_TYPES: dict[FieldType, Any] = {
@@ -56,6 +57,17 @@ def _merge_output(
     else:
         merged.update(right or {})
     return merged
+
+
+def _merge_task_output(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[str, Any]:
+    """Merge only disjoint formal contributions; reject duplicate writes even if equal."""
+    if not isinstance(right, (dict, type(None))):
+        raise ContractMismatchError("formal task output contribution must be a dictionary")
+    previous, contribution = left or {}, right or {}
+    duplicates = sorted(previous.keys() & contribution.keys())
+    if duplicates:
+        raise ContractMismatchError(f"formal task output has duplicate writes: {duplicates}")
+    return deepcopy(previous | contribution)
 
 
 class _ChannelState(BaseModel):
@@ -134,7 +146,10 @@ def create_state(defn: WorkflowDefinition) -> type[BaseModel]:
         "input": (dict[str, Any], Field(default_factory=dict)),
         "config": (dict[str, Any], Field(default_factory=dict)),
         "secrets": (dict[str, Any], Field(default_factory=dict)),
-        "output": (Annotated[dict[str, Any], _merge_output], Field(default_factory=dict)),
+        "output": (
+            Annotated[dict[str, Any], _merge_task_output if defn.kind == "task" else _merge_output],
+            Field(default_factory=dict),
+        ),
     }
     loops = _parsed_loop_configs(defn)
     for name, var in defn.state.items():

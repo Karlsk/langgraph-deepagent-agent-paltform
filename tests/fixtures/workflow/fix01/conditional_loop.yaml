@@ -77,6 +77,19 @@ nodes:
   outputs:
   - key: value
     type: json
+- key: result
+  type: output
+  config: {}
+  inputs:
+    collected:
+      ref:
+      - nodes
+      - batch
+      - outputs
+      - collected
+  outputs:
+  - key: collected
+    type: list
 edges:
 - source: choose
   target: left
@@ -103,3 +116,7 @@ edges:
   target: finish
 - source: right
   target: finish
+- source: batch
+  target: result
+- source: result
+  target: END

@@ -1,3 +1,4 @@
+# 当前 task 示例：结果由正式 output 节点绑定；布局不参与执行。
 schema_version: '2'
 workflow_id: fix01_unequal_fanout
 entry_point: seed
@@ -124,6 +125,24 @@ nodes:
       type: list
     - key: label
       type: str
+- key: result_0
+  type: output
+  inputs:
+    summary:
+      ref:
+      - nodes
+      - join
+      - outputs
+      - summary
+  config: {}
+  outputs:
+  - key: summary
+    type: object
+    fields:
+    - key: collected
+      type: list
+    - key: label
+      type: str
 edges:
 - source: choose
   target: left
@@ -159,4 +178,6 @@ edges:
 - source: short
   target: join
 - source: join
+  target: result_0
+- source: result_0
   target: END

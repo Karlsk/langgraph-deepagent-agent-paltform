@@ -118,7 +118,7 @@ def test_loop_body_never_projects_workflow_outputs() -> None:
     assert _output_projection(defn) == {}
     defn.outputs = [FieldDef(key="collected", type="list")]
     assert check_contracts(defn, ValidationContext()) == []
-    assert _output_projection(defn) == {"collected": ["batch"]}
+    assert _output_projection(defn) == {}
     assert build_catalog(defn).nodes["a"].loop_key == "batch"
 
 
@@ -338,12 +338,12 @@ def test_conditional_end_source_is_also_a_projection_candidate() -> None:
     )
     facts = analyze_topology(defn)
     assert facts.terminals == frozenset({"a", "b"})
-    assert _output_projection(defn) == {"value": ["a"]}
+    assert _output_projection(defn) == {}
     assert check_contracts(defn, ValidationContext()) == []
     assert [entry.path for entry in build_catalog(defn).nodes["a"].outputs] == [["nodes", "a", "outputs", "value"]]
     defn.nodes[1] = make_node("b")
     assert [issue.code for issue in check_contracts(defn, ValidationContext())] == ["OUTPUT_KEY_UNPROJECTED"]
-    assert _output_projection(defn) == {"value": ["a", "b"]}
+    assert _output_projection(defn) == {}
 
 
 def test_workflow_entry_has_no_previously_produced_nodes() -> None:

@@ -173,6 +173,14 @@ def _defn(
         edges=edges,
         inputs=inputs if inputs is not None else [],
         outputs=outputs if outputs is not None else [],
+        result_bindings={
+            (tail.key if tail is not None else "loop1"): {
+                field.key: {"ref": ["nodes", (tail.key if tail is not None else "loop1"), "outputs", field.key]}
+                for field in outputs or []
+            }
+        }
+        if outputs
+        else None,
     )
 
 
@@ -806,13 +814,14 @@ def test_while_view_has_no_item_from_bootstrap_or_previous_loop(monkeypatch: pyt
     assert _collected(final) == [{"iteration_index": 0, "outputs": {"b": {"index": 0}}}]
 
 
-@pytest.mark.parametrize("rounds,steps,limit", [(0, 2, 7), (1, 6, 7), (2, 10, 11), (5, 22, 23)])
+@pytest.mark.parametrize("rounds,steps,limit", [(0, 3, 8), (1, 7, 8), (2, 11, 12), (5, 23, 24)])
 def test_actual_serial_conditional_budget(rounds: int, steps: int, limit: int) -> None:
     """Actual parent cursor/body/successor nodes satisfy the strict S < L fencepost."""
     definition = conditional_loop_definition()
     definition.nodes[0].config.update(items=[{"nested": []}] * rounds, max_iterations=max(1, rounds))
     definition.nodes.append(_echo("tail", {}))
-    definition.edges.append(Edge(source="batch", target="tail"))
+    next(edge for edge in definition.edges if edge.source == "batch").target = "tail"
+    definition.edges.append(Edge(source="tail", target="result"))
     builder = GraphBuilder()
     graph = builder.build_graph(definition).compiled_graph
     assert builder.recursion_limit(definition) == limit
@@ -823,11 +832,14 @@ def test_actual_serial_conditional_budget(rounds: int, steps: int, limit: int) -
         graph.invoke(initial, {"recursion_limit": steps})
 
 
-@pytest.mark.parametrize("concurrent,steps,limit", [(False, 23, 24), (True, 16, 27)])
+@pytest.mark.parametrize("concurrent,steps,limit", [(False, 24, 25), (True, 17, 28)])
 def test_actual_two_conditional_loops_budget(concurrent: bool, steps: int, limit: int) -> None:
     """Both independent serial regions contribute their own finite longest-path budget."""
     first = conditional_loop_definition()
     second = conditional_loop_definition()
+    for current in (first, second):
+        current.nodes = [node for node in current.nodes if node.type != "output"]
+        current.edges = [edge for edge in current.edges if edge.source != "result" and edge.target != "result"]
     mapping = {node.key: f"second_{node.key}" for node in second.nodes}
     for node in second.nodes:
         node.key = mapping[node.key]
@@ -836,7 +848,7 @@ def test_actual_two_conditional_loops_budget(concurrent: bool, steps: int, limit
             node.config["body"] = [mapping[key] for key in node.config["body"]]
             node.config.update(items=[{"nested": []}] * 3, max_iterations=3)
     for edge in second.edges:
-        edge.source, edge.target = mapping[edge.source], mapping[edge.target]
+        edge.source, edge.target = mapping[edge.source], mapping.get(edge.target, edge.target)
         if edge.condition:
             edge.condition.left = rewrite_ref_paths(edge.condition.left, mapping)
     first.nodes.extend(second.nodes)
@@ -855,6 +867,19 @@ def test_actual_two_conditional_loops_budget(concurrent: bool, steps: int, limit
         )
     else:
         first.edges.extend([Edge(source="batch", target="second_batch"), Edge(source="second_batch", target="tail")])
+    first.outputs = [FieldDef(key="first", type=FieldType.list), FieldDef(key="second", type=FieldType.list)]
+    first.nodes.append(
+        Node(
+            key="result",
+            type="output",
+            inputs={
+                "first": {"ref": ["nodes", "batch", "outputs", "collected"]},
+                "second": {"ref": ["nodes", "second_batch", "outputs", "collected"]},
+            },
+            outputs=first.outputs,
+        )
+    )
+    first.edges.append(Edge(source="tail", target="result"))
     builder = GraphBuilder()
     graph = builder.build_graph(first).compiled_graph
     assert builder.recursion_limit(first) == limit

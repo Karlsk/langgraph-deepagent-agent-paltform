@@ -41,15 +41,19 @@ nodes:
     outputs:
       - key: result
         type: str
+  - key: published
+    type: output
+    inputs:
+      result: {ref: [nodes, n1, outputs, result]}
 edges:
   - source: n1
+    target: published
+  - source: published
     target: END
 """
 
 
-def _make_definition(
-    workflow_id: str = "test_wf", kind: Literal["chat", "task"] = "task"
-) -> WorkflowDefinition:
+def _make_definition(workflow_id: str = "test_wf", kind: Literal["chat", "task"] = "task") -> WorkflowDefinition:
     return WorkflowDefinition(
         schema_version="2",
         workflow_id=workflow_id,

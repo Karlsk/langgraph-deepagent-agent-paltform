@@ -25,9 +25,13 @@ class _ModelCallConfig(BaseModel):
     base_url: str | None = None
     api_key_env: str | None = None  # 显式 env 名；未设置按 llm_type 取默认（AD-12）
     base_url_env: str | None = None
-    temperature: Annotated[float, Field(ge=0.0, le=2.0, strict=True, allow_inf_nan=False)] | SkipJsonSchema[None] = Field(default_factory=lambda: None)
+    temperature: Annotated[float, Field(ge=0.0, le=2.0, strict=True, allow_inf_nan=False)] | SkipJsonSchema[None] = (
+        Field(default_factory=lambda: None)
+    )
     max_tokens: Annotated[int, Field(ge=0, strict=True)] | SkipJsonSchema[None] = Field(default_factory=lambda: None)
-    top_p: Annotated[float, Field(ge=0.0, le=1.0, strict=True, allow_inf_nan=False)] | SkipJsonSchema[None] = Field(default_factory=lambda: None)
+    top_p: Annotated[float, Field(ge=0.0, le=1.0, strict=True, allow_inf_nan=False)] | SkipJsonSchema[None] = Field(
+        default_factory=lambda: None
+    )
     extra_params: dict[str, Any] = Field(default_factory=dict)
     max_retries: int = Field(default=3, ge=0)
     retry_base_delay: float = Field(default=1.0, gt=0)
@@ -78,6 +82,12 @@ class ReactConfig(_ModelCallConfig):
 
     max_iterations: int = Field(default=10, ge=1, le=100)
     mcp_servers: list[str] = Field(default_factory=list)
+
+
+class OutputConfig(BaseModel):
+    """Formal output bindings have no execution configuration."""
+
+    model_config = ConfigDict(extra="forbid")
 
 
 class HTTPConfig(BaseModel):

@@ -18,7 +18,15 @@ from pydantic import BaseModel, ValidationError
 
 from app.workflow.dsl import FieldDef, Node
 from app.workflow.loop_config import LoopConfig
-from app.workflow.node_configs import HTTPConfig, LLMConfig, PythonConfig, ReactConfig, HTTP_METHODS, MESSAGE_ROLES
+from app.workflow.node_configs import (
+    HTTPConfig,
+    LLMConfig,
+    PythonConfig,
+    ReactConfig,
+    OutputConfig,
+    HTTP_METHODS,
+    MESSAGE_ROLES,
+)
 from app.workflow.node_descriptors import (
     DEFAULT_NODE_OUTPUTS,
     INPUT_PARAM_TYPES,
@@ -33,6 +41,7 @@ from app.workflow.node_output_contracts import effective_node_outputs
 
 StaticCheck = Callable[[Node], list[NodeStaticIssue]]
 _CONFIG_MODELS: dict[str, type[BaseModel]] = {
+    "output": OutputConfig,
     "llm": LLMConfig,
     "react": ReactConfig,
     "http": HTTPConfig,
@@ -94,6 +103,7 @@ def _make_builtin(kind: str, model: type[BaseModel]) -> NodeDescriptor:
     if kind == "http":
         slots["url"].required = True
     modes: dict[str, Literal["fixed", "declared", "dependency", "response-schema"]] = {
+        "output": "declared",
         "python": "declared",
         "subworkflow": "dependency",
         "http": "response-schema",
@@ -323,25 +333,55 @@ def check_node_static(node: Node, *, mode: Literal["submission", "snapshot"]) ->
         try:
             effective_node_outputs(node, defaults=descriptor.default_outputs)
         except ValueError:
-            issues.append(NodeStaticIssue(code="OUTPUT_SCHEMA_CONFLICT", path=("outputs",), message="LLM outputs conflict with the generation mode"))
+            issues.append(
+                NodeStaticIssue(
+                    code="OUTPUT_SCHEMA_CONFLICT",
+                    path=("outputs",),
+                    message="LLM outputs conflict with the generation mode",
+                )
+            )
     if registration.config_model in {LLMConfig, ReactConfig}:
         messages = node.inputs.get("messages")
         if isinstance(messages, list):
             for index, item in enumerate(messages):
                 role = item.get("role") if isinstance(item, dict) else None
                 if isinstance(role, str) and role not in MESSAGE_ROLES:
-                    issues.append(NodeStaticIssue(code="NODE_CONFIG_INVALID", path=("inputs", "messages", str(index), "role"), message="message role is unsupported"))
+                    issues.append(
+                        NodeStaticIssue(
+                            code="NODE_CONFIG_INVALID",
+                            path=("inputs", "messages", str(index), "role"),
+                            message="message role is unsupported",
+                        )
+                    )
         tools = node.inputs.get("tools")
         if registration.config_model is ReactConfig and tools is not None and not isinstance(tools, (list, str, dict)):
-            issues.append(NodeStaticIssue(code="NODE_CONFIG_INVALID", path=("inputs", "tools"), message="tools must be names or a value expression"))
+            issues.append(
+                NodeStaticIssue(
+                    code="NODE_CONFIG_INVALID",
+                    path=("inputs", "tools"),
+                    message="tools must be names or a value expression",
+                )
+            )
     if registration.config_model is HTTPConfig:
         method = node.inputs.get("method")
         if isinstance(method, str) and method not in HTTP_METHODS:
-            issues.append(NodeStaticIssue(code="NODE_CONFIG_INVALID", path=("inputs", "method"), message="HTTP method is unsupported"))
+            issues.append(
+                NodeStaticIssue(
+                    code="NODE_CONFIG_INVALID", path=("inputs", "method"), message="HTTP method is unsupported"
+                )
+            )
         if normalized_config.get("mock_enabled") and not normalized_config.get("mock_responses"):
-            issues.append(NodeStaticIssue(code="NODE_CONFIG_INVALID", path=("config", "mock_responses"), message="mock responses are required when enabled"))
+            issues.append(
+                NodeStaticIssue(
+                    code="NODE_CONFIG_INVALID",
+                    path=("config", "mock_responses"),
+                    message="mock responses are required when enabled",
+                )
+            )
     if registration.config_model is PythonConfig and not node.outputs:
-        issues.append(NodeStaticIssue(code="NODE_CONFIG_INVALID", path=("outputs",), message="Python outputs must be declared"))
+        issues.append(
+            NodeStaticIssue(code="NODE_CONFIG_INVALID", path=("outputs",), message="Python outputs must be declared")
+        )
     if registration.static_check is not None:
         issues.extend(registration.static_check(node))
     return issues

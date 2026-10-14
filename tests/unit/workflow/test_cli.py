@@ -35,47 +35,77 @@ def _reset_cli_logging(monkeypatch: pytest.MonkeyPatch) -> Generator[None, None,
 
 
 _ECHO_YAML = """
-schema_version: "2"
+schema_version: '2'
 workflow_id: echo_demo
 kind: task
 name: echo demo
-description: "echo demo workflow"
+description: echo demo workflow
 entry_point: greet
 outputs:
+- key: response
+  type: str
+nodes:
+- key: greet
+  type: probe
+  inputs:
+    response: hello
+  outputs:
   - key: response
     type: str
-nodes:
-  - key: greet
-    type: probe
-    inputs:
-      response: hello
-    outputs:
-      - key: response
-        type: str
+- key: result_0
+  type: output
+  inputs:
+    response:
+      ref:
+      - nodes
+      - greet
+      - outputs
+      - response
+  config: {}
+  outputs:
+  - key: response
+    type: str
 edges:
-  - source: greet
-    target: END
+- source: greet
+  target: result_0
+- source: result_0
+  target: END
 """
 
 _FAIL_YAML = """
-schema_version: "2"
+schema_version: '2'
 workflow_id: fail_demo
 kind: task
 name: fail demo
-description: "workflow whose single node raises"
+description: workflow whose single node raises
 entry_point: boom
 outputs:
+- key: value
+  type: str
+nodes:
+- key: boom
+  type: fail_leak
+  outputs:
   - key: value
     type: str
-nodes:
-  - key: boom
-    type: fail_leak
-    outputs:
-      - key: value
-        type: str
+- key: result_0
+  type: output
+  inputs:
+    value:
+      ref:
+      - nodes
+      - boom
+      - outputs
+      - value
+  config: {}
+  outputs:
+  - key: value
+    type: str
 edges:
-  - source: boom
-    target: END
+- source: boom
+  target: result_0
+- source: result_0
+  target: END
 """
 
 
@@ -133,7 +163,7 @@ def test_cli_run_success_envelope(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert metadata["workflow_id"] == "echo_demo"
     assert len(metadata["run_id"]) == 32
     assert metadata["duration_ms"] >= 0.0
-    assert metadata["node_count"] == 1
+    assert metadata["node_count"] == 2
 
 
 def test_cli_bad_input_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

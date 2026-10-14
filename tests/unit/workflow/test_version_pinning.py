@@ -70,6 +70,15 @@ def test_one_parent_uses_two_versions_in_distinct_channels(parallel: bool) -> No
             Edge(source="old", target="finish"),
             Edge(source="new", target="finish"),
         ]
+    parent.nodes.append(
+        Node(
+            key="result",
+            type="output",
+            inputs={"values": {"ref": ["nodes", "finish", "outputs", "values"]}},
+            outputs=[field.model_copy(deep=True)],
+        )
+    )
+    parent.edges.append(Edge(source="finish", target="result"))
     recorder = _RecordingRecorder()
     registry = WorkflowRegistry(recorder=recorder)
     for definition in (leaf(value="old"), leaf(version=2, value="new"), parent):
@@ -189,9 +198,11 @@ def test_historical_outputs_full_contract_and_cache_view_are_isolated() -> None:
     )
     old.outputs = [contract]
     old.nodes[0].outputs = [contract.model_copy(deep=True)]
+    old.nodes[1].outputs = [contract.model_copy(deep=True)]
     old.nodes[0].config["code"] = "def main():\n    return {'value': {'name': 'old'}}"
     parent = caller()
     parent.outputs = [contract.model_copy(deep=True)]
+    parent.nodes[1].outputs = [contract.model_copy(deep=True)]
     parent.nodes[0].outputs = [FieldDef(key="stale", type=FieldType.str)]
     registry = WorkflowRegistry()
     registry.register_uncompiled(old)
@@ -206,7 +217,8 @@ def test_historical_outputs_full_contract_and_cache_view_are_isolated() -> None:
         assert registry.execute_workflow("parent", {}).output == {"value": {"name": "old"}}
     assert registry.get_workflow_definition("child") == original[("child", 1)]
     assert registry.get_workflow_definition("parent") == original[("parent", 1)]
-    registry.register_uncompiled(leaf(value="different contract"))
+    registry.register_uncompiled(leaf(version=2, value="different contract"))
+    registry.register_uncompiled(caller(version=2, pin=2))
     assert registry.execute_workflow("parent", {}).output == {"value": "different contract"}
     assert registry.get_node_by_name("parent", "call_child").outputs == leaf().outputs
     with registry._selected_versions(original, root=("parent", 1)):
@@ -218,7 +230,7 @@ def test_historical_outputs_full_contract_and_cache_view_are_isolated() -> None:
 def test_selected_child_contract_is_enforced_by_central_node_gate(missing: bool) -> None:
     """A permissive child node cannot bypass the selected workflow output contract."""
     child = leaf()
-    child.nodes[0].outputs = [FieldDef(key="value", type=FieldType.json, required=False)]
+    child.nodes[0].outputs = [FieldDef(key="value", type=FieldType.str, required=False)]
     child.nodes[0].config["code"] = (
         "def main():\n    return {}" if missing else "def main():\n    return {'value': 123}"
     )
@@ -229,7 +241,7 @@ def test_selected_child_contract_is_enforced_by_central_node_gate(missing: bool)
         registry.register_uncompiled(definition)
     result = registry.execute_workflow("parent", {})
     assert result.status == "failed"
-    assert "ContractMismatchError" in (result.error_message or "")
+    assert ("MissingRefError" if missing else "ContractMismatchError") in (result.error_message or "")
     assert "call_child" in (result.error_message or "")
 
 
@@ -308,6 +320,16 @@ def _default_routed_child(*, version: int = 1) -> WorkflowDefinition:
         Edge(source="c", target="finish"),
         Edge(source="finish", target="END"),
     ]
+    child.nodes.append(
+        Node(
+            key="result",
+            type="output",
+            inputs={"value": {"ref": ["nodes", "finish", "outputs", "value"]}},
+            outputs=[FieldDef(key="value")],
+        )
+    )
+    child.edges[-1].target = "result"
+    child.edges.append(Edge(source="result", target="END"))
     return child
 
 
@@ -362,7 +384,9 @@ def test_definition_and_compile_options_are_selected_atomically(monkeypatch: pyt
     registry = WorkflowRegistry(no_match_policy="default")
     old = _default_routed_child()
     updated = old.model_copy(deep=True)
-    updated.nodes[-1].config["code"] = "def main():\n    return {'value': 'refreshed'}"
+    next(node for node in updated.nodes if node.key == "finish").config["code"] = (
+        "def main():\n    return {'value': 'refreshed'}"
+    )
     registry.register_workflow(old, default_edges={"a": "b"})
     selection_reached, publication_attempted = Event(), Event()
     selection = registry._selected_versions

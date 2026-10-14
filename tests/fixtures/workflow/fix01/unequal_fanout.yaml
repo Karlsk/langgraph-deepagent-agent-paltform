@@ -124,6 +124,24 @@ nodes:
       type: list
     - key: label
       type: str
+- key: result
+  type: output
+  config: {}
+  inputs:
+    summary:
+      ref:
+      - nodes
+      - join
+      - outputs
+      - summary
+  outputs:
+  - key: summary
+    type: object
+    fields:
+    - key: collected
+      type: list
+    - key: label
+      type: str
 edges:
 - source: choose
   target: left
@@ -159,4 +177,6 @@ edges:
 - source: short
   target: join
 - source: join
+  target: result
+- source: result
   target: END

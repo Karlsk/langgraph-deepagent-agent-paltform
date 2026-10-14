@@ -9,6 +9,7 @@ from pydantic import BaseModel, ValidationError
 from app.workflow.dsl import FIELD_KEY_RE, FieldDef, FieldType, WorkflowDefinition
 from app.workflow.node_output_contracts import effective_node_outputs
 from app.workflow.node_types import get_node_descriptor
+from app.workflow.topology import TopologyAnalysis
 
 
 class OutputStaticIssue(BaseModel):
@@ -20,7 +21,12 @@ class OutputStaticIssue(BaseModel):
 
 
 def _shape(field: FieldDef) -> tuple[Any, ...]:
-    return (field.type, None if field.fields is None else tuple((f.key, f.required, _shape(f)) for f in sorted(field.fields, key=lambda item: item.key)))
+    return (
+        field.type,
+        None
+        if field.fields is None
+        else tuple((f.key, f.required, _shape(f)) for f in sorted(field.fields, key=lambda item: item.key)),
+    )
 
 
 def _declared_leaf(fields: list[FieldDef], segments: list[str]) -> FieldDef | None:
@@ -52,7 +58,15 @@ def _ref_field(defn: WorkflowDefinition, path: list[str]) -> FieldDef | None:
     if path[0] == "nodes" and len(path) == 4 and path[2:] == ["meta", "finished_at"]:
         return FieldDef(key="value", type=FieldType.str)
     if path[0] == "sys" and len(path) == 2:
-        types = {"trace_id": FieldType.str, "run_id": FieldType.str, "started_at": FieldType.str, "history": FieldType.list, "history_text": FieldType.str, "iteration_index": FieldType.int, "iteration_item": FieldType.json}
+        types = {
+            "trace_id": FieldType.str,
+            "run_id": FieldType.str,
+            "started_at": FieldType.str,
+            "history": FieldType.list,
+            "history_text": FieldType.str,
+            "iteration_index": FieldType.int,
+            "iteration_item": FieldType.json,
+        }
         if path[1] in types:
             return FieldDef(key="value", type=types[path[1]])
     return None
@@ -61,7 +75,9 @@ def _ref_field(defn: WorkflowDefinition, path: list[str]) -> FieldDef | None:
 def _infer(defn: WorkflowDefinition, key: str, value: Any, declared: FieldDef | None) -> FieldDef | None:
     if isinstance(value, Mapping) and set(value) == {"ref"}:
         path = value["ref"]
-        source = _ref_field(defn, path) if isinstance(path, list) and all(isinstance(p, str) and p for p in path) else None
+        source = (
+            _ref_field(defn, path) if isinstance(path, list) and all(isinstance(p, str) and p for p in path) else None
+        )
         return source.model_copy(deep=True, update={"key": key, "required": True}) if source else None
     if isinstance(value, str):
         kind = FieldType.str
@@ -107,7 +123,11 @@ def normalize_output_definition(defn: WorkflowDefinition) -> tuple[WorkflowDefin
         except ValidationError:
             issue("NODE_CONFIG_INVALID", ("nodes", str(index), "config"), "invalid LLM mode or configuration")
         except ValueError:
-            issue("OUTPUT_SCHEMA_CONFLICT", ("nodes", str(index), "outputs"), "LLM outputs conflict with the generation mode")
+            issue(
+                "OUTPUT_SCHEMA_CONFLICT",
+                ("nodes", str(index), "outputs"),
+                "LLM outputs conflict with the generation mode",
+            )
 
     if normalized.kind != "task":
         return normalized, issues
@@ -136,7 +156,11 @@ def normalize_output_definition(defn: WorkflowDefinition) -> tuple[WorkflowDefin
             fields.append(field)
             previous = providers.get(key)
             if previous is not None and _shape(previous) != _shape(field):
-                issue("OUTPUT_SCHEMA_CONFLICT", ("nodes", str(index), "outputs"), "output providers declare different types or object schemas")
+                issue(
+                    "OUTPUT_SCHEMA_CONFLICT",
+                    ("nodes", str(index), "outputs"),
+                    "output providers declare different types or object schemas",
+                )
             else:
                 providers[key] = field
         for _key in declarations.keys() - node.inputs.keys():
@@ -148,8 +172,42 @@ def normalize_output_definition(defn: WorkflowDefinition) -> tuple[WorkflowDefin
         if provider is None:
             issue("OUTPUT_BINDING_INVALID", ("outputs", str(index)), "flow field has no formal output provider")
         elif _shape(field) != _shape(provider):
-            issue("OUTPUT_SCHEMA_CONFLICT", ("outputs", str(index)), "flow output type conflicts with formal output providers")
+            issue(
+                "OUTPUT_SCHEMA_CONFLICT",
+                ("outputs", str(index)),
+                "flow output type conflicts with formal output providers",
+            )
     for key, field in providers.items():
         if key not in flow:
             normalized.outputs.append(field.model_copy(deep=True, update={"required": True, "default": None}))
     return normalized, issues
+
+
+def _output_location_issues(defn: WorkflowDefinition, facts: TopologyAnalysis) -> list[OutputStaticIssue]:
+    """Formal bindings are task outer exits and cannot be repeated by a loop/cycle."""
+    cycles = set().union(*facts.cycle_entries) if facts.cycle_entries else set()
+    issues: list[OutputStaticIssue] = []
+    for index, node in enumerate(defn.nodes):
+        if node.type != "output":
+            continue
+        if defn.kind != "task" or node.key in facts.body_owner or node.key in cycles:
+            issues.append(
+                OutputStaticIssue(
+                    code="GRAPH_TOPOLOGY_INVALID",
+                    path=("nodes", str(index)),
+                    message="output must be an outer task exit, outside loop bodies and cycles",
+                )
+            )
+        for edge_index, source, target in dict.fromkeys(
+            [(i, e.source, e.target) for i, e in enumerate(defn.edges)]
+            + [(e.index, e.source, e.target) for e in facts.edges]
+        ):
+            if source == node.key and target != "END":
+                issues.append(
+                    OutputStaticIssue(
+                        code="GRAPH_TOPOLOGY_INVALID",
+                        path=("edges", str(edge_index)),
+                        message="output cannot have a business successor",
+                    )
+                )
+    return issues

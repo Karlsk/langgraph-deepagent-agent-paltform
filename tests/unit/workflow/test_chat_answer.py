@@ -9,6 +9,7 @@ import pytest
 from app.workflow import graph_builder, outputs_contract
 from app.workflow.dsl import Edge, FieldDef, Node, WorkflowDefinition
 from app.workflow.models import NestedWorkflowError
+from app.workflow.node_descriptors import DEFAULT_NODE_OUTPUTS
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
 from app.workflow.nodes.subworkflow_node import SubWorkflowNode
@@ -31,7 +32,10 @@ class _AnswerNode(BaseNode):
         value = self.config.get("value", pool.get_or(("input", "query")))
         if index is not None:
             value = self.config.get("values", ["first", "second", "third"])[index]
-        return {self.config.get("field", "response"): value}
+        result = {self.config.get("field", "response"): value}
+        if self.node_type == "llm":
+            result.update(model="offline", tokens={"in": 0, "out": 0, "total": 0})
+        return result
 
 
 _BARRIER = Barrier(2)
@@ -43,11 +47,14 @@ def local_nodes(monkeypatch: pytest.MonkeyPatch) -> None:
     # The fake constructor has open fixture configuration, so register its semantics too.
     register_node_type("llm", _AnswerNode)
     register_node_type("react", _AnswerNode)
+    register_node_type("answer_fixture", _AnswerNode)
     real = graph_builder.create_node
 
     def factory(node: Node, **kwargs: Any) -> BaseNode:
-        if node.type in {"llm", "react"}:
-            return _AnswerNode(node.key, node.type, node.config, node.outputs, kwargs.get("deps"))
+        if "fixture" in node.config.get("extra_params", {}):
+            return _AnswerNode(
+                node.key, node.type, node.config["extra_params"]["fixture"], node.outputs, kwargs.get("deps")
+            )
         return real(node, **kwargs)
 
     monkeypatch.setattr(graph_builder, "create_node", factory)
@@ -84,12 +91,15 @@ def _order_completions(monkeypatch: pytest.MonkeyPatch, order: list[tuple[str, i
 def node(key: str = "reply", *, kind: str = "llm", marked: bool = True, **config: Any) -> Node:
     """Declare a local LLM or react output with optional Answer marking."""
     field = config.get("field", "result" if kind == "react" else "response")
+    if kind == "llm" and field != "response":
+        kind = "react" if marked else "answer_fixture"
     return Node(
         key=key,
         type=kind,
         is_answer=marked,
-        config={"field": field, **config},
-        outputs=[FieldDef(key=field, type="json")],
+        config={"extra_params": {"fixture": {"field": field, **config}}},
+        inputs={"user_prompt": "fixture"} if kind in {"llm", "react"} else {},
+        outputs=DEFAULT_NODE_OUTPUTS["llm"] if kind == "llm" else [FieldDef(key=field, type="json")],
     )
 
 
@@ -263,7 +273,11 @@ def test_nested_task_restores_parent_collector(child_fails: bool, monkeypatch: p
         workflow_id="child_task",
         kind="task",
         entry_point="child",
-        nodes=[node("child", value="child text")],
+        nodes=[
+            node("child", value="child text"),
+            Node(key="result", type="output", inputs={"response": {"ref": ["nodes", "child", "outputs", "response"]}}),
+        ],
+        edges=[Edge(source="child", target="result"), Edge(source="result", target="END")],
         outputs=[FieldDef(key="response", type="str")],
     )
     bridge = Node(

@@ -12,7 +12,6 @@ Dependency red-line: no network / model invocation logic lives here.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
 from contextvars import ContextVar, Token
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -23,8 +22,9 @@ from langchain_core.runnables import Runnable, RunnableLambda
 
 from app.workflow._audit import _NODE_META, _RUN_CONTEXT, _record_best_effort
 from app.workflow._events import _EVENT_SINK, _emit_with_fallback, _sanitize_event_data
-from app.workflow.dsl import FieldDef, FieldType
+from app.workflow.dsl import FieldDef
 from app.workflow.models import ContractMismatchError, ExecutionLog
+from app.workflow.outputs_contract import _check_value, validate_field_values
 from app.workflow.ports import NodeDeps, NodeMeta, RunEvent
 from app.workflow.rules import _check_deadline
 from app.workflow.value_resolver import resolve_value
@@ -196,56 +196,20 @@ class BaseNode(ABC):
 
 def _check_field(path: str, field: FieldDef, value: Any) -> list[str]:
     """Return violation messages for one declared output field (empty = ok)."""
-    if field.type == FieldType.str:
-        return [] if isinstance(value, str) else [f"{path} expects str, got {type(value).__name__}"]
-    if field.type == FieldType.int:
-        if isinstance(value, int) and not isinstance(value, bool):
-            return []
-        return [f"{path} expects int, got {type(value).__name__}"]
-    if field.type == FieldType.float:
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
-            return []
-        return [f"{path} expects float, got {type(value).__name__}"]
-    if field.type == FieldType.bool:
-        return [] if isinstance(value, bool) else [f"{path} expects bool, got {type(value).__name__}"]
-    if field.type == FieldType.object and field.fields:
-        if not isinstance(value, Mapping):
-            return [f"{path} expects object, got {type(value).__name__}"]
-        problems: list[str] = []
-        for sub in field.fields:
-            if sub.key not in value:
-                if sub.required:
-                    problems.append(f"{path}.{sub.key} is missing")
-            else:
-                problems.extend(_check_field(f"{path}.{sub.key}", sub, value[sub.key]))
-        return problems
-    return []  # list/dict/json/object-without-fields: presence only (宽松)
+    _, errors = _check_value(field, value, path, fill_defaults=False)
+    return [f"{error.field}: {error.message}" for error in errors]
 
 
 def _validate_outputs_contract(node: BaseNode, out: dict) -> None:
-    """单点 outputs 契约校验（CONTRACT §4.7）.
-
-    空契约豁免；str/int/float/bool 严格（bool 不算 int/float，float 放宽收 int）；
-    list/dict/json 宽松（只验 key 存在）；object 验已声明子键。顶层 key 集合必须与
-    声明一致（缺只计 required 字段）；违例 → ContractMismatchError（列多/缺/类型）。
-    """
+    """Use the shared strict field gate, retaining opaque plugin empty contracts."""
+    if not isinstance(out, dict):
+        raise ContractMismatchError(f"node {node.key!r} outputs must be a dictionary")
     if not node.outputs:
         return
-    declared = {field.key: field for field in node.outputs}
-    extra = sorted(set(out) - set(declared))
-    missing = sorted(key for key, field in declared.items() if field.required and key not in out)
-    if extra or missing:
-        parts: list[str] = []
-        if missing:
-            parts.append(f"missing keys: {missing}")
-        if extra:
-            parts.append(f"unexpected keys: {extra}")
-        msg = f"node {node.key!r} outputs violate the declared contract ({'; '.join(parts)})"
-        raise ContractMismatchError(msg)
-    problems: list[str] = []
-    for key, field in declared.items():
-        if key in out:
-            problems.extend(_check_field(key, field, out[key]))
-    if problems:
-        msg = f"node {node.key!r} outputs violate the declared contract: {', '.join(problems)}"
-        raise ContractMismatchError(msg)
+    errors = validate_field_values(node.outputs, out)
+    if errors:
+        missing = [error.field for error in errors if error.message == "required field is missing"]
+        extra = [error.field for error in errors if error.message == "unexpected field"]
+        parts = ([f"missing keys: {missing}"] if missing else []) + ([f"unexpected keys: {extra}"] if extra else [])
+        parts.extend(f"{error.field}: {error.message}" for error in errors if error.field not in missing + extra)
+        raise ContractMismatchError(f"node {node.key!r} outputs violate the declared contract ({'; '.join(parts)})")

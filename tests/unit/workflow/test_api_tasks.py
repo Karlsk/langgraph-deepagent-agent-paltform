@@ -79,6 +79,8 @@ def test_chat_task_is_rejected(client: TestClient, db_engine) -> None:
     """Chat workflows require their session entry point."""
     definition = client.app.state.workflow_registry.get_workflow_definition("echo_demo")
     definition.kind = "chat"
+    definition.nodes = [node for node in definition.nodes if node.type != "output"]
+    definition.edges = []
     definition.outputs[0].key = "answer"
     definition.nodes[0].outputs[0].key = "answer"
     definition.nodes[0].inputs = {"answer": "hello"}

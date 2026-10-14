@@ -1,5 +1,5 @@
 {
-  "revision": "e99b9efc7464e2ab467765f68a676dc6f7439dd23b224292e6f826aeab01e94d",
+  "revision": "8ed7ead270c4692d6df39b8c41213ff6c300d8b89ad0d3684fb16edf36be81a8",
   "node_types": [
     {
       "type": "http",
@@ -654,6 +654,32 @@
           "body": [],
           "items": []
         }
+      }
+    },
+    {
+      "type": "output",
+      "revision": "b9a74a8a3ebabacaec29a280b73ead723f60683b921e8edcc4f3f41e0cbaceb3",
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "Formal output bindings have no execution configuration.",
+        "properties": {},
+        "title": "OutputConfig",
+        "type": "object"
+      },
+      "defaults": {},
+      "input_slots": {},
+      "inputs_open": true,
+      "output_mode": "declared",
+      "default_outputs": [],
+      "capabilities": {
+        "debug_supported": true,
+        "topology": "ordinary",
+        "side_effects": false
+      },
+      "editor_hints": {
+        "form": "output",
+        "input_placeholders": {},
+        "config_placeholders": {}
       }
     },
     {

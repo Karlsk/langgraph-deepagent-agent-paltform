@@ -160,6 +160,14 @@ def _defn(
             Edge(source="loop1", target=tail.key if tail is not None else "END"),
         ],
         outputs=outputs if outputs is not None else [],
+        result_bindings={
+            (tail.key if tail is not None else "loop1"): {
+                field.key: {"ref": ["nodes", (tail.key if tail is not None else "loop1"), "outputs", field.key]}
+                for field in outputs or []
+            }
+        }
+        if outputs
+        else None,
     )
 
 
@@ -584,13 +592,26 @@ def test_actual_parallel_parent_and_child_budgets(size: int, steps: int, body_le
         )
         loop_key = "batch"
     definition.nodes.append(_body("tail", {}))
-    definition.edges.append(Edge(source=loop_key, target="tail"))
+    if body_length == 3:
+        next(edge for edge in definition.edges if edge.source == loop_key).target = "tail"
+        definition.edges.append(Edge(source="tail", target="result"))
+    else:
+        definition.outputs = [FieldDef(key="collected", type=FieldType.list)]
+        definition.nodes.append(
+            Node(
+                key="result",
+                type="output",
+                inputs={"collected": {"ref": ["nodes", loop_key, "outputs", "collected"]}},
+                outputs=definition.outputs,
+            )
+        )
+        definition.edges.extend([Edge(source=loop_key, target="tail"), Edge(source="tail", target="result")])
     builder = GraphBuilder()
     built = builder.build_graph(definition)
-    assert builder.recursion_limit(definition) == 5
+    assert builder.recursion_limit(definition) == 6
     initial = build_initial_state(definition, {}, secrets_env={})
-    chunks = list(built.compiled_graph.stream(initial, {"recursion_limit": 5}, stream_mode="debug", subgraphs=True))
-    assert max(chunk["step"] for ns, chunk in chunks if not ns and chunk["type"] == "task") == steps
+    chunks = list(built.compiled_graph.stream(initial, {"recursion_limit": 6}, stream_mode="debug", subgraphs=True))
+    assert max(chunk["step"] for ns, chunk in chunks if not ns and chunk["type"] == "task") == steps + 1
     children: dict[tuple[str, ...], list[int]] = {}
     for namespace, chunk in chunks:
         if namespace and chunk["type"] == "task":
@@ -619,7 +640,7 @@ def test_longer_conditional_child_path_uses_longest_budget() -> None:
     chunks = list(
         built.compiled_graph.stream(
             build_initial_state(definition, {}, secrets_env={}),
-            {"recursion_limit": 4},
+            {"recursion_limit": 5},
             stream_mode="debug",
             subgraphs=True,
         )
@@ -667,9 +688,10 @@ def test_parallel_cap_covers_whole_child_without_throttling_outer_branch(monkeyp
             Edge(source="start", target="other_gate"),
             Edge(source="other_gate", target="other"),
             Edge(source="other", target="tail"),
-            Edge(source="batch", target="tail"),
+            Edge(source="tail", target="result"),
         ]
     )
+    next(edge for edge in definition.edges if edge.source == "batch").target = "tail"
     barrier = threading.Barrier(3, timeout=5)
     gauge = _Gauge()
     arrival_lock = threading.Lock()

@@ -48,3 +48,17 @@ Task 2: Ruling: 提前修复Provider facade的空override分派及宿主LLM/ReAc
 Task 2: 首轮全量unit 97 FAIL/4158 PASS；失败原始输出保留。原因分类：空workflow overrides误走普通SDK；React宿主类型判断绕过资源准入；过时LLM自定义字段/固定0.7与4096/旧top_p范围夹具；descriptor fixture/schema未同步。逐类纠正，不跳过安全回归。
 
 Task 2: 4256 unit PASS（159.19s），frontend1418/type/build PASS，make check PASS，新核心82%覆盖。三类行为RED→GREEN与全量失败纠正原始结果保存task-2/；本地提交后task-done复跑专项。下一步Task3正式output runnable与统一运行检查。
+Task 2: complete (commits c95dd76..325844f, tests: uv run --no-sync pytest tests/unit/workflow/test_output_bindings.py tests/unit/workflow/test_node_output_modes.py -v → ============================== 50 passed in 0.10s ==============================)
+
+Task 3: Ruling: 在正式output编译任务先接入Task2纯正规化，保存/局部入口和当前准入仍由Task5接线 — 编译器需要真实绑定的推导契约，不能沿用旧task终端投影或空契约绕过类型 — 若错误会使未接线开发定义无法编译，按当前契约更新开发夹具；不提供旧运行兼容路径。
+Task 3: 保留当前不透明插件的空输出契约（无描述类型信息）；正式output构造器始终要求声明与绑定键完全匹配，不能利用空契约豁免绕过检查。
+Task 3: 新runnable/编译/reducer/类型/audit专项28项GREEN，原始RED保存task-3；全量回归与开发夹具同步进行中。
+
+Task 3: Ruling: eager registry编译也先取_execution_view的精确子流契约 — GraphBuilder绑定推导不能先消费过时Node.outputs，批准接口要求pin事实在正规化之前 — 若错误会影响原子注册缓存；复用既有私有隔离视图，不改保存正文/版本/hash，并用eager/cold pin回归覆盖。
+Task 3: fullunit初跑282 FAIL/121 ERROR/3871 PASS，原始输出保存；过时运行样例、静态投影和节点数夹具正在直接按正式DSL重建，不加入运行转换器或兼容解释器。
+
+Task 3: Ruling: 提前在宿主debug纯配置表注册OutputConfig — 精确子流闭包在本任务就含正式output，旧白名单会把合法新节点拒绝 — 若错误会扩大局部能力准入；空config不创建客户或副作用，以原权限回归验证。有效fallback边也纳入output后继限制，专项RED→GREEN。
+
+Task 3: 第一次最后全量4261 PASS/14 FAIL（167.84s），遗留failure定位为桥接/SDK探索旧task定义、catalog数量和过时投影断言；已直接补正式绑定。frontend1418/type/build、make check PASS；新增core coverage86.02%。原始失败与成功专项证据保存，不提供兼容转换。最后fresh全量进行中。
+
+Task 3: fresh fullunit4276 PASS（237.18s），frontend1418/type/build、lint/typecheck、核心覆盖86.02%、diff check PASS；正式节点、fallback限制、DSL类型发布与SDK/版本pin/审计回归已验证。性能生成3JSON保存Task3后恢复原字节，未改旧证据。Task3准备本地提交。

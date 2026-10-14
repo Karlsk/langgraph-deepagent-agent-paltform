@@ -313,8 +313,8 @@ def test_real_registry_loop_and_send_use_the_same_actual_audit_identity(parallel
     snapshot = recorder.snapshot()
     assert result.status == "success"
     assert not snapshot.process_incomplete
-    assert len(snapshot.nodes) == 4
-    assert len({node.execution_id for node in snapshot.nodes}) == 4
+    assert len(snapshot.nodes) == 5
+    assert len({node.execution_id for node in snapshot.nodes}) == 5
     assert all(node.status == "success" for node in snapshot.nodes)
     assert sorted(node.iteration_index for node in snapshot.nodes if node.node_key == "body_task") == [0, 1, 2]
     assert snapshot.runs[0].run_id == result.run_id

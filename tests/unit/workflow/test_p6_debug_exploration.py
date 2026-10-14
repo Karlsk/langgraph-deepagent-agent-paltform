@@ -45,6 +45,7 @@ from app.workflow._audit import _LLM_INVOCATION, _LOOP_AUDIT, _NODE_META, _RUN_C
 from app.workflow._callbacks import _invocation_config
 from app.workflow._events import _EVENT_SINK
 from app.workflow.answer_stream import _ANSWER_STREAM_POLICY
+from tests.unit.workflow.p4_fixtures import bind_result
 from app.workflow.dsl import Edge, FieldDef, FieldType, Node, WorkflowDefinition
 from app.workflow.graph_builder import build_initial_state
 from app.workflow.nodes.base import _RUN_COLLECTOR
@@ -706,6 +707,8 @@ def test_selected_pin_runs_real_nested_task_and_loop(
         ],
         edges=[Edge(source="loop", target="END")],
     )
+    bind_result(leaf, source="emit", bindings={"value": {"ref": ["nodes", "emit", "outputs", "value"]}})
+    bind_result(child, source="loop", bindings={"collected": {"ref": ["nodes", "loop", "outputs", "collected"]}})
     leaf.nodes.insert(
         0,
         Node(

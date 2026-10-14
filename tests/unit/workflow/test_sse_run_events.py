@@ -64,13 +64,22 @@ def test_run_events_follow_recorder_calls() -> None:
     sink = OrderedSink()
     recorder = OrderedRecorder()
     registry = WorkflowRegistry(recorder=recorder)
-    registry.register_workflow(make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)]))
+    registry.register_workflow(
+        make_definition(
+            outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+            result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+        )
+    )
     with use_run_event_sink(sink):
         result = registry.execute_workflow("wf_test", {})
     assert result.status == "success"
     assert order == [
         "audit_run_started",
         "run_started",
+        "audit_node_started",
+        "node_started",
+        "audit_node_finished",
+        "node_finished",
         "audit_node_started",
         "node_started",
         "audit_node_finished",
@@ -98,9 +107,9 @@ def test_repeated_node_and_loop_activation_ids_pair() -> None:
     assert result.status == "success"
     starts = [event for event in sink.events if event.type == "node_started"]
     ends = [event for event in sink.events if event.type == "node_finished"]
-    assert len(starts) == len(ends) == 4
+    assert len(starts) == len(ends) == 5
     ids = [event.execution_id for event in starts]
-    assert all(ids) and len(set(ids)) == 4
+    assert all(ids) and len(set(ids)) == 5
     assert sorted(ids) == sorted(event.execution_id for event in ends)
     assert sorted(event.iteration_index for event in ends if event.node_key == "body_task") == [0, 1, 2]
     assert len([event for event in ends if event.node_key == "bounded_loop"]) == 1
@@ -164,12 +173,19 @@ def test_sink_or_recorder_error_does_not_change_result(failure: str) -> None:
     recorder = Recorder(failure)
     sink = Sink(fail=failure == "sink")
     registry = WorkflowRegistry(recorder=recorder, deps=NodeDeps(event_sink=Sink()))
-    registry.register_workflow(make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)]))
+    registry.register_workflow(
+        make_definition(
+            outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+            result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+        )
+    )
     with use_run_event_sink(sink):
         result = registry.execute_workflow("wf_test", {})
     assert result.status == "success" and result.output == {"value": "from_a"}
     assert [event.type for event in sink.events] == [
         "run_started",
+        "node_started",
+        "node_finished",
         "node_started",
         "node_finished",
         "run_finished",

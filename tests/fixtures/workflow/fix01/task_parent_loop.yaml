@@ -56,6 +56,23 @@ nodes:
     type: str
   - key: child
     type: list
+- key: result
+  type: output
+  config: {}
+  inputs:
+    collected:
+      ref:
+      - nodes
+      - batch
+      - outputs
+      - collected
+  outputs:
+  - key: collected
+    type: list
 edges:
 - source: sub
   target: after
+- source: batch
+  target: result
+- source: result
+  target: END

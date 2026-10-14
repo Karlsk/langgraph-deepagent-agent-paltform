@@ -1,0 +1,17 @@
+.........F                                                               [100%]
+=================================== FAILURES ===================================
+______________ test_output_default_business_successor_is_rejected ______________
+
+    def test_output_default_business_successor_is_rejected() -> None:
+        """Effective compiler fallback edges cannot let an output exit schedule business nodes."""
+        definition = WorkflowDefinition(workflow_id="fallback", entry_point="out", nodes=[
+            Node(key="out", type="output", inputs={"value": "ok"}),
+            Node(key="later", type="python", config={"code": "def main(): return {'value': 'later'}"}, outputs=[FieldDef(key="value")]),
+        ], edges=[Edge(source="out", target="END", condition={"op": "truthy", "left": False})])
+>       with pytest.raises(WorkflowValidationError, match="business successor"):
+E       Failed: DID NOT RAISE <class 'app.workflow.models.WorkflowValidationError'>
+
+tests/unit/workflow/test_output_runtime.py:105: Failed
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_output_runtime.py::test_output_default_business_successor_is_rejected
+1 failed, 9 passed in 0.22s

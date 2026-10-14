@@ -9,7 +9,7 @@ from langchain_core.runnables import RunnableLambda
 
 from app.workflow import rules
 from app.workflow import registry as registry_module
-from app.workflow.dsl import Edge, WorkflowDefinition
+from app.workflow.dsl import Edge, Node, WorkflowDefinition
 from app.workflow.models import NestedWorkflowError
 from app.workflow.nodes import base
 from app.workflow.nodes.loop_node import LoopNode
@@ -59,6 +59,10 @@ def _registry(child: WorkflowDefinition, recorder: Recorder | None = None) -> Wo
     registry = WorkflowRegistry(recorder=recorder)
     parent = caller(child_id=child.workflow_id, timeout=5)
     parent.outputs = child.outputs
+    parent.nodes[1].outputs = [field.model_copy(deep=True) for field in child.outputs]
+    parent.nodes[1].inputs = {
+        field.key: {"ref": ["nodes", "call_child", "outputs", field.key]} for field in child.outputs
+    }
     for definition in (child, parent):
         registry.register_uncompiled(definition)
     return registry
@@ -230,6 +234,15 @@ def test_parallel_failure_waits_for_actual_return_and_does_not_poison_other_root
         Edge(source="blocked", target="next"),
         Edge(source="expire", target="next"),
     ]
+    child.nodes.append(
+        Node(
+            key="result",
+            type="output",
+            inputs={"value": {"ref": ["nodes", "next", "outputs", "value"]}},
+            outputs=child.outputs,
+        )
+    )
+    child.edges.append(Edge(source="next", target="result"))
     recorder = Recorder()
     registry = _registry(child, recorder)
     registry.register_uncompiled(leaf("independent"))
@@ -365,11 +378,21 @@ def test_parallel_sibling_calls_have_independent_deadlines(
         Edge(source="short_call", target="finish"),
         Edge(source="long_call", target="finish"),
     ]
+    parent.nodes.append(
+        Node(
+            key="result",
+            type="output",
+            inputs={"value": {"ref": ["nodes", "finish", "outputs", "value"]}},
+            outputs=parent.outputs,
+        )
+    )
+    parent.edges.append(Edge(source="finish", target="result"))
     for name in ("short_child", "long_child"):
         child = leaf(name)
         child.nodes[0].key = name
         child.entry_point = name
-        child.edges = [Edge(source=name, target="END")]
+        child.nodes[1].inputs = {"value": {"ref": ["nodes", name, "outputs", "value"]}}
+        child.edges = [Edge(source=name, target="result"), Edge(source="result", target="END")]
         registry.register_uncompiled(child)
     registry.register_uncompiled(parent)
     original, finish = PythonNode.execute, recorder.finish_run

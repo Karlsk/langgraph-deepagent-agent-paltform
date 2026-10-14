@@ -53,6 +53,7 @@ def _inner_def(workflow_id: str = "wf_inner") -> dsl.WorkflowDefinition:
         nodes=[make_node("i1", inputs={"value": "inner-value"})],
         edges=[dsl.Edge(source="i1", target="END")],
         outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        result_bindings={"i1": {"value": {"ref": ["nodes", "i1", "outputs", "value"]}}},
     )
 
 
@@ -68,9 +69,15 @@ def _outer_def(workflow_id: str, inner_id: str, *, sub_node: str = "sub_1") -> d
                 type="subworkflow",
                 config={"workflow_id": inner_id, "version": 1, "inputs_mapping": {}},
                 outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
-            )
+            ),
+            dsl.Node(
+                key="result",
+                type="output",
+                inputs={"value": {"ref": ["nodes", sub_node, "outputs", "value"]}},
+                outputs=[dsl.FieldDef(key="value")],
+            ),
         ],
-        edges=[dsl.Edge(source=sub_node, target="END")],
+        edges=[dsl.Edge(source=sub_node, target="result"), dsl.Edge(source="result", target="END")],
     )
 
 
@@ -260,6 +267,7 @@ def test_loop_task_boundary_has_independent_cursor_outputs_and_budget(
             ),
         ],
         edges=[],
+        result_bindings={"batch": {"collected": {"ref": ["nodes", "batch", "outputs", "collected"]}}},
     )
     child.nodes[1].outputs = [dsl.FieldDef(key=key, type=dsl.FieldType.json) for key in ("index", "item", "parent")]
     child_builder = GraphBuilder()
@@ -312,6 +320,7 @@ def test_loop_task_boundary_has_independent_cursor_outputs_and_budget(
             ),
         ],
         edges=[dsl.Edge(source="sub", target="after")],
+        result_bindings={"batch": {"collected": {"ref": ["nodes", "batch", "outputs", "collected"]}}},
     )
     parent.nodes[2].outputs = [dsl.FieldDef(key=key, type=dsl.FieldType.json) for key in ("index", "item", "child")]
     builder = GraphBuilder(deps=NodeDeps(workflow_runner=runner))
@@ -320,8 +329,8 @@ def test_loop_task_boundary_has_independent_cursor_outputs_and_budget(
         build_initial_state(parent, {}, secrets_env={}), {"recursion_limit": builder.recursion_limit(parent)}
     )
     assert len(children) == 2
-    assert child_builder.recursion_limit(child) == (4 if child_parallel else 8)
-    assert builder.recursion_limit(parent) == (4 if parent_parallel else 8)
+    assert child_builder.recursion_limit(child) == (5 if child_parallel else 9)
+    assert builder.recursion_limit(parent) == (5 if parent_parallel else 9)
     for index, entry in enumerate(final["output"]["collected"]):
         after = entry["outputs"]["after"]
         assert (after["index"], after["item"]) == (index, f"p{index}")

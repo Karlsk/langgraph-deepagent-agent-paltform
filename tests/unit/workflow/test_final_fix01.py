@@ -2,6 +2,8 @@
 
 from threading import Event
 from typing import Any
+from langchain_core.messages import AIMessage
+from app.workflow.ports import NodeDeps
 
 import pytest
 from langchain_core.runnables import RunnableConfig
@@ -88,16 +90,24 @@ def test_output_alias_has_provider_timing(case: str, code: str) -> None:
     assert "output.value" in issues[0].message
 
 
-def test_projected_alias_available_to_downstream_and_source_condition() -> None:
-    """A completed provider's projection is available immediately to its router."""
-    definition = alias_definition("positive")
+def test_formal_result_alias_is_available_to_its_end_condition() -> None:
+    """A formal output can read its own completed binding in an END condition."""
+    definition = WorkflowDefinition(
+        workflow_id="output_alias",
+        entry_point="a",
+        nodes=[Node(key="a", type="output", inputs={"value": 7}, outputs=[VALUE])],
+        outputs=[VALUE],
+        edges=[
+            Edge(source="a", target="END", condition=ConditionTree(op="truthy", left={"ref": ["output", "value"]}))
+        ],
+    )
     assert validate_definition(definition, ValidationContext()).ok
     final = (
         GraphBuilder()
         .build_graph(definition)
         .compiled_graph.invoke(build_initial_state(definition, {}, secrets_env={}))
     )
-    assert final["nodes__b__outputs"] == {"other": 7}
+    assert final["output"] == {"value": 7}
 
 
 TRUE_VALUES = [True, 1, 1.0, "1", "true", "TRUE", "True", "t", "T", "yes", "YES", "y", "Y", "on", "ON", b"true"]
@@ -113,7 +123,14 @@ def test_loop_boolean_coercions_compile_and_execute(parallel: Any) -> None:
         nodes=[
             Node(key="batch", type="loop", config={"body": ["a"], "items": [1], "parallel": parallel}),
             make_node("a", {"value": 7}, [VALUE]),
+            Node(
+                key="result",
+                type="output",
+                inputs={"collected": {"ref": ["nodes", "batch", "outputs", "collected"]}},
+                outputs=[FieldDef(key="collected", type=FieldType.list)],
+            ),
         ],
+        edges=[Edge(source="batch", target="result")],
         outputs=[FieldDef(key="collected", type=FieldType.list)],
     )
     assert validate_definition(definition, ValidationContext()).ok
@@ -143,7 +160,14 @@ def test_loop_precheck_uses_normalized_phase(precheck: Any) -> None:
                 },
             ),
             make_node("a", {"value": 7}, [VALUE]),
+            Node(
+                key="result",
+                type="output",
+                inputs={"collected": {"ref": ["nodes", "batch", "outputs", "collected"]}},
+                outputs=[FieldDef(key="collected", type=FieldType.list)],
+            ),
         ],
+        edges=[Edge(source="batch", target="result")],
         outputs=[FieldDef(key="collected", type=FieldType.list)],
     )
     issues = validate_definition(definition, ValidationContext()).issues
@@ -172,7 +196,9 @@ def test_loop_invalid_bool_is_structured(key: str, value: Any) -> None:
         outputs=[FieldDef(key="collected", type=FieldType.list)],
     )
     issues = validate_definition(definition, ValidationContext()).issues
-    assert [(issue.code, issue.path) for issue in issues if issue.code != "NODE_CONFIG_INVALID"] == [("LOOP_CONFIG_INVALID", ("nodes", "0", "config", key))]
+    assert [(issue.code, issue.path) for issue in issues if issue.code != "NODE_CONFIG_INVALID"] == [
+        ("LOOP_CONFIG_INVALID", ("nodes", "0", "config", key))
+    ]
 
 
 class ClearingNode(BaseNode):
@@ -191,6 +217,37 @@ class ClearingNode(BaseNode):
         count = pool.get_or(("nodes", self.key, "meta", "count"), 0) + 1
         pool.set_meta("count", count)
         return {"value": 7} if count == 1 else dict(self.config.get("last", {}))
+
+
+class _ReplyModel:
+    def invoke(self, messages: Any, config: Any = None) -> AIMessage:
+        return AIMessage(content="ready")
+
+
+def _chat_projection_definition(definition: WorkflowDefinition) -> WorkflowDefinition:
+    """Qualify projection regressions as current chat graphs with a real text outlet."""
+    definition.kind = "chat"
+    entry = definition.entry_point
+    definition.nodes.extend(
+        [
+            Node(
+                key="chat_start",
+                type="python",
+                config={"code": 'def main():\n    return {"ready": True}'},
+                outputs=[FieldDef(key="ready", type=FieldType.bool)],
+            ),
+            Node(
+                key="reply",
+                type="llm",
+                config={"provider_ref": "offline/reply"},
+                inputs={"user_prompt": "ready"},
+                is_answer=True,
+            ),
+        ]
+    )
+    definition.entry_point = "chat_start"
+    definition.edges.extend([Edge(source="chat_start", target=entry), Edge(source="chat_start", target="reply")])
+    return definition
 
 
 @pytest.mark.parametrize("last", [{}, {"other": True}])
@@ -232,15 +289,20 @@ def test_terminal_projection_replaces_owned_fields_across_checkpoint(
         outputs=outputs,
         max_cycles=2,
     )
+    definition = _chat_projection_definition(definition)
     assert validate_definition(definition, ValidationContext()).ok
-    builder = GraphBuilder()
+    builder = GraphBuilder(deps=NodeDeps(chat_model_factory=lambda *_: _ReplyModel()))
     graph = builder.build_graph(definition).compiled_graph
     graph.checkpointer = MemorySaver()
     config: RunnableConfig = {
         "configurable": {"thread_id": "clear"},
         "recursion_limit": builder.recursion_limit(definition),
     }
-    first = graph.invoke(build_initial_state(definition, {}, secrets_env={}), config, interrupt_after=["a"])
+    first = graph.invoke(
+        build_initial_state(definition, {"query": "hello", "history": []}, secrets_env={}),
+        config,
+        interrupt_after=["a"],
+    )
     assert first["output"]["value"] == 7
     final = graph.invoke(None, config)
     assert final["nodes__a__outputs"] == last
@@ -277,6 +339,7 @@ def test_projection_pending_clear_survives_failed_peer_resume(monkeypatch: pytes
         outputs=[VALUE, FieldDef(key="kept")],
         max_cycles=2,
     )
+    definition = _chat_projection_definition(definition)
     assert validate_definition(definition, ValidationContext()).ok
     original_peer = ProbeNode.execute
     original_clear = ClearingNode.execute
@@ -298,7 +361,7 @@ def test_projection_pending_clear_survives_failed_peer_resume(monkeypatch: pytes
 
     monkeypatch.setattr(ProbeNode, "execute", peer)
     monkeypatch.setattr(ClearingNode, "execute", clear)
-    builder = GraphBuilder()
+    builder = GraphBuilder(deps=NodeDeps(chat_model_factory=lambda *_: _ReplyModel()))
     graph = builder.build_graph(definition).compiled_graph
     saver = MemorySaver()
     persist_writes = saver.put_writes
@@ -315,7 +378,7 @@ def test_projection_pending_clear_survives_failed_peer_resume(monkeypatch: pytes
         "recursion_limit": builder.recursion_limit(definition),
     }
     with pytest.raises(ValueError, match="peer_paused"):
-        graph.invoke(build_initial_state(definition, {}, secrets_env={}), config)
+        graph.invoke(build_initial_state(definition, {"query": "hello", "history": []}, secrets_env={}), config)
     checkpoint = saver.get_tuple(config)
     assert checkpoint is not None
     assert checkpoint.checkpoint["channel_values"]["output"] == {"value": 7}

@@ -65,6 +65,7 @@ EXPECTED_EXAMPLE_PATHS: dict[str, set[RefPath]] = {
         ("sys", "iteration_index"),
         ("sys", "iteration_item"),
         ("nodes", "choose", "outputs", "use_left"),
+        ("nodes", "batch", "outputs", "collected"),
     },
     "unequal_fanout.yaml": {
         ("sys", "iteration_index"),
@@ -72,14 +73,21 @@ EXPECTED_EXAMPLE_PATHS: dict[str, set[RefPath]] = {
         ("nodes", "choose", "outputs", "use_left"),
         ("nodes", "batch", "outputs", "collected"),
         ("nodes", "short", "outputs", "label"),
+        ("nodes", "join", "outputs", "summary"),
     },
-    "minimal.yaml": {("input", "query")},
-    "http_demo.yaml": {("input", "query")},
+    "minimal.yaml": {("input", "query"), ("nodes", "greet", "outputs", "response")},
+    "http_demo.yaml": {
+        ("input", "query"),
+        ("nodes", "fetch", "outputs", "response"),
+        ("nodes", "fetch", "outputs", "status_code"),
+    },
     "condition_branch.yaml": {
         ("input", "query"),
         ("nodes", "check", "outputs", "response"),
         ("nodes", "notify", "outputs", "response"),
         ("nodes", "summarize", "outputs", "response"),
+        ("nodes", "pick_ticket", "outputs", "ticket"),
+        ("nodes", "pick_summary", "outputs", "summary"),
     },
 }
 
@@ -218,7 +226,7 @@ def test_http_response_blackbox_subpath_surfaces_json_blackbox_path() -> None:
     issues = check_refs(defn, _CTX)
     assert [issue.code for issue in issues] == ["JSON_BLACKBOX_PATH"]
     assert "nodes.fetch.outputs.response.data" in issues[0].message
-    assert issues[0].path == ("nodes", "1", "inputs", "data")
+    assert issues[0].path == ("nodes", "2", "inputs", "data")
 
 
 @pytest.mark.parametrize(

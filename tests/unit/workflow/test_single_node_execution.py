@@ -22,7 +22,7 @@ import app.workflow.registry as registry_module
 from tests.unit.workflow.test_registry_recorder import Recorder
 from app.workflow.validation import WorkflowMeta
 from tests.unit.workflow.p6_debug_fixtures import debug_definition, debug_body, debug_python
-from tests.unit.workflow.p4_fixtures import caller
+from tests.unit.workflow.p4_fixtures import bind_result, caller
 from tests.unit.workflow.nodes.test_react_node import patch_agent, make_deps
 
 from app.schemas.workflow_debug import DebugExecuteRequest, DebugLimits, DebugContext
@@ -231,6 +231,7 @@ def test_factual_deadline_and_no_later_child_node(monkeypatch: pytest.MonkeyPatc
         child = leaf("child")
         child.nodes.append(debug_python("after"))
         child.edges = [Edge(source="emit", target="after"), Edge(source="after", target="END")]
+        bind_result(child, source="after", bindings={"value": {"ref": ["nodes", "emit", "outputs", "value"]}})
         facts[("child", 1)] = child
         definition = caller("draft", timeout=2)
     execution = prepare(definition, selected=facts, timeout=600 if child_timeout else 2)
@@ -428,6 +429,7 @@ def test_compiled_child_loops_with_two_versions_and_no_parent_state(
         ],
         edges=[Edge(source="loop", target="END"), Edge(source="one", target="two")],
     )
+    bind_result(child, source="loop", bindings={"collected": {"ref": ["nodes", "loop", "outputs", "collected"]}})
     root = debug_body({"ref": ["sys", "iteration_index"]})
     root.workflow_id = "draft"
     root.nodes[1] = Node(
@@ -616,6 +618,8 @@ def test_child_fanout_keeps_exact_versions() -> None:
             Edge(source="join", target="END"),
         ],
     )
+    child.nodes[-1].outputs = [FieldDef(key="value", type=FieldType.str)]
+    bind_result(child, source="join", bindings={"value": {"ref": ["nodes", "join", "outputs", "value"]}})
     result = _execute_node_debug(
         prepare(
             caller("draft"),
@@ -638,6 +642,8 @@ def test_chat_history_is_explicit_and_task_child_bootstrap_is_independent(monkey
     child = leaf("child")
     child.inputs = [FieldDef(key="marker")]
     child.nodes[0] = debug_python(value={"ref": ["input", "marker"]})
+    child.nodes[0].outputs = [FieldDef(key="value", type=FieldType.str)]
+    child.nodes[1].inputs["value"] = {"ref": ["nodes", "emit", "outputs", "value"]}
     root = caller("draft")
     root.kind = "chat"
     root.features.memory = MemoryConfig(enabled=True, strategy="window", window=1)
