@@ -86,15 +86,18 @@ def build_chat_model(
     _validate_model_resource_parameters(resource_extra)
     resource_extra = dict(resource_extra)
     overrides = dict(workflow_overrides or {})
+    if "structured_output_method" in overrides:
+        raise ValueError("workflow overrides cannot replace resource structured_output_method")
     _validate_model_resource_parameters(overrides)
     for layer in (resource_extra, overrides):
         if "max_completion_tokens" in layer:
             layer["max_tokens"] = layer.pop("max_completion_tokens")
     extra = {**resource_extra, **overrides}
     _validate_model_resource_parameters(extra)
-    extra.pop("structured_output_method", None)  # Technical capability metadata never enters SDK generation kwargs.
+    structured_method = extra.pop("structured_output_method", "json")
     kwargs: dict[str, object] = {
         "model": model.model_id,
+        "profile": {"structured_output": structured_method == "json_schema"},
         "api_key": SecretStr(str(provider.auth_config.get("api_key", ""))),
         "max_retries": settings.MAX_LLM_CALL_RETRIES,
     }

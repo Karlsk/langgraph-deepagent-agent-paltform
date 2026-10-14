@@ -62,6 +62,20 @@ def _log_failure(action: str, exception_type: str, traceback: list[dict[str, Any
         )
 
 
+def _log_safe_exception(event_logger: Any, event: str, exception: BaseException, **context: Any) -> None:
+    """Keep original frame locations, excluding exception payloads and frame locals."""
+    exception_type = type(exception).__name__
+    traceback = [
+        {"file": frame.filename, "line": frame.lineno, "function": frame.name}
+        for frame in extract_tb(exception.__traceback__)
+    ]
+    del exception  # no original payload reaches rich traceback locals
+    try:
+        raise RuntimeError(f"{event}: {exception_type}") from None
+    except RuntimeError:
+        event_logger.exception(event, exception_type=exception_type, traceback=traceback, **context)
+
+
 @dataclass
 class _LLMInvocation:
     """One synchronous model attempt; callback workers mutate only this probe."""

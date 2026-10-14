@@ -626,7 +626,7 @@ def test_failure_and_soft_timeout_restore_before_next_worker_call(
 
     def failing() -> None:
         with pytest.raises(
-            Exception, match="deadline exceeded" if failure == "soft_timeout" else "offline provider failure"
+            Exception, match="deadline exceeded" if failure == "soft_timeout" else "RuntimeError"
         ):
             _invoke_target(_definition(node), "llm", deps, timeout=5)
 

@@ -1,0 +1,13 @@
+uv run ruff check .
+tests/unit/workflow/test_llm_structured.py:35:9: D107 Missing docstring in `__init__`
+   |
+33 |     """One offline client records prompts/config and returns scripted responses."""
+34 |
+35 |     def __init__(self, response: Any, *, profile: dict | None = None) -> None:
+   |         ^^^^^^^^ D107
+36 |         self.response = response
+37 |         self.profile = profile
+   |
+
+Found 1 error.
+make: *** [lint] Error 1

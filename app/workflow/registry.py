@@ -41,7 +41,14 @@ from pydantic import ValidationError
 
 from app.workflow import dsl
 from app.workflow.answer_stream import _ANSWER_STREAM_POLICY, _AnswerStreamPolicy, answer_stream_source
-from app.workflow._audit import _LOOP_AUDIT, _NODE_META, _RUN_CONTEXT, _LoopAudit, _record_best_effort
+from app.workflow._audit import (
+    _LOOP_AUDIT,
+    _NODE_META,
+    _RUN_CONTEXT,
+    _LoopAudit,
+    _log_safe_exception,
+    _record_best_effort,
+)
 from app.workflow._events import _EVENT_SINK, _emit_with_fallback, _sanitize_event_data
 from app.workflow._callbacks import _invocation_config
 from app.workflow.dsl import WorkflowDefinition
@@ -348,7 +355,7 @@ class WorkflowRegistry:
                 raise ContractMismatchError(f"workflow output contract invalid: {details}")
             if definition.kind == "chat":
                 output["answer"] = extract_answer(definition, answer_collector.snapshot(output))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — safe logger retains frames and failed RunResult
             if answer_stream_policy is not None and answer_stream_policy.visible_execution_id is not None:
                 _emit_with_fallback(
                     RunEvent(
@@ -365,7 +372,7 @@ class WorkflowRegistry:
                     self._deps.event_sink,
                 )
                 answer_stream_policy.visible_execution_id = None
-            logger.exception("workflow_execution_failed", workflow_id=workflow_id, run_id=run_id)
+            _log_safe_exception(logger, "workflow_execution_failed", exc, workflow_id=workflow_id, run_id=run_id)
             status = "failed"
             error_message = f"{type(exc).__name__}: {exc}"
         finally:

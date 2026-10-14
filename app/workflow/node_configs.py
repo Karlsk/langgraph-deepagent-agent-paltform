@@ -30,6 +30,8 @@ RESERVED_GENERATION_PARAMETERS = frozenset(
         "callbacks",
         "profile",
         "structured_output_method",
+        "response_format",
+        "structured_output_format",
     }
 )
 EXPLICIT_GENERATION_PARAMETERS = frozenset({"temperature", "max_tokens", "max_completion_tokens", "top_p"})
@@ -92,11 +94,12 @@ class LLMConfig(_ModelCallConfig):
     def _check_business_schema(self) -> LLMConfig:
         if self.output_mode == "structured" and not self.business_schema:
             raise ValueError("structured mode requires business fields")
-        stack = [(self.business_schema, 1)]
+        # result is the generated object root, counted in the shared depth limit.
+        stack = [(self.business_schema, 2 if self.output_mode == "structured" else 1)]
         while stack:
             fields, depth = stack.pop()
             if depth > 3 or len({field.key for field in fields}) != len(fields):
-                raise ValueError("business fields must be unique and at most three levels deep")
+                raise ValueError("business fields must be unique and within three levels including result")
             for field in fields:
                 if field.fields:
                     stack.append((field.fields, depth + 1))

@@ -1,0 +1,79 @@
+..............................FFF                                        [100%]
+=================================== FAILURES ===================================
+_____ test_text_can_preserve_inactive_schema_before_structured_activation ______
+
+    def test_text_can_preserve_inactive_schema_before_structured_activation() -> None:
+        """Valid inactive FieldDef data is retained, then checked against the generated wrapper."""
+        fields = [FieldDef(key="a", type="object", fields=[FieldDef(key="b", type="object", fields=[FieldDef(key="c")])])]
+>       assert LLMConfig(output_mode="text", business_schema=fields).business_schema == fields
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for LLMConfig
+E         Value error, business fields must be unique and within three levels including result [type=value_error, input_value={'output_mode': 'text', '...n='', fields=None)])])]}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.11/v/value_error
+
+tests/unit/workflow/test_llm_structured.py:428: ValidationError
+_______ test_native_opaque_parsed_non_json_value_fails_with_format_error _______
+
+    def test_native_opaque_parsed_non_json_value_fails_with_format_error() -> None:
+        """Even an opaque business field must correspond to actual generated JSON."""
+        fields = [FieldDef(key="payload", type="json")]
+        response = {"raw": raw('{"payload":0}'), "parsed": {"payload": object()}, "parsing_error": None}
+        with pytest.raises(LLMNodeError):
+>           llm_structured.decode_structured_result(response, fields, native=True)
+
+tests/unit/workflow/test_llm_structured.py:438: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+app/workflow/llm_structured.py:142: in decode_structured_result
+    if json.dumps(actual, sort_keys=True, allow_nan=False) != json.dumps(parsed, sort_keys=True, allow_nan=False):
+../../../../miniconda3/lib/python3.13/json/__init__.py:242: in dumps
+    **kw).encode(obj)
+../../../../miniconda3/lib/python3.13/json/encoder.py:202: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+../../../../miniconda3/lib/python3.13/json/encoder.py:263: in iterencode
+    return _iterencode(o, 0)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.encoder.JSONEncoder object at 0x10a4d7d10>
+o = <object object at 0x108933af0>
+
+    def default(self, o):
+        """Implement this method in a subclass such that it returns
+        a serializable object for ``o``, or calls the base implementation
+        (to raise a ``TypeError``).
+    
+        For example, to support arbitrary iterators, you could
+        implement default like this::
+    
+            def default(self, o):
+                try:
+                    iterable = iter(o)
+                except TypeError:
+                    pass
+                else:
+                    return list(iterable)
+                # Let the base class default method raise the TypeError
+                return super().default(o)
+    
+        """
+>       raise TypeError(f'Object of type {o.__class__.__name__} '
+                        f'is not JSON serializable')
+E       TypeError: Object of type object is not JSON serializable
+
+../../../../miniconda3/lib/python3.13/json/encoder.py:182: TypeError
+_ test_native_result_comes_from_detached_parsed_values_and_retains_raw_identity _
+
+    def test_native_result_comes_from_detached_parsed_values_and_retains_raw_identity() -> None:
+        """SDK parsing is the business-result source after independent raw verification."""
+        response = {"raw": raw(), "parsed": {"count": 0, "summary": "ok"}, "parsing_error": None}
+        decoded = llm_structured.decode_structured_result(response, FIELDS, native=True)
+>       assert list(decoded.result) == ["count", "summary"]
+E       AssertionError: assert ['summary', 'count'] == ['count', 'summary']
+E         
+E         At index 0 diff: 'summary' != 'count'
+E         Use -v to get more diff
+
+tests/unit/workflow/test_llm_structured.py:445: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_llm_structured.py::test_text_can_preserve_inactive_schema_before_structured_activation
+FAILED tests/unit/workflow/test_llm_structured.py::test_native_opaque_parsed_non_json_value_fails_with_format_error
+FAILED tests/unit/workflow/test_llm_structured.py::test_native_result_comes_from_detached_parsed_values_and_retains_raw_identity
+3 failed, 30 passed in 0.67s

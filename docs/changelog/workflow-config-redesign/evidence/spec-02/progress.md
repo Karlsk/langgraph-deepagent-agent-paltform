@@ -6,7 +6,7 @@
 - 产品未上线，无历史兼容；当前schema_version="2"，保留快照/pin/审计，task正式output与chat文本Answer按kind区分。
 - 工作区：本地workflow-reimp，基准3ccf1f4a，初始干净；用户此前明确不使用worktree。
 - 执行：沿用当前会话实施；最终一次独立代码复核；验收由rdp-verification完成，PG/browser必需fresh，证据持久后才清理/交付。
-- 计划：docs/superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md；2026-10-14用户明确“确认”，计划与CONTRACT§4.20获批；当前会话实施，Task 1–5完成，Task6完成门禁并准备提交。
+- 计划：docs/superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md；2026-10-14用户明确“确认”，计划与CONTRACT§4.20获批；当前会话实施，Task 1–6完成，Task7最终門禁通过准备提交。
 - 基线：复用刚完成且源码/锁一致的Spec01复验4198unit/1418FE、94.47%及编译/lint/type/build，见preflight/baseline-reference.json；不是Spec02验收。
 - 前置：既有G/C/L/X、Loop/Send/Callback/P6门控CLOSED；新SDK/reducer门控CLOSED：真实SDK与StateGraph离线8项通过；Task1全量unit/check及文档提交已完成。
 
@@ -18,7 +18,7 @@
 | O05 | checker/context/base/flow | 统一当前规则，无历史mode | Task3/5完成 | task-3/、task-5/ |
 | O06 | store/api/registry/debug/snippet | 精确pin/正文/事务/局部范围 | Task5完成；Task9最终fresh验收待完成 | task-5/ |
 | O07 | taskOutputs/OutputNodeForm/canvas | 正式output保存运行 | Task6完成门禁；独立复核待Task9 | task-6/ |
-| O08/O09/O10 | llm_structured/LLMNode/Provider facade | S02-11..16，格式/能力/usage/retry | NOT_RUN | SDK预探针，待Task1/7 |
+| O08/O09/O10 | llm_structured/LLMNode/Provider facade | S02-11..16，格式/能力/usage/retry | Task7完成门禁；最终独立复核待Task9 | task-1/、task-7/ |
 | O11 | LlmNodeForm/FieldDefEditor/catalog | LLM→output→子流 | NOT_RUN | 待Task8 |
 | O12 | 全门禁/PG/browser/review/报告 | 11场景与七维全部PASS | NOT_RUN | 待Task9 |
 
@@ -91,3 +91,18 @@ Task 6: BASE3d3f76a4；正式palette/绑定首轮RED2FAIL+缺helper，GREEN7项�
 Task 6: 当前前端首次全量8FAIL/1349PASS，涉及退役伪投影夹具、合法重复条件边、输入位置异常默认和草稿聚合；逐项纠正。冻结helper签名在权威§4.20为(node,field,value)，新断言RED3项后对齐；追加count正规化夹具1FAIL已纠正。全量1362PASS与96.89%UI核心覆盖曾通过，之后增加sys/meta/原类型矩阵14项，sys首轮RED已修复，最终全量重新验收。
 
 Task 6: frozen源码frontend1372PASS（27.02s）/强制类型和构建PASS；后端4323PASS（191.21s）/makecheck0错误0警告/diffcheck PASS；核心4模块V8语句100%/分支91.58%，范围如README。Task5容器经id/label确认已单独清理，其他容器未触及。准备本地提交，继续Task7。
+Task 6: complete (commits 3d3f76a..880075e, tests: npm --prefix agent-web run test -- tests/workflow/task-outputs.spec.ts tests/views/workflow-formal-output.spec.ts →    Duration  1.71s (transform 831ms, setup 116ms, collect 938ms, tests 186ms, environment 199ms, prepare 116ms))
+
+Task 7: BASE880075ef；首轮新增module缺失RED2收集错误，测试涵盖严格JSON/native raw+parsed/usage/format不重试/并发及资源声明。Ruling: shared FieldDef深度3计入生成result包装 — 最終输出契约/引用须满足既有MAX_FIELDS_DEPTH=3，否则配置可准入却不能编译；business_schema按最终树检查，不剪枝或转换 — 若判断错误会使业务字段最多两层，需要另行明确扩大字段/引用深度契约。本次不改冻结公共签名。
+
+Task 7: 初步策略/解析28PASS；补充resource override、Anthropic显式/环境自定义endpoint和旧depth基线实际RED4项（9PASS）。旧depth基线测试完后恢复含result的最终限制，保留RED原始证据。Ruling: 环境Anthropic也使用声明的base_url，并按SDK实际endpoint限制继承profile — 旧构造漏传显式endpoint会调用错误服务且不能验证网关能力；遵循既有resolve_base_url优先级，不改公共签名或provider资源统一OpenAI类 — 若错误会改变这类环境节点路由，官方/自定义SDK离线回归验证。
+
+Task 7: native400 payload摘要首轮RED后80专项GREEN，后续追加console断言已PASS（该追加断言不伪称RED）。格式失败的generated business内容通过Rich locals泄露已单节点RED；registry完整failed Task新测试首轮误用了RunResult.logs属性，改execution_logs后取得真实泄露RED。Ruling: 新增私有安全异常日志helper并用于LLM/registry失败，复用既有审计异常的安全做法 — raw/parsed必须保留用于验证/trace，但console只留异常类型/帧位置/身份，不能展示locals中的生成内容或SDK凭据；公开字段/审计/trace不改 — 若错误会减少console现场值诊断，原trace/span和字段错误仍可用。
+
+Task 7: RealSDK OpenAI/Anthropic runtime8项+先前EXP/结构化/能力合计50PASS；实际callbacks/raw usage与格式失败单请求已验证。参数能力2RED后增加当前Anthropic协议temperature≤1与明确False profile拒绝显式覆盖（含0），provider_ref遵循实际资源OpenAI适配，范围事实来自已安装anthropic/types/message_create_params.py的SDK文档。未启用text schema按自身FieldDef三层保留，激活structured才计入result包装；parsed源/不可序列化opaque字段及text草稿3RED后修复，不改变权威深度上限。
+
+Task 7: 初次fullunit8FAIL/4362PASS/94.35%覆盖（196.26s）。3项旧调试断言要求原SDK失败文本，与当前脱敏摘要冲突，改为验证RuntimeError摘要同时保留worker恢复/超时检查。5项审计capture失败根因为新helper提前绑定_audit.logger，structlog缓存阻断后续capture；helper改用调用模块logger，不改变审计日志。原始full failure保存，不宣称最终门禁通过。
+
+Task 7: 修复全量发现后LLM/registry审计/worker隔离/EXP专项77PASS（56.99s）及make check0错误0警告。最终全量+覆盖正在同一冻结源码上运行；所有失败输出已持久保存，暂不标Task7完成。
+
+Task 7: final冻结源码4370PASS/472 deselected/324 coverage运行warnings（195.49s），workflow94.35%；makecheck0错误0警告/diffcheck PASS，SDK/LLM/ReAct/provider与privacy/worker回归完成；三份性能生成证据已保存并恢复原字节。准备本地提交，继续Task8 UI字段表。

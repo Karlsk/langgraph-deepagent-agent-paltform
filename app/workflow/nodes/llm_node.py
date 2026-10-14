@@ -17,8 +17,10 @@ from __future__ import annotations
 import json
 import os
 import time
+from http import HTTPStatus
 from collections.abc import Mapping
 from typing import Any, override
+from urllib.parse import urlsplit
 
 import structlog
 import tenacity
@@ -27,11 +29,13 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_openai import ChatOpenAI
 from tenacity import RetryError, Retrying, retry_if_exception, stop_after_attempt, wait_exponential
 
-from app.workflow._audit import _LLM_INVOCATION, _NODE_META, _RUN_CONTEXT, _LLMInvocation
+from app.workflow._audit import _LLM_INVOCATION, _NODE_META, _RUN_CONTEXT, _LLMInvocation, _log_safe_exception
 from app.workflow._callbacks import _invocation_config
 from app.workflow._events import _emit_with_fallback
 from app.workflow.answer_stream import _ANSWER_STREAM_POLICY
 from app.workflow.node_configs import LLMConfig as LLMConfig, ReactConfig
+from app.workflow.llm_structured import _json_instruction, decode_structured_result, prepare_structured_invocation
+from app.workflow.node_output_contracts import llm_output_contract
 from app.workflow.node_types import _generation_config_issues, builtin_node_descriptor
 from app.workflow.dsl import FieldDef
 from app.workflow.models import ConfigError, ExecutionLog, LLMNodeError
@@ -78,6 +82,21 @@ def _usage_count(value: Any) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
+def _raw_response(response: Any) -> Any:
+    """SDK structured wrappers retain raw messages even when parsing fails."""
+    return response.get("raw") if isinstance(response, Mapping) and "raw" in response else response
+
+
+def _response_tokens(response: Any) -> dict[str, int]:
+    """Read only actual raw counters, ignoring nested usage details."""
+    usage = getattr(response, "usage_metadata", None) or {}
+    return {
+        "in": _usage_count(usage.get("input_tokens")),
+        "out": _usage_count(usage.get("output_tokens")),
+        "total": _usage_count(usage.get("total_tokens")),
+    }
+
+
 class LLMNode(BaseNode):
     """LLM chat node: prompt-explicit messages (V-13), per-execution client (V-15)."""
 
@@ -91,7 +110,7 @@ class LLMNode(BaseNode):
     ) -> None:
         """Validate config shape and materialize the default outputs contract (§4.8)."""
         cfg = config if isinstance(config, LLMConfig) else LLMConfig(**config)
-        contract = outputs if outputs is not None else [field.model_copy(deep=True) for field in DEFAULT_OUTPUTS]
+        contract = outputs or llm_output_contract(cfg)
         super().__init__(key, "llm", cfg.model_dump(), contract, deps)
         self._llm_config = cfg
         self.inputs = dict(inputs)
@@ -120,13 +139,27 @@ class LLMNode(BaseNode):
             messages = self._build_messages(pool)
             message_count = len(messages)
             client = self._build_client()
-            response = self._invoke_with_retry(client, messages)
-            output = self._project_output(response, client)
+            if self._llm_config.output_mode == "structured":
+                invocation, native = prepare_structured_invocation(client, self._llm_config.business_schema)
+                if not native:
+                    messages = [SystemMessage(content=_json_instruction(self._llm_config.business_schema)), *messages]
+                    message_count = len(messages)
+                response = self._invoke_with_retry(invocation, messages)
+                raw = _raw_response(response)
+                output = {
+                    "model": actual_model_name(raw, client, self._llm_config.model_name),
+                    "tokens": _response_tokens(raw),
+                }
+                decoded = decode_structured_result(response, self._llm_config.business_schema, native=native)
+                output["result"] = decoded.result
+            else:
+                response = self._invoke_with_retry(client, messages)
+                output = self._project_output(response, client)
             self._log(message_count, output, (time.perf_counter() - started) * 1000, error=None)
         except Exception as exc:
             # 异常分支：记录后重抛（H2/R6，禁止死 except）
             self._log(message_count, output, (time.perf_counter() - started) * 1000, error=str(exc))
-            logger.exception("llm_node_execution_failed", node=self.key, error=str(exc))
+            _log_safe_exception(logger, "llm_node_execution_failed", exc, node=self.key)
             raise
         return output
 
@@ -136,15 +169,10 @@ class LLMNode(BaseNode):
 
     def _project_output(self, response: Any, client: Any = None) -> dict[str, Any]:
         """Map one provider response onto the frozen §4.8 outputs contract."""
-        usage = getattr(response, "usage_metadata", None) or {}
         return {
             "response": response.content,
             "model": actual_model_name(response, client, self._llm_config.model_name),
-            "tokens": {
-                "in": _usage_count(usage.get("input_tokens")),
-                "out": _usage_count(usage.get("output_tokens")),
-                "total": _usage_count(usage.get("total_tokens")),
-            },
+            "tokens": _response_tokens(response),
         }
 
     def _build_client(self) -> Any:
@@ -174,7 +202,8 @@ class LLMNode(BaseNode):
         run_ctx = _RUN_CONTEXT.get()
         policy = _ANSWER_STREAM_POLICY.get()
         stream_answer = (
-            run_ctx is not None
+            cfg.output_mode == "text"
+            and run_ctx is not None
             and policy is not None
             and policy.run_id == run_ctx.run_id
             and policy.node_key == self.key
@@ -196,7 +225,7 @@ class LLMNode(BaseNode):
                             result = self._stream_answer(llm, messages, config, run_ctx, meta)
                         else:
                             result = llm.invoke(messages, config=config)
-                        probe.tokens = self._project_output(result)["tokens"]
+                        probe.tokens = _response_tokens(_raw_response(result))
                     finally:
                         if meta is not None:
                             meta.span_id = probe.span_id
@@ -205,11 +234,19 @@ class LLMNode(BaseNode):
             return result
         except RetryError:
             raise  # unreachable with reraise=True, but satisfies the type checker
-        except Exception as exc:
-            attempts = cfg.max_retries + 1
-            logger.exception("llm_node_invoke_failed", node=self.key, attempts=attempts)
-            msg = f"LLMNode '{self.key}': LLM invocation failed after {attempts} attempts: {exc}"
-            raise LLMNodeError(msg) from exc
+        except Exception as exc:  # noqa: BLE001 — safe wrapper excludes SDK credential/payload causes
+            attempts = retrying.statistics.get("attempt_number", 1)
+            status = getattr(exc, "status_code", None)
+            detail = type(exc).__name__
+            if isinstance(status, int) and not isinstance(status, bool):
+                try:
+                    detail = HTTPStatus(status).phrase.lower()
+                except ValueError:
+                    pass
+                detail = f"{detail} (status {status})"
+            # The caller logs this safe exception; SDK payloads/chained errors can echo credentials.
+            msg = f"LLMNode '{self.key}': LLM invocation failed after {attempts} attempts: {detail}"
+            raise LLMNodeError(msg) from None
 
     def _stream_answer(self, llm: Any, messages: list[BaseMessage], config: Any, run_ctx: Any, meta: Any) -> Any:
         """Aggregate genuine provider chunks; expose text only after a second fragment."""
@@ -366,10 +403,47 @@ def build_chat_client(cfg: LLMConfig | ReactConfig, *, key: str, deps: NodeDeps 
     if cfg.llm_type == "openai":
         if cfg.max_tokens is not None:
             common["max_tokens"] = cfg.max_tokens
-        return ChatOpenAI(base_url=resolve_base_url(cfg), **common)
+        return _validate_model_overrides(
+            _restrict_env_profile(ChatOpenAI(base_url=resolve_base_url(cfg), **common), cfg.llm_type), cfg
+        )
     if cfg.max_tokens is not None:
         common["max_tokens"] = cfg.max_tokens
-    return ChatAnthropic(**common)
+    base_url = resolve_base_url(cfg)
+    if base_url:
+        common["base_url"] = base_url
+    return _validate_model_overrides(_restrict_env_profile(ChatAnthropic(**common), cfg.llm_type), cfg)
+
+
+def _validate_model_overrides(client: Any, cfg: LLMConfig | ReactConfig) -> Any:
+    """An explicit unsupported parameter fails; omission leaves resource/SDK defaults alone."""
+    profile = getattr(client, "profile", None)
+    if cfg.temperature is not None and isinstance(profile, Mapping) and profile.get("temperature") is False:
+        raise ConfigError("model does not support an explicit temperature override")
+    return client
+
+
+def _restrict_env_profile(client: Any, llm_type: str) -> Any:
+    """An SDK model-name profile proves native generation only on its official endpoint."""
+    profile = getattr(client, "profile", None)
+    if not isinstance(profile, Mapping) or profile.get("structured_output") is not True:
+        return client
+    endpoint = (
+        getattr(client, "anthropic_api_url", None)
+        if llm_type == "anthropic"
+        else getattr(getattr(client, "root_client", None), "base_url", None)
+    )
+    try:
+        url = urlsplit(str(endpoint or ""))
+        trusted = (
+            url.scheme == "https"
+            and url.hostname == {"anthropic": "api.anthropic.com", "openai": "api.openai.com"}[llm_type]
+            and url.port in (None, 443)
+        )
+    except ValueError:
+        trusted = False
+    if not trusted:
+        client.profile = {**profile, "structured_output": False}
+    return client
 
 
 def _client_from_provider(cfg: LLMConfig | ReactConfig, *, key: str, deps: NodeDeps | None, label: str) -> Any:
@@ -388,7 +462,7 @@ def _client_from_provider(cfg: LLMConfig | ReactConfig, *, key: str, deps: NodeD
         overrides["top_p"] = cfg.top_p
     if cfg.max_tokens is not None:
         overrides["max_tokens"] = cfg.max_tokens
-    return factory(str(cfg.provider_ref), overrides)
+    return _validate_model_overrides(factory(str(cfg.provider_ref), overrides), cfg)
 
 
 def _message_from_entry(entry: Any, *, label: str = "LLMNode") -> BaseMessage:

@@ -1,0 +1,45 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.11, pytest-8.3.5, pluggy-1.5.0 -- /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent
+configfile: pyproject.toml
+plugins: anyio-4.9.0, cov-7.1.0, langsmith-0.10.18, mock-3.14.0
+collecting ... collected 1 item
+
+tests/unit/workflow/test_llm_structured.py::test_registry_format_failure_keeps_consumed_usage_without_logging_generated_values FAILED [100%]
+
+=================================== FAILURES ===================================
+_ test_registry_format_failure_keeps_consumed_usage_without_logging_generated_values _
+
+capsys = <_pytest.capture.CaptureFixture object at 0x10781bcb0>
+
+    def test_registry_format_failure_keeps_consumed_usage_without_logging_generated_values(capsys: pytest.CaptureFixture[str]) -> None:
+        """A complete failed task preserves audit counters, without console content leaks."""
+        model = Model(raw('{"summary":"private-registry-marker","count":true}'))
+        definition = WorkflowDefinition(workflow_id="structured_failure", entry_point="generate", nodes=[
+            Node(key="generate", type="llm", config={"provider_ref": "offline/model", "output_mode": "structured", "business_schema": [field.model_dump(mode="json") for field in FIELDS]}, inputs={"user_prompt": "generate"}),
+            Node(key="out", type="output", inputs={"summary": {"ref": ["nodes", "generate", "outputs", "result", "summary"]}}),
+        ], edges=[Edge(source="generate", target="out")])
+        registry = WorkflowRegistry(deps=NodeDeps(chat_model_factory=lambda _ref, _overrides: model, workflow_runner=None))
+        registry.register_uncompiled(definition)
+        result = registry.execute_workflow(definition.workflow_id, {})
+        assert result.status == "failed" and "result.count" in (result.error_message or "")
+        assert len(model.calls) == 1 and result.output == {}
+        assert result.execution_logs[0].output_data["tokens"] == {"in": 2, "out": 3, "total": 5}
+        captured = capsys.readouterr()
+>       assert "private-registry-marker" not in captured.out + captured.err
+E       assert 'private-registry-marker' not in "2026-10-14 ...7e3e057'\n\n"
+E         
+E         'private-registry-marker' is contained here:
+E           2026-10-14 21:12:08 [error    ] llm_node_execution_failed      error='structured result violates its contract: result.count: expects int, got bool' node=generate
+E           ╭─────────────────────────────── [1mTraceback [0m[1;2m(most recent call last)[0m ────────────────────────────────╮
+E           │ [2m/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/[0m[1mllm_node.py[0m:153 │
+E           │ in execute                                                                                       │
+E           │                                                                                                  │...
+E         
+E         ...Full output truncated (2633 lines hidden), use '-vv' to show
+
+tests/unit/workflow/test_llm_structured.py:285: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/workflow/test_llm_structured.py::test_registry_format_failure_keeps_consumed_usage_without_logging_generated_values
+============================== 1 failed in 1.46s ===============================

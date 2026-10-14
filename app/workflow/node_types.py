@@ -239,6 +239,20 @@ def _generation_config_issues(config: dict[str, Any]) -> list[NodeStaticIssue]:
                     message="extra parameter conflicts with explicit configuration or model assembly",
                 )
             )
+    temperature = config.get("temperature")
+    if (
+        config.get("llm_type") == "anthropic"
+        and not config.get("provider_ref")
+        and isinstance(temperature, (int, float))
+        and temperature > 1
+    ):
+        issues.append(
+            NodeStaticIssue(
+                code="NODE_PARAMETER_UNSUPPORTED",
+                path=("config", "temperature"),
+                message="Anthropic temperature must be between 0 and 1",
+            )
+        )
     value = config.get("top_p")
     if value is not None and (not isinstance(value, (int, float)) or isinstance(value, bool) or not 0 <= value <= 1):
         issues.append(

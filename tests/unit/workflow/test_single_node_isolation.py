@@ -253,7 +253,7 @@ def test_waits_for_sync_return_then_restores_next_request(
     assert result.status == "failed"
     assert result.failure_reason == ("TIMEOUT" if elapsed >= 2 else "EXECUTION_FAILED")
     if fail:
-        assert "offline failure" in result.error
+        assert "RuntimeError" in result.error
     assert following.status == "success"
     assert all(a is b for a, b in zip(before, _snapshot(), strict=True))
 
