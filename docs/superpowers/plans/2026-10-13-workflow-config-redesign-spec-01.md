@@ -1,5 +1,7 @@
 # Workflow 配置改造 Spec 01 Implementation Plan
 
+> 2026-10-14：本计划Tasks 1–7已完成，现作为执行记录。产品尚未上线，无历史兼容要求；文中当时的兼容任务不约束未来设计。当前状态见正式Spec 01、CONTRACT-v2§4.19及01–04导航；02–04设计已收口、待实施。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans（推荐：当前会话实施，最终独立复核）或用户选择的 superpowers:subagent-driven-development。Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 完成 spec 01 的配置一致性、原子删除/草稿保真及六类节点描述共享，保留历史 v2 执行。

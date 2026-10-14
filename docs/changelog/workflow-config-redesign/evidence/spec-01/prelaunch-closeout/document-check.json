@@ -1,0 +1,21 @@
+{
+  "date": "2026-10-14",
+  "relative_links_checked": 107,
+  "task_counts": {
+    "N": 9,
+    "O": 12,
+    "F": 9,
+    "E": 10
+  },
+  "behavior_counts": {
+    "S01": 13,
+    "S02": 16,
+    "S03": 24,
+    "S04": 24
+  },
+  "stage_status": "Spec01 complete; Spec02-04 design closed, implementation pending",
+  "yaml_sample": "syntax parsed; future output node not currently implemented",
+  "source_fingerprints_unchanged": true,
+  "legacy_compatibility_gate": false,
+  "historical_evidence_modified": false
+}

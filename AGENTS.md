@@ -2,6 +2,16 @@
 
 This document provides essential guidelines for AI agents working on this LangGraph FastAPI Agent project.
 
+## Product Stage
+
+The product has not launched (user confirmed on 2026-10-14). Future design and
+implementation use one current contract. Do not add old-version compatibility
+layers, parallel DSL interpreters, converters, migration plans for historical
+business data, or historical compatibility acceptance gates. Release snapshots,
+version pins, run audit, chat history, and user draft preservation remain product
+features. Development fixtures may be updated with the current contract; a
+request to edit documentation does not authorize changing code or deleting data.
+
 ## Quick Commands
 
 ```bash

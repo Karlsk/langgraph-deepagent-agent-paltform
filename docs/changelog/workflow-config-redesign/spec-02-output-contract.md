@@ -1,7 +1,7 @@
 # Spec 02：正式输出映射与 LLM 结构化结果
 
-> 状态：设计草案，任务未实施。依赖：[总设计](00-overall-design.md) D01–D04、[spec 01](spec-01-node-descriptors-consistency.md)。
-> 本阶段改变执行契约。以下 `schema_version: "3"`、output节点和LLM结构化模式均为建议，未冻结；不能直接覆盖现行V-23。
+> 状态：设计已收口（2026-10-14）、待实施。产品尚未上线，无历史版本兼容要求。依赖：[总设计](00-overall-design.md) D01–D04、[spec 01](spec-01-node-descriptors-consistency.md)。
+> 本阶段直接统一当前task执行契约，继续使用schema_version="2"格式标识。output节点、输出检查和结构化LLM按本文实施；编码前同步权威契约中受影响接口与V-23规则，不保留旧投影解释器。
 
 ## 1. 问题与交付
 
@@ -9,37 +9,20 @@
 
 交付两个独立任务组：A真正输出映射；B LLM结构化模式。保留现有调度、变量池、运行身份、版本、审计、SSE和调试。不引入新任务系统，不新增数组索引、任意表达式或输出reducer。
 
-## 2. 版本与兼容边界
+## 2. 单一当前契约与版本功能
 
-### 2.1 推荐策略
+- 当前DSL格式标识继续使用 `schema_version="2"`；正式output映射直接替代task终端同名投影，不新增schema3、版本dispatch或旧版编辑器。
+- 所有task定义、发布快照、所钉子流、debug、snippet和导入导出使用相同输出与参数规则，不维护按来源或创建时间分叉的类型检查。
+- chat按kind使用文本Answer与消息历史，本阶段不开放chat output节点或structured LLM。task与chat是业务能力区别，不是新旧版本区别。
+- 工作流version标识不可变正文；保存创建新快照，pin精确选同一正文与hash。版本身份、闭包冻结和缓存隔离继续有效，描述revision不代替快照身份。
+- 开发样例/夹具直接按当前契约重建，不开发转换器、等价转换报告、存量/pin迁移盘点或兼容入口。本次文档编辑不授权删除数据库内容；开发环境重置是独立操作。
 
-- 新task输出映射使用DSL `schema_version: "3"`，按新契约保存/编译/运行。
-- v2定义和历史快照按原V-23、原字段类型与Answer语义执行；不得把ui_layout中的ref当成历史运行映射。
-- 不原地改写不可变快照、hash、version、App pin或子流pin；显式转换只生成待保存新draft，保存后产生新version。
-- 当前chat仍使用v2语义，包括可选显式answer与is_answer；本阶段UI不开放chat output节点，不改其token流资格。业务结构化结果先交付task。
-- schema版本与workflow版本分开：前者选择语义，后者标识不可变正文。缓存身份包含快照hash/schema；不能只因workflow_id相同复用错误编译图。
-- 同一个workflow ID历史可以有v2与v3task快照；kind仍不可变。子流闭包允许精确选择v2或v3task，边界均以声明输入/输出交换原类型字典。
+## 3. task output 节点契约
 
-此策略是有明确长期语义责任的版本支持，不是临时猜测fallback。若决定统一重建而不支持历史v2，须先完成存量/pin盘点并另写方案；没有盘点结果时不授权删除数据。
-
-### 2.2 显式转换
-
-转换器接受v2task完整定义，复用同一静态拓扑与V-23事实，输出v3草稿及转换报告，不保存。
-
-- 对每个实际投影字段按唯一终端提供者生成正式output绑定，保持旧结果名与原类型；不要使用UI草稿中不曾执行的重命名/子路径。
-- 将终端结束路由转到新output节点再到END。若终端存在既有出边或复杂循环结束关系，不能靠“补无条件边”改变分支；无法证明等价时报告需人工修正，不产生可应用转换。
-- 同一终端合并为一个output节点；新节点生成UUID，原节点key不变。
-- 旧outputs.required/default/description保持，不能自动降级required来通过publish。
-- ui_layout输出草稿中未投影条目列为人工建议；空行可保留在转换预览UI，不成为正式执行字段。
-- 无声明输出的v2task如在现行规则下合法，也不得猜“最后节点”补业务结果；报告需用户声明新输出。
-- chat转换不在范围内。整个转换先preview，经用户接受才安装当前草稿；取消无变化。
-
-## 3. v3 task output 节点草案
-
-复用Node基本形状，新增注册type=`output`。示例为目标DSL，UUID仅用于说明：
+复用Node基本形状，新增注册type=`output`。示例为目标DSL，UUID仅用于说明；当前代码尚未实现：
 
 ```yaml
-schema_version: "3"
+schema_version: "2"
 workflow_id: order_summary
 kind: task
 entry_point: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
@@ -75,13 +58,13 @@ S02-02：output.config为空；outputs为正规化的绑定字段契约。直接
 
 S02-03：output节点只用于task外层，不能进入Loop body或普通回边，不允许业务后继，仅可到END；按正式节点产出node-run和node事件。并行汇合后可连接output。节点可单节点debug，使用既有请求内recorder与绑定准备；是否允许副作用仍由被执行目标决定。
 
-S02-04：output执行后将其绑定结果写自身outputs，再由编译包装写工作流output通道；不允许节点直接操作LangGraph channel。v3不再按任意终端同名字段自动投影；v2投影单独保留。没有成功执行映射的字段不能从旧节点值或前次loop残留猜出。
+S02-04：output执行后将其绑定结果写自身outputs，再由编译包装写工作流output通道；不允许节点直接操作LangGraph channel。task只从正式output写入结果，不再自动投影任意终端同名字段。没有成功执行绑定的字段不能从其他节点值或前次Loop残留猜出。
 
 S02-05：output的每个input均为必需解析绑定，缺引用即运行失败；optional结果字段表示不是每条成功路径都提供，不代表解析失败可忽略。绑定名必须出现在正规化节点契约；extra key与字段类型检查保持严格。
 
 ## 4. 流级 schema、多出口与发布证明
 
-S02-06：flow.outputs的类型与object子字段从所有output节点契约合并；同名不同型/不同对象结构冲突。required是调用方契约，用户可在结果表单显式选择；新字段默认required=true，改变旧required需显式操作。不能为通过发布自动改false。
+S02-06：flow.outputs的类型与object子字段从所有output节点契约合并；同名不同型/不同对象结构冲突。required是调用方契约，用户可在结果表单显式选择；新字段默认required=true，改变已有required需显式操作。不能为通过发布自动改false。
 
 S02-07：每个flow输出至少一个合法output提供者；output不可提供未声明的流级结果。保存正规化回传契约和推导来源。类型推导只选来源事实，不决定执行调度。
 
@@ -97,11 +80,11 @@ S02-09：publish必须证明每条可能成功结束的执行均产出所有requ
 
 S02-10：运行结果再次validate_outputs；未选分支字段缺失保留为缺失，不补null/default伪造已产出。并行写冲突有运行兜底，失败在finish_run前结束审计。保留RunResult公开形状，仅output内容体现新契约。
 
-建议新增issue族：OUTPUT_BINDING_INVALID、OUTPUT_BINDING_TYPE_MISMATCH、OUTPUT_WRITER_CONFLICT、OUTPUT_SCHEMA_CONFLICT；复用PUBLISH_OUTPUTS_INCOMPLETE定位不完整路径。具体code/path在权威契约中冻结，不能只写文案断言。
+新增issue族：OUTPUT_BINDING_INVALID、OUTPUT_BINDING_TYPE_MISMATCH、OUTPUT_WRITER_CONFLICT、OUTPUT_SCHEMA_CONFLICT；复用PUBLISH_OUTPUTS_INCOMPLETE定位不完整路径。绑定问题定位nodes/{index}/inputs/{key}，节点契约问题定位nodes/{index}/outputs，流契约/必填证明定位outputs/{index}，共同写冲突同时定位相关output节点；编码前把code/path同步权威契约，用结构断言验收。
 
 ## 5. LLM 结构化模式
 
-S02-11：v3task LLM config新增output_mode=`text|structured`；structured配置包含business_schema（复用现有FieldDef范围）。普通控件声明业务字段，不能把Node.outputs任意修改当生成策略。
+S02-11：task LLM config新增output_mode=`text|structured`，缺省为text；structured配置包含business_schema（复用现有FieldDef范围）。普通控件声明业务字段，不能把Node.outputs任意修改当生成策略。
 
 - text实际输出仍为response/model/tokens。
 - structured实际输出为result（object，子fields=business_schema）、model、tokens；默认契约由描述正规化，不由用户直接修改元信息字段。
@@ -114,31 +97,31 @@ S02-13：首版不自动做“纠正回复”二次模型请求；复用网络42
 
 S02-14：保持回调/trace/token统计。provider wrapper返回结构化parsed与raw消息时，明确从raw读取usage、从parsed读取result；不同adapter差异必须通过fake行为测试。sample执行结果不修改永久schema。
 
-S02-15：chat继续按v2文本Answer；structured模式仅v3task开放。本阶段不扩张Answer token流资格，不把业务result对象stringify成聊天Answer。ReAct结构化终答另立项，当前固定result文本保持。
+S02-15：chat保持文本Answer，structured模式仅task开放。本阶段不扩张Answer token流资格，不把业务result对象stringify成聊天Answer。ReAct结构化终答另立项，当前固定result文本保持。
 
-S02-16：v3 LLM采样参数temperature/max_tokens/top_p缺省表示“不作节点覆盖”，正规化不能回填v2的temperature=0.7；null不作为第二种隐含默认语法，普通控件清除覆盖即省略字段。显式数值（含0）必须保留；参数是否支持及范围由adapter描述检查。优先级为节点显式覆盖→provider资源默认→SDK默认，未覆盖项不传override。环境配置没有provider资源时为节点显式覆盖→SDK默认，界面显示该差异。extra_params仅传显式键，不能重复覆盖已有正规参数；冲突保存报字段错误。v2继续保持既有0.7缺省与配置模型，01的参数bug修复单独记录。03消费此契约，不再另定“跟随默认”的存储形式。
+S02-16：LLM/ReAct模型采样参数temperature/max_tokens/top_p缺省表示“不作节点覆盖”，正规化不回填固定temperature=0.7；null不作为第二种隐含默认语法，普通控件清除覆盖即省略字段。显式数值（含0）必须保留；参数是否支持及范围由adapter描述检查。优先级为节点显式覆盖→provider资源默认→SDK默认，未覆盖项不传override。环境配置没有provider资源时为节点显式覆盖→SDK默认，界面显示该差异。extra_params仅传显式键，不能重复覆盖已有正规参数；冲突保存报字段错误。本阶段直接替换01的固定0.7缺省规则，开发夹具同步更新。03消费相同契约，不增加旧默认或其他存储形式。
 
 ## 6. 跨链路影响与数据策略
 
-必须覆盖：DSL加载/DTO/版本dispatch、store预检正规化、快照hash验证、registry冷/热编译、子流闭包、拓扑/refs、publish证明、result reducer、NodeDeps描述、catalog、debug目标准入、snippet导出/prepare/rewrite、UI输出与导入导出、日志轨迹。
+必须覆盖：DSL加载/DTO/统一准入、store预检正规化、快照hash验证、registry冷/热编译、子流闭包、拓扑/refs、publish证明、result reducer、NodeDeps描述、catalog、debug目标准入、snippet导出/prepare/rewrite、UI输出与导入导出、日志轨迹。
 
-定义config/inputs/outputs既有JSON存储可能可复用，但不能预设零迁移：实施前读取实际DB check、长度、序列化和模型类型，做最小往返实验决定。快照正文不回填；如果确需列/约束迁移，独立记录upgrade/downgrade及测试。
+复用config/inputs/outputs既有JSON存储，实施时核对DB约束与序列化并执行当前格式往返测试。开发schema按目标模型调整，不建设历史业务数据迁移器；不可变快照按正常保存创建，不在执行时回填。
 
-v2解释器与v3解释器共用解析/运行基础，仅在版本入口和明确输出规则处分派；不要把版本判断散入每个表单和节点。v2自定义插件既有支持范围保持；v3未描述类型由01规则处理。
+解析、校验、编译和运行只有一套当前规则，按task/chat和节点能力分派。统一节点/流输出list/object检查：沿用FieldDef、required和额外键规则，声明object不裁剪额外字段，json保持黑盒。插件按当前描述/注册契约校验，不提供旧注册语义适配要求。
 
-前端v3输出是真实节点，不再使用ui_layout.outputs承载执行值。v2设计器明确显示“旧版同名投影”与转换入口；不得让同一个看似映射的表单分别执行两套隐含语义。
+前端输出是真实节点，执行绑定位于Node.inputs，ui_layout仅承载布局。删除旧伪输出执行配置入口，编辑器只展示当前正式映射。
 
 ## 7. 任务分组
 
 ### A：正式输出
 
-- [ ] O01：确认D01–D03与版本边界，更新新权威契约；盘点当前/历史/pin使用，不改数据。
-- [ ] O02：RED：v2结果保真、显式ref重命名、object字段、互斥与并行冲突、缺路径publish。
-- [ ] O03：实现v3解析、output描述/节点、绑定校验和结果写入；GREEN。
+- [ ] O01：同步D01–D03的单一当前输出/类型/参数契约与V-23替代规则，核对目标DB模型和开发夹具。
+- [ ] O02：RED：正式绑定、ref重命名、object字段、互斥与并行冲突、缺路径publish。
+- [ ] O03：实现当前DSL的output描述/节点、绑定校验和结果写入；GREEN。
 - [ ] O04：实现流schema合并与发布完成证明；覆盖循环零轮及不同长度join。
-- [ ] O05：RED后实现转换preview、取消/接受、复杂图不猜测转换。
-- [ ] O06：覆盖存储/历史冷编译/跨schema子流pin、debug、snippet和audit。
-- [ ] O07：前端真实output编辑/转换入口、v2旧语义提示、保存运行全链路。
+- [ ] O05：RED后统一submission/build/快照的当前静态规则及节点/流容器检查，移除仅为历史兼容存在的分支；局部debug/snippet范围和安全准入有效。
+- [ ] O06：覆盖当前契约存储、热/冷编译、精确子流pin、debug、snippet和audit。
+- [ ] O07：前端正式output编辑替代伪输出执行绑定，保存/运行使用同一契约。
 
 ### B：LLM 结构化
 
@@ -146,9 +129,9 @@ v2解释器与v3解释器共用解析/运行基础，仅在版本入口和明确
 - [ ] O09：RED：原生/JSON模式、类型失败、extra字段、usage/trace、参数与重试。
 - [ ] O10：实现生成/解析/校验/契约正规化；禁止自定义outputs伪装生成能力。
 - [ ] O11：实现字段表与result引用目录，LLM→output→子流闭环。
-- [ ] O12：全门禁、PostgreSQL集成、浏览器及历史/聊天回归，记录限制。
+- [ ] O12：全门禁、PostgreSQL集成、浏览器及当前聊天/运行回归，记录限制。
 
-依赖：O01→O02→O03→O04；O05/O06依赖新解析和输出规则；O08/O09可与A研究并行，O10依赖01描述和v3契约；O12依赖全部。每个实现任务先有RED，不把版本支持测试压到最后。
+依赖：O01→O02→O03→O04；O05/O06依赖当前解析和输出规则；O08/O09可与A研究并行，O10依赖01描述和本阶段参数/输出契约；O12依赖全部。每个实现任务先有RED，不把跨链路契约测试压到最后。
 
 ## 8. 验收用例
 
@@ -158,12 +141,16 @@ v2解释器与v3解释器共用解析/运行基础，仅在版本入口和明确
 4. 并行重复写summary拒绝；并行不同字段合并；共同join→一个output不退化。
 5. output不能在Loop body；loop.collected可绑定list并正确保留排序。
 6. structured result嵌套字段可下游引用；只有声明schema却输出普通文本时failed。
-7. v2历史输出保持同名投影；旧ui_layout中“想要的映射”不影响旧运行。
-8. 转换生成新draft，旧published/App pin/子流pin未变；显式再发布才用新版。
-9. v3父→v2子、v2父→v3子（通过新draft明确pin）契约正确；坏hash/缺pin fail-fast。
+7. 执行只取正式output绑定；ui_layout中的样式或草稿不影响结果，不保留终端同名投影路径。
+8. 保存创建准确的不可变正文，发布/App pin/子流pin选同一version与hash；编辑当前草稿不改已钉正文。
+9. 父/子流均按当前输入输出契约交换原类型值，热/冷编译一致；坏hash/缺pin fail-fast。
 10. debug无DB持久化，output目标审计投影与正式runnable一致；snippet内部ref、外部绑定和UUID冲突完整。
 11. chat history/Answer、SSE实例与补读原行为不退化；不宣称structured task具备chat token流。
 
-验证资产：`test_graph_builder.py`、`test_publish_gate.py`、`test_version_pinning.py`、`test_outputs_contract.py`、`test_api_versions.py`、`test_snippet_prepare.py`、`tests/integration/workflow/test_store_roundtrip.py`；前端`v2-outputs.spec.ts`、`workflow-io-nodes.spec.ts`及SSE/debug跨路径测试。新增v3测试独立命名，不删除v2证明。
+验证资产：`test_graph_builder.py`、`test_publish_gate.py`、`test_version_pinning.py`、`test_outputs_contract.py`、`test_api_versions.py`、`test_snippet_prepare.py`、`tests/integration/workflow/test_store_roundtrip.py`；前端`v2-outputs.spec.ts`、`workflow-io-nodes.spec.ts`及SSE/debug跨路径测试。相关测试直接锁定当前输出契约，过时投影断言随契约调整；安全、调度、pin和审计回归继续保留。
 
-按总设计执行后端unit/lint/typecheck/coverage、相关真实PG集成、前端type-check/test/build与浏览器。A可独立交付，但spec整体仅在B及兼容矩阵通过后标完成。
+按总设计执行后端unit/lint/typecheck/coverage、相关真实PG集成、前端type-check/test/build与浏览器。A可独立交付，但spec整体仅在B及当前跨链路矩阵通过后标完成。
+
+## 9. 文档收口与实施状态
+
+2026-10-14已收口D01–D04、S02-01..16及O01–O12的目标范围，采用单一当前契约。所有任务仍待实施；不得把已完成的Spec 01参数修复或本次文档编辑当作本阶段功能。完成须具备正式output、路径证明、结构化生成、统一检查和全部当前功能验收证据。

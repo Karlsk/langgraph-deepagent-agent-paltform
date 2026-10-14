@@ -16,7 +16,9 @@
 > [spec-p5](spec-p5-chat-memory-endpoints-publish.md) · [spec-p6](spec-p6-streaming-debug-snippet.md) · [spec-p6-01b](spec-p6-01b-sse.md) · [spec-p6-02](spec-p6-02-single-node-debug.md) · [spec-p6-03](spec-p6-03-snippet-copy-paste.md) ·
 > [spec-p7](spec-p7-neo4j-node.md) · [spec-p8](spec-p8-assign-merge-state.md)
 
-> **2026-10-13 Spec 01 定向修订（用户已确认）**：配置/描述共享、提交准入与历史快照策略、只读描述接口及删除草稿规则见[已批准修订](../workflow-config-redesign/spec-01-contract-proposal.md)。本增补仅覆盖 spec 01，schema 2、V-23、旧容器输出、原公开函数签名与其他阶段保持。实施计划另已批准；实现及验收正在进行，不能将契约冻结视为完成。
+> **2026-10-14 产品前提与01–04文档收口（用户确认）**：产品尚未上线，无历史版本兼容要求。后续按一套当前契约演进，不新增schema3、双解释器、转换器、旧版编辑器或历史业务数据迁移门禁。发布快照、pin、聊天历史、审计与安全仍是产品要求。Spec 01已实施并完成文档收口；02–04设计已收口、待实施，编码前同步本阶段接口。旧批准/验收记录保留其时点，本次只修改文档、不改代码或数据库。
+>
+> **2026-10-13 Spec 01 定向修订（批准记录）**：配置/描述共享、提交准入与历史快照策略、只读描述接口及删除草稿规则见[已批准修订](../workflow-config-redesign/spec-01-contract-proposal.md)。本增补仅覆盖 spec 01，schema 2、V-23、旧容器输出、原公开函数签名与其他阶段保持。实施计划及实现已完成，最新状态见[当前收口报告](../workflow-config-redesign/evidence/spec-01/prelaunch-closeout/verification-report.md)。
 
 ## 0. 四项裁决决策（2026-09-20 用户已拍板）
 
@@ -1555,13 +1557,43 @@ workflow_version，保留当前定义业务字段及其他所有模块/模板/�
 
 ### 4.19 Spec 01 描述与准入（2026-10-13 用户已批准）
 
-精确 DTO 字段、注册扩展及策略定向冻结于[批准提案 §2–5](../workflow-config-redesign/spec-01-contract-proposal.md)。NodeDescriptor 是纯 JSON 描述，不暴露 static_check callable；认证限流 GET /workflows/node-types 在动态 ID 路由前登记，200 data={revision,node_types}，无 DB/凭据/环境值。描述内容稳定 hash、深隔离。旧二参插件注册生成最小开放描述；显式描述 type 必须匹配注册 key。
+当前接口定义集中于本节；[批准记录](../workflow-config-redesign/spec-01-contract-proposal.md)仅作归档。产品尚未上线，无历史版本兼容目标；下述已实现入口与默认值记录当前代码，02–04目标契约在各阶段编码前同步，不能把文档更新当作代码已改变。
 
-ValidationContext 尾部 node_admission 默认 submission：完整新提交按原 config 模型和新增静态参数/输入规则检查；递归旧 pin 使用 snapshot，不追溯新规则。build 共用 snapshot checker，保留原构造与动态安全门禁。debug/snippet 使用既有实际相关范围，不能扩大无关错误阻断。所有 ValidationIssue/Phase/异常、现有函数签名不变。
+`app/workflow/node_descriptors.py`定义以下Pydantic DTO：
 
-配置模型提取到纯模块，原 nodes 模块重导出同一类；默认输出/input 接受类型单源，validation/catalog 禁导入运行节点或 factory。v2 defaults 不随描述 revision 重解释；§4.7 节点 list/无 fields object 的原宽松校验保留，与 §4.15 差异以回归固定。参数漏传逐项修复并记录历史变化，0 不当 None，0.7 默认保留；宿主普通客户端装配保持原行为，工作流显式装配禁 SDK/节点双重 retry。
+| DTO | 字段与类型 |
+|---|---|
+| NodeDescriptor | type:str；revision:str；config_schema/defaults:dict[str,Any]；input_slots:dict[str,InputSlot]；inputs_open:bool；output_mode:Literal["fixed","declared","dependency","response-schema"]；default_outputs:list[FieldDef]；capabilities:NodeCapabilities；editor_hints:dict[str,Any] |
+| InputSlot | accepted_types:list[FieldType]；required:bool；supports_ref:bool；supports_template:bool；exclusive_with:list[str] |
+| NodeCapabilities | debug_supported:bool；topology:Literal["ordinary","loop"]；side_effects:bool |
+| NodeDescriptorCollection | revision:str；node_types:list[NodeDescriptor] |
+| NodeStaticIssue | code:str；path:tuple[str,...]；message:str |
 
-删除按完整新 DSL 一次安装；入口清空，body 同步，无隐式补边，数据引用/输出草稿/outputs 保留失效定位；含 body Loop 明确选择保留/删除成员/取消。JSON 语法草稿保留/显式放弃，语义错误仍允许编辑，由正式校验阻断。
+static_check只在服务端运行，不进入HTTP DTO；问题适配为现有ValidationIssue与Phase，纯描述不反向导入validation。描述包含模型schema/非required默认值，required字段的编辑占位放editor_hints。六类内置输出模式为llm/react/loop=fixed、http=response-schema、python=declared、subworkflow=dependency。
+
+当前注册接口：
+
+```python
+def register_node_type(
+    type_name: str,
+    node_class: type[BaseNode],
+    *,
+    descriptor: NodeDescriptor | None = None,
+    static_check: StaticCheck | None = None,
+) -> None: ...
+```
+
+StaticCheck=Callable[[Node],list[NodeStaticIssue]]。构造类须是BaseNode子类，否则TypeError；显式descriptor.type须匹配注册key，否则ValueError。注册原子替换描述/构造项，factory统一lookup；当前descriptor缺省时生成开放JSON描述。此缺省是现有接口行为，后续无需为旧插件构造保留额外兼容分支。注册/读取返回深隔离值，revision对规范内容作稳定hash。
+
+认证限流 `GET /api/v1/workflows/node-types` 在动态ID路由前登记，宿主200信封data={revision,node_types}，按type排序；无DB依赖，不返凭据/环境值。初始化不构造client、工具或资源。
+
+ValidationContext尾部字段为 `node_admission: Literal["submission","snapshot"] = "submission"`。当前submission检查节点配置模型与静态参数/必需输入；snapshot路径保留构造模型和动态安全门禁。02的O05统一当前静态规则，不以历史兼容为保留此区分的理由。debug/snippet仍只检查实际相关范围，不能扩大无关错误阻断。
+
+配置模型在纯模块，节点模块重导出同一类；默认输出/input接受类型单源，validation/catalog禁止导入运行节点或factory。当前节点/流容器差异已回归记录，02统一list/object检查，json保持黑盒。参数temperature/max_tokens/top_p/extra_params零值保真，LLM/React仅在单模型调用边界tenacity重试，工作流SDK retry=0；React不得重放已执行工具。实际响应/client模型身份用于输出和审计，调用间不共享。
+
+当前宿主装配扩展为 `build_chat_model(provider: Provider, model: ModelConfig, *, workflow_overrides: dict[str,Any] | None = None) -> ChatOpenAI`，能力通过service facade注入，workflow不得直接import宿主store。节点覆盖资源参数，保留键不能覆盖端点/凭据/model/重试；模型行与配置dict不原地修改。当前LLM默认temperature=0.7；02直接改为省略覆盖、跟随资源默认，无旧默认兼容分支。
+
+删除按完整新DSL一次安装，入口清空、body同步、无隐式补边，数据引用/输出草稿/outputs保留失效定位；含body Loop选择保留/删除成员/取消。JSON语法草稿保留或显式放弃，语义错误允许继续编辑，由正式校验阻断。
 
 ## 5. 异常族契约（单点定义于 `app/workflow/models.py`，v1+v2 共用）
 
@@ -1817,6 +1849,8 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 10. `kind` 可变性与 AgentApp 绑定校验（**已裁决，2026-10-10 用户裁决，v2.6.5**）。原状：PUT 的 upsert 直接覆写 `kind`，创建/改绑 App 接受任意 `workflow_id` 字符串，错误只在发布期或运行期暴露；前端绑定下拉列出全部工作流。两项裁决：① **`kind` 首次保存后不可变**——新增 issue code `KIND_IMMUTABLE`（已加入 §4.5 ISSUE_CODES）并**走 report 通道**而非新异常，使 PUT 与 `POST /workflows/validate` 给出同形态的字段级 422（定位 `kind`），删除后以同 ID 重建是唯一改类型途径；② **绑定期门禁取最严口径「存在 + `kind=chat` + `status=published`」**，创建与改绑同校验，前端下拉按同一条件过滤。先例：`LOOP_BODY_FANOUT`（本条第 4 项）同为「保存期新码 + 后续再评估放宽」。遗留非阻塞项：已绑定的 App 若目标后续被取消发布/改类型，下拉会显示裸值且再次保存将 422（`SubWorkflowNodeForm.vue` 的「保留当前值」禁用项是同类问题的既有解法），本次不实现。
 
 ## 13. 变更管理与 Phase 自检
+
+- **2026-10-14 上线前01–04文档收口**：用户明确产品尚未上线、无兼容性问题；01已实现/复验/收口，02–04仅设计收口、待实施。移除双schema/解释器/转换器/旧版编辑器和历史兼容门禁；继续使用当前schema_version="2"，保留快照/pin/审计功能。§4.19集中当前DTO/注册/API与实际入口事实，归档提案不再是独立契约来源。本次只修改文档，不删除兼容代码、数据库或原验收证据；后续02 O05实现统一检查。
 
 - **2026-10-14 Spec01历史参数补修**：后续只读验证复现旧provider保留键及token双表示被runtime新增拒绝，用户要求修复并commit。只修装配兼容，新提交门禁及全部冻结接口不变；35新RED→GREEN/87专项/4198unit/PG48及独立限定复核C0/I0/M0通过。已跟踪前端1418/type/build通过，当前工作区用户未跟踪“ 2”副本语法错误仍使typecheck FAIL，未改动/提交。最新[补修验收](../workflow-config-redesign/evidence/spec-01/history-compat-fix/verification-report.md)替代此前历史覆盖完整性判断；无正文/hash/DB迁移、push/merge/deploy。
 

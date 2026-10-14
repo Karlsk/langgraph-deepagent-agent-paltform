@@ -39,3 +39,5 @@ Pre-flight Task7：new-submission checker继续拒绝保留键；runtime历史�
 
 Task 7: GREEN；35新单元RED失败、PG新增3失败/4既有通过；最小修复后87专项、4198全量unit、48PG通过。独立限定复核C0/I0/M0；74签名/app.main/compile/lint/type通过。已跟踪FE只读导出1418/type/build通过，当前工作区用户未跟踪副本造成typecheck FAIL（TS1109/TS1005，v2IoNodes 2.ts:88），不改用户文件、不宣称整工作区全绿。持久报告history-compat-fix/verification-report.md。
 Task 7: complete (commits a72e969..a654d29, tests: uv run --no-sync pytest tests/unit/llm/test_workflow_historical_parameters.py tests/unit/llm/test_llm_store.py tests/unit/llm/test_provider_service.py tests/unit/workflow/test_node_admission.py tests/unit/workflow/test_node_descriptor_review_regressions.py -q → 87 passed in 0.54s)
+
+2026-10-14 上线前文档收口：用户明确产品尚未上线，无兼容性问题；01–04/总设计/导航同步单一当前契约，取消双schema/解释器/转换器及历史兼容门禁。01功能已完成，02–04设计收口但任务未实施。当前工作区全量复验4198unit/1418FE、编译/lint/type/build通过，workflow94.47%；副本已清理，PG/browser沿用指纹一致的此前证据。本次仅文档，当前snapshot路径尚未删除，02 O05负责统一。有效接口集中CONTRACT-v2§4.19；批准提案归档。当前报告prelaunch-closeout/verification-report.md，旧账本条目保留当时语义。

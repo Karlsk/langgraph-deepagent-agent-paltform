@@ -1,0 +1,154 @@
+{
+  "validation_date": "2026-10-14",
+  "validation_head": "69b9aa3ebbda77441804ec528320612a22d43f4f",
+  "source_fix_commit": "a654d291274d62ae97bf006e77b0e481625fc3c3",
+  "scope": "Spec01 current code verification and Spec01-04 documentation closeout; product not launched; no legacy compatibility gate",
+  "artifacts": {
+    "backend.log.gz": {
+      "original_bytes": 646027,
+      "original_sha256": "9a5a7756801e97ca3a2b21667ceef8398540d5cd378e88b958d6bb94ac9ec54a",
+      "bytes": 66832,
+      "sha256": "e4456a698d6f115c16641ed6b3f55af65ff5585d3087d49bbb5b1be620d3e197"
+    },
+    "check.log.gz": {
+      "original_bytes": 109,
+      "original_sha256": "abb5aea54f6ba93be606db481e0a8e561f5cd7f20b7dc89e50cca859b005fab0",
+      "bytes": 100,
+      "sha256": "c6909ad2c6f992b981faf681e414e0f6466c0f1510d16674a105d2aa0e83c96a"
+    },
+    "compile.log.gz": {
+      "original_bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 20,
+      "sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    "frontend-type.log.gz": {
+      "original_bytes": 52,
+      "original_sha256": "6767c11e54b592c78cb505e2231579ee1e6f897385801b77c6660eb28c78d5c4",
+      "bytes": 72,
+      "sha256": "8f0b1ab7d4285168a76f549f2d66a929f3c0547bdd616f92652572081ec25c2f"
+    },
+    "frontend-tests.log.gz": {
+      "original_bytes": 11416010,
+      "original_sha256": "35359c53cba33d4fc99c1f19acf77467cce8a7992603b27a0a8374c4e804cc0e",
+      "bytes": 161278,
+      "sha256": "031f1968742af8bceef8c99ef4877c5c67d759dac3f97a2b3e37bb49cd07d91d"
+    },
+    "frontend-build.log.gz": {
+      "original_bytes": 8804,
+      "original_sha256": "675bf1687520ff1eb3450a0c567112cb4ffb0caf8b72bb6872ba8a43a8d15d35",
+      "bytes": 2068,
+      "sha256": "005bed4243ced2391541fa27fe570b66341e490969541c71ce861e20c57627ec"
+    },
+    "contracts.log.gz": {
+      "original_bytes": 3954,
+      "original_sha256": "1bdd39f2d9bd6c96fc8696493e36cf740913d2fc57ec90a3b6c98e9eb5a1cbc3",
+      "bytes": 1038,
+      "sha256": "e836c82dbb57e37b7a28d8619d6ba864f9e4abe1e417cd3af5642b2bbfaed32b"
+    },
+    "importtime.log.gz": {
+      "original_bytes": 13157,
+      "original_sha256": "42c969314b702dc3e64e0ad1133458c3d70660d77a46cb71d9818c72102d0605",
+      "bytes": 2715,
+      "sha256": "3446d0b2af4b76e06de811fef8af3117e43a3f3e9e28cd5600a54cf0a84ce78c"
+    },
+    "host-coverage.log.gz": {
+      "original_bytes": 783,
+      "original_sha256": "07c46ebe836a8252a575cc1fba837e22e761db864dc491060cfe4927082e1ce2",
+      "bytes": 317,
+      "sha256": "a62750a16e8c30a1e999733c00523aac7d0d43f2fd891f84a94976dea968a669"
+    },
+    "host-api-coverage.log.gz": {
+      "original_bytes": 35008,
+      "original_sha256": "d4aacc3d5416e42a2066766bc2837506607d16ff76d16c439b32ac7ac0477415",
+      "bytes": 2053,
+      "sha256": "9cefd5d321f832c0e7285a75158ef00cf25a38eca1796a1c816b81f50ce9ca2a"
+    },
+    "frontend-coverage.log.gz": {
+      "original_bytes": 1691,
+      "original_sha256": "5603d92b91f7598e9e794d043dd816eb7a3e1c98abc0f992a588d15ba1acfafc",
+      "bytes": 598,
+      "sha256": "75cb0368cf8b02c60a3c33e2b8181cd56bc41519be9e4f6cc1372797b1611df6"
+    },
+    "coverage.json.gz": {
+      "original_bytes": 403972,
+      "original_sha256": "d75044391bc013e071dd5494f72b4bdf02169c9430970ffc842301393c573fc9",
+      "bytes": 37010,
+      "sha256": "5c4d9a59132254002f1100e90d2c6507c606eaf62df439a048d14898273a8311"
+    },
+    "coverage-host.json.gz": {
+      "original_bytes": 7885,
+      "original_sha256": "7342dc5a3f2ecf0ac15be261b6d99dfd186c7a8e7ab104fa988a7388ad0739fd",
+      "bytes": 961,
+      "sha256": "678c747d9c31154314b451b5638ce9cc74bf693e8092c63fecbd693b84cb1ae2"
+    }
+  },
+  "results": {
+    "backend": {
+      "exit_code": 0,
+      "passed": 4198,
+      "deselected": 470,
+      "warnings": 329,
+      "seconds": 204.72
+    },
+    "frontend": {
+      "exit_code": 0,
+      "passed": 1418,
+      "files": 127,
+      "seconds": 29.02
+    },
+    "compile_check_type_build": {
+      "exit_code": 0
+    },
+    "host_coverage": {
+      "exit_code": 0,
+      "separate_suites_passed": [
+        71,
+        80
+      ]
+    },
+    "frontend_core_coverage": {
+      "exit_code": 0,
+      "passed": 12,
+      "statement_line_percent": 100,
+      "branch_percent": 94
+    }
+  },
+  "limitations": [
+    "PG and real browser not rerun; previous evidence reused after source fingerprint comparison",
+    "Initial full-suite host coverage selectors used file paths and emitted module-not-imported warnings; corrected module-name collection in host suites with separate data file",
+    "Snapshot and pin correctness retained as product functionality; legacy-version compatibility not an acceptance gate",
+    "Existing SDK/Pydantic deprecations, SQLite ResourceWarnings, and build chunk-size warning retained"
+  ],
+  "commands": {
+    "backend": "uv run --no-sync pytest -m unit -v --strict-markers --cov=app/workflow --cov=app/services/llm/provider_service.py --cov=app/services/llm/llm_store.py --cov-report=term-missing --cov-report=json:TEMP/coverage.json --durations=10",
+    "host_correction": "uv run --no-sync pytest tests/unit/llm/test_llm_store.py tests/unit/llm/test_provider_service.py tests/unit/llm/test_workflow_historical_parameters.py -q --cov=app.services.llm.provider_service --cov=app.services.llm.llm_store; then tests/unit/api/test_providers_api.py with --cov-append, separate COVERAGE_FILE",
+    "check": "make check",
+    "compile": "uv run --no-sync python -m compileall -q app/workflow app/services/llm tests",
+    "frontend": [
+      "npm --prefix agent-web run type-check -- --force",
+      "npm --prefix agent-web run test",
+      "npm --prefix agent-web run build"
+    ],
+    "frontend_core_coverage": "tests/workflow/node-descriptors.spec.ts and tests/workflow/v2-deletion.spec.ts; V8 coverage include src/workflow/nodeDescriptors.ts, src/composables/useNodeDescriptors.ts, src/workflow/v2Deletion.ts; reportsDirectory=TEMP/frontend-coverage",
+    "environment": "Python PYTHONPATH includes external TCP guard from prior network-guard.txt; UV_CACHE_DIR private; COVERAGE_FILE private; no dependency installation"
+  },
+  "additional_artifacts": {
+    "source-fingerprints.json": {
+      "bytes": 11041,
+      "sha256": "5e3ba1b49d6175ba11140fe3e46c2870b575361cfbc32a91f894e7190530247f"
+    },
+    "document-check.json": {
+      "bytes": 506,
+      "sha256": "d307cd4e11051e84931b5e369a5c39331e7622858dbe150d4b2add640481627c"
+    },
+    "verification-report.md": {
+      "bytes": 4550,
+      "sha256": "efe4b4514c576d6bf87a811688f7a7a7ce5578a1232029f570e2430176dcd289"
+    },
+    "frontend-coverage-summary.json": {
+      "bytes": 1346,
+      "sha256": "edc4f8ac074811b341c9aadd52167f7065ed8064a1dab5bf8548204d27aa5558"
+    }
+  }
+}
