@@ -169,8 +169,9 @@ def test_put_rechecks_provider_after_admission_before_commit(
         "type": "llm",
         "inputs": {"user_prompt": "hello"},
         "config": {"provider_ref": "p6-preview-race/unit"},
-        "outputs": [{"key": "value", "type": "str"}],
+        "outputs": [],
     }
+    payload["nodes"][1]["inputs"] = {"value": {"ref": ["nodes", "emit", "outputs", "response"]}}
     try:
         preview = client.post("/workflows/validate", json=payload)
         assert preview.status_code == 200, preview.text
@@ -254,8 +255,18 @@ def _rich_executable(parallel: bool) -> dict[str, Any]:
             "condition": {"op": "eq", "left": {"ref": ["nodes", "route", "outputs", "flag"]}, "right": False},
         },
         {"source": "loop", "target": "finish"},
-        {"source": "finish", "target": "END"},
+        {"source": "finish", "target": "result"},
     ]
+    definition["nodes"].append(
+        {
+            "key": "result",
+            "type": "output",
+            "inputs": {"value": {"ref": ["nodes", "finish", "outputs", "value"]}},
+            "config": {},
+            "outputs": definition["outputs"],
+        }
+    )
+    definition["edges"].append({"source": "result", "target": "END"})
     return definition
 
 
@@ -312,15 +323,15 @@ def test_rich_get_edit_preview_put_publish_task_and_audit(
 
 
 def test_unknown_plugin_roundtrip_preserves_without_claiming_execution(client: TestClient) -> None:
-    """Unknown plugin drafts remain editable; this test makes no runnable capability claim."""
+    """Unregistered plugins fail current admission without erasing the authored draft."""
     payload = leaf("plugin_draft").model_dump(mode="json")
     payload["nodes"][0].update(
         type="future_plugin", config={"nested": [1, {"flag": True}]}, inputs={"literal": {"deep": [1, 2]}}
     )
     preview = client.post("/workflows/validate", json=payload)
-    assert preview.status_code == 200, preview.text
+    assert preview.status_code == 422, preview.text
+    assert preview.json()["data"]["metadata"]["issues"][0]["code"] == "NODE_TYPE_UNKNOWN"
     saved = client.put("/workflows/plugin_draft", json=payload)
-    assert saved.status_code == 200, saved.text
-    loaded = client.get("/workflows/plugin_draft").json()["data"]
-    assert loaded["nodes"] == payload["nodes"]
-    assert client.put("/workflows/plugin_draft", json=loaded).json()["data"]["nodes"] == payload["nodes"]
+    assert saved.status_code == 422 and saved.json() == preview.json()
+    assert payload["nodes"][0]["config"] == {"nested": [1, {"flag": True}]}
+    assert client.get("/workflows/plugin_draft").status_code == 404

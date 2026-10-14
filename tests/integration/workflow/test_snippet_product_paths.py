@@ -34,6 +34,7 @@ from tests.unit.workflow.test_p6_debug_exploration import SDK, offline_sdk as of
 from tests.unit.workflow.test_single_node_execution import SearchArgs
 from tests.unit.workflow.snippet_fixtures import loop_definition
 from tests.unit.workflow.test_snippet_prepare import scope_document
+from tests.unit.workflow.semantic_plugins import register_semantic_plugins
 
 pytestmark = pytest.mark.integration
 GOLDEN = Path(__file__).resolve().parents[3] / "agent-web/tests/fixtures/workflow-snippet.json"
@@ -96,6 +97,7 @@ def cases(name: str) -> tuple[dict[str, Any], dict[str, Any], list[str], list[An
 @pytest.fixture()
 def product_client(snippet_database: SnippetDatabase, offline_sdk: SDK, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[TestClient]:  # noqa: F811
     """Real routing/auth dependency chain and owned PG recorder, offline model/tool capabilities."""
+    register_semantic_plugins("future_plugin")
     with Session(snippet_database.engine) as setup:
         provider = Provider(name="offline", type="OPENAI")
         setup.add(provider)
@@ -175,7 +177,8 @@ def test_three_formal_product_paths(product_client: TestClient, snippet_database
     if name == "child":
         child = draft("snippet_child", [llm("emit", "${input.prompt}")], [{"key": "response"}])
         child["inputs"] = [{"key": "prompt"}]
-        child["edges"] = [{"source": "emit", "target": "END"}]
+        child["nodes"].append({"key": "result", "type": "output", "inputs": {"response": {"ref": ["nodes", "emit", "outputs", "response"]}}})
+        child["edges"] = [{"source": "emit", "target": "result"}, {"source": "result", "target": "END"}]
         checked(product_client.put('/api/v1/workflows/snippet_child', json=child))
     source, target = editor_draft(source), editor_draft(target)
     with snippet_database.readonly_phase(name + "-prepare"):
@@ -206,12 +209,16 @@ def test_three_formal_product_paths(product_client: TestClient, snippet_database
     miny = min(p["y"] for p in positions)
     for key, position in patch["layout"].items():
         applied["ui_layout"]["nodes"][key] = {**position, "x": position["x"] - minx + 400, "y": position["y"] - miny + 300}
-    initial = checked(product_client.post('/api/v1/workflows/validate', json=applied), 200 if name == "loop" else 422)
-    if name != "loop":
-        assert initial["data"]["metadata"]["issues"]
+    initial = checked(product_client.post('/api/v1/workflows/validate', json=applied), 422)
+    assert initial["data"]["metadata"]["issues"]
     wired = deepcopy(applied)
     entry = ready["data"]["key_mapping"][selection[0]] if name != "loop" else "loop"
     wired["edges"].extend([{"source": "fetch", "target": entry}, {"source": patch["nodes"][-1]["key"] if name == "ordinary" else entry, "target": "END"}])
+    final = patch["nodes"][-1]["key"] if name == "ordinary" else entry
+    field = "result" if name == "ordinary" else "response" if name == "child" else "collected"
+    wired["nodes"].append({"key": "result", "type": "output", "name": "返回结果", "is_answer": False, "config": {}, "inputs": {field: {"ref": ["nodes", final, "outputs", field]}}, "outputs": wired["outputs"]})
+    wired["edges"] = [{**edge, "target": "result"} if edge["source"] == final and edge["target"] == "END" else edge for edge in wired["edges"]]
+    wired["edges"].append({"source": "result", "target": "END"})
     wired = editor_draft(wired)
     validated = checked(product_client.post('/api/v1/workflows/validate', json=wired))
     saved = checked(product_client.put(f'/api/v1/workflows/{target["workflow_id"]}', json=wired))
@@ -268,6 +275,8 @@ def test_formal_save_revalidates_pin_after_ready_preview(product_client: TestCli
     source, target = editor_draft(source), editor_draft(target)
     child = draft("snippet_child", [llm("emit", "${input.prompt}")], [{"key": "response"}])
     child["inputs"] = [{"key": "prompt"}]
+    child["nodes"].append({"key": "result", "type": "output", "inputs": {"response": {"ref": ["nodes", "emit", "outputs", "response"]}}})
+    child["edges"] = [{"source": "emit", "target": "result"}, {"source": "result", "target": "END"}]
     checked(product_client.put('/api/v1/workflows/snippet_child', json=child))
     exported = checked(product_client.post(f'/api/v1/workflows/{source["workflow_id"]}/snippet', json={"definition": source, "node_keys": selection}))
     prepared = checked(product_client.post(f'/api/v1/workflows/{target["workflow_id"]}/snippet/prepare', json={"definition": target, "snippet": exported["data"]["snippet"], "bindings": bindings}))

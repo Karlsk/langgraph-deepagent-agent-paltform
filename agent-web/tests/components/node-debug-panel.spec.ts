@@ -124,3 +124,19 @@ it('backend context locator focuses simulation input and only definition issues 
   await w.findAll('[data-testid="debug-errors"] button')[1].trigger('click')
   expect(w.emitted('issue')?.[0]?.[0]).toMatchObject({ nodeKey: 'fetch', field: 'definition/nodes/0/inputs/payload' })
 })
+
+it('formal output prepares and executes through the existing request-only debug panel', async () => {
+  const definition = debugDraft()
+  definition.nodes[0] = { ...definition.nodes[0], type: 'output', config: {}, inputs: { report: { ref: ['input', 'query', 'text'] } }, outputs: [{ key: 'report', type: 'str', required: true, description: '' }] }
+  prepare.definition = definition
+  prepare.node_type = 'output'
+  Object.assign(result, { node_type: 'output', outputs: { report: 'hi' } })
+  result.nodes[0].node_type = 'output'
+  const w = panel({ definition })
+  expect(w.get('[data-testid="debug-prepare"]').attributes('disabled')).toBeUndefined()
+  await ready(w)
+  await execute(w)
+  expect(calls.map(call => call.url)).toEqual(['/workflows/rich/nodes/fetch/debug/prepare', '/workflows/rich/nodes/fetch/debug'])
+  expect(JSON.parse(calls[1].data).definition.nodes[0]).toEqual(definition.nodes[0])
+  expect(w.text()).toContain('report')
+})

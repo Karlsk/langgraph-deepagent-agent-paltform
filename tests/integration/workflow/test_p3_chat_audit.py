@@ -30,9 +30,12 @@ def test_chat_turns_and_stream_persist_owned_nested_run_trees(
         workflow_id="chat-child",
         nodes=[make_node("a", inputs={"value": "ok"})],
         outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
     )
     parent = _outer_def("chat-root", "chat-child")
     parent.kind = "chat"
+    parent.nodes = [parent.nodes[0]]
+    parent.nodes[0].outputs = child.outputs
     parent.features.memory = dsl.MemoryConfig(enabled=True, strategy="full")
     answer = dsl.FieldDef(key="answer", type=dsl.FieldType.str)
     parent.outputs = [answer]

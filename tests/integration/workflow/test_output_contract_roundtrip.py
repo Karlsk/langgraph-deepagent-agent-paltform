@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
@@ -14,7 +14,8 @@ from app.core.config import settings
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowNodeAsset, WorkflowVersionAsset
 from app.models.workflow_run import WorkflowNodeRunAsset, WorkflowRun
 from app.workflow.dsl import Edge, Node, WorkflowDefinition
-from app.workflow import store
+from app.workflow import api, store
+from tests.integration.workflow.test_p6_definition_preview import _snapshot
 from tests.integration.workflow.test_p6_definition_preview import client as client  # noqa: F401 — shared real router fixture
 from tests.unit.workflow.test_output_admission_paths import definition
 
@@ -130,3 +131,68 @@ def test_parent_pin_uses_exact_child_result_and_keeps_selected_body_hash(
             child_runs = session.exec(select(WorkflowRun).where(WorkflowRun.workflow_id == child.workflow_id)).all()
             assert child_runs and all(row.workflow_version == 1 for row in child_runs)
     assert (mirror_dir / "formal_child.yaml").exists()
+
+
+def test_formal_output_http_debug_reads_exact_pin_and_never_writes(
+    client: TestClient,  # noqa: F811 — shared real router fixture
+    pg_engine: Engine,
+    mirror_dir: Path,
+) -> None:
+    """Actual PG host preparation/execution admits output and preserves all persistent facts."""
+    child = definition()
+    child.workflow_id = "debug_formal_child"
+    assert client.put("/workflows/debug_formal_child", json=child.model_dump(mode="json")).status_code == 200
+    root = WorkflowDefinition(
+        workflow_id="debug_formal_parent",
+        entry_point="call",
+        nodes=[
+            Node(
+                key="call",
+                type="subworkflow",
+                config={"workflow_id": child.workflow_id, "version": 1, "inputs_mapping": {}},
+            ),
+            Node(
+                key="out",
+                type="output",
+                inputs={"summary": {"ref": ["nodes", "call", "outputs", "summary"]}, "count": 0},
+            ),
+        ],
+        edges=[Edge(source="call", target="out")],
+    )
+    assert client.put("/workflows/debug_formal_parent", json=root.model_dump(mode="json")).status_code == 200
+    root.nodes.append(Node(key="unrelated", type="not_registered"))
+    client.app.dependency_overrides[api.get_node_debug_session_factory] = lambda: lambda: Session(pg_engine)
+    before = _snapshot(pg_engine, mirror_dir, client.app.state.workflow_registry)
+    writes: list[str] = []
+
+    def observe(_connection: object, _cursor: object, statement: str, *_args: object) -> None:
+        verb = statement.lstrip().split(maxsplit=1)[0].upper()
+        if verb in {"INSERT", "UPDATE", "DELETE", "CREATE", "ALTER", "DROP", "TRUNCATE"}:
+            writes.append(verb)
+
+    event.listen(pg_engine, "before_cursor_execute", observe)
+    try:
+        url = "/workflows/debug_formal_parent/nodes/out/debug"
+        prepared = client.post(url + "/prepare", json={"definition": root.model_dump(mode="json")})
+        assert prepared.status_code == 200, prepared.text
+        data = prepared.json()["data"]
+        result = client.post(
+            url,
+            json={
+                "definition": data["definition"],
+                "definition_hash": data["definition_hash"],
+                "bindings": [{"path": ["nodes", "call", "outputs", "summary"], "value": "debug-only"}],
+                "context": {},
+            },
+        )
+        assert result.status_code == 200, result.text
+        assert result.json()["data"]["outputs"] == {"summary": "debug-only", "count": 0}
+        assert [(node["node_key"], node["node_type"]) for node in result.json()["data"]["nodes"]] == [
+            ("out", "output")
+        ]
+        assert _snapshot(pg_engine, mirror_dir, client.app.state.workflow_registry) == before
+        assert writes == []
+        with Session(pg_engine) as session:
+            assert session.exec(select(WorkflowNodeRunAsset)).all() == []
+    finally:
+        event.remove(pg_engine, "before_cursor_execute", observe)

@@ -67,3 +67,30 @@ it('当前FieldDef缺省来自描述，最小业务字段和子流对象保留�
   w.getComponent(WorkflowCanvas).vm.$emit('select-node', 'generate'); await flushPromises()
   expect((w.get('[data-testid="field-business-summary-required"]').element as HTMLInputElement).checked).toBe(true)
 })
+
+it('独立返回结果入口允许主动删除最后绑定移除后保留的声明并保存', async () => {
+  const d = definition()
+  d.outputs = [{ key: 'report', type: 'str', required: true, description: '' }]
+  api.getWorkflow.mockResolvedValue(d)
+  const w = mounted(); await flushPromises()
+  await w.get('[data-testid="results-button"]').trigger('click'); await flushPromises()
+  expect(w.get('[data-testid="io-schema-title"]').text()).toBe('返回结果契约')
+  const remove = w.get('[data-testid="io-schema-dialog"]').findAll('button').find(button => button.text() === '删除字段')!
+  await remove.trigger('click'); await flushPromises()
+  expect(draft(w).outputs).toEqual([])
+  const canonical = draft(w)
+  api.validateWorkflow.mockResolvedValue({ definition: canonical, warnings: [], catalog: {} })
+  api.saveWorkflow.mockResolvedValue(canonical)
+  await w.get('[data-testid="io-schema-close"]').trigger('click')
+  await w.get('[data-testid="save-button"]').trigger('click'); await flushPromises()
+  expect(api.saveWorkflow.mock.calls[0][1].outputs).toEqual([])
+})
+
+it('chat的独立返回结果入口展示Answer与流式诊断', async () => {
+  const d = definition(); d.kind = 'chat'; d.nodes[0].config = { output_mode: 'text' }; d.nodes[0].is_answer = true
+  api.getWorkflow.mockResolvedValue(d)
+  const w = mounted(); await flushPromises()
+  await w.get('[data-testid="results-button"]').trigger('click'); await flushPromises()
+  expect(w.find('[data-testid="chat-answer-outlet"]').exists()).toBe(true)
+  expect(w.get('[data-testid="chat-answer-providers"]').text()).toContain('LLM')
+})

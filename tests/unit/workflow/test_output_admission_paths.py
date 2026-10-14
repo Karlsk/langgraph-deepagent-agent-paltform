@@ -15,7 +15,7 @@ from app.models.provider import Provider, ModelConfig
 from app.services.llm import llm_store
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowNodeAsset, WorkflowVersionAsset
 from app.services.workflow.node_debug import _execute_node_debug
-from app.workflow import graph_builder, store, validation
+from app.workflow import api, graph_builder, store, validation
 from app.workflow.catalog import build_catalog
 from app.workflow.dsl import Edge, FieldDef, FieldType, Node, WorkflowDefinition
 from app.workflow.models import ConfigError, WorkflowValidationError
@@ -438,3 +438,44 @@ def test_selected_child_normalization_cannot_erase_an_explicit_binding_conflict(
     ctx = ValidationContext(known_workflows={child.workflow_id: validation.WorkflowMeta(workflow_id=child.workflow_id, kind="task", versions=[1])}, workflow_versions={child.workflow_id: {1: child}})
     issues = validation.check_nesting(parent, ctx)
     assert any(i.code == "OUTPUT_BINDING_TYPE_MISMATCH" and i.path == ("nodes", "0", "config") for i in issues), issues
+
+
+def test_http_formal_binding_errors_keep_public_result_name(client: TestClient) -> None:
+    """Formal result names are public ports; their values and unrelated input keys stay private."""
+    raw = definition().model_dump(mode="json")
+    raw["nodes"][1]["inputs"]["summary"] = {"ref": ["nodes", "work", "outputs", "data", "missing"]}
+    for response in (client.post("/workflows/validate", json=raw), client.put("/workflows/formal_admission", json=raw)):
+        assert response.status_code == 422
+        issues = response.json()["data"]["metadata"]["issues"]
+        assert any(issue["field"] == "nodes/1/inputs/summary" and issue["code"] == "REF_NOT_FOUND" for issue in issues)
+
+
+@pytest.mark.parametrize("source", ["python", "subworkflow"])
+def test_real_http_output_debug_prepares_required_facts_and_keeps_zero_writes(
+    client: TestClient, database_engine: Engine, source: str
+) -> None:
+    """The actual HTTP host admits output and reads an exact child pin only for its source contract."""
+    raw = definition()
+    binding = ["nodes", "work", "outputs", "data", "title"]
+    if source == "subworkflow":
+        child = definition()
+        child.workflow_id = "formal_child"
+        assert client.put("/workflows/formal_child", json=child.model_dump(mode="json")).status_code == 200
+        raw.nodes[0] = Node(key="work", type="subworkflow", config={"workflow_id": child.workflow_id, "version": 1, "inputs_mapping": {}})
+        binding = ["nodes", "work", "outputs", "summary"]
+        raw.nodes[1].inputs["summary"] = {"ref": binding}
+    assert client.put("/workflows/formal_admission", json=raw.model_dump(mode="json")).status_code == 200
+    raw.nodes.append(Node(key="unrelated", type="not_registered"))
+    client.app.dependency_overrides[api.get_node_debug_session_factory] = lambda: lambda: Session(database_engine)
+    with Session(database_engine) as session:
+        before = [(row.body, row.body_hash) for row in session.exec(select(WorkflowVersionAsset)).all()]
+    url = "/workflows/formal_admission/nodes/out/debug"
+    prepared = client.post(url + "/prepare", json={"definition": raw.model_dump(mode="json")})
+    assert prepared.status_code == 200, prepared.text
+    data = prepared.json()["data"]
+    response = client.post(url, json={"definition": data["definition"], "definition_hash": data["definition_hash"], "bindings": [{"path": binding, "value": "route debug"}], "context": {}})
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["outputs"] == {"summary": "route debug", "count": 0}
+    assert [(node["node_key"], node["node_type"]) for node in response.json()["data"]["nodes"]] == [("out", "output")]
+    with Session(database_engine) as session:
+        assert [(row.body, row.body_hash) for row in session.exec(select(WorkflowVersionAsset)).all()] == before

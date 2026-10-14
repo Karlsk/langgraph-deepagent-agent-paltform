@@ -37,6 +37,7 @@ from app.workflow.dsl import (
     WorkflowDefinition,
     load_dsl_from_yaml,
 )
+from app.workflow.node_types import builtin_node_descriptor
 from app.workflow.store import (
     backfill_workflows_from_disk,
     load_definition,
@@ -79,9 +80,8 @@ def _sample_definition() -> WorkflowDefinition:
         entry_point="classify",
         outputs=[
             FieldDef(
-                key="result",
-                type=FieldType.object,
-                fields=[FieldDef(key="label", type=FieldType.str)],
+                key="answer",
+                type=FieldType.str,
             ),
         ],
         features=FeaturesConfig(
@@ -101,23 +101,23 @@ def _sample_definition() -> WorkflowDefinition:
                 type="llm",
                 name="Classify Intent",
                 is_answer=True,
-                inputs={"system_prompt": "you are a classifier"},
-                outputs=[FieldDef(key="label", type=FieldType.str)],
+                inputs={"system_prompt": "you are a classifier", "user_prompt": "offline"},
+                outputs=builtin_node_descriptor("llm").default_outputs,
             ),
             Node(
                 key="fetch",
                 type="http",
                 config={"timeout": 5},
-                outputs=[
-                    FieldDef(key="result", type=FieldType.object, fields=[FieldDef(key="label", type=FieldType.str)])
-                ],
+                inputs={"url": "https://offline.invalid", "method": "GET"},
+                outputs=[FieldDef(key="response", type=FieldType.object, fields=[FieldDef(key="label")]), FieldDef(key="url"), FieldDef(key="status_code", type=FieldType.int)],
             ),
+            Node(key="reply", type="python", inputs={"label": {"ref": ["nodes", "fetch", "outputs", "response", "label"]}}, config={"code": "def main(label): return {'answer': label}"}, outputs=[FieldDef(key="answer")]),
         ],
         edges=[
             Edge(source="classify", target="fetch"),
             Edge(
                 source="fetch",
-                target="END",
+                target="reply",
                 condition=ConditionTree(
                     op=ConditionOp.eq,
                     left={"ref": ["state", "accumulated"]},
@@ -125,6 +125,7 @@ def _sample_definition() -> WorkflowDefinition:
                 ),
                 label="done_branch",
             ),
+            Edge(source="reply", target="END"),
         ],
     )
 
@@ -155,14 +156,12 @@ def test_save_writes_three_tables_and_snapshot(session: Session) -> None:
     assert asset.inputs == []
     assert asset.outputs == [
         {
-            "key": "result",
-            "type": "object",
+            "key": "answer",
+            "type": "str",
             "required": True,
             "default": None,
             "description": "",
-            "fields": [
-                {"key": "label", "type": "str", "required": True, "default": None, "description": "", "fields": None}
-            ],
+            "fields": None,
         },
     ]
     assert asset.features["memory"] == {"enabled": True, "strategy": "window", "window": 10}
@@ -175,16 +174,14 @@ def test_save_writes_three_tables_and_snapshot(session: Session) -> None:
     assert asset.content_hash != ""
 
     nodes = list(session.exec(select(WorkflowNodeAsset)).all())
-    assert len(nodes) == 2
+    assert len(nodes) == 3
     by_key = {n.name: n for n in nodes}
     classify = by_key["classify"]
     assert classify.label == "Classify Intent"
     assert classify.type == "llm"
-    assert classify.inputs == {"system_prompt": "you are a classifier"}
+    assert classify.inputs == {"system_prompt": "you are a classifier", "user_prompt": "offline"}
     assert classify.config == {}
-    assert classify.outputs == [
-        {"key": "label", "type": "str", "required": True, "default": None, "description": "", "fields": None}
-    ]
+    assert classify.outputs == [field.model_dump(mode="json") for field in builtin_node_descriptor("llm").default_outputs]
     assert classify.is_answer is True
     fetch = by_key["fetch"]
     assert fetch.type == "http"
@@ -192,8 +189,8 @@ def test_save_writes_three_tables_and_snapshot(session: Session) -> None:
     assert fetch.is_answer is False
 
     edges = list(session.exec(select(WorkflowEdgeAsset)).all())
-    assert len(edges) == 2
-    cond_edge = next(e for e in edges if e.target == "END")
+    assert len(edges) == 3
+    cond_edge = next(e for e in edges if e.target == "reply")
     assert cond_edge.source == "fetch"
     assert cond_edge.label == "done_branch"
     assert cond_edge.condition == {

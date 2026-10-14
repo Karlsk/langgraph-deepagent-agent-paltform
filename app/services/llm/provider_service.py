@@ -74,8 +74,7 @@ def resolve_chat_model(reference: str, overrides: dict[str, Any] | None = None) 
         )
         if overrides is None:
             return build_chat_model(provider, model)
-        merged = {**(model.extra_params or {}), **overrides}
-        return build_chat_model(provider, model.model_copy(update={"extra_params": merged}), workflow_overrides=overrides)
+        return build_chat_model(provider, model, workflow_overrides=overrides)
 
 
 def validate_reference(reference: str) -> None:

@@ -110,6 +110,16 @@ def _safe_issue_locator(field: str, definition: dsl.WorkflowDefinition | None = 
             break
         if len(parts) == 3 and parts[0] == "nodes" and parts[2] == "inputs":
             index = int(parts[1]) if parts[1].isdecimal() else -1
+            if (
+                definition is not None
+                and 0 <= index < len(definition.nodes)
+                and definition.nodes[index].type == "output"
+                and dsl.FIELD_KEY_RE.fullmatch(segment)
+                and segment in definition.nodes[index].inputs
+            ):
+                # Formal result names are public contract ports, not input values.
+                parts.append(segment)
+                continue
             registered = (
                 INPUT_PARAM_TYPES.get(definition.nodes[index].type, {})
                 if definition is not None and 0 <= index < len(definition.nodes)

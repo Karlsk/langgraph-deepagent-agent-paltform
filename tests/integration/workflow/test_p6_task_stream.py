@@ -57,6 +57,8 @@ def test_stream_events_match_persisted_run_and_replay(client: TestClient, pg_eng
         "run_started",
         "node_started",
         "node_finished",
+        "node_started",
+        "node_finished",
         "run_finished",
         "task_result",
         "done",

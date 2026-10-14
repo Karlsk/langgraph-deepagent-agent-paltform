@@ -378,7 +378,11 @@ def test_snapshot_port_shares_allocator_and_normalizes_assigned_version(pg_sessi
 
 def test_host_execution_retains_pinned_child_from_other_worker(pg_engine: Engine, mirror_dir: Path) -> None:
     """Both warm and cold parents use the immutable child snapshot after updates."""
-    child = make_definition(workflow_id="child", outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+    child = make_definition(
+        workflow_id="child",
+        outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+    )
     parent = make_definition(
         workflow_id="parent",
         nodes=[
@@ -390,6 +394,7 @@ def test_host_execution_retains_pinned_child_from_other_worker(pg_engine: Engine
             )
         ],
         outputs=child.outputs,
+        result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
     )
     registry = WorkflowRegistry()
     with Session(pg_engine) as writer:
@@ -425,7 +430,10 @@ def test_save_new_version_while_old_host_run_is_active(
     pg_engine: Engine, mirror_dir: Path, delete_current: bool
 ) -> None:
     """A graph in flight holds v1 while new host requests resolve committed v2."""
-    definition = make_definition(outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)])
+    definition = make_definition(
+        outputs=[dsl.FieldDef(key="value", type=dsl.FieldType.str)],
+        result_bindings={"a": {"value": {"ref": ["nodes", "a", "outputs", "value"]}}},
+    )
     registry = WorkflowRegistry()
     entered, release = Event(), Event()
     original = ProbeNode.execute

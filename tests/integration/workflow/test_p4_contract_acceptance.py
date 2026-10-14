@@ -136,7 +136,7 @@ def test_child_output_contract_failure_propagates_to_parent_audit(pg_engine: Eng
 
 
 def test_pinned_optional_empty_output_replaces_stale_value(pg_engine: Engine, mirror_dir: Path) -> None:
-    """A successful {} child result clears earlier values throughout the run tree."""
+    """Node values never project into a task result without an executed formal output."""
     optional = dsl.FieldDef(key="value", type=dsl.FieldType.str, required=False)
     child = leaf(value="stale-child")
     child.outputs = [optional]
@@ -148,9 +148,15 @@ def test_pinned_optional_empty_output_replaces_stale_value(pg_engine: Engine, mi
             config={"code": "def main():\n    return {}", "sandboxed": False},
         )
     )
-    child.edges = [dsl.Edge(source="emit", target="empty"), dsl.Edge(source="empty", target="END")]
+    child.nodes = [node for node in child.nodes if node.type != "output"]
+    child.outputs = [optional]
+    child.inputs = [dsl.FieldDef(key="provide", type=dsl.FieldType.bool, required=False, default=False)]
+    child.nodes.append(dsl.Node(key="result", type="output", inputs={"value": {"ref": ["nodes", "empty", "outputs", "value"]}}, outputs=[optional]))
+    child.edges = [dsl.Edge(source="emit", target="empty"), dsl.Edge(source="empty", target="result", condition={"op": "eq", "left": {"ref": ["input", "provide"]}, "right": True}), dsl.Edge(source="empty", target="END", condition={"op": "truthy", "left": True})]
     parent = caller()
     parent.outputs = [optional]
+    parent.inputs = [dsl.FieldDef(key="provide", type=dsl.FieldType.bool, required=False, default=False)]
+    parent.nodes[-1].outputs = [optional]
     parent.entry_point = "emit_parent"
     parent.nodes.insert(
         0,
@@ -161,7 +167,7 @@ def test_pinned_optional_empty_output_replaces_stale_value(pg_engine: Engine, mi
             config={"code": "def main():\n    return {'value': 'stale-parent'}", "sandboxed": False},
         ),
     )
-    parent.edges = [dsl.Edge(source="emit_parent", target="call_child"), dsl.Edge(source="call_child", target="END")]
+    parent.edges = [dsl.Edge(source="emit_parent", target="call_child"), dsl.Edge(source="call_child", target="result", condition={"op": "eq", "left": {"ref": ["input", "provide"]}, "right": True}), dsl.Edge(source="call_child", target="END", condition={"op": "truthy", "left": True})]
     with Session(pg_engine) as session:
         store.save_definition(child, session=session)
         store.save_definition(parent, session=session)
@@ -250,7 +256,8 @@ def test_one_parent_run_selects_two_child_versions(pg_engine: Engine, mirror_dir
         newer.key = "call_new"
         newer.config["version"] = 2
         parent.nodes.append(newer)
-        parent.edges = [dsl.Edge(source="call_child", target="call_new"), dsl.Edge(source="call_new", target="END")]
+        parent.nodes[1].inputs = {"value": {"ref": ["nodes", "call_new", "outputs", "value"]}}
+        parent.edges = [dsl.Edge(source="call_child", target="call_new"), dsl.Edge(source="call_new", target="result")]
         store.save_definition(parent, session=session)
     registry = WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(pg_engine)))
     with Session(pg_engine) as session:
@@ -264,6 +271,6 @@ def test_one_parent_run_selects_two_child_versions(pg_engine: Engine, mirror_dir
             ("call_new", 2, "new"),
         }
         nodes = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == result.run_id)).all()
-        assert {node.node_key: node.sub_run_id for node in nodes} == {
+        assert {node.node_key: node.sub_run_id for node in nodes if node.node_type == "subworkflow"} == {
             child.parent_node_key: child.run_id for child in children
         }

@@ -39,6 +39,7 @@ from app.workflow.node_output_contracts import llm_output_contract
 from app.workflow.node_types import _generation_config_issues, builtin_node_descriptor
 from app.workflow.dsl import FieldDef
 from app.workflow.models import ConfigError, ExecutionLog, LLMNodeError
+from app.workflow.model_parameters import validate_explicit_sampling
 from app.workflow.nodes.base import BaseNode
 from app.workflow.nodes.factory import register_node_type
 from app.workflow.ports import NodeDeps, RunEvent
@@ -419,6 +420,12 @@ def _validate_model_overrides(client: Any, cfg: LLMConfig | ReactConfig) -> Any:
     profile = getattr(client, "profile", None)
     if cfg.temperature is not None and isinstance(profile, Mapping) and profile.get("temperature") is False:
         raise ConfigError("model does not support an explicit temperature override")
+    try:
+        validate_explicit_sampling(
+            client, {"temperature": cfg.temperature, "top_p": cfg.top_p, "max_tokens": cfg.max_tokens}
+        )
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
     return client
 
 

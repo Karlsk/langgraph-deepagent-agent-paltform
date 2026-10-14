@@ -27,6 +27,7 @@ from app.core.logging import logger
 from app.models.provider import DEFAULT_MODEL_REF, ModelConfig, Provider, ProviderHealth
 from app.services.provider_facts import _load_model_rows, parse_model_ref as parse_model_ref
 from app.workflow.node_configs import _validate_model_resource_parameters
+from app.workflow.model_parameters import validate_explicit_sampling
 
 # Every effective field (including auth_config secrets) feeds the content
 # hash so key rotation / endpoint changes always drift the compile
@@ -128,7 +129,10 @@ def build_chat_model(
         model_id=model.model_id,
         base_url=provider.base_url,
     )
-    return ChatOpenAI(**kwargs)  # pyright: ignore[reportArgumentType]
+    client = ChatOpenAI(**kwargs)  # pyright: ignore[reportArgumentType]
+    if workflow_overrides is not None:
+        validate_explicit_sampling(client, extra)
+    return client
 
 
 def _available_refs(session: Session) -> str:

@@ -14,9 +14,85 @@ from app.workflow.dsl import Node
 from app.workflow.models import ConfigError
 from app.workflow.node_types import check_node_static
 from app.workflow.nodes.llm_node import LLMNode
+from app.workflow.nodes.llm_node import build_chat_client
+from app.workflow.node_configs import LLMConfig
 from app.workflow.ports import NodeDeps
 
 pytestmark = pytest.mark.unit
+
+
+def test_facade_normalizes_each_budget_layer_before_overriding(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A node's explicit zero overrides a resource alias through the real facade."""
+    provider = Provider(name="offline", type="OPENAI", auth_config={"api_key": "offline"})
+    model = ModelConfig(
+        provider_id=1, name="model", model_id="offline-model", extra_params={"max_completion_tokens": 512}
+    )
+
+    @contextmanager
+    def session() -> Iterator[object]:
+        yield object()
+
+    captured: dict[str, Any] = {}
+    monkeypatch.setattr(provider_service, "_session", session)
+    monkeypatch.setattr(provider_service, "load_model_config", lambda db, ref: (provider, model))
+    monkeypatch.setattr(llm_store, "ChatOpenAI", lambda **kwargs: captured.update(kwargs))
+    provider_service.resolve_chat_model("offline/model", {"max_tokens": 0})
+    assert captured["max_completion_tokens"] == 0
+    assert model.extra_params == {"max_completion_tokens": 512}
+
+
+@pytest.mark.parametrize("origin", ["env", "resource", "node"])
+def test_sdk_cannot_silently_drop_explicit_zero_on_unknown_gateway(
+    monkeypatch: pytest.MonkeyPatch, origin: str
+) -> None:
+    """Real SDK construction must reject lost explicit sampling before any request."""
+    monkeypatch.setenv("OPENAI_API_KEY", "offline")
+    provider = Provider(
+        name="offline", type="OPENAI", base_url="https://offline.invalid/v1", auth_config={"api_key": "offline"}
+    )
+    model = ModelConfig(
+        provider_id=1,
+        name="model",
+        model_id="gpt-5-custom",
+        extra_params={"temperature": 0} if origin == "resource" else {},
+    )
+    if origin == "env":
+        cfg = LLMConfig(model_name="gpt-5-custom", base_url=provider.base_url, temperature=0)
+        with pytest.raises(ConfigError, match="temperature"):
+            build_chat_client(cfg, key="llm", deps=None)
+    else:
+        with pytest.raises(ValueError, match="temperature"):
+            llm_store.build_chat_model(
+                provider, model, workflow_overrides={} if origin == "resource" else {"temperature": 0}
+            )
+
+
+@pytest.mark.parametrize("origin", ["env", "resource", "node"])
+def test_responses_serialization_cannot_drop_explicit_sampling(origin: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """SDK attributes alone do not prove a Responses API parameter reaches its payload."""
+    monkeypatch.setenv("OPENAI_API_KEY", "offline")
+    provider = Provider(
+        name="offline", type="OPENAI", base_url="https://offline.invalid/v1", auth_config={"api_key": "offline"}
+    )
+    extra = {"temperature": 1, "use_responses_api": True}
+    model = ModelConfig(
+        provider_id=1, name="model", model_id="gpt-5-custom", extra_params=extra if origin == "resource" else {}
+    )
+    if origin == "env":
+        with pytest.raises(ConfigError, match="temperature"):
+            build_chat_client(
+                LLMConfig(
+                    model_name=model.model_id,
+                    base_url=provider.base_url,
+                    temperature=1,
+                    extra_params={"use_responses_api": True},
+                ),
+                key="llm",
+                deps=None,
+            )
+    else:
+        with pytest.raises(ValueError, match="temperature"):
+            llm_store.build_chat_model(provider, model, workflow_overrides={} if origin == "resource" else extra)
 
 
 @pytest.mark.parametrize(
@@ -122,3 +198,14 @@ def test_conflicting_resource_budget_aliases_are_rejected(
         llm_store.build_chat_model(provider, model, workflow_overrides=overrides)
     assert captured == {}
     assert model.extra_params == before
+
+
+def test_real_sdk_keeps_all_explicit_zero_values_in_serialized_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Unknown gateway sampling values are retained when the actual adapter can express them."""
+    monkeypatch.setenv("OPENAI_API_KEY", "offline")
+    cfg = LLMConfig(
+        model_name="gpt-4o-custom", base_url="https://offline.invalid/v1", temperature=0, top_p=0, max_tokens=0
+    )
+    client = build_chat_client(cfg, key="llm", deps=None)
+    payload = client._get_request_payload("offline")
+    assert payload["temperature"] == payload["top_p"] == payload["max_completion_tokens"] == 0

@@ -41,7 +41,7 @@ _SAVE_PAYLOAD: dict[str, Any] = {
     "name": "Integration save",
     "entry_point": "classify",
     "inputs": [{"key": "query", "type": "str", "description": "user question"}],
-    # 终端节点是 fetch(http)，V-23 同名投影要求 outputs 键唯一命中其 outputs 契约
+    # 当前 task 结果通过正式 output 绑定 HTTP.response。
     "outputs": [{"key": "response", "type": "json", "description": "HTTP 响应体"}],
     "nodes": [
         {
@@ -49,7 +49,7 @@ _SAVE_PAYLOAD: dict[str, Any] = {
             "type": "llm",
             "name": "Classify",
             "inputs": {"system_prompt": "Classify.", "user_prompt": "${input.query}"},
-            "outputs": [{"key": "label", "type": "str"}],
+            "outputs": [],
         },
         {
             "key": "fetch",
@@ -57,10 +57,16 @@ _SAVE_PAYLOAD: dict[str, Any] = {
             "name": "Fetch",
             "inputs": {"url": "https://example.com", "method": "GET"},
         },
+        {
+            "key": "result",
+            "type": "output",
+            "inputs": {"response": {"ref": ["nodes", "fetch", "outputs", "response"]}},
+        },
     ],
     "edges": [
         {"source": "classify", "target": "fetch"},
-        {"source": "fetch", "target": "END"},
+        {"source": "fetch", "target": "result"},
+        {"source": "result", "target": "END"},
     ],
 }
 
@@ -85,9 +91,15 @@ def _python_payload() -> dict[str, Any]:
                 "config": {"code": _UPPER_MAIN},
                 "inputs": {"query": "${input.query}"},
                 "outputs": [{"key": "answer", "type": "str"}],
-            }
+            },
+            {
+                "key": "result",
+                "type": "output",
+                "config": {},
+                "inputs": {"answer": {"ref": ["nodes", "transform", "outputs", "answer"]}},
+            },
         ],
-        "edges": [{"source": "transform", "target": "END"}],
+        "edges": [{"source": "transform", "target": "result"}, {"source": "result", "target": "END"}],
     }
 
 
@@ -138,7 +150,7 @@ def test_save_pipeline_end_to_end(tmp_path: Path, integ_client: TestClient) -> N
     assert yaml_path.exists()
     on_disk = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
     assert on_disk["schema_version"] == "2"
-    assert [node["key"] for node in on_disk["nodes"]] == ["classify", "fetch"]
+    assert [node["key"] for node in on_disk["nodes"]] == ["classify", "fetch", "result"]
 
     reloaded = load_dsl_from_yaml(yaml_path)
     assert reloaded.outputs[0].key == "response"
@@ -173,15 +185,16 @@ def test_save_pipeline_replace(tmp_path: Path, integ_client: TestClient) -> None
     replacement = {
         **_SAVE_PAYLOAD,
         "entry_point": "solo",
-        "nodes": [{"key": "solo", "type": "llm", "inputs": {"user_prompt": "${input.query}"}}],
-        "edges": [{"source": "solo", "target": "END"}],
+        "outputs": [{"key": "response", "type": "str"}],
+        "nodes": [{"key": "solo", "type": "llm", "inputs": {"user_prompt": "${input.query}"}}, {"key": "result", "type": "output", "inputs": {"response": {"ref": ["nodes", "solo", "outputs", "response"]}}}],
+        "edges": [{"source": "solo", "target": "result"}, {"source": "result", "target": "END"}],
     }
     assert _put(integ_client, _SAVE_PAYLOAD, tmp_path).status_code == 200
     assert _put(integ_client, replacement, tmp_path).status_code == 200
 
     on_disk = yaml.safe_load((tmp_path / "integ_save.yaml").read_text(encoding="utf-8"))
     assert on_disk["entry_point"] == "solo"
-    assert len(on_disk["nodes"]) == 1
+    assert len(on_disk["nodes"]) == 2
 
     registry = integ_client.app.state.workflow_registry
     assert registry.list_workflows() == ["integ_save"]

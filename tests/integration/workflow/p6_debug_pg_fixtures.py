@@ -52,9 +52,14 @@ def retained_identity() -> Any:
         "workflow_fix01_test",
         "workflow_test",
     )
-    info = json.loads(subprocess.check_output(["docker", "inspect", "codex-workflow-p6-db"]))[0]  # noqa: S603,S607 — fixed read-only argv
-    assert info["Name"] == "/codex-workflow-p6-db" and info["State"]["Running"]
-    assert info["Config"]["Labels"]["codex.task"] == "workflow-p6-editor"
+    container = os.environ.get("WORKFLOW_TEST_CONTAINER_NAME")
+    identity = os.environ.get("WORKFLOW_TEST_CONTAINER_ID")
+    assert container and re.fullmatch(r"pml-spec02-final-pg-[a-f0-9]{8}", container)
+    assert identity and re.fullmatch(r"[a-f0-9]{64}", identity)
+    info = json.loads(subprocess.check_output(["docker", "inspect", container]))[0]  # noqa: S603,S607 — validated read-only argv
+    assert info["Id"] == identity and info["Name"] == "/" + container and info["State"]["Running"]
+    assert info["Config"]["Labels"]["codex.task"] == "workflow-config-redesign-spec02"
+    assert info["Config"]["Labels"]["codex.purpose"] == "final-verification"
     assert info["NetworkSettings"]["Ports"]["5432/tcp"] == [{"HostIp": "127.0.0.1", "HostPort": "15449"}]
     engine = create_engine(url, hide_parameters=True)
     try:
@@ -171,9 +176,13 @@ def debug_database() -> Iterator[DebugDatabase]:
                             public_before_drop = {**public_digests(owner), **public_structure(owner)}
                         finally:
                             with owner.begin() as connection:
-                                assert connection.scalar(
-                                    text("SELECT count(*) FROM pg_namespace WHERE nspname=:schema"), {"schema": schema}
-                                ) == 1
+                                assert (
+                                    connection.scalar(
+                                        text("SELECT count(*) FROM pg_namespace WHERE nspname=:schema"),
+                                        {"schema": schema},
+                                    )
+                                    == 1
+                                )
                                 connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
                         assert public_before_drop == before, "retained public fingerprint changed"
                         assert {**public_digests(owner), **public_structure(owner)} == before

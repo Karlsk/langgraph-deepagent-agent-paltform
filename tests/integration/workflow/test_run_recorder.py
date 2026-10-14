@@ -278,9 +278,9 @@ def test_definition_snapshot_preserves_valid_refs_templates_schema_and_code(pg_e
 
 
 @pytest.mark.parametrize("node_type", ["llm", "react"])
-@pytest.mark.parametrize("max_tokens", [123, "123", 123.0, True, None])
+@pytest.mark.parametrize("max_tokens", [123, 0])
 def test_persisted_llm_snapshot_preserves_safe_config_and_masks_unrelated_literals(
-    pg_engine: Engine, node_type: str, max_tokens: int | str | float | bool | None
+    pg_engine: Engine, node_type: str, max_tokens: int
 ) -> None:
     """Stored LLM-backed definitions remain executable without credential literals."""
     safe_config = {
@@ -333,9 +333,9 @@ def test_persisted_llm_snapshot_preserves_safe_config_and_masks_unrelated_litera
         stored_config = reparsed.nodes[0].config
         assert stored_config["max_tokens"] == max_tokens
         assert type(stored_config["max_tokens"]) is type(max_tokens)
-        assert config_model.model_validate(stored_config).model_dump(exclude={"extra_params"}) == config_model.model_validate(
-            safe_config
-        ).model_dump(exclude={"extra_params"})
+        assert config_model.model_validate(stored_config).model_dump(
+            exclude={"extra_params"}
+        ) == config_model.model_validate(safe_config).model_dump(exclude={"extra_params"})
         assert stored_config["api_key_env"] == "EXAMPLE_API_KEY"
         assert stored_config["base_url_env"] == "EXAMPLE_BASE_URL"
         assert stored_config["model_name"] == safe_config["model_name"]
@@ -356,9 +356,7 @@ def test_invalid_max_tokens_literal_remains_masked(pg_engine: Engine) -> None:
         "schema_version": "2",
         "workflow_id": "invalid-token-limit",
         "entry_point": "generate",
-        "nodes": [
-            {"key": "generate", "type": "llm", "config": {"max_tokens": "invalid-token-canary"}}
-        ],
+        "nodes": [{"key": "generate", "type": "llm", "config": {"max_tokens": "invalid-token-canary"}}],
         "edges": [{"source": "generate", "target": "END"}],
     }
     WorkflowDefinition.model_validate(definition)

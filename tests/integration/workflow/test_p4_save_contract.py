@@ -116,7 +116,11 @@ def test_api_pins_all_representations_and_protects_delete(
             "field": "nodes/0/config/version",
         }
     ]
-    node = pg_session.exec(select(WorkflowNodeAsset).where(WorkflowNodeAsset.workflow_id == "parent")).one()
+    node = pg_session.exec(
+        select(WorkflowNodeAsset).where(
+            WorkflowNodeAsset.workflow_id == "parent", WorkflowNodeAsset.name == "call_child"
+        )
+    ).one()
     snapshot = pg_session.exec(select(WorkflowVersionAsset).where(WorkflowVersionAsset.workflow_id == "parent")).one()
     reference = pg_session.exec(select(WorkflowReferenceAsset)).one()
     assert node.config["version"] == reference.referenced_version == 2
@@ -168,9 +172,7 @@ def test_invalid_child_id_save_reports_config_error_without_writes(
     assert client.put("/workflows/child", json=leaf().model_dump(mode="json")).status_code == 200
     response = client.put("/workflows/parent", json=caller(child_id=child_id).model_dump(mode="json"))
     assert response.status_code == 422
-    assert [issue["code"] for issue in response.json()["data"]["metadata"]["issues"]] == [
-        "SUBWORKFLOW_CONFIG_INVALID"
-    ]
+    assert [issue["code"] for issue in response.json()["data"]["metadata"]["issues"]] == ["SUBWORKFLOW_CONFIG_INVALID", "NODE_CONFIG_INVALID"]
     assert child_id not in response.text
     pg_session.expire_all()
     assert [row.workflow_id for row in pg_session.exec(select(WorkflowVersionAsset)).all()] == ["child"]
@@ -331,7 +333,7 @@ def test_startup_rebuilds_existing_parents_idempotently_and_isolates_bad_parent(
         store.save_definition(caller(), session=session)
         store.save_definition(caller("bad"), session=session)
         session.exec(delete(WorkflowReferenceAsset))
-        bad = session.exec(select(WorkflowNodeAsset).where(WorkflowNodeAsset.workflow_id == "bad")).one()
+        bad = session.exec(select(WorkflowNodeAsset).where(WorkflowNodeAsset.workflow_id == "bad", WorkflowNodeAsset.name == "call_child")).one()
         bad.config = {"workflow_id": "child", "version": None, "inputs_mapping": {}, "password": "never-print-secret"}
         session.commit()
         snapshots = [row.body for row in session.exec(select(WorkflowVersionAsset)).all()]
@@ -454,8 +456,9 @@ def test_stale_historical_outputs_reject_new_parent_without_any_writes(
     response = client.put("/workflows/parent", json=parent.model_dump(mode="json"))
     assert response.status_code == 422
     metadata = response.json()["data"]["metadata"]
-    assert [issue["code"] for issue in metadata["issues"]] == ["REF_TYPE_INCOMPATIBLE"]
-    assert metadata["issues"][0]["field"] == "nodes/0/config"
+    assert [issue["code"] for issue in metadata["issues"]] == ["OUTPUT_BINDING_INVALID", "REF_NOT_FOUND", "REF_TYPE_INCOMPATIBLE"]
+    assert metadata["issues"][0]["field"] == "outputs/0"
+    assert next(issue for issue in metadata["issues"] if issue["code"] == "REF_TYPE_INCOMPATIBLE")["field"] == "nodes/0/config"
     assert "warnings" not in metadata
     pg_session.expire_all()
     after = [[row.model_dump() for row in pg_session.exec(select(table)).all()] for table in tables]

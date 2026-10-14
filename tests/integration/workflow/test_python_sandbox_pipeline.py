@@ -68,9 +68,15 @@ def _python_payload(
                 "config": config,
                 "inputs": {"query": "${input.query}"},
                 "outputs": [{"key": output_key, "type": "str"}],
-            }
+            },
+            {
+                "key": "result",
+                "type": "output",
+                "config": {},
+                "inputs": {output_key: {"ref": ["nodes", "transform", "outputs", output_key]}},
+            },
         ],
-        "edges": [{"source": "transform", "target": "END"}],
+        "edges": [{"source": "transform", "target": "result"}, {"source": "result", "target": "END"}],
     }
 
 

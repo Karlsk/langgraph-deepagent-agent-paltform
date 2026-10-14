@@ -150,6 +150,7 @@ def _save_tree(engine: Engine, *, parallel: bool = False) -> None:
         ],
         edges=[Edge(source="llm", target="END")],
         outputs=[FieldDef(key="response", type=FieldType.str)],
+        result_bindings={"llm": {"response": {"ref": ["nodes", "llm", "outputs", "response"]}}},
     )
     if parallel:
         child.nodes[0].inputs["user_prompt"] = "password=canary item=${sys.iteration_index} " + "x" * 1000
@@ -157,7 +158,9 @@ def _save_tree(engine: Engine, *, parallel: bool = False) -> None:
         child.nodes.insert(
             0, Node(key="loop", type="loop", config={"body": ["llm"], "items": [0, 1], "parallel": True})
         )
-        child.edges = [Edge(source="loop", target="END")]
+        child.nodes[-1].inputs = {"collected": {"ref": ["nodes", "loop", "outputs", "collected"]}}
+        child.nodes[-1].outputs = [FieldDef(key="collected", type=FieldType.list)]
+        child.edges = [Edge(source="loop", target="formal_result_0"), Edge(source="formal_result_0", target="END")]
         child.outputs = [FieldDef(key="collected", type=FieldType.list)]
     parent = make_definition(
         workflow_id="parent",
@@ -172,10 +175,13 @@ def _save_tree(engine: Engine, *, parallel: bool = False) -> None:
         ],
         edges=[Edge(source="sub", target="END")],
         outputs=[FieldDef(key="response", type=FieldType.str)],
+        result_bindings={"sub": {"response": {"ref": ["nodes", "sub", "outputs", "response"]}}},
     )
     if parallel:
         parent.nodes[0].outputs = child.outputs
         parent.outputs = child.outputs
+        parent.nodes[-1].inputs = {"collected": {"ref": ["nodes", "sub", "outputs", "collected"]}}
+        parent.nodes[-1].outputs = child.outputs
     with Session(engine) as session:
         save_definition(child, session=session)
         save_definition(parent, session=session)
@@ -406,7 +412,7 @@ def test_retry_and_failure_keep_final_span_and_reset_context(
         next_result = _execute_current_workflow(session, succeeding_registry, "parent", {})
         assert next_result.status == "success"
         child = session.exec(select(WorkflowRun).where(WorkflowRun.parent_run_id == next_result.run_id)).one()
-        node = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == child.run_id)).one()
+        node = session.exec(select(WorkflowNodeRunAsset).where(WorkflowNodeRunAsset.run_id == child.run_id, WorkflowNodeRunAsset.node_type == "llm")).one()
         assert node.attempt == 1 and node.span_id != old_span_id
         assert child.trace_id != old_run.trace_id
         assert node.tokens == {"in": 2, "out": 3, "total": 5}
@@ -427,6 +433,7 @@ def test_actual_async_chatgraph_retains_sdk_ancestor_through_threadpool(
     with Session(pg_engine) as session:
         parent = load_definition(session, "parent")
         parent.kind = "chat"
+        parent.nodes = [parent.nodes[0]]
         answer = FieldDef(key="answer", type=FieldType.str)
         parent.outputs = [answer]
         parent.nodes.append(

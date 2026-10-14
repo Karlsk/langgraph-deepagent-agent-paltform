@@ -17,7 +17,7 @@ const itemText = ref('')
 const historyText = ref('[]')
 const localIssues = ref<{ field: string; message: string }[]>([])
 const nodeType = computed(() => props.definition.nodes.find(node => node.key === props.nodeKey)?.type)
-const supported = computed(() => ['llm', 'http', 'python', 'react', 'subworkflow'].includes(nodeType.value ?? ''))
+const supported = computed(() => ['llm', 'http', 'python', 'react', 'subworkflow', 'output'].includes(nodeType.value ?? ''))
 const busy = computed(() => phase.value === 'preparing' || phase.value === 'running')
 const blocked = computed(() => !props.canEdit || props.draftInvalid || !supported.value)
 const bindingRequirements = computed(() => {

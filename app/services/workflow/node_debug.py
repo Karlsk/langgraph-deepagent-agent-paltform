@@ -384,7 +384,7 @@ def _assemble_node_debug(
                 )
             isolated = definition.model_copy(deep=True)
             index = next(i for i, node in enumerate(isolated.nodes) if node.key == node_key)
-            if isolated.nodes[index].type not in {"python", "http", "llm", "react", "subworkflow"}:
+            if isolated.nodes[index].type not in {"python", "http", "llm", "react", "subworkflow", "output"}:
                 _, report = _analyze_debug_target(
                     isolated,
                     node_key=node_key,

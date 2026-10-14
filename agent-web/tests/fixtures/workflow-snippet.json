@@ -509,7 +509,13 @@
         ],
         "remaining_dependencies": [],
         "blocking_issues": [],
-        "draft_issues": [],
+        "draft_issues": [
+          {
+            "code": "OUTPUT_BINDING_INVALID",
+            "field": "outputs/0",
+            "message": "snippet validation: OUTPUT_BINDING_INVALID"
+          }
+        ],
         "warnings": [],
         "target_hash": "6922d2834ccbe488d31a6ec03ef471f4b1890258e09f30d3769c4a326b567f8f",
         "snippet_hash": "02cc9514cfbaa9a5e1eaabda8a2dde6be56f6c745e62d5dcc2f837e50faf7ce0",
@@ -966,9 +972,9 @@
         ],
         "draft_issues": [
           {
-            "code": "OUTPUT_KEY_UNPROJECTED",
+            "code": "OUTPUT_BINDING_INVALID",
             "field": "outputs/0",
-            "message": "snippet validation: OUTPUT_KEY_UNPROJECTED"
+            "message": "snippet validation: OUTPUT_BINDING_INVALID"
           }
         ],
         "warnings": [],
@@ -1202,9 +1208,9 @@
         "blocking_issues": [],
         "draft_issues": [
           {
-            "code": "OUTPUT_KEY_UNPROJECTED",
+            "code": "OUTPUT_BINDING_INVALID",
             "field": "outputs/0",
-            "message": "snippet validation: OUTPUT_KEY_UNPROJECTED"
+            "message": "snippet validation: OUTPUT_BINDING_INVALID"
           },
           {
             "code": "REF_SIBLING_INVISIBLE",
@@ -1324,14 +1330,14 @@
     },
     "unwired_validation": {
       "code": 422,
-      "message": "workflow validation failed: OUTPUT_KEY_UNPROJECTED",
+      "message": "workflow validation failed: OUTPUT_BINDING_INVALID",
       "data": {
         "metadata": {
           "issues": [
             {
               "field": "outputs/0",
-              "message": "workflow validation failed: OUTPUT_KEY_UNPROJECTED",
-              "code": "OUTPUT_KEY_UNPROJECTED"
+              "message": "workflow validation failed: OUTPUT_BINDING_INVALID",
+              "code": "OUTPUT_BINDING_INVALID"
             },
             {
               "field": "nodes/1/config/inputs_mapping/*",
@@ -1413,6 +1419,32 @@
             }
           ],
           "is_answer": false
+        },
+        {
+          "key": "result",
+          "type": "output",
+          "name": "返回结果",
+          "is_answer": false,
+          "config": {},
+          "inputs": {
+            "response": {
+              "ref": [
+                "nodes",
+                "call",
+                "outputs",
+                "response"
+              ]
+            }
+          },
+          "outputs": [
+            {
+              "type": "str",
+              "required": true,
+              "description": "",
+              "fields": null,
+              "key": "response"
+            }
+          ]
         }
       ],
       "edges": [
@@ -1426,6 +1458,12 @@
           "condition": null,
           "label": null,
           "source": "call",
+          "target": "result"
+        },
+        {
+          "condition": null,
+          "label": null,
+          "source": "result",
           "target": "END"
         }
       ],
@@ -1498,7 +1536,57 @@
                 "max_retries": 0,
                 "provider_ref": "offline/chat"
               },
-              "outputs": [],
+              "outputs": [
+                {
+                  "key": "response",
+                  "type": "str",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "model",
+                  "type": "str",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "tokens",
+                  "type": "object",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": [
+                    {
+                      "key": "in",
+                      "type": "int",
+                      "required": true,
+                      "default": null,
+                      "description": "",
+                      "fields": null
+                    },
+                    {
+                      "key": "out",
+                      "type": "int",
+                      "required": true,
+                      "default": null,
+                      "description": "",
+                      "fields": null
+                    },
+                    {
+                      "key": "total",
+                      "type": "int",
+                      "required": true,
+                      "default": null,
+                      "description": "",
+                      "fields": null
+                    }
+                  ]
+                }
+              ],
               "is_answer": false
             },
             {
@@ -1532,6 +1620,33 @@
                 }
               ],
               "is_answer": false
+            },
+            {
+              "key": "result",
+              "type": "output",
+              "name": "返回结果",
+              "inputs": {
+                "response": {
+                  "ref": [
+                    "nodes",
+                    "call",
+                    "outputs",
+                    "response"
+                  ]
+                }
+              },
+              "config": {},
+              "outputs": [
+                {
+                  "key": "response",
+                  "type": "str",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": null
+                }
+              ],
+              "is_answer": false
             }
           ],
           "edges": [
@@ -1543,6 +1658,12 @@
             },
             {
               "source": "call",
+              "target": "result",
+              "condition": null,
+              "label": null
+            },
+            {
+              "source": "result",
               "target": "END",
               "condition": null,
               "label": null
@@ -1710,6 +1831,36 @@
               ],
               "scope": "global",
               "loop_key": null
+            },
+            "result": {
+              "key": "result",
+              "kind": "output",
+              "outputs": [
+                {
+                  "path": [
+                    "nodes",
+                    "result",
+                    "outputs",
+                    "response"
+                  ],
+                  "type": "str",
+                  "description": ""
+                }
+              ],
+              "meta": [
+                {
+                  "path": [
+                    "nodes",
+                    "result",
+                    "meta",
+                    "finished_at"
+                  ],
+                  "type": "str",
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
             }
           }
         },
@@ -1761,7 +1912,57 @@
               "max_retries": 0,
               "provider_ref": "offline/chat"
             },
-            "outputs": [],
+            "outputs": [
+              {
+                "key": "response",
+                "type": "str",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": null
+              },
+              {
+                "key": "model",
+                "type": "str",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": null
+              },
+              {
+                "key": "tokens",
+                "type": "object",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": [
+                  {
+                    "key": "in",
+                    "type": "int",
+                    "required": true,
+                    "default": null,
+                    "description": "",
+                    "fields": null
+                  },
+                  {
+                    "key": "out",
+                    "type": "int",
+                    "required": true,
+                    "default": null,
+                    "description": "",
+                    "fields": null
+                  },
+                  {
+                    "key": "total",
+                    "type": "int",
+                    "required": true,
+                    "default": null,
+                    "description": "",
+                    "fields": null
+                  }
+                ]
+              }
+            ],
             "is_answer": false
           },
           {
@@ -1795,6 +1996,33 @@
               }
             ],
             "is_answer": false
+          },
+          {
+            "key": "result",
+            "type": "output",
+            "name": "返回结果",
+            "inputs": {
+              "response": {
+                "ref": [
+                  "nodes",
+                  "call",
+                  "outputs",
+                  "response"
+                ]
+              }
+            },
+            "config": {},
+            "outputs": [
+              {
+                "key": "response",
+                "type": "str",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": null
+              }
+            ],
+            "is_answer": false
           }
         ],
         "edges": [
@@ -1806,6 +2034,12 @@
           },
           {
             "source": "call",
+            "target": "result",
+            "condition": null,
+            "label": null
+          },
+          {
+            "source": "result",
             "target": "END",
             "condition": null,
             "label": null
@@ -1839,6 +2073,7 @@
         "outputs": {
           "response": "offline reply"
         },
+        "output_json": "{\"response\": \"offline reply\"}",
         "run_id": "@formal_run_id",
         "workflow_version": 1,
         "duration_ms": "@elapsed"
@@ -2046,7 +2281,51 @@
                 "max_retries": 0,
                 "provider_ref": "offline/chat"
               },
-              "outputs": [],
+              "outputs": [
+                {
+                  "key": "response",
+                  "type": "str",
+                  "required": true,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "model",
+                  "type": "str",
+                  "required": true,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "tokens",
+                  "type": "object",
+                  "required": true,
+                  "description": "",
+                  "fields": [
+                    {
+                      "key": "in",
+                      "type": "int",
+                      "required": true,
+                      "description": "",
+                      "fields": null
+                    },
+                    {
+                      "key": "out",
+                      "type": "int",
+                      "required": true,
+                      "description": "",
+                      "fields": null
+                    },
+                    {
+                      "key": "total",
+                      "type": "int",
+                      "required": true,
+                      "description": "",
+                      "fields": null
+                    }
+                  ]
+                }
+              ],
               "is_answer": false
             },
             {
@@ -2328,6 +2607,11 @@
         ],
         "draft_issues": [
           {
+            "code": "OUTPUT_BINDING_INVALID",
+            "field": "outputs/0",
+            "message": "snippet validation: OUTPUT_BINDING_INVALID"
+          },
+          {
             "code": "REF_NOT_GUARANTEED",
             "field": "nodes/2/inputs/user_prompt",
             "message": "snippet validation: REF_NOT_GUARANTEED"
@@ -2335,7 +2619,7 @@
         ],
         "warnings": [],
         "target_hash": "f776fc0e0dec51350d30aeff2519890a1a070c4eeddbdd81c1afa89f7ac4a8cc",
-        "snippet_hash": "58c9e6d823e377342e0f584d624c56f202c352b134bee054bd1222a914b7f77e",
+        "snippet_hash": "27721963c63b9bbca2a22fa57dbb2e1c718bbddac35d0b83f1e3419196ebb77d",
         "limits": {
           "request_bytes": 4194304,
           "response_bytes": 4194304,
@@ -2364,7 +2648,51 @@
                 "max_retries": 0,
                 "provider_ref": "offline/chat"
               },
-              "outputs": [],
+              "outputs": [
+                {
+                  "key": "response",
+                  "type": "str",
+                  "required": true,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "model",
+                  "type": "str",
+                  "required": true,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "tokens",
+                  "type": "object",
+                  "required": true,
+                  "description": "",
+                  "fields": [
+                    {
+                      "key": "in",
+                      "type": "int",
+                      "required": true,
+                      "description": "",
+                      "fields": null
+                    },
+                    {
+                      "key": "out",
+                      "type": "int",
+                      "required": true,
+                      "description": "",
+                      "fields": null
+                    },
+                    {
+                      "key": "total",
+                      "type": "int",
+                      "required": true,
+                      "description": "",
+                      "fields": null
+                    }
+                  ]
+                }
+              ],
               "is_answer": false
             },
             {
@@ -2577,6 +2905,11 @@
         "blocking_issues": [],
         "draft_issues": [
           {
+            "code": "OUTPUT_BINDING_INVALID",
+            "field": "outputs/0",
+            "message": "snippet validation: OUTPUT_BINDING_INVALID"
+          },
+          {
             "code": "REF_SIBLING_INVISIBLE",
             "field": "nodes/1/inputs/user_prompt",
             "message": "snippet validation: REF_SIBLING_INVISIBLE"
@@ -2589,7 +2922,7 @@
         ],
         "warnings": [],
         "target_hash": "f776fc0e0dec51350d30aeff2519890a1a070c4eeddbdd81c1afa89f7ac4a8cc",
-        "snippet_hash": "58c9e6d823e377342e0f584d624c56f202c352b134bee054bd1222a914b7f77e",
+        "snippet_hash": "27721963c63b9bbca2a22fa57dbb2e1c718bbddac35d0b83f1e3419196ebb77d",
         "limits": {
           "request_bytes": 4194304,
           "response_bytes": 4194304,
@@ -2651,7 +2984,51 @@
             "max_retries": 0,
             "provider_ref": "offline/chat"
           },
-          "outputs": [],
+          "outputs": [
+            {
+              "key": "response",
+              "type": "str",
+              "required": true,
+              "description": "",
+              "fields": null
+            },
+            {
+              "key": "model",
+              "type": "str",
+              "required": true,
+              "description": "",
+              "fields": null
+            },
+            {
+              "key": "tokens",
+              "type": "object",
+              "required": true,
+              "description": "",
+              "fields": [
+                {
+                  "key": "in",
+                  "type": "int",
+                  "required": true,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "out",
+                  "type": "int",
+                  "required": true,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "total",
+                  "type": "int",
+                  "required": true,
+                  "description": "",
+                  "fields": null
+                }
+              ]
+            }
+          ],
           "is_answer": false
         },
         {
@@ -2712,10 +3089,15 @@
     },
     "unwired_validation": {
       "code": 422,
-      "message": "workflow validation failed: REF_SIBLING_INVISIBLE",
+      "message": "workflow validation failed: OUTPUT_BINDING_INVALID",
       "data": {
         "metadata": {
           "issues": [
+            {
+              "field": "outputs/0",
+              "message": "workflow validation failed: OUTPUT_BINDING_INVALID",
+              "code": "OUTPUT_BINDING_INVALID"
+            },
             {
               "field": "nodes/1/inputs/user_prompt",
               "message": "workflow validation failed: REF_SIBLING_INVISIBLE",
@@ -2781,7 +3163,51 @@
             "max_retries": 0,
             "provider_ref": "offline/chat"
           },
-          "outputs": [],
+          "outputs": [
+            {
+              "type": "str",
+              "required": true,
+              "description": "",
+              "fields": null,
+              "key": "response"
+            },
+            {
+              "type": "str",
+              "required": true,
+              "description": "",
+              "fields": null,
+              "key": "model"
+            },
+            {
+              "type": "object",
+              "required": true,
+              "description": "",
+              "fields": [
+                {
+                  "type": "int",
+                  "required": true,
+                  "description": "",
+                  "fields": null,
+                  "key": "in"
+                },
+                {
+                  "type": "int",
+                  "required": true,
+                  "description": "",
+                  "fields": null,
+                  "key": "out"
+                },
+                {
+                  "type": "int",
+                  "required": true,
+                  "description": "",
+                  "fields": null,
+                  "key": "total"
+                }
+              ],
+              "key": "tokens"
+            }
+          ],
           "is_answer": false
         },
         {
@@ -2800,6 +3226,32 @@
           },
           "outputs": [],
           "is_answer": false
+        },
+        {
+          "key": "result",
+          "type": "output",
+          "name": "返回结果",
+          "is_answer": false,
+          "config": {},
+          "inputs": {
+            "result": {
+              "ref": [
+                "nodes",
+                "finish",
+                "outputs",
+                "result"
+              ]
+            }
+          },
+          "outputs": [
+            {
+              "type": "str",
+              "required": true,
+              "description": "",
+              "fields": null,
+              "key": "result"
+            }
+          ]
         }
       ],
       "edges": [
@@ -2819,6 +3271,12 @@
           "condition": null,
           "label": null,
           "source": "finish",
+          "target": "result"
+        },
+        {
+          "condition": null,
+          "label": null,
+          "source": "result",
           "target": "END"
         }
       ],
@@ -2898,7 +3356,57 @@
                 "max_retries": 0,
                 "provider_ref": "offline/chat"
               },
-              "outputs": [],
+              "outputs": [
+                {
+                  "key": "response",
+                  "type": "str",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "model",
+                  "type": "str",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "tokens",
+                  "type": "object",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": [
+                    {
+                      "key": "in",
+                      "type": "int",
+                      "required": true,
+                      "default": null,
+                      "description": "",
+                      "fields": null
+                    },
+                    {
+                      "key": "out",
+                      "type": "int",
+                      "required": true,
+                      "default": null,
+                      "description": "",
+                      "fields": null
+                    },
+                    {
+                      "key": "total",
+                      "type": "int",
+                      "required": true,
+                      "default": null,
+                      "description": "",
+                      "fields": null
+                    }
+                  ]
+                }
+              ],
               "is_answer": false
             },
             {
@@ -2912,7 +3420,57 @@
                 "max_retries": 0,
                 "provider_ref": "offline/chat"
               },
-              "outputs": [],
+              "outputs": [
+                {
+                  "key": "response",
+                  "type": "str",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "model",
+                  "type": "str",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "tokens",
+                  "type": "object",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": [
+                    {
+                      "key": "in",
+                      "type": "int",
+                      "required": true,
+                      "default": null,
+                      "description": "",
+                      "fields": null
+                    },
+                    {
+                      "key": "out",
+                      "type": "int",
+                      "required": true,
+                      "default": null,
+                      "description": "",
+                      "fields": null
+                    },
+                    {
+                      "key": "total",
+                      "type": "int",
+                      "required": true,
+                      "default": null,
+                      "description": "",
+                      "fields": null
+                    }
+                  ]
+                }
+              ],
               "is_answer": false
             },
             {
@@ -2931,6 +3489,33 @@
               },
               "outputs": [],
               "is_answer": false
+            },
+            {
+              "key": "result",
+              "type": "output",
+              "name": "返回结果",
+              "inputs": {
+                "result": {
+                  "ref": [
+                    "nodes",
+                    "finish",
+                    "outputs",
+                    "result"
+                  ]
+                }
+              },
+              "config": {},
+              "outputs": [
+                {
+                  "key": "result",
+                  "type": "str",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": null
+                }
+              ],
+              "is_answer": false
             }
           ],
           "edges": [
@@ -2948,6 +3533,12 @@
             },
             {
               "source": "finish",
+              "target": "result",
+              "condition": null,
+              "label": null
+            },
+            {
+              "source": "result",
               "target": "END",
               "condition": null,
               "label": null
@@ -3215,6 +3806,36 @@
               ],
               "scope": "global",
               "loop_key": null
+            },
+            "result": {
+              "key": "result",
+              "kind": "output",
+              "outputs": [
+                {
+                  "path": [
+                    "nodes",
+                    "result",
+                    "outputs",
+                    "result"
+                  ],
+                  "type": "str",
+                  "description": ""
+                }
+              ],
+              "meta": [
+                {
+                  "path": [
+                    "nodes",
+                    "result",
+                    "meta",
+                    "finished_at"
+                  ],
+                  "type": "str",
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
             }
           }
         },
@@ -3266,7 +3887,57 @@
               "max_retries": 0,
               "provider_ref": "offline/chat"
             },
-            "outputs": [],
+            "outputs": [
+              {
+                "key": "response",
+                "type": "str",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": null
+              },
+              {
+                "key": "model",
+                "type": "str",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": null
+              },
+              {
+                "key": "tokens",
+                "type": "object",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": [
+                  {
+                    "key": "in",
+                    "type": "int",
+                    "required": true,
+                    "default": null,
+                    "description": "",
+                    "fields": null
+                  },
+                  {
+                    "key": "out",
+                    "type": "int",
+                    "required": true,
+                    "default": null,
+                    "description": "",
+                    "fields": null
+                  },
+                  {
+                    "key": "total",
+                    "type": "int",
+                    "required": true,
+                    "default": null,
+                    "description": "",
+                    "fields": null
+                  }
+                ]
+              }
+            ],
             "is_answer": false
           },
           {
@@ -3280,7 +3951,57 @@
               "max_retries": 0,
               "provider_ref": "offline/chat"
             },
-            "outputs": [],
+            "outputs": [
+              {
+                "key": "response",
+                "type": "str",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": null
+              },
+              {
+                "key": "model",
+                "type": "str",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": null
+              },
+              {
+                "key": "tokens",
+                "type": "object",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": [
+                  {
+                    "key": "in",
+                    "type": "int",
+                    "required": true,
+                    "default": null,
+                    "description": "",
+                    "fields": null
+                  },
+                  {
+                    "key": "out",
+                    "type": "int",
+                    "required": true,
+                    "default": null,
+                    "description": "",
+                    "fields": null
+                  },
+                  {
+                    "key": "total",
+                    "type": "int",
+                    "required": true,
+                    "default": null,
+                    "description": "",
+                    "fields": null
+                  }
+                ]
+              }
+            ],
             "is_answer": false
           },
           {
@@ -3299,6 +4020,33 @@
             },
             "outputs": [],
             "is_answer": false
+          },
+          {
+            "key": "result",
+            "type": "output",
+            "name": "返回结果",
+            "inputs": {
+              "result": {
+                "ref": [
+                  "nodes",
+                  "finish",
+                  "outputs",
+                  "result"
+                ]
+              }
+            },
+            "config": {},
+            "outputs": [
+              {
+                "key": "result",
+                "type": "str",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": null
+              }
+            ],
+            "is_answer": false
           }
         ],
         "edges": [
@@ -3316,6 +4064,12 @@
           },
           {
             "source": "finish",
+            "target": "result",
+            "condition": null,
+            "label": null
+          },
+          {
+            "source": "result",
             "target": "END",
             "condition": null,
             "label": null
@@ -3356,6 +4110,7 @@
         "outputs": {
           "result": "final answer"
         },
+        "output_json": "{\"result\": \"final answer\"}",
         "run_id": "@formal_run_id",
         "workflow_version": 1,
         "duration_ms": "@elapsed"
@@ -3822,7 +4577,13 @@
         ],
         "remaining_dependencies": [],
         "blocking_issues": [],
-        "draft_issues": [],
+        "draft_issues": [
+          {
+            "code": "OUTPUT_BINDING_INVALID",
+            "field": "outputs/0",
+            "message": "snippet validation: OUTPUT_BINDING_INVALID"
+          }
+        ],
         "warnings": [],
         "target_hash": "d1cb4c88ead6f05fbaa82bc3b8545c2db0b4691d910e318959c3e714470b4f99",
         "snippet_hash": "acb0d4544bad42f6dc9da4059580269337be1b1ae5dac2cca1b6e0241168216f",
@@ -4044,7 +4805,13 @@
         ],
         "remaining_dependencies": [],
         "blocking_issues": [],
-        "draft_issues": [],
+        "draft_issues": [
+          {
+            "code": "OUTPUT_BINDING_INVALID",
+            "field": "outputs/0",
+            "message": "snippet validation: OUTPUT_BINDING_INVALID"
+          }
+        ],
         "warnings": [],
         "target_hash": "d1cb4c88ead6f05fbaa82bc3b8545c2db0b4691d910e318959c3e714470b4f99",
         "snippet_hash": "acb0d4544bad42f6dc9da4059580269337be1b1ae5dac2cca1b6e0241168216f",
@@ -4165,329 +4932,18 @@
       }
     },
     "unwired_validation": {
-      "code": 200,
-      "message": "success",
+      "code": 422,
+      "message": "workflow validation failed: OUTPUT_BINDING_INVALID",
       "data": {
-        "definition": {
-          "schema_version": "2",
-          "workflow_id": "snippet_target_loop",
-          "kind": "task",
-          "name": "",
-          "description": "",
-          "status": "draft",
-          "entry_point": "fetch",
-          "version": 1,
-          "inputs": [],
-          "outputs": [
+        "metadata": {
+          "issues": [
             {
-              "key": "collected",
-              "type": "list",
-              "required": true,
-              "default": null,
-              "description": "",
-              "fields": null
+              "field": "outputs/0",
+              "message": "workflow validation failed: OUTPUT_BINDING_INVALID",
+              "code": "OUTPUT_BINDING_INVALID"
             }
-          ],
-          "features": {
-            "memory": null,
-            "streaming": false,
-            "timeout": 600,
-            "allow_private_networks": true
-          },
-          "config": {},
-          "secrets": {},
-          "state": {},
-          "max_cycles": 25,
-          "nodes": [
-            {
-              "key": "fetch",
-              "type": "llm",
-              "name": "",
-              "inputs": {
-                "user_prompt": "target value"
-              },
-              "config": {
-                "max_retries": 0,
-                "provider_ref": "offline/chat"
-              },
-              "outputs": [],
-              "is_answer": false
-            },
-            {
-              "key": "loop",
-              "type": "loop",
-              "name": "",
-              "inputs": {},
-              "config": {
-                "items": [
-                  "https://offline.example/one",
-                  "https://offline.example/two"
-                ],
-                "body": [
-                  "body"
-                ]
-              },
-              "outputs": [],
-              "is_answer": false
-            },
-            {
-              "key": "body",
-              "type": "http",
-              "name": "",
-              "inputs": {
-                "url": "${sys.iteration_item}"
-              },
-              "config": {
-                "mock_enabled": true,
-                "mock_responses": {
-                  "https://offline.example/one": "{\"value\":\"one\"}",
-                  "https://offline.example/two": "{\"value\":\"two\"}"
-                }
-              },
-              "outputs": [],
-              "is_answer": false
-            }
-          ],
-          "edges": [],
-          "ui_layout": {
-            "nodes": {
-              "fetch": {
-                "x": 10,
-                "y": 20,
-                "extra": {
-                  "default": null
-                }
-              },
-              "loop": {
-                "x": 400,
-                "y": 300,
-                "extra": {
-                  "default": null
-                }
-              },
-              "body": {
-                "x": 500,
-                "y": 340,
-                "extra": {
-                  "default": null
-                }
-              }
-            }
-          }
-        },
-        "catalog": {
-          "sys": [
-            {
-              "path": [
-                "sys",
-                "trace_id"
-              ],
-              "type": "str",
-              "description": ""
-            },
-            {
-              "path": [
-                "sys",
-                "run_id"
-              ],
-              "type": "str",
-              "description": ""
-            },
-            {
-              "path": [
-                "sys",
-                "started_at"
-              ],
-              "type": "str",
-              "description": ""
-            },
-            {
-              "path": [
-                "sys",
-                "iteration_index"
-              ],
-              "type": "int",
-              "description": ""
-            },
-            {
-              "path": [
-                "sys",
-                "iteration_item"
-              ],
-              "type": "json",
-              "description": ""
-            }
-          ],
-          "input": [],
-          "config": [],
-          "state": [],
-          "nodes": {
-            "fetch": {
-              "key": "fetch",
-              "kind": "llm",
-              "outputs": [
-                {
-                  "path": [
-                    "nodes",
-                    "fetch",
-                    "outputs",
-                    "response"
-                  ],
-                  "type": "str",
-                  "description": ""
-                },
-                {
-                  "path": [
-                    "nodes",
-                    "fetch",
-                    "outputs",
-                    "model"
-                  ],
-                  "type": "str",
-                  "description": ""
-                },
-                {
-                  "path": [
-                    "nodes",
-                    "fetch",
-                    "outputs",
-                    "tokens"
-                  ],
-                  "type": "object",
-                  "description": ""
-                },
-                {
-                  "path": [
-                    "nodes",
-                    "fetch",
-                    "outputs",
-                    "tokens",
-                    "in"
-                  ],
-                  "type": "int",
-                  "description": ""
-                },
-                {
-                  "path": [
-                    "nodes",
-                    "fetch",
-                    "outputs",
-                    "tokens",
-                    "out"
-                  ],
-                  "type": "int",
-                  "description": ""
-                },
-                {
-                  "path": [
-                    "nodes",
-                    "fetch",
-                    "outputs",
-                    "tokens",
-                    "total"
-                  ],
-                  "type": "int",
-                  "description": ""
-                }
-              ],
-              "meta": [
-                {
-                  "path": [
-                    "nodes",
-                    "fetch",
-                    "meta",
-                    "finished_at"
-                  ],
-                  "type": "str",
-                  "description": ""
-                }
-              ],
-              "scope": "global",
-              "loop_key": null
-            },
-            "loop": {
-              "key": "loop",
-              "kind": "loop",
-              "outputs": [
-                {
-                  "path": [
-                    "nodes",
-                    "loop",
-                    "outputs",
-                    "collected"
-                  ],
-                  "type": "list",
-                  "description": ""
-                }
-              ],
-              "meta": [
-                {
-                  "path": [
-                    "nodes",
-                    "loop",
-                    "meta",
-                    "finished_at"
-                  ],
-                  "type": "str",
-                  "description": ""
-                }
-              ],
-              "scope": "global",
-              "loop_key": null
-            },
-            "body": {
-              "key": "body",
-              "kind": "http",
-              "outputs": [
-                {
-                  "path": [
-                    "nodes",
-                    "body",
-                    "outputs",
-                    "status_code"
-                  ],
-                  "type": "int",
-                  "description": ""
-                },
-                {
-                  "path": [
-                    "nodes",
-                    "body",
-                    "outputs",
-                    "url"
-                  ],
-                  "type": "str",
-                  "description": ""
-                },
-                {
-                  "path": [
-                    "nodes",
-                    "body",
-                    "outputs",
-                    "response"
-                  ],
-                  "type": "json",
-                  "description": ""
-                }
-              ],
-              "meta": [
-                {
-                  "path": [
-                    "nodes",
-                    "body",
-                    "meta",
-                    "finished_at"
-                  ],
-                  "type": "str",
-                  "description": ""
-                }
-              ],
-              "scope": "loop_body",
-              "loop_key": "loop"
-            }
-          }
-        },
-        "warnings": []
+          ]
+        }
       }
     },
     "wired": {
@@ -4563,6 +5019,32 @@
           },
           "outputs": [],
           "is_answer": false
+        },
+        {
+          "key": "result",
+          "type": "output",
+          "name": "返回结果",
+          "is_answer": false,
+          "config": {},
+          "inputs": {
+            "collected": {
+              "ref": [
+                "nodes",
+                "loop",
+                "outputs",
+                "collected"
+              ]
+            }
+          },
+          "outputs": [
+            {
+              "type": "list",
+              "required": true,
+              "description": "",
+              "fields": null,
+              "key": "collected"
+            }
+          ]
         }
       ],
       "edges": [
@@ -4576,6 +5058,12 @@
           "condition": null,
           "label": null,
           "source": "loop",
+          "target": "result"
+        },
+        {
+          "condition": null,
+          "label": null,
+          "source": "result",
           "target": "END"
         }
       ],
@@ -4655,7 +5143,57 @@
                 "max_retries": 0,
                 "provider_ref": "offline/chat"
               },
-              "outputs": [],
+              "outputs": [
+                {
+                  "key": "response",
+                  "type": "str",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "model",
+                  "type": "str",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": null
+                },
+                {
+                  "key": "tokens",
+                  "type": "object",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": [
+                    {
+                      "key": "in",
+                      "type": "int",
+                      "required": true,
+                      "default": null,
+                      "description": "",
+                      "fields": null
+                    },
+                    {
+                      "key": "out",
+                      "type": "int",
+                      "required": true,
+                      "default": null,
+                      "description": "",
+                      "fields": null
+                    },
+                    {
+                      "key": "total",
+                      "type": "int",
+                      "required": true,
+                      "default": null,
+                      "description": "",
+                      "fields": null
+                    }
+                  ]
+                }
+              ],
               "is_answer": false
             },
             {
@@ -4691,6 +5229,33 @@
               },
               "outputs": [],
               "is_answer": false
+            },
+            {
+              "key": "result",
+              "type": "output",
+              "name": "返回结果",
+              "inputs": {
+                "collected": {
+                  "ref": [
+                    "nodes",
+                    "loop",
+                    "outputs",
+                    "collected"
+                  ]
+                }
+              },
+              "config": {},
+              "outputs": [
+                {
+                  "key": "collected",
+                  "type": "list",
+                  "required": true,
+                  "default": null,
+                  "description": "",
+                  "fields": null
+                }
+              ],
+              "is_answer": false
             }
           ],
           "edges": [
@@ -4702,6 +5267,12 @@
             },
             {
               "source": "loop",
+              "target": "result",
+              "condition": null,
+              "label": null
+            },
+            {
+              "source": "result",
               "target": "END",
               "condition": null,
               "label": null
@@ -4942,6 +5513,36 @@
               ],
               "scope": "loop_body",
               "loop_key": "loop"
+            },
+            "result": {
+              "key": "result",
+              "kind": "output",
+              "outputs": [
+                {
+                  "path": [
+                    "nodes",
+                    "result",
+                    "outputs",
+                    "collected"
+                  ],
+                  "type": "list",
+                  "description": ""
+                }
+              ],
+              "meta": [
+                {
+                  "path": [
+                    "nodes",
+                    "result",
+                    "meta",
+                    "finished_at"
+                  ],
+                  "type": "str",
+                  "description": ""
+                }
+              ],
+              "scope": "global",
+              "loop_key": null
             }
           }
         },
@@ -4993,7 +5594,57 @@
               "max_retries": 0,
               "provider_ref": "offline/chat"
             },
-            "outputs": [],
+            "outputs": [
+              {
+                "key": "response",
+                "type": "str",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": null
+              },
+              {
+                "key": "model",
+                "type": "str",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": null
+              },
+              {
+                "key": "tokens",
+                "type": "object",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": [
+                  {
+                    "key": "in",
+                    "type": "int",
+                    "required": true,
+                    "default": null,
+                    "description": "",
+                    "fields": null
+                  },
+                  {
+                    "key": "out",
+                    "type": "int",
+                    "required": true,
+                    "default": null,
+                    "description": "",
+                    "fields": null
+                  },
+                  {
+                    "key": "total",
+                    "type": "int",
+                    "required": true,
+                    "default": null,
+                    "description": "",
+                    "fields": null
+                  }
+                ]
+              }
+            ],
             "is_answer": false
           },
           {
@@ -5029,6 +5680,33 @@
             },
             "outputs": [],
             "is_answer": false
+          },
+          {
+            "key": "result",
+            "type": "output",
+            "name": "返回结果",
+            "inputs": {
+              "collected": {
+                "ref": [
+                  "nodes",
+                  "loop",
+                  "outputs",
+                  "collected"
+                ]
+              }
+            },
+            "config": {},
+            "outputs": [
+              {
+                "key": "collected",
+                "type": "list",
+                "required": true,
+                "default": null,
+                "description": "",
+                "fields": null
+              }
+            ],
+            "is_answer": false
           }
         ],
         "edges": [
@@ -5040,6 +5718,12 @@
           },
           {
             "source": "loop",
+            "target": "result",
+            "condition": null,
+            "label": null
+          },
+          {
+            "source": "result",
             "target": "END",
             "condition": null,
             "label": null
@@ -5105,6 +5789,7 @@
             }
           ]
         },
+        "output_json": "{\"collected\": [{\"iteration_index\": 0, \"outputs\": {\"body\": {\"status_code\": 200, \"url\": \"https://offline.example/one\", \"response\": {\"value\": \"one\"}}}}, {\"iteration_index\": 1, \"outputs\": {\"body\": {\"status_code\": 200, \"url\": \"https://offline.example/two\", \"response\": {\"value\": \"two\"}}}}]}",
         "run_id": "@formal_run_id",
         "workflow_version": 1,
         "duration_ms": "@elapsed"

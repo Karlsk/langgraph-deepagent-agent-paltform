@@ -321,6 +321,8 @@ def test_selected_child_graph_loop_preserves_pin_and_activation_identity(
     child.workflow_id = "child"
     child.nodes[0].config.update(items=["一", "二"], parallel=parallel)
     child.outputs = [FieldDef(key="collected", type=FieldType.list)]
+    child.nodes.append(Node(key="result", type="output", inputs={"collected": {"ref": ["nodes", child.entry_point, "outputs", "collected"]}}))
+    child.edges = [Edge(source=child.entry_point, target="result"), Edge(source="result", target="END")]
     root = caller("parent", pin=None)
     root.nodes[0].outputs = child.outputs
     with Session(debug_database.engine) as session:

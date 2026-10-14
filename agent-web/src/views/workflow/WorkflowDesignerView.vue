@@ -594,6 +594,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
         <button v-if="canEdit" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady || !selectedNodeKeys.length" @click="snippet.open('copy')">复制选区</button>
         <button v-if="canEdit" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady" @click="openSnippetPaste()">粘贴片段</button>
         <button data-testid="properties-button" class="designer-toolbar__btn" @click="propertiesOpen = true">属性</button>
+        <button data-testid="results-button" class="designer-toolbar__btn" :disabled="!definition || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="ioSchemaDialog?.open('output')">{{ definition?.kind === 'chat' ? 'Answer 出口' : '返回结果' }}</button>
         <button data-testid="secrets-button" class="designer-toolbar__btn" @click="secretsDialog?.open()">Secrets</button>
         <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="dslPreview?.open()">预览</button>
         <button v-if="canEdit" data-testid="dsl-import-button" class="designer-toolbar__btn" :disabled="topologyReadonly || edgeDialogOpen" @click="dslImport?.open()">导入</button>

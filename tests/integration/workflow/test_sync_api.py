@@ -31,6 +31,7 @@ from app.core.config import settings
 from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
 from app.services.agents import workflow_bridge as bridge
 from app.workflow import api, store
+from app.workflow.node_types import builtin_node_descriptor
 from app.workflow.registry import WorkflowRegistry
 from tests.unit.workflow.test_api_auth import _make_user
 from tests.unit.workflow.test_store import _make_definition
@@ -439,8 +440,12 @@ def test_valid_empty_json_shapes_remain_loadable(
         node.inputs = {}
         node.outputs = []
         node.config = {}
+    definition.nodes = [definition.nodes[0]]
+    definition.edges = []
     definition.nodes[0].type = "llm"
     definition.nodes[0].is_answer = True
+    definition.nodes[0].inputs = {"user_prompt": "offline"}
+    definition.nodes[0].outputs = builtin_node_descriptor("llm").default_outputs
     store.save_definition(definition, session=pg_session)
     row = pg_session.get(WorkflowDefinitionAsset, "test_wf")
     row.features = {}

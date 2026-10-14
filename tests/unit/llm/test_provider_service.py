@@ -92,11 +92,9 @@ def test_node_overrides_win_over_provider_extra_params(patched: dict[str, Any]) 
     """S20: node-level config takes precedence over ModelConfig.extra_params."""
     provider_service.resolve_chat_model("acme/gpt-4o", {"temperature": 0.2})
 
-    effective = patched["build_model"]
     assert patched["workflow_overrides"] == {"temperature": 0.2}
-    assert effective.extra_params["temperature"] == 0.2
-    # Untouched provider defaults survive
-    assert effective.extra_params["max_tokens"] == 1000
+    assert patched["build_model"] is patched["model"]
+    assert patched["build_model"].extra_params == {"temperature": 0.9, "max_tokens": 1000}
 
 
 def test_overrides_none_keeps_provider_params_untouched(patched: dict[str, Any]) -> None:
@@ -113,9 +111,9 @@ def test_resolve_does_not_mutate_the_stored_row(patched: dict[str, Any]) -> None
 
     stored = patched["model"]
     effective = patched["build_model"]
-    assert effective is not stored
+    assert effective is stored
     assert stored.extra_params["temperature"] == 0.9
-    assert effective.extra_params["temperature"] == 0.1
+    assert patched["workflow_overrides"] == {"temperature": 0.1}
 
 
 def test_signature_matches_chat_model_factory() -> None:

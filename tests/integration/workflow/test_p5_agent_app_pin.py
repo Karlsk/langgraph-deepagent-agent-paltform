@@ -43,6 +43,8 @@ def _chat() -> WorkflowDefinition:
     """Create a deterministic, fully publishable chat definition without LLMs."""
     definition = leaf("p5_app_pin")
     definition.kind = "chat"
+    definition.nodes = [definition.nodes[0]]
+    definition.edges = []
     definition.outputs[0].key = "answer"
     definition.nodes[0].outputs[0].key = "answer"
     definition.nodes[0].config["code"] = "def main():\n    return {'answer': 'same reply'}"
@@ -153,7 +155,9 @@ def test_postgres_request_preflight_does_not_block_event_loop(
         with Session(pg_engine) as request_session:
             store.save_definition(_chat(), session=request_session)
             store._publish_definition_committed(request_session, "p5_app_pin", None)
-            app = AgentApp(name=f"p5-probe-{delayed_call}", system_prompt="", engine="workflow", workflow_id="p5_app_pin")
+            app = AgentApp(
+                name=f"p5-probe-{delayed_call}", system_prompt="", engine="workflow", workflow_id="p5_app_pin"
+            )
             request_session.add(app)
             request_session.commit()
             app_id = app.id

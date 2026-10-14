@@ -45,7 +45,13 @@ def test_deadline_audit_waits_for_real_business_completion(
     keys = ("start", "blocked", "expire", "next") if parallel else ("start", "blocked", "next")
     child.nodes = [leaf().nodes[0].model_copy(update={"key": key}) for key in keys]
     child.entry_point = "start"
-    child.edges = [Edge(source="start", target="blocked"), Edge(source="blocked", target="next")]
+    child.nodes.append(leaf().nodes[-1].model_copy(deep=True))
+    child.nodes[-1].inputs = {"value": {"ref": ["nodes", "next", "outputs", "value"]}}
+    child.edges = [
+        Edge(source="start", target="blocked"),
+        Edge(source="blocked", target="next"),
+        Edge(source="next", target="result"),
+    ]
     if parallel:
         child.edges.extend([Edge(source="start", target="expire"), Edge(source="expire", target="next")])
     for definition in (child, caller(timeout=5)):
@@ -115,6 +121,8 @@ def test_expired_loop_aggregation_persists_failed_audit(
     child = loop_definition(parallel=parallel, empty=True)
     parent = caller(child_id=child.workflow_id, timeout=5)
     parent.outputs = child.outputs
+    parent.nodes[-1].inputs = {"collected": {"ref": ["nodes", "call_child", "outputs", "collected"]}}
+    parent.nodes[-1].outputs = child.outputs
     registry = WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(pg_engine)))
     for definition in (child, parent):
         registry.register_uncompiled(definition)
@@ -148,7 +156,7 @@ def test_envelope_expiry_preserves_child_success_and_records_parent_failure(
     monkeypatch.setattr(rules, "_monotonic", lambda: now[0])
     parent = caller(timeout=5)
     parent.nodes.append(leaf().nodes[0].model_copy(update={"key": "after"}))
-    parent.edges = [Edge(source="call_child", target="after"), Edge(source="after", target="END")]
+    parent.edges = [Edge(source="call_child", target="after"), Edge(source="after", target="result")]
     registry = WorkflowRegistry(recorder=DbRunRecorder(lambda: Session(pg_engine)))
     for definition in (leaf(), parent):
         registry.register_uncompiled(definition)
@@ -179,7 +187,8 @@ def test_envelope_expiry_preserves_child_success_and_records_parent_failure(
         assert by_workflow["parent"].status == "failed" and by_workflow["parent"].output_data == {}
         assert by_workflow["child"].status == "success" and by_workflow["child"].output_data == {"value": "v1"}
         by_key = {row.node_key: row for row in nodes}
-        assert len(nodes) == 2 and "after" not in by_key
+        assert len(nodes) == 3 and "after" not in by_key
+        assert by_key["result"].node_type == "output" and by_key["result"].status == "success"
         assert by_key["emit"].status == "success" and by_key["emit"].error is None
         assert by_key["call_child"].status == "failed" and "deadline exceeded" in str(by_key["call_child"].error)
         assert by_key["call_child"].sub_run_id == by_workflow["child"].run_id

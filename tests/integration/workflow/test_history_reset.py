@@ -124,7 +124,11 @@ def seeded(
             session.exec(delete(model))
         session.commit()
         for key in ("reset_a", "reset_b"):
-            definition = _make_definition().model_copy(update={"workflow_id": key})
+            definition = _make_definition().model_copy(deep=True, update={"workflow_id": key})
+            for node in definition.nodes:
+                if node.type == "probe":
+                    node.type = "python"
+                    node.config = {"code": "def main(result): return {'result': result}"}
             for _ in range(3):
                 store.save_definition(definition, session=session)
             session.add(WorkflowRun(workflow_id=key, run_id=key, status="success", workflow_version=3))

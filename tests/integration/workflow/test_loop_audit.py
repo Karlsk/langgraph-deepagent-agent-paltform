@@ -139,7 +139,7 @@ def test_conditional_body_only_records_executed_members(pg_engine: Engine, paral
     assert result.status == "success"
     with Session(pg_engine) as session:
         rows = session.exec(select(WorkflowNodeRunAsset)).all()
-    assert sorted((row.node_key, row.iteration_index) for row in rows if row.node_type != "loop") == [
+    assert sorted((row.node_key, row.iteration_index) for row in rows if row.node_type not in {"loop", "output"}) == [
         ("choose", 0),
         ("choose", 1),
         ("finish", 0),
@@ -346,7 +346,7 @@ def test_same_workflow_concurrent_loop_runs_have_independent_lifecycles(
         rows = session.exec(select(WorkflowNodeRunAsset)).all()
     for result in results:
         owned = [row for row in rows if row.run_id == result.run_id]
-        assert len(owned) == 4 and all(row.status == "success" for row in owned)
+        assert len(owned) == 5 and all(row.status == "success" for row in owned)
         loop = next(row for row in owned if row.node_type == "loop")
-        assert loop.finished_at >= max(row.finished_at for row in owned if row.node_type != "loop")
+        assert loop.finished_at >= max(row.finished_at for row in owned if row.node_type not in {"loop", "output"})
     assert recorder._pending_loops == {}
