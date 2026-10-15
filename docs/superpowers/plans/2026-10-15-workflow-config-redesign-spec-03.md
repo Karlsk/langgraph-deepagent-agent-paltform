@@ -129,10 +129,10 @@
 **Files:** 修改ReactNodeForm/LlmNodeForm，必要新useWorkflowTools.ts；复用api/mcp的listMcpServers/listToolCatalog；新增工具配置组件/调用链测试。
 **Interfaces:** `inputs.tools`存现有目录规范名称，`config.mcp_servers`存server名，max_iterations数值；不改ToolResolver/NodeDeps或MCP资源协议。
 
-- [ ] RED server/工具目录失败、禁用/失踪选项保留原值；选择仅更改所属tools/mcp_servers，未知合法高级值不删，max_iterations与采样/工具互不覆盖。
-- [ ] RED同名裸工具在不同server以规范名消歧；builtin与MCP按现有resolver解析，传入fake resolver的两个参数及最终fake工具执行一致；资源行不把env/header/url凭据带入DSL或预览。
-- [ ] Run `npm --prefix agent-web run test -- tests/components/react-node-form.spec.ts tests/views/workflow-react-tools.spec.ts`及既有ReAct/resolver专项，确认FAIL→GREEN。工具目录发现不执行call-tool，浏览器用离线目录/工具。
-- [ ] 全量门禁，commit `feat(web): select executable react tool resources`。
+- [x] RED server/工具目录失败、禁用/失踪选项保留原值；选择仅更改所属tools/mcp_servers，未知合法高级值不删，max_iterations与采样/工具互不覆盖。
+- [x] RED同名裸工具在不同server以规范名消歧；builtin与MCP按现有resolver解析，传入fake resolver的两个参数及最终fake工具执行一致；资源行不把env/header/url凭据带入DSL或预览。
+- [x] Run `npm --prefix agent-web run test -- tests/components/react-node-form.spec.ts tests/views/workflow-react-tools.spec.ts`及既有ReAct/resolver专项，确认FAIL→GREEN。工具目录发现不执行call-tool，浏览器用离线目录/工具。
+- [x] 全量门禁，commit `feat(web): select executable react tool resources`。
 
 ## Task 9: F07 Loop模式与条件消费位置
 

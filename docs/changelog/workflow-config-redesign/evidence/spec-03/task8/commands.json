@@ -1,0 +1,82 @@
+{
+  "status": "Task8 gates passed; Spec03 overall pending",
+  "base": "48767309",
+  "unit": {
+    "command": "owned guard/plugin uv run --no-sync pytest -p verify_plugin -m unit",
+    "exit_code": 0,
+    "passed": 4450,
+    "deselected": 469,
+    "warnings": 9,
+    "seconds": 166.84
+  },
+  "frontend": {
+    "command": "owned Node guard npm --prefix agent-web run test -- --maxWorkers=2",
+    "exit_code": 0,
+    "passed": 1478,
+    "files": 146,
+    "seconds": 41.85
+  },
+  "runtime": {
+    "passed": 66,
+    "seconds": 0.79,
+    "real_graph_fake_tools": true
+  },
+  "check": {
+    "command": "make check",
+    "exit_code": 0
+  },
+  "build": {
+    "command": "npm --prefix agent-web run build",
+    "exit_code": 0
+  },
+  "files": {
+    "task8-build-final.log": {
+      "sha256": "b6296ee85e2a5929dbb79591743adf5a88c0a2068dcc97b1c03ceada5345b5cd",
+      "bytes": 8804
+    },
+    "task8-build.log": {
+      "sha256": "ac57aed30c2a77e1a1ee57d9eda041fae0ecd79b887406339ac6fd87cb1b90d0",
+      "bytes": 8804
+    },
+    "task8-check.log": {
+      "sha256": "abb5aea54f6ba93be606db481e0a8e561f5cd7f20b7dc89e50cca859b005fab0",
+      "bytes": 109
+    },
+    "task8-directory-red.log": {
+      "sha256": "d8e640846b880b9311a25ae0a46ee2bdfa5f80aab94026f94d5322a2d2e1a48d",
+      "bytes": 57501
+    },
+    "task8-fe-final.log": {
+      "sha256": "ac1c8ad5cfe9c698c6c9832f7e2f59e81e11f8781e0356d3908c1d4968c0e2be",
+      "bytes": 11816161
+    },
+    "task8-fe-full.log": {
+      "sha256": "dccfd0717734ab31b74c26007db3d4d1bb7f12ecb00ea8b2d96e060d1a44d562",
+      "bytes": 11820355
+    },
+    "task8-runtime.log": {
+      "sha256": "4e9e2836ebbd971548ae7287fa07f43a1d42d6927b9f00330f0241630fe7bd90",
+      "bytes": 889
+    },
+    "task8-type.log": {
+      "sha256": "3ecaba39a4110c9ce23cee5044434d20bc31ac4944d5e58d68210fe11c569375",
+      "bytes": 653
+    },
+    "task8-unit-full.log": {
+      "sha256": "8f859a510b3acd2ef48f8584dbc9ba4539afd9dfd70feb5fa13d72f9d264d138",
+      "bytes": 20812
+    },
+    "task8-web-final.log": {
+      "sha256": "7c469c86beb0fcc9600622fb06f48a89255d33a31a28a3ac43cfa9db8f06366e",
+      "bytes": 58396
+    },
+    "task8-web-green.log": {
+      "sha256": "b6986876eb6abd0fa63de3b50c7db5c46bde83860c49cc75986352aa837ca9fb",
+      "bytes": 58396
+    },
+    "task8-web-red.log": {
+      "sha256": "a4f4f3bb87725e26a566b6250a0b5109a434bb6ab4b63d508281144fa499e954",
+      "bytes": 362832
+    }
+  }
+}

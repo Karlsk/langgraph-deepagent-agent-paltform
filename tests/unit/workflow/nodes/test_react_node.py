@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.outputs import ChatGeneration, ChatResult
-from langchain_core.tools import tool
+from langchain_core.tools import StructuredTool, tool
 from pydantic import PrivateAttr
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -531,3 +531,64 @@ def test_react_retries_model_only_without_replaying_tool(monkeypatch: pytest.Mon
     assert model._calls == 3
     assert sleeps == [1.0]
     assert audit.logs[-1].output_data["model"] == "actual-react-model"
+
+
+class _CanonicalToolsModel(BaseChatModel):
+    _calls: int = PrivateAttr(default=0)
+    _bound_names: list[str] = PrivateAttr(default_factory=list)
+
+    @property
+    def _llm_type(self) -> str:
+        return "offline_canonical_tools"
+
+    def bind_tools(self, tools: Any, **kwargs: Any) -> Any:
+        self._bound_names = [entry.name for entry in tools]
+        return self
+
+    def _generate(self, messages: Any, stop: Any = None, run_manager: Any = None, **kwargs: Any) -> ChatResult:
+        self._calls += 1
+        answer = AIMessage(content="done")
+        if self._calls == 1:
+            answer = AIMessage(
+                content="",
+                tool_calls=[
+                    {"name": name, "args": {}, "id": f"call-{index}", "type": "tool_call"}
+                    for index, name in enumerate(self._bound_names)
+                ],
+            )
+        return ChatResult(generations=[ChatGeneration(message=answer)])
+
+
+def test_canonical_resource_selections_reach_resolver_and_execute_distinct_fake_tools() -> None:
+    """Exercise the real graph with two server-qualified echo tools and one builtin."""
+    executed: list[str] = []
+    received: list[tuple[list[str] | None, list[str] | None]] = []
+
+    def fake_tool(name: str) -> StructuredTool:
+        def invoke() -> str:
+            executed.append(name)
+            return name
+
+        return StructuredTool.from_function(invoke, name=name, description="Offline tool")
+
+    tool_index = {name: fake_tool(name) for name in ["alpha__echo", "beta__echo", "builtin"]}
+
+    def resolver(names: list[str] | None, servers: list[str] | None) -> list[Any]:
+        received.append((names, servers))
+        selected = list(names or [])
+        if "beta" in (servers or []):
+            selected.append("beta__echo")
+        return [tool_index[name] for name in dict.fromkeys(selected)]
+
+    model = _CanonicalToolsModel()
+    deps = NodeDeps(chat_model_factory=lambda ref, overrides: model, tool_resolver=resolver)
+    node = make_node(
+        config={"mcp_servers": ["beta"], "max_iterations": 5, "max_retries": 0},
+        inputs={"tools": ["alpha__echo", "builtin", "beta__echo"]},
+        deps=deps,
+    )
+    result = node.execute(VarPool({}))
+    assert received == [(["alpha__echo", "builtin", "beta__echo"], ["beta"])]
+    assert sorted(executed) == ["alpha__echo", "beta__echo", "builtin"]
+    assert model._bound_names == ["alpha__echo", "builtin", "beta__echo"]
+    assert result["result"] == "done"

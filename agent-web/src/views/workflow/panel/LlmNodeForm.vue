@@ -21,6 +21,7 @@ interface Props {
   catalog?: VariableCatalogDTO | null
   nodeType?: string
   nodeKey?: string
+  showAgentSettings?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -28,6 +29,7 @@ const props = withDefaults(defineProps<Props>(), {
   inputs: () => ({}),
   catalog: null,
   nodeType: 'llm',
+  showAgentSettings: true,
 })
 
 const emit = defineEmits<{
@@ -269,7 +271,7 @@ onMounted(() => {
       />
     </details>
 
-    <details v-if="nodeType === 'react'" class="llm-section" data-testid="llm-agent-section">
+    <details v-if="nodeType === 'react' && showAgentSettings" class="llm-section" data-testid="llm-agent-section">
       <summary>Agent 参数（max_iterations / mcp_servers · JSON）</summary>
       <NodeValueFieldsV2
         :model-value="agentConfig"
