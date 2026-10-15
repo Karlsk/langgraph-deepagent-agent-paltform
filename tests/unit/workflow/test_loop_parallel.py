@@ -305,9 +305,23 @@ class TestParallelExecution:
         assert [entry["iteration_index"] for entry in _collected(final)] == [0, 1, 2, 3]
         assert [entry["outputs"]["b"]["item"] for entry in _collected(final)] == [1, 2, 3, 4]
 
-    def test_collected_is_index_sorted_when_instances_finish_in_reverse(self) -> None:
-        """Sleep shrinks with the index, so completion order is 3,2,1,0 (V-11)."""
+    def test_collected_is_index_sorted_when_instances_finish_in_reverse(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Events force reverse completion independently of thread startup timing (V-11)."""
         gauge = _GAUGES["reverse"] = _Gauge()
+        finished = [threading.Event() for _ in range(4)]
+        execute = ParallelProbeNode.execute
+
+        def ordered(node: ParallelProbeNode, pool: VarPool) -> dict[str, Any]:
+            if node.key != "b":
+                return execute(node, pool)
+            index = pool.get(("sys", "iteration_index"))
+            if index < 3:
+                assert finished[index + 1].wait(10)
+            result = execute(node, pool)
+            finished[index].set()
+            return result
+
+        monkeypatch.setattr(ParallelProbeNode, "execute", ordered)
         try:
             defn = _defn(
                 {"body": ["b"], "parallel": True, "max_concurrency": 4},
@@ -315,7 +329,7 @@ class TestParallelExecution:
                     _body(
                         "b",
                         {"item": {"ref": ["sys", "iteration_item"]}},
-                        {"gauge": "reverse", "delay_scale": 0.04, "spread": 4},
+                        {"gauge": "reverse"},
                     )
                 ],
                 items=["a", "b", "c", "d"],
@@ -323,7 +337,7 @@ class TestParallelExecution:
             final = _run(defn)
         finally:
             _GAUGES.pop("reverse", None)
-        assert gauge.completed[0] == 3  # 完成序确实与 index 序相反
+        assert gauge.completed == [3, 2, 1, 0]
         assert [entry["iteration_index"] for entry in _collected(final)] == [0, 1, 2, 3]
         assert [entry["outputs"]["b"]["item"] for entry in _collected(final)] == ["a", "b", "c", "d"]
 

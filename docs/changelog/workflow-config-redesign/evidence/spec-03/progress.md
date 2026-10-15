@@ -1,11 +1,13 @@
+# SDD ledger — plan: docs/superpowers/plans/2026-10-15-workflow-config-redesign-spec-03.md
+
 # Spec 03 实施账本
 
-- 日期：2026-10-15。目标[Spec03](../../spec-03-node-forms-references.md)，总设计、CONTRACT-v2§4.19/4.20及AGENTS.md为现行基准；新§4.21完整增补位于[实施计划](../../../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-03.md)末尾，待批准才同步权威契约。
+- 日期：2026-10-15。目标[Spec03](../../spec-03-node-forms-references.md)，总设计、CONTRACT-v2§4.19/4.20及AGENTS.md为现行基准；新§4.21完整增补位于[实施计划](../../../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-03.md)末尾，用户2026-10-15确认批准，Task1同步权威契约。
 - 工作区：本地workflow-reimp，基准acd5a24405e19a5623f258004adf6bf953b8d6f2，初始干净；用户明确不使用worktree。
 - 产品未上线，当前schema_version="2"；无旧版兼容、转换器或历史迁移；保留快照/pin/审计/SSE/chat history/用户草稿。
-- 执行选择继承此前当前会话实施、最后一次独立整段复核；本阶段计划尚待用户审阅确认，不因调用rdp-imp把未存在计划当已批准。未派发实施者或重复复核。
+- 执行选择继承此前当前会话实施、最后一次独立整段复核；用户2026-10-15另行回复“确认”，批准已呈现的十任务计划和§4.21。未派发实施者或重复复核。
 - Spec01/02前置已实现且最新复验通过。[基线记录](preflight/baseline.json)及无损压缩原始输出保存本目录，复用刚执行的结果，不冒充规划阶段新跑。
-- 当前：只读调查、计划及§4.21建议、记录用户补充；产品代码/测试未改。state与binding_mode均已确认并同步目标spec；整份计划及§4.21等待用户审阅。
+- 当前：Task1实施中；用户已批准计划及§4.21，开始DTO和纯引用实验。
 
 ## 确认与未决
 
@@ -14,7 +16,7 @@
 | 当前分支本地开发，不用worktree；产品未上线 | 前序用户明确指令，持续有效 | 已确认 |
 | source枚举补state，保留现有状态变量能力 | 用户2026-10-15异步答复“加入state，保留现有能力” | 已确认，目标spec同步；未编码 |
 | consumer增加必填binding_mode:ref/template，区分整值类型与模板字符串化 | 用户2026-10-15异步答复“新增binding_mode” | 已确认，目标spec同步；未编码 |
-| 十任务计划及§4.21全文 | 本轮形成的具体可审阅成果 | 等待用户审阅，不先实施 |
+| 十任务计划及§4.21全文 | 计划提交4ce948e7后用户明确“确认” | 已批准实施 |
 
 ## 代码事实与工程安排
 
@@ -29,7 +31,7 @@
 
 | 原任务 | 实施/测试位置 | 主要语义 | 状态 | 证据 |
 |---|---|---|---|---|
-| F01 | 计划§4.21；editor_contracts/workflow_editor；EXP与DTO单元 | 当前接口/资源能力 | 待计划批准 | preflight基线、计划 |
+| F01 | 计划§4.21；editor_contracts/workflow_editor；EXP与DTO单元 | 当前接口/资源能力 | 实施中 | preflight基线、计划 |
 | F02/F03 | variable_candidates、validation、picker、字段草稿/值控件 | S03-01..03/20..24 | NOT_RUN | Task2/3待实施 |
 | F04 HTTP | HttpNodeForm/response与实际HTTP校验 | S03-09..11 | NOT_RUN | Task4待实施 |
 | F04 Python | PythonNodeForm/参数建议/FieldDef | S03-12/13 | NOT_RUN | Task5待实施 |
@@ -40,3 +42,23 @@
 | F08/F09 | 独立整段复核、全门禁、fresh PG/browser、七维与状态 | §7八条验收 | NOT_RUN | Task10待实施 |
 
 恢复顺序：两个DTO决定已确认、计划已完成自审；用户确认计划/§4.21后开始Task1。逐任务RED→GREEN及全量门禁/本地提交；全部范围验证和文档一致后才清理本计划临时资源。
+
+## 执行前接口扫描（2026-10-15）
+
+| 产出→消费 | 接口核对 | 结果 |
+|---|---|---|
+| Task1→2/7 | DTO字段、必填binding_mode、state、wire与精确版本契约 | 一致 |
+| Task2→3/4/6/7/9 | consumer完整DSL路径及phase，request序号与权威标志 | 一致 |
+| Task3→4/5/6/7/8/9 | owner=nodeKey+fieldPath；真实unknown值；字段独立草稿 | 一致 |
+| Task7→面板/保存 | 自动pin先最高版本contract，preview不安装，PUT成功统一安装 | 一致 |
+| Task4/6/8/9→10 | 现有运行规则、离线SDK/fake工具、真实浏览器八场景 | 一致 |
+
+Task 1: in_progress (base 4ce948e7086c9ec9dc08e560976a1d60b735f9e1).
+
+Task 1: Ruling: 全量首次运行暴露既有Loop排序测试用40ms时延假定线程启动次序（gauge.completed[0]实际0而非3），单独复跑通过；将该测试替身改为与同文件条件Loop测试一致的Event逆序完成协议，并加强断言为完整3/2/1/0。只改测试，不改Loop运行语义或放宽断言 — 消除机器负载依赖且保持排序回归能力 — 若判断错误，代价是可能遗漏调度特性，原并发Barrier/max_concurrency独立测试仍保留，最终全量门禁不降低。
+Task 1: first full unit: 1 failed /4390 passed /467 deselected /8 warnings /1028.94s; loop case isolated rerun 1 passed /2.03s. First failure output retained; final rerun pending.
+
+Task 1/2: Ruling: F01纯实验CLOSED，Loop+DTO专项50通过，Task1全量重跑期间先推进Task2新增纯模块与测试；既有API/store/validation暂不改写，避免影响运行中的已收集测试，Task1尚不标complete或提前提交 — 全量耗时约17分钟，独立新增文件可利用等待时间且不跳过门禁 — 若隔离判断错误需重新跑完整单元，提交仍按任务分开，Task2全量与最终验收保留。
+
+Task 1: gates green: full unit 4392 passed /467 deselected /8 existing SDK warnings (default policy) /774.51s; Loop+editor focused50 passed /9.22s; make lint and make typecheck exit0. Durable raw logs and command/hash manifest: preflight/task1/. Initial timing failure retained. No Spec03 overall completion claim.
+Task 2: pure candidate preparation22 passed /1.25s; picker+candidate FE11 passed; HTTP adapter and existing callers pending.

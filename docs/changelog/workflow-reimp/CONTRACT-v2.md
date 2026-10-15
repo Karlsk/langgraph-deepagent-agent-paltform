@@ -619,6 +619,8 @@ config/宿主密钥/generated/context 不能被 bindings 覆盖。具体诊断�
 
 ### 4.6 `app/workflow/catalog.py`
 
+Spec03新增消费位置候选投影见§4.21；保留此声明目录的冻结形状。
+
 ```python
 class CatalogEntry(BaseModel):
     path: list[str]; type: str; description: str = ""
@@ -1656,6 +1658,70 @@ def decode_structured_result(response: Any, fields: list[FieldDef], *, native: b
 
 **前端与验收**：output是真实Node，值/契约存inputs/outputs，布局只存位置；task删除旧伪输出执行配置，开始/注释仍可布局。LLM模式/字段表只task，元信息只读；清采样覆盖删除键，保存/重载保持0，模式切换保留schema与失效ref可定位。精确原子编辑helper：`setOutputBinding(node: NodeV2DTO, field: FieldDefDTO, value: unknown): NodeV2DTO`和`removeOutputBinding(node: NodeV2DTO, key: string): NodeV2DTO`。不实施Spec03全部表单/consumer API或Spec04history。O01–O12和S02-01..16全部通过独立复核、fresh自动/PG/浏览器和rdp-verification后才标完成。
 
+### 4.21 Spec 03 节点表单与上下文引用（2026-10-15 用户已批准）
+
+
+用户2026-10-15回复“确认”，批准十任务实施计划及本节完整接口；Task2同期替换preview请求，不保留旧wire格式。
+
+**纯DTO（app/workflow/editor_contracts.py，均extra="forbid"）**：
+
+```python
+class VariableConsumer(BaseModel):
+    node_key: str
+    field_path: list[str]  # DSL相对完整位置；非空字符串段，不含外层definition
+    phase: Literal["input", "edge-condition", "loop-condition-initial", "loop-condition-late"]
+    binding_mode: Literal["ref", "template"]  # 用户2026-10-15已确认该字段
+
+class VariableCandidate(BaseModel):
+    path: list[str]
+    label: str
+    source: Literal["input", "node", "sys", "config", "meta", "state"]
+    type: FieldType
+    available: bool
+    reason: str | None
+    declaration_path: list[str]
+
+class VariableCandidates(BaseModel):
+    revision: str
+    entries: list[VariableCandidate]
+
+def build_variable_candidates(
+    defn: WorkflowDefinition,
+    consumer: VariableConsumer,
+    *,
+    ctx: ValidationContext,
+    accepted_types: list[FieldType] | None = None,
+) -> tuple[VariableCandidates | None, ValidationReport]: ...
+```
+
+函数位于variable_candidates.py，DTO不反向导入ValidationContext。输入为宿主在同一只读事实快照准备的隔离definition与ctx，不重读DB或修改事实。非法consumer返回None及定位报告；合法则entries含不可用条目的原因，沿既有REF族判定。`available`只证明声明/类型/作用域，不保证动态值存在或内容符合服务端业务。
+
+consumer.node_key必须对应field_path消费节点或edge.source，phase与真正输入/边/Loop位置匹配；允许指向已存在容器中尚未填写的可编辑值叶，不能指向code、endpoint静态配置等不执行统一值语法的位置。初始/late遵现有Loop检查，不能以伪造phase绕开首次求值约束。
+
+整值ref的accepted_types以描述input_slots、子流所选输入FieldDef、output声明或条件槽为基础，客户端列表只能收窄，int→float沿现行规则。template仅在真正接受字符串且支持模板的值位置生效，候选可使用现行解析器可字符串化的类型；json仍黑盒。开放参数的正式契约允许全部FieldType时按该显式范围处理，不把缺描述当成可绕过预检。
+
+revision由正规化文档、描述集合内容、consumer及有效类型范围的稳定内容摘要生成。无secrets项/值样本；config只顶层、meta仅现行finished_at；state由已声明state派生。declaration_path指正规化DSL中声明位置，生成sys无可编辑声明用[]，meta指所属nodes/index；展示label不参与身份。
+
+**HTTP DTO（app/schemas/workflow_editor.py）**：`WorkflowPreviewRequest`为`definition: WorkflowDefinition`、`consumer: VariableConsumer | None = None`、`accepted_types: list[FieldType] | None = None`；extra禁止。`WorkflowValidationPreview`为definition、VariableCatalog、现有warnings列表及`candidates: VariableCandidates | None = None`。无consumer响应仅定向省略candidates，不对整份文档使用exclude_none而丢失显式null或字段缺省事实；复用既有wire序列化约定，缺省/null/0/false须往返保真。只有accepted_types而无consumer为422字段报告；空accepted_types产生无可用类型，不扩大范围。
+
+`POST /workflows/validate`仅接受wrapper，不保留旧body；全部调用同期更新。完整definition解析/准入沿现有安全路径，definition错误继续返回DSL相对定位；consumer/accepted_types错误定位对应请求字段，新issue为`VARIABLE_CONSUMER_INVALID`，其他既有code不改。认证/限流/只读/503及metadata.issues沿现有端点；结构或语义无法完成预检时422，不附伪权威候选。前端只把当前revision匹配的成功结果标为权威。
+
+**版本契约**：`WorkflowVersionContract`字段workflow_id:str、version:int>0、schema_version:Literal["2"]、kind:Literal["task","chat"]、status:Literal["draft","published"]、body_hash:str、inputs/outputs:list[FieldDef]、descriptor_revision:str；仅此投影，不返回完整正文。status及I/O取该精确快照，descriptor_revision取当前描述集合。公共辅助函数：
+
+```python
+# app/services/workflow/version_contract.py
+def read_version_contract(
+    session: Session,
+    workflow_id: str,
+    version: int,
+) -> WorkflowVersionContract: ...
+```
+
+`GET /workflows/{workflow_id}/versions/{version}/contract`沿当前认证快照访问范围，只读repeatable-read/no-autoflush，按精确行校验hash/身份/schema；不回退current、不写入、不执行、不查询模型或凭据。version路径须正十进制整数，`0/-1/1.0/abc`为422。401沿现有认证；404 WORKFLOW_VERSION_NOT_FOUND；500 WORKFLOW_SNAPSHOT_INVALID；503 WORKFLOW_STORE_UNAVAILABLE；422 VALIDATION_FAILED。外层code始终数值HTTP状态，业务码存`data.metadata.code`，不把字符串放入外层code。新限流键workflows_version_contract缺省20/minute；日志脱敏。缺失/损坏用私有ValueError子类区分，不新增公共引擎异常族或改现有loader签名。
+
+自动pin先列表最高一项再精确contract，保留draft.version=null；不跳坏最高版、不跳非task。preview/PUT仍各自重新选择最新快照，参数表显示差异；缓存不能绕过服务端校验，A→B切换后A结果不可回写。成功保存才统一安装实际pin与正规化正文，预览不改原稿；App/运行闭包不自动升级。
+
+
 ## 5. 异常族契约（单点定义于 `app/workflow/models.py`，v1+v2 共用）
 
 ```python
@@ -1912,6 +1978,8 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 10. `kind` 可变性与 AgentApp 绑定校验（**已裁决，2026-10-10 用户裁决，v2.6.5**）。原状：PUT 的 upsert 直接覆写 `kind`，创建/改绑 App 接受任意 `workflow_id` 字符串，错误只在发布期或运行期暴露；前端绑定下拉列出全部工作流。两项裁决：① **`kind` 首次保存后不可变**——新增 issue code `KIND_IMMUTABLE`（已加入 §4.5 ISSUE_CODES）并**走 report 通道**而非新异常，使 PUT 与 `POST /workflows/validate` 给出同形态的字段级 422（定位 `kind`），删除后以同 ID 重建是唯一改类型途径；② **绑定期门禁取最严口径「存在 + `kind=chat` + `status=published`」**，创建与改绑同校验，前端下拉按同一条件过滤。先例：`LOOP_BODY_FANOUT`（本条第 4 项）同为「保存期新码 + 后续再评估放宽」。遗留非阻塞项：已绑定的 App 若目标后续被取消发布/改类型，下拉会显示裸值且再次保存将 422（`SubWorkflowNodeForm.vue` 的「保留当前值」禁用项是同类问题的既有解法），本次不实现。
 
 ## 13. 变更管理与 Phase 自检
+
+- **2026-10-15 Spec03计划与§4.21获批**：用户确认4ce948e7呈现的十任务计划及精确接口；F01起顺序实施，整体验收尚未完成，不提前标记交付。
 
 - **2026-10-14 Spec02计划与§4.20获批**：用户“确认”批准0151be36所呈现文档；同步正式task输出、统一类型检查、采样省略、单一当前准入和精确新增接口。仅Task1实验通过可解除依赖门控，整体功能与验收完成状态见Spec02账本；不更改不可变快照/hash，不操作数据库。
 

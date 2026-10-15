@@ -1,7 +1,7 @@
 # Workflow 配置改造 Spec 03 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-> 状态：供用户审阅；尚未批准实施计划或下文§4.21增补，未编写产品代码。沿用当前会话实施及最后一次独立整段复核。
+> 状态：用户2026-10-15回复“确认”，批准十任务计划及下文§4.21增补；实施中。沿用当前会话实施及最后一次独立整段复核。
 
 **Goal:** 完成F01–F09/S03-01–24，使普通LLM、HTTP、Python、ReAct、子流、Loop及output配置通过保真表单完成，候选按真实消费位置/类型/阶段判断。
 
@@ -9,13 +9,13 @@
 
 **Tech Stack:** Python 3.13、Pydantic 2、FastAPI、SQLModel/PostgreSQL、Vue 3/TypeScript、Element Plus、Vue Flow、pytest/Vitest；不增加框架或解析器依赖。
 
-**Spec:** [Spec03](../../changelog/workflow-config-redesign/spec-03-node-forms-references.md)、[总设计](../../changelog/workflow-config-redesign/00-overall-design.md)、[CONTRACT-v2](../../changelog/workflow-reimp/CONTRACT-v2.md) §4.19–20；本计划末尾为§4.21待批准增补，批准后Task1同步权威正文。
+**Spec:** [Spec03](../../changelog/workflow-config-redesign/spec-03-node-forms-references.md)、[总设计](../../changelog/workflow-config-redesign/00-overall-design.md)、[CONTRACT-v2](../../changelog/workflow-reimp/CONTRACT-v2.md) §4.19–20；本计划末尾为已批准§4.21增补，Task1同步权威正文。
 
 ## Global Constraints
 
 - 用户选择本地`workflow-reimp`，基准`acd5a24405e19a5623f258004adf6bf953b8d6f2`，不创建worktree。产品未上线，仅当前schema_version="2"；无历史转换、双解释器或兼容验收。
 - 已确认Spec01/02设计与实现作为前置；2026-10-15当前复验4381 unit/400 PG/1386 FE全绿，详见[基线](../../changelog/workflow-config-redesign/evidence/spec-03/preflight/baseline.json)，不是Spec03验收。
-- 用户2026-10-15确认候选source加入`state`，保留既有能力，并确认consumer新增必填`binding_mode:ref/template`。整份计划及§4.21仍须审阅批准，不能把这两项答复当作未审计划的批准。
+- 用户2026-10-15确认候选source加入`state`，保留既有能力，并确认consumer新增必填`binding_mode:ref/template`。随后用户另行回复“确认”，批准整份计划及§4.21。
 - 不扩展节点集合、AND/OR、Loop嵌套/body fan-out、list元素schema/索引、nullable/union、chat结构化或token资格；Spec04的画布容器/history不在范围。
 - Node.inputs/config/outputs、UUID、未知字段与无效原文保真。描述标注输出来源，HTTP只编辑response；Python声明可编辑；LLM/子流输出派生。参数消费Spec02省略/null/0规则，不重设0.7。
 - 候选复用validation的引用位置/类型检查及TopologyAnalysis，禁止第二份执行/拓扑算法。纯模块不导入宿主；HTTP、DB事实及DTO在组合根/宿主。既有GraphBuilder/NodeDeps/RunResult/RunContext/异常族签名不变。
@@ -52,10 +52,10 @@
 **Files:** 修改CONTRACT-v2§4.6/4.16并新增§4.21、Spec03；新增editor_contracts.py、workflow_editor.py、`tests/unit/workflow/test_spec03_experiments.py`和`test_editor_contracts.py`；前置记录放evidence/spec-03/preflight。
 **Interfaces:** 产出下文三个纯DTO及HTTP请求/响应DTO，后续任务按同一名称与字段消费；不提前替换路由。
 
-- [ ] RED `test_consumer_contract_is_closed_and_mode_is_explicit`：非法phase/空路径/未知FieldType/多余字段失败，state在source枚举，ref/template明确；版本DTO不携带正文。
-- [ ] 离线探索既有`_RefSite/_RefScope/_check_ref_site`对source后边条件、Loop initial/late、回边旧轮值、子流输入类型的实际行为；只观察纯检查，不执行用户代码。标明既有保守限制，不据此扩展运行语义。
-- [ ] Run `uv run pytest tests/unit/workflow/test_spec03_experiments.py tests/unit/workflow/test_editor_contracts.py -v`，确认新行为RED；最小DTO实现后GREEN。精确身份/hash、参数默认与消息优先规则复用当前测试。
-- [ ] 同步已批准§4.21，记录前置CLOSED及F01接口/类型映射，执行全量unit/lint/typecheck；commit `feat(workflow): define spec 03 editor contracts`。
+- [x] RED `test_consumer_contract_is_closed_and_mode_is_explicit`：非法phase/空路径/未知FieldType/多余字段失败，state在source枚举，ref/template明确；版本DTO不携带正文。
+- [x] 离线探索既有`_RefSite/_RefScope/_check_ref_site`对source后边条件、Loop initial/late、回边旧轮值、子流输入类型的实际行为；只观察纯检查，不执行用户代码。标明既有保守限制，不据此扩展运行语义。
+- [x] Run `uv run pytest tests/unit/workflow/test_spec03_experiments.py tests/unit/workflow/test_editor_contracts.py -v`，确认新行为RED；最小DTO实现后GREEN。精确身份/hash、参数默认与消息优先规则复用当前测试。
+- [x] 同步已批准§4.21，记录前置CLOSED及F01接口/类型映射，执行全量unit/lint/typecheck；commit `feat(workflow): define spec 03 editor contracts`。
 
 ## Task 2: F03 服务端consumer目录与上下文picker
 
@@ -172,9 +172,9 @@
 
 唯一进度源：[Spec03账本](../../changelog/workflow-config-redesign/evidence/spec-03/progress.md)。批准后按Task1–10连续实施，不在卡间重复询问；同一当前会话执行选择保留。
 
-## 待批准契约增补：CONTRACT-v2 §4.21
+## 已批准契约增补：CONTRACT-v2 §4.21
 
-以下是准备同步的精确接口与语义，**尚不是当前已生效契约**；批准后Task1同步正文和旧preview请求说明，不新增第二份实施spec。
+以下精确接口与语义已获用户2026-10-15批准；Task1同步正文，Task2同期替换旧preview请求说明，不新增第二份实施spec。
 
 **纯DTO（app/workflow/editor_contracts.py，均extra="forbid"）**：
 

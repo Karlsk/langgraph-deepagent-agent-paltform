@@ -1,6 +1,6 @@
 # Spec 03：节点专用表单与上下文引用
 
-> 状态：设计已收口（2026-10-14）、待实施。产品尚未上线，无历史版本兼容要求。依赖：[spec 01](spec-01-node-descriptors-consistency.md) 的节点描述、[spec 02](spec-02-output-contract.md) 的统一输出/参数契约；共享规则见 [总设计](00-overall-design.md)。
+> 状态：实施中（2026-10-15用户确认十任务计划及§4.21）。产品尚未上线，无历史版本兼容要求。依赖：[spec 01](spec-01-node-descriptors-consistency.md) 的节点描述、[spec 02](spec-02-output-contract.md) 的统一输出/参数契约；共享规则见 [总设计](00-overall-design.md)。
 > 目标：常用节点配置通过业务表单完成；变量候选与当前字段的类型、执行位置、作用域一致。
 
 ## 1. 范围
