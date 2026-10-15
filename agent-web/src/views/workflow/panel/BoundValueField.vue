@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<{
   modelValue: unknown; title: string; type?: FieldTypeDTO; field?: FieldDefDTO; acceptedTypes?: FieldTypeDTO[];
   owner?: DraftOwner; fieldPath?: string[]; consumer?: VariableConsumerDTO | null;
   definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null; readonly?: boolean; testId?: string;
-  enumValues?: (string | number | boolean)[]; supportsRef?: boolean; supportsTemplate?: boolean;
+  enumValues?: (string | number | boolean)[]; supportsRef?: boolean; supportsTemplate?: boolean; secretKeys?: string[]; itemType?: FieldTypeDTO;
 }>(), { readonly: false, testId: '', catalog: null, consumer: null, supportsRef: true, supportsTemplate: true })
 const emit = defineEmits<{ 'update:modelValue': [value: unknown]; clear: []; 'draft-validity': [invalid: boolean]; 'draft-change': [] }>()
 const drafts = useWorkflowFieldDrafts()
@@ -106,6 +106,12 @@ function clear(): void {
   emit('draft-change')
   emit('clear')
 }
+function secretInput(event: Event): void {
+  const key = (event.target as HTMLSelectElement).value
+  if (props.readonly || invalidChildren.value.length || !props.secretKeys?.includes(key)) return
+  modeOverride.value = 'ref'
+  commit({ ref: ['secrets', key] })
+}
 function enumInput(event: Event): void {
   const raw = (event.target as HTMLSelectElement).value
   const selected = props.enumValues?.find(item => String(item) === raw)
@@ -122,6 +128,9 @@ function enumInput(event: Event): void {
     </label>
     <label v-if="mode === 'fixed' && !type && !field && (!acceptedTypes || acceptedTypes.length !== 1)">固定值类型
       <select :value="fixedKind ?? effectiveType" data-testid="fixed-type" :disabled="readonly || invalidChildren.length > 0" @change="chooseKind"><option v-for="kind in (acceptedTypes?.filter(item => item !== 'json') ?? ['str', 'int', 'float', 'bool', 'object', 'list'])" :key="kind" :value="kind">{{ kind }}</option></select>
+    </label>
+    <label v-if="secretKeys?.length && declaredType === 'str'">凭据引用（仅保存声明键）
+      <select :data-testid="`${testId}-secret`" :disabled="readonly || invalidChildren.length > 0" :value="isRefValue(modelValue) && modelValue.ref[0] === 'secrets' ? modelValue.ref[1] : ''" @change="secretInput"><option value="">选择已声明凭据</option><option v-for="key in secretKeys" :key="key" :value="key">{{ key }}</option></select>
     </label>
     <template v-if="mode === 'json'">
       <p>高级值保留原类型；编辑有效 JSON 后替换。</p>
@@ -140,7 +149,7 @@ function enumInput(event: Event): void {
     <PromptTextarea v-else-if="mode === 'template' || effectiveType === 'str'" :model-value="(mode === 'template' || fixedKind === 'str') && typeof modelValue !== 'string' ? '' : modelValue" :title="title" :test-id="testId" :owner="owner" :definition="definition" :catalog="catalog" :consumer="consumer" :show-picker="mode === 'template' && supportsTemplate" :readonly="readonly" @update:model-value="commit" @draft-change="emit('draft-change')" />
     <input v-else-if="effectiveType === 'int' || effectiveType === 'float'" :data-testid="testId" type="text" inputmode="decimal" :value="draft?.mode === 'number' || draft?.mode === 'fixed' ? draft.raw : modelValue ?? ''" :readonly="readonly" @input="numberInput" />
     <input v-else-if="effectiveType === 'bool'" :data-testid="testId" type="checkbox" :checked="modelValue === true" :disabled="readonly" @change="commit(($event.target as HTMLInputElement).checked)" />
-    <StructuredValueEditor v-else-if="effectiveType === 'object' || effectiveType === 'list'" :model-value="fixedKind && inferred(modelValue) !== fixedKind ? undefined : modelValue" :kind="effectiveType" :field="field" :owner="owner" :test-id="testId" :definition="definition" :catalog="catalog" :consumer="consumer" :supports-ref="supportsRef" :supports-template="supportsTemplate" :readonly="readonly" @update:model-value="commit" @draft-change="emit('draft-change')" />
+    <StructuredValueEditor v-else-if="effectiveType === 'object' || effectiveType === 'list'" :model-value="fixedKind && inferred(modelValue) !== fixedKind ? undefined : modelValue" :kind="effectiveType" :field="field" :owner="owner" :test-id="testId" :definition="definition" :catalog="catalog" :consumer="consumer" :supports-ref="supportsRef" :supports-template="supportsTemplate" :secret-keys="secretKeys" :item-type="itemType" :readonly="readonly" @update:model-value="commit" @draft-change="emit('draft-change')" />
     <code v-else>{{ modelValue === null ? 'null' : '未设置' }}</code>
     <p v-if="draft?.error" role="alert">{{ draft.error }}</p>
     <button v-if="draft?.error" :data-testid="`discard-${testId || 'value'}`" class="app-btn app-btn--secondary" type="button" :disabled="readonly" @click="discard">放弃字段草稿</button>

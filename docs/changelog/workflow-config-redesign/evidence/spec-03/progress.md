@@ -7,7 +7,7 @@
 - 产品未上线，当前schema_version="2"；无旧版兼容、转换器或历史迁移；保留快照/pin/审计/SSE/chat history/用户草稿。
 - 执行选择继承此前当前会话实施、最后一次独立整段复核；用户2026-10-15另行回复“确认”，批准已呈现的十任务计划和§4.21。未派发实施者或重复复核。
 - Spec01/02前置已实现且最新复验通过。[基线记录](preflight/baseline.json)及无损压缩原始输出保存本目录，复用刚执行的结果，不冒充规划阶段新跑。
-- 当前：Task1已完成并提交305aa893；Task2已完成并提交147b179c；Task3共用值控件、页面草稿、光标/IME和条件控件已通过全部任务门禁，待本地提交。
+- 当前：Task1已完成并提交305aa893；Task2已完成并提交147b179c；Task3已完成并提交c79a6443；Task4 HTTP专用表单/response声明实施中。
 
 ## 确认与未决
 
@@ -81,3 +81,10 @@ Task 3: backend full unit4424 passed /467 deselected /8 baseline SDK warnings /1
 Task 3: Ruling: 页面组合回归发现同一节点同时存在绑定草稿与FieldDef默认值草稿时，旧聚合布尔值无法证明所有原文已保留，保留关闭会丢失默认值草稿。将节点内FieldDefEditor的默认值草稿归属提前接入本任务共用controller（显式fieldPath，包含业务schema/正式output），无效时阻止改变索引/类型；根级元信息原有关闭门禁仍保留，Task5输出表单继续使用该能力 — 修复已观察到的原文丢失，符合Task3字段归属承诺 — 若判断错误，代价是本任务多覆盖FieldDefEditor及其使用方，扩大FE回归范围，已补跨关闭/重开/单项修复的RED回归并保留全量门禁。
 
 Task 3: gates green: final frozen FE1409 /135 files /62.56s; build/type0; backend full4424 /467 deselected /8 baseline warnings /167.32s, make check0. Source-related FieldDef/Prompt/page/array/ref regressions retain RED/GREEN evidence. Full raw outputs and SHA256 manifest: task3/. No overall Spec03 completion claim.
+Task 3: complete (commits 147b179..c79a644, tests: env NODE_OPTIONS=--require=/private/tmp/spec03-implementation-20261015/node-network-guard.cjs npm --prefix agent-web run test -- tests/workflow/field-drafts.spec.ts tests/components/bound-value-field.spec.ts tests/components/prompt-textarea.spec.ts tests/views/workflow-field-drafts.spec.ts --maxWorkers=2 →    Duration  5.40s (transform 1.71s, setup 494ms, collect 4.79s, tests 1.02s, environment 1.14s, prepare 561ms))
+
+Task 4: active basec79a6443. HTTP ordinary UI five new behaviors observed RED (methods/secret/aliases/schema acceptance/page outputs patch), firstGREEN9. Response default repair RED revealed parent validity rejecting the repair patch; corrected guard to block mode/accept changes, not valid field patches. Existing HTTP runtime matrix adds strict-object extra-field failure, complete-json preservation and selected-subfield success characterization without runtime changes or network. No expanded methods or resolver protocol.
+
+Task 4/5: Ruling: HTTP专项/构建/静态通过、全量后台运行期间，仅准备Task5新增且尚无生产调用方的纯pythonParameterHints模块及独立测试，不改现有表单/FieldDef/后端模块；Task4完成与提交仍等全部门禁 — HTTP与Python在共用控件完成后文件独立，避免闲置等待且保证当前已收集测试的源码稳定 — 若隔离判断错误，需重新跑Task4全量；Task5最终base使用Task4提交，且保留自己的完整门禁。
+
+Task 4: gates green: final frozen FE1416 /136 files /129.14s; build/type0; unit4427 /467 deselected /8 baseline SDK warnings /275.53s; make check0. HTTP runtime51 and FE HTTP/page/shared30 pass. Evidence and SHA256 manifest: task4/. New Task5 pure module/test not imported by this snapshot or included in its test collection; Task5 remains incomplete.

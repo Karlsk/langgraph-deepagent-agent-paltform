@@ -2,13 +2,13 @@
 import { computed, ref } from 'vue'
 import { useWorkflowFieldDrafts } from '@/composables/useWorkflowFieldDrafts'
 import { draftWithin, type DraftOwner } from '@/workflow/fieldDrafts'
-import type { FieldDefDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import type { FieldDefDTO, FieldTypeDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import BoundValueField from './BoundValueField.vue'
 import type { VariableConsumerDTO } from '@/workflow/variableCandidates'
 
 const props = withDefaults(defineProps<{
   modelValue: unknown; kind: 'object' | 'list'; owner: DraftOwner; field?: FieldDefDTO;
-  testId?: string; readonly?: boolean; supportsRef?: boolean; supportsTemplate?: boolean; consumer?: VariableConsumerDTO | null; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null;
+  testId?: string; readonly?: boolean; supportsRef?: boolean; supportsTemplate?: boolean; consumer?: VariableConsumerDTO | null; secretKeys?: string[]; itemType?: FieldTypeDTO; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null;
 }>(), { testId: '', readonly: false, catalog: null, supportsRef: true, supportsTemplate: true })
 const emit = defineEmits<{ 'update:modelValue': [value: unknown]; 'draft-change': [] }>()
 const drafts = useWorkflowFieldDrafts()
@@ -57,7 +57,7 @@ function add(): void {
     <legend>{{ kind === 'list' ? '数组条目' : '对象字段' }}</legend>
     <p v-if="!keys.length">{{ kind === 'list' ? '空数组 []' : '空对象 {}' }}{{ modelValue === undefined ? '（尚未设置）' : '' }}</p>
     <div v-for="key in keys" :key="key" class="structured-value-editor__row">
-      <BoundValueField :model-value="value(key)" :field="field?.fields?.find(item => item.key === key)" :title="key" :owner="ownerFor(key)" :test-id="`${testId}-${key}`" :definition="definition" :catalog="catalog" :supports-ref="supportsRef" :supports-template="supportsTemplate" :consumer="consumer ? { ...consumer, field_path: [...consumer.field_path, key] } : null" :readonly="readonly" @update:model-value="commit(key, $event)" @clear="remove(key)" @draft-change="emit('draft-change')" />
+      <BoundValueField :model-value="value(key)" :type="itemType" :secret-keys="secretKeys" :field="field?.fields?.find(item => item.key === key)" :title="key" :owner="ownerFor(key)" :test-id="`${testId}-${key}`" :definition="definition" :catalog="catalog" :supports-ref="supportsRef" :supports-template="supportsTemplate" :consumer="consumer ? { ...consumer, field_path: [...consumer.field_path, key] } : null" :readonly="readonly" @update:model-value="commit(key, $event)" @clear="remove(key)" @draft-change="emit('draft-change')" />
       <template v-if="kind === 'list'">
         <button type="button" class="app-btn app-btn--secondary" :disabled="blocked || key === '0'" @click="move(key, -1)">上移</button>
         <button type="button" class="app-btn app-btn--secondary" :disabled="blocked || Number(key) === array.length - 1" @click="move(key, 1)">下移</button>

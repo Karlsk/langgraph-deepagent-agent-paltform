@@ -5,7 +5,7 @@ import { isStringField } from '@/workflow/v2ParamTypes'
 import { useNodeDescriptorContext } from '@/composables/useNodeDescriptors'
 import BoundValueField from './BoundValueField.vue'
 const props = withDefaults(defineProps<{
-  modelValue: Record<string, unknown>; keys: string[]; section: 'inputs' | 'config'; nodeType?: string;
+  title?: string; labels?: Record<string, string>; modelValue: Record<string, unknown>; keys: string[]; section: 'inputs' | 'config'; nodeType?: string;
   defaults?: Record<string, unknown>; readonly?: boolean; dynamic?: boolean;
   definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null;
 }>(), { nodeType: '', readonly: false, dynamic: false, defaults: () => ({}), catalog: null })
@@ -44,8 +44,8 @@ function add(): void {
 </script>
 <template>
   <fieldset :disabled="readonly" class="node-value-fields-v2">
-    <legend>{{ section }}</legend>
-    <BoundValueField v-for="key in keys" :key="key" :model-value="modelValue[key]" :title="key" :test-id="`${section}-${key}`"
+    <legend>{{ title ?? section }}</legend>
+    <BoundValueField v-for="key in keys" :key="key" :model-value="modelValue[key]" :title="labels?.[key] ?? key" :test-id="`${section}-${key}`"
       :field-path="[section, key]" :type="fieldType(key)" :enum-values="enums(key)"
       :accepted-types="section === 'inputs' ? descriptor?.input_slots[key]?.accepted_types : undefined"
       :supports-ref="section === 'inputs' && (descriptor?.input_slots[key]?.supports_ref ?? dynamic)"

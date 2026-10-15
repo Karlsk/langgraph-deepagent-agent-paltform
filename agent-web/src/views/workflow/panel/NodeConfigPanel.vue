@@ -74,7 +74,7 @@ function selectTab(tab: 'settings' | 'lastrun'): void {
           <label v-if="node.type === 'llm' || node.type === 'react'">Answer <input data-testid="node-is-answer" type="checkbox" :checked="node.is_answer" :disabled="readonly" @change="patch({ is_answer: ($event.target as HTMLInputElement).checked })" /></label>
         </fieldset>
         <OutputNodeForm v-if="node.type === 'output'" :node="node" :definition="definition" :catalog="catalog" :readonly="readonly" @update:node="patch" @update:flow-outputs="emit('update:flowOutputs', $event)" @draft-validity="validity('ports', $event)" @draft-change="emit('draft-change')" />
-        <component :is="form" v-else-if="form" :key="node.key" :node-key="node.key" :config="node.config" :inputs="node.inputs" :definition="definition" :catalog="catalog" :readonly="readonly" @update:config="configPatch" @update:inputs="patch({ inputs: $event })" @draft-validity="validity('ports', $event)" @draft-change="emit('draft-change')" />
+        <component :is="form" v-else-if="form" :key="node.key" :node-key="node.key" :config="node.config" :inputs="node.inputs" v-bind="node.type === 'http' ? { outputs: node.outputs } : {}" :definition="definition" :catalog="catalog" :readonly="readonly" @update:outputs="patch({ outputs: $event })" @update:config="configPatch" @update:inputs="patch({ inputs: $event })" @draft-validity="validity('ports', $event)" @draft-change="emit('draft-change')" />
         <p v-else>此类型使用下方通用 JSON 编辑；是否可运行以服务端校验为准。</p>
         <section class="node-config-panel__outputs">
           <h3 data-testid="node-outputs-title">输出契约（{{ outputSource }}，只读）</h3>

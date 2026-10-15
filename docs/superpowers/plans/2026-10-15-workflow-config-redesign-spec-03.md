@@ -85,11 +85,11 @@
 **Files:** 修改HttpNodeForm、NodeConfigPanel；新`HttpResponseFields.vue`（必要时拆组件）及HTTP组件/跨链路测试，补HTTP runnable契约测试。
 **Interfaces:** 消费Task2/3；只写inputs请求字段、config传输字段及Node.outputs的response声明，status_code:int/url:str固定。
 
-- [ ] RED GET/POST/PUT/DELETE，Header/Query行的固定/ref/template，body对象/数组行保留引号换行/0/false；params与query不静默混合，原高级值保留并解释当前优先级。
-- [ ] RED切response json/object及显式FieldDef冲突；mock建议需用户确认才写入；secret只保存`{ref:['secrets',key]}`，不读或展示解析值。非字符串Header高级值不偷偷stringify。
-- [ ] Run `npm --prefix agent-web run test -- tests/components/http-node-form.spec.ts tests/views/workflow-http-form.spec.ts`及相关HTTP单元，确认FAIL。
-- [ ] GREEN：普通控件完成请求/timeout/retry/SSL/mock；仅编辑response，固定键不删除。按现行运行规则覆盖object额外键failed、json完整保真、子字段单独绑定成功，不裁剪响应或新增PATCH。
-- [ ] 全量门禁，commit `feat(web): configure http requests and response fields`。
+- [x] RED GET/POST/PUT/DELETE，Header/Query行的固定/ref/template，body对象/数组行保留引号换行/0/false；params与query不静默混合，原高级值保留并解释当前优先级。
+- [x] RED切response json/object及显式FieldDef冲突；mock建议需用户确认才写入；secret只保存`{ref:['secrets',key]}`，不读或展示解析值。非字符串Header高级值不偷偷stringify。
+- [x] Run `npm --prefix agent-web run test -- tests/components/http-node-form.spec.ts tests/views/workflow-http-form.spec.ts`及相关HTTP单元，确认FAIL。
+- [x] GREEN：普通控件完成请求/timeout/retry/SSL/mock；仅编辑response，固定键不删除。按现行运行规则覆盖object额外键failed、json完整保真、子字段单独绑定成功，不裁剪响应或新增PATCH。
+- [x] 全量门禁，commit `feat(web): configure http requests and response fields`。
 
 ## Task 5: F04 Python代码、参数与输出
 

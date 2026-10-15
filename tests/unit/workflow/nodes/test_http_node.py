@@ -34,6 +34,7 @@ from app.workflow.models import (
 )
 from app.workflow.nodes.base import set_run_collector
 from app.workflow.nodes.http_node import DEFAULT_OUTPUTS, HTTPConfig, HTTPNode
+from app.workflow.nodes.output_node import OutputNode
 
 pytestmark = pytest.mark.unit
 
@@ -635,3 +636,34 @@ class TestLogging:
         transport, _ = ok_transport()
         patch_httpx(monkeypatch, transport)
         assert outputs_of(run_node(make_node()))["status_code"] == 200
+
+
+@pytest.mark.parametrize("projection", ["object", "json", "subfield"])
+def test_spec03_http_response_contract_matrix(monkeypatch: pytest.MonkeyPatch, projection: str) -> None:
+    """The form's response declaration checks the original value without pruning."""
+    payload = {"count": 0, "enabled": False, "message": 'quoted "value"\nline'}
+    transport, counter = ok_transport(payload)
+    patch_httpx(monkeypatch, transport)
+    declared = [
+        FieldDef(key="status_code", type="int"),
+        FieldDef(key="url", type="str"),
+        FieldDef(key="response", type="object", fields=[FieldDef(key="count", type="int")]),
+    ] if projection == "object" else None
+    node = make_node(outputs=declared)
+    if projection == "object":
+        with pytest.raises(ContractMismatchError):
+            run_node(node)
+        assert counter["calls"] == 1
+        assert payload == {"count": 0, "enabled": False, "message": 'quoted "value"\nline'}
+        return
+    result = run_node(node)
+    assert outputs_of(result)["response"] == payload
+    assert counter["calls"] == 1
+    if projection == "subfield":
+        output = OutputNode(
+            key="out", config={}, inputs={"count": {"ref": ["nodes", node.key, "outputs", "response", "count"]}},
+            outputs=[FieldDef(key="count", type="int")],
+        )
+        forwarded = output.build_runnable().invoke({**_state(), **result})
+        assert forwarded["nodes__out__outputs"] == {"count": 0}
+        assert outputs_of(result)["response"] == payload
