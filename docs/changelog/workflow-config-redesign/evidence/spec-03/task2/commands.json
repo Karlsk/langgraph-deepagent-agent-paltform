@@ -1,0 +1,177 @@
+{
+  "status": "Task2 gates passed; not overall Spec03 acceptance",
+  "base": "305aa893",
+  "unit": {
+    "command": "PYTHONPATH=<owned guard/plugin>:repo UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache uv run --no-sync pytest -m unit -p verify_plugin --durations=15",
+    "exit_code": 0,
+    "passed": 4424,
+    "deselected": 467,
+    "warnings": 8,
+    "seconds": 218.79
+  },
+  "focused_backend": {
+    "passed": 90,
+    "seconds": 4.36
+  },
+  "frontend": {
+    "command": "NODE_OPTIONS=--require=<owned node-network-guard.cjs> npm --prefix agent-web run test -- --maxWorkers=2",
+    "exit_code": 0,
+    "files": 132,
+    "passed": 1391,
+    "seconds": 52.31
+  },
+  "check": {
+    "command": "make check",
+    "exit_code": 0,
+    "pyright_errors": 0,
+    "pyright_warnings": 0
+  },
+  "frontend_typecheck": {
+    "command": "npm --prefix agent-web run type-check",
+    "exit_code": 0
+  },
+  "frontend_build": {
+    "command": "npm --prefix agent-web run build",
+    "exit_code": 0,
+    "warning": "existing >500kB bundle warning"
+  },
+  "initial_runs": {
+    "unit": "1 failed existing mirror expectation materialized unset defaults; updated explicit current fixture expectation, final full passed",
+    "frontend": "1391 assertions passed but runner RPC onTaskUpdate error; exit nonzero retained, rerun maxWorkers=2 passed; final run additionally blocked real TCP/fetch before I/O",
+    "network": "earlier test attempted localhost:3000 resource fetch and sandbox denied it; final guard prevents I/O, provider failure remains caught; no successful external network/LLM calls"
+  },
+  "files": {
+    "task2-pure-red.log": {
+      "sha256": "b24dc449e654c8b8d97df7dcd9dea562a7ffd488c5ec0eea920567b5a741503e",
+      "bytes": 37022
+    },
+    "task2-pure-green1.log": {
+      "sha256": "a93df96f8fe363260f28a33e8f28e772d2b5b6f2c64f8ee72600eb31caca4b84",
+      "bytes": 20955
+    },
+    "task2-pure-green2.log": {
+      "sha256": "d9841cf421b482613f5d4f9a6f7577c5343615823e5ff238fd3243a3fc6cb58e",
+      "bytes": 99
+    },
+    "task2-pure-more-red.log": {
+      "sha256": "d6f309c57daa7070f36903f3e6f9d6c31135df3182498778d33749650cbaa2d8",
+      "bytes": 1235
+    },
+    "task2-pure-identity-red.log": {
+      "sha256": "bc570f9767326871ab64822bd4c35031f6f0562a528578ff54b1d609237e02d0",
+      "bytes": 1295
+    },
+    "task2-pure-green-final.log": {
+      "sha256": "4ee4883a0efea6d1a14874a3b87a14849036ac2ee469a55aad68f4882afeb3f0",
+      "bytes": 99
+    },
+    "task2-api-red.log": {
+      "sha256": "1717090c2cf4adc4557f344432a1bd4366c1ba75ab085f70c2f52a897dcaceb6",
+      "bytes": 12920
+    },
+    "task2-backend-green1.log": {
+      "sha256": "5c6faf0d2303d9b7da6345f9cbc4011476a9d8026be3613ef4802799d8bee21c",
+      "bytes": 8220
+    },
+    "task2-backend-green2.log": {
+      "sha256": "51cb51f6e5e3c1aab317263f6c0918f059ea386993356520b18fcf8786b02724",
+      "bytes": 3235
+    },
+    "task2-wire-roundtrip-red.log": {
+      "sha256": "58da71554f4f980038f0208d4d644b8702a42edbe6cf70b170a998bd923c372c",
+      "bytes": 7051
+    },
+    "task2-wire-roundtrip-green.log": {
+      "sha256": "53e4fa18af7789c29121e57da93bcba9503b214a4ae689dc1363eccff386d7b0",
+      "bytes": 179
+    },
+    "task2-check.log": {
+      "sha256": "abb5aea54f6ba93be606db481e0a8e561f5cd7f20b7dc89e50cca859b005fab0",
+      "bytes": 109
+    },
+    "task2-web-red.log": {
+      "sha256": "c2f784745d074a5227e11506f3884cc8d234807e15ac371260d2a2355e7fba6a",
+      "bytes": 2166
+    },
+    "task2-web-green1.log": {
+      "sha256": "874046002b8ddbfc5fd4ee0fd94536804e25e5521c274e7a2ff94d0b54d1cea3",
+      "bytes": 418
+    },
+    "task2-picker-red.log": {
+      "sha256": "d3ce6c44ccf8591ec57c93f6c1c7d3cfe1c9fc281a382d8cb23d955fd3186add",
+      "bytes": 3188
+    },
+    "task2-picker-green1.log": {
+      "sha256": "2f0a101240d2a84015226a59729c394dd83096ad5fc2a401aeaa04e658e8601f",
+      "bytes": 530
+    },
+    "task2-picker-reason-red.log": {
+      "sha256": "38ae707d6a6d0d170e8f737f087e40edf52cabc98f7eefbf5f1d2d2f9d0f253f",
+      "bytes": 2639
+    },
+    "task2-picker-reason-green.log": {
+      "sha256": "807247ff66cc22ff6d1dd01a1653d2ca426d263f1a81593999426d20c1ab96e3",
+      "bytes": 530
+    },
+    "task2-caller-web.log": {
+      "sha256": "56240d07d2c00a93c107c5e195b2bca974f1ffa22db07586d52da1e3f4ed2f22",
+      "bytes": 10741801
+    },
+    "task2-caller-web-fixed.log": {
+      "sha256": "909bfb5f229517b6a04c3e60176c2f5849d0bc9d34c1b4d5510f6440607b6f43",
+      "bytes": 10592286
+    },
+    "task2-unit.log": {
+      "sha256": "8aaaa9d7d6b69f25f5c793b93717dc39aac30db13516b0d66bb8f00f71bf8421",
+      "bytes": 25417
+    },
+    "task2-unit-final.log": {
+      "sha256": "eed0867ae5bdbf1231e5c13aa0f4e22f9cc60e742f4d45a29cb62a8cf65c7889",
+      "bytes": 22546
+    },
+    "task2-focus-final.log": {
+      "sha256": "305f31982421626a6bd0249fc2481742be50b3e87b1b5448df1ee306bef2eb9e",
+      "bytes": 179
+    },
+    "task2-closed-consumer-red.log": {
+      "sha256": "0af8a0009873490b818276a990e968e665d0f058f9fda387fa821a77cb0161ca",
+      "bytes": 1838
+    },
+    "task2-check-final.log": {
+      "sha256": "abb5aea54f6ba93be606db481e0a8e561f5cd7f20b7dc89e50cca859b005fab0",
+      "bytes": 109
+    },
+    "task2-web-all.log": {
+      "sha256": "2ac842cc91840fc40ed187aa426bb3fc3bb19f08dce9a67fca97b7cc48b4b143",
+      "bytes": 11431355
+    },
+    "task2-web-all-recheck.log": {
+      "sha256": "d76c7a8f1691cf8ced24c93691b9d02424dacc5b00dd7425cb51c16555f1ec59",
+      "bytes": 11415760
+    },
+    "task2-web-final.log": {
+      "sha256": "695c6c4c819566bc1b42c9a3111b4a66a9efef0aa594bf667334551e992a02cc",
+      "bytes": 11408374
+    },
+    "task2-web-build.log": {
+      "sha256": "4c1e4800a373b7e0fbe3c56a0f05d387d4b0d1c23b08466566c3ec38cb283d87",
+      "bytes": 8805
+    },
+    "task2-web-types-final.log": {
+      "sha256": "b8ee705ba348b861ac08b577d0590c5e7cb4056ead97f250af50c167e1c793b2",
+      "bytes": 44
+    },
+    "task2-web-network-guard.log": {
+      "sha256": "6d38e052813fca780f48e1df8a1744e0cf766b4f644800821e740d6db2d2a991",
+      "bytes": 9365
+    },
+    "task1-commit-lint2.log": {
+      "sha256": "d4407b9ac6db35ff6419b5907cf940b68df96b00a09243b4eb7736ac177442cc",
+      "bytes": 39
+    },
+    "task1-commit-typecheck.log": {
+      "sha256": "68199189f2d18e859b61b95710dde85ea799dfdf611fd4932de9c8338064b512",
+      "bytes": 52
+    }
+  }
+}

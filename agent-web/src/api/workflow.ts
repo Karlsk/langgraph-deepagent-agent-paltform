@@ -19,6 +19,8 @@ import { del, get, post, put } from '@/utils/request'
 import { sseFetch } from '@/utils/sse'
 import type { StreamEvent } from '@/types'
 import type { VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import type { VariableCandidatesDTO, WorkflowPreviewRequestDTO } from '@/workflow/variableCandidates'
+export type { WorkflowPreviewRequestDTO } from '@/workflow/variableCandidates'
 
 export interface WorkflowSummary {
   workflow_id: string
@@ -108,10 +110,11 @@ export interface WorkflowValidationPreview {
   definition: WorkflowDefinitionV2DTO
   catalog: VariableCatalogDTO
   warnings: unknown[]
+  candidates?: VariableCandidatesDTO
 }
 
-export function validateWorkflow(definition: WorkflowDefinitionV2DTO): Promise<WorkflowValidationPreview> {
-  return post<WorkflowValidationPreview>('/workflows/validate', definition)
+export function validateWorkflow(request: WorkflowPreviewRequestDTO): Promise<WorkflowValidationPreview> {
+  return post<WorkflowValidationPreview>('/workflows/validate', request)
 }
 
 export function deleteWorkflow(id: string): Promise<{ result: null; metadata: Record<string, unknown> }> {

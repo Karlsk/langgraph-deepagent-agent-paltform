@@ -101,6 +101,20 @@ def _safe_shape_locator(loc: tuple[str | int, ...]) -> str:
 
 def _safe_issue_locator(field: str, definition: dsl.WorkflowDefinition | None = None) -> str:
     """Keep DSL structure, replacing submitted map keys and descendants with `*`."""
+    segments = field.split("/")
+    if segments[0] == "accepted_types":
+        return (
+            field if all(segment.isascii() and segment.isdecimal() for segment in segments[1:]) else "accepted_types/*"
+        )
+    if segments[0] == "consumer":
+        if len(segments) == 1:
+            return field
+        if segments[1] in {"node_key", "field_path", "phase", "binding_mode"} and (
+            len(segments) == 2
+            or (segments[1] == "field_path" and all(part.isascii() and part.isdecimal() for part in segments[2:]))
+        ):
+            return field
+        return "consumer/*"
     parts: list[str] = []
     for segment in field.split("/"):
         if not segment:

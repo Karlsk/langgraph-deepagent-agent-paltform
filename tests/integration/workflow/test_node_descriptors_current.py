@@ -124,7 +124,7 @@ def test_real_postgresql_api_save_preview_debug_and_snippet_share_admission(
     url = "/api/v1/workflows/spec01_api"
     with TestClient(app) as client:
         client.headers["Authorization"] = "Bearer offline-spec01-test"
-        preview = client.post("/api/v1/workflows/validate", json=raw)
+        preview = client.post("/api/v1/workflows/validate", json={"definition": raw})
         assert preview.status_code == 200, preview.text
         saved = client.put(url, json=raw)
         assert saved.status_code == 200, saved.text
@@ -137,7 +137,7 @@ def test_real_postgresql_api_save_preview_debug_and_snippet_share_admission(
 
         event.listen(engine, "before_cursor_execute", observe)
         raw["nodes"].append({"key": "irrelevant", "type": "not_registered_spec01"})
-        rejected = [client.post("/api/v1/workflows/validate", json=raw), client.put(url, json=raw)]
+        rejected = [client.post("/api/v1/workflows/validate", json={"definition": raw}), client.put(url, json=raw)]
         for response in rejected:
             assert response.status_code == 422, response.text
             assert "NODE_TYPE_UNKNOWN" in response.text and "nodes/2/type" in response.text

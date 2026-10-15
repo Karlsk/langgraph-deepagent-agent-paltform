@@ -398,7 +398,7 @@ def test_three_formal_product_paths(
             "x": position["x"] - minx + 400,
             "y": position["y"] - miny + 300,
         }
-    initial = checked(product_client.post("/api/v1/workflows/validate", json=applied), 422)
+    initial = checked(product_client.post("/api/v1/workflows/validate", json={"definition": applied}), 422)
     assert initial["data"]["metadata"]["issues"]
     wired = deepcopy(applied)
     entry = ready["data"]["key_mapping"][selection[0]] if name != "loop" else "loop"
@@ -427,7 +427,7 @@ def test_three_formal_product_paths(
     ]
     wired["edges"].append({"source": "result", "target": "END"})
     wired = editor_draft(wired)
-    validated = checked(product_client.post("/api/v1/workflows/validate", json=wired))
+    validated = checked(product_client.post("/api/v1/workflows/validate", json={"definition": wired}))
     saved = checked(product_client.put(f"/api/v1/workflows/{target['workflow_id']}", json=wired))
     executed = checked(product_client.post(f"/api/v1/workflows/{target['workflow_id']}/tasks", json={}))
     result = executed["data"]

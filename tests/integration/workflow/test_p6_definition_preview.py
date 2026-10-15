@@ -87,13 +87,13 @@ def test_preview_matches_put_validation_without_writes(client: TestClient) -> No
     assert client.put("/workflows/child", json=leaf().model_dump(mode="json")).status_code == 200
     invalid = caller(pin=None).model_dump(mode="json")
     invalid["nodes"][0]["config"]["inherit_input"] = True
-    preview = client.post("/workflows/validate", json=invalid)
+    preview = client.post("/workflows/validate", json={"definition": invalid})
     saved = client.put("/workflows/parent", json=invalid)
     assert preview.status_code == saved.status_code == 422
     assert preview.json()["data"]["metadata"]["issues"] == saved.json()["data"]["metadata"]["issues"]
 
     valid = caller(pin=None).model_dump(mode="json")
-    preview = client.post("/workflows/validate", json=valid)
+    preview = client.post("/workflows/validate", json={"definition": valid})
     assert preview.status_code == 200, preview.text
     data = preview.json()["data"]
     assert set(data) == {"definition", "catalog", "warnings"}
@@ -114,10 +114,10 @@ def test_preview_does_not_change_versions_references_mirror_registry_or_runs(
     registry = client.app.state.workflow_registry
     before = _snapshot(pg_engine, mirror_dir, registry)
     valid = caller(pin=None).model_dump(mode="json")
-    assert client.post("/workflows/validate", json=valid).status_code == 200
+    assert client.post("/workflows/validate", json={"definition": valid}).status_code == 200
     assert _snapshot(pg_engine, mirror_dir, registry) == before
     valid["nodes"][0]["config"]["inherit_input"] = True
-    assert client.post("/workflows/validate", json=valid).status_code == 422
+    assert client.post("/workflows/validate", json={"definition": valid}).status_code == 422
     assert _snapshot(pg_engine, mirror_dir, registry) == before
 
 
@@ -125,7 +125,7 @@ def test_put_revalidates_after_preview_fact_change(client: TestClient) -> None:
     """A later child version is selected by PUT, never cached from the preview."""
     assert client.put("/workflows/child", json=leaf().model_dump(mode="json")).status_code == 200
     candidate = caller(pin=None).model_dump(mode="json")
-    preview = client.post("/workflows/validate", json=candidate)
+    preview = client.post("/workflows/validate", json={"definition": candidate})
     assert preview.status_code == 200
     assert preview.json()["data"]["definition"]["nodes"][0]["config"]["version"] == 1
     assert client.put("/workflows/child", json=leaf().model_dump(mode="json")).status_code == 200
@@ -173,7 +173,7 @@ def test_put_rechecks_provider_after_admission_before_commit(
     }
     payload["nodes"][1]["inputs"] = {"value": {"ref": ["nodes", "emit", "outputs", "response"]}}
     try:
-        preview = client.post("/workflows/validate", json=payload)
+        preview = client.post("/workflows/validate", json={"definition": payload})
         assert preview.status_code == 200, preview.text
         valid = {**payload, "workflow_id": "provider_valid"}
         assert client.put("/workflows/provider_valid", json=valid).status_code == 200
@@ -285,7 +285,7 @@ def test_rich_get_edit_preview_put_publish_task_and_audit(
     loaded["description"] = "edited through v2"
     loaded["ui_layout"]["nodes"]["route"]["x"] = 42
     before = _snapshot(pg_engine, mirror_dir, client.app.state.workflow_registry)
-    preview = client.post("/workflows/validate", json=loaded)
+    preview = client.post("/workflows/validate", json={"definition": loaded})
     assert preview.status_code == 200, preview.text
     assert _snapshot(pg_engine, mirror_dir, client.app.state.workflow_registry) == before
     saved = client.put("/workflows/cross_path", json=loaded)
@@ -328,7 +328,7 @@ def test_unknown_plugin_roundtrip_preserves_without_claiming_execution(client: T
     payload["nodes"][0].update(
         type="future_plugin", config={"nested": [1, {"flag": True}]}, inputs={"literal": {"deep": [1, 2]}}
     )
-    preview = client.post("/workflows/validate", json=payload)
+    preview = client.post("/workflows/validate", json={"definition": payload})
     assert preview.status_code == 422, preview.text
     assert preview.json()["data"]["metadata"]["issues"][0]["code"] == "NODE_TYPE_UNKNOWN"
     saved = client.put("/workflows/plugin_draft", json=payload)

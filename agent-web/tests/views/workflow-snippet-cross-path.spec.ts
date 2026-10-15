@@ -46,7 +46,7 @@ beforeEach(() => {
     } else if (config.url?.endsWith('/snippet')) {
       expect(raw).toEqual({ definition: selected.source, node_keys: selected.selection })
       envelope = selected.export
-    } else if (config.url === '/workflows/validate') { expect(raw).toEqual(selected.wired); envelope = selected.validate }
+    } else if (config.url === '/workflows/validate') { expect(raw).toEqual({ definition: selected.wired }); envelope = selected.validate }
     else if (config.method === 'put') { expect(raw).toEqual(selected.wired); envelope = selected.save; currentDefinition = selected.save.data }
     else if (config.url?.endsWith('/tasks')) { expect(raw).toEqual({}); envelope = selected.tasks }
     else if (config.url === '/workflows' || config.url?.includes('/runs') || config.url?.startsWith('/apps')) envelope = { code: 200, message: 'success', data: [] }

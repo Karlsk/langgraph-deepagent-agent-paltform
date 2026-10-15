@@ -27,7 +27,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
         ("GET", "/workflows/capabilities", None, 200),
         ("PUT", "/workflows/echo_demo", auth_fixtures._SAVE_PAYLOAD, 200),
         ("DELETE", "/workflows/echo_demo", None, 200),
-        ("POST", "/workflows/validate", auth_fixtures._SAVE_PAYLOAD, 200),
+        ("POST", "/workflows/validate", {"definition": auth_fixtures._SAVE_PAYLOAD}, 200),
         ("POST", "/workflows/sync", {"dry_run": True}, 200),
         ("POST", "/workflows/echo_demo/publish", {}, 200),
         ("POST", "/workflows/echo_demo/nodes/greet/debug/prepare", {}, 422),

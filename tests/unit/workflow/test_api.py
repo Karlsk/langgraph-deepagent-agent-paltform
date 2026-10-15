@@ -2267,7 +2267,7 @@ def test_spec01_put_and_preview_share_parameter_diagnostics(
     )
     for response in [
         _put(save_client, "shared_admission", payload),
-        save_client.post("/workflows/validate", json=payload),
+        save_client.post("/workflows/validate", json={"definition": payload}),
     ]:
         assert response.status_code == 422
         assert any(

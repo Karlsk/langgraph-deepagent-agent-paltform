@@ -239,7 +239,7 @@ export function useWorkflowDesignerV2() {
     isValidating.value = true
     fieldIssues.value = []
     try {
-      const preview = await validateWorkflow(submitted)
+      const preview = await validateWorkflow({ definition: submitted })
       if (revision !== startedRevision) return false
       catalog.value = preview.catalog
       previewDefinition.value = cloneWorkflow(preview.definition)
@@ -284,7 +284,7 @@ export function useWorkflowDesignerV2() {
     fieldIssues.value = []
     const submitted = cloneWorkflow(definition.value)
     try {
-      await validateWorkflow(submitted)
+      await validateWorkflow({ definition: submitted })
       const saved = await saveWorkflow(submitted.workflow_id, submitted)
       if (!isV2Definition(saved)) throw new Error('invalid_saved_definition')
       project(saved)

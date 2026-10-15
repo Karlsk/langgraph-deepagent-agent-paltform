@@ -40,7 +40,7 @@ def test_normalized_definition_snapshot_mirror_task_and_node_audit_roundtrip(
             "workflow_test",
         )
     raw = definition().model_dump(mode="json")
-    preview = client.post("/workflows/validate", json=raw)
+    preview = client.post("/workflows/validate", json={"definition": raw})
     assert preview.status_code == 200, preview.text
     with Session(pg_engine) as session:
         assert session.exec(select(WorkflowVersionAsset)).all() == []

@@ -1166,7 +1166,7 @@ run 独立的线程安全收集器按实际完成顺序记录，不能靠节点�
 | `GET /workflows` | 当前 DB 定义摘要，按 workflow_id 排序；registry 仅为缓存，不覆盖 DB 真源 |
 | `GET /workflows/{id}` | 从三表一致性重建完整 DSL（format=json\|yaml）；未知 ID → 404，无磁盘 fallback |
 | `PUT /workflows/{id}` | DSL 解析 → validate_definition/既有安全守卫 → DB 事务分配版本并保存三表/不可变 draft 快照 → commit → 权威回读并发布未编译定义、尽力更新镜像（两者失败互不阻断）。即使正文与上次相同也创建新 draft；200 data 仍为完整 DSL；DB 失败 rollback/500，镜像失败仅 metadata 告警 |
-| `POST /workflows/validate` | P6-01A：登录用户无写入预检，接收完整 `WorkflowDefinition` JSON；独立 `workflows_validate` 限流键。成功 200 data=`{definition,catalog,warnings}`；失败 422 `data.metadata.issues` 为 `{field,message,code}` 清单。认证/授权沿用 401/403，DB 不可用为 503 |
+| `POST /workflows/validate` | Spec03（§4.21）：登录用户无写入预检，仅接收 `{definition,consumer?,accepted_types?}`；独立 `workflows_validate` 限流键。成功 200 data=`{definition,catalog,warnings,candidates?}`，无consumer定向省略candidates；失败 422 `data.metadata.issues` 为 `{field,message,code}` 清单。认证/授权沿用 401/403，DB 不可用为 503 |
 | `POST /workflows/{id}/tasks` | 新（P5）：body = inputs 对象（不解包 `input`）→ `{outputs, run_id, workflow_version, duration_ms}`；422 字段级；kind=chat → 409；当前定义可为 draft |
 | `POST /workflows/{id}/tasks/stream` | P6-01B：同 `/tasks` body/当前定义及子流 pin 闭包，登录用户、独立 `workflows_tasks_stream` 限流；开流前 404/409/422/503，无 run；成功返回 `text/event-stream`，一次执行 |
 | `GET /workflows/{id}/tasks/updates?task_id=&cursor=` | P6-01B：登录用户、独立 `workflows_tasks_updates` 限流；创建者且 workflow_id 匹配才可补读；未知/越权 404，负 cursor 422，缓存不可读 503 |

@@ -157,7 +157,13 @@ def test_three_table_truth_and_canonical_unicode_order(sync_session: Session) ->
     assert list(parsed) == sorted(parsed)
     assert list(parsed["config"]) == ["a", "z"]
     assert parsed["config"]["z"] == [3, 1, 2]
-    assert parsed["nodes"] == [node.model_dump(mode="json") for node in definition.nodes]
+    assert parsed["nodes"] == [
+        {
+            **node.model_dump(mode="json"),
+            "outputs": [{"key": "result", "type": "str", "required": True, "description": "", "fields": None}],
+        }
+        for node in definition.nodes
+    ]
     assert parsed["edges"] == [edge.model_dump(mode="json") for edge in definition.edges]
     retained = sync_session.get(WorkflowDefinitionAsset, "test_wf")
     assert retained is not None and retained.body == "wrong"

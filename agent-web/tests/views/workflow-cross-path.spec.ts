@@ -23,7 +23,7 @@ it('walks real designer/canvas DOM through edit, preview, save, publish, task an
   let stored = cloneWorkflow(richWorkflow)
   // Same executable fixture as the guarded DB test; transport is mocked for DOM isolation.
   api.getWorkflow.mockImplementation(() => Promise.resolve(cloneWorkflow(stored)))
-  api.validateWorkflow.mockImplementation(def => Promise.resolve({ definition: cloneWorkflow(def), catalog: { sys: [], input: [], config: [], state: [], nodes: {} }, warnings: [] }))
+  api.validateWorkflow.mockImplementation(({ definition }) => Promise.resolve({ definition: cloneWorkflow(definition), catalog: { sys: [], input: [], config: [], state: [], nodes: {} }, warnings: [] }))
   api.saveWorkflow.mockImplementation((_id, def) => { stored = { ...cloneWorkflow(def), version: 8, status: 'draft' }; return Promise.resolve(cloneWorkflow(stored)) })
   api.publishWorkflow.mockImplementation(() => { stored = { ...stored, version: 9, status: 'published' }; return Promise.resolve({ version: 9, published_at: '2026-09-28' }) })
   api.streamTask.mockImplementation(async (_id, _inputs, onFrame) => {

@@ -100,11 +100,11 @@ describe('@/api/workflow 列表与详情', () => {
 })
 
 describe('@/api/workflow 写路径（spec-16 预留）', () => {
-  it('validateWorkflow: POST /workflows/validate sends the complete v2 document', async () => {
+  it('validateWorkflow: POST /workflows/validate sends the current definition wrapper', async () => {
     const preview = { definition: richWorkflow, catalog: {}, warnings: [] }
     requestMock.post.mockResolvedValueOnce(preview)
-    await expect(validateWorkflow(richWorkflow)).resolves.toBe(preview)
-    expect(requestMock.post).toHaveBeenCalledWith('/workflows/validate', richWorkflow)
+    await expect(validateWorkflow({ definition: richWorkflow })).resolves.toBe(preview)
+    expect(requestMock.post).toHaveBeenCalledWith('/workflows/validate', { definition: richWorkflow })
   })
   it('saveWorkflow: PUT /workflows/{id} 全量 body', async () => {
     const def = definitionFixture()

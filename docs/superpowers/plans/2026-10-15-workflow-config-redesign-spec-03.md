@@ -62,12 +62,12 @@
 **Files:** 新variable_candidates.py、`useVariableCandidates.ts`、`variableCandidates.ts`、`tests/unit/workflow/test_variable_candidates.py`、`test_editor_preview_api.py`；修改validation/catalog/api、api/workflow、VariablePickerV2、labels、useWorkflowDesignerV2、全部preview调用及相关测试。
 **Interfaces:** 产出`build_variable_candidates(defn, consumer, *, ctx, accepted_types=None)`及wrapper预检API；前端`validateWorkflow(request: WorkflowPreviewRequestDTO): Promise<WorkflowValidationPreview>`。`useVariableCandidates`消费definition/node/field_path/phase/binding_mode/accepted_types并返回loading/error/revision/entries/authoritative/refresh；内部请求序号不入DSL。
 
-- [ ] RED矩阵：future/互斥兄弟/body外/cycle旧轮不可用，边条件可读source完成值，Loop phase必须与真实字段/配置匹配；非法consumer定位`consumer/…`，不存在的可编辑输入叶可申请候选，但静态代码/config、不存在节点及ref对象内部的path段不能伪装为消费位置。
-- [ ] RED类型/模式：int→float允许、bool→int拒绝；str槽整值ref过滤，模板可字符串化其它类型，list槽不能冒充模板；accepted_types只收窄；json不展开，state保留，secrets无条目；同名节点显示类型/短key，路径仍是身份。
-- [ ] Run上述两个新unit文件及`npm --prefix agent-web run test -- tests/components/variable-picker-v2.spec.ts tests/workflow/variable-candidates.spec.ts`，确认FAIL。
-- [ ] GREEN：一次预检使用同一只读事实快照准备definition/ctx；候选调用既有纯ref判定，增加必要的消费位置适配而不复制拓扑。更新所有POST调用为`{definition,…}`，不保留旧wire适配。
-- [ ] GREEN：picker按source分组搜索；不可用条目有原因，当前失效绑定保留。doc/descriptor/consumer变化立即失效；迟到响应不覆盖新文档。无法预检时标暂定：仅提供可由本地声明确认的input/config/state/合适sys读取，node输出等未获证明条目不可冒充可用；高级已有ref保留待服务端校验。
-- [ ] 全量unit/lint/typecheck、前端type-check/test/build/token通过；commit `feat(workflow): provide consumer-aware variable candidates`。
+- [x] RED矩阵：future/互斥兄弟/body外/cycle旧轮不可用，边条件可读source完成值，Loop phase必须与真实字段/配置匹配；非法consumer定位`consumer/…`，不存在的可编辑输入叶可申请候选，但静态代码/config、不存在节点及ref对象内部的path段不能伪装为消费位置。
+- [x] RED类型/模式：int→float允许、bool→int拒绝；str槽整值ref过滤，模板可字符串化其它类型，list槽不能冒充模板；accepted_types只收窄；json不展开，state保留，secrets无条目；同名节点显示类型/短key，路径仍是身份。
+- [x] Run上述两个新unit文件及`npm --prefix agent-web run test -- tests/components/variable-picker-v2.spec.ts tests/workflow/variable-candidates.spec.ts`，确认FAIL。
+- [x] GREEN：一次预检使用同一只读事实快照准备definition/ctx；候选调用既有纯ref判定，增加必要的消费位置适配而不复制拓扑。更新所有POST调用为`{definition,…}`，不保留旧wire适配。
+- [x] GREEN：picker按source分组搜索；不可用条目有原因，当前失效绑定保留。doc/descriptor/consumer变化立即失效；迟到响应不覆盖新文档。无法预检时标暂定：仅提供可由本地声明确认的input/config/state/合适sys读取，node输出等未获证明条目不可冒充可用；高级已有ref保留待服务端校验。
+- [x] 全量unit/lint/typecheck、前端type-check/test/build/token通过；commit `feat(workflow): provide consumer-aware variable candidates`。
 
 ## Task 3: F02 共同值控件与字段草稿
 

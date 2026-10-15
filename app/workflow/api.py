@@ -56,6 +56,9 @@ from app.schemas.workflow_snippet import SnippetExportRequest, SnippetPrepareReq
 from app.services.workflow.snippet import export_workflow_snippet, prepare_workflow_snippet
 from app.workflow.snippet_models import SnippetLimits, JsonObject, _snippet_wire
 from app.schemas.workflow_debug import DebugExecuteRequest, DebugLimits, DebugPrepareRequest
+from app.schemas.workflow_editor import WorkflowPreviewRequest, WorkflowValidationPreview
+from app.workflow.editor_contracts import VariableCandidates, VariableConsumer
+from app.workflow.variable_candidates import build_variable_candidates
 from app.services.workflow.node_debug import (
     NodeDebugExecution,
     NodeDebugWorkers,
@@ -111,6 +114,7 @@ from app.workflow.store import (
     _pin_warnings,
     _publish_definition_committed,
     _preview_definition,
+    _preview_definition_with_context,
     _remove_definition_mirror,
     _save_definition_committed,
     _validate_workflow_id,
@@ -224,7 +228,7 @@ def _definition_summary(definition: dsl.WorkflowDefinition) -> dict[str, Any]:
 
 def _dsl_to_view(definition: dsl.WorkflowDefinition, *, as_yaml: bool = False) -> dict[str, Any]:
     """Project a DSL definition for the wire: JSON dict, or ``{"yaml_text": ...}``."""
-    view = definition.model_dump(mode="json")
+    view = cast(dict[str, Any], _snippet_wire(definition))
     if as_yaml:
         return {"yaml_text": yaml_safe_dump(view, allow_unicode=True, sort_keys=False)}
     return view
@@ -287,6 +291,39 @@ def _parse_dsl_payload(payload: dict[str, Any], workflow_id: str) -> dsl.Workflo
 def _request_issue(code: str, path: tuple[str, ...], message: str) -> ValidationReport:
     """Build a safe field locator without putting submitted values in messages."""
     return ValidationReport(issues=[ValidationIssue(code=code, path=path, message=message)])
+
+
+def _validate_preview_request(payload: Any) -> tuple[WorkflowPreviewRequest | None, ValidationReport]:
+    """Parse the single current wrapper while retaining safe DSL-relative diagnostics."""
+    if not isinstance(payload, dict) or "definition" not in payload:
+        return None, _request_issue("DSL_SHAPE_INVALID", ("definition",), "preview requires definition")
+    if set(payload) - {"definition", "consumer", "accepted_types"}:
+        return None, _request_issue("DSL_SHAPE_INVALID", (), "preview contains unsupported fields")
+    definition, report = _validate_request_definition(payload["definition"])
+    if definition is None:
+        return None, report
+    try:
+        request = WorkflowPreviewRequest.model_validate({**payload, "definition": definition})
+    except ValidationError as exc:
+        issues: list[ValidationIssue] = []
+        for error in exc.errors(include_url=False, include_input=False, include_context=False):
+            location = error["loc"]
+            if not location:
+                location = ("accepted_types",)
+            if error["type"] == "extra_forbidden":
+                location = location[:-1]
+            # Only schema-owned field names and numeric positions may reach the wire.
+            allowed = {"consumer", "node_key", "field_path", "phase", "binding_mode", "accepted_types"}
+            path = tuple(str(segment) for segment in location if segment in allowed or isinstance(segment, int))
+            issues.append(
+                ValidationIssue(
+                    code="VARIABLE_CONSUMER_INVALID",
+                    path=path,
+                    message="preview consumer or accepted_types shape invalid",
+                )
+            )
+        return None, ValidationReport(issues=issues)
+    return request, report
 
 
 def _validate_request_definition(
@@ -416,16 +453,31 @@ def _provider_ref_report(db: DBSession, definition: dsl.WorkflowDefinition, *, l
 
 
 def _preview_with_provider_facts(
-    db: DBSession, definition: dsl.WorkflowDefinition, *, max_nesting_depth: int
-) -> tuple[dsl.WorkflowDefinition, ValidationReport]:
+    db: DBSession,
+    definition: dsl.WorkflowDefinition,
+    *,
+    max_nesting_depth: int,
+    consumer: VariableConsumer | None = None,
+    accepted_types: list[dsl.FieldType] | None = None,
+) -> tuple[dsl.WorkflowDefinition, ValidationReport, VariableCandidates | None]:
     """Read provider and dependency facts from one read-only transaction snapshot."""
     if db.get_bind().dialect.name == "postgresql":
         db.connection().execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
     with db.no_autoflush:
         report = _provider_ref_report(db, definition, lock=False)
         if not report.ok:
-            return definition.model_copy(deep=True), report
-        return _preview_definition(db, definition, max_nesting_depth=max_nesting_depth)
+            return definition.model_copy(deep=True), report, None
+        if consumer is None:
+            prepared, report = _preview_definition(db, definition, max_nesting_depth=max_nesting_depth)
+            return prepared, report, None
+        prepared, report, ctx = _preview_definition_with_context(db, definition, max_nesting_depth=max_nesting_depth)
+        if not report.ok:
+            return prepared, report, None
+        candidates, candidate_report = build_variable_candidates(
+            prepared, consumer, ctx=ctx, accepted_types=accepted_types
+        )
+        report.issues.extend(candidate_report.issues)
+        return prepared, report, candidates
 
 
 def _save_and_reload(
@@ -1462,11 +1514,17 @@ async def validate_workflow(
 ) -> JSONResponse:
     """Preview a complete DSL definition using current facts without saving it."""
     try:
-        definition, request_report = await run_in_threadpool(_validate_request_definition, payload)
-        if definition is None:
+        preview_request, request_report = await run_in_threadpool(_validate_preview_request, payload)
+        if preview_request is None:
             return _request_rejection(request_report)
-        prepared, report = await run_in_threadpool(
-            _preview_with_provider_facts, db, definition, max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH
+        definition = preview_request.definition
+        prepared, report, candidates = await run_in_threadpool(
+            _preview_with_provider_facts,
+            db,
+            definition,
+            max_nesting_depth=settings.WORKFLOW_SUBWORKFLOW_MAX_DEPTH,
+            consumer=preview_request.consumer,
+            accepted_types=preview_request.accepted_types,
         )
     except SQLAlchemyError:
         logger.exception("api_workflow_preview_database_unavailable")
@@ -1474,11 +1532,9 @@ async def validate_workflow(
     if not report.ok:
         return _request_rejection(report, definition)
     warnings = list(_pin_warnings(prepared, report))
-    data = {
-        "definition": prepared.model_dump(mode="json"),
-        "catalog": build_catalog(prepared).model_dump(mode="json"),
-        "warnings": warnings,
-    }
+    data = WorkflowValidationPreview(
+        definition=prepared, catalog=build_catalog(prepared), warnings=warnings, candidates=candidates
+    ).model_dump(mode="json")
     return JSONResponse(status_code=200, content={"code": 200, "message": "success", "data": data})
 
 
@@ -1553,7 +1609,7 @@ async def save_workflow(
         metadata["warnings"] = warnings
     logger.info("api_workflow_saved", workflow_id=workflow_id, version=stored.definition.version)
     return _project_to_host_envelope(
-        ApiResponse(success=True, data=stored.definition.model_dump(mode="json"), metadata=metadata), 200
+        ApiResponse(success=True, data=_snippet_wire(stored.definition), metadata=metadata), 200
     )
 
 

@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import VariablePickerV2 from '@/views/workflow/panel/VariablePickerV2.vue'
 import { createBlankWorkflow, type VariableCatalogDTO } from '@/workflow/v2Model'
+const validate = vi.hoisted(() => vi.fn())
+vi.mock('@/api/workflow', () => ({ validateWorkflow: validate }))
 const field = { key: 'question', type: 'str' as const, required: true, default: null, description: '' }
 const definition = { ...createBlankWorkflow('new', 'task'), inputs: [field], config: { limit: 4 } }
 const catalog: VariableCatalogDTO = { sys: [], input: [{ path: ['input', 'verified'], type: 'str', description: 'verified' }], config: [], state: [], nodes: {} }
@@ -19,7 +21,8 @@ describe('v2 variable picker', () => {
   it('switches to server catalog and never labels provisional items authoritative', async () => {
     const wrapper = mount(VariablePickerV2, { props: { definition, catalog: null } })
     await wrapper.setProps({ catalog })
-    expect(wrapper.text()).toContain('权威')
+    expect(wrapper.text()).toContain('声明目录')
+    expect(wrapper.text()).not.toContain('权威')
     expect(wrapper.text()).toContain('input.verified')
     expect(wrapper.text()).not.toContain('input.question')
     await wrapper.setProps({ catalog: null })
@@ -58,4 +61,28 @@ it('uses authoritative node metadata and makes readonly selection nonmutating', 
   expect(wrapper.text()).toContain('nodes.upstream.meta.finished_at')
   await wrapper.get('[data-testid="insert-ref"]').trigger('click')
   expect(wrapper.emitted('select')).toBeUndefined()
+})
+
+it('groups and searches scoped results, explains disabled entries and retains a missing current binding', async () => {
+  const consumer = { node_key: 'writer', field_path: ['nodes', '0', 'inputs', 'user_prompt'], phase: 'input' as const, binding_mode: 'ref' as const }
+  const entries = [
+    { path: ['input', 'question'], label: 'input.question', source: 'input', type: 'str', available: true, reason: null, declaration_path: ['inputs', '0'] },
+    { path: ['nodes', 'future', 'outputs', 'response'], label: 'Future.response', source: 'node', type: 'str', available: false, reason: 'REF_DOWNSTREAM', declaration_path: ['nodes', '1', 'outputs'] },
+  ]
+  validate.mockResolvedValue({ definition, catalog, warnings: [], candidates: { revision: 'a'.repeat(64), entries } })
+  const wrapper = mount(VariablePickerV2, { props: { definition, catalog: null, consumer, currentPath: ['nodes', 'deleted', 'outputs', 'text'] } })
+  await flushPromises()
+  expect(validate).toHaveBeenCalledWith({ definition, consumer })
+  expect(wrapper.text()).toContain('权威')
+  expect(wrapper.text()).toContain('后续节点尚未执行')
+  expect(wrapper.findAll('optgroup').map(group => group.attributes('label'))).toEqual(['工作流输入', '节点输出'])
+  expect(wrapper.get('[data-testid="current-binding"]').text()).toContain('deleted.text')
+  expect(wrapper.get('[data-testid="insert-ref"]').attributes('disabled')).toBeDefined()
+  await wrapper.get('[data-testid="variable-search"]').setValue('future')
+  expect(wrapper.findAll('option').some(option => option.text().includes('input.question'))).toBe(false)
+  const future = wrapper.findAll('option').find(option => option.text().includes('Future.response'))!
+  expect(future.attributes('disabled')).toBeDefined()
+  await wrapper.setProps({ definition: { ...definition, description: 'new draft' } })
+  expect(wrapper.text()).not.toContain('权威')
+  expect(wrapper.get('[data-testid="current-binding"]').text()).toContain('deleted.text')
 })

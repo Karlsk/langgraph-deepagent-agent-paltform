@@ -18,7 +18,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import structlog
 import yaml
@@ -39,6 +39,7 @@ from app.models.workflow_definition import (
 )
 from app.workflow import dsl
 from app.workflow.models import WorkflowNotFoundError
+from app.workflow.snippet_models import _snippet_wire
 from app.workflow.rules import MAX_DEPTH, SubWorkflowNodeConfig
 from app.workflow.validation import (
     Phase,
@@ -279,7 +280,7 @@ def delete_definition_yaml(workflow_id: str, *, session: Session | None = None) 
 
 def _render_dsl_body(definition: dsl.WorkflowDefinition) -> str:
     """Render the YAML body of a schema-2 DSL definition."""
-    return yaml.safe_dump(definition.model_dump(mode="json"), allow_unicode=True, sort_keys=True)
+    return yaml.safe_dump(_snippet_wire(definition), allow_unicode=True, sort_keys=True)
 
 
 def _dsl_parent_values(definition: dsl.WorkflowDefinition, *, body: str, content_hash: str) -> dict[str, Any]:
@@ -291,8 +292,8 @@ def _dsl_parent_values(definition: dsl.WorkflowDefinition, *, body: str, content
         "description": definition.description,
         "status": definition.status,
         "entry_point": definition.entry_point,
-        "inputs": [f.model_dump(mode="json") for f in definition.inputs],
-        "outputs": [f.model_dump(mode="json") for f in definition.outputs],
+        "inputs": [_snippet_wire(f) for f in definition.inputs],
+        "outputs": [_snippet_wire(f) for f in definition.outputs],
         "features": definition.features.model_dump(mode="json"),
         "config": definition.config,
         "secrets": {k: s.model_dump(mode="json") for k, s in definition.secrets.items()},
@@ -344,6 +345,14 @@ def _preview_definition(
     session: Session, definition: dsl.WorkflowDefinition, *, max_nesting_depth: int
 ) -> tuple[dsl.WorkflowDefinition, ValidationReport]:
     """Validate and pin an isolated candidate using current DB facts, without writes."""
+    prepared, report, _ctx = _preview_definition_with_context(session, definition, max_nesting_depth=max_nesting_depth)
+    return prepared, report
+
+
+def _preview_definition_with_context(
+    session: Session, definition: dsl.WorkflowDefinition, *, max_nesting_depth: int
+) -> tuple[dsl.WorkflowDefinition, ValidationReport, ValidationContext]:
+    """Expose the same request-owned facts for editor projections without another DB read."""
     _validate_workflow_id(definition.workflow_id)
     with session.no_autoflush:
         ctx = _load_validation_context(session, definition, max_nesting_depth=max_nesting_depth)
@@ -353,7 +362,7 @@ def _preview_definition(
         kind_issue = _kind_immutability_issue(stored.kind if stored is not None else None, definition)
         if kind_issue is not None:
             report.issues.insert(0, kind_issue)
-    return prepared, report
+    return prepared, report, ctx
 
 
 def _pin_warnings(definition: dsl.WorkflowDefinition, report: ValidationReport) -> tuple[dict[str, Any], ...]:
@@ -386,7 +395,7 @@ def _save_definition_committed(
                 deep=True, update={"version": _next_version(session, definition.workflow_id), "status": "draft"}
             )
             # Match JSON column normalization before declaring this the committed result.
-            stored = dsl.WorkflowDefinition.model_validate(stored.model_dump(mode="json"))
+            stored = dsl.WorkflowDefinition.model_validate(_snippet_wire(stored))
             body = _render_dsl_body(stored)
             asset = _upsert_dsl_definition(session, stored, body)
             session.flush()
@@ -436,7 +445,7 @@ def _publish_definition_committed(session: Session, workflow_id: str, comment: s
             stored = prepared.model_copy(
                 deep=True, update={"version": _next_version(session, workflow_id), "status": "published"}
             )
-            stored = dsl.WorkflowDefinition.model_validate(stored.model_dump(mode="json"))
+            stored = dsl.WorkflowDefinition.model_validate(_snippet_wire(stored))
             body = _render_dsl_body(stored)
             asset = _upsert_dsl_definition(session, stored, body, comment=comment)
             session.flush()
@@ -499,7 +508,7 @@ def _upsert_dsl_definition(
                 type=node.type,
                 config=node.config,
                 inputs=node.inputs,
-                outputs=[f.model_dump(mode="json") for f in node.outputs],
+                outputs=[cast(dict[str, Any], _snippet_wire(f)) for f in node.outputs],
                 is_answer=node.is_answer,
             )
         )

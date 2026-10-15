@@ -110,7 +110,7 @@ class TestWriteEndpointAuth:
         """A rejected bearer token fails before preview reads any workflow facts."""
         with patch("app.api.v1.auth.verify_token", return_value=None):
             response = client.post(
-                "/workflows/validate", headers={"Authorization": "Bearer invalid-token"}, json=_SAVE_PAYLOAD
+                "/workflows/validate", headers={"Authorization": "Bearer invalid-token"}, json={"definition": _SAVE_PAYLOAD}
             )
         assert response.status_code == 401
 
@@ -122,7 +122,7 @@ class TestWriteEndpointAuth:
             return regular_user
 
         client.app.dependency_overrides[get_current_user] = mock_get_current_user
-        response = client.post("/workflows/validate", json=_SAVE_PAYLOAD)
+        response = client.post("/workflows/validate", json={"definition": _SAVE_PAYLOAD})
         assert response.status_code == 200
 
     def test_delete_without_auth_returns_403(self, client: TestClient) -> None:

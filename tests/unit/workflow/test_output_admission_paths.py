@@ -94,11 +94,15 @@ def test_preview_and_put_return_identical_normalized_contract_and_zero_preview_w
     raw = definition().model_dump(mode="json")
     with monkeypatch.context() as guard:
         guard.setattr(Session, "commit", lambda *_: pytest.fail("preview wrote the database"))
-        response = client.post("/workflows/validate", json=raw)
+        response = client.post("/workflows/validate", json={"definition": raw})
     assert response.status_code == 200, response.text
     preview = response.json()["data"]["definition"]
     assert [f["key"] for f in preview["outputs"]] == ["summary", "count"]
-    assert preview["nodes"][1]["outputs"] == preview["outputs"]
+    assert [(field["key"], field["type"]) for field in preview["nodes"][1]["outputs"]] == [
+        (field["key"], field["type"]) for field in preview["outputs"]
+    ]
+    assert "default" not in preview["nodes"][1]["outputs"][1]
+    assert preview["outputs"][1]["default"] is None
     with Session(database_engine) as session:
         assert session.exec(select(WorkflowVersionAsset)).all() == []
         assert session.exec(select(WorkflowDefinitionAsset)).all() == []
@@ -124,6 +128,34 @@ def test_preview_and_put_return_identical_normalized_contract_and_zero_preview_w
                 assert result.status == "success", result.error_message
                 assert result.output == {"summary": 'quoted "summary"', "count": 0}
         assert session.exec(select(WorkflowVersionAsset)).one().body == version.body
+
+
+def test_save_reload_and_snapshot_preserve_input_default_presence(client: TestClient, database_engine: Engine) -> None:
+    """An optional unset input must not become an explicit null when preview is saved and reloaded."""
+    raw = definition().model_dump(mode="json")
+    raw["inputs"] = [
+        {"key": "unset", "required": False},
+        {"key": "explicit", "type": "json", "required": False, "default": None},
+        {"key": "count", "type": "int", "required": False, "default": 0},
+        {"key": "flag", "type": "bool", "required": False, "default": False},
+    ]
+    preview = client.post("/workflows/validate", json={"definition": raw})
+    assert preview.status_code == 200
+    response = client.put("/workflows/formal_admission", json=raw)
+    assert response.status_code == 200, response.text
+    saved = response.json()["data"]
+    assert "default" not in saved["inputs"][0]
+    assert saved["inputs"][1]["default"] is None
+    assert saved["inputs"][2]["default"] == 0 and saved["inputs"][3]["default"] is False
+    assert saved["inputs"] == preview.json()["data"]["definition"]["inputs"]
+    loaded = client.get("/workflows/formal_admission")
+    assert loaded.status_code == 200
+    assert loaded.json()["data"]["inputs"] == saved["inputs"]
+    with Session(database_engine) as session:
+        current = session.exec(select(WorkflowDefinitionAsset)).one()
+        snapshot = session.exec(select(WorkflowVersionAsset)).one()
+        assert current.inputs == yaml.safe_load(current.body)["inputs"] == saved["inputs"]
+        assert snapshot.body == current.body
 
 
 def test_build_cannot_bypass_reserved_generation_parameter_admission(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -472,7 +504,7 @@ def test_http_formal_binding_errors_keep_public_result_name(client: TestClient) 
     raw = definition().model_dump(mode="json")
     raw["nodes"][1]["inputs"]["summary"] = {"ref": ["nodes", "work", "outputs", "data", "missing"]}
     for response in (
-        client.post("/workflows/validate", json=raw),
+        client.post("/workflows/validate", json={"definition": raw}),
         client.put("/workflows/formal_admission", json=raw),
     ):
         assert response.status_code == 422

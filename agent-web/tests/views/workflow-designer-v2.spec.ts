@@ -39,9 +39,9 @@ describe('active v2 designer', () => {
     await wrapper.find('[data-testid="meta-config"]').setValue('{"limit": 2}')
     await wrapper.find('[data-testid="save-button"]').trigger('click')
     await flushPromises()
-    expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({
+    expect(api.validateWorkflow).toHaveBeenCalledWith({ definition: expect.objectContaining({
       config: { limit: 2 }, status: 'published', version: 7,
-    }))
+    }) })
     expect(api.saveWorkflow).toHaveBeenCalledOnce()
   })
 
@@ -124,7 +124,7 @@ describe('active v2 designer', () => {
     await editor.setValue(JSON.stringify({ ...richWorkflow, description: 'edited' }))
     await wrapper.find('[data-testid="save-button"]').trigger('click')
     await flushPromises()
-    expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({ description: 'edited' }))
+    expect(api.validateWorkflow).toHaveBeenCalledWith({ definition: expect.objectContaining({ description: 'edited' }) })
     expect(api.saveWorkflow).toHaveBeenCalledWith('rich', expect.objectContaining({ description: 'edited' }))
     expect(wrapper.text()).toContain('8')
   })
@@ -145,9 +145,9 @@ describe('active v2 designer', () => {
     }))
     await wrapper.find('[data-testid="save-button"]').trigger('click')
     await flushPromises()
-    expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({
+    expect(api.validateWorkflow).toHaveBeenCalledWith({ definition: expect.objectContaining({
       status: 'published', version: 7, description: 'edited',
-    }))
+    }) })
   })
 
   it('rejects node JSON edits that change the immutable key', async () => {
@@ -165,7 +165,7 @@ describe('active v2 designer', () => {
     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
     await wrapper.find('[data-testid="save-button"]').trigger('click')
     await flushPromises()
-    const submitted = api.validateWorkflow.mock.calls[0][0]
+    const submitted = api.validateWorkflow.mock.calls[0][0].definition
     expect(submitted.nodes[0].key).toBe('fetch')
     expect(submitted.entry_point).toBe('fetch')
   })
@@ -247,7 +247,7 @@ it('retains an invalid input draft through other edits and blocks JSON replaceme
   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
   await wrapper.get('[data-testid="save-button"]').trigger('click')
   await flushPromises()
-  expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({ nodes: [expect.objectContaining({ name: 'Name edit', inputs: { url: 'https://example.test', body: { ref: ['input', ''] } } })] }))
+  expect(api.validateWorkflow).toHaveBeenCalledWith({ definition: expect.objectContaining({ nodes: [expect.objectContaining({ name: 'Name edit', inputs: { url: 'https://example.test', body: { ref: ['input', ''] } } })] }) })
 })
 it('keeps malformed complete-node JSON as a local draft instead of crashing the form', async () => {
   const wrapper = mount(WorkflowDesignerView as Component)
@@ -275,7 +275,7 @@ describe('Task 5 review: immutable node keys', () => {
     expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
     await wrapper.get('[data-testid="save-button"]').trigger('click')
     await flushPromises()
-    expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({ nodes: expect.arrayContaining([expect.objectContaining({ key: 'fetch' })]) }))
+    expect(api.validateWorkflow).toHaveBeenCalledWith({ definition: expect.objectContaining({ nodes: expect.arrayContaining([expect.objectContaining({ key: 'fetch' })]) }) })
     expect(JSON.parse((wrapper.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).nodes[0].inputs).toEqual(richWorkflow.nodes[0].inputs)
   })
 })
@@ -354,7 +354,7 @@ it('edits exactly one duplicate edge by UI id preserving sibling condition and o
   await wrapper.get('[data-testid="edge-confirm"]').trigger('click')
   await wrapper.get('[data-testid="save-button"]').trigger('click')
   await flushPromises()
-  expect(api.validateWorkflow.mock.calls[0][0].edges).toEqual([richWorkflow.edges[0], { ...richWorkflow.edges[1], label: 'new label', condition: { ...richWorkflow.edges[1].condition, op: 'truthy', right: null } }, richWorkflow.edges[2]])
+  expect(api.validateWorkflow.mock.calls[0][0].definition.edges).toEqual([richWorkflow.edges[0], { ...richWorkflow.edges[1], label: 'new label', condition: { ...richWorkflow.edges[1].condition, op: 'truthy', right: null } }, richWorkflow.edges[2]])
 })
 it('surfaces subworkflow mapping errors at the selected node', async () => {
   const definition = cloneWorkflow(richWorkflow)
@@ -421,7 +421,7 @@ it.each([0, 1])('allows actual UI selection of overlapping edge %s and edits onl
   await wrapper.get('[data-testid="edge-confirm"]').trigger('click')
   await wrapper.get('[data-testid="save-button"]').trigger('click')
   await flushPromises()
-  expect(api.validateWorkflow.mock.calls[0][0].edges).toEqual(richWorkflow.edges.map((edge, i) => i === index ? { ...edge, label: 'edited through list' } : edge))
+  expect(api.validateWorkflow.mock.calls[0][0].definition.edges).toEqual(richWorkflow.edges.map((edge, i) => i === index ? { ...edge, label: 'edited through list' } : edge))
 })
 
 

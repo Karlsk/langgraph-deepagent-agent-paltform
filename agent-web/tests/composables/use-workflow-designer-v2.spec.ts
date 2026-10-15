@@ -154,7 +154,7 @@ describe('v2 designer document', () => {
     await state.load('rich')
     state.updateDefinition({ ...state.definition.value!, description: 'changed' })
     await state.save()
-    expect(api.validateWorkflow).toHaveBeenCalledWith(expect.objectContaining({ description: 'changed', secrets: richWorkflow.secrets }))
+    expect(api.validateWorkflow).toHaveBeenCalledWith({ definition: expect.objectContaining({ description: 'changed', secrets: richWorkflow.secrets }) })
     expect(api.saveWorkflow).toHaveBeenCalledWith('rich', expect.objectContaining({ description: 'changed', secrets: richWorkflow.secrets }))
     expect(api.validateWorkflow.mock.invocationCallOrder[0]).toBeLessThan(api.saveWorkflow.mock.invocationCallOrder[0])
     expect(state.definition.value?.version).toBe(8)

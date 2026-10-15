@@ -7,7 +7,7 @@
 - 产品未上线，当前schema_version="2"；无旧版兼容、转换器或历史迁移；保留快照/pin/审计/SSE/chat history/用户草稿。
 - 执行选择继承此前当前会话实施、最后一次独立整段复核；用户2026-10-15另行回复“确认”，批准已呈现的十任务计划和§4.21。未派发实施者或重复复核。
 - Spec01/02前置已实现且最新复验通过。[基线记录](preflight/baseline.json)及无损压缩原始输出保存本目录，复用刚执行的结果，不冒充规划阶段新跑。
-- 当前：Task1实施中；用户已批准计划及§4.21，开始DTO和纯引用实验。
+- 当前：Task1已完成并提交305aa893；Task2预检wrapper/纯候选/picker及当前调用方已实现并通过全量门禁，待本地提交；Task3待开始。
 
 ## 确认与未决
 
@@ -31,8 +31,8 @@
 
 | 原任务 | 实施/测试位置 | 主要语义 | 状态 | 证据 |
 |---|---|---|---|---|
-| F01 | 计划§4.21；editor_contracts/workflow_editor；EXP与DTO单元 | 当前接口/资源能力 | 实施中 | preflight基线、计划 |
-| F02/F03 | variable_candidates、validation、picker、字段草稿/值控件 | S03-01..03/20..24 | NOT_RUN | Task2/3待实施 |
+| F01 | 已同步§4.21；editor_contracts/workflow_editor；EXP与DTO单元 | 当前接口/资源能力 | 完成（305aa893） | preflight/task1及editor-experiments.md |
+| F02/F03 | variable_candidates、validation、picker、字段草稿/值控件 | S03-01..03/20..24 | Task2实施中，Task3未开始 | 纯22、API与持久化87、FE11专项通过；全量进行中 |
 | F04 HTTP | HttpNodeForm/response与实际HTTP校验 | S03-09..11 | NOT_RUN | Task4待实施 |
 | F04 Python | PythonNodeForm/参数建议/FieldDef | S03-12/13 | NOT_RUN | Task5待实施 |
 | F05 | LLM/messages/output表单与SDK离线消息断言 | S03-06..08及输出来源 | NOT_RUN | Task6待实施 |
@@ -62,3 +62,12 @@ Task 1/2: Ruling: F01纯实验CLOSED，Loop+DTO专项50通过，Task1全量重�
 
 Task 1: gates green: full unit 4392 passed /467 deselected /8 existing SDK warnings (default policy) /774.51s; Loop+editor focused50 passed /9.22s; make lint and make typecheck exit0. Durable raw logs and command/hash manifest: preflight/task1/. Initial timing failure retained. No Spec03 overall completion claim.
 Task 2: pure candidate preparation22 passed /1.25s; picker+candidate FE11 passed; HTTP adapter and existing callers pending.
+Task 1: complete (commits 4ce948e..305aa89, tests: env UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache uv run --no-sync pytest tests/unit/workflow/test_spec03_experiments.py tests/unit/workflow/test_editor_contracts.py tests/unit/workflow/test_loop_parallel.py -q → 50 passed in 7.70s)
+
+Task 2: active implementation base 305aa893 (Task1 commit); initial brief was extracted at4ce948e7 during independent pure preparation, final review range uses305aa893. POST preview wrapper adapter now in implementation; new API8 cases observed RED before changes. Existing tests and frontend callers are updated together, no old wire adapter.
+
+Task 2: Ruling: 新preview保留FieldDef缺省事实后，跨链路回归暴露PUT/GET与新快照写入仍把未声明default变成显式null；将既有纯_snippet_wire复用于当前保存/发布的JSON正规化、正文/关系投影和GET/PUT返回，不改既有快照或hash。旧测试把相同类型等同于元数据字段存在性相同，改为类型一致且分别断言原有存在性 — 满足§4.21往返保真与S03-03/05，不通过删保真断言掩盖不一致 — 若判断错误，代价是新保存快照的可选字段存在性改变，已存快照逐字保留，新增保存/重载/快照/运行回归约束该边界。
+
+Task 2: new pure22 and API8 cover mode/type/scope/identity. API initial8 RED; safe wrapper locator4 RED then adapter fix. Roundtrip2 RED then shared wire for current persistence/GET/PUT, 87 focused passed /3.62s; make check exit0. FE picker/candidate11 passed; wrapper callers first4 failures were old mock-call accessors, updated to.definition, affected view51 passed. All-unit and FE-full/build currently running; not markedcomplete.
+
+Task 2: gates green: unit4424 /467 deselected /8 baseline SDK warnings /218.79s; FE1391 /132 files /52.31s (owned Node guard, maxWorkers2); make check0 errors/warnings, FE type-check/build0. Full earlier sync expectation failure and frontend RPC error retained, no false pass. Closed-child-object extra consumer23rd pure test RED→GREEN; opaque json still editable. Durable outputs/manifests undertask2/.

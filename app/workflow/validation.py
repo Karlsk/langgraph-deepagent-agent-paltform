@@ -105,6 +105,7 @@ ISSUE_CODES: frozenset[str] = frozenset(
         "FIELDS_DEPTH_INVALID",
         "JSON_FIELDS_FORBIDDEN",
         "DSL_SHAPE_INVALID",
+        "VARIABLE_CONSUMER_INVALID",
         "NODE_POLICY_INVALID",
         "NODE_TYPE_UNKNOWN",
         "NODE_CONFIG_INVALID",

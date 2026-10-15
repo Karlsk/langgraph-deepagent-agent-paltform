@@ -69,7 +69,7 @@ def test_preview_redacts_bad_shape_and_provider_secret(client: TestClient) -> No
     payload = leaf("shape").model_dump(mode="json")
     payload["nodes"][0]["config"]["credential"] = "sk-shape-leak"
     payload["nodes"][0]["outputs"][0]["credential"] = "sk-shape-leak"
-    for request in (client.post("/workflows/validate", json=payload), client.put("/workflows/shape", json=payload)):
+    for request in (client.post("/workflows/validate", json={"definition": payload}), client.put("/workflows/shape", json=payload)):
         assert request.status_code == 422
         assert {issue["code"] for issue in _issues(request.json())} == {"DSL_SHAPE_INVALID"}
         assert _issues(request.json())[0]["field"] == "nodes/0/outputs/0"
@@ -83,7 +83,7 @@ def test_preview_redacts_bad_shape_and_provider_secret(client: TestClient) -> No
         "outputs": [{"key": "value", "type": "str"}],
     }
     for request in (
-        client.post("/workflows/validate", json=provider),
+        client.post("/workflows/validate", json={"definition": provider}),
         client.put("/workflows/provider", json=provider),
     ):
         assert request.status_code == 422
@@ -96,7 +96,7 @@ def test_preview_rejects_unsafe_workflow_id(client: TestClient) -> None:
     """The body ID is checked before any DB or mirror path can be derived."""
     payload = leaf("safe").model_dump(mode="json")
     payload["workflow_id"] = "../escape"
-    response = client.post("/workflows/validate", json=payload)
+    response = client.post("/workflows/validate", json={"definition": payload})
     assert response.status_code == 422
     assert _issues(response.json())[0]["field"] == "workflow_id"
     assert _issues(response.json())[0]["code"] == "DSL_SHAPE_INVALID"
@@ -107,7 +107,7 @@ def test_preview_node_policy_matches_put(client: TestClient) -> None:
     """The HTTP python code guard gives the same located issue on both routes."""
     payload = leaf("policy").model_dump(mode="json")
     payload["nodes"][0]["config"] = {"entry": "sk-policy-leak"}
-    preview = client.post("/workflows/validate", json=payload)
+    preview = client.post("/workflows/validate", json={"definition": payload})
     saved = client.put("/workflows/policy", json=payload)
     assert preview.status_code == saved.status_code == 422
     assert _issues(preview.json()) == _issues(saved.json())
@@ -123,7 +123,7 @@ def test_preview_reports_database_unavailable_as_503(client: TestClient, monkeyp
         raise SQLAlchemyError("internal db detail")
 
     monkeypatch.setattr(api, "_preview_definition", unavailable)
-    response = client.post("/workflows/validate", json=leaf("offline").model_dump(mode="json"))
+    response = client.post("/workflows/validate", json={"definition": leaf("offline").model_dump(mode="json")})
     assert response.status_code == 503
     assert "internal db detail" not in response.text
 
@@ -137,7 +137,7 @@ def test_preview_provider_database_unavailable_as_503(client: TestClient, monkey
     monkeypatch.setattr(api, "validate_reference_in_session", unavailable)
     payload = leaf("provider_offline").model_dump(mode="json")
     payload["nodes"][0] = {"key": "emit", "type": "llm", "config": {"provider_ref": "acme/model"}}
-    response = client.post("/workflows/validate", json=payload)
+    response = client.post("/workflows/validate", json={"definition": payload})
     assert response.status_code == 503
     assert "provider db detail" not in response.text
 
@@ -149,7 +149,7 @@ def test_preview_requires_login(client: TestClient) -> None:
         raise HTTPException(status_code=403, detail="forbidden")
 
     client.app.dependency_overrides[get_current_user] = forbidden
-    response = client.post("/workflows/validate", json=leaf("forbidden").model_dump(mode="json"))
+    response = client.post("/workflows/validate", json={"definition": leaf("forbidden").model_dump(mode="json")})
     assert response.status_code == 403
 
 
@@ -165,7 +165,7 @@ def test_semantic_issues_never_echo_submitted_values(client: TestClient) -> None
     payload["entry_point"] = "sk_secret_node"
     payload["edges"] = [{"source": "sk_secret_node", "target": "END"}]
     for response in (
-        client.post("/workflows/validate", json=payload),
+        client.post("/workflows/validate", json={"definition": payload}),
         client.put("/workflows/semantic", json=payload),
     ):
         assert response.status_code == 422
@@ -213,7 +213,7 @@ def test_preview_and_put_reject_unavailable_provider_for_model_nodes(
         "inputs": {"user_prompt": "hello", **({"tools": ["tool"]} if node_type == "react" else {})},
         "outputs": [{"key": "value", "type": "str"}],
     }
-    preview = client.post("/workflows/validate", json=payload)
+    preview = client.post("/workflows/validate", json={"definition": payload})
     saved = client.put("/workflows/provider_guard", json=payload)
     assert preview.status_code == saved.status_code == 422
     for response in (preview, saved):
@@ -234,7 +234,7 @@ def test_known_ports_are_located_without_disclosing_dynamic_inputs(client: TestC
         "inputs": {"system_prompt": "${input.sk_secret_ref}", "sk_secret_key": "${input.sk_secret_ref}", "tools": []},
         "outputs": [{"key": "value", "type": "str"}],
     }
-    for response in (client.post("/workflows/validate", json=payload), client.put("/workflows/ports", json=payload)):
+    for response in (client.post("/workflows/validate", json={"definition": payload}), client.put("/workflows/ports", json=payload)):
         assert response.status_code == 422
         fields = {issue["field"] for issue in _issues(response.json())}
         assert "nodes/0/inputs/system_prompt" in fields
@@ -259,7 +259,7 @@ def test_preview_and_put_accept_react_with_available_provider(client: TestClient
         "inputs": {"user_prompt": "hello", "tools": ["tool"]},
         "outputs": [{"key": "value", "type": "str"}],
     }
-    assert client.post("/workflows/validate", json=payload).status_code == 200
+    assert client.post("/workflows/validate", json={"definition": payload}).status_code == 200
     response = client.put("/workflows/react_ok", json=payload)
     assert response.status_code == 200
     assert response.json()["data"]["nodes"][0]["config"]["provider_ref"] == "acme/model"
@@ -274,8 +274,8 @@ def test_preview_limiter_is_independent_of_put(client: TestClient) -> None:
     try:
         invalid = {"schema_version": "1"}
         for _ in range(20):
-            assert client.post("/workflows/validate", json=invalid).status_code == 422
-        assert client.post("/workflows/validate", json=invalid).status_code == 429
+            assert client.post("/workflows/validate", json={"definition": invalid}).status_code == 422
+        assert client.post("/workflows/validate", json={"definition": invalid}).status_code == 429
         assert client.put("/workflows/limiter_probe", json=invalid).status_code == 422
     finally:
         limiter.enabled = False
@@ -324,7 +324,7 @@ def test_preview_and_put_reject_a_kind_change(client: TestClient) -> None:
     flipped = leaf("kind_pin").model_dump(mode="json")
     flipped["kind"] = "chat"
     for response in (
-        client.post("/workflows/validate", json=flipped),
+        client.post("/workflows/validate", json={"definition": flipped}),
         client.put("/workflows/kind_pin", json=flipped),
     ):
         assert response.status_code == 422

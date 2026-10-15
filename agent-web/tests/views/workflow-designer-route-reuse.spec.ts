@@ -43,7 +43,7 @@ beforeEach(() => {
   api.listNodeDescriptors.mockResolvedValue(structuredClone(descriptorsFixture))
   api.getWorkflowCapabilities.mockResolvedValue({ can_edit: true })
   api.getWorkflow.mockImplementation(async (id: string) => workflow(id))
-  api.validateWorkflow.mockImplementation(async (definition: unknown) => ({ definition, catalog: {}, warnings: [] }))
+  api.validateWorkflow.mockImplementation(async ({ definition }: { definition: unknown }) => ({ definition, catalog: {}, warnings: [] }))
   api.saveWorkflow.mockImplementation(async (id: string) => ({ ...workflow(id), version: 8 }))
   api.listWorkflows.mockResolvedValue([])
   api.listWorkflowVersions.mockResolvedValue({ items: [], total: 0 })
