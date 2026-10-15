@@ -4,7 +4,7 @@ import { useWorkflowFieldDrafts } from '@/composables/useWorkflowFieldDrafts'
 import { WORKFLOW_FIELD_CONTEXT, draftWithin, parseFiniteJson, type DraftOwner } from '@/workflow/fieldDrafts'
 import { cloneV2Value, type FieldDefDTO, type FieldTypeDTO } from '@/workflow/v2Model'
 
-const props = withDefaults(defineProps<{ modelValue: FieldDefDTO[]; readonly?: boolean; path?: string; lockTypes?: boolean; fieldPath?: string[] }>(), { readonly: false, path: '', lockTypes: false })
+const props = withDefaults(defineProps<{ modelValue: FieldDefDTO[]; readonly?: boolean; path?: string; lockTypes?: boolean; depth?: number; maxDepth?: number; fieldPath?: string[] }>(), { readonly: false, path: '', lockTypes: false, depth: 1, maxDepth: 3 })
 const emit = defineEmits<{ 'update:modelValue': [value: FieldDefDTO[]]; 'draft-validity': [invalid: boolean] }>()
 const owned = useWorkflowFieldDrafts()
 const context = inject(WORKFLOW_FIELD_CONTEXT, null)
@@ -110,7 +110,7 @@ function changeType(index: number, event: Event): void {
   replace(index, { type, fields: type === 'object' ? (field.fields ?? []) : null })
 }
 function add(): void {
-  if (props.readonly) return
+  if (props.readonly || props.depth > props.maxDepth) return
   update([...cloneV2Value(props.modelValue), { key: 'new_field', type: 'str', required: true, default: null, description: '' }], [...rowIds.value, nextRowId++])
 }
 function remove(index: number): void {
@@ -121,6 +121,7 @@ function remove(index: number): void {
   notifyValidity()
 }
 function addChild(index: number): void {
+  if (props.readonly || props.depth >= props.maxDepth) return
   const field = props.modelValue[index]
   replace(index, { fields: [...(field.fields ?? []), { key: 'new_field', type: 'str', required: true, default: null, description: '' }] })
 }
@@ -141,12 +142,13 @@ watch(owned.blockingReasons, notifyValidity, { immediate: true })
       <button v-if="!readonly && (defaultDraft(index)?.error || errors[rowId(index)])" class="app-btn app-btn--secondary" type="button" @click="discardDefault(index)">放弃默认值草稿</button>
       <button v-if="!readonly" class="app-btn app-btn--danger" type="button" :disabled="ownedInvalid" @click="remove(index)">删除字段</button>
       <div v-if="field.type === 'object'" class="field-def-editor__children">
-        <FieldDefEditor :model-value="field.fields ?? []" :field-path="fieldPath ? [...fieldPath, String(index), 'fields'] : undefined" :readonly="readonly" :lock-types="lockTypes" :path="`${id(field)}-`" @update:model-value="replace(index, { fields: $event })" @draft-validity="setChildValidity(rowId(index), $event)" />
-        <p v-if="ownedInvalid">默认值草稿未提交；修复或放弃后才能删除字段或切换类型。</p>
-    <button v-if="!readonly && !lockTypes" :data-testid="`field-${id(field)}-add-child`" class="app-btn app-btn--secondary" type="button" @click="addChild(index)">添加子字段</button>
+        <FieldDefEditor :model-value="field.fields ?? []" :depth="depth + 1" :max-depth="maxDepth" :field-path="fieldPath ? [...fieldPath, String(index), 'fields'] : undefined" :readonly="readonly" :lock-types="lockTypes" :path="`${id(field)}-`" @update:model-value="replace(index, { fields: $event })" @draft-validity="setChildValidity(rowId(index), $event)" />
+        <p v-if="depth >= maxDepth">已到对象字段深度上限；list 不声明元素 schema。</p>
+    <p v-if="ownedInvalid">默认值草稿未提交；修复或放弃后才能删除字段或切换类型。</p>
+    <button v-if="!readonly && !lockTypes" :data-testid="`field-${id(field)}-add-child`" :disabled="depth >= maxDepth" class="app-btn app-btn--secondary" type="button" @click="addChild(index)">添加子字段</button>
       </div>
     </div>
-    <button v-if="!readonly && !lockTypes" class="app-btn app-btn--secondary" type="button" @click="add">添加字段</button>
+    <button v-if="!readonly && !lockTypes" class="app-btn app-btn--secondary" type="button" :disabled="depth > maxDepth" @click="add">添加字段</button>
   </div>
 </template>
 

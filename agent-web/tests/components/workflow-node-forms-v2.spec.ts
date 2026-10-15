@@ -33,13 +33,13 @@ describe('v2 node forms', () => {
     expect(node.inputs).toEqual({ url: 'https://example.test', headers: { 'X-Token': { ref: ['secrets', 'token'] } }, body: { nested: [1, true, null] } })
     expect(wrapper.find('[data-testid="node-is-answer"]').exists()).toBe(false)
   })
-  it('Python edits named inputs and code without dropping config；outputs 契约只读展示', async () => {
+  it('Python edits named inputs and code without dropping config and exposes declared outputs', async () => {
     const wrapper = panel('python', { config: { code: 'def main(x): return {"result": x}', sandboxed: true }, inputs: { x: 2 }, outputs: [{ key: 'result', type: 'int', required: true, default: null, description: '' }] })
     await advancedValue(wrapper, 'inputs-x', '{"ref":["input",""]}')
     await wrapper.get('[data-testid="config-code"]').setValue('def main(x): return {"result": x + 1}')
     expect(wrapper.get('[data-testid="node-outputs-title"]').text()).toBe('输出契约（字段声明，只读）')
     expect(wrapper.get('[data-testid="node-output-result"]').text()).toBe('result · int')
-    expect(wrapper.find('[data-testid="field-node-output-result-type"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="field-python-output-result-type"]').exists()).toBe(true)
     const node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
     expect(node.inputs.x).toEqual({ ref: ['input', ''] })
     expect(node.config.code).toBe('def main(x): return {"result": x + 1}')

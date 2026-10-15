@@ -96,10 +96,10 @@
 **Files:** 修改PythonNodeForm、NodeConfigPanel、FieldDefEditor；新`pythonParameterHints.ts`和Python组件/视图测试；补既有AST/运行契约回归。
 **Interfaces:** 输入提示`pythonParameterHints(code: string): string[] | null`仅保守识别简单顶层`def main(a,b):`的标识符参数，返回建议而非执行权威；复杂签名/无法确认时手动添加普通参数行。输出复用FieldDefEditor，不执行代码推断。
 
-- [ ] RED main参数提示需确认，未知合法输入保留；有注释/字符串/复杂签名/重定义时不猜。参数错位由现有AST预检定位；代码、参数和输出不需完整Node JSON。
-- [ ] RED对象输出最多当前深度，list无元素schema；动态返回必须显式声明，输出键建议不自动覆盖声明。沙箱说明及sandboxed原取舍不变。
-- [ ] Run `npm --prefix agent-web run test -- tests/workflow/python-parameter-hints.spec.ts tests/components/python-node-form.spec.ts tests/views/workflow-python-form.spec.ts`确认FAIL，GREEN；实际fake执行错输出仍failed。
-- [ ] 全量门禁，commit `feat(web): edit python arguments and declared results`。
+- [x] RED main参数提示需确认，未知合法输入保留；有注释/字符串/复杂签名/重定义时不猜。参数错位由现有AST预检定位；代码、参数和输出不需完整Node JSON。
+- [x] RED对象输出最多当前深度，list无元素schema；动态返回必须显式声明，输出键建议不自动覆盖声明。沙箱说明及sandboxed原取舍不变。
+- [x] Run `npm --prefix agent-web run test -- tests/workflow/python-parameter-hints.spec.ts tests/components/python-node-form.spec.ts tests/views/workflow-python-form.spec.ts`确认FAIL，GREEN；实际fake执行错输出仍failed。
+- [x] 全量门禁，commit `feat(web): edit python arguments and declared results`。
 
 ## Task 6: F05 LLM消息、上下文及output
 

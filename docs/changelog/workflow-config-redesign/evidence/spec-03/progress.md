@@ -7,7 +7,7 @@
 - 产品未上线，当前schema_version="2"；无旧版兼容、转换器或历史迁移；保留快照/pin/审计/SSE/chat history/用户草稿。
 - 执行选择继承此前当前会话实施、最后一次独立整段复核；用户2026-10-15另行回复“确认”，批准已呈现的十任务计划和§4.21。未派发实施者或重复复核。
 - Spec01/02前置已实现且最新复验通过。[基线记录](preflight/baseline.json)及无损压缩原始输出保存本目录，复用刚执行的结果，不冒充规划阶段新跑。
-- 当前：Task1已完成并提交305aa893；Task2已完成并提交147b179c；Task3已完成并提交c79a6443；Task4 HTTP专用表单/response声明实施中。
+- 当前：Task1已完成并提交305aa893；Task2已完成并提交147b179c；Task3已完成并提交c79a6443；Task4已完成并提交a34eca12；Task5 Python参数/输出表单实现并跑全量门禁。
 
 ## 确认与未决
 
@@ -88,3 +88,13 @@ Task 4: active basec79a6443. HTTP ordinary UI five new behaviors observed RED (m
 Task 4/5: Ruling: HTTP专项/构建/静态通过、全量后台运行期间，仅准备Task5新增且尚无生产调用方的纯pythonParameterHints模块及独立测试，不改现有表单/FieldDef/后端模块；Task4完成与提交仍等全部门禁 — HTTP与Python在共用控件完成后文件独立，避免闲置等待且保证当前已收集测试的源码稳定 — 若隔离判断错误，需重新跑Task4全量；Task5最终base使用Task4提交，且保留自己的完整门禁。
 
 Task 4: gates green: final frozen FE1416 /136 files /129.14s; build/type0; unit4427 /467 deselected /8 baseline SDK warnings /275.53s; make check0. HTTP runtime51 and FE HTTP/page/shared30 pass. Evidence and SHA256 manifest: task4/. New Task5 pure module/test not imported by this snapshot or included in its test collection; Task5 remains incomplete.
+Task 4: complete (commits c79a644..a34eca1, tests: env NODE_OPTIONS=--require=/private/tmp/spec03-implementation-20261015/node-network-guard.cjs npm --prefix agent-web run test -- tests/components/http-node-form.spec.ts tests/views/workflow-http-form.spec.ts --maxWorkers=2 →    Duration  1.80s (transform 828ms, setup 140ms, collect 2.02s, tests 304ms, environment 351ms, prepare 112ms))
+
+Task 5: active basea34eca12 (Task4 commit); pure preparation brief first extracted atc79a6443, final range usesa34eca12. Hints25 RED→GREEN; conditional rebinding2 RED→GREEN (27 total). Form/depth/view4 RED→GREEN; shared/formal scoped101 pass including newly suggested unsubmitted parameter-row reopen. Current UI acceptance exposes empty rows without injecting null; invalid pending dynamic input rows recover from shared ownership. Existing AST+Python runtime34 pass, including input mismatch and output type failures. Full gates pending.
+
+Task 5/6: Ruling: Task5构建/专项/静态通过、全量后台运行期间，仅准备Task6新增MessageRowsEditor与其独立测试，不改当前Bound/LLM/输出/后端源码，也不接入生产调用方；Task5完成/提交仍等全门禁 — 复用已完成共用控件，新文件不在当前已收集测试依赖图，继续利用等待时间 — 若隔离判断错误重跑Task5全量，Task6最终base采用Task5提交并保留完整门禁。
+
+Task 5: Ruling: 接受main参数提示只增加未设置编辑行，不把推断结果写成null/default；用户选择类型后的未提交原文以inputs字段owner恢复，已提交及未知输入均保留，最终AST仍校验精确参数 — 提示不是执行权威，避免接受名称就注入业务值 — 若判断错误，代价是未开始输入的建议行关闭后需要重新点击采用；未输入业务值与已提交定义不受影响，已有无效原文可恢复。
+Task 6: independent preparation: MessageRowsEditor4 RED→GREEN; real ChatOpenAI+httpx.MockTransport3 captured ordered rows/history-only/history_text+query actual SDK bodies and callback invocation; no runtime changes, no TCP/provider invocation. Not integrated or markedcomplete.
+
+Task 5: gates green: final frozen FE1448 /138 files /136.07s; build/type0; unit4427 /467 deselected /8 baseline SDK warnings /280.70s; make check0; existing Python AST/runtime34 and scopedFE101 pass. Durable outputs/manifests: task5/. New Task6 unreferenced component/SDK test excluded from this commit and its pre-collected full tests; no overall completion claim.

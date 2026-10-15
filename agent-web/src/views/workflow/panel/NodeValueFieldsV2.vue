@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import type { FieldTypeDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import { isStringField } from '@/workflow/v2ParamTypes'
 import { useNodeDescriptorContext } from '@/composables/useNodeDescriptors'
 import BoundValueField from './BoundValueField.vue'
+import { WORKFLOW_FIELD_CONTEXT } from '@/workflow/fieldDrafts'
+import { useWorkflowFieldDrafts } from '@/composables/useWorkflowFieldDrafts'
 const props = withDefaults(defineProps<{
   title?: string; labels?: Record<string, string>; modelValue: Record<string, unknown>; keys: string[]; section: 'inputs' | 'config'; nodeType?: string;
   defaults?: Record<string, unknown>; readonly?: boolean; dynamic?: boolean;
@@ -12,9 +14,11 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: Record<string, unknown>]; 'draft-validity': [invalid: boolean]; 'draft-change': [] }>()
 const descriptors = useNodeDescriptorContext()
 const descriptor = computed(() => descriptors.value?.node_types.find(item => item.type === props.nodeType))
+const context = inject(WORKFLOW_FIELD_CONTEXT, null)
+const owned = useWorkflowFieldDrafts()
 const newKey = ref('')
 const errors = ref<Record<string, boolean>>({})
-const keys = computed(() => [...new Set([...props.keys, ...Object.keys(props.modelValue)])])
+const keys = computed(() => [...new Set([...props.keys, ...Object.keys(props.modelValue), ...(props.dynamic ? owned.blockingReasons.value.filter(item => item.owner.nodeKey === context?.nodeKey.value && item.owner.fieldPath[0] === props.section).map(item => item.owner.fieldPath[1]).filter((key): key is string => key !== undefined) : [])])])
 function schema(key: string): Record<string, unknown> {
   const properties = descriptor.value?.config_schema.properties as Record<string, Record<string, unknown>> | undefined
   return props.section === 'config' ? properties?.[key] ?? {} : {}

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { advancedValue } from '../helpers/bindingEditor'
+import { advancedValue, bindingField } from '../helpers/bindingEditor'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import PythonNodeForm from '@/views/workflow/panel/PythonNodeForm.vue'
@@ -35,4 +35,29 @@ describe('Python v2 ports', () => {
     await wrapper.get('[data-testid="config-code"]').setValue('changed')
     expect(wrapper.emitted('update:config')).toBeUndefined()
   })
+})
+
+it('requires accepting main parameter hints, preserves unknown bindings, and edits declared outputs without execution', async () => {
+  const w = mount(PythonNodeForm, { props: { config: { code: 'def main(a, b): return {"count": a}', sandboxed: false, future: { kept: true } }, inputs: { existing: false }, outputs: [{ key: 'count', type: 'int', required: true, description: '' }] } })
+  expect(w.get('[data-testid="python-parameter-hints"]').text()).toContain('a')
+  expect(w.find('[data-testid="inputs-a"]').exists()).toBe(false)
+  expect(w.emitted('update:inputs')).toBeUndefined()
+  await w.get('[data-testid="python-accept-parameters"]').trigger('click')
+  expect(w.find('[data-testid="inputs-a"]').exists()).toBe(false)
+  const a = bindingField(w, 'inputs-a')
+  expect(a.text()).toContain('未设置')
+  await a.get('[data-testid="fixed-type"]').setValue('int')
+  await a.get('[data-testid="inputs-a"]').setValue('0')
+  expect(w.emitted('update:inputs')?.at(-1)).toEqual([{ existing: false, a: 0 }])
+  await w.get('[data-testid="field-python-output-count-type"]').setValue('float')
+  expect(w.emitted('update:outputs')?.at(-1)?.[0]).toMatchObject([{ key: 'count', type: 'float' }])
+  expect(w.emitted('update:config')).toBeUndefined()
+})
+it('uses manual parameter rows for complex signatures and exposes no output execution inference', async () => {
+  const w = mount(PythonNodeForm, { props: { config: { code: 'def main(a=1): return build_dynamic_result(a)' }, inputs: { a: 0 } } })
+  expect(w.get('[data-testid="python-parameter-manual"]').text()).toContain('手动')
+  expect(w.find('[data-testid="python-accept-parameters"]').exists()).toBe(false)
+  expect(w.get('[data-testid="inputs-new-key"]').element.tagName).toBe('INPUT')
+  expect(w.text()).toContain('动态返回')
+  expect(w.emitted('update:outputs')).toBeUndefined()
 })

@@ -167,3 +167,12 @@ describe('FieldDefEditor', () => {
   })
 
 })
+
+it('limits newly added object fields to three levels and gives list no element schema', async () => {
+  const value: FieldDefDTO[] = [{ key: 'one', type: 'object', required: true, description: '', fields: [{ key: 'two', type: 'object', required: true, description: '', fields: [{ key: 'three', type: 'object', required: true, description: '', fields: [] }, { key: 'rows', type: 'list', required: true, description: '' }] }] }]
+  const w = mount(FieldDefEditor, { props: { modelValue: value } })
+  expect(w.get('[data-testid="field-one-two-three-add-child"]').attributes('disabled')).toBeDefined()
+  expect(w.find('[data-testid="field-one-two-rows-add-child"]').exists()).toBe(false)
+  await w.get('[data-testid="field-one-two-three-add-child"]').trigger('click')
+  expect(w.emitted('update:modelValue')).toBeUndefined()
+})

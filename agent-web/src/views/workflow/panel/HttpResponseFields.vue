@@ -53,7 +53,7 @@ function validity(invalid: boolean): void { schemaInvalid.value = invalid; emit(
     <h3>响应契约</h3><p>status_code · int、url · str 固定；只编辑 response。json 保留整个响应；object 严格检查字段，额外字段会失败，不裁剪原响应。</p>
     <p v-if="conflict" data-testid="http-output-conflict" role="alert">显式输出声明与 HTTP 三字段契约冲突，原声明已保留；请在高级节点 JSON 中修复固定字段，预检会给出路径。</p>
     <label>response 类型 <select data-testid="http-response-type" :value="response?.type" :disabled="readonly || schemaInvalid || !response" @change="mode"><option value="json">JSON 黑盒</option><option value="object">对象字段声明</option><option v-if="response && !['json', 'object'].includes(response.type)" :value="response.type" disabled>原类型 {{ response.type }}</option></select></label>
-    <FieldDefEditor v-if="response?.type === 'object'" :model-value="response.fields ?? []" path="http-response-" :field-path="['outputs', String(responseIndex), 'fields']" :readonly="readonly" @update:model-value="update({ fields: $event })" @draft-validity="validity" />
+    <FieldDefEditor v-if="response?.type === 'object'" :model-value="response.fields ?? []" path="http-response-" :depth="2" :field-path="['outputs', String(responseIndex), 'fields']" :readonly="readonly" @update:model-value="update({ fields: $event })" @draft-validity="validity" />
     <details><summary>从模拟响应生成待确认建议</summary>
       <select v-model="sampleKey" :disabled="readonly" aria-label="模拟响应样本"><option value="">第一条模拟响应</option><option v-for="[key] in samples" :key="key" :value="key">{{ key }}</option></select>
       <button data-testid="http-infer-response" class="app-btn app-btn--secondary" type="button" :disabled="readonly || schemaInvalid" @click="infer">生成字段建议</button>
