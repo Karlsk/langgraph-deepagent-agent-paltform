@@ -139,9 +139,9 @@
 **Files:** 修改LoopNodeForm、ConditionTreeEditor、NodeConfigPanel；新增Loop模式/条件picker测试。
 **Interfaces:** 消费Task2/3；items/while二选一、body UUID成员、parallel/exit_when/check_before_first/max_iterations/max_concurrency/raise_on_max沿LoopConfig，不新增条件算子。
 
-- [ ] RED foreach集合引用/固定列表、while条件、成员选择、数值/布尔普通控件；更换模式明确提示受影响值，不能静默删除高级值或偷偷改变并行策略。
-- [ ] RED initial/late及edge-condition路径/phase生成与服务端匹配；check_before_first的额外限制、body外不可见、并行禁止while/exit/首次检查、while显式上限保持。collected只读；无Spec04容器画布改造。
-- [ ] Run `npm --prefix agent-web run test -- tests/components/loop-node-form.spec.ts tests/views/workflow-loop-consumers.spec.ts`确认FAIL→GREEN，复跑后端Loop/phase单元及全量门禁；commit `feat(web): configure loop modes with scoped bindings`。
+- [x] RED foreach集合引用/固定列表、while条件、成员选择、数值/布尔普通控件；更换模式明确提示受影响值，不能静默删除高级值或偷偷改变并行策略。
+- [x] RED initial/late及edge-condition路径/phase生成与服务端匹配；check_before_first的额外限制、body外不可见、并行禁止while/exit/首次检查、while显式上限保持。collected只读；无Spec04容器画布改造。
+- [x] Run `npm --prefix agent-web run test -- tests/components/loop-node-form.spec.ts tests/views/workflow-loop-consumers.spec.ts`确认FAIL→GREEN，复跑后端Loop/phase单元及全量门禁；commit `feat(web): configure loop modes with scoped bindings`。
 
 ## Task 10: F08/F09 唯一整段复核、fresh验收与文档收口
 
