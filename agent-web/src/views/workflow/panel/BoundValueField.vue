@@ -31,7 +31,7 @@ const fits = computed(() => props.modelValue === undefined || declaredType.value
   || (declaredType.value === 'float' && inferred(props.modelValue) === 'int'))
 type Mode = 'fixed' | 'ref' | 'template' | 'json'
 const fixedOverride = ref<FieldTypeDTO | null>(null)
-const fixedKind = computed(() => fixedOverride.value ?? draft.value?.kind ?? null)
+const fixedKind = computed(() => fixedOverride.value ?? draft.value?.kind ?? (draft.value?.mode === 'text' ? 'str' : null))
 const modeOverride = ref<Mode | null>(null)
 const mode = computed<Mode>(() => modeOverride.value ?? (draft.value?.mode === 'json' || draft.value?.mode === 'ref' || draft.value?.mode === 'template' ? draft.value.mode
   : isRefValue(props.modelValue) ? props.supportsRef ? 'ref' : 'json' : fits.value ? 'fixed' : 'json'))
@@ -51,7 +51,7 @@ const consumer = computed<VariableConsumerDTO | null>(() => {
 })
 function commit(value: unknown, raw?: string, kind?: FieldDraft['mode']): void {
   if (props.readonly) return
-  if (raw !== undefined && kind) drafts.write(owner.value, { raw, mode: kind, kind: fixedKind.value ?? undefined, error: null, baseValue: valueIdentity(value) })
+  if (raw !== undefined && kind) drafts.write(owner.value, { raw, mode: kind, kind: kind === 'number' ? effectiveType.value : fixedKind.value ?? undefined, error: null, baseValue: valueIdentity(value) })
   else drafts.clear(owner.value)
   emit('draft-change')
   emit('update:modelValue', value)
@@ -82,7 +82,7 @@ function numberInput(event: Event): void {
   const pattern = effectiveType.value === 'int' ? /^[+-]?\d+$/ : /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i
   const value = Number(raw)
   if (pattern.test(raw.trim()) && Number.isFinite(value)) { commit(value, raw, 'number'); return }
-  drafts.write(owner.value, { raw, mode: 'number', kind: fixedKind.value ?? undefined, error: '请输入有效数字；未提交原文已保留' })
+  drafts.write(owner.value, { raw, mode: 'number', kind: effectiveType.value, error: '请输入有效数字；未提交原文已保留' })
   emit('draft-change')
 }
 function jsonInput(event: Event): void {

@@ -19,6 +19,7 @@ import { del, get, post, put } from '@/utils/request'
 import { sseFetch } from '@/utils/sse'
 import type { StreamEvent } from '@/types'
 import type { VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import type { WorkflowVersionContractDTO } from '@/workflow/versionContract'
 import type { VariableCandidatesDTO, WorkflowPreviewRequestDTO } from '@/workflow/variableCandidates'
 export type { WorkflowPreviewRequestDTO } from '@/workflow/variableCandidates'
 
@@ -300,6 +301,11 @@ export interface WorkflowVersionSummary {
 export function listWorkflowVersions(id: string, page = 1, pageSize = 20): Promise<import('@/types').PageResult<WorkflowVersionSummary>> {
   return get(`/workflows/${encodeURIComponent(id)}/versions`, { params: { page, pageSize } })
 }
+
+export function getWorkflowVersionContract(id: string, version: number): Promise<WorkflowVersionContractDTO> {
+  return get(`/workflows/${encodeURIComponent(id)}/versions/${version}/contract`)
+}
+
 
 
 /** Temporary snapshots never go through the definition save/preflight endpoints. */

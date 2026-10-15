@@ -56,7 +56,8 @@ from app.schemas.workflow_snippet import SnippetExportRequest, SnippetPrepareReq
 from app.services.workflow.snippet import export_workflow_snippet, prepare_workflow_snippet
 from app.workflow.snippet_models import SnippetLimits, JsonObject, _snippet_wire
 from app.schemas.workflow_debug import DebugExecuteRequest, DebugLimits, DebugPrepareRequest
-from app.schemas.workflow_editor import WorkflowPreviewRequest, WorkflowValidationPreview
+from app.schemas.workflow_editor import WorkflowPreviewRequest, WorkflowValidationPreview, WorkflowVersionContract
+from app.services.workflow.version_contract import read_version_contract
 from app.workflow.editor_contracts import VariableCandidates, VariableConsumer
 from app.workflow.variable_candidates import build_variable_candidates
 from app.services.workflow.node_debug import (
@@ -111,6 +112,8 @@ from app.workflow.store import (
     _ReferencedWorkflowError,
     _delete_current_definition,
     _load_version_definition,
+    _VersionSnapshotNotFound,
+    _VersionSnapshotInvalid,
     _pin_warnings,
     _publish_definition_committed,
     _preview_definition,
@@ -1715,6 +1718,50 @@ async def list_workflow_versions(
         logger.exception("api_workflow_versions_failed", workflow_id=workflow_id)
         return _project_to_host_envelope(ApiResponse(success=False, error="workflow versions unavailable"), 500)
     return _project_to_host_envelope(ApiResponse(success=True, data=data), 200)
+
+
+@router.get(
+    "/workflows/{workflow_id}/versions/{version}/contract",
+    response_model=HostApiResponse[WorkflowVersionContract],
+    dependencies=[Depends(_snippet_require_bearer)],
+)
+@limiter.limit(settings.RATE_LIMIT_ENDPOINTS["workflows_version_contract"][0])
+async def get_workflow_version_contract(
+    workflow_id: str,
+    version: str,
+    request: Request,
+    db: DBSession = Depends(get_db_session),
+    _user: User = Depends(get_current_user),
+) -> JSONResponse:
+    """Expose immutable I/O to authenticated editors without a runtime or current fallback."""
+    normalized_version = version.lstrip("0")
+    if re.fullmatch(r"[0-9]+", version) is None or not normalized_version:
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error="invalid workflow version", metadata={"code": "VALIDATION_FAILED"}), 422
+        )
+    # The persisted version column is a PostgreSQL INTEGER. Larger positive
+    # decimal identities cannot exist and must not reach a DB/Python overflow.
+    if len(normalized_version) > 10 or len(normalized_version) == 10 and normalized_version > "2147483647":
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error="workflow version not found", metadata={"code": "WORKFLOW_VERSION_NOT_FOUND"}), 404
+        )
+    try:
+        contract = await run_in_threadpool(read_version_contract, db, workflow_id, int(normalized_version))
+    except _VersionSnapshotNotFound:
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error="workflow version not found", metadata={"code": "WORKFLOW_VERSION_NOT_FOUND"}), 404
+        )
+    except _VersionSnapshotInvalid:
+        logger.exception("workflow_version_contract_snapshot_invalid", workflow_id=workflow_id)
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error="workflow snapshot invalid", metadata={"code": "WORKFLOW_SNAPSHOT_INVALID"}), 500
+        )
+    except SQLAlchemyError:
+        logger.exception("workflow_version_contract_store_unavailable", workflow_id=workflow_id)
+        return _project_to_host_envelope(
+            ApiResponse(success=False, error="workflow store unavailable", metadata={"code": "WORKFLOW_STORE_UNAVAILABLE"}), 503
+        )
+    return JSONResponse(status_code=200, content={"code": 200, "message": "success", "data": contract.model_dump(mode="json")})
 
 
 def _remove_workflow(registry: WorkflowRegistry, workflow_id: str, *, session: DBSession) -> _DeleteResult:

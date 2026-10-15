@@ -130,8 +130,8 @@ F01→F02→F03；F04/F05/F06/F07在接口与控件可用后可按文件独立�
 
 ## 8. 文档收口与实施状态
 
-2026-10-14已收口S03-01..24及F01–F09；只消费02的当前契约，无旧版表单或schema转换入口。版本选择是产品功能，version=1/2表示不同不可变正文，不表示两种DSL解释器。所有任务仍待实施，完成须有控件、资源解析、候选作用域、精确快照和浏览器证据。
+2026-10-14已收口S03-01..24及F01–F09；只消费02的当前契约，无旧版表单或schema转换入口。版本选择是产品功能，version=1/2表示不同不可变正文，不表示两种DSL解释器。F01–F06 的对应实现和逐任务门禁已完成，持久证据见唯一实施账本；F07 ReAct/Loop 与 F08/F09 整体验收仍待完成。完整交付须有资源解析、候选作用域、精确快照和浏览器证据。
 
 ## 9. 实施准备（2026-10-15）
 
-用户调用rdp-imp；沿用本地workflow-reimp、不使用worktree、当前会话实施及最终独立复核。[实施计划](../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-03.md)与其中CONTRACT-v2§4.21增补供审阅，尚未批准，不提前编码。候选source加入state、consumer新增必填binding_mode均已获用户确认；实施计划及其中完整§4.21仍待审阅批准。当前基线及F/S映射见[唯一实施账本](evidence/spec-03/progress.md)。
+用户已于2026-10-15确认[十任务实施计划](../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-03.md)及其中完整CONTRACT-v2§4.21；权威契约已同步。沿用本地workflow-reimp、不使用worktree、当前会话实施及最后一次独立整段复核。候选source包含state，consumer的binding_mode为必填，均沿用户已确认决定实施。当前已完成Task1–7对应实现与逐任务门禁，尚未完成Spec03整体验收；准确进度、提交、裁决及原始证据见[唯一实施账本](evidence/spec-03/progress.md)。

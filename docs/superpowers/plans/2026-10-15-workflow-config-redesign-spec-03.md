@@ -117,12 +117,12 @@
 **Files:** 新version_contract.py、useSubworkflowContract.ts、`tests/unit/workflow/test_version_contract_api.py`、`tests/integration/workflow/test_version_contract.py`；修改store/api/config、SubWorkflowNodeForm、api/workflow、NodeConfigPanel及相关测试。
 **Interfaces:** GET契约与WorkflowVersionContract按§4.21；前端`getWorkflowVersionContract(id: string, version: number): Promise<WorkflowVersionContractDTO>`。缓存按id/version/body_hash，读取后检查请求身份/schema/hash格式及descriptor_revision，不以缓存绕过服务端hash校验。
 
-- [ ] RED 401、非法版本422、不可见/缺失404、坏hash/身份/schema500、SQL暂不可用503，各business_code在既有data.metadata.code，日志/响应无正文/凭据。新路由沿现有临时入口的bearer准入做缺凭据401，不依赖HTTPBearer缺省403；私有缺失/损坏异常细分，公共引擎异常族不增改。
-- [ ] RED查询不创建runtime或写DB/mirror/registry；直接读精确快照，不回退current；status/inputs/outputs来自同一正文；已删除current但仍可访问快照时沿当前访问范围，不增权限策略。
-- [ ] RED required子流首次自动选择且mapping={}：先versions page=1/pageSize=1，再contract(vN)，draft.version仍null。最高坏/非task失败不跳旧版，A后B先返不被A覆盖。
-- [ ] RED显式v1/v2字段不同，保留同名可用绑定，变型/多余/缺失行列出供用户修正，optional未绑定省略；preview与保存时新版本出现的竞态可见，PUT失败保留绑定，成功安装实际pin并刷新contract；显式升级独立动作。
-- [ ] Run新backend/API/FE专项确认FAIL；GREEN使用只读repeatable-read事实与现有安全loader，必要私有ValueError子类只区分缺失/损坏。普通参数行消费Task3，不提前用完整映射预检初始化。预检只是展示，原始draft/pin不隐式覆盖。
-- [ ] 运行真实PG专项（独立身份/label/端口）及全量门禁；commit `feat(workflow): expose pinned contracts and bind child inputs`。
+- [x] RED 401、非法版本422、不可见/缺失404、坏hash/身份/schema500、SQL暂不可用503，各business_code在既有data.metadata.code，日志/响应无正文/凭据。新路由沿现有临时入口的bearer准入做缺凭据401，不依赖HTTPBearer缺省403；私有缺失/损坏异常细分，公共引擎异常族不增改。
+- [x] RED查询不创建runtime或写DB/mirror/registry；直接读精确快照，不回退current；status/inputs/outputs来自同一正文；已删除current但仍可访问快照时沿当前访问范围，不增权限策略。
+- [x] RED required子流首次自动选择且mapping={}：先versions page=1/pageSize=1，再contract(vN)，draft.version仍null。最高坏/非task失败不跳旧版，A后B先返不被A覆盖。
+- [x] RED显式v1/v2字段不同，保留同名可用绑定，变型/多余/缺失行列出供用户修正，optional未绑定省略；preview与保存时新版本出现的竞态可见，PUT失败保留绑定，成功安装实际pin并刷新contract；显式升级独立动作。
+- [x] Run新backend/API/FE专项确认FAIL；GREEN使用只读repeatable-read事实与现有安全loader，必要私有ValueError子类只区分缺失/损坏。普通参数行消费Task3，不提前用完整映射预检初始化。预检只是展示，原始draft/pin不隐式覆盖。
+- [x] 运行真实PG专项（独立身份/label/端口）及全量门禁；commit `feat(workflow): expose pinned contracts and bind child inputs`。
 
 ## Task 8: F07 ReAct资源与普通控件
 

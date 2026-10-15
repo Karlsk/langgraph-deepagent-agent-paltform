@@ -636,6 +636,14 @@ def _pinned_reference(node: dsl.Node) -> tuple[str, int]:
     return cfg.workflow_id, cfg.version
 
 
+class _VersionSnapshotNotFound(ValueError):
+    """The exact immutable identity has no committed row."""
+
+
+class _VersionSnapshotInvalid(ValueError):
+    """A stored immutable row cannot be trusted; messages contain no body values."""
+
+
 def _load_version_definition(session: Session, workflow_id: str, version: int) -> dsl.WorkflowDefinition:
     """Read and verify one immutable snapshot; never fall back to current rows."""
     snapshot = session.exec(
@@ -644,20 +652,20 @@ def _load_version_definition(session: Session, workflow_id: str, version: int) -
         )
     ).one_or_none()
     if snapshot is None:
-        raise ValueError("workflow version snapshot not found")
-    if _sha256(snapshot.body) != snapshot.body_hash:
-        raise ValueError("workflow version snapshot hash mismatch")
+        raise _VersionSnapshotNotFound("workflow version snapshot not found")
+    if not isinstance(snapshot.body, str) or _sha256(snapshot.body) != snapshot.body_hash:
+        raise _VersionSnapshotInvalid("workflow version snapshot hash mismatch")
     try:
         data = yaml.safe_load(snapshot.body)
         if not isinstance(data, dict) or data.get("status") not in {"draft", "published"}:
             raise ValueError("invalid workflow version snapshot status")
-        if data.get("workflow_id") != workflow_id or data.get("version") != version:
+        if data.get("workflow_id") != workflow_id or type(data.get("version")) is not int or data.get("version") != version:
             raise ValueError("workflow version snapshot identity mismatch")
         definition = dsl.WorkflowDefinition.model_validate(data)
     except (ValidationError, yaml.YAMLError, TypeError, ValueError):
-        raise ValueError("invalid workflow version snapshot") from None
+        raise _VersionSnapshotInvalid("invalid workflow version snapshot") from None
     if definition.workflow_id != workflow_id or definition.version != version:
-        raise ValueError("workflow version snapshot identity mismatch")
+        raise _VersionSnapshotInvalid("workflow version snapshot identity mismatch")
     return definition
 
 

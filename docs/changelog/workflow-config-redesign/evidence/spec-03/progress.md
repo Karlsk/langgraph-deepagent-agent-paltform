@@ -7,7 +7,7 @@
 - 产品未上线，当前schema_version="2"；无旧版兼容、转换器或历史迁移；保留快照/pin/审计/SSE/chat history/用户草稿。
 - 执行选择继承此前当前会话实施、最后一次独立整段复核；用户2026-10-15另行回复“确认”，批准已呈现的十任务计划和§4.21。未派发实施者或重复复核。
 - Spec01/02前置已实现且最新复验通过。[基线记录](preflight/baseline.json)及无损压缩原始输出保存本目录，复用刚执行的结果，不冒充规划阶段新跑。
-- 当前：Task1已完成并提交305aa893；Task2已完成并提交147b179c；Task3已完成并提交c79a6443；Task4已完成并提交a34eca12；Task5已完成并提交7b52c5bc；Task6消息/上下文/模式影响与采样草稿实施中。
+- 当前：Task1已完成并提交305aa893；Task2已完成并提交147b179c；Task3已完成并提交c79a6443；Task4已完成并提交a34eca12；Task5已完成并提交7b52c5bc；Task6已完成并提交4407a0ef；Task7精确版本接口和子流参数表实施中。
 
 ## 确认与未决
 
@@ -33,10 +33,10 @@
 |---|---|---|---|---|
 | F01 | 已同步§4.21；editor_contracts/workflow_editor；EXP与DTO单元 | 当前接口/资源能力 | 完成（305aa893） | preflight/task1及editor-experiments.md |
 | F02/F03 | variable_candidates、validation、picker、字段草稿/值控件 | S03-01..03/20..24 | Task2完成，Task3实施中 | Task2持久证据task2/；Task3草稿/值/IME专项及页面隔离回归 |
-| F04 HTTP | HttpNodeForm/response与实际HTTP校验 | S03-09..11 | NOT_RUN | Task4待实施 |
-| F04 Python | PythonNodeForm/参数建议/FieldDef | S03-12/13 | NOT_RUN | Task5待实施 |
-| F05 | LLM/messages/output表单与SDK离线消息断言 | S03-06..08及输出来源 | NOT_RUN | Task6待实施 |
-| F06 | version_contract/API/子流参数与PG | S03-16..19 | NOT_RUN | Task7待实施 |
+| F04 HTTP | HttpNodeForm/response与实际HTTP校验 | S03-09..11 | 完成（a34eca12） | task4/ |
+| F04 Python | PythonNodeForm/参数建议/FieldDef | S03-12/13 | 完成（7b52c5bc） | task5/ |
+| F05 | LLM/messages/output表单与SDK离线消息断言 | S03-06..08及输出来源 | 完成（4407a0ef） | task6/ |
+| F06 | version_contract/API/子流参数与PG | S03-16..19 | Task7门禁通过，待提交 | task7/ |
 | F07 ReAct | tools/server资源控件、fake resolver | S03-14/15 | NOT_RUN | Task8待实施 |
 | F07 Loop | 模式/成员/条件consumer | S03-20与现有Loop限制 | NOT_RUN | Task9待实施 |
 | F08/F09 | 独立整段复核、全门禁、fresh PG/browser、七维与状态 | §7八条验收 | NOT_RUN | Task10待实施 |
@@ -105,3 +105,13 @@ Task 6: active base7b52c5bc; independent preparation brief first extracted ata34
 Task 6/7: Ruling: Task6最终FE/构建/静态及SDK专项通过、后端全量仍运行期间，只新增Task7 API回归测试并读取现行store/API事实，不改现有后端模块或生产表单；Task7最终base采用Task6提交 — 新测试不在已收集的Task6全量中，保留冻结源码门禁且推进独立准备 — 若隔离判断错误重新跑Task6全量，Task7仍须完成自己的PG及全量门禁。
 
 Task 6: gates green: frozen FE1456 /141 files /138.90s; build/type0; unit4430 /467 deselected /8 baseline SDK warnings /441.88s; make check0. Real SDK message captures3 and scoped26 pass. Intermediate timeout/RPC failure preserved, final passes without loosening timing assertions. Durable evidence: task6/. Task7 API14 observedRED; existing backend/API untouched until this completion.
+Task 6: complete (commits 7b52c5b..4407a0e, tests: env NODE_OPTIONS=--require=/private/tmp/spec03-implementation-20261015/node-network-guard.cjs npm --prefix agent-web run test -- tests/components/message-rows-editor.spec.ts tests/components/llm-structured-form.spec.ts tests/views/workflow-model-messages.spec.ts tests/views/workflow-formal-output.spec.ts --maxWorkers=2 →    Duration  2.44s (transform 800ms, setup 215ms, collect 2.26s, tests 647ms, environment 638ms, prepare 161ms))
+
+Task 7: active base4407a0ef. API14 initial RED (route absent), contract/errors subset then envelope corrections; oversized version regression RED→GREEN without Python/PG integer conversion overflow, NaN-default corruption RED→GREEN (validate Python projection before JSON would convert NaN to null). API+existing version23 pass. Service owns a fresh repeatable-read/read-only transaction, no caller autoflush; existing loader signature unchanged, private ValueError subclasses classify only missing/corrupt.
+
+Task 7: Ruling: 新验收数据库使用独立Spec03容器、精确ID/标签/15449；共用PG隔离schema夹具增加显式WORKFLOW_TEST_SPEC=03身份分支，仍只允许已知02/03任务名与对应固定标签且校验同一DB/user/迁移head。该调整只属于测试资源归属，不是业务契约兼容 — 复用已验证的独立schema/public指纹保护并拒绝访问他人容器，新增身份单元RED→GREEN — 若判断错误，代价是测试归属门禁扩大，必须由精确ID、标签、端口、public行/结构/序列指纹及新单元回归共同约束。
+
+Task 7: real owned PostgreSQL schema acceptance2 passed /0.83s: fresh read-only/repeatable-read connection, pending caller state unchanged, no current-row fallback or writes, physical reread after concurrent body/hash/status change stays on one snapshot, public fingerprints retained. Ownership gate10 unit pass. Container/migration identity is persisted in task7/owned-postgres.json; no other container touched.
+Task 7: FE request4 RED→GREEN plus strict status-shape RED→GREEN; parameter form4 RED→GREEN; view preflight/PUT race RED→GREEN verifies preview v3 does not install pin, failed PUT refreshes v4 with mappings retained, successful PUT installs actual pin4. Missing FieldDef numeric-draft retention and prototype-named unset parameter RED→GREEN; directory retry RED→GREEN pending final read. No silent field deletion or default injection.
+
+Task 7: gates green: frozen FE1471 /144 files /40.80s; build/type0; unit4449 /469 deselected /8 baseline SDK warnings /153.40s; make check0; version API23, ownership10 and real owned-PG2 pass. Final UI label regression RED→GREEN distinguishes exact fetched outputs from retained document declarations without installing them. Evidence/manifests: task7/. Owned PG intentionally remains for final acceptance; no overall completion claim.

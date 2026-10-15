@@ -17,7 +17,7 @@ const descriptor = computed(() => descriptors.value?.node_types.find(item => ite
 const context = inject(WORKFLOW_FIELD_CONTEXT, null)
 const owned = useWorkflowFieldDrafts()
 const newKey = ref('')
-const errors = ref<Record<string, boolean>>({})
+const errors = ref(new Map<string, boolean>())
 const keys = computed(() => [...new Set([...props.keys, ...Object.keys(props.modelValue), ...(props.dynamic ? owned.blockingReasons.value.filter(item => item.owner.nodeKey === context?.nodeKey.value && item.owner.fieldPath[0] === props.section).map(item => item.owner.fieldPath[1]).filter((key): key is string => key !== undefined) : [])])])
 function schema(key: string): Record<string, unknown> {
   const properties = descriptor.value?.config_schema.properties as Record<string, Record<string, unknown>> | undefined
@@ -29,7 +29,7 @@ function fieldType(key: string): FieldTypeDTO | undefined {
   return ({ string: 'str', integer: 'int', number: 'float', boolean: 'bool', array: 'list', object: 'object' } as Record<string, FieldTypeDTO>)[String(type)]
 }
 function enums(key: string): (string | number | boolean)[] | undefined { return schema(key).enum as (string | number | boolean)[] | undefined }
-function validity(key: string, invalid: boolean): void { errors.value[key] = invalid; emit('draft-validity', Object.values(errors.value).some(Boolean)) }
+function validity(key: string, invalid: boolean): void { errors.value.set(key, invalid); emit('draft-validity', [...errors.value.values()].some(Boolean)) }
 function update(key: string, value: unknown): void {
   if (props.readonly) return
   emit('draft-change')
@@ -49,7 +49,7 @@ function add(): void {
 <template>
   <fieldset :disabled="readonly" class="node-value-fields-v2">
     <legend>{{ title ?? section }}</legend>
-    <BoundValueField v-for="key in keys" :key="key" :model-value="modelValue[key]" :title="labels?.[key] ?? key" :test-id="`${section}-${key}`"
+    <BoundValueField v-for="key in keys" :key="key" :model-value="Object.hasOwn(modelValue, key) ? modelValue[key] : undefined" :title="labels?.[key] ?? key" :test-id="`${section}-${key}`"
       :field-path="[section, key]" :type="fieldType(key)" :enum-values="enums(key)"
       :accepted-types="section === 'inputs' ? descriptor?.input_slots[key]?.accepted_types : undefined"
       :supports-ref="section === 'inputs' && (descriptor?.input_slots[key]?.supports_ref ?? dynamic)"

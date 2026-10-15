@@ -94,6 +94,7 @@ const jsonInvalid = ref(false)
 const nodeJsonInvalid = ref(false)
 const metaInvalid = ref(false)
 const outputSemanticInvalid = ref(false)
+const contractRefreshRevision = ref(0)
 const fieldDrafts = useWorkflowFieldDrafts()
 const legacyFormInvalid = ref(false)
 const nodeFormInvalid = computed(() => legacyFormInvalid.value || fieldDrafts.blockingReasons.value.length > 0)
@@ -540,6 +541,7 @@ async function onSave(): Promise<void> {
   if (outputSemanticInvalid.value) { ElMessage.warning('请先修复输出字段引用'); return }
   if (edgeDialogOpen.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) return
   const saved = await save()
+  contractRefreshRevision.value++
   if (saved && !isDirty.value && isNewMode.value && definition.value?.workflow_id) {
     await router.replace({ name: 'workflow-design', params: { workflowId: definition.value.workflow_id } })
   }
@@ -683,7 +685,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <p v-if="definition && !definition.nodes.some(node => node.key === definition?.entry_point)" data-testid="entry-point-required" role="status" class="designer-draft-blockers">请选择入口节点。<button type="button" class="app-btn app-btn--secondary" @click="propertiesOpen = true">选择入口</button></p>
     <p v-if="deletionIssues.length" data-testid="deletion-issues" role="status" class="designer-draft-blockers">以下引用仍保留，请修复：{{ deletionIssues.join('；') }}</p>
     <NodeConfigDialog :open="nodeConfigOpen" :title="selectedNode ? `节点 ${selectedNode.name || selectedNode.key}` : '节点配置'" :close-blocked="nodeConfigCloseBlocked" @request-close="onRequestCloseNodeDialog">
-      <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :lastrun-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @update:flow-outputs="onMetaPatch({ outputs: $event })" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
+      <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :contract-refresh-revision="contractRefreshRevision" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :lastrun-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @update:flow-outputs="onMetaPatch({ outputs: $event })" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
         <template #lastrun>
           <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || edgeDialogOpen" @close="closeDebug" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
         </template>

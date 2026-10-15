@@ -14,7 +14,7 @@ import LoopNodeForm from './LoopNodeForm.vue'
 import OutputNodeForm from './OutputNodeForm.vue'
 import { WORKFLOW_FIELD_CONTEXT } from '@/workflow/fieldDrafts'
 const descriptors = useNodeDescriptorContext()
-const props = withDefaults(defineProps<{ node: NodeV2DTO | null; readonly?: boolean; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null; issues?: LocatedV2Issue[]; previewNode?: NodeV2DTO; activeTab?: 'settings' | 'lastrun'; lastrunAvailable?: boolean }>(), { readonly: false, catalog: null, issues: () => [], activeTab: 'settings', lastrunAvailable: true })
+const props = withDefaults(defineProps<{ node: NodeV2DTO | null; readonly?: boolean; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null; issues?: LocatedV2Issue[]; previewNode?: NodeV2DTO; activeTab?: 'settings' | 'lastrun'; lastrunAvailable?: boolean; contractRefreshRevision?: number }>(), { readonly: false, catalog: null, issues: () => [], activeTab: 'settings', lastrunAvailable: true, contractRefreshRevision: 0 })
 provide(WORKFLOW_FIELD_CONTEXT, { nodeKey: computed(() => props.node?.key ?? ''), definition: computed(() => props.definition) })
 const emit = defineEmits<{ 'update:node': [patch: Partial<NodeV2DTO>]; 'update:flowOutputs': [fields: FieldDefDTO[]]; 'remove-node': [key: string]; 'draft-validity': [invalid: boolean, owner?: string]; 'draft-change': []; debug: []; 'update:activeTab': [tab: 'settings' | 'lastrun'] }>()
 const forms = { llm: LlmNodeForm, http: HttpNodeForm, python: PythonNodeForm, react: ReactNodeForm, subworkflow: SubWorkflowNodeForm, loop: LoopNodeForm }
@@ -74,11 +74,12 @@ function selectTab(tab: 'settings' | 'lastrun'): void {
           <label v-if="node.type === 'llm' || node.type === 'react'">Answer <input data-testid="node-is-answer" type="checkbox" :checked="node.is_answer" :disabled="readonly" @change="patch({ is_answer: ($event.target as HTMLInputElement).checked })" /></label>
         </fieldset>
         <OutputNodeForm v-if="node.type === 'output'" :node="node" :definition="definition" :catalog="catalog" :readonly="readonly" @update:node="patch" @update:flow-outputs="emit('update:flowOutputs', $event)" @draft-validity="validity('ports', $event)" @draft-change="emit('draft-change')" />
-        <component :is="form" v-else-if="form" :key="node.key" :node-key="node.key" :config="node.config" :inputs="node.inputs" v-bind="['http', 'python'].includes(node.type) ? { outputs: node.outputs } : {}" :definition="definition" :catalog="catalog" :readonly="readonly" @update:outputs="patch({ outputs: $event })" @update:config="configPatch" @update:inputs="patch({ inputs: $event })" @draft-validity="validity('ports', $event)" @draft-change="emit('draft-change')" />
+        <component :is="form" v-else-if="form" :key="node.key" :node-key="node.key" :config="node.config" :inputs="node.inputs" v-bind="{ ...(['http', 'python'].includes(node.type) ? { outputs: node.outputs } : {}), ...(node.type === 'subworkflow' ? { previewConfig: previewNode?.config, refreshRevision: contractRefreshRevision } : {}) }" :definition="definition" :catalog="catalog" :readonly="readonly" @update:outputs="patch({ outputs: $event })" @update:config="configPatch" @update:inputs="patch({ inputs: $event })" @draft-validity="validity('ports', $event)" @draft-change="emit('draft-change')" />
         <p v-else>此类型使用下方通用 JSON 编辑；是否可运行以服务端校验为准。</p>
         <section class="node-config-panel__outputs">
-          <h3 data-testid="node-outputs-title">输出契约（{{ outputSource }}，只读）</h3>
-          <p class="node-config-panel__outputs-hint">下游可以引用这些输出字段；字段来源由节点能力和当前声明决定。</p>
+          <h3 data-testid="node-outputs-title">{{ node.type === 'subworkflow' ? '文档内输出声明' : '输出契约' }}（{{ outputSource }}{{ node.type === 'subworkflow' ? '，保存后同步' : '' }}，只读）</h3>
+          <p v-if="node.type === 'subworkflow'" class="node-config-panel__outputs-hint">所选版本的精确输出见子流参数区；本节保留文档现有声明，保存时校验并同步。</p>
+          <p v-else class="node-config-panel__outputs-hint">下游可以引用这些输出字段；字段来源由节点能力和当前声明决定。</p>
           <ul v-if="outputContract.length" data-testid="node-outputs-contract" class="node-config-panel__outputs-list">
             <li v-for="entry in outputContract" :key="entry.path" :data-testid="`node-output-${entry.path}`">{{ entry.path }} · {{ entry.type }}</li>
           </ul>

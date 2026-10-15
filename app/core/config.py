@@ -382,6 +382,7 @@ class Settings:
             "workflows_tasks_updates": ["60 per minute"],
             "workflows_publish": ["20 per minute"],
             "workflows_versions": ["20 per minute"],
+            "workflows_version_contract": ["20 per minute"],
             "workflows_list": ["20 per minute"],
             "workflows_detail": ["20 per minute"],
             "workflows_statistics": ["20 per minute"],

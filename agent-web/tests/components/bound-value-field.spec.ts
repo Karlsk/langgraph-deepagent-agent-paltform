@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
+import NodeValueFieldsV2 from '@/views/workflow/panel/NodeValueFieldsV2.vue'
 import BoundValueField from '@/views/workflow/panel/BoundValueField.vue'
 import { createWorkflowFieldDrafts } from '@/composables/useWorkflowFieldDrafts'
 import { WORKFLOW_FIELD_DRAFTS, type DraftOwner } from '@/workflow/fieldDrafts'
@@ -115,4 +116,21 @@ describe('typed binding value', () => {
     expect(w.emitted('update:modelValue')).toBeUndefined()
   })
 
+  it('keeps an incomplete numeric editor when a new contract removes its field metadata', async () => {
+    const field = { key: 'count', type: 'int' as const, required: true, description: '' }
+    const w = mount(BoundValueField, { props: { modelValue: undefined, field, title: 'Count', owner, testId: 'count' } })
+    await w.get('[data-testid="count"]').setValue('-')
+    await w.setProps({ field: undefined })
+    expect((w.get('[data-testid="count"]').element as HTMLInputElement).value).toBe('-')
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+  })
+
+})
+
+it('treats a prototype-named unset parameter as absent and keeps its invalid state visible', async () => {
+  const w = mount(NodeValueFieldsV2, { props: { modelValue: {}, keys: ['__proto__'], section: 'inputs', nodeType: 'python', dynamic: true } })
+  expect(w.text()).toContain('未设置')
+  await w.get('[data-testid="fixed-type"]').setValue('int')
+  await w.get('[data-testid="inputs-__proto__"]').setValue('-')
+  expect(w.emitted('draft-validity')?.at(-1)).toEqual([true])
 })

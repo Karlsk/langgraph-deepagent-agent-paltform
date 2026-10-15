@@ -1,0 +1,15 @@
+{
+  "status": "created",
+  "name": "pml-spec03-final-pg-9b203ad7",
+  "host": "127.0.0.1",
+  "port": 15449,
+  "database": "workflow_fix01_test",
+  "user": "workflow_test",
+  "labels": {
+    "codex.task": "workflow-config-redesign-spec03",
+    "codex.purpose": "final-verification"
+  },
+  "cleanup": "only exact created container id after durable acceptance evidence",
+  "container_id": "e68eea4bdbe84215bc2624130703aa75a2eb8829986f85aca842c74541b6bacf",
+  "image": "pgvector/pgvector:pg17"
+}

@@ -54,11 +54,13 @@ def retained_identity() -> Any:
     )
     container = os.environ.get("WORKFLOW_TEST_CONTAINER_NAME")
     identity = os.environ.get("WORKFLOW_TEST_CONTAINER_ID")
-    assert container and re.fullmatch(r"pml-spec02-final-pg-[a-f0-9]{8}", container)
+    suite = os.environ.get("WORKFLOW_TEST_SPEC", "02")
+    assert suite in {"02", "03"}
+    assert container and re.fullmatch(rf"pml-spec{suite}-final-pg-[a-f0-9]{{8}}", container)
     assert identity and re.fullmatch(r"[a-f0-9]{64}", identity)
     info = json.loads(subprocess.check_output(["docker", "inspect", container]))[0]  # noqa: S603,S607 — validated read-only argv
     assert info["Id"] == identity and info["Name"] == "/" + container and info["State"]["Running"]
-    assert info["Config"]["Labels"]["codex.task"] == "workflow-config-redesign-spec02"
+    assert info["Config"]["Labels"]["codex.task"] == "workflow-config-redesign-spec" + suite
     assert info["Config"]["Labels"]["codex.purpose"] == "final-verification"
     assert info["NetworkSettings"]["Ports"]["5432/tcp"] == [{"HostIp": "127.0.0.1", "HostPort": "15449"}]
     engine = create_engine(url, hide_parameters=True)
@@ -148,7 +150,7 @@ def debug_database() -> Iterator[DebugDatabase]:
             database.statements.append((verb, match.group(1) if match else ""))
 
         def after_statement(connection: Any, _cursor: Any, sql: str, _params: Any, _context: Any, _many: bool) -> None:
-            if schema and sql == "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY":
+            if schema and sql in {"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY", "SET TRANSACTION READ ONLY"}:
                 raw = connection.connection.driver_connection
                 with raw.cursor() as cursor:
                     cursor.execute("SHOW transaction_isolation")
