@@ -1,6 +1,6 @@
 # Spec 03：节点专用表单与上下文引用
 
-> 状态：实施中（2026-10-15用户确认十任务计划及§4.21）。产品尚未上线，无历史版本兼容要求。依赖：[spec 01](spec-01-node-descriptors-consistency.md) 的节点描述、[spec 02](spec-02-output-contract.md) 的统一输出/参数契约；共享规则见 [总设计](00-overall-design.md)。
+> 状态：已实施、已验收、文档已收口（2026-10-15）。产品尚未上线，无历史版本兼容要求。依赖：[spec 01](spec-01-node-descriptors-consistency.md) 的节点描述、[spec 02](spec-02-output-contract.md) 的统一输出/参数契约；共享规则见 [总设计](00-overall-design.md)。
 > 目标：常用节点配置通过业务表单完成；变量候选与当前字段的类型、执行位置、作用域一致。
 
 ## 1. 范围
@@ -9,7 +9,7 @@
 
 不增加知识库/tool节点、不扩展AND/OR条件、不修改Loop执行限制、不升级聊天流式范围、不加入通用远程UI脚本或全局状态框架。现行Vue/Element Plus/Vue Flow与request封装继续使用，遵守agent-web/README.md和单向分层。
 
-## 2. 当前摩擦与基线
+## 2. 实施前摩擦与基线（历史调查）
 
 - HTTP与Python转给通用ports表单：`panel/HttpNodeForm.vue:10`、`PythonNodeForm.vue:10`。
 - 非字符串字段默认textarea+JSON.parse：`panel/NodeValueFieldsV2.vue:75`。
@@ -73,7 +73,7 @@ S03-15：tools高级输入仍可表达当前合法形式；切换资源控件不
 
 ### 4.5 子流版本参数
 
-新增认证只读 `GET /workflows/{workflow_id}/versions/{version}/contract`，沿用现有信封、限流和快照访问范围。响应data定义为workflow_id:str、version:int（>0）、schema_version:Literal["2"]、kind:Literal["task","chat"]、status:当前状态枚举、body_hash:str、inputs/outputs:list[FieldDef]、descriptor_revision:str；不返完整secrets/config/prompt正文。该接口尚未实现，F01同步权威契约，F06实施。
+新增认证只读 `GET /workflows/{workflow_id}/versions/{version}/contract`，沿用现有信封、限流和快照访问范围。响应data定义为workflow_id:str、version:int（>0）、schema_version:Literal["2"]、kind:Literal["task","chat"]、status:当前状态枚举、body_hash:str、inputs/outputs:list[FieldDef]、descriptor_revision:str；不返完整secrets/config/prompt正文。该接口已按§4.21实现并完成真实PG只读事务验收。
 
 S03-16：服务端使用现有hash/身份检查加载精确快照，缺失/坏hash fail-fast，不回退当前定义。契约查询不赋予publish或执行权限，遵守当前快照访问范围。认证失败沿现有401；非法version≤0/非整数为422 VALIDATION_FAILED；当前访问规则下不可见或不存在为404 WORKFLOW_VERSION_NOT_FOUND；已存快照hash/身份/schema损坏为500 WORKFLOW_SNAPSHOT_INVALID；数据库暂不可用为503 WORKFLOW_STORE_UNAVAILABLE。错误采用现有信封，具体业务code放其已有扩展位置，响应DTO按本段字段定义，编码前同步权威契约；不能把损坏当404，也不能向用户回传损坏正文或底层异常。逐类handler测试，底层需区分缺失与损坏异常而不是全部捕获ValueError。
 
@@ -103,15 +103,15 @@ S03-24：目录请求不构造runtime、不读执行样本、不发网络模型�
 
 触点：panel六类表单、NodeConfigPanel、NodePorts/NodeValueFields、PromptTextarea、VariablePicker、FieldDef/OutputFields编辑器；workflow labels/catalog/param types/model；useProviderModels；api/workflow与types；后端catalog/api/store安全快照入口与ValidationContext。先复用FieldDefEditor与现有资源API，避免重复CRUD或跨模块直接store访问。
 
-- [ ] F01：将描述/变量/快照DTO同步权威契约，核对单一当前编辑契约与资源能力。
-- [ ] F02：RED覆盖共同值控件、字段validity、unknown保真、目录竞态、同名标签。
-- [ ] F03：实现固定/ref/模板控件和上下文picker；服务端consumer目录。
-- [ ] F04：RED→GREEN改HTTP/Python表单，声明输出可编辑且与运行一致。
-- [ ] F05：RED→GREEN改LLM/messages/output表单，模式切换不丢引用。
-- [ ] F06：RED→GREEN快照contract接口与子流参数表，自动/显式pin/换版竞态。
-- [ ] F07：RED→GREEN ReAct资源和Loop模式表单，不超出现有执行能力。
-- [ ] F08：黄金任务/聊天路径、无JSON配置、保存重载/失效引用浏览器验收。
-- [ ] F09：自动门禁、PG快照契约验证、设计token检查与验收记录。
+- [x] F01：将描述/变量/快照DTO同步权威契约，核对单一当前编辑契约与资源能力。
+- [x] F02：RED覆盖共同值控件、字段validity、unknown保真、目录竞态、同名标签。
+- [x] F03：实现固定/ref/模板控件和上下文picker；服务端consumer目录。
+- [x] F04：RED→GREEN改HTTP/Python表单，声明输出可编辑且与运行一致。
+- [x] F05：RED→GREEN改LLM/messages/output表单，模式切换不丢引用。
+- [x] F06：RED→GREEN快照contract接口与子流参数表，自动/显式pin/换版竞态。
+- [x] F07：RED→GREEN ReAct资源和Loop模式表单，不超出现有执行能力。
+- [x] F08：黄金任务/聊天路径、无JSON配置、保存重载/失效引用浏览器验收。
+- [x] F09：自动门禁、PG快照契约验证、设计token检查与验收记录。
 
 F01→F02→F03；F04/F05/F06/F07在接口与控件可用后可按文件独立并行，F08/F09依赖全部。循环容器交互由04，不阻塞本阶段成员表单验收。
 
@@ -130,8 +130,10 @@ F01→F02→F03；F04/F05/F06/F07在接口与控件可用后可按文件独立�
 
 ## 8. 文档收口与实施状态
 
-2026-10-14已收口S03-01..24及F01–F09；只消费02的当前契约，无旧版表单或schema转换入口。版本选择是产品功能，version=1/2表示不同不可变正文，不表示两种DSL解释器。F01–F06 的对应实现和逐任务门禁已完成，持久证据见唯一实施账本；F07 ReAct/Loop 与 F08/F09 整体验收仍待完成。完整交付须有资源解析、候选作用域、精确快照和浏览器证据。
+2026-10-15 F01–F09、S03-01–24及§7八类场景全部完成，已通过独立整段复核、一轮RED→GREEN修复与七维验收。最终后端4452、完整workflow集成402、前端1486通过；后端覆盖94.26%，前端新增核心98.73%。真实PG、实际SDK离线传输、原宿主resolver假工具及本机资源CSP下的新浏览器验收均有持久证据。组合事件为真实浏览器中显式合成CompositionEvent，未声称操作系统原生输入法。详见[最终验收报告](evidence/spec-03/final/verification-report.md)。
 
-## 9. 实施准备（2026-10-15）
+沿用单一schema_version="2"，无旧版表单或转换入口；精确version/hash、pin、审计、用户草稿与L2聊天历史保留。Spec04的统一编排/容器/history仍待实施。
 
-用户已于2026-10-15确认[十任务实施计划](../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-03.md)及其中完整CONTRACT-v2§4.21；权威契约已同步。沿用本地workflow-reimp、不使用worktree、当前会话实施及最后一次独立整段复核。候选source包含state，consumer的binding_mode为必填，均沿用户已确认决定实施。当前已完成Task1–7对应实现与逐任务门禁，尚未完成Spec03整体验收；准确进度、提交、裁决及原始证据见[唯一实施账本](evidence/spec-03/progress.md)。
+## 9. 授权与交付记录（2026-10-15）
+
+用户确认[十任务实施计划](../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-03.md)及CONTRACT-v2§4.21，source包含state、binding_mode必填。本地workflow-reimp当前分支实施，不使用worktree。Task1–9逐项完成并提交，Task10独立复核与最终验收完成；源码/测试截至fc331678，后续仅收口文档和测试资源。准确提交、裁决、原始失败/通过证据见[唯一实施账本](evidence/spec-03/progress.md)。不push/merge/deploy。

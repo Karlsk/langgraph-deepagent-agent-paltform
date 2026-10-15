@@ -1,0 +1,14 @@
+[
+  {
+    "level": "warn",
+    "message": "[Vue warn]: Unhandled error during execution of render function \n  at <PromptTextarea modelValue=\"原文\" title=\"组合输入\" testId=\"ime-text\"  ... > \n  at <App>",
+    "timestamp": "2026-10-15T07:48:09.619Z",
+    "url": "http://127.0.0.1:5179/node_modules/.vite/deps/chunk-5E3NUTK2.js?v=dbed3c08"
+  },
+  {
+    "level": "error",
+    "message": "TypeError: Cannot read properties of null (reading 'ce')\n    at renderSlot (http://127.0.0.1:5179/node_modules/.vite/deps/chunk-E4OG63QG.js?v=8dd0a742:5519:32)\n    at Proxy._sfc_render (http://127.0.0.1:5179/src/views/workflow/panel/PromptTextarea.vue:152:9)\n    at renderComponentRoot (http://127.0.0.1:5179/node_modules/.vite/deps/chunk-5E3NUTK2.js?v=dbed3c08:6845:17)\n    at ReactiveEffect.componentUpdateFn [as fn] (http://127.0.0.1:5179/node_modules/.vite/deps/chunk-5E3NUTK2.js?v=dbed3c08:8424:46)\n    at ReactiveEffect.run (http://127.0.0.1:5179/node_modules/.vite/deps/chunk-5E3NUTK2.js?v=dbed3c08:532:19)\n    at setupRenderEffect (http://127.0.0.1:5179/node_modules/.vite/deps/chunk-5E3NUTK2.js?v=dbed3c08:8559:5)\n    at mountComponent (http://127.0.0.1:5179/node_modules/.vite/deps/chunk-5E3NUTK2.js?v=dbed3c08:8331:7)\n    at processComponent (http://127.0.0.1:5179/node_modules/.vite/deps/chunk-5E3NUTK2.js?v=dbed3c08:8283:9)\n    at patch (http://127.0.0.1:5179/node_modules/.vite/deps/chunk-5E3NUTK2.js?v=dbed3c08:7775:11)\n    at mountChildren (http://127.0.0.1:5179/node_modules/.vite/deps/chunk-5E3NUTK2.js?v=dbed3c08:8026:7)",
+    "timestamp": "2026-10-15T07:48:09.620Z",
+    "url": "http://127.0.0.1:5179/node_modules/.vite/deps/chunk-E4OG63QG.js?v=8dd0a742"
+  }
+]

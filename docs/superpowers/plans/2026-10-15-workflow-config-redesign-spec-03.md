@@ -1,7 +1,7 @@
 # Workflow 配置改造 Spec 03 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-> 状态：用户2026-10-15回复“确认”，批准十任务计划及下文§4.21增补；实施中。沿用当前会话实施及最后一次独立整段复核。
+> 状态：2026-10-15用户批准后已完成十任务实现、独立复核和七维验收；仅按交付顺序记录资源清理。沿用当前会话实施及最后一次独立整段复核。
 
 **Goal:** 完成F01–F09/S03-01–24，使普通LLM、HTTP、Python、ReAct、子流、Loop及output配置通过保真表单完成，候选按真实消费位置/类型/阶段判断。
 
@@ -147,12 +147,12 @@
 
 **Files:** 本spec/README/总设计/CONTRACT状态、evidence/spec-03；仅修复本阶段实际发现的契约缺陷，不纳入Spec04或两个既有基线Minor。
 
-- [ ] 一次fresh-context独立整段代码复核覆盖基准至最终实现和跨任务接口（执行技能按可用最强模型选择）；不得为每卡重复整段复核。集中修复Important/Critical需真实RED→GREEN与受影响复核，declined-to-judge逐条裁决，不以复核代替验收。
-- [ ] 同一冻结源码全量unit+coverage+durations、compileall、make lint/typecheck；FE type-check/test/build/token及核心新增模块覆盖≥80%；逐字签名/DTO、依赖方向、隔离app.main导入。基线SQLite警告如实分类，不伪称coverage收集。
-- [ ] fresh专用PG：快照v1/v2、404/500/503、hash/身份、只读有效事务/DML-DDL零写、preview/provider facts、pin选择/保存竞态、mirror/hash/rollback；不借部署库，不把SQLite或历史PG结果当fresh。
-- [ ] fresh浏览器覆盖§7八条全部，并实际操作模型选项、typed HTTP、Python参数、消息排序/优先、文本光标/中文composition、变量搜索/同名/不可用原因、自动/显式子流换版竞态、无效草稿关闭保留/放弃、保存重载、运行及console/network。实际SDK+MockTransport/fake HTTP/MCP；chat后台memory_add隔离，L2历史保留，禁止真实HTTP及本机代理绕过，不重演前轮事件。
-- [ ] 命令/失败/退出码/源码及锁文件摘要/任务映射/裁决/复核/浏览器截图先保存项目evidence并核对可读；再按rdp-verification七维、F01–09/S03-01–24/八场景验收。全部必需PASS或有依据N/A才标完成。
-- [ ] 同步原spec任务框/实施状态、README/总设计/权威契约；Spec04仍待实施，链接/字节核验，commit `docs(workflow): close spec 03 with verified acceptance`。
+- [x] 一次fresh-context独立整段代码复核覆盖基准至最终实现和跨任务接口（执行技能按可用最强模型选择）；不得为每卡重复整段复核。集中修复Important/Critical需真实RED→GREEN与受影响复核，declined-to-judge逐条裁决，不以复核代替验收。
+- [x] 同一冻结源码全量unit+coverage+durations、compileall、make lint/typecheck；FE type-check/test/build/token及核心新增模块覆盖≥80%；逐字签名/DTO、依赖方向、隔离app.main导入。基线SQLite警告如实分类，不伪称coverage收集。
+- [x] fresh专用PG：快照v1/v2、404/500/503、hash/身份、只读有效事务/DML-DDL零写、preview/provider facts、pin选择/保存竞态、mirror/hash/rollback；不借部署库，不把SQLite或历史PG结果当fresh。
+- [x] fresh浏览器覆盖§7八条全部，并实际操作模型选项、typed HTTP、Python参数、消息排序/优先、文本光标/中文composition、变量搜索/同名/不可用原因、自动/显式子流换版竞态、无效草稿关闭保留/放弃、保存重载、运行及console/network。实际SDK+MockTransport/fake HTTP/MCP；chat后台memory_add隔离，L2历史保留，禁止真实HTTP及本机代理绕过，不重演前轮事件。
+- [x] 命令/失败/退出码/源码及锁文件摘要/任务映射/裁决/复核/浏览器截图先保存项目evidence并核对可读；再按rdp-verification七维、F01–09/S03-01–24/八场景验收。全部必需PASS或有依据N/A才标完成。
+- [x] 同步原spec任务框/实施状态、README/总设计/权威契约；Spec04仍待实施，链接/字节核验，commit `docs(workflow): close spec 03 with verified acceptance`。
 - [ ] 证据已持久提交后清理本任务PG/server/tab/临时scratch，记录完整Rulings/Minor，再finishing-a-development-branch沿用当前本地分支交付；不push/merge/deploy。
 
 ## 覆盖映射与恢复

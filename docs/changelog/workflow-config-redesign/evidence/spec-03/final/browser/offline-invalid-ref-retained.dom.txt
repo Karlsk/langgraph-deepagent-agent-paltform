@@ -1,0 +1,399 @@
+- complementary:
+  - generic: A
+  - strong: Agent Web
+  - generic: AI Agent Platform
+  - generic "spec03-browser@example.test"
+  - menubar:
+    - menuitem "对话":
+      - text: 对话
+    - menuitem "AgentApp 总览":
+      - text: AgentApp 总览
+    - menuitem "工作流管理":
+      - text: 工作流管理
+    - menuitem "Agent 管理":
+      - text: Agent 管理
+    - menuitem "子代理管理":
+      - text: 子代理管理
+    - menuitem "技能管理":
+      - text: 技能管理
+    - menuitem "MCP 管理":
+      - text: MCP 管理
+    - menuitem "模型管理":
+      - generic: 模型管理
+    - menuitem "系统设置":
+      - generic: 系统设置
+  - button "折叠侧边栏":
+  - generic: v0.1.0
+- button "全屏":
+- button "切换主题":
+- button "用户信息":
+- navigation "Breadcrumb":
+  - link "首页"
+- strong: 编辑工作流
+- main:
+  - link "返回工作流管理":
+    - /url: /workflow
+    - text: ←
+  - generic: S
+  - strong: Spec03 HTTP对象
+  - generic: 任务型 · 有未保存修改
+  - generic: draft · v4
+  - navigation "工作流应用导航":
+    - link "访问 API":
+      - /url: /workflow/browser_http/api
+    - link "日志":
+      - /url: /workflow/browser_http/logs
+    - link "监测":
+      - /url: /workflow/browser_http/monitoring
+  - button "复制选区" [disabled]
+  - button "粘贴片段" [disabled]
+  - button "属性"
+  - button "返回结果"
+  - button "Secrets"
+  - button "预览"
+  - button "导入"
+  - button "预检（不保存）"
+  - button "读取已保存目录" [disabled]
+  - generic: 暂定候选
+  - button "保存"
+  - region "工作流发布与运行":
+    - textbox "发布备注（可选）"
+    - button "发布已保存版本" [disabled]
+    - button "版本历史"
+    - button "Task 试运行" [disabled]
+    - paragraph: 请先保存有效的编辑内容，再发布或试运行。
+  - complementary
+  - strong: 开始
+  - generic: 0 个字段
+  - generic: 用户输入 Schema
+  - generic: 🌐
+  - generic: 返回结果
+  - generic: 🏁
+  - generic: 返回结果
+  - generic: ⏹
+  - generic: END
+  - button:
+  - button:
+  - button:
+  - button:
+  - img "Vue Flow mini map"
+  - navigation "按声明顺序选择边":
+    - strong: 边 · 按声明顺序
+    - list:
+      - button "1 · cc599810-3660-44f4-ab81-3ae1f170ef2d → 73612edf-a7b6-4a5e-9231-f8bde1917879 · 无条件"
+      - button "2 · 73612edf-a7b6-4a5e-9231-f8bde1917879 → END · 无条件"
+  - heading "工作流定义" [level=2]
+  - paragraph: 完整 DSL v2 JSON；状态和版本由服务器管理。
+  - textbox: "{ \"schema_version\": \"2\", \"workflow_id\": \"browser_http\", \"kind\": \"task\", \"name\": \"Spec03 HTTP对象\", \"description\": \"\", \"status\": \"draft\", \"entry_point\": \"cc599810-3660-44f4-ab81-3ae1f170ef2d\", \"version\": 4, \"inputs\": [], \"outputs\": [ { \"key\": \"order_id\", \"type\": \"str\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"features\": { \"memory\": null, \"streaming\": false, \"timeout\": 600, \"allow_private_networks\": true }, \"config\": {}, \"secrets\": {}, \"state\": {}, \"max_cycles\": 25, \"nodes\": [ { \"key\": \"cc599810-3660-44f4-ab81-3ae1f170ef2d\", \"type\": \"http\", \"name\": \"返回结果\", \"inputs\": { \"url\": \"https://offline.invalid/order\", \"method\": \"POST\", \"headers\": { \"X-Accept\": \"quoted \\\"value\\\"\" }, \"params\": { \"count\": 0, \"extra\": { \"count\": 0, \"flag\": false, \"text\": \"保留 \\\"quoted\\\"\\n字段\" } }, \"query\": { \"flag\": false }, \"body\": { \"ref\": [ \"input\", \"removed\" ] } }, \"config\": { \"mock_enabled\": true, \"mock_responses\": { \"https://offline.invalid/order\": \"{\\\"order_id\\\": \\\"order \\\\\\\"q\\\\\\\"\\\\nline\\\"}\" }, \"timeout\": 10 }, \"outputs\": [ { \"key\": \"response\", \"type\": \"object\", \"required\": true, \"description\": \"\", \"fields\": [ { \"key\": \"order_id\", \"type\": \"str\", \"required\": true, \"description\": \"\", \"fields\": null } ] }, { \"key\": \"url\", \"type\": \"str\", \"required\": true, \"description\": \"\", \"fields\": null }, { \"key\": \"status_code\", \"type\": \"int\", \"required\": true, \"description\": \"\", \"fields\": null } ], \"is_answer\": false }, { \"key\": \"73612edf-a7b6-4a5e-9231-f8bde1917879\", \"type\": \"output\", \"name\": \"返回结果\", \"inputs\": { \"order_id\": { \"ref\": [ \"nodes\", \"cc599810-3660-44f4-ab81-3ae1f170ef2d\", \"outputs\", \"response\", \"order_id\" ] } }, \"config\": {}, \"outputs\": [ { \"key\": \"order_id\", \"type\": \"str\", \"required\": true, \"description\": \"\", \"fields\": null } ], \"is_answer\": false } ], \"edges\": [ { \"source\": \"cc599810-3660-44f4-ab81-3ae1f170ef2d\", \"target\": \"73612edf-a7b6-4a5e-9231-f8bde1917879\", \"condition\": null, \"label\": null }, { \"source\": \"73612edf-a7b6-4a5e-9231-f8bde1917879\", \"target\": \"END\", \"condition\": null, \"label\": null } ], \"ui_layout\": {}, \"metadata\": {} }"
+  - dialog "节点 返回结果":
+    - heading "节点 返回结果" [level=2]
+    - button "Close this dialog":
+    - navigation "节点面板视图":
+      - button "设置"
+      - button "上次运行"
+    - group "基础信息":
+      - generic: 基础信息
+      - text: 节点 key
+      - textbox "节点 key": cc599810-3660-44f4-ab81-3ae1f170ef2d
+      - text: 显示名称
+      - textbox "显示名称": 返回结果
+    - heading "HTTP 请求" [level=3]
+    - text: 请求方法
+    - combobox "绑定方式":
+      - option "固定值" [selected]
+      - option "引用变量"
+      - option "文本插值"
+      - option "高级 JSON"
+    - combobox:
+      - option "GET"
+      - option "POST" [selected]
+      - option "PUT"
+      - option "DELETE"
+    - button "清除覆盖"
+    - text: 请求地址
+    - combobox "绑定方式":
+      - option "固定值" [selected]
+      - option "引用变量"
+      - option "文本插值"
+      - option "高级 JSON"
+    - generic: 请求地址
+    - generic: "29"
+    - textbox: https://offline.invalid/order
+    - button "清除覆盖"
+    - text: 请求 Header
+    - combobox "绑定方式":
+      - option "固定值" [selected]
+      - option "引用变量"
+      - option "高级 JSON"
+    - group "对象字段":
+      - generic: 对象字段
+      - text: X-Accept
+      - combobox "绑定方式":
+        - option "固定值" [selected]
+        - option "引用变量"
+        - option "文本插值"
+        - option "高级 JSON"
+      - generic: X-Accept
+      - generic: "14"
+      - textbox: quoted "value"
+      - button "清除覆盖"
+      - textbox "新字段名"
+      - combobox "新值类型":
+        - option "str" [selected]
+        - option "int"
+        - option "float"
+        - option "bool"
+        - option "object"
+        - option "list"
+        - option "null"
+      - button "添加条目"
+    - button "清除覆盖"
+    - paragraph: 查询参数：运行时 params 非 null 时优先使用 params；否则使用 query。两者均保留，编辑不会合并或删除另一组。
+    - text: 查询参数 params（优先）
+    - combobox "绑定方式":
+      - option "固定值" [selected]
+      - option "引用变量"
+      - option "高级 JSON"
+    - group "对象字段":
+      - generic: 对象字段
+      - text: count
+      - combobox "绑定方式":
+        - option "固定值" [selected]
+        - option "引用变量"
+        - option "文本插值"
+        - option "高级 JSON"
+      - text: 固定值类型
+      - combobox "固定值类型":
+        - option "str"
+        - option "int" [selected]
+        - option "float"
+        - option "bool"
+        - option "object"
+        - option "list"
+      - textbox: "0"
+      - button "清除覆盖"
+      - text: extra
+      - combobox "绑定方式":
+        - option "固定值" [selected]
+        - option "引用变量"
+        - option "文本插值"
+        - option "高级 JSON"
+      - text: 固定值类型
+      - combobox "固定值类型":
+        - option "str"
+        - option "int"
+        - option "float"
+        - option "bool"
+        - option "object" [selected]
+        - option "list"
+      - group "对象字段":
+        - generic: 对象字段
+        - text: count
+        - combobox "绑定方式":
+          - option "固定值" [selected]
+          - option "引用变量"
+          - option "文本插值"
+          - option "高级 JSON"
+        - text: 固定值类型
+        - combobox "固定值类型":
+          - option "str"
+          - option "int" [selected]
+          - option "float"
+          - option "bool"
+          - option "object"
+          - option "list"
+        - textbox: "0"
+        - button "清除覆盖"
+        - text: flag
+        - combobox "绑定方式":
+          - option "固定值" [selected]
+          - option "引用变量"
+          - option "文本插值"
+          - option "高级 JSON"
+        - text: 固定值类型
+        - combobox "固定值类型":
+          - option "str"
+          - option "int"
+          - option "float"
+          - option "bool" [selected]
+          - option "object"
+          - option "list"
+        - checkbox
+        - button "清除覆盖"
+        - text: text
+        - combobox "绑定方式":
+          - option "固定值" [selected]
+          - option "引用变量"
+          - option "文本插值"
+          - option "高级 JSON"
+        - text: 固定值类型
+        - combobox "固定值类型":
+          - option "str" [selected]
+          - option "int"
+          - option "float"
+          - option "bool"
+          - option "object"
+          - option "list"
+        - generic: text
+        - generic: "14"
+        - textbox: 保留 "quoted" 字段
+        - button "清除覆盖"
+        - textbox "新字段名"
+        - combobox "新值类型":
+          - option "str" [selected]
+          - option "int"
+          - option "float"
+          - option "bool"
+          - option "object"
+          - option "list"
+          - option "null"
+        - button "添加条目"
+      - button "清除覆盖"
+      - textbox "新字段名"
+      - combobox "新值类型":
+        - option "str" [selected]
+        - option "int"
+        - option "float"
+        - option "bool"
+        - option "object"
+        - option "list"
+        - option "null"
+      - button "添加条目"
+    - button "清除覆盖"
+    - text: 查询参数 query（后备）
+    - combobox "绑定方式":
+      - option "固定值" [selected]
+      - option "引用变量"
+      - option "高级 JSON"
+    - group "对象字段":
+      - generic: 对象字段
+      - text: flag
+      - combobox "绑定方式":
+        - option "固定值" [selected]
+        - option "引用变量"
+        - option "文本插值"
+        - option "高级 JSON"
+      - text: 固定值类型
+      - combobox "固定值类型":
+        - option "str"
+        - option "int"
+        - option "float"
+        - option "bool" [selected]
+        - option "object"
+        - option "list"
+      - checkbox
+      - button "清除覆盖"
+      - textbox "新字段名"
+      - combobox "新值类型":
+        - option "str" [selected]
+        - option "int"
+        - option "float"
+        - option "bool"
+        - option "object"
+        - option "list"
+        - option "null"
+      - button "添加条目"
+    - button "清除覆盖"
+    - text: JSON 请求正文
+    - combobox "绑定方式":
+      - option "固定值"
+      - option "引用变量" [selected]
+      - option "文本插值"
+      - option "高级 JSON"
+    - code: input.removed
+    - paragraph: 暂定变量候选（当前草稿，尚未预检）；声明、类型和作用域检查不保证运行值一定存在。
+    - paragraph: 当前绑定：input.removed（保留原值，等待校验或修正）
+    - status: 候选预检未完成；可继续编辑声明变量，节点输出等待服务端证明。
+    - text: 搜索变量
+    - textbox "搜索变量" [active]: removed
+    - combobox "变量路径":
+      - option "选择变量"
+      - option "input.removed（原绑定，当前目录不可用）" [disabled] [selected]
+    - button "插入 ref" [disabled]
+    - button "插入模板" [disabled]
+    - button "刷新候选"
+    - button "清除覆盖"
+    - paragraph: 对象和数组条目按真实值提交；非字符串 Header 的高级值保留原文，由预检和执行检查。沿用工作流的私网访问与 TLS 配置。
+    - generic "传输、重试与模拟响应"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "str" [selected]
+    - option "int"
+    - option "float"
+    - option "bool"
+    - option "object"
+    - option "list"
+    - option "null"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "str"
+    - option "int"
+    - option "float"
+    - option "bool"
+    - option "object" [selected]
+    - option "list"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "str" [selected]
+    - option "int"
+    - option "float"
+    - option "bool"
+    - option "object"
+    - option "list"
+    - option "str" [selected]
+    - option "int"
+    - option "float"
+    - option "bool"
+    - option "object"
+    - option "list"
+    - option "null"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - heading "响应契约" [level=3]
+    - paragraph: status_code · int、url · str 固定；只编辑 response。json 保留整个响应；object 严格检查字段，额外字段会失败，不裁剪原响应。
+    - text: response 类型
+    - combobox "response 类型":
+      - option "JSON 黑盒"
+      - option "对象字段声明" [selected]
+    - text: 字段
+    - textbox "字段": order_id
+    - text: 类型
+    - combobox "类型":
+      - option "str" [selected]
+      - option "int"
+      - option "float"
+      - option "bool"
+      - option "json"
+      - option "list"
+      - option "object"
+    - text: 必填
+    - checkbox "必填" [checked]
+    - text: 默认值 JSON
+    - textbox "默认值 JSON": "null"
+    - text: 说明
+    - textbox "说明"
+    - button "删除字段"
+    - button "添加字段"
+    - generic "从模拟响应生成待确认建议"
+    - option "第一条模拟响应" [selected]
+    - option "https://offline.invalid/order"
+    - heading "输出契约（响应声明，只读）" [level=3]
+    - paragraph: 下游可以引用这些输出字段；字段来源由节点能力和当前声明决定。
+    - list:
+      - listitem: response · object
+      - listitem: response.order_id · str
+      - listitem: url · str
+      - listitem: status_code · int
+    - button "删除节点"
+    - textbox: "{ \"key\": \"cc599810-3660-44f4-ab81-3ae1f170ef2d\", \"type\": \"http\", \"name\": \"返回结果\", \"inputs\": { \"url\": \"https://offline.invalid/order\", \"method\": \"POST\", \"headers\": { \"X-Accept\": \"quoted \\\"value\\\"\" }, \"params\": { \"count\": 0, \"extra\": { \"count\": 0, \"flag\": false, \"text\": \"保留 \\\"quoted\\\"\\n字段\" } }, \"query\": { \"flag\": false }, \"body\": { \"ref\": [ \"input\", \"removed\" ] } }, \"config\": { \"mock_enabled\": true, \"mock_responses\": { \"https://offline.invalid/order\": \"{\\\"order_id\\\": \\\"order \\\\\\\"q\\\\\\\"\\\\nline\\\"}\" }, \"timeout\": 10 }, \"outputs\": [ { \"key\": \"response\", \"type\": \"object\", \"required\": true, \"description\": \"\", \"fields\": [ { \"key\": \"order_id\", \"type\": \"str\", \"required\": true, \"description\": \"\", \"fields\": null } ] }, { \"key\": \"url\", \"type\": \"str\", \"required\": true, \"description\": \"\", \"fields\": null }, { \"key\": \"status_code\", \"type\": \"int\", \"required\": true, \"description\": \"\", \"fields\": null } ], \"is_answer\": false }"
+    - button "关闭"
+- alert:
+  - paragraph: "workflow validation failed: REF_NOT_FOUND"

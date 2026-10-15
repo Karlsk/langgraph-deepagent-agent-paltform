@@ -1,0 +1,123 @@
+- complementary:
+  - generic: A
+  - strong: Agent Web
+  - generic: AI Agent Platform
+  - generic "spec03-browser@example.test"
+  - menubar:
+    - menuitem "对话":
+      - text: 对话
+    - menuitem "AgentApp 总览":
+      - text: AgentApp 总览
+    - menuitem "工作流管理":
+      - text: 工作流管理
+    - menuitem "Agent 管理":
+      - text: Agent 管理
+    - menuitem "子代理管理":
+      - text: 子代理管理
+    - menuitem "技能管理":
+      - text: 技能管理
+    - menuitem "MCP 管理":
+      - text: MCP 管理
+    - menuitem "模型管理":
+      - generic: 模型管理
+    - menuitem "系统设置":
+      - generic: 系统设置
+  - button "折叠侧边栏":
+  - generic: v0.1.0
+- button "全屏":
+- button "切换主题":
+- button "用户信息":
+- navigation "Breadcrumb":
+  - link "首页"
+- strong: 编辑工作流
+- main:
+  - link "返回工作流管理":
+    - /url: /workflow
+    - text: ←
+  - generic: S
+  - strong: Spec03 子流换版
+  - generic: 任务型 · 已保存
+  - generic: draft · v3
+  - navigation "工作流应用导航":
+    - link "访问 API":
+      - /url: /workflow/browser_contract_parent/api
+    - link "日志":
+      - /url: /workflow/browser_contract_parent/logs
+    - link "监测":
+      - /url: /workflow/browser_contract_parent/monitoring
+  - button "复制选区"
+  - button "粘贴片段"
+  - button "属性"
+  - button "返回结果"
+  - button "Secrets"
+  - button "预览"
+  - button "导入"
+  - button "预检（不保存）"
+  - button "读取已保存目录"
+  - generic: 暂定候选
+  - button "保存"
+  - region "工作流发布与运行":
+    - textbox "发布备注（可选）"
+    - button "发布已保存版本"
+    - button "版本历史"
+    - button "Task 试运行"
+    - dialog "Task 试运行":
+      - heading "Task 试运行" [level=2]
+      - button "Close this dialog":
+      - paragraph: 运行服务器当前已保存定义（包括草稿）。按声明提供 inputs；object/list/json 使用 JSON。
+      - paragraph: draft · v3
+      - button "运行"
+      - paragraph: 运行 6a89012a6e87400aa907edd7451c7548 · v3
+      - heading "执行结果" [level=3]
+      - paragraph: 6a89012a6e87400aa907edd7451c7548 · v3 · 83.87899999999999 ms
+      - generic: "{ \"summary\": \"0\" }"
+      - button "查看运行审计树"
+  - complementary "画布运行实例":
+    - paragraph: 实时过程 · 6a89012a6e87400aa907edd7451c7548 · v3 · 已停止交付
+    - list:
+      - 'button "绑定子流 · success · 6a89012a6e87400aa907edd7451c7548 / 70f4aab665954c8f8df793a60693ae6b → 0f15e75b97314ac58077715e488e6708 · 52.208 ms { \"summary\": \"0\" }"':
+        - text: 绑定子流 · success · 6a89012a6e87400aa907edd7451c7548 / 70f4aab665954c8f8df793a60693ae6b → 0f15e75b97314ac58077715e488e6708 · 52.208 ms
+        - generic: "{ \"summary\": \"0\" }"
+      - 'button "8fe47bc8-7c47-4eef-ba43-a4bd9b5ebc35 · success · 0f15e75b97314ac58077715e488e6708 / 4017c9d76c904e6f8042a5d2948f946b · 子流 6a89012a6e87400aa907edd7451c7548 / 绑定子流 · 8.818 ms { \"summary\": \"0\" }"':
+        - text: 8fe47bc8-7c47-4eef-ba43-a4bd9b5ebc35 · success · 0f15e75b97314ac58077715e488e6708 / 4017c9d76c904e6f8042a5d2948f946b · 子流 6a89012a6e87400aa907edd7451c7548 / 绑定子流 · 8.818 ms
+        - generic: "{ \"summary\": \"0\" }"
+      - 'button "3816b492-2efe-4991-ae51-a83d2608ffbc · success · 0f15e75b97314ac58077715e488e6708 / b8a0a6b66b7a4ed48d9bc4cd9b471b7e · 子流 6a89012a6e87400aa907edd7451c7548 / 绑定子流 · 7.328 ms { \"summary\": \"0\" }"':
+        - text: 3816b492-2efe-4991-ae51-a83d2608ffbc · success · 0f15e75b97314ac58077715e488e6708 / b8a0a6b66b7a4ed48d9bc4cd9b471b7e · 子流 6a89012a6e87400aa907edd7451c7548 / 绑定子流 · 7.328 ms
+        - generic: "{ \"summary\": \"0\" }"
+      - 'button "返回结果 · success · 6a89012a6e87400aa907edd7451c7548 / a3bdf3748769429eafdb261f1013eab4 · 10.038 ms { \"summary\": \"0\" }"':
+        - text: 返回结果 · success · 6a89012a6e87400aa907edd7451c7548 / a3bdf3748769429eafdb261f1013eab4 · 10.038 ms
+        - generic: "{ \"summary\": \"0\" }"
+    - paragraph: 只读审计 · 6a89012a6e87400aa907edd7451c7548 · 点击实例定位图节点；非实时状态。
+    - button "读取完成态"
+    - list
+  - complementary
+  - strong: 开始
+  - generic: 0 个字段
+  - generic: 用户输入 Schema
+  - generic: 🧩
+  - generic: 绑定子流
+  - list:
+    - listitem: 5689f11f-a28d-44da-9d81-3ad8f30e8a5b · success
+    - listitem: 8fe47bc8-7c47-4eef-ba43-a4bd9b5ebc35 · success · 子流
+    - listitem: 3816b492-2efe-4991-ae51-a83d2608ffbc · success · 子流
+  - generic: 🏁
+  - generic: 返回结果
+  - list:
+    - listitem: 20947ff1-5117-4816-a345-510a2f8aa958 · success
+  - generic: ⏹
+  - generic: END
+  - button:
+  - button:
+  - button:
+  - button:
+  - img "Vue Flow mini map"
+  - navigation "按声明顺序选择边":
+    - strong: 边 · 按声明顺序
+    - list:
+      - button "1 · 5689f11f-a28d-44da-9d81-3ad8f30e8a5b → 20947ff1-5117-4816-a345-510a2f8aa958 · 无条件"
+      - button "2 · 20947ff1-5117-4816-a345-510a2f8aa958 → END · 无条件"
+  - heading "工作流定义" [level=2]
+  - paragraph: 完整 DSL v2 JSON；状态和版本由服务器管理。
+  - textbox: "{ \"schema_version\": \"2\", \"workflow_id\": \"browser_contract_parent\", \"kind\": \"task\", \"name\": \"Spec03 子流换版\", \"description\": \"\", \"status\": \"draft\", \"entry_point\": \"5689f11f-a28d-44da-9d81-3ad8f30e8a5b\", \"version\": 3, \"inputs\": [], \"outputs\": [ { \"key\": \"summary\", \"type\": \"str\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"features\": { \"memory\": null, \"streaming\": false, \"timeout\": 600, \"allow_private_networks\": true }, \"config\": {}, \"secrets\": {}, \"state\": {}, \"max_cycles\": 25, \"nodes\": [ { \"key\": \"5689f11f-a28d-44da-9d81-3ad8f30e8a5b\", \"type\": \"subworkflow\", \"name\": \"绑定子流\", \"inputs\": {}, \"config\": { \"workflow_id\": \"browser_child\", \"version\": 2, \"inputs_mapping\": { \"amount\": 0 }, \"timeout\": 600 }, \"outputs\": [ { \"key\": \"summary\", \"type\": \"str\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"is_answer\": false }, { \"key\": \"20947ff1-5117-4816-a345-510a2f8aa958\", \"type\": \"output\", \"name\": \"返回结果\", \"inputs\": { \"summary\": { \"ref\": [ \"nodes\", \"5689f11f-a28d-44da-9d81-3ad8f30e8a5b\", \"outputs\", \"summary\" ] } }, \"config\": {}, \"outputs\": [ { \"key\": \"summary\", \"type\": \"str\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"is_answer\": false } ], \"edges\": [ { \"source\": \"5689f11f-a28d-44da-9d81-3ad8f30e8a5b\", \"target\": \"20947ff1-5117-4816-a345-510a2f8aa958\", \"condition\": null, \"label\": null }, { \"source\": \"20947ff1-5117-4816-a345-510a2f8aa958\", \"target\": \"END\", \"condition\": null, \"label\": null } ], \"ui_layout\": {}, \"metadata\": { \"warnings\": [ { \"code\": \"SUBWORKFLOW_VERSION_PINNED\", \"workflow_id\": \"browser_contract_parent\", \"node_key\": \"5689f11f-a28d-44da-9d81-3ad8f30e8a5b\", \"referenced_id\": \"browser_child\", \"version\": 2, \"field\": \"nodes/0/config/version\" } ] } }"
+- alert:
+  - paragraph: 保存成功

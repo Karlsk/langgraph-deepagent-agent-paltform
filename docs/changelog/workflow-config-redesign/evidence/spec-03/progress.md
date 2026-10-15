@@ -7,7 +7,7 @@
 - 产品未上线，当前schema_version="2"；无旧版兼容、转换器或历史迁移；保留快照/pin/审计/SSE/chat history/用户草稿。
 - 执行选择继承此前当前会话实施、最后一次独立整段复核；用户2026-10-15另行回复“确认”，批准已呈现的十任务计划和§4.21。未派发实施者或重复复核。
 - Spec01/02前置已实现且最新复验通过。[基线记录](preflight/baseline.json)及无损压缩原始输出保存本目录，复用刚执行的结果，不冒充规划阶段新跑。
-- 当前：Task1已完成并提交305aa893；Task2已完成并提交147b179c；Task3已完成并提交c79a6443；Task4已完成并提交a34eca12；Task5已完成并提交7b52c5bc；Task6已完成并提交4407a0ef；Task7精确版本接口和子流参数表实施中。
+- 当前：Task1–9已完成并提交；Task10实现/唯一独立复核/七维与八场景验收全部通过，源码截至fc331678，正在按先持久证据、后清理资源的顺序交付。
 
 ## 确认与未决
 
@@ -131,3 +131,5 @@ Final: fixed container initialization deadlock — bound-value-field unset/old s
 Final: fixed oversized consumer numeric index — API5000-digit case RED→GREEN/422 VARIABLE_CONSUMER_INVALID; full unit4452.
 Final: fixed audit snapshot default declaration presence — new dedicated omitted/null/0/false/nested/opaque test RED→GREEN; exact child audit/body PG equality and full workflow integration402 pass. Development ASGI goldens refreshed to current presence semantics (no old-body/hash rewrite), final FE1486 passes. One fix pass complete; no re-review, no deferred minors.
 Task 10: final full workflow integration402/2 existing SDK warnings111.86s; frozen unit4452/coverage94.26%, frontend1486/core98.73% lines89.11% branches, make check/build/type/compile/cold import/public surface pass. Browser eight scenario families + caret/CompositionEvent and console/network evidence saved under final/browser; composition explicitly synthetic browser events, not OS-native IME. All raw failure/final logs, guards, reviewer package and assertions persisted before cleanup. Documentation acceptance and task completion pending.
+
+Task 10: initial browser product index retained Google Fonts declarations, so initial pass cannot establish zero-browser-network. Strengthened task-only Vite shell removes external font links and enforces localhost-only CSP; response headers/HTML verified and all eight families rerun in a new tab. Runtime SDK/HTTP-node/tool transport was fake/guarded throughout. CSP composition fixture initially mixed cached Vue runtimes; exact served Vue dependency import fixed fixture, final fresh-tab application and composition consoles empty. Final browser assertions and read-only PG/hash/L2 observations PASS. Source unchanged atfc331678. Acceptance report and all current navigation/spec/contract statuses synchronized; Spec04 remains pending. Cleanup follows durable documentation commit.

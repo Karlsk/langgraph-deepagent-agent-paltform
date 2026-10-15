@@ -205,8 +205,10 @@ if not REUSE:
 @app.get('/api/v1/__spec03/composition', include_in_schema=False)
 async def composition_fixture():
     return Response('''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Spec03 composition acceptance</title><div id="composition-app"></div><script type="module">
-import { createApp, h, ref, nextTick } from 'http://127.0.0.1:5179/node_modules/.vite/deps/vue.js';
-import PromptTextarea from 'http://127.0.0.1:5179/src/views/workflow/panel/PromptTextarea.vue';
+const moduleText=await fetch('/src/views/workflow/panel/PromptTextarea.vue').then(response=>response.text());
+const vuePath=moduleText.match(/from "([^" ]*vue\.js\?v=[^" ]+)"/)[1];
+const {createApp,h,ref,nextTick}=await import(vuePath);
+const {default:PromptTextarea}=await import('/src/views/workflow/panel/PromptTextarea.vue');
 const value=ref('原文'); const result=ref('尚未运行'); const emitted=[];
 async function run() {
   const area=document.querySelector('[data-testid="ime-text"]');

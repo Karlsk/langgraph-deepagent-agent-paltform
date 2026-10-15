@@ -1,0 +1,31 @@
+"""Read back only this browser harness's owned schema; do not import the harness."""
+import hashlib
+import json
+import os
+from pathlib import Path
+from sqlalchemy import text
+from sqlmodel import Session, create_engine, select
+from app.models.workflow_definition import WorkflowDefinitionAsset, WorkflowVersionAsset
+from app.models.workflow_run import WorkflowRun
+from app.models.agent_assets import AgentApp
+root=Path('/private/tmp/spec03-browser')
+schema=(root/'schema.txt').read_text()
+assert schema in (root/'owned-schemas.txt').read_text().splitlines()
+engine=create_engine(os.environ['WORKFLOW_TEST_DATABASE_URL'],connect_args={'options':f'-csearch_path={schema},pg_catalog'})
+with Session(engine) as session:
+    session.exec(text('SET TRANSACTION READ ONLY'))
+    assert session.exec(text('SELECT current_database(), current_user')).one()==('workflow_fix01_test','workflow_test')
+    definitions=session.exec(select(WorkflowDefinitionAsset)).all()
+    versions=session.exec(select(WorkflowVersionAsset)).all()
+    runs=session.exec(select(WorkflowRun)).all()
+    apps=session.exec(select(AgentApp)).all()
+    report={'schema':schema,'transaction':'read only','definitions':[{'id':row.workflow_id,'version':row.version,'hash_valid':hashlib.sha256(row.body.encode()).hexdigest()==row.content_hash} for row in definitions],'snapshots':[{'id':row.workflow_id,'version':row.version,'hash_valid':hashlib.sha256(row.body.encode()).hexdigest()==row.body_hash} for row in versions],'runs':[{'id':row.run_id,'workflow':row.workflow_id,'version':row.workflow_version,'status':row.status,'parent_run_id':row.parent_run_id,'error':row.error_message,'outputs':row.output_data} for row in runs],'app_pins':[{'workflow':row.workflow_id,'version':row.workflow_version} for row in apps]}
+    assert all(row['hash_valid'] for row in report['definitions']+report['snapshots'])
+    assert any(row['workflow']=='browser_python' and row['status']=='failed' for row in report['runs'])
+    assert all(any(row['workflow']==name and row['status']=='success' for row in report['runs']) for name in ['browser_text','browser_http','browser_python','browser_react','browser_contract_parent','browser_parent','browser_structured','browser_chat'])
+    l2=list((root/'data').rglob('*.jsonl'))
+    report['l2']=[{'path':str(p.relative_to(root)),'rows':len(p.read_text().splitlines()),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in l2]
+    assert any(row['rows']>=4 for row in report['l2'])
+    (root/'evidence/browser-pg-observations.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+engine.dispose()
+print('PASS owned read-only workflow/snapshot hashes, task successes, expected Python failure, pinned chat and L2 rows')

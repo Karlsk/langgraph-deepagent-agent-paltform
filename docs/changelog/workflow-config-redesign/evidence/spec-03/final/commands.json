@@ -1,5 +1,5 @@
 {
-  "status": "automated and browser gates passed; documentation closeout pending",
+  "status": "PASS; implementation snapshot fc331678; all eight final browser families rerun under local-only CSP",
   "base": "4ce948e7086c9ec9dc08e560976a1d60b735f9e1",
   "unit": {
     "command": "owned guard + verify_plugin; pytest -m unit --strict-markers --cov=app.workflow --cov=app.services.workflow.version_contract --cov=app.schemas.workflow_editor --durations=15",
@@ -176,5 +176,15 @@
       "sha256_uncompressed": "69fc562a0118f39ca50a0c964459e9d3e94faff760532c763fd439b9c217cd48",
       "bytes": 43562
     }
+  },
+  "implementation_head": "fc331678e1ff28b2d2788bcc3127742866ac270c",
+  "browser": {
+    "status": "PASS",
+    "scenario_families": 8,
+    "policy": "browser/offline-browser-policy.json",
+    "assertions": "browser/browser-checks.json",
+    "production_console": "browser/offline-console.json",
+    "composition_console": "browser/offline-composition-final-console.json",
+    "initial_font_policy_gap": "initial pass not used as zero-browser-network proof; final CSP removes external font links and reruns all eight families"
   }
 }

@@ -1,0 +1,98 @@
+[
+  {
+    "name": "llm-messages",
+    "status": "PASS"
+  },
+  {
+    "name": "caret-model-message-order",
+    "status": "PASS",
+    "details": {
+      "caret": 15,
+      "value": "前${input.query}后"
+    }
+  },
+  {
+    "name": "http-types",
+    "status": "PASS"
+  },
+  {
+    "name": "draft-keep-reopen-discard-and-advanced",
+    "status": "PASS",
+    "details": {
+      "raw": "-",
+      "extra": {
+        "count": 0,
+        "flag": false,
+        "text": "保留 \"quoted\"\n字段"
+      }
+    }
+  },
+  {
+    "name": "python-success",
+    "status": "PASS"
+  },
+  {
+    "name": "python-param-preflight",
+    "status": "PASS"
+  },
+  {
+    "name": "subflow-v1-v2-race-auto-null",
+    "status": "PASS"
+  },
+  {
+    "name": "subflow-pinned-result",
+    "status": "PASS"
+  },
+  {
+    "name": "react-execution",
+    "status": "PASS"
+  },
+  {
+    "name": "loop-body-unavailable",
+    "status": "PASS",
+    "options": [
+      {
+        "disabled": true,
+        "label": "循环体.item · str · 不在该循环的可见范围"
+      },
+      {
+        "disabled": true,
+        "label": "循环体.meta.finished_at · str · 不在该循环的可见范围"
+      }
+    ]
+  },
+  {
+    "name": "invalid-ref-and-same-name",
+    "status": "PASS"
+  },
+  {
+    "name": "structured-child",
+    "status": "PASS"
+  },
+  {
+    "name": "advanced-json-form-save-reload",
+    "status": "PASS",
+    "value": {
+      "count": 0,
+      "flag": false,
+      "text": "保留 \"quoted\"\n字段"
+    }
+  },
+  {
+    "name": "memory-and-pinned-chat-L2",
+    "status": "PASS"
+  },
+  {
+    "name": "composition-event",
+    "status": "PASS",
+    "details": "PASS {\"during\":0,\"buffer\":\"中文组合\",\"held\":\"中文组合\",\"committed\":\"中文组合\",\"emitted\":[\"中文组合\"]}"
+  },
+  {
+    "name": "python-repaired-success",
+    "status": "PASS"
+  },
+  {
+    "name": "python-output-type-failure-and-repair",
+    "status": "PASS"
+  }
+]

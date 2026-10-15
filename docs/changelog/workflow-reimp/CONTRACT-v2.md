@@ -16,7 +16,7 @@
 > [spec-p5](spec-p5-chat-memory-endpoints-publish.md) · [spec-p6](spec-p6-streaming-debug-snippet.md) · [spec-p6-01b](spec-p6-01b-sse.md) · [spec-p6-02](spec-p6-02-single-node-debug.md) · [spec-p6-03](spec-p6-03-snippet-copy-paste.md) ·
 > [spec-p7](spec-p7-neo4j-node.md) · [spec-p8](spec-p8-assign-merge-state.md)
 
-> **2026-10-14 产品前提与01–04文档收口（用户确认）**：产品尚未上线，无历史版本兼容要求。后续按一套当前契约演进，不新增schema3、双解释器、转换器、旧版编辑器或历史业务数据迁移门禁。发布快照、pin、聊天历史、审计与安全仍是产品要求。Spec 01/02已实施并完成文档收口，03–04设计已收口、待实施。旧批准/验收记录保留其时点；先前文档整理本身不授权代码/数据库操作，Spec02另获用户确认的实施计划及§4.20授权。
+> **2026-10-14 产品前提与01–04文档收口（用户确认）**：产品尚未上线，无历史版本兼容要求。后续按一套当前契约演进，不新增schema3、双解释器、转换器、旧版编辑器或历史业务数据迁移门禁。发布快照、pin、聊天历史、审计与安全仍是产品要求。截至该日期Spec01/02已实施，03–04设计已收口；当前Spec03亦已于2026-10-15验收，Spec04仍待实施。旧批准/验收记录保留其时点；先前文档整理本身不授权代码/数据库操作，Spec02另获用户确认的实施计划及§4.20授权。
 >
 > **2026-10-13 Spec 01 定向修订（批准记录）**：配置/描述共享、提交准入与历史快照策略、只读描述接口及删除草稿规则见[已批准修订](../workflow-config-redesign/spec-01-contract-proposal.md)。本批准记录反映Spec01时点；Spec02已获批，当前输出/参数/准入以§4.20及同步正文为准。实施计划及实现已完成，最新状态见[当前收口报告](../workflow-config-redesign/evidence/spec-01/prelaunch-closeout/verification-report.md)。
 
@@ -1978,6 +1978,8 @@ rg -n "str\.format\(" app/workflow/nodes/                      # 0 命中（R11�
 10. `kind` 可变性与 AgentApp 绑定校验（**已裁决，2026-10-10 用户裁决，v2.6.5**）。原状：PUT 的 upsert 直接覆写 `kind`，创建/改绑 App 接受任意 `workflow_id` 字符串，错误只在发布期或运行期暴露；前端绑定下拉列出全部工作流。两项裁决：① **`kind` 首次保存后不可变**——新增 issue code `KIND_IMMUTABLE`（已加入 §4.5 ISSUE_CODES）并**走 report 通道**而非新异常，使 PUT 与 `POST /workflows/validate` 给出同形态的字段级 422（定位 `kind`），删除后以同 ID 重建是唯一改类型途径；② **绑定期门禁取最严口径「存在 + `kind=chat` + `status=published`」**，创建与改绑同校验，前端下拉按同一条件过滤。先例：`LOOP_BODY_FANOUT`（本条第 4 项）同为「保存期新码 + 后续再评估放宽」。遗留非阻塞项：已绑定的 App 若目标后续被取消发布/改类型，下拉会显示裸值且再次保存将 422（`SubWorkflowNodeForm.vue` 的「保留当前值」禁用项是同类问题的既有解法），本次不实现。
 
 ## 13. 变更管理与 Phase 自检
+
+- **2026-10-15 Spec03实施与验收收口**：批准的十任务计划及§4.21已实现；源码截至fc331678，一次fresh整段复核的两项Important及作者发现的审计default存在性问题均真实RED→GREEN修复。4452 unit、402 workflow集成、1486前端、静态/构建/编译、精确PG只读事务及本机资源CSP浏览器八场景通过；[报告](../workflow-config-redesign/evidence/spec-03/final/verification-report.md)记录94.26%后端/98.73%前端核心覆盖、初轮字体隔离缺口及最终重跑。保留快照/hash/pin/审计/L2/草稿，未引入历史兼容，Spec04仍待实施。
 
 - **2026-10-15 Spec03计划与§4.21获批**：用户确认4ce948e7呈现的十任务计划及精确接口；F01起顺序实施，整体验收尚未完成，不提前标记交付。
 

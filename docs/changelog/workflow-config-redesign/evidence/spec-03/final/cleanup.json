@@ -1,0 +1,5 @@
+{
+  "status": "pending durable documentation commit",
+  "owned_postgres": "../task7/owned-postgres.json",
+  "scope": "only exact task-created container, processes, tabs and task-owned scratch; preserve evidence and unrelated resources"
+}

@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "port": 5179,
+  "headers": "HTTP/1.1 200 OK\nVary: Origin\nContent-Type: text/html\nCache-Control: no-cache\nEtag: W/\"171-eleIRuLbjySAVrtVZN6m7AG6/JE\"\nContent-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:5179; frame-src 'self'; object-src 'none'\nDate: Thu, 15 Oct 2026 07:40:13 GMT\nConnection: keep-alive\nKeep-Alive: timeout=5\nContent-Length: 369\n\n",
+  "external_font_links_removed": true,
+  "configuration": "vite.config.mjs.txt",
+  "initial_pass_limitation": "Existing product index declares Google Fonts; initial browser pass did not enforce browser network isolation and is not used as zero-external-network proof. No actual model/tool/HTTP-node external call occurred; backend guard was active throughout. Final new tab reruns use CSP plus removed external font declarations.",
+  "production_files_changed_for_policy": false
+}

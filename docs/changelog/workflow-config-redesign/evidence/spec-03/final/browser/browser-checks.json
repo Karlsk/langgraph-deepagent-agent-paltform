@@ -1,0 +1,244 @@
+{
+  "status": "PASS",
+  "scenario_families": 8,
+  "offline_ui_checks": [
+    {
+      "name": "llm-messages",
+      "status": "PASS"
+    },
+    {
+      "name": "caret-model-message-order",
+      "status": "PASS",
+      "details": {
+        "caret": 15,
+        "value": "前${input.query}后"
+      }
+    },
+    {
+      "name": "http-types",
+      "status": "PASS"
+    },
+    {
+      "name": "draft-keep-reopen-discard-and-advanced",
+      "status": "PASS",
+      "details": {
+        "raw": "-",
+        "extra": {
+          "count": 0,
+          "flag": false,
+          "text": "保留 \"quoted\"\n字段"
+        }
+      }
+    },
+    {
+      "name": "python-success",
+      "status": "PASS"
+    },
+    {
+      "name": "python-param-preflight",
+      "status": "PASS"
+    },
+    {
+      "name": "subflow-v1-v2-race-auto-null",
+      "status": "PASS"
+    },
+    {
+      "name": "subflow-pinned-result",
+      "status": "PASS"
+    },
+    {
+      "name": "react-execution",
+      "status": "PASS"
+    },
+    {
+      "name": "loop-body-unavailable",
+      "status": "PASS",
+      "options": [
+        {
+          "disabled": true,
+          "label": "循环体.item · str · 不在该循环的可见范围"
+        },
+        {
+          "disabled": true,
+          "label": "循环体.meta.finished_at · str · 不在该循环的可见范围"
+        }
+      ]
+    },
+    {
+      "name": "invalid-ref-and-same-name",
+      "status": "PASS"
+    },
+    {
+      "name": "structured-child",
+      "status": "PASS"
+    },
+    {
+      "name": "advanced-json-form-save-reload",
+      "status": "PASS",
+      "value": {
+        "count": 0,
+        "flag": false,
+        "text": "保留 \"quoted\"\n字段"
+      }
+    },
+    {
+      "name": "memory-and-pinned-chat-L2",
+      "status": "PASS"
+    },
+    {
+      "name": "composition-event",
+      "status": "PASS",
+      "details": "PASS {\"during\":0,\"buffer\":\"中文组合\",\"held\":\"中文组合\",\"committed\":\"中文组合\",\"emitted\":[\"中文组合\"]}"
+    },
+    {
+      "name": "python-repaired-success",
+      "status": "PASS"
+    },
+    {
+      "name": "python-output-type-failure-and-repair",
+      "status": "PASS"
+    }
+  ],
+  "console_errors": 0,
+  "console_warnings": 0,
+  "composition": "explicit synthetic CompositionEvent on production component in real browser; no OS-native IME claim",
+  "runtime_sdk_requests": 12,
+  "all_sdk_in_process_mock_transport": true,
+  "canonical_tool_calls": {
+    "builtin": 2,
+    "alpha__echo": 2,
+    "beta__echo": 2
+  },
+  "actual_host_resolver": [
+    {
+      "names": [
+        "builtin",
+        "alpha__echo"
+      ],
+      "servers": [
+        "beta"
+      ],
+      "resolved": [
+        "alpha__echo",
+        "beta__echo",
+        "builtin"
+      ]
+    },
+    {
+      "names": [
+        "builtin",
+        "alpha__echo"
+      ],
+      "servers": [
+        "beta"
+      ],
+      "resolved": [
+        "alpha__echo",
+        "beta__echo",
+        "builtin"
+      ]
+    }
+  ],
+  "version_response_order": [
+    {
+      "index": 41,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/2/contract",
+      "status": 200,
+      "elapsed_ms": 119.8
+    },
+    {
+      "index": 44,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/2/contract",
+      "status": 200,
+      "elapsed_ms": 83.6
+    },
+    {
+      "index": 45,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/1/contract",
+      "status": 200,
+      "elapsed_ms": 1513.5
+    },
+    {
+      "index": 46,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/1/contract",
+      "status": 200,
+      "elapsed_ms": 1525.9
+    },
+    {
+      "index": 47,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/2/contract",
+      "status": 200,
+      "elapsed_ms": 50.5
+    },
+    {
+      "index": 48,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/2/contract",
+      "status": 200,
+      "elapsed_ms": 12.8
+    },
+    {
+      "index": 49,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/1/contract",
+      "status": 200,
+      "elapsed_ms": 1513.0
+    },
+    {
+      "index": 51,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/2/contract",
+      "status": 200,
+      "elapsed_ms": 13.1
+    },
+    {
+      "index": 136,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/2/contract",
+      "status": 200,
+      "elapsed_ms": 18.2
+    },
+    {
+      "index": 139,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/2/contract",
+      "status": 200,
+      "elapsed_ms": 12.2
+    },
+    {
+      "index": 140,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/1/contract",
+      "status": 200,
+      "elapsed_ms": 1509.5
+    },
+    {
+      "index": 141,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/1/contract",
+      "status": 200,
+      "elapsed_ms": 1573.8
+    },
+    {
+      "index": 143,
+      "method": "GET",
+      "path": "/api/v1/workflows/browser_child/versions/2/contract",
+      "status": 200,
+      "elapsed_ms": 15.6
+    }
+  ],
+  "network_status_counts": {
+    "200": 197,
+    "422": 5,
+    "201": 2,
+    "404": 1
+  },
+  "browser_policy": "offline-browser-policy.json",
+  "initial_font_isolation_gap": "initial browser asset declarations included Google Fonts; first pass is not zero-network evidence; final CSP pass reran all eight families",
+  "fixture_failure": "initial CSP composition fixture mixed cached Vue runtimes; fixed by importing exact served dependency URL; fresh final console empty"
+}
