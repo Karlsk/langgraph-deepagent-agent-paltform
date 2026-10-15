@@ -186,5 +186,12 @@
     "production_console": "browser/offline-console.json",
     "composition_console": "browser/offline-composition-final-console.json",
     "initial_font_policy_gap": "initial pass not used as zero-browser-network proof; final CSP removes external font links and reruns all eight families"
+  },
+  "final_task_done": {
+    "passed": 16,
+    "seconds": 1.43,
+    "exit_code": 0,
+    "log": "executor/task-10-tests.log.gz",
+    "purpose": "focused final DTO/API/audit regression after resource cleanup; does not replace earlier full suites"
   }
 }

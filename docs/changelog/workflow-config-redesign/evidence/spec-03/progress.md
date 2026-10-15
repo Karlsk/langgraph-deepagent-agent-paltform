@@ -7,7 +7,7 @@
 - 产品未上线，当前schema_version="2"；无旧版兼容、转换器或历史迁移；保留快照/pin/审计/SSE/chat history/用户草稿。
 - 执行选择继承此前当前会话实施、最后一次独立整段复核；用户2026-10-15另行回复“确认”，批准已呈现的十任务计划和§4.21。未派发实施者或重复复核。
 - Spec01/02前置已实现且最新复验通过。[基线记录](preflight/baseline.json)及无损压缩原始输出保存本目录，复用刚执行的结果，不冒充规划阶段新跑。
-- 当前：Task1–9已完成并提交；Task10实现/唯一独立复核/七维与八场景验收全部通过，源码截至fc331678，正在按先持久证据、后清理资源的顺序交付。
+- 当前：Task1–10全部完成。实现截至fc331678，独立复核两项与作者审计回归均已修复；七维及CSP浏览器八场景验收PASS，证据先提交11eee865后清理本任务容器/匿名卷/服务/标签页/临时目录。保留本地workflow-reimp，不push/merge/deploy；Spec04仍待实施。
 
 ## 确认与未决
 
@@ -133,3 +133,6 @@ Final: fixed audit snapshot default declaration presence — new dedicated omitt
 Task 10: final full workflow integration402/2 existing SDK warnings111.86s; frozen unit4452/coverage94.26%, frontend1486/core98.73% lines89.11% branches, make check/build/type/compile/cold import/public surface pass. Browser eight scenario families + caret/CompositionEvent and console/network evidence saved under final/browser; composition explicitly synthetic browser events, not OS-native IME. All raw failure/final logs, guards, reviewer package and assertions persisted before cleanup. Documentation acceptance and task completion pending.
 
 Task 10: initial browser product index retained Google Fonts declarations, so initial pass cannot establish zero-browser-network. Strengthened task-only Vite shell removes external font links and enforces localhost-only CSP; response headers/HTML verified and all eight families rerun in a new tab. Runtime SDK/HTTP-node/tool transport was fake/guarded throughout. CSP composition fixture initially mixed cached Vue runtimes; exact served Vue dependency import fixed fixture, final fresh-tab application and composition consoles empty. Final browser assertions and read-only PG/hash/L2 observations PASS. Source unchanged atfc331678. Acceptance report and all current navigation/spec/contract statuses synchronized; Spec04 remains pending. Cleanup follows durable documentation commit.
+Task 10: complete (commits ed32fe3..11eee86, tests: env UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache PYTHONPATH=/private/tmp/spec03-implementation-20261015/guard:/private/tmp/spec03-implementation-20261015 uv run --no-sync pytest -p verify_plugin tests/unit/workflow/test_editor_contracts.py tests/unit/workflow/test_editor_preview_api.py tests/unit/workflow/test_registry_snapshot_presence.py -q → 16 passed in 1.43s)
+
+Task 10: closure complete. Required evidence durably committed11eee865 before cleanup; final task-done targeted guard/DTO/API/audit regression passed and executor artifacts copied/byte-verified to final/executor. Exact owned PG container and anonymous volume removed; backend90487/frontend89086 stopped; ports8009/5179 no listener; task tabs2/3/4 closed; only this plan scratch and two owned /private/tmp roots removed. Shared uv cache, other containers, branch/repo and all user business snapshots/history/drafts preserved. finishing-a-development-branch follows already approved keep-local-current-branch choice; no additional integration menu, no push/merge/deploy. All ten Ruling lines remain exhaustive; no deferred minors.
