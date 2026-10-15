@@ -19,7 +19,7 @@
 | [00-overall-design.md](00-overall-design.md) | 共享规则、决策、范围与实施顺序 | 设计已收口 | 无 |
 | [spec-01-node-descriptors-consistency.md](spec-01-node-descriptors-consistency.md) | 配置一致性、节点描述、静态准入与参数装配 | 已实施、已验收、文档已收口 | 总设计 |
 | [spec-02-output-contract.md](spec-02-output-contract.md) | 正式输出映射、统一输出检查、LLM结构化结果 | 已实施、已验收、文档已收口 | Spec 01 |
-| [spec-03-node-forms-references.md](spec-03-node-forms-references.md) | 专用表单、所钉子流契约、上下文变量选择 | 设计已收口、待实施 | Spec 01–02 |
+| [spec-03-node-forms-references.md](spec-03-node-forms-references.md) | 专用表单、所钉子流契约、上下文变量选择 | 设计已收口、实施计划待审 | Spec 01–02 |
 | [spec-04-editor-orchestration.md](spec-04-editor-orchestration.md) | 原子变更、分支、Loop容器、撤销重做 | 设计已收口、待实施 | Spec 01–03 |
 | [spec-01-contract-proposal.md](spec-01-contract-proposal.md) | 2026-10-13 已批准契约修订记录 | 已归档；不是第二份实施spec | 当前接口以权威契约为准 |
 
@@ -50,3 +50,5 @@
 文档收口检查所有相对链接、任务编号、前后依赖、阶段状态与契约来源。原始验收日志保留真实结果，不改写旧报告为本次通过。
 
 2026-10-14 Spec02已按获批[计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)与CONTRACT§4.20完成实施、复核及验收；[账本](evidence/spec-02/progress.md)和[最终报告](evidence/spec-02/final/verification-report.md)是当前状态与证据来源。
+
+2026-10-15 Spec03已形成[十任务实施计划及§4.21增补建议](../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-03.md)，待用户审阅后编码；候选source补state及consumer新增binding_mode均已确认。[账本](evidence/spec-03/progress.md)记录当前基线、决定与任务映射，不代表F01–F09已实现。

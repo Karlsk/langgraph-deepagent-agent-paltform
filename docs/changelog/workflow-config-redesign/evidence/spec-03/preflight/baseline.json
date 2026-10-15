@@ -1,0 +1,115 @@
+{
+  "date": "2026-10-15",
+  "source_commit": "acd5a24405e19a5623f258004adf6bf953b8d6f2",
+  "branch": "workflow-reimp",
+  "initial_worktree": "clean",
+  "origin": "fresh rdp-verification immediately preceding Spec03; reused, not re-executed in planning",
+  "results": {
+    "unit": {
+      "passed": 4381,
+      "warnings": 333,
+      "seconds": 222.62
+    },
+    "postgresql": {
+      "passed": 400,
+      "warnings": 2,
+      "seconds": 118.14
+    },
+    "frontend": {
+      "passed": 1386,
+      "files": 131,
+      "seconds": 29.81
+    },
+    "workflow_coverage": 94.37,
+    "combined_workflow_host_llm_coverage": 94.13,
+    "frontend_core_lines_coverage": 99.81,
+    "compile_lint_typecheck_build_signatures_dependency_import": "PASS",
+    "slowest_unit_seconds": 2.74
+  },
+  "nonblocking_baseline": [
+    "325 SQLite ResourceWarning instances; prior same-source gate had 319",
+    "previous Spec02 report incorrectly described most warnings as coverage collection; not fixed by this planning task"
+  ],
+  "browser": "reuse accepted 2026-10-14 evidence after 700-file fingerprint and compressed SHA check; Spec03 will require fresh browser",
+  "network": "real HTTP/asyncHTTP and external/proxy TCP blocked; only owned15449 PG allowed; explicit offline SDK MockTransport",
+  "source_files_verified_unchanged": 700,
+  "owned_postgresql_cleanup": "PASS; no active test container retained",
+  "files": [
+    {
+      "file": "unit.log.gz",
+      "sha256_uncompressed": "937807bf2249dac52bf80b40c205fcc969dffdef80770e2b6fe3c444e408ca66"
+    },
+    {
+      "file": "coverage.json.gz",
+      "sha256_uncompressed": "48b0fde82925e228e34de3d8f1e94caa78f60b665fb702faeb4698a396741744"
+    },
+    {
+      "file": "pg.log.gz",
+      "sha256_uncompressed": "e1e01afadab01b9c2bffca803434fed5dfc7bec21d58da8b3b026a3592511b6a"
+    },
+    {
+      "file": "pg-identity.json.gz",
+      "sha256_uncompressed": "f952dc9bf99bae322c1000ce174a53c1b5588a0c95fd43d97c2882da869e3e7a"
+    },
+    {
+      "file": "pg-migration.log.gz",
+      "sha256_uncompressed": "e186d3771f08f1bc57692dcfe4071ecad7aa06fe82ba60eed00ceac58082302e"
+    },
+    {
+      "file": "frontend.log.gz",
+      "sha256_uncompressed": "bfefbb45c4fd47a7611bbd7d1714fa12b56eb95c2c90a1a35e8a7e5e1c36b455"
+    },
+    {
+      "file": "frontend-type.log.gz",
+      "sha256_uncompressed": "b8ee705ba348b861ac08b577d0590c5e7cb4056ead97f250af50c167e1c793b2"
+    },
+    {
+      "file": "frontend-build.log.gz",
+      "sha256_uncompressed": "e0e4ebd6abe69f2a905913e03040b92ccd589d2651a876b3339cde8fe11c0d9b"
+    },
+    {
+      "file": "check.log.gz",
+      "sha256_uncompressed": "abb5aea54f6ba93be606db481e0a8e561f5cd7f20b7dc89e50cca859b005fab0"
+    },
+    {
+      "file": "compileall.log.gz",
+      "sha256_uncompressed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "signatures.json.gz",
+      "sha256_uncompressed": "d731aca1b8d3e433a4ac6516eeaaa3c5aeedcd1179ec8d5ba69b25afcc803aa4"
+    },
+    {
+      "file": "contract-extra.log.gz",
+      "sha256_uncompressed": "21b859336bc96faeeb02ef7c863b3249c8308dee97fe1f045e1f492355f9a721"
+    },
+    {
+      "file": "app-import.log.gz",
+      "sha256_uncompressed": "e7ddbc27b76fa0f66baaba7abf3ba7036c150442f5fe52b85d067ff381fdc080"
+    },
+    {
+      "file": "importtime.log.gz",
+      "sha256_uncompressed": "cb35261996f49944695ee7a37f1f17af03df1855723b482917689d655e2e09cd"
+    },
+    {
+      "file": "network-probe.log.gz",
+      "sha256_uncompressed": "add9d77830b2e33446c5bb399ad26844c3477986eb808d1fdc9edb8fc93bf62b"
+    },
+    {
+      "file": "dependencies.json.gz",
+      "sha256_uncompressed": "4c7e20b3e3912f19291270ab0c35d0b7caf98390eaa0027f1e2137c30bb21352"
+    },
+    {
+      "file": "prior-evidence-check.json.gz",
+      "sha256_uncompressed": "07987267947ad2ea5ce4618eb11c03cb685e6d37e17fd5104b353cac837e824d"
+    },
+    {
+      "file": "warnings-summary.json.gz",
+      "sha256_uncompressed": "7c40c3e52d81063b4b9fef3392a205d64090fd0f05364fe4a05cd8cf491f94af"
+    },
+    {
+      "file": "cleanup.json.gz",
+      "sha256_uncompressed": "c6ed06feecbd9db8e953f71c0509577c9237c1df2084916d98308c29b083b89e"
+    }
+  ]
+}

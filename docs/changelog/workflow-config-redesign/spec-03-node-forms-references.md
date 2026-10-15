@@ -85,9 +85,9 @@ S03-19：required/optional/default/description清楚展示；optional未绑定�
 
 ## 5. 变量选择与接口
 
-扩展现有 `POST /workflows/validate` 的preview/catalog能力，不新增拓扑算法。请求体统一为 `{definition: WorkflowDefinition, consumer?: VariableConsumer, accepted_types?: list[FieldType]}`；前端调用方同阶段更新，不保留旧请求形状适配。VariableConsumer含node_key:str、field_path:list[str]、phase:Literal["input","edge-condition","loop-condition-initial","loop-condition-late"]；field_path为完整DSL路径，边条件含edges索引；node_key指消费节点或条件source。二者及phase须与消费位置匹配，条件字段沿正式边/Loop作用域规则检查。accepted_types缺省时从节点描述或条件槽推导，不代表无类型约束。
+扩展现有 `POST /workflows/validate` 的preview/catalog能力，不新增拓扑算法。请求体统一为 `{definition: WorkflowDefinition, consumer?: VariableConsumer, accepted_types?: list[FieldType]}`；前端调用方同阶段更新，不保留旧请求形状适配。VariableConsumer含node_key:str、field_path:list[str]、phase:Literal["input","edge-condition","loop-condition-initial","loop-condition-late"]、binding_mode:Literal["ref","template"]（2026-10-15用户确认新增，必填，区分整值ref与文本插值）；field_path为完整DSL路径，边条件含edges索引；node_key指消费节点或条件source。二者及phase须与消费位置匹配，条件字段沿正式边/Loop作用域规则检查。accepted_types缺省时从节点描述或条件槽推导，不代表无类型约束。
 
-成功data保留definition/catalog/warnings，并在提供consumer时返回candidates：`{revision: str, entries: list[VariableCandidate]}`。VariableCandidate含path:list[str]、label:str、source:Literal["input","node","sys","config","meta"]、type:FieldType、available:bool、reason:str|None、declaration_path:list[str]。revision标识正规化文档及描述内容；路径和来源是身份，label仅展示。认证/限流/无保存副作用沿现有preview接口，非法consumer或无法完成预检采用现有422字段报告。F01同步DTO，F03实现；结构无效时前端按S03-21显示暂定候选，不伪装成服务端权威结果。
+成功data保留definition/catalog/warnings，并在提供consumer时返回candidates：`{revision: str, entries: list[VariableCandidate]}`。VariableCandidate含path:list[str]、label:str、source:Literal["input","node","sys","config","meta","state"]、type:FieldType、available:bool、reason:str|None、declaration_path:list[str]。2026-10-15用户确认补入state，保留既有状态变量选择能力。revision标识正规化文档及描述内容；路径和来源是身份，label仅展示。认证/限流/无保存副作用沿现有preview接口，非法consumer或无法完成预检采用现有422字段报告。F01同步DTO，F03实现；结构无效时前端按S03-21显示暂定候选，不伪装成服务端权威结果。
 
 S03-20：正式候选利用现有确定执行/作用域规则：互斥兄弟、未来节点、Loop body外引用、回边旧轮值不能作为普通合法候选。条件读取source完成值、Loop late条件读取body值等phase应精确区分。
 
@@ -131,3 +131,7 @@ F01→F02→F03；F04/F05/F06/F07在接口与控件可用后可按文件独立�
 ## 8. 文档收口与实施状态
 
 2026-10-14已收口S03-01..24及F01–F09；只消费02的当前契约，无旧版表单或schema转换入口。版本选择是产品功能，version=1/2表示不同不可变正文，不表示两种DSL解释器。所有任务仍待实施，完成须有控件、资源解析、候选作用域、精确快照和浏览器证据。
+
+## 9. 实施准备（2026-10-15）
+
+用户调用rdp-imp；沿用本地workflow-reimp、不使用worktree、当前会话实施及最终独立复核。[实施计划](../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-03.md)与其中CONTRACT-v2§4.21增补供审阅，尚未批准，不提前编码。候选source加入state、consumer新增必填binding_mode均已获用户确认；实施计划及其中完整§4.21仍待审阅批准。当前基线及F/S映射见[唯一实施账本](evidence/spec-03/progress.md)。
