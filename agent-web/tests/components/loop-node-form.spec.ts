@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { advancedValue } from '../helpers/bindingEditor'
 import { expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
@@ -12,7 +13,7 @@ it('loop edits explicit membership, typed driver, parallel limits and rejects ne
   const wrapper = mount(defineComponent({ components: { NodeConfigPanel }, setup: () => ({ node: ref(node), definition }), template: '<NodeConfigPanel :node="node" :definition="definition" @update:node="node = {...node, ...$event}" />' }))
   await wrapper.get('[data-testid="loop-member-body_a"]').setValue(true)
   expect(wrapper.get('[data-testid="loop-member-nested"]').attributes('disabled')).toBeDefined()
-  await wrapper.get('[data-testid="config-items"]').setValue('{"ref":["input","items"]}')
+  await advancedValue(wrapper, 'config-items', '{"ref":["input","items"]}')
   await wrapper.get('[data-testid="loop-parallel"]').setValue(true)
   await wrapper.get('[data-testid="config-max_concurrency"]').setValue('3')
   expect((wrapper.vm as unknown as { node: NodeV2DTO }).node.config).toMatchObject({ body: ['body_a'], items: { ref: ['input', 'items'] }, parallel: true, max_concurrency: 3 })
@@ -28,14 +29,14 @@ it('shows conflicting parallel configuration without normalizing away the DSL', 
 it('edits while, exit_when, first check and limit policies and removes items for while mode', async () => {
   const config = ref<Record<string, unknown>>({ ...DEFAULT_CONFIGS.loop, body: ['a'], items: [1] })
   const wrapper = mount(defineComponent({ components: { LoopNodeForm }, setup: () => ({ config }), template: '<LoopNodeForm :config="config" @update:config="config = $event" />' }))
-  await wrapper.findAll('button').find(b => b.text() === '清除 items')!.trigger('click')
+  await wrapper.findAll('button').find(b => b.attributes('data-testid') === 'clear-config-items')!.trigger('click')
   expect(config.value).not.toHaveProperty('items')
   const conditions = wrapper.findAllComponents({ name: 'ConditionTreeEditor' })
   await conditions[0].get('[data-testid="condition-op"]').setValue('gt')
-  await conditions[0].get('[data-testid="condition-left"]').setValue('{"ref":["input","count"]}')
-  await conditions[0].get('[data-testid="condition-right"]').setValue('0')
+  await advancedValue(conditions[0], 'condition-left', '{"ref":["input","count"]}')
+  await advancedValue(conditions[0], 'condition-right', '0')
   await conditions[1].get('[data-testid="condition-op"]').setValue('truthy')
-  await conditions[1].get('[data-testid="condition-left"]').setValue('false')
+  await advancedValue(conditions[1], 'condition-left', 'false')
   await wrapper.get('[data-testid="loop-check_before_first"]').setValue(true)
   await wrapper.get('[data-testid="loop-raise_on_max"]').setValue(true)
   await wrapper.get('[data-testid="config-max_iterations"]').setValue('4')
@@ -45,7 +46,7 @@ it('edits while, exit_when, first check and limit policies and removes items for
 it('keeps invalid condition drafts invalid through changes to another condition', async () => {
   const wrapper = mount(LoopNodeForm, { props: { config: { ...DEFAULT_CONFIGS.loop, items: null, while: { op: 'truthy', left: true, right: null } } } })
   const editors = wrapper.findAllComponents({ name: 'ConditionTreeEditor' })
-  await editors[0].get('[data-testid="condition-left"]').setValue('{bad')
+  await advancedValue(editors[0], 'condition-left', '{bad')
   await editors[1].get('[data-testid="condition-op"]').setValue('eq')
   expect(wrapper.emitted('draft-validity')?.at(-1)).toEqual([true])
 })

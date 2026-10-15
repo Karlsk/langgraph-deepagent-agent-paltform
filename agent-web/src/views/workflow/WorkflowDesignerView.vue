@@ -3,6 +3,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRe
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useConfirm } from '@/composables/useConfirm'
+import { useWorkflowFieldDrafts } from '@/composables/useWorkflowFieldDrafts'
+import { draftWithin, type DraftOwner } from '@/workflow/fieldDrafts'
 import { planNodeDeletion } from '@/workflow/v2Deletion'
 import { useWorkflowSnippet } from '@/composables/useWorkflowSnippet'
 import WorkflowSnippetDialog from './WorkflowSnippetDialog.vue'
@@ -92,7 +94,10 @@ const jsonInvalid = ref(false)
 const nodeJsonInvalid = ref(false)
 const metaInvalid = ref(false)
 const outputSemanticInvalid = ref(false)
-const nodeFormInvalid = ref(false)
+const fieldDrafts = useWorkflowFieldDrafts()
+const legacyFormInvalid = ref(false)
+const nodeFormInvalid = computed(() => legacyFormInvalid.value || fieldDrafts.blockingReasons.value.length > 0)
+const activeFormInvalid = computed(() => legacyFormInvalid.value || fieldDrafts.blockingReasons.value.some(item => item.owner.nodeKey === selectedNodeId.value && item.owner.fieldPath[0] !== '$node-json'))
 const hasBlockingDraft = computed(() => isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value)
 const saveState = computed(() => {
   if (isSaving.value) return '保存中…'
@@ -108,7 +113,8 @@ const draftBlockers = computed<string[]>(() => {
   if (isSaving.value) blockers.push('正在保存')
   if (jsonInvalid.value) blockers.push('工作流 JSON 有语法错误')
   if (nodeJsonInvalid.value) blockers.push('节点 JSON 结构无效')
-  if (nodeFormInvalid.value) blockers.push('节点表单有未提交的无效草稿')
+  if (legacyFormInvalid.value) blockers.push('节点表单有未提交的无效草稿')
+  for (const item of fieldDrafts.blockingReasons.value) blockers.push(`${item.owner.nodeKey}/${item.owner.fieldPath.join('/')}: ${item.error}`)
   if (metaInvalid.value) blockers.push('属性 / 输入输出弹窗有未提交的修改')
   if (edgeDialogOpen.value) blockers.push('条件边弹窗未关闭')
   return blockers
@@ -116,6 +122,14 @@ const draftBlockers = computed<string[]>(() => {
 const draftBlockersText = computed(() => draftBlockers.value.join('；'))
 const pendingSourceInputs = shallowRef(new Set<Element>())
 let sourceInputTarget: Element | null = null
+watch(fieldDrafts.blockingReasons, blockers => {
+  pendingSourceInputs.value = new Set([...pendingSourceInputs.value].filter(element => {
+    const encoded = element.closest('[data-workflow-field-owner]')?.getAttribute('data-workflow-field-owner')
+    if (!encoded) return true
+    const owner = JSON.parse(encoded) as DraftOwner
+    return blockers.some(item => draftWithin(owner, item.owner))
+  }))
+}, { flush: 'post' })
 function pruneSourceInputs(): void { pendingSourceInputs.value = new Set([...pendingSourceInputs.value].filter(element => element.isConnected)) }
 const selectedNodeKeys = ref<string[]>([])
 const canvas = ref<InstanceType<typeof WorkflowCanvas> | null>(null)
@@ -197,7 +211,11 @@ const selectedEdge = computed(() => {
 const selectedNodeText = ref('')
 const nodeConfigOpen = computed(() => selectedNode.value !== null)
 /** 无效 JSON / 未确认 key 草稿期间拒绝关闭，保证草稿留在弹窗里可修正。 */
-const nodeConfigCloseBlocked = computed(() => nodeJsonInvalid.value || nodeFormInvalid.value)
+const nodeConfigCloseBlocked = computed(() => nodeJsonInvalid.value || activeFormInvalid.value)
+function keepNodeDraft(): void {
+  if (legacyFormInvalid.value) return
+  selectedNodeId.value = null
+}
 function onRequestCloseNodeDialog(): void {
   if (nodeConfigCloseBlocked.value) return
   selectedNodeId.value = null
@@ -240,7 +258,7 @@ const paneMenuItems = computed<ContextMenuItem[]>(() => [
   { id: 'import-dsl', label: '导入 DSL', disabled: topologyReadonly.value || edgeDialogOpen.value, hint: draftBlockersText.value || undefined },
 ])
 const nodeMenuItems = computed<ContextMenuItem[]>(() => [
-  { id: 'configure', label: '配置节点', disabled: edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value },
+  { id: 'configure', label: '配置节点', disabled: edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || activeFormInvalid.value },
   { id: 'test-run', label: '测试运行', disabled: Boolean(menuTestRunBlocked.value), hint: menuTestRunBlocked.value || undefined },
   { id: 'remove', label: '删除节点', danger: true, disabled: topologyReadonly.value || edgeDialogOpen.value },
 ])
@@ -319,14 +337,16 @@ watch(definition, () => {
     const pending = new Set(pendingSourceInputs.value); pending.delete(sourceInputTarget); pendingSourceInputs.value = pending
   }
 }, { deep: true, flush: 'sync' })
-watch(selectedNodeId, () => { nodeFormInvalid.value = false; closeDebug(); void nextTick(pruneSourceInputs) }, { flush: 'sync' })
+watch(selectedNodeId, () => { legacyFormInvalid.value = false; nodeJsonInvalid.value = false; closeDebug(); void nextTick(pruneSourceInputs) }, { flush: 'sync' })
 watch(() => [route.name, route.params.workflowId], () => { closeDebug(); snippet.close(); selectedNodeKeys.value = []; pendingSourceInputs.value = new Set(); sourceInputTarget = null }, { flush: 'sync' })
 watch(canEdit, invalidateDebug, { flush: 'sync' })
 onBeforeUnmount(() => { closeDebug(); pendingSourceInputs.value = new Set(); sourceInputTarget = null })
 
 watch(definition, (value) => { if (!jsonInvalid.value) jsonText.value = value ? JSON.stringify(value, null, 2) : '' }, { immediate: true })
 watch(selectedNode, (value) => {
-  if (!nodeJsonInvalid.value) selectedNodeText.value = value ? JSON.stringify(value, null, 2) : ''
+  const stored = value ? fieldDrafts.read({ nodeKey: value.key, fieldPath: ['$node-json'] }) : null
+  if (stored) { selectedNodeText.value = stored.raw; nodeJsonInvalid.value = stored.error !== null }
+  else if (!nodeJsonInvalid.value) selectedNodeText.value = value ? JSON.stringify(value, null, 2) : ''
 }, { immediate: true })
 
 function onDocumentInput(event: Event): void {
@@ -347,7 +367,7 @@ function onDocumentInput(event: Event): void {
 
 function onNodeInput(event: Event): void {
   if (!canEdit.value || isSaving.value) return
-  if (nodeFormInvalid.value) { (event.target as HTMLTextAreaElement).value = selectedNodeText.value; return }
+  if (activeFormInvalid.value) { (event.target as HTMLTextAreaElement).value = selectedNodeText.value; return }
   invalidateCatalog()
   selectedNodeText.value = (event.target as HTMLTextAreaElement).value
   if (!definition.value || !selectedNodeId.value) return
@@ -355,6 +375,9 @@ function onNodeInput(event: Event): void {
     const edited = JSON.parse(selectedNodeText.value) as WorkflowDefinitionV2DTO['nodes'][number]
     nodeJsonInvalid.value = !updateNodeJson(selectedNodeId.value, edited)
   } catch { nodeJsonInvalid.value = true }
+  const owner = { nodeKey: selectedNodeId.value, fieldPath: ['$node-json'] }
+  if (nodeJsonInvalid.value) fieldDrafts.write(owner, { raw: selectedNodeText.value, mode: 'json', error: '节点 JSON 结构无效' })
+  else fieldDrafts.clear(owner)
 }
 
 function onWorkflowIdInput(event: Event): void {
@@ -374,7 +397,7 @@ function onMetaPatch(patch: Partial<WorkflowDefinitionV2DTO>): void {
 
 function onSelectNode(id: string | null): void {
   if (menuVisible.value) closeContextMenu()
-  if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) return
+  if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || activeFormInvalid.value) return
   if (id !== null && isIoNodeId(id)) {
     const slot = ioIdOf(id)
     if (slot) ioSchemaDialog.value?.open(slot, id)
@@ -387,7 +410,7 @@ function onSelectNode(id: string | null): void {
 }
 
 function onIssueClick(nodeKey?: string, edgeId?: string): void {
-  if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) return
+  if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || activeFormInvalid.value) return
   if (edgeId) {
     selectedNodeId.value = null
     selectedEdgeId.value = edgeId
@@ -446,7 +469,8 @@ async function discardNodeDraft(): Promise<void> {
   await useConfirm('放弃该节点尚未提交的无效文本？已提交的配置仍保留。', async () => {
     if (selectedNode.value?.key !== key) throw new Error('stale_draft')
     nodeJsonInvalid.value = false
-    nodeFormInvalid.value = false
+    legacyFormInvalid.value = false
+    fieldDrafts.discardNode(key)
     selectedNodeText.value = JSON.stringify(selectedNode.value, null, 2)
     selectedNodeId.value = null
   }, { successMessage: '无效草稿已放弃' })()
@@ -505,7 +529,7 @@ function removeEdge(): void {
 function onDraftValidity(invalid: boolean, owner?: string): void {
   if (owner !== undefined && owner !== selectedNodeId.value) return
   invalidateDebug()
-  nodeFormInvalid.value = invalid
+  legacyFormInvalid.value = invalid && !fieldDrafts.blockingReasons.value.some(item => item.owner.nodeKey === selectedNodeId.value)
   if (invalid) invalidateCatalog()
 }
 async function onPreflight(): Promise<void> {
@@ -538,13 +562,14 @@ onBeforeRouteUpdate(confirmDiscard)
 function resetRouteDraft(): void {
   cancelNodeDeletion()
   deletionIssues.value = []
+  fieldDrafts.reset()
   clearLive()
   jsonInvalid.value = false
   nodeJsonInvalid.value = false
   outputSemanticInvalid.value = false
   metaErrors.value = {}
   metaInvalid.value = false
-  nodeFormInvalid.value = false
+  legacyFormInvalid.value = false
   edgeDialogOpen.value = false
   selectedEdgeId.value = null
   closeContextMenu()
@@ -646,7 +671,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       </section>
     </div>
     <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" :node-names="definition ? Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)])) : null" />
-    <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :node-names="definition?.nodes.map(n => ({ key: n.key, name: nodeLabelOf(definition, n.key) })) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
+    <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :definition="definition ?? undefined" :catalog="catalog" :consumer="{ node_key: selectedEdge.source, field_path: ['edges', selectedEdgeId?.replace('v2-edge-', '') ?? '', 'condition'], phase: 'edge-condition', binding_mode: 'ref' }" :node-names="definition?.nodes.map(n => ({ key: n.key, name: nodeLabelOf(definition, n.key) })) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
     <CanvasContextMenu :visible="menuVisible" :x="menuX" :y="menuY" :items="menuItems" @action="onMenuAction" @close="closeContextMenu" />
     <NodePickerDialog ref="nodePicker" :workflow-kind="definition?.kind ?? 'task'" :types-ready="descriptorState.authoritative.value" :available-types="descriptorState.descriptors.value.map(item => item.type)" @pick="onAddNode" />
     <section v-if="pendingDeletion" data-testid="loop-deletion-choice" role="dialog" aria-label="删除 Loop" class="designer-draft-blockers">
@@ -663,6 +688,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
           <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || edgeDialogOpen" @close="closeDebug" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
         </template>
       </NodeConfigPanel>
+      <button v-if="nodeConfigCloseBlocked && !legacyFormInvalid" type="button" class="app-btn app-btn--secondary" data-testid="keep-node-draft" @click="keepNodeDraft">保留草稿并关闭</button>
       <button v-if="nodeConfigCloseBlocked" type="button" class="app-btn app-btn--secondary" data-testid="discard-node-draft" @click="discardNodeDraft">放弃无效草稿</button>
       <textarea v-if="selectedNode" class="designer-node-json" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onNodeInput" />
     </NodeConfigDialog>

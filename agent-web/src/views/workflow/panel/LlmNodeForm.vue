@@ -203,7 +203,7 @@ onMounted(() => {
     <section class="llm-section">
       <PromptTextarea
         title="SYSTEM"
-        test-id="inputs-system_prompt"
+        test-id="inputs-system_prompt" :field-path="['inputs', 'system_prompt']"
         :model-value="inputs.system_prompt"
         :readonly="readonly"
         :definition="definition"
@@ -214,7 +214,7 @@ onMounted(() => {
       />
       <PromptTextarea
         title="USER"
-        test-id="inputs-user_prompt"
+        test-id="inputs-user_prompt" :field-path="['inputs', 'user_prompt']"
         :model-value="inputs.user_prompt"
         :readonly="readonly"
         :definition="definition"
@@ -232,7 +232,7 @@ onMounted(() => {
       </select></label>
       <div v-if="outputMode === 'structured'" data-testid="llm-business-schema">
         <p>声明 result 的业务字段；模型身份和 token 统计由系统提供。result 包装计入三层字段深度。</p>
-        <FieldDefEditor v-if="schemaValid" :model-value="businessSchema" path="business-" :readonly="readonly" @update:model-value="schema" @draft-validity="validity('schema', $event)" />
+        <FieldDefEditor v-if="schemaValid" :model-value="businessSchema" path="business-" :field-path="['config', 'business_schema']" :readonly="readonly" @update:model-value="schema" @draft-validity="validity('schema', $event)" />
         <p v-else role="alert">业务字段声明形状无效；原文已保留，请在节点 JSON 中修正。</p>
         <p v-if="!businessSchema.length" role="alert">结构化模式至少需要一个业务字段。</p>
       </div>

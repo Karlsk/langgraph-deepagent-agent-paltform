@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { advancedValue } from '../helpers/bindingEditor'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ConditionEdgeDialog from '@/views/workflow/canvas/ConditionEdgeDialog.vue'
@@ -11,9 +12,9 @@ describe('v2 topology controls', () => {
   it.each(['eq', 'ne', 'contains', 'not_contains', 'gt', 'ge', 'lt', 'le', 'is_empty', 'not_empty', 'truthy', 'in', 'not_in'])('edits %s with typed operands and label', async op => {
     const wrapper = mount(ConditionEdgeDialog, { props: { modelValue: true, edge: { source: 'a', target: 'b', condition: null, label: 'route' }, nodeNames: [{ key: 'a', name: 'A' }, { key: 'b', name: 'B' }] }, global: { stubs } })
     await wrapper.get('[data-testid="condition-op"]').setValue(op)
-    await wrapper.get('[data-testid="condition-left"]').setValue('{"ref":["nodes","a","outputs","value"]}')
+    await advancedValue(wrapper, 'condition-left', '{"ref":["nodes","a","outputs","value"]}')
     const unary = ['is_empty', 'not_empty', 'truthy'].includes(op)
-    if (!unary) await wrapper.get('[data-testid="condition-right"]').setValue('[1,true,"x"]')
+    if (!unary) await advancedValue(wrapper, 'condition-right', '[1,true,"x"]')
     await wrapper.get('[data-testid="edge-label"]').setValue('changed')
     await wrapper.get('[data-testid="edge-confirm"]').trigger('click')
     expect(wrapper.emitted('confirm')?.[0][0]).toEqual({ target: 'b', label: 'changed', condition: { op, left: { ref: ['nodes', 'a', 'outputs', 'value'] }, right: unary ? null : [1, true, 'x'] } })

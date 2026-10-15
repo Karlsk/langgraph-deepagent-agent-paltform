@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { advancedValue } from '../helpers/bindingEditor'
 import { expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
@@ -13,7 +14,7 @@ it('selects an existing task and immutable task version without old config keys'
   expect(wrapper.get('[data-testid="subworkflow-version"]').text()).not.toContain('v3')
   expect(wrapper.text()).toContain('自动钉选')
   await wrapper.get('[data-testid="subworkflow-version"]').setValue('4')
-  await wrapper.get('[data-testid="config-inputs_mapping"]').setValue('{"query":{"ref":["input","query"]}}')
+  await advancedValue(wrapper, 'config-inputs_mapping', '{"query":{"ref":["input","query"]}}')
   await wrapper.get('[data-testid="config-timeout"]').setValue('45')
   expect((wrapper.vm as unknown as { config: unknown }).config).toEqual({ workflow_id: 'child', version: 4, inputs_mapping: { query: { ref: ['input', 'query'] } }, timeout: 45 })
 })

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { advancedEditor, advancedValue } from '../helpers/bindingEditor'
 import descriptorsFixture from '../fixtures/node-descriptors.json'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -14,6 +15,7 @@ const api = vi.hoisted(() => ({ prepareNodeDebug: vi.fn(), executeNodeDebug: vi.
 const route = vi.hoisted(() => ({ name: 'workflow-design', params: { workflowId: 'rich' }, query: {} as Record<string, string> }))
 const guard = vi.hoisted(() => ({ leave: null as null | (() => Promise<boolean>) }))
 const confirm = vi.hoisted(() => vi.fn())
+const formalPreviews = () => api.validateWorkflow.mock.calls.filter(([request]) => !request.consumer)
 vi.mock('@/api/workflow', () => api)
 vi.mock('@/api/provider', () => ({ listProviders: vi.fn().mockResolvedValue([]), listAllProviderModels: vi.fn().mockResolvedValue([]) }))
 vi.mock('vue-router', async () => { const { reactive } = await import('vue'); const activeRoute = reactive(route); return { useRoute: () => activeRoute, useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), onBeforeRouteLeave: (fn: () => Promise<boolean>) => { guard.leave = fn }, onBeforeRouteUpdate: vi.fn() } })
@@ -58,7 +60,7 @@ describe('active v2 designer', () => {
     expect((wrapper.find('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value).toBe(originalJson)
     expect((wrapper.find('[data-testid="meta-config"]').element as HTMLTextAreaElement).value).toBe('{bad')
     await wrapper.find('[data-testid="save-button"]').trigger('click')
-    expect(api.validateWorkflow).not.toHaveBeenCalled()
+    expect(formalPreviews()).toHaveLength(0)
     expect(api.saveWorkflow).not.toHaveBeenCalled()
     confirm.mockRejectedValueOnce('cancel')
     expect(await guard.leave!()).toBe(false)
@@ -158,14 +160,14 @@ describe('active v2 designer', () => {
     await wrapper.find('[data-testid="node-json"]').setValue(JSON.stringify(hijacked))
     await wrapper.find('[data-testid="save-button"]').trigger('click')
     await flushPromises()
-    expect(api.validateWorkflow).not.toHaveBeenCalled()
+    expect(formalPreviews()).toHaveLength(0)
     expect(wrapper.text()).toContain('不可修改')
     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
     await wrapper.find('[data-testid="node-json"]').setValue(JSON.stringify(richWorkflow.nodes[0]))
     expect(wrapper.find('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
     await wrapper.find('[data-testid="save-button"]').trigger('click')
     await flushPromises()
-    const submitted = api.validateWorkflow.mock.calls[0][0].definition
+    const submitted = formalPreviews()[0][0].definition
     expect(submitted.nodes[0].key).toBe('fetch')
     expect(submitted.entry_point).toBe('fetch')
   })
@@ -233,7 +235,7 @@ it('retains an invalid input draft through other edits and blocks JSON replaceme
   const wrapper = mount(WorkflowDesignerView as Component)
   await flushPromises()
   await wrapper.get('[data-testid="select-fetch"]').trigger('click')
-  await wrapper.get('[data-testid="inputs-body"]').setValue('{broken')
+  await advancedValue(wrapper, 'inputs-body', '{broken')
   await wrapper.get('[data-testid="node-name"]').setValue('Name edit')
   // key 是系统生成的稳定标识：表单里只读展示
   expect(wrapper.get('[data-testid="node-key"]').attributes('readonly')).toBeDefined()
@@ -243,7 +245,7 @@ it('retains an invalid input draft through other edits and blocks JSON replaceme
   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
   confirm.mockRejectedValueOnce('cancel')
   expect(await guard.leave!()).toBe(false)
-  await wrapper.get('[data-testid="inputs-body"]').setValue('{"ref":["input", ""]}')
+  await advancedValue(wrapper, 'inputs-body', '{"ref":["input", ""]}')
   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
   await wrapper.get('[data-testid="save-button"]').trigger('click')
   await flushPromises()
@@ -303,7 +305,7 @@ describe('Task 5 review: unsafe nested JSON shapes', () => {
     expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('[data-testid="field-errors"]').text()).toMatch(/JSON|结构|解析/)
     await wrapper.get('[data-testid="save-button"]').trigger('click')
-    expect(api.validateWorkflow).not.toHaveBeenCalled()
+    expect(formalPreviews()).toHaveLength(0)
     expect(api.saveWorkflow).not.toHaveBeenCalled()
     await wrapper.get(selector).setValue(JSON.stringify(original))
     expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
@@ -354,7 +356,7 @@ it('edits exactly one duplicate edge by UI id preserving sibling condition and o
   await wrapper.get('[data-testid="edge-confirm"]').trigger('click')
   await wrapper.get('[data-testid="save-button"]').trigger('click')
   await flushPromises()
-  expect(api.validateWorkflow.mock.calls[0][0].definition.edges).toEqual([richWorkflow.edges[0], { ...richWorkflow.edges[1], label: 'new label', condition: { ...richWorkflow.edges[1].condition, op: 'truthy', right: null } }, richWorkflow.edges[2]])
+  expect(formalPreviews()[0][0].definition.edges).toEqual([richWorkflow.edges[0], { ...richWorkflow.edges[1], label: 'new label', condition: { ...richWorkflow.edges[1].condition, op: 'truthy', right: null } }, richWorkflow.edges[2]])
 })
 it('surfaces subworkflow mapping errors at the selected node', async () => {
   const definition = cloneWorkflow(richWorkflow)
@@ -400,7 +402,7 @@ it('does not save the old edge behind an open condition draft and warns before l
   await flushPromises()
   wrapper.getComponent(WorkflowCanvas).vm.$emit('select-edge', 'v2-edge-0')
   await flushPromises()
-  await wrapper.get('[data-testid="condition-left"]').setValue('{bad')
+  await advancedValue(wrapper, 'condition-left', '{bad')
   expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
   await wrapper.get('[data-testid="save-button"]').trigger('click')
   expect(api.saveWorkflow).not.toHaveBeenCalled()
@@ -421,7 +423,7 @@ it.each([0, 1])('allows actual UI selection of overlapping edge %s and edits onl
   await wrapper.get('[data-testid="edge-confirm"]').trigger('click')
   await wrapper.get('[data-testid="save-button"]').trigger('click')
   await flushPromises()
-  expect(api.validateWorkflow.mock.calls[0][0].definition.edges).toEqual(richWorkflow.edges.map((edge, i) => i === index ? { ...edge, label: 'edited through list' } : edge))
+  expect(formalPreviews()[0][0].definition.edges).toEqual(richWorkflow.edges.map((edge, i) => i === index ? { ...edge, label: 'edited through list' } : edge))
 })
 
 
@@ -443,7 +445,7 @@ describe('P6 temporary debug designer wiring', () => {
     await w.get('[data-testid="debug-binding-0"]').setValue('{"text":"sample"}')
     expect(w.find('[data-testid="debug-execute"]').exists()).toBe(true)
     expect(JSON.parse((w.get('[data-testid="node-json"]').element as HTMLTextAreaElement).value).config.sandboxed).toBeUndefined()
-    expect(api.saveWorkflow).not.toHaveBeenCalled(); expect(api.validateWorkflow).not.toHaveBeenCalled()
+    expect(api.saveWorkflow).not.toHaveBeenCalled(); expect(formalPreviews()).toHaveLength(0)
     w.unmount()
   })
   it.each(['ready', 'running', 'finished'])('preserves %s debug state across unrelated publishing-comment input/change', async phase => {
@@ -496,6 +498,7 @@ describe('P6 temporary debug designer wiring', () => {
   // node-key 只读，不再有 key 的 staged 输入场景
   it.each(['node-json', 'node-name', 'inputs-payload'])('synchronously invalidates pending prepare on raw/staged %s input', async selector => {
     const w = await openDebug()
+    if (selector === 'inputs-payload') await advancedEditor(w, selector)
     const pending = deferred<ReturnType<typeof preparedFixture>>()
     api.prepareNodeDebug.mockReturnValueOnce(pending.promise)
     await w.get('[data-testid="debug-prepare"]').trigger('click')

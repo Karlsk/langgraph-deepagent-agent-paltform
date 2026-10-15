@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { advancedValue } from '../helpers/bindingEditor'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import OutputNodeForm from '@/views/workflow/panel/OutputNodeForm.vue'
@@ -30,7 +31,7 @@ it('来源支持字面量，结果必填和说明可显式改变，不回填业�
 })
 it('只清除一个绑定及其声明，不删流字段', async () => {
   const w = form()
-  const button = w.findAll('button').find(b => b.text() === '清除 summary')!
+  const button = w.findAll('button').find(b => b.attributes('data-testid') === 'clear-inputs-summary')!
   await button.trigger('click')
   expect(w.emitted('update:node')!.at(-1)![0]).toEqual({ inputs: { count: 0 }, outputs: [{ key: 'count', type: 'int', required: true, default: null, description: '' }] })
   expect(w.emitted('update:flowOutputs')).toBeUndefined()
@@ -42,7 +43,7 @@ it('readonly无写入入口', async () => {
 })
 it('来源语法草稿和显式字段默认值草稿共同阻断关闭', async () => {
   const w = form()
-  await w.get('[data-testid="inputs-summary"]').setValue('{bad')
+  await advancedValue(w, 'inputs-summary', '{bad')
   w.getComponent(FieldDefEditor).vm.$emit('draft-validity', false)
   await flushPromises()
   expect(w.emitted('draft-validity')!.at(-1)![0]).toBe(true)

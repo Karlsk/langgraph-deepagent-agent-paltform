@@ -1,40 +1,48 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import type { ConditionOpDTO, ConditionTreeDTO } from '@/workflow/v2Model'
-const props = withDefaults(defineProps<{ modelValue: ConditionTreeDTO | null; readonly?: boolean }>(), { readonly: false })
+import { computed, inject, ref } from 'vue'
+import type { ConditionOpDTO, ConditionTreeDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import type { VariableConsumerDTO } from '@/workflow/variableCandidates'
+import { WORKFLOW_FIELD_CONTEXT, type DraftOwner } from '@/workflow/fieldDrafts'
+import { useWorkflowFieldDrafts } from '@/composables/useWorkflowFieldDrafts'
+import BoundValueField from './BoundValueField.vue'
+const props = withDefaults(defineProps<{
+  modelValue: ConditionTreeDTO | null; readonly?: boolean; owner?: DraftOwner; fieldPath?: string[];
+  consumer?: VariableConsumerDTO | null; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null;
+}>(), { readonly: false, catalog: null })
 const emit = defineEmits<{ 'update:modelValue': [value: ConditionTreeDTO | null]; 'draft-validity': [invalid: boolean]; 'draft-change': [] }>()
+const drafts = useWorkflowFieldDrafts()
+const context = inject(WORKFLOW_FIELD_CONTEXT, null)
+const owner = computed<DraftOwner>(() => props.owner ?? { nodeKey: context?.nodeKey.value ?? '$condition', fieldPath: props.fieldPath ?? ['condition'] })
+const errors = ref<Record<string, boolean>>({})
 const ops: ConditionOpDTO[] = ['eq', 'ne', 'contains', 'not_contains', 'gt', 'ge', 'lt', 'le', 'is_empty', 'not_empty', 'truthy', 'in', 'not_in']
-const op = ref<ConditionOpDTO | ''>('')
-const left = ref('null')
-const right = ref('null')
-const invalid = ref(false)
+const op = computed(() => props.modelValue?.op ?? '')
 const unary = computed(() => ['is_empty', 'not_empty', 'truthy'].includes(op.value))
-watch(() => props.modelValue, value => {
-  if (invalid.value) return
-  op.value = value?.op ?? ''
-  left.value = JSON.stringify(value?.left ?? null, null, 2)
-  right.value = JSON.stringify(value?.right ?? null, null, 2)
-}, { immediate: true })
-function update(): void {
+function ownerFor(side: string): DraftOwner { return { nodeKey: owner.value.nodeKey, fieldPath: [...owner.value.fieldPath, side] } }
+function consumerFor(side: string): VariableConsumerDTO | null { return props.consumer ? { ...props.consumer, field_path: [...props.consumer.field_path, side] } : null }
+function validity(side: string, invalid: boolean): void { errors.value[side] = invalid; emit('draft-validity', Object.values(errors.value).some(Boolean)) }
+function changeOp(event: Event): void {
   if (props.readonly) return
+  const next = (event.target as HTMLSelectElement).value as ConditionOpDTO | ''
+  if (!next) { drafts.discardField(owner.value); errors.value = {} }
+  else if (['is_empty', 'not_empty', 'truthy'].includes(next)) { drafts.discardField(ownerFor('right')); errors.value.right = false }
+  emit('draft-validity', Object.values(errors.value).some(Boolean))
   emit('draft-change')
-  try {
-    const condition = op.value ? { op: op.value, left: JSON.parse(left.value), right: unary.value ? null : JSON.parse(right.value) } : null
-    invalid.value = false
-    emit('update:modelValue', condition)
-  } catch { invalid.value = true }
-  emit('draft-validity', invalid.value)
+  emit('update:modelValue', next ? { op: next, left: props.modelValue?.left ?? null, right: ['is_empty', 'not_empty', 'truthy'].includes(next) ? null : props.modelValue?.right ?? null } : null)
+}
+function value(side: 'left' | 'right', updated: unknown): void {
+  if (props.readonly || !props.modelValue) return
+  emit('draft-change')
+  emit('update:modelValue', { ...props.modelValue, [side]: updated })
 }
 </script>
 <template>
   <fieldset :disabled="readonly">
-    <label>条件运算 <select v-model="op" data-testid="condition-op" @change="update"><option value="">无条件</option><option v-for="item in ops" :key="item" :value="item">{{ item }}</option></select></label>
+    <label>条件运算 <select :value="op" data-testid="condition-op" @change="changeOp"><option value="">无条件</option><option v-for="item in ops" :key="item" :value="item">{{ item }}</option></select></label>
     <template v-if="op">
-      <label>left · JSON 值 / ref / 模板 <textarea v-model="left" data-testid="condition-left" @input="update" /></label>
-      <label v-if="!unary">right · JSON 值 <textarea v-model="right" data-testid="condition-right" @input="update" /></label>
+      <BoundValueField :model-value="modelValue?.left" title="left" test-id="condition-left" :owner="ownerFor('left')" :consumer="consumerFor('left')" :definition="definition" :catalog="catalog" :readonly="readonly" @update:model-value="value('left', $event)" @clear="value('left', null)" @draft-validity="validity('left', $event)" @draft-change="emit('draft-change')" />
+      <BoundValueField v-if="!unary" :model-value="modelValue?.right" title="right" test-id="condition-right" :owner="ownerFor('right')" :consumer="consumerFor('right')" :definition="definition" :catalog="catalog" :readonly="readonly" @update:model-value="value('right', $event)" @clear="value('right', null)" @draft-validity="validity('right', $event)" @draft-change="emit('draft-change')" />
       <p v-else>一元条件 right = null</p>
     </template>
-    <p v-if="invalid" role="alert">请输入有效 JSON；草稿已保留。</p>
   </fieldset>
 </template>
-<style scoped>label { display: flex; flex-direction: column; } textarea { font-family: monospace; } fieldset { min-width: 0; border: 1px solid var(--color-border-default); }</style>
+<style scoped>label { display: flex; flex-direction: column; } fieldset { min-width: 0; border: 1px solid var(--color-border-default); }</style>

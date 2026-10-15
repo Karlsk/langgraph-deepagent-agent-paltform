@@ -40,7 +40,7 @@ function metadata(key: string, patch: Partial<FieldDefDTO>): void {
     </div>
     <p v-if="bindings.length < Object.keys(node.inputs).length" role="alert">部分来源类型尚不可确定，请在下方显式声明对应字段类型。预检会定位冲突或缺失。</p>
     <details><summary>显式绑定字段契约</summary>
-      <FieldDefEditor :model-value="node.outputs" :readonly="readonly" @update:model-value="emit('update:node', { outputs: $event })" @draft-validity="validity('declarations', $event)" />
+      <FieldDefEditor :model-value="node.outputs" :field-path="['outputs']" :readonly="readonly" @update:model-value="emit('update:node', { outputs: $event })" @draft-validity="validity('declarations', $event)" />
     </details>
   </section>
 </template>

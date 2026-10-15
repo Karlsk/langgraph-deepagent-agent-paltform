@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { advancedValue } from '../helpers/bindingEditor'
 import { expect, it, vi, beforeEach } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import SubWorkflowNodeForm from '@/views/workflow/panel/SubWorkflowNodeForm.vue'
@@ -20,7 +21,7 @@ it('retains unavailable target and pin after network failure and retains advance
 it('retains invalid mapping draft and signals invalidity without updating config', async () => {
   const w = mount(SubWorkflowNodeForm, { props: { config } })
   await flushPromises()
-  await w.get('[data-testid="config-inputs_mapping"]').setValue('{bad')
+  await advancedValue(w, 'config-inputs_mapping', '{bad')
   expect(w.emitted('update:config')).toBeUndefined()
   expect(w.emitted('draft-validity')?.at(-1)).toEqual([true])
 })

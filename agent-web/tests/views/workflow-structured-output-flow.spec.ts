@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { advancedValue } from '../helpers/bindingEditor'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import descriptors from '../fixtures/node-descriptors.json'
@@ -34,7 +35,7 @@ it('structured result子字段进入变量目录，并被正式output改名绑�
   w.getComponent(WorkflowCanvas).vm.$emit('select-node', 'out'); await flushPromises()
   await w.get('[data-testid="inputs-new-key"]').setValue('report')
   await w.get('[data-testid="inputs-add"]').trigger('click')
-  await w.get('[data-testid="inputs-report"]').setValue(JSON.stringify({ ref: ['nodes', 'generate', 'outputs', 'result', 'summary'] })); await flushPromises()
+  await advancedValue(w, 'inputs-report', JSON.stringify({ ref: ['nodes', 'generate', 'outputs', 'result', 'summary'] })); await flushPromises()
   const canonical = draft(w)
   expect(canonical.outputs[0]).toMatchObject({ key: 'report', type: 'str', required: true })
   canonical.version = 2

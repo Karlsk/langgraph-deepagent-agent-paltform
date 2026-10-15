@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { advancedValue } from '../helpers/bindingEditor'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import descriptors from '../fixtures/node-descriptors.json'
@@ -49,10 +50,10 @@ it('绑定summary→response写正式inputs；无效JSON阻止关闭而保留文
   w.getComponent(WorkflowCanvas).vm.$emit('select-node', out.key); await flushPromises()
   await w.get('[data-testid="inputs-new-key"]').setValue('summary')
   await w.get('[data-testid="inputs-add"]').trigger('click'); await flushPromises()
-  await w.get('[data-testid="inputs-summary"]').setValue(JSON.stringify({ ref: ['nodes', 'llm', 'outputs', 'response'] })); await flushPromises()
+  await advancedValue(w, 'inputs-summary', JSON.stringify({ ref: ['nodes', 'llm', 'outputs', 'response'] })); await flushPromises()
   expect(draft(w).nodes.at(-1).inputs.summary).toEqual({ ref: ['nodes', 'llm', 'outputs', 'response'] })
   expect(draft(w).outputs[0]).toMatchObject({ key: 'summary', type: 'str', required: true })
-  await w.get('[data-testid="inputs-summary"]').setValue('{bad')
+  await advancedValue(w, 'inputs-summary', '{bad')
   expect(w.get('[data-testid="node-config-close"]').attributes('disabled')).toBeDefined()
   expect((w.get('[data-testid="inputs-summary"]').element as HTMLTextAreaElement).value).toBe('{bad')
 })

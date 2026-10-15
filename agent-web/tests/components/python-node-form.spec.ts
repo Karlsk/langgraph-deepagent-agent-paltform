@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { advancedValue } from '../helpers/bindingEditor'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import PythonNodeForm from '@/views/workflow/panel/PythonNodeForm.vue'
@@ -16,9 +17,9 @@ describe('Python v2 ports', () => {
     await wrapper.get('[data-testid="inputs-new-key"]').setValue('items')
     await wrapper.get('[data-testid="inputs-add"]').trigger('click')
     expect(wrapper.emitted('update:inputs')?.at(-1)).toEqual([{ x: 2, items: null }])
-    await wrapper.get('[data-testid="inputs-x"]').setValue('[1,2]')
+    await advancedValue(wrapper, 'inputs-x', '[1,2]')
     expect(wrapper.emitted('update:inputs')?.at(-1)).toEqual([{ x: [1, 2] }])
-    await wrapper.findAll('button').find(button => button.text() === '清除 x')!.trigger('click')
+    await wrapper.findAll('button').find(button => button.attributes('data-testid') === 'clear-inputs-x')!.trigger('click')
     expect(wrapper.emitted('update:inputs')?.at(-1)).toEqual([{}])
   })
   it('documents main/outputs, allowlisted imports and backend limits without legacy state mode', () => {

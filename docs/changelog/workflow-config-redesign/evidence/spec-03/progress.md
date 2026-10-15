@@ -7,7 +7,7 @@
 - 产品未上线，当前schema_version="2"；无旧版兼容、转换器或历史迁移；保留快照/pin/审计/SSE/chat history/用户草稿。
 - 执行选择继承此前当前会话实施、最后一次独立整段复核；用户2026-10-15另行回复“确认”，批准已呈现的十任务计划和§4.21。未派发实施者或重复复核。
 - Spec01/02前置已实现且最新复验通过。[基线记录](preflight/baseline.json)及无损压缩原始输出保存本目录，复用刚执行的结果，不冒充规划阶段新跑。
-- 当前：Task1已完成并提交305aa893；Task2预检wrapper/纯候选/picker及当前调用方已实现并通过全量门禁，待本地提交；Task3待开始。
+- 当前：Task1已完成并提交305aa893；Task2已完成并提交147b179c；Task3共用值控件、页面草稿、光标/IME和条件控件已通过全部任务门禁，待本地提交。
 
 ## 确认与未决
 
@@ -32,7 +32,7 @@
 | 原任务 | 实施/测试位置 | 主要语义 | 状态 | 证据 |
 |---|---|---|---|---|
 | F01 | 已同步§4.21；editor_contracts/workflow_editor；EXP与DTO单元 | 当前接口/资源能力 | 完成（305aa893） | preflight/task1及editor-experiments.md |
-| F02/F03 | variable_candidates、validation、picker、字段草稿/值控件 | S03-01..03/20..24 | Task2实施中，Task3未开始 | 纯22、API与持久化87、FE11专项通过；全量进行中 |
+| F02/F03 | variable_candidates、validation、picker、字段草稿/值控件 | S03-01..03/20..24 | Task2完成，Task3实施中 | Task2持久证据task2/；Task3草稿/值/IME专项及页面隔离回归 |
 | F04 HTTP | HttpNodeForm/response与实际HTTP校验 | S03-09..11 | NOT_RUN | Task4待实施 |
 | F04 Python | PythonNodeForm/参数建议/FieldDef | S03-12/13 | NOT_RUN | Task5待实施 |
 | F05 | LLM/messages/output表单与SDK离线消息断言 | S03-06..08及输出来源 | NOT_RUN | Task6待实施 |
@@ -71,3 +71,13 @@ Task 2: Ruling: 新preview保留FieldDef缺省事实后，跨链路回归暴露P
 Task 2: new pure22 and API8 cover mode/type/scope/identity. API initial8 RED; safe wrapper locator4 RED then adapter fix. Roundtrip2 RED then shared wire for current persistence/GET/PUT, 87 focused passed /3.62s; make check exit0. FE picker/candidate11 passed; wrapper callers first4 failures were old mock-call accessors, updated to.definition, affected view51 passed. All-unit and FE-full/build currently running; not markedcomplete.
 
 Task 2: gates green: unit4424 /467 deselected /8 baseline SDK warnings /218.79s; FE1391 /132 files /52.31s (owned Node guard, maxWorkers2); make check0 errors/warnings, FE type-check/build0. Full earlier sync expectation failure and frontend RPC error retained, no false pass. Closed-child-object extra consumer23rd pure test RED→GREEN; opaque json still editable. Durable outputs/manifests undertask2/.
+Task 2: complete (commits 305aa89..147b179, tests: env UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache PYTHONPATH=/private/tmp/spec03-implementation-20261015/guard:/private/tmp/spec03-implementation-20261015 NODE_OPTIONS=--require=/private/tmp/spec03-implementation-20261015/node-network-guard.cjs bash -c 'uv run --no-sync pytest tests/unit/workflow/test_variable_candidates.py tests/unit/workflow/test_editor_preview_api.py -q && npm --prefix agent-web run test -- tests/components/variable-picker-v2.spec.ts tests/workflow/variable-candidates.spec.ts --maxWorkers=2' →    Duration  1.14s (transform 648ms, setup 183ms, collect 641ms, tests 61ms, environment 606ms, prepare 155ms))
+
+Task 3: active base147b179c. field-drafts3 RED→GREEN; typed controls4 initial enum-order failure observed and fixed; Prompt caret/IME/cursor-dollar3 RED→GREEN with existing9 retained. Page two fields/two nodes keep/reopen/discard and save/copy path blocker RED→GREEN. Condition typed operands RED→GREEN; array movement/discard, ref-key object and pending literal type reopen regressions RED→GREEN. Existing whole-value JSON tests now explicitly choose advanced mode; formal-preview assertions exclude separate consumer candidate requests, retaining actual save/preflight and debug-isolation assertions. No engine runtime changes.
+
+Task 3: Ruling: 无效数组行、父值模式及固定类型切换在存在归属草稿时明确阻止；提供字段放弃操作后恢复原提交值，再允许移动/切换，不迁移数组索引草稿 — 计划允许明确阻止无效行移动，避免将原文归给另一个字段或切模式覆盖草稿 — 若判断错误，代价是用户需先修复或显式放弃草稿后再重排/切模式，原数据与其他字段草稿保留。
+Task 3: backend full unit4424 passed /467 deselected /8 baseline SDK warnings /167.32s, make check0; FE full first40 failures are old JSON selector/candidate-call expectations plus new UI regression checks, retained for evidence; final FE run pending.
+
+Task 3: Ruling: 页面组合回归发现同一节点同时存在绑定草稿与FieldDef默认值草稿时，旧聚合布尔值无法证明所有原文已保留，保留关闭会丢失默认值草稿。将节点内FieldDefEditor的默认值草稿归属提前接入本任务共用controller（显式fieldPath，包含业务schema/正式output），无效时阻止改变索引/类型；根级元信息原有关闭门禁仍保留，Task5输出表单继续使用该能力 — 修复已观察到的原文丢失，符合Task3字段归属承诺 — 若判断错误，代价是本任务多覆盖FieldDefEditor及其使用方，扩大FE回归范围，已补跨关闭/重开/单项修复的RED回归并保留全量门禁。
+
+Task 3: gates green: final frozen FE1409 /135 files /62.56s; build/type0; backend full4424 /467 deselected /8 baseline warnings /167.32s, make check0. Source-related FieldDef/Prompt/page/array/ref regressions retain RED/GREEN evidence. Full raw outputs and SHA256 manifest: task3/. No overall Spec03 completion claim.

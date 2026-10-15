@@ -17,9 +17,10 @@ export function isStringField(nodeType: string, section: 'inputs' | 'config', ke
   return table[nodeType]?.has(key) ?? false
 }
 
-export function isRefValue(value: unknown): value is { ref: unknown[] } {
+export function isRefValue(value: unknown): value is { ref: string[] } {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-    && Array.isArray((value as { ref?: unknown }).ref)
+    && Object.keys(value).length === 1 && Array.isArray((value as { ref?: unknown }).ref)
+    && (value as { ref: unknown[] }).ref.every(segment => typeof segment === 'string')
 }
 
 export function refPath(value: { ref: unknown[] }): string {

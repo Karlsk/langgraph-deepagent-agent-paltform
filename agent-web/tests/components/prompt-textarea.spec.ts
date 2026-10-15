@@ -61,6 +61,44 @@ describe('PromptTextarea JSON fallback mode', () => {
 })
 
 describe('PromptTextarea variable picker', () => {
+  it('replaces the selected text and restores the caret after inserting a template', async () => {
+    let wrapper: ReturnType<typeof editor>
+    wrapper = editor('one old tail', { 'onUpdate:modelValue': (value: unknown) => wrapper.setProps({ modelValue: value }) })
+    const textarea = wrapper.get('[data-testid="inputs-system_prompt"]')
+    const element = textarea.element as HTMLTextAreaElement
+    element.setSelectionRange(4, 7)
+    await textarea.trigger('select')
+    await wrapper.get('[data-testid="variable-path"]').setValue('["sys","run_id"]')
+    await wrapper.get('[data-testid="insert-template"]').trigger('click')
+    expect(last(wrapper)).toBe('one ${sys.run_id} tail')
+    expect(element.selectionStart).toBe('one ${sys.run_id}'.length)
+    expect(element.selectionEnd).toBe(element.selectionStart)
+  })
+  it('keeps a Chinese composition buffer through external patches and directory refresh', async () => {
+    const wrapper = editor('原文')
+    const textarea = wrapper.get('[data-testid="inputs-system_prompt"]')
+    await textarea.trigger('compositionstart')
+    ;(textarea.element as HTMLTextAreaElement).value = '原文中文输入'
+    await textarea.trigger('input', { isComposing: true })
+    expect(last(wrapper)).toBeUndefined()
+    await wrapper.setProps({ modelValue: '迟到更新', catalog: { sys: [], input: [], config: [], state: [], nodes: {} } })
+    expect((textarea.element as HTMLTextAreaElement).value).toBe('原文中文输入')
+    await textarea.trigger('compositionend')
+    expect(last(wrapper)).toBe('原文中文输入')
+  })
+  it('preserves existing escaped templates and rejects a dollar at the insertion cursor', async () => {
+    const wrapper = editor('$${input.literal} $ tail')
+    const textarea = wrapper.get('[data-testid="inputs-system_prompt"]')
+    const element = textarea.element as HTMLTextAreaElement
+    const insertion = '$${input.literal} $'.length
+    element.setSelectionRange(insertion, insertion)
+    await textarea.trigger('select')
+    await wrapper.get('[data-testid="variable-path"]').setValue('["sys","run_id"]')
+    await wrapper.get('[data-testid="insert-template"]').trigger('click')
+    expect(last(wrapper)).toBeUndefined()
+    expect(element.value).toBe('$${input.literal} $ tail')
+    expect(wrapper.get('[data-testid="prompt-insert-error"]').text()).toContain('转义')
+  })
   it('appends templates to the current text', async () => {
     const wrapper = editor('cost ')
     await wrapper.get('[data-testid="variable-path"]').setValue('["sys","run_id"]')

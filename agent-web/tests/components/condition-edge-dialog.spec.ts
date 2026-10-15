@@ -12,6 +12,7 @@ it('preserves typed v2 data on open and unchanged confirm', async () => {
 })
 it('retains invalid JSON and disables confirm until corrected; unary drops right', async () => {
   const w = mount(ConditionEdgeDialog, { props: { modelValue: true, edge, nodeNames: [{ key: 'a', name: 'A 节点' }, { key: 'b', name: 'B 节点' }] }, global })
+  await w.findAllComponents({ name: 'BoundValueField' }).find(field => field.props('testId') === 'condition-right')!.get('[data-testid="binding-mode"]').setValue('json')
   await w.get('[data-testid="condition-right"]').setValue('{bad')
   expect(w.get('[data-testid="edge-confirm"]').attributes('disabled')).toBeDefined()
   await w.get('[data-testid="condition-op"]').setValue('truthy')
@@ -40,4 +41,13 @@ it('cancel closes the dialog without committing draft edits', async () => {
   await w.findAll('button').find(b => b.text() === '取消')!.trigger('click')
   expect(w.emitted('confirm')).toBeUndefined()
   expect(w.emitted('update:modelValue')?.at(-1)).toEqual([false])
+})
+
+it('edits typed condition operands with a checkbox and preserves string text without JSON quoting', async () => {
+  const w = mount(ConditionEdgeDialog, { props: { modelValue: true, edge, nodeNames: [] }, global })
+  expect((w.get('[data-testid="condition-left"]').element as HTMLTextAreaElement).value).toBe('x')
+  expect(w.get('[data-testid="condition-right"]').attributes('type')).toBe('checkbox')
+  await w.get('[data-testid="condition-right"]').setValue(false)
+  await w.get('[data-testid="edge-confirm"]').trigger('click')
+  expect(w.emitted('confirm')?.[0][0]).toMatchObject({ condition: { op: 'eq', left: 'x', right: false } })
 })

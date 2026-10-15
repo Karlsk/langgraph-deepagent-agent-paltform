@@ -74,11 +74,11 @@
 **Files:** 新fieldDrafts.ts、useWorkflowFieldDrafts.ts、BoundValueField.vue、StructuredValueEditor.vue；修改NodeValueFieldsV2、PromptTextarea、NodePortsFormV2、NodeConfigPanel、WorkflowDesignerView、ConditionTreeEditor；新增字段/控件/视图专项。
 **Interfaces:** `DraftOwner={nodeKey:string,fieldPath:string[]}`；页面草稿controller以owner唯一归属，提供read/write/clear/discard节点或字段、blockingReasons。BoundValueField消费unknown原值、FieldDef/accepted_types、consumer、readonly，提交unknown新值和本字段草稿状态；不改变DSL。
 
-- [ ] RED `test_two_fields_and_nodes_keep_independent_invalid_drafts`：修复A不清B，卸载不无条件false，关闭保留后重开原文一致；放弃只清指定owner，保存/复制显示实际阻断path。
-- [ ] RED固定bool/数值/enum无JSONtextarea，0/false/空数组/未设置可区分；清覆盖删除键不写null。复杂合法值进入高级显示，切模式不自动default/stringify；对象/数组行提交真实值。
-- [ ] RED中文composition中目录刷新/外部patch不覆盖输入；模板按selectionStart/End插入，保留光标、引号/换行，尾随$和`$${`不能悄改语义；行重排迁移草稿归属或明确阻止无效行移动。
-- [ ] Run `npm --prefix agent-web run test -- tests/workflow/field-drafts.spec.ts tests/components/bound-value-field.spec.ts tests/components/prompt-textarea.spec.ts tests/views/workflow-field-drafts.spec.ts`确认FAIL，再最小实现GREEN；数据更新只合并所拥有字段。
-- [ ] 保留现有JSON/节点/元信息草稿入口及debug/snippet范围规则，不引入Spec04撤销栈；全量门禁，commit `feat(web): edit typed bindings with field-owned drafts`。
+- [x] RED `test_two_fields_and_nodes_keep_independent_invalid_drafts`：修复A不清B，卸载不无条件false，关闭保留后重开原文一致；放弃只清指定owner，保存/复制显示实际阻断path。
+- [x] RED固定bool/数值/enum无JSONtextarea，0/false/空数组/未设置可区分；清覆盖删除键不写null。复杂合法值进入高级显示，切模式不自动default/stringify；对象/数组行提交真实值。
+- [x] RED中文composition中目录刷新/外部patch不覆盖输入；模板按selectionStart/End插入，保留光标、引号/换行，尾随$和`$${`不能悄改语义；行重排迁移草稿归属或明确阻止无效行移动。
+- [x] Run `npm --prefix agent-web run test -- tests/workflow/field-drafts.spec.ts tests/components/bound-value-field.spec.ts tests/components/prompt-textarea.spec.ts tests/views/workflow-field-drafts.spec.ts`确认FAIL，再最小实现GREEN；数据更新只合并所拥有字段。
+- [x] 保留现有JSON/节点/元信息草稿入口及debug/snippet范围规则，不引入Spec04撤销栈；全量门禁，commit `feat(web): edit typed bindings with field-owned drafts`。
 
 ## Task 4: F04 HTTP普通表单与response声明
 

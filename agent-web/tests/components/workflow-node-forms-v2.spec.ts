@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { advancedValue, bindingField } from '../helpers/bindingEditor'
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
@@ -24,8 +25,8 @@ describe('v2 node forms', () => {
   })
   it('HTTP retains typed headers/body/ref in inputs and keeps transport config separate', async () => {
     const wrapper = panel('http', { config: { timeout: 5 }, inputs: { url: 'https://example.test' } })
-    await wrapper.get('[data-testid="inputs-headers"]').setValue('{"X-Token":{"ref":["secrets","token"]}}')
-    await wrapper.get('[data-testid="inputs-body"]').setValue('{"nested":[1,true,null]}')
+    await advancedValue(wrapper, 'inputs-headers', '{"X-Token":{"ref":["secrets","token"]}}')
+    await advancedValue(wrapper, 'inputs-body', '{"nested":[1,true,null]}')
     await wrapper.get('[data-testid="config-timeout"]').setValue('12')
     const node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
     expect(node.config).toEqual({ timeout: 12 })
@@ -34,7 +35,7 @@ describe('v2 node forms', () => {
   })
   it('Python edits named inputs and code without dropping config；outputs 契约只读展示', async () => {
     const wrapper = panel('python', { config: { code: 'def main(x): return {"result": x}', sandboxed: true }, inputs: { x: 2 }, outputs: [{ key: 'result', type: 'int', required: true, default: null, description: '' }] })
-    await wrapper.get('[data-testid="inputs-x"]').setValue('{"ref":["input",""]}')
+    await advancedValue(wrapper, 'inputs-x', '{"ref":["input",""]}')
     await wrapper.get('[data-testid="config-code"]').setValue('def main(x): return {"result": x + 1}')
     expect(wrapper.get('[data-testid="node-outputs-title"]').text()).toBe('输出契约（字段声明，只读）')
     expect(wrapper.get('[data-testid="node-output-result"]').text()).toBe('result · int')
@@ -82,22 +83,22 @@ describe('v2 node forms', () => {
 })
 it('inserts typed refs or appends templates to the selected port and retains sibling values', async () => {
   const wrapper = panel('http', { inputs: { url: 'https://example.test/', method: 'POST' } })
-  await wrapper.get('[data-testid="variable-target"]').setValue('url')
-  await wrapper.get('[data-testid="variable-path"]').setValue('["sys","run_id"]')
+  await bindingField(wrapper, 'inputs-url').get('[data-testid="binding-mode"]').setValue('template')
+  await bindingField(wrapper, 'inputs-url').get('[data-testid="variable-path"]').setValue('["sys","run_id"]')
   await wrapper.get('[data-testid="insert-template"]').trigger('click')
   let node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
   expect(node.inputs).toEqual({ url: 'https://example.test/${sys.run_id}', method: 'POST' })
-  await wrapper.get('[data-testid="variable-target"]').setValue('body')
-  await wrapper.get('[data-testid="variable-path"]').setValue('["sys","run_id"]')
-  await wrapper.get('[data-testid="insert-ref"]').trigger('click')
+  await bindingField(wrapper, 'inputs-body').get('[data-testid="binding-mode"]').setValue('ref')
+  await bindingField(wrapper, 'inputs-body').get('[data-testid="variable-path"]').setValue('["sys","run_id"]')
+  await bindingField(wrapper, 'inputs-body').get('[data-testid="insert-ref"]').trigger('click')
   node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
   expect(node.inputs.body).toEqual({ ref: ['sys', 'run_id'] })
   expect(node.inputs.method).toBe('POST')
 })
 it('React keeps tools in inputs and static MCP and iteration configuration in config', async () => {
   const wrapper = panel('react', { config: { model_name: 'custom' }, inputs: { user_prompt: 'query' } })
-  await wrapper.get('[data-testid="inputs-tools"]').setValue('["tool_a", "${config.tool}"]')
-  await wrapper.get('[data-testid="config-mcp_servers"]').setValue('["server"]')
+  await advancedValue(wrapper, 'inputs-tools', '["tool_a", "${config.tool}"]')
+  await advancedValue(wrapper, 'config-mcp_servers', '["server"]')
   await wrapper.get('[data-testid="config-max_iterations"]').setValue('3')
   const node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
   expect(node.inputs).toEqual({ user_prompt: 'query', tools: ['tool_a', '${config.tool}'] })
@@ -105,14 +106,16 @@ it('React keeps tools in inputs and static MCP and iteration configuration in co
 })
 it('refuses template append after a literal dollar without silently turning the reference into escaped text', async () => {
   const wrapper = panel('http', { inputs: { url: 'cost: $' } })
-  await wrapper.get('[data-testid="variable-target"]').setValue('url')
+  await bindingField(wrapper, 'inputs-url').get('[data-testid="binding-mode"]').setValue('template')
   await wrapper.get('[data-testid="variable-path"]').setValue('["sys","run_id"]')
   await wrapper.get('[data-testid="insert-template"]').trigger('click')
   expect((wrapper.vm as unknown as { node: NodeV2DTO }).node.inputs.url).toBe('cost: $')
-  expect(wrapper.get('[data-testid="template-insert-error"]').text()).toContain('转义')
+  expect(wrapper.get('[data-testid="prompt-insert-error"]').text()).toContain('转义')
+  await bindingField(wrapper, 'inputs-url').get('[data-testid="binding-mode"]').setValue('ref')
+  await wrapper.get('[data-testid="variable-path"]').setValue('["sys","run_id"]')
   await wrapper.get('[data-testid="insert-ref"]').trigger('click')
   expect((wrapper.vm as unknown as { node: NodeV2DTO }).node.inputs.url).toEqual({ ref: ['sys', 'run_id'] })
-  expect(wrapper.find('[data-testid="template-insert-error"]').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="prompt-insert-error"]').exists()).toBe(false)
 })
 
 it('react_sections_preserve_each_other through edits and clearing owned fields', async () => {
@@ -120,7 +123,7 @@ it('react_sections_preserve_each_other through edits and clearing owned fields',
   await wrapper.get('[data-testid="config-max_iterations"]').setValue('3')
   let node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
   expect(node.config).toMatchObject({ base_url: 'https://test', extra_params: { seed: 4 }, future: { x: true } })
-  await wrapper.get('[data-testid="config-extra_params"]').setValue('{"seed":7}')
+  await advancedValue(wrapper, 'config-extra_params', '{"seed":7}')
   await wrapper.get('[data-testid="config-base_url"]').setValue('')
   node = (wrapper.vm as unknown as { node: NodeV2DTO }).node
   expect(node.config).toMatchObject({ max_iterations: 3, mcp_servers: ['old'], future: { x: true }, extra_params: { seed: 7 } })
