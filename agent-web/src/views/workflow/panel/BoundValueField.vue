@@ -34,7 +34,7 @@ const fixedOverride = ref<FieldTypeDTO | null>(null)
 const fixedKind = computed(() => fixedOverride.value ?? draft.value?.kind ?? null)
 const modeOverride = ref<Mode | null>(null)
 const mode = computed<Mode>(() => modeOverride.value ?? (draft.value?.mode === 'json' || draft.value?.mode === 'ref' || draft.value?.mode === 'template' ? draft.value.mode
-  : isRefValue(props.modelValue) ? 'ref' : fits.value ? 'fixed' : 'json'))
+  : isRefValue(props.modelValue) ? props.supportsRef ? 'ref' : 'json' : fits.value ? 'fixed' : 'json'))
 const accepted = computed(() => props.acceptedTypes ?? (props.field || props.type ? [declaredType.value] : undefined))
 const templateSupported = computed(() => props.supportsTemplate && (!accepted.value || accepted.value.includes('str') || (accepted.value.length === 1 && accepted.value[0] === 'json')))
 const invalidChildren = computed(() => drafts.blockingReasons.value.filter(item => draftWithin(owner.value, item.owner)))

@@ -107,4 +107,12 @@ describe('typed binding value', () => {
     expect(emitted(wrapper)).toBeUndefined()
   })
 
+  it('shows a pre-existing ref in a static field as an advanced value without offering a picker', () => {
+    const value = { ref: ['input', 'temperature'] }
+    const w = mount(BoundValueField, { props: { modelValue: value, type: 'float', title: 'Static', owner, testId: 'static', supportsRef: false, supportsTemplate: false } })
+    expect((w.get('[data-testid="binding-mode"]').element as HTMLSelectElement).value).toBe('json')
+    expect(JSON.parse((w.get('[data-testid="static"]').element as HTMLTextAreaElement).value)).toEqual(value)
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+  })
+
 })

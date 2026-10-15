@@ -325,7 +325,7 @@ describe('LlmNodeForm config 完整性与门禁', () => {
     expect(llmTypeSelect(wrapper)!.attributes('data-disabled')).toBe('true')
     expect(wrapper.get('[data-testid="inputs-system_prompt"]').attributes('readonly')).toBeDefined()
     expect(wrapper.get('[data-testid="inputs-user_prompt"]').attributes('readonly')).toBeDefined()
-    expect(wrapper.get('[data-testid="llm-add-message"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="message-add"]').attributes('disabled')).toBeDefined()
   })
 
   it('props.config 外部变化 → 表单同步（切换节点）', async () => {

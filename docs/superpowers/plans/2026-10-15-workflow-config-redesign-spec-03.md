@@ -106,11 +106,11 @@
 **Files:** 新`MessageRowsEditor.vue`；修改LlmNodeForm、PromptTextarea、OutputNodeForm、NodeConfigPanel与相关专项；真实SDK离线消息断言。
 **Interfaces:** messages仍是有序role/content数组或合法整体ref，role仅system/user/ai/assistant；SYSTEM/USER保留，messages显式优先；正式output与结构化schema消费Spec02接口，不新增运行组合器。
 
-- [ ] RED消息增删排序、content绑定/光标、非法草稿行的owner跟随；显式messages时提示SYSTEM/USER不发送，实际SDK捕获顺序一致；关闭显式messages由用户明确清除，不丢已填提示词。
-- [ ] RED chat的sys.history整体ref与sys.history_text插值；memory开关/窗口不自动改节点绑定。整体messages=sys.history只发送该列表，不暗加query/SYSTEM/USER；包含当前问题可显式用history_text+input.query文本或消息行，提示与调用一致。
-- [ ] RED模型目录失败刷新/已存ref保留，采样省略与0不变；text↔structured展示受影响下游refs/outputs，保留失效引用与未启用schema；结果名/来源/required普通控件配置。
-- [ ] Run `npm --prefix agent-web run test -- tests/components/message-rows-editor.spec.ts tests/components/llm-structured-form.spec.ts tests/views/workflow-model-messages.spec.ts tests/views/workflow-formal-output.spec.ts`及SDK消息单元，确认FAIL→GREEN。
-- [ ] 全量门禁，commit `feat(web): configure explicit llm messages and context`。
+- [x] RED消息增删排序、content绑定/光标、非法草稿行的owner跟随；显式messages时提示SYSTEM/USER不发送，实际SDK捕获顺序一致；关闭显式messages由用户明确清除，不丢已填提示词。
+- [x] RED chat的sys.history整体ref与sys.history_text插值；memory开关/窗口不自动改节点绑定。整体messages=sys.history只发送该列表，不暗加query/SYSTEM/USER；包含当前问题可显式用history_text+input.query文本或消息行，提示与调用一致。
+- [x] RED模型目录失败刷新/已存ref保留，采样省略与0不变；text↔structured展示受影响下游refs/outputs，保留失效引用与未启用schema；结果名/来源/required普通控件配置。
+- [x] Run `npm --prefix agent-web run test -- tests/components/message-rows-editor.spec.ts tests/components/llm-structured-form.spec.ts tests/views/workflow-model-messages.spec.ts tests/views/workflow-formal-output.spec.ts`及SDK消息单元，确认FAIL→GREEN。
+- [x] 全量门禁，commit `feat(web): configure explicit llm messages and context`。
 
 ## Task 7: F06 精确快照contract与子流参数表
 

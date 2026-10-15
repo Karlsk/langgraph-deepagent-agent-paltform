@@ -16,6 +16,7 @@ function form(kind: 'task' | 'chat' = 'task', nodeType = 'llm') {
 beforeEach(() => vi.clearAllMocks())
 it('task选择structured并编辑业务字段，兄弟配置和未覆盖采样保持', async () => {
   const w = form(); await flushPromises()
+  expect(w.get('[data-testid="llm-mode-output-preview"]').text()).toContain('result')
   await w.get('[data-testid="llm-output-mode"]').setValue('structured')
   expect(w.find('[data-testid="llm-business-schema"]').exists()).toBe(true)
   const add = w.findAll('button').find(button => button.text() === '添加字段')!
@@ -31,7 +32,7 @@ it.each(['temperature', 'max_tokens', 'top_p'])('显式%s=0保留，清除删除
   const w = form(); await flushPromises()
   await w.get(`[data-testid="sampling-${key}"] input`).setValue('0')
   expect(w.getComponent(LlmNodeForm).props('config')[key]).toBe(0)
-  await w.get(`[data-testid="clear-${key}"]`).trigger('click')
+  await w.get(`[data-testid="clear-config-${key}"]`).trigger('click')
   expect(w.getComponent(LlmNodeForm).props('config')).not.toHaveProperty(key)
   expect(w.text()).toContain('资源默认')
 })
@@ -52,6 +53,7 @@ it('面板派生result子字段，元信息只读，切回text保留schema及已
   expect(w.get('[data-testid="node-output-result.summary"]').text()).toContain('str')
   expect(w.get('[data-testid="node-output-model"]').text()).toContain('str')
   expect(w.find('[data-testid="field-model-type"]').exists()).toBe(false)
+  expect(w.get('[data-testid="llm-mode-impact"]').text()).toContain('nodes/1/inputs/summary')
   await w.get('[data-testid="llm-output-mode"]').setValue('text'); await flushPromises()
   expect(w.find('[data-testid="node-output-result.summary"]').exists()).toBe(false)
   expect(w.get('[data-testid="node-output-response"]').text()).toContain('str')
@@ -79,4 +81,16 @@ it('只为此前合法的生成声明同步契约；手写冲突保持可定位'
   expect(patch.config?.output_mode).toBe('structured')
   expect(patch.outputs).toBeUndefined()
   expect(generate.outputs[0].key).toBe('handwritten')
+})
+
+it('keeps an incomplete sampling number outside the document and commits zero to only its own field', async () => {
+  const config = { provider_ref: 'offline/model', temperature: 0.7, extra_params: { seed: 3 } }
+  const w = mount(LlmNodeForm, { props: { config, definition: createBlankWorkflow('sampling', 'task') }, global: { stubs } })
+  await flushPromises()
+  await w.get('[data-testid="sampling-temperature"] input').setValue('-')
+  expect(w.emitted('update:config')).toBeUndefined()
+  expect(w.emitted('draft-validity')?.at(-1)).toEqual([true])
+  await w.get('[data-testid="sampling-temperature"] input').setValue('0')
+  expect(w.emitted('update:config')?.at(-1)).toEqual([{ ...config, temperature: 0 }])
+  expect(w.emitted('draft-validity')?.at(-1)).toEqual([false])
 })

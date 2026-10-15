@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, inject, onMounted, reactive, ref, watch } from 'vue'
 
 import type { FieldDefDTO, VariableCatalogDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import NodeValueFieldsV2 from './NodeValueFieldsV2.vue'
 import PromptTextarea from './PromptTextarea.vue'
 import FieldDefEditor from './FieldDefEditor.vue'
-import { businessFieldView } from '@/workflow/nodeDescriptors'
+import MessageRowsEditor from './MessageRowsEditor.vue'
+import BoundValueField from './BoundValueField.vue'
+import { WORKFLOW_FIELD_CONTEXT } from '@/workflow/fieldDrafts'
+import { generationOutputImpact } from '@/workflow/generationOutputImpact'
+import { businessFieldView, llmGenerationOutputs } from '@/workflow/nodeDescriptors'
 import { useNodeDescriptorContext } from '@/composables/useNodeDescriptors'
 import { useProviderModels } from '@/composables/useProviderModels'
 
@@ -16,6 +20,7 @@ interface Props {
   definition?: WorkflowDefinitionV2DTO
   catalog?: VariableCatalogDTO | null
   nodeType?: string
+  nodeKey?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -70,9 +75,13 @@ function onFieldChange() {
   emit('update:config', config)
 }
 
+const editorContext = inject(WORKFLOW_FIELD_CONTEXT, null)
+const currentNodeKey = computed(() => props.nodeKey ?? editorContext?.nodeKey.value ?? '')
+const modeImpact = computed(() => props.definition && currentNodeKey.value ? generationOutputImpact(props.definition, currentNodeKey.value, outputMode.value === 'structured' ? 'text' : 'structured') : [])
 const structuredAvailable = computed(() => props.nodeType === 'llm' && props.definition?.kind === 'task')
 const outputMode = computed(() => props.config.output_mode ?? 'text')
 const descriptors = useNodeDescriptorContext()
+const alternateOutputs = computed(() => llmGenerationOutputs({ ...props.config, output_mode: outputMode.value === 'structured' ? 'text' : 'structured' }, descriptors.value))
 const schemaView = computed(() => businessFieldView(props.config, descriptors.value))
 const schemaValid = computed(() => schemaView.value !== null)
 const businessSchema = computed(() => schemaView.value ?? [])
@@ -86,7 +95,10 @@ function schema(fields: FieldDefDTO[]): void {
   emit('draft-change')
   emit('update:config', { ...props.config, business_schema: fields })
 }
-function clearSampling(key: string): void { if (!props.readonly) { formModel[key] = undefined; onFieldChange() } }
+const samplingFields = [{ key: 'temperature', type: 'float', label: 'Temperature' }, { key: 'max_tokens', type: 'int', label: 'Max tokens' }, { key: 'top_p', type: 'float', label: 'Top p' }] as const
+const retryFields = [{ key: 'max_retries', type: 'int', label: '最大重试次数' }, { key: 'retry_base_delay', type: 'float', label: '重试基础延迟（秒）' }] as const
+function configField(key: string, value: unknown): void { if (!props.readonly) { emit('draft-change'); emit('update:config', { ...props.config, [key]: value }) } }
+function clearConfig(key: string): void { if (!props.readonly) { const config = { ...props.config }; delete config[key]; emit('draft-change'); emit('update:config', config) } }
 const hasProviderRef = computed(
   () => typeof formModel.provider_ref === 'string' && formModel.provider_ref.length > 0,
 )
@@ -138,7 +150,7 @@ function setInput(key: string, value: unknown): void {
   emit('update:inputs', { ...props.inputs, [key]: value })
 }
 
-const contextInputKeys = computed(() => (props.nodeType === 'react' ? ['messages', 'tools'] : ['messages']))
+const contextInputKeys = computed(() => (props.nodeType === 'react' ? ['tools'] : []))
 const contextInputs = computed(() => Object.fromEntries(Object.entries(props.inputs).filter(([key]) => contextInputKeys.value.includes(key))))
 const ADVANCED_CONFIG_KEYS = ['base_url', 'base_url_env', 'api_key_env', 'extra_params']
 const AGENT_CONFIG_KEYS = ['max_iterations', 'mcp_servers']
@@ -156,11 +168,10 @@ function mergeInputs(next: Record<string, unknown>): void {
 function mergeConfig(keys: string[], next: Record<string, unknown>): void {
   emit('update:config', mergeSection(props.config, keys, next))
 }
-function addMessage(): void {
+function clearMessages(): void {
   if (props.readonly) return
-  const messages = Array.isArray(props.inputs.messages) ? [...props.inputs.messages] : []
-  messages.push({ role: 'user', content: '' })
-  setInput('messages', messages)
+  const inputs = { ...props.inputs }; delete inputs.messages
+  emit('draft-change'); emit('update:inputs', inputs)
 }
 
 onMounted(() => {
@@ -223,10 +234,14 @@ onMounted(() => {
         @draft-change="emit('draft-change')"
         @draft-validity="validity('user_prompt', $event)"
       />
-      <button data-testid="llm-add-message" type="button" class="app-btn app-btn--secondary" :disabled="readonly" @click="addMessage">+ 添加消息</button>
+
     </section>
 
+    <MessageRowsEditor :model-value="inputs.messages" :owner="currentNodeKey ? { nodeKey: currentNodeKey, fieldPath: ['inputs', 'messages'] } : undefined" :definition="definition" :catalog="catalog" :readonly="readonly" @update:model-value="setInput('messages', $event)" @clear="clearMessages" @draft-validity="validity('messages', $event)" @draft-change="emit('draft-change')" />
+
     <section v-if="structuredAvailable" class="llm-section">
+      <p data-testid="llm-mode-output-preview">切换后生成的输出：{{ alternateOutputs?.map(field => `${field.key}: ${field.type}`).join('，') ?? '尚未取得有效契约，请加载节点配置并修正业务声明' }}。已填写的业务 schema 保留；手写输出冲突以预检结果为准。</p>
+      <p v-if="modeImpact.length" data-testid="llm-mode-impact" role="status">切换到{{ outputMode === 'structured' ? 'text' : 'structured' }}会改变以下来源；引用保留，请修正后预检：{{ modeImpact.join('；') }}</p>
       <label>输出模式 <select data-testid="llm-output-mode" :value="outputMode" :disabled="readonly || errors.schema" @change="mode(($event.target as HTMLSelectElement).value)">
         <option value="text">文本</option><option value="structured">结构化业务结果</option>
       </select></label>
@@ -238,8 +253,8 @@ onMounted(() => {
       </div>
     </section>
 
-    <details class="llm-section" data-testid="llm-context-section">
-      <summary>上下文（messages / tools · JSON）</summary>
+    <details v-if="contextInputKeys.length" class="llm-section" data-testid="llm-context-section">
+      <summary>高级工具绑定</summary>
       <NodeValueFieldsV2
         :model-value="contextInputs"
         :keys="contextInputKeys"
@@ -249,7 +264,7 @@ onMounted(() => {
         :definition="definition"
         :catalog="catalog"
         @update:model-value="mergeInputs"
-        @draft-validity="validity('messages', $event)"
+        @draft-validity="validity('tools', $event)"
         @draft-change="emit('draft-change')"
       />
     </details>
@@ -282,16 +297,9 @@ onMounted(() => {
           </el-select>
         </label>
         <p v-if="hasProviderRef" class="llm-node-form__hint">由所选 provider 决定，不可单独修改。</p>
-        <label data-testid="sampling-temperature">Temperature
-          <el-input-number v-model="formModel.temperature" :min="0" :max="2" :step="0.1" :precision="1" :disabled="props.readonly" @change="onFieldChange" />
-        </label>
-        <label data-testid="sampling-max_tokens">Max tokens
-          <el-input-number v-model="formModel.max_tokens" :min="0" :step="256" :disabled="props.readonly" @change="onFieldChange" />
-        </label>
-        <label data-testid="sampling-top_p">Top p
-          <el-input-number v-model="formModel.top_p" :min="0" :max="1" :step="0.05" :precision="2" :disabled="props.readonly" @change="onFieldChange" />
-        </label>
-        <button v-for="key in ['temperature', 'max_tokens', 'top_p']" :key="key" type="button" class="app-btn app-btn--secondary" :data-testid="`clear-${key}`" :disabled="readonly || formModel[key] === undefined" @click="clearSampling(key)">清除 {{ key }} 覆盖</button>
+        <div v-for="field in samplingFields" :key="field.key" :data-testid="`sampling-${field.key}`">
+          <BoundValueField :model-value="config[field.key]" :type="field.type" :title="field.label" :test-id="`config-${field.key}`" :field-path="['config', field.key]" :supports-ref="false" :supports-template="false" :readonly="readonly" @update:model-value="configField(field.key, $event)" @clear="clearConfig(field.key)" @draft-validity="validity(field.key, $event)" @draft-change="emit('draft-change')" />
+        </div>
         <p data-testid="sampling-priority" class="llm-node-form__hint">未覆盖参数{{ hasProviderRef ? '使用资源默认，再使用 SDK 默认' : '使用 SDK 默认（环境路径没有资源默认）' }}；显式 0 会保留。</p>
       </div>
     </details>
@@ -299,12 +307,7 @@ onMounted(() => {
     <section class="llm-section">
       <h4 class="llm-section__title">失败时重试</h4>
       <div class="llm-section__grid" :class="{ 'is-readonly': readonly }">
-        <label>最大重试次数
-          <el-input-number v-model="formModel.max_retries" :min="0" :step="1" :precision="0" :disabled="props.readonly" @change="onFieldChange" />
-        </label>
-        <label>重试基础延迟（秒）
-          <el-input-number v-model="formModel.retry_base_delay" :min="0" :step="0.5" :precision="1" :disabled="props.readonly" @change="onFieldChange" />
-        </label>
+        <BoundValueField v-for="field in retryFields" :key="field.key" :model-value="config[field.key]" :type="field.type" :title="field.label" :test-id="`config-${field.key}`" :field-path="['config', field.key]" :supports-ref="false" :supports-template="false" :readonly="readonly" @update:model-value="configField(field.key, $event)" @clear="clearConfig(field.key)" @draft-validity="validity(field.key, $event)" @draft-change="emit('draft-change')" />
       </div>
     </section>
 

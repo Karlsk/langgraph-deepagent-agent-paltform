@@ -7,7 +7,7 @@
 - 产品未上线，当前schema_version="2"；无旧版兼容、转换器或历史迁移；保留快照/pin/审计/SSE/chat history/用户草稿。
 - 执行选择继承此前当前会话实施、最后一次独立整段复核；用户2026-10-15另行回复“确认”，批准已呈现的十任务计划和§4.21。未派发实施者或重复复核。
 - Spec01/02前置已实现且最新复验通过。[基线记录](preflight/baseline.json)及无损压缩原始输出保存本目录，复用刚执行的结果，不冒充规划阶段新跑。
-- 当前：Task1已完成并提交305aa893；Task2已完成并提交147b179c；Task3已完成并提交c79a6443；Task4已完成并提交a34eca12；Task5 Python参数/输出表单实现并跑全量门禁。
+- 当前：Task1已完成并提交305aa893；Task2已完成并提交147b179c；Task3已完成并提交c79a6443；Task4已完成并提交a34eca12；Task5已完成并提交7b52c5bc；Task6消息/上下文/模式影响与采样草稿实施中。
 
 ## 确认与未决
 
@@ -98,3 +98,10 @@ Task 5: Ruling: 接受main参数提示只增加未设置编辑行，不把推断
 Task 6: independent preparation: MessageRowsEditor4 RED→GREEN; real ChatOpenAI+httpx.MockTransport3 captured ordered rows/history-only/history_text+query actual SDK bodies and callback invocation; no runtime changes, no TCP/provider invocation. Not integrated or markedcomplete.
 
 Task 5: gates green: final frozen FE1448 /138 files /136.07s; build/type0; unit4427 /467 deselected /8 baseline SDK warnings /280.70s; make check0; existing Python AST/runtime34 and scopedFE101 pass. Durable outputs/manifests: task5/. New Task6 unreferenced component/SDK test excluded from this commit and its pre-collected full tests; no overall completion claim.
+Task 5: complete (commits a34eca1..7b52c5b, tests: env NODE_OPTIONS=--require=/private/tmp/spec03-implementation-20261015/node-network-guard.cjs npm --prefix agent-web run test -- tests/workflow/python-parameter-hints.spec.ts tests/components/python-node-form.spec.ts tests/views/workflow-python-form.spec.ts --maxWorkers=2 →    Duration  2.11s (transform 1.00s, setup 269ms, collect 2.29s, tests 250ms, environment 421ms, prepare 152ms))
+
+Task 6: active base7b52c5bc; independent preparation brief first extracted ata34eca12, final range refreshed afterTask5. Messages4 RED→GREEN, mode-impact pure/LLM/view3 RED→GREEN, output-preview RED→GREEN. Actual SDK3 pass with MockTransport. Sampler regression observed incomplete '-' emitting NaN and unrelated default keys; sampling/retry moved to common owner controls, only owned config field patched, 0/omission retained, scoped37 pass. Static config pre-existing ref regression RED→GREEN preserves advanced value without advertising unsupported reference mode. Full FE after final fixes pending; backend source unchanged except new characterization tests.
+
+Task 6/7: Ruling: Task6最终FE/构建/静态及SDK专项通过、后端全量仍运行期间，只新增Task7 API回归测试并读取现行store/API事实，不改现有后端模块或生产表单；Task7最终base采用Task6提交 — 新测试不在已收集的Task6全量中，保留冻结源码门禁且推进独立准备 — 若隔离判断错误重新跑Task6全量，Task7仍须完成自己的PG及全量门禁。
+
+Task 6: gates green: frozen FE1456 /141 files /138.90s; build/type0; unit4430 /467 deselected /8 baseline SDK warnings /441.88s; make check0. Real SDK message captures3 and scoped26 pass. Intermediate timeout/RPC failure preserved, final passes without loosening timing assertions. Durable evidence: task6/. Task7 API14 observedRED; existing backend/API untouched until this completion.

@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-import { advancedValue } from '../helpers/bindingEditor'
 import descriptorsFixture from '../fixtures/node-descriptors.json'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -105,13 +104,14 @@ describe('page-owned field drafts', () => {
     canvas.vm.$emit('select-node', 'fetch')
     await flushPromises()
     await wrapper.get('[data-testid="field-business-answer-default"]').setValue('{ schema unfinished')
-    await advancedValue(wrapper, 'inputs-messages', '[ unfinished')
+    await wrapper.get('[data-testid="messages-mode"]').setValue('json')
+    await wrapper.get('[data-testid="inputs-messages"]').setValue('[ unfinished')
     await wrapper.get('[data-testid="keep-node-draft"]').trigger('click')
     await flushPromises()
     canvas.vm.$emit('select-node', 'fetch')
     await flushPromises()
     expect((wrapper.get('[data-testid="field-business-answer-default"]').element as HTMLTextAreaElement).value).toBe('{ schema unfinished')
-    await advancedValue(wrapper, 'inputs-messages', '[]')
+    await wrapper.get('[data-testid="inputs-messages"]').setValue('[]')
     expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
     await wrapper.get('[data-testid="field-business-answer-default"]').setValue('"done"')
     expect(wrapper.get('[data-testid="save-button"]').attributes('disabled')).toBeUndefined()
