@@ -1,0 +1,14 @@
+import sys
+from pathlib import Path
+
+def pytest_collection_modifyitems(session, config, items):
+    root = Path(__file__).parent
+    for module in list(sys.modules.values()):
+        name = getattr(module, "__name__", "")
+        if not name.startswith("tests.") or not hasattr(module, "EVIDENCE"):
+            continue
+        evidence = getattr(module, "EVIDENCE")
+        if isinstance(evidence, Path) and "/docs/changelog/" in str(evidence):
+            destination = root / ("unit-performance" if "test_snippet_performance" in name else "pg-observations")
+            destination.mkdir(exist_ok=True)
+            module.EVIDENCE = destination

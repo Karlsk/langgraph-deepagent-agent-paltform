@@ -37,6 +37,7 @@ from app.workflow.dsl import (
     WorkflowDefinition,
     load_dsl_from_yaml,
 )
+from app.workflow.snippet_models import _snippet_wire
 from app.workflow.node_types import builtin_node_descriptor
 from app.workflow.store import (
     backfill_workflows_from_disk,
@@ -169,7 +170,6 @@ def test_save_writes_three_tables_and_snapshot(session: Session) -> None:
             "key": "answer",
             "type": "str",
             "required": True,
-            "default": None,
             "description": "",
             "fields": None,
         },
@@ -192,7 +192,7 @@ def test_save_writes_three_tables_and_snapshot(session: Session) -> None:
     assert classify.inputs == {"system_prompt": "you are a classifier", "user_prompt": "offline"}
     assert classify.config == {}
     assert classify.outputs == [
-        field.model_dump(mode="json") for field in builtin_node_descriptor("llm").default_outputs
+        _snippet_wire(field) for field in builtin_node_descriptor("llm").default_outputs
     ]
     assert classify.is_answer is True
     fetch = by_key["fetch"]

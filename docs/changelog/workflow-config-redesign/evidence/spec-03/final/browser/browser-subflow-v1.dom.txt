@@ -1,0 +1,198 @@
+- complementary:
+  - generic: A
+  - strong: Agent Web
+  - generic: AI Agent Platform
+  - generic "spec03-browser@example.test"
+  - menubar:
+    - menuitem "对话":
+      - text: 对话
+    - menuitem "AgentApp 总览":
+      - text: AgentApp 总览
+    - menuitem "工作流管理":
+      - text: 工作流管理
+    - menuitem "Agent 管理":
+      - text: Agent 管理
+    - menuitem "子代理管理":
+      - text: 子代理管理
+    - menuitem "技能管理":
+      - text: 技能管理
+    - menuitem "MCP 管理":
+      - text: MCP 管理
+    - menuitem "模型管理":
+      - generic: 模型管理
+    - menuitem "系统设置":
+      - generic: 系统设置
+  - button "折叠侧边栏":
+  - generic: v0.1.0
+- button "全屏":
+- button "切换主题":
+- button "用户信息":
+- navigation "Breadcrumb":
+  - link "首页"
+- strong: 编辑工作流
+- main:
+  - link "返回工作流管理":
+    - /url: /workflow
+    - text: ←
+  - generic: S
+  - strong: Spec03 子流换版
+  - generic: 任务型 · 有未保存修改
+  - generic: draft · v1
+  - navigation "工作流应用导航":
+    - link "访问 API":
+      - /url: /workflow/browser_contract_parent/api
+    - link "日志":
+      - /url: /workflow/browser_contract_parent/logs
+    - link "监测":
+      - /url: /workflow/browser_contract_parent/monitoring
+  - button "复制选区"
+  - button "粘贴片段"
+  - button "属性"
+  - button "返回结果"
+  - button "Secrets"
+  - button "预览"
+  - button "导入"
+  - button "预检（不保存）"
+  - button "读取已保存目录" [disabled]
+  - generic: 暂定候选
+  - button "保存"
+  - region "工作流发布与运行":
+    - textbox "发布备注（可选）"
+    - button "发布已保存版本" [disabled]
+    - button "版本历史"
+    - button "Task 试运行" [disabled]
+    - paragraph: 请先保存有效的编辑内容，再发布或试运行。
+  - complementary
+  - strong: 开始
+  - generic: 0 个字段
+  - generic: 用户输入 Schema
+  - generic: 🧩
+  - generic: 绑定子流
+  - generic: 🏁
+  - generic: 返回结果
+  - generic: ⏹
+  - generic: END
+  - button:
+  - button:
+  - button:
+  - button:
+  - img "Vue Flow mini map"
+  - navigation "按声明顺序选择边":
+    - strong: 边 · 按声明顺序
+    - list:
+      - button "1 · 5689f11f-a28d-44da-9d81-3ad8f30e8a5b → 20947ff1-5117-4816-a345-510a2f8aa958 · 无条件"
+      - button "2 · 20947ff1-5117-4816-a345-510a2f8aa958 → END · 无条件"
+  - heading "工作流定义" [level=2]
+  - paragraph: 完整 DSL v2 JSON；状态和版本由服务器管理。
+  - textbox: "{ \"schema_version\": \"2\", \"workflow_id\": \"browser_contract_parent\", \"kind\": \"task\", \"name\": \"Spec03 子流换版\", \"description\": \"\", \"status\": \"draft\", \"entry_point\": \"5689f11f-a28d-44da-9d81-3ad8f30e8a5b\", \"version\": 1, \"inputs\": [], \"outputs\": [ { \"key\": \"summary\", \"type\": \"str\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"features\": { \"memory\": null, \"streaming\": false, \"timeout\": 600, \"allow_private_networks\": true }, \"config\": {}, \"secrets\": {}, \"state\": {}, \"max_cycles\": 25, \"nodes\": [ { \"key\": \"5689f11f-a28d-44da-9d81-3ad8f30e8a5b\", \"type\": \"subworkflow\", \"name\": \"绑定子流\", \"inputs\": {}, \"config\": { \"workflow_id\": \"browser_child\", \"version\": 1, \"inputs_mapping\": { \"amount\": 0, \"query\": \"v1 参数\" }, \"timeout\": 600 }, \"outputs\": [ { \"key\": \"summary\", \"type\": \"str\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"is_answer\": false }, { \"key\": \"20947ff1-5117-4816-a345-510a2f8aa958\", \"type\": \"output\", \"name\": \"返回结果\", \"inputs\": { \"summary\": { \"ref\": [ \"nodes\", \"5689f11f-a28d-44da-9d81-3ad8f30e8a5b\", \"outputs\", \"summary\" ] } }, \"config\": {}, \"outputs\": [ { \"key\": \"summary\", \"type\": \"str\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"is_answer\": false } ], \"edges\": [ { \"source\": \"5689f11f-a28d-44da-9d81-3ad8f30e8a5b\", \"target\": \"20947ff1-5117-4816-a345-510a2f8aa958\", \"condition\": null, \"label\": null }, { \"source\": \"20947ff1-5117-4816-a345-510a2f8aa958\", \"target\": \"END\", \"condition\": null, \"label\": null } ], \"ui_layout\": {}, \"metadata\": {} }"
+  - dialog "节点 绑定子流":
+    - heading "节点 绑定子流" [level=2]
+    - button "Close this dialog":
+    - navigation "节点面板视图":
+      - button "设置"
+      - button "上次运行"
+    - group "基础信息":
+      - generic: 基础信息
+      - text: 节点 key
+      - textbox "节点 key": 5689f11f-a28d-44da-9d81-3ad8f30e8a5b
+      - text: 显示名称
+      - textbox "显示名称": 绑定子流
+    - group "子工作流与版本":
+      - generic: 子工作流与版本
+      - text: task 工作流
+      - combobox "task 工作流":
+        - option "选择目标"
+        - option "browser_child" [selected]
+        - option "browser_exclusive"
+        - option "browser_http"
+        - option "browser_loop"
+        - option "browser_missing"
+        - option "browser_parallel"
+        - option "browser_parent"
+        - option "browser_python"
+        - option "browser_react"
+        - option "browser_structured"
+        - option "browser_text"
+      - text: 不可变版本
+      - combobox "不可变版本":
+        - option "自动钉选"
+        - option "v2 · draft"
+        - option "v1 · draft" [selected]
+      - button "明确升级 pin 到最高 task 快照"
+      - button "刷新精确契约"
+    - paragraph: browser_child · 固定参数来自 v1 · draft。显式 pin 不自动升级。
+    - status: 契约从 browser_child v2 切换到 browser_child v1；映射原值保留；新增 必填参数 query；原参数 amount 已不在新契约中
+    - heading "输入参数绑定" [level=3]
+    - paragraph: query · str · 必填 ·
+    - text: query
+    - combobox "绑定方式":
+      - option "固定值" [selected]
+      - option "引用变量"
+      - option "文本插值"
+      - option "高级 JSON"
+    - generic: query
+    - generic: "5"
+    - textbox [active]: v1 参数
+    - button "清除覆盖"
+    - paragraph: 原参数 amount（不在当前契约，原值保留）
+    - text: amount
+    - combobox "绑定方式":
+      - option "固定值" [selected]
+      - option "引用变量"
+      - option "文本插值"
+      - option "高级 JSON"
+    - text: 固定值类型
+    - combobox "固定值类型":
+      - option "str"
+      - option "int" [selected]
+      - option "float"
+      - option "bool"
+      - option "object"
+      - option "list"
+    - textbox: "0"
+    - button "清除覆盖"
+    - status: 原参数 amount 不在当前契约中，已保留，请修复或显式清除。类型和作用域以预检为准。
+    - heading "子流输出（v1 契约，只读预览）" [level=3]
+    - list:
+      - listitem: summary · str ·
+    - paragraph: 保存成功后才安装服务器返回的实际 pin 与输出声明。
+    - text: 超时（秒）
+    - combobox "绑定方式":
+      - option "固定值" [selected]
+      - option "高级 JSON"
+    - textbox: "600"
+    - button "清除覆盖"
+    - generic "高级输入映射（保留原值）"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "str"
+    - option "int" [selected]
+    - option "float"
+    - option "bool"
+    - option "object"
+    - option "list"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "str" [selected]
+    - option "int"
+    - option "float"
+    - option "bool"
+    - option "object"
+    - option "list"
+    - option "str" [selected]
+    - option "int"
+    - option "float"
+    - option "bool"
+    - option "object"
+    - option "list"
+    - option "null"
+    - paragraph: task 草稿快照可用于保存，发布还须检查依赖的 published 状态。映射不会隐式继承父输入；timeout 在节点边界检查，不能强制终止已启动的同步代码。
+    - heading "文档内输出声明（所钉子流，保存后同步，只读）" [level=3]
+    - paragraph: 所选版本的精确输出见子流参数区；本节保留文档现有声明，保存时校验并同步。
+    - list:
+      - listitem: summary · str
+    - button "删除节点"
+    - textbox: "{ \"key\": \"5689f11f-a28d-44da-9d81-3ad8f30e8a5b\", \"type\": \"subworkflow\", \"name\": \"绑定子流\", \"inputs\": {}, \"config\": { \"workflow_id\": \"browser_child\", \"version\": 1, \"inputs_mapping\": { \"amount\": 0, \"query\": \"v1 参数\" }, \"timeout\": 600 }, \"outputs\": [ { \"key\": \"summary\", \"type\": \"str\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"is_answer\": false }"
+    - button "关闭"

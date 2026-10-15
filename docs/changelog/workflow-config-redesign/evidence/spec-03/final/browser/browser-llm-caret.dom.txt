@@ -1,0 +1,220 @@
+- complementary:
+  - generic: A
+  - strong: Agent Web
+  - generic: AI Agent Platform
+  - generic "spec02-browser@example.test"
+  - menubar:
+    - menuitem "对话":
+      - text: 对话
+    - menuitem "AgentApp 总览":
+      - text: AgentApp 总览
+    - menuitem "工作流管理":
+      - text: 工作流管理
+    - menuitem "Agent 管理":
+      - text: Agent 管理
+    - menuitem "子代理管理":
+      - text: 子代理管理
+    - menuitem "技能管理":
+      - text: 技能管理
+    - menuitem "MCP 管理":
+      - text: MCP 管理
+    - menuitem "模型管理" [expanded]:
+      - generic: 模型管理
+      - menu:
+        - menuitem "活跃提供商"
+        - menuitem "回收站":
+          - text: 回收站
+    - menuitem "系统设置":
+      - generic: 系统设置
+  - button "折叠侧边栏":
+  - generic: v0.1.0
+- button "全屏":
+- button "切换主题":
+- button "用户信息":
+- navigation "Breadcrumb":
+  - link "首页"
+- strong: 编辑工作流
+- main:
+  - link "返回工作流管理":
+    - /url: /workflow
+    - text: ←
+  - generic: S
+  - strong: Spec03 文本摘要
+  - generic: 任务型 · 有未保存修改
+  - generic: draft · v1
+  - navigation "工作流应用导航":
+    - link "访问 API":
+      - /url: /workflow/browser_text/api
+    - link "日志":
+      - /url: /workflow/browser_text/logs
+    - link "监测":
+      - /url: /workflow/browser_text/monitoring
+  - button "复制选区" [disabled]
+  - button "粘贴片段" [disabled]
+  - button "属性"
+  - button "返回结果"
+  - button "Secrets"
+  - button "预览"
+  - button "导入"
+  - button "预检（不保存）"
+  - button "读取已保存目录" [disabled]
+  - generic: 暂定候选
+  - button "保存"
+  - region "工作流发布与运行":
+    - textbox "发布备注（可选）"
+    - button "发布已保存版本" [disabled]
+    - button "版本历史"
+    - button "Task 试运行" [disabled]
+    - paragraph: 请先保存有效的编辑内容，再发布或试运行。
+  - complementary
+  - strong: 开始
+  - generic: 1 个字段
+  - generic: 用户输入 Schema
+  - generic: 🤖
+  - generic: 生成摘要
+  - generic: 🏁
+  - generic: 返回结果
+  - generic: ⏹
+  - generic: END
+  - button:
+  - button:
+  - button:
+  - button:
+  - img "Vue Flow mini map"
+  - navigation "按声明顺序选择边":
+    - strong: 边 · 按声明顺序
+    - list:
+      - button "1 · af9f8ffc-e84a-40db-b2fd-581feef6099b → 97185f68-a34b-42d5-96ee-b6ef2853e9f1 · 无条件"
+      - button "2 · 97185f68-a34b-42d5-96ee-b6ef2853e9f1 → END · 无条件"
+  - heading "工作流定义" [level=2]
+  - paragraph: 完整 DSL v2 JSON；状态和版本由服务器管理。
+  - textbox: "{ \"schema_version\": \"2\", \"workflow_id\": \"browser_text\", \"kind\": \"task\", \"name\": \"Spec03 文本摘要\", \"description\": \"\", \"status\": \"draft\", \"entry_point\": \"af9f8ffc-e84a-40db-b2fd-581feef6099b\", \"version\": 1, \"inputs\": [ { \"key\": \"query\", \"type\": \"str\", \"required\": true, \"description\": \"\", \"fields\": null } ], \"outputs\": [ { \"key\": \"summary\", \"type\": \"str\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"features\": { \"memory\": null, \"streaming\": false, \"timeout\": 600, \"allow_private_networks\": true }, \"config\": {}, \"secrets\": {}, \"state\": {}, \"max_cycles\": 25, \"nodes\": [ { \"key\": \"af9f8ffc-e84a-40db-b2fd-581feef6099b\", \"type\": \"llm\", \"name\": \"生成摘要\", \"inputs\": { \"user_prompt\": \"前${input.query}后\" }, \"config\": { \"provider_ref\": \"offline/model\" }, \"outputs\": [ { \"key\": \"response\", \"type\": \"str\", \"required\": true, \"description\": \"\", \"fields\": null }, { \"key\": \"model\", \"type\": \"str\", \"required\": true, \"description\": \"\", \"fields\": null }, { \"key\": \"tokens\", \"type\": \"object\", \"required\": true, \"description\": \"\", \"fields\": [ { \"key\": \"in\", \"type\": \"int\", \"required\": true, \"description\": \"\", \"fields\": null }, { \"key\": \"out\", \"type\": \"int\", \"required\": true, \"description\": \"\", \"fields\": null }, { \"key\": \"total\", \"type\": \"int\", \"required\": true, \"description\": \"\", \"fields\": null } ] } ], \"is_answer\": false }, { \"key\": \"97185f68-a34b-42d5-96ee-b6ef2853e9f1\", \"type\": \"output\", \"name\": \"返回结果\", \"inputs\": { \"summary\": { \"ref\": [ \"nodes\", \"af9f8ffc-e84a-40db-b2fd-581feef6099b\", \"outputs\", \"response\" ] } }, \"config\": {}, \"outputs\": [ { \"key\": \"summary\", \"type\": \"str\", \"required\": true, \"description\": \"\", \"fields\": null } ], \"is_answer\": false } ], \"edges\": [ { \"source\": \"af9f8ffc-e84a-40db-b2fd-581feef6099b\", \"target\": \"97185f68-a34b-42d5-96ee-b6ef2853e9f1\", \"condition\": null, \"label\": null }, { \"source\": \"97185f68-a34b-42d5-96ee-b6ef2853e9f1\", \"target\": \"END\", \"condition\": null, \"label\": null } ], \"ui_layout\": {}, \"metadata\": {} }"
+  - dialog "节点 生成摘要":
+    - heading "节点 生成摘要" [level=2]
+    - button "Close this dialog":
+    - navigation "节点面板视图":
+      - button "设置"
+      - button "上次运行"
+    - group "基础信息":
+      - generic: 基础信息
+      - text: 节点 key
+      - textbox "节点 key": af9f8ffc-e84a-40db-b2fd-581feef6099b
+      - text: 显示名称
+      - textbox "显示名称": 生成摘要
+      - text: Answer
+      - checkbox "Answer"
+    - heading "模型 *" [level=4]
+    - combobox
+    - generic: model
+    - paragraph: Provider：offline/model
+    - paragraph: 选中 provider 模型后，运行时使用该 provider 的端点与凭据；手填模型名则走 OPENAI_API_KEY / OPENAI_BASE_URL 环境变量。
+    - generic: SYSTEM
+    - generic: "0"
+    - textbox
+    - text: 插入方式
+    - combobox "变量插入方式":
+      - option "文本插值" [selected]
+      - option "整值引用"
+    - paragraph: 暂定变量候选（当前草稿，尚未预检）；声明、类型和作用域检查不保证运行值一定存在。
+    - text: 搜索变量
+    - textbox "搜索变量"
+    - combobox "变量路径":
+      - option "选择变量" [selected]
+      - option "input.query · str"
+      - option "生成摘要.response · str · 尚未完成服务端作用域检查" [disabled]
+      - option "生成摘要.model · str · 尚未完成服务端作用域检查" [disabled]
+      - option "生成摘要.tokens · object · 尚未完成服务端作用域检查" [disabled]
+      - option "生成摘要.tokens.in · int · 尚未完成服务端作用域检查" [disabled]
+      - option "生成摘要.tokens.out · int · 尚未完成服务端作用域检查" [disabled]
+      - option "生成摘要.tokens.total · int · 尚未完成服务端作用域检查" [disabled]
+      - option "返回结果.summary · str · 尚未完成服务端作用域检查" [disabled]
+      - option "sys.trace_id · str"
+      - option "sys.run_id · str"
+      - option "sys.started_at · str"
+      - option "nodes.af9f8ffc-e84a-40db-b2fd-581feef6099b.meta.finished_at · str · 尚未完成服务端作用域检查" [disabled]
+      - option "nodes.97185f68-a34b-42d5-96ee-b6ef2853e9f1.meta.finished_at · str · 尚未完成服务端作用域检查" [disabled]
+    - button "插入 ref" [disabled]
+    - button "插入模板" [disabled]
+    - button "刷新候选"
+    - generic: USER
+    - generic: "16"
+    - textbox [active]: "前${input.query}后"
+    - text: 插入方式
+    - combobox "变量插入方式":
+      - option "文本插值" [selected]
+      - option "整值引用"
+    - paragraph: 暂定变量候选（当前草稿，尚未预检）；声明、类型和作用域检查不保证运行值一定存在。
+    - text: 搜索变量
+    - textbox "搜索变量": query
+    - combobox "变量路径":
+      - option "选择变量"
+      - option "input.query · str" [selected]
+    - button "插入 ref" [disabled]
+    - button "插入模板"
+    - button "刷新候选"
+    - heading "显式消息与上下文" [level=3]
+    - paragraph: 未启用显式消息时使用 SYSTEM / USER。添加第一行将启用显式消息；清除消息绑定可恢复提示词。
+    - text: 消息编辑方式
+    - combobox "消息编辑方式":
+      - option "有序消息行" [selected]
+      - option "整值列表引用"
+      - option "高级 JSON"
+    - paragraph: 尚未设置消息列表
+    - button "添加消息"
+    - button "清除消息绑定，恢复 SYSTEM / USER"
+    - paragraph: "切换后生成的输出：result: object，model: str，tokens: object。已填写的业务 schema 保留；手写输出冲突以预检结果为准。"
+    - status: 切换到structured会改变以下来源；引用保留，请修正后预检：nodes/1/inputs/summary
+    - text: 输出模式
+    - combobox "输出模式":
+      - option "文本" [selected]
+      - option "结构化业务结果"
+    - generic "模型参数"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - heading "失败时重试" [level=4]
+    - text: 最大重试次数
+    - generic: 未设置
+    - combobox "绑定方式":
+      - option "固定值" [selected]
+      - option "高级 JSON"
+    - textbox
+    - button "清除覆盖"
+    - text: 重试基础延迟（秒）
+    - generic: 未设置
+    - combobox "绑定方式":
+      - option "固定值" [selected]
+      - option "高级 JSON"
+    - textbox
+    - button "清除覆盖"
+    - generic "高级（端点与凭据）"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "固定值" [selected]
+    - option "高级 JSON"
+    - option "str" [selected]
+    - option "int"
+    - option "float"
+    - option "bool"
+    - option "object"
+    - option "list"
+    - option "null"
+    - heading "输出契约（固定契约，只读）" [level=3]
+    - paragraph: 下游可以引用这些输出字段；字段来源由节点能力和当前声明决定。
+    - list:
+      - listitem: response · str
+      - listitem: model · str
+      - listitem: tokens · object
+      - listitem: tokens.in · int
+      - listitem: tokens.out · int
+      - listitem: tokens.total · int
+    - button "删除节点"
+    - textbox: "{ \"key\": \"af9f8ffc-e84a-40db-b2fd-581feef6099b\", \"type\": \"llm\", \"name\": \"生成摘要\", \"inputs\": { \"user_prompt\": \"前${input.query}后\" }, \"config\": { \"provider_ref\": \"offline/model\" }, \"outputs\": [ { \"key\": \"response\", \"type\": \"str\", \"required\": true, \"description\": \"\", \"fields\": null }, { \"key\": \"model\", \"type\": \"str\", \"required\": true, \"description\": \"\", \"fields\": null }, { \"key\": \"tokens\", \"type\": \"object\", \"required\": true, \"description\": \"\", \"fields\": [ { \"key\": \"in\", \"type\": \"int\", \"required\": true, \"description\": \"\", \"fields\": null }, { \"key\": \"out\", \"type\": \"int\", \"required\": true, \"description\": \"\", \"fields\": null }, { \"key\": \"total\", \"type\": \"int\", \"required\": true, \"description\": \"\", \"fields\": null } ] } ], \"is_answer\": false }"
+    - button "关闭"

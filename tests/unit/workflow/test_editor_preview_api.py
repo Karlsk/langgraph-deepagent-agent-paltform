@@ -121,3 +121,23 @@ def test_candidate_preview_database_failure_is_503(client: TestClient, monkeypat
     )
     assert response.status_code == 503
     assert "private-db-detail" not in response.text
+
+
+def test_oversized_numeric_consumer_index_is_a_safe_422(client: TestClient) -> None:
+    """An untrusted numeric path segment must not reach Python's int conversion limit."""
+    response = client.post(
+        "/workflows/validate",
+        json={
+            "definition": _raw(),
+            "consumer": {
+                "node_key": "result",
+                "field_path": ["nodes", "9" * 5000, "inputs", "value"],
+                "phase": "input",
+                "binding_mode": "ref",
+            },
+        },
+    )
+    assert response.status_code == 422
+    issues = response.json()["data"]["metadata"]["issues"]
+    assert issues[0]["code"] == "VARIABLE_CONSUMER_INVALID"
+    assert issues[0]["field"] == "consumer/field_path"

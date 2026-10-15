@@ -51,7 +51,7 @@ def _invalid(ctx: ValidationContext, field: str = "field_path") -> ValidationRep
 
 
 def _index(segment: str, size: int) -> int | None:
-    if not segment.isascii() or not segment.isdecimal():
+    if not segment.isascii() or not segment.isdecimal() or len(segment) > len(str(size)):
         return None
     index = int(segment)
     return index if str(index) == segment and index < size else None

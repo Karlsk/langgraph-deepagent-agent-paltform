@@ -52,6 +52,7 @@ from app.workflow._audit import (
 from app.workflow._events import _EVENT_SINK, _emit_with_fallback, _sanitize_event_data
 from app.workflow._callbacks import _invocation_config
 from app.workflow.dsl import WorkflowDefinition
+from app.workflow.snippet_models import _snippet_wire
 from app.workflow.graph_builder import BuildResult, GraphBuilder, _compiled_budget, build_initial_state
 from app.workflow.models import (
     ContractMismatchError,
@@ -698,7 +699,7 @@ class WorkflowRegistry:
             definition_snapshot=(
                 ""
                 if base.mode == "single_node"
-                else yaml.safe_dump(definition.model_dump(mode="json"), allow_unicode=True, sort_keys=True)
+                else yaml.safe_dump(_snippet_wire(definition), allow_unicode=True, sort_keys=True)
             ),
         )
 

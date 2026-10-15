@@ -24,6 +24,7 @@ from app.models.workflow_definition import (
 )
 from app.models.workflow_run import WorkflowRun
 from app.models.provider import ModelConfig, Provider
+from app.workflow.snippet_models import _snippet_wire
 from app.workflow import api
 from app.workflow.registry import WorkflowRegistry
 from app.services.llm.llm_store import load_model_config
@@ -293,7 +294,7 @@ def test_rich_get_edit_preview_put_publish_task_and_audit(
     expected = {**loaded, "version": 2, "status": "draft"}
     assert saved.json()["data"] == expected
     with Session(pg_engine) as session:
-        assert load_definition(session, "cross_path").model_dump(mode="json") == {
+        assert _snippet_wire(load_definition(session, "cross_path")) == {
             key: value for key, value in expected.items() if key != "metadata"
         }
     published = client.post("/workflows/cross_path/publish")

@@ -25,7 +25,7 @@ from app.workflow.node_types import check_node_static
 from app.workflow.ports import NodeDeps
 from app.workflow.registry import WorkflowRegistry
 from app.workflow.snippet import _export_snippet
-from app.workflow.snippet_models import SnippetLimits
+from app.workflow.snippet_models import SnippetLimits, _snippet_wire
 from app.workflow.validation import ValidationContext, validate_definition
 from tests.unit.workflow import test_api as http_fixtures
 from tests.unit.workflow.test_single_node_execution import prepare
@@ -367,7 +367,7 @@ def test_raw_selected_child_is_normalized_before_parent_bindings_and_keeps_snaps
     assert registry.get_workflow_definition(child.workflow_id).model_dump_json() == before[0]
     assert all(
         yaml.safe_load(ctx.definition_snapshot)
-        == (child if ctx.workflow_id == child.workflow_id else parent).model_dump(mode="json")
+        == _snippet_wire(child if ctx.workflow_id == child.workflow_id else parent)
         for ctx in recorder.started
     )
 

@@ -134,3 +134,17 @@ it('treats a prototype-named unset parameter as absent and keeps its invalid sta
   await w.get('[data-testid="inputs-__proto__"]').setValue('-')
   expect(w.emitted('draft-validity')?.at(-1)).toEqual([true])
 })
+
+it.each([['object', undefined], ['list', undefined], ['object', 'kept'], ['list', 'kept']] as const)('initializes %s only after an explicit action and permits ordinary child editing (old value %s)', async (kind, original) => {
+  const wrapper = mount(BoundValueField, { props: { modelValue: original, title: 'Body', testId: 'body' } })
+  await wrapper.get('[data-testid="fixed-type"]').setValue(kind)
+  expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  await wrapper.get('[data-testid="initialize-body"]').trigger('click')
+  const empty = kind === 'object' ? {} : []
+  expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([empty])
+  await wrapper.setProps({ modelValue: empty })
+  expect(wrapper.get('[data-testid="body-add"]').attributes('disabled')).toBeUndefined()
+  if (kind === 'object') await wrapper.get('[data-testid="body-new-key"]').setValue('answer')
+  await wrapper.get('[data-testid="body-add"]').trigger('click')
+  expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([kind === 'object' ? { answer: '' } : ['']])
+})

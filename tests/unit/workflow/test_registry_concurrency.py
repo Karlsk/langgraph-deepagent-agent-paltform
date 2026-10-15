@@ -9,6 +9,7 @@ import yaml
 from app.workflow import dsl
 from app.workflow.ports import RunContext
 from app.workflow.registry import WorkflowRegistry
+from app.workflow.snippet_models import _snippet_wire
 from tests.unit.workflow.test_graph_builder import make_definition, make_node
 from tests.unit.workflow.test_registry_recorder import Recorder
 
@@ -53,6 +54,6 @@ def test_same_workflow_overlaps_while_rebuild_preserves_each_snapshot() -> None:
         yaml.safe_load(ctx.definition_snapshot)["nodes"][0]["inputs"]["value"] == "from_a" for ctx in recorder.started
     )
     assert all(
-        yaml.safe_load(ctx.definition_snapshot) == definition.model_dump(mode="json") for ctx in recorder.started
+        yaml.safe_load(ctx.definition_snapshot) == _snippet_wire(definition) for ctx in recorder.started
     )
     assert len(recorder.nodes) == len(recorder.ends) == 4

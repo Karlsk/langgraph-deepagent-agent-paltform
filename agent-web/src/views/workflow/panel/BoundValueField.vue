@@ -76,6 +76,12 @@ function setMode(event: Event): void {
   } else if (draft.value?.error === null) drafts.clear(owner.value)
   emit('draft-change')
 }
+const pendingContainer = computed(() => draft.value?.mode === 'fixed' && !!draft.value.error && (fixedKind.value === 'object' || fixedKind.value === 'list'))
+const invalidDescendants = computed(() => invalidChildren.value.some(item => item.owner.fieldPath.length > owner.value.fieldPath.length))
+function initializeContainer(): void {
+  if (props.readonly || !pendingContainer.value || invalidDescendants.value) return
+  commit(fixedKind.value === 'list' ? [] : {})
+}
 function numberInput(event: Event): void {
   if (props.readonly) return
   const raw = (event.target as HTMLInputElement).value
@@ -151,6 +157,7 @@ function enumInput(event: Event): void {
     <input v-else-if="effectiveType === 'bool'" :data-testid="testId" type="checkbox" :checked="modelValue === true" :disabled="readonly" @change="commit(($event.target as HTMLInputElement).checked)" />
     <StructuredValueEditor v-else-if="effectiveType === 'object' || effectiveType === 'list'" :model-value="fixedKind && inferred(modelValue) !== fixedKind ? undefined : modelValue" :kind="effectiveType" :field="field" :owner="owner" :test-id="testId" :definition="definition" :catalog="catalog" :consumer="consumer" :supports-ref="supportsRef" :supports-template="supportsTemplate" :secret-keys="secretKeys" :item-type="itemType" :readonly="readonly" @update:model-value="commit" @draft-change="emit('draft-change')" />
     <code v-else>{{ modelValue === null ? 'null' : '未设置' }}</code>
+    <button v-if="pendingContainer" :data-testid="`initialize-${testId || 'value'}`" class="app-btn app-btn--secondary" type="button" :disabled="readonly || invalidDescendants" @click="initializeContainer">{{ fixedKind === 'list' ? '使用空数组' : '使用空对象' }}（替换当前值）</button>
     <p v-if="draft?.error" role="alert">{{ draft.error }}</p>
     <button v-if="draft?.error" :data-testid="`discard-${testId || 'value'}`" class="app-btn app-btn--secondary" type="button" :disabled="readonly" @click="discard">放弃字段草稿</button>
     <button :data-testid="`clear-${testId || 'value'}`" class="app-btn app-btn--secondary" type="button" :disabled="readonly" @click="clear">清除覆盖</button>
