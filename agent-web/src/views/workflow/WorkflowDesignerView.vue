@@ -859,7 +859,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 
 <style scoped>
 .workflow-designer-view :deep([data-issue-focused]) { outline: 2px solid var(--color-danger-600); outline-offset: 2px; }
-.workflow-designer-view { display: flex; flex-direction: column; height: 100%; background: var(--color-bg-surface); }
+.workflow-designer-view { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; overflow: hidden; background: var(--color-bg-surface); }
 .designer-toolbar { display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--color-border-default); }
 .designer-toolbar [data-testid="designer-save-state"] { font-size: 12px; color: var(--color-text-secondary); white-space: nowrap; }
 .designer-toolbar .is-dirty { color: var(--color-warning-600); }

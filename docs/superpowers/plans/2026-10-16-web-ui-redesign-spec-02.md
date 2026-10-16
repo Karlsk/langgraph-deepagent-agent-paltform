@@ -104,10 +104,10 @@ WorkflowAppShell改为纯布局，props为`identity: WorkflowAppIdentity`、`act
 
 **Interfaces:** 消费Task2身份props，增加Shell导航open/update/restore事件；App触发器进入Header插槽。完整侧栏border-box200px，≥1280常驻；<1280默认关闭、按按钮显示覆盖侧栏（含768），不占正文宽度。平台菜单收纳阈值独立为1024，Header始终56px；导航状态不持久化。
 
-- [ ] RED：desktop一个200px sidebar，narrow hidden nav不可Tab进入；打开后焦点进入、Tab/Shift+Tab限制在覆盖层、Escape/遮罩/关闭按钮恢复触发器焦点；导航取消保留草稿。1279↔1280时正确释放modal/inert，不聚焦隐藏按钮，媒体监听卸载清理。
-- [ ] 保真/RED按实际行为区分：切导航/媒体宽度不增加Designer/WorkflowActionsV2/WorkflowExecuteDialog挂载、stream/getWorkflow次数，不清无效文本、选中节点、undo或SSE游标。只更新必要导航元素，内容slot不随open重新包裹或v-if卸载。
-- [ ] 实现受控flex：App body/Shell/content/Designer根都有min-width/min-height:0，扣Header后工作流无面包屑/外边距；API/日志/监测内容容器各自滚动，designer外层不滚动，保留内部JSON面板已有滚动。不改内部工具栏排布或缩减画布功能来通过高度检查。
-- [ ] `npm --prefix agent-web run test -- tests/components/workflow-navigation.spec.ts tests/views/workflow-layout-cross-path.spec.ts tests/design-tokens.spec.ts tests/views/workflow-designer-real-flow.spec.ts tests/views/workflow-p6-sse-cross-path.spec.ts --maxWorkers=2` GREEN，再全量test/type-check/build；提交`feat(web): constrain workflow viewport and accessible navigation overlay`。
+- [x] RED：desktop一个200px sidebar，narrow hidden nav不可Tab进入；打开后焦点进入、Tab/Shift+Tab限制在覆盖层、Escape/遮罩/关闭按钮恢复触发器焦点；导航取消保留草稿。1279↔1280时正确释放modal/inert，不聚焦隐藏按钮，媒体监听卸载清理。
+- [x] 保真/RED按实际行为区分：切导航/媒体宽度不增加Designer/WorkflowActionsV2/WorkflowExecuteDialog挂载、stream/getWorkflow次数，不清无效文本、选中节点、undo或SSE游标。只更新必要导航元素，内容slot不随open重新包裹或v-if卸载。
+- [x] 实现受控flex：App body/Shell/content/Designer根都有min-width/min-height:0，扣Header后工作流无面包屑/外边距；API/日志/监测内容容器各自滚动，designer外层不滚动，保留内部JSON面板已有滚动。不改内部工具栏排布或缩减画布功能来通过高度检查。
+- [x] `npm --prefix agent-web run test -- tests/components/workflow-navigation.spec.ts tests/views/workflow-layout-cross-path.spec.ts tests/design-tokens.spec.ts tests/views/workflow-designer-real-flow.spec.ts tests/views/workflow-p6-sse-cross-path.spec.ts --maxWorkers=2` GREEN，再全量test/type-check/build；提交`feat(web): constrain workflow viewport and accessible navigation overlay`。
 
 ## Task 4：独立复核、验收与文档收口（UI02-D；T02-01–06）
 

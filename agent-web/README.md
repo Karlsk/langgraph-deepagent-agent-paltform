@@ -271,3 +271,17 @@ interface PageResult<T> { items: T[]; total: number; page: number; pageSize: num
 
 - 完整前端产品规格：[`docs/frontend-spec.md`](../docs/frontend-spec.md)
 - 项目级 Agent 开发指南（含前端红线）：[`AGENTS.md`](../AGENTS.md)
+
+### 平台导航与工作流布局（Web UI Spec02）
+
+公共顶部固定占用 56px，统一提供现有平台入口、主题、全屏及用户操作；平台导航在
+1024px 以下收进菜单。普通管理页保留标题与内容滚动区。
+
+工作流编排、API、日志、监测及新建设计共用 App 持有的单一应用壳，不显示全局面包屑。
+侧栏 border-box 宽 200px；1280px 起常驻，较窄视口通过顶部“应用导航”打开覆盖层。
+覆盖层支持 Tab/Shift+Tab、Escape、遮罩关闭与焦点恢复；前景确认对话框继续使用自己的焦点控制。
+开闭不重挂正文，不持久保存导航状态。设计器在剩余 flex 空间中工作，API、日志、监测独立滚动。
+
+侧栏身份是 App 作用域的只读投影：设计器/API 提供已有定义，日志/监测仅在缺少当前身份时
+共享现有 summary；按 ID 和 generation 忽略过期响应，不回写编辑文档。未知状态/版本明确显示
+未知；新建辅助入口保持禁用，直至原有保存流程成功并进入已建设计路由。

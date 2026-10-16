@@ -5,11 +5,15 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, RouterLink } from 'vue-router'
 import App from '@/App.vue'
 import productionRouter from '@/router'
+import { workflowMedia } from '../fixtures/workflow-media'
+import WorkflowActionsV2 from '@/views/workflow/WorkflowActionsV2.vue'
+import WorkflowExecuteDialog from '@/views/workflow/WorkflowExecuteDialog.vue'
+import type { StreamEvent } from '@/types'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
 import { cloneWorkflow, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 import descriptors from '../fixtures/node-descriptors.json'
 import { layoutComponents } from '../fixtures/layout-components'
-const api=vi.hoisted(()=>({getWorkflow:vi.fn(),getWorkflowCapabilities:vi.fn(),listNodeDescriptors:vi.fn(),listWorkflows:vi.fn(),saveWorkflow:vi.fn(),validateWorkflow:vi.fn(),listWorkflowRuns:vi.fn(),getWorkflowStatistics:vi.fn(),listWorkflowVersions:vi.fn()}))
+const api=vi.hoisted(()=>({getWorkflow:vi.fn(),getWorkflowCapabilities:vi.fn(),listNodeDescriptors:vi.fn(),listWorkflows:vi.fn(),saveWorkflow:vi.fn(),validateWorkflow:vi.fn(),listWorkflowRuns:vi.fn(),getWorkflowStatistics:vi.fn(),listWorkflowVersions:vi.fn(),streamTask:vi.fn(),fetchTaskStreamUpdates:vi.fn(),getWorkflowRunTree:vi.fn()}))
 const confirm=vi.hoisted(()=>vi.fn())
 vi.mock('@/api/workflow',()=>api)
 vi.mock('element-plus',()=>({ElMessage:vi.fn(),ElMessageBox:{confirm}}))
@@ -77,4 +81,30 @@ it.each([
 it('ignores an old API failure while the current request is still loading',async()=>{
  const a=deferred<WorkflowDefinitionV2DTO>();const b=deferred<WorkflowDefinitionV2DTO>();api.getWorkflow.mockImplementation((id:string)=>id==='A'?a.promise:b.promise)
  const {wrapper,router}=await renderAt('/workflow/A/api');await router.push('/workflow/B/api');await flushPromises();a.reject(new Error('old failure'));await flushPromises();expect(wrapper.find('[data-testid="api-error"]').exists()).toBe(false);expect(wrapper.text()).toContain('加载中');b.resolve(doc('B'));await flushPromises();expect(wrapper.get('[data-testid="shell-title"]').text()).toBe('Name B');expect(wrapper.get('[data-testid="api-inputs"]').text()).toContain('question_B')
+})
+
+it('keeps designer, actions, running dialog and stream alive through navigation and breakpoint changes',async()=>{
+ const media=workflowMedia(false)
+ let onFrame!: (event:StreamEvent)=>void
+ let finish!:()=>void
+ api.streamTask.mockImplementation((_id,_inputs,frame)=>{onFrame=frame;return new Promise<void>(resolve=>{finish=resolve})})
+ const {wrapper}=await renderAt('/workflow/A/design')
+ await wrapper.get('[data-testid="open-task"]').trigger('click');await flushPromises()
+ await wrapper.get('[data-testid="task-input-question_A"]').setValue('test')
+ await wrapper.get('[data-testid="run-task"]').trigger('click');await flushPromises()
+ onFrame({type:'task_init',task_id:'t',seq:0,run_id:'root',workflow_version:7})
+ const designer=wrapper.findComponent(WorkflowDesignerView).vm.$.uid
+ const actions=wrapper.findComponent(WorkflowActionsV2).vm.$.uid
+ const dialog=wrapper.findComponent(WorkflowExecuteDialog).vm.$.uid
+ const requests=api.getWorkflow.mock.calls.length
+ for(const wide of [false,true,false]){
+  media.resize(wide);await flushPromises()
+  if(!wide){await wrapper.get('[aria-label="打开工作流导航"]').trigger('click');await flushPromises();await wrapper.get('[data-testid="workflow-navigation-close"]').trigger('click')}
+  await flushPromises()
+  expect(wrapper.findComponent(WorkflowDesignerView).vm.$.uid).toBe(designer);expect(wrapper.findComponent(WorkflowActionsV2).vm.$.uid).toBe(actions);expect(wrapper.findComponent(WorkflowExecuteDialog).vm.$.uid).toBe(dialog)
+ }
+ expect(api.getWorkflow).toHaveBeenCalledTimes(requests);expect(api.streamTask).toHaveBeenCalledTimes(1)
+ onFrame({type:'task_result',task_id:'t',seq:1,run_id:'root',workflow_version:7,outputs:{answer:'continued'},duration_ms:10});onFrame({type:'done',task_id:'t',seq:2,status:'success'});finish();await flushPromises();expect(wrapper.text()).toContain('continued')
+ const raw=wrapper.get('[data-testid="workflow-json"]');await raw.setValue('{unfinished');const element=raw.element
+ await wrapper.get('[aria-label="打开工作流导航"]').trigger('click');await flushPromises();await wrapper.get('[data-testid="shell-nav-api"]').trigger('click');await flushPromises();expect(wrapper.get('aside').attributes('aria-modal')).toBe('true');await wrapper.get('[data-testid="workflow-navigation-close"]').trigger('click');await flushPromises();expect(wrapper.get('[data-testid="workflow-json"]').element).toBe(element);expect(raw.element).toHaveProperty('value','{unfinished')
 })
