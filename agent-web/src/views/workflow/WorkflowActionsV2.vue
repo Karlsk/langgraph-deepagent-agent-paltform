@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { publishWorkflow, listWorkflowVersions, type WorkflowTaskResult, type WorkflowPublishResult, type WorkflowVersionSummary } from '@/api/workflow'
 import { listPublishedAgentApps, type AgentAppRow } from '@/api/agentapps'
@@ -43,6 +43,8 @@ async function refreshApps(): Promise<void> {
 }
 watch([() => props.definition.workflow_id, () => props.definition.kind], () => {
   generation++
+  if (publishing.value) { publishing.value = false; emit('busy', false) }
+  historyLoading.value = false
   published.value = null
   versions.value = null
   issues.value = []
@@ -52,17 +54,21 @@ watch([() => props.definition.workflow_id, () => props.definition.kind], () => {
 
 async function publish(): Promise<void> {
   if (!props.canEdit || props.blocked || publishing.value) return
+  const current = generation
+  const workflowId = props.definition.workflow_id
   publishing.value = true
   emit('busy', true)
   issues.value = []
   published.value = null
   try {
-    published.value = await publishWorkflow(props.definition.workflow_id, comment.value || undefined)
+    const result = await publishWorkflow(workflowId, comment.value || undefined)
+    if (current !== generation) return
+    published.value = result
     emit('published')
     // Only App publication changes a pin. A workflow publication never rewrites apps.
     if (versions.value) await loadVersions(1)
-  } catch (cause) { issues.value = issuesFromV2Error(cause, props.definition) }
-  finally { publishing.value = false; emit('busy', false) }
+  } catch (cause) { if (current === generation) issues.value = issuesFromV2Error(cause, props.definition) }
+  finally { if (current === generation) { publishing.value = false; emit('busy', false) } }
 }
 async function loadVersions(next: number): Promise<void> {
   if (historyLoading.value) return
@@ -76,7 +82,7 @@ async function loadVersions(next: number): Promise<void> {
     page.value = response.page
     total.value = response.total
   } catch (cause) { if (current === generation) issues.value = issuesFromV2Error(cause, props.definition) }
-  finally { historyLoading.value = false }
+  finally { if (current === generation) historyLoading.value = false }
 }
 async function openChat(app: AgentAppRow): Promise<void> {
   if (sessionLoading.value || !readyApps.value.some(row => row.id === app.id)) return
@@ -93,6 +99,7 @@ function openExecute(): void {
   if (props.definition.kind !== 'task' || props.blocked || publishing.value) return
   executeVisible.value = true
 }
+onBeforeUnmount(() => { generation++ })
 defineExpose({ openExecute })
 </script>
 

@@ -35,7 +35,7 @@
 | E01 | 所有权表、§4.22、真实Flow事件探针 | S04-01/02/20前置 | PASS（原生浏览器属E10） | preflight、计划 |
 | E02/E03 | editorDocument/documentEdits、designer/Canvas、v2Graph、片段/删除 | S04-01..03/20/21 | 原子编辑PASS，history属Task4 | task2 |
 | E04 | 草稿controller、请求、保存/路由 | S04-04..06 | 自动回归PASS，最终验收待E10 | task3 |
-| E05 | editorHistory、shortcuts、规范保存 | S04-20..24 | NOT_RUN | Task4待建立 |
+| E05 | editorHistory、shortcuts、规范保存 | S04-20..24 | 自动回归PASS，原生浏览器待E10 | task4 |
 | E06 | 添加预览、picker、issues/labels | S04-07..09 | NOT_RUN | Task5待建立 |
 | E07 | branchEdits/BranchPanel、条件控件与实际图运行 | S04-11..14 | NOT_RUN | Task6待建立 |
 | E08 | loopLayout/容器/成员预览、统一删除 | S04-15..18 | NOT_RUN | Task7待建立 |
@@ -66,3 +66,6 @@ Task 2: complete (commits cb2e8d6..629d4de, tests: env NODE_OPTIONS=--require=/U
 
 - Task3: full FE1506/151, targeted21/4, type-check/build pass. Actual RED: load overwrote later edit; old finally released current busy; clean failed save became dirty; missing active registration. Mounted same-owner content update also erased registration (RED), fixed by stable owner ID. Evidence task3/.
 - Task1: Ruling: new Loop renderer and drag-cancellation probes run with their implementation in Tasks4/7 — those adapters do not exist at E01; installed underlying lifecycle/handles already characterized — risk: dependent canvas work cannot be accepted until those probes and native browser checks pass.
+Task 3: complete (commits 629d4de..3eaef6e, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/node-network-guard.cjs npm --prefix agent-web run test -- tests/composables/use-workflow-editor-drafts.spec.ts tests/views/workflow-field-drafts.spec.ts tests/views/workflow-designer-route-reuse.spec.ts tests/composables/use-workflow-designer-save.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  5.84s (transform 2.42s, setup 666ms, collect 5.58s, tests 1.74s, environment 1.54s, prepare 448ms))
+
+- Task4: full FE1520/154, targeted35/6 and mixed-move19/2, production build/type-check pass. History cap100, isolated content, canonical pins/outputs, version8→undo→redo→version9 and publication refresh failure/retry passed. DOM d3 single/multi drag commits once; Escape/readonly cancels; mixed real/input/note one undo preserves opaque layout keys. Native input undo, platform keys and compositionstart blocking toolbar buttons passed. Invalid document load clears history; redo clean catalog uses canonical content+metadata stamp. Raw RED/GREEN and source hashes: task4/. Native browser remains Task9.

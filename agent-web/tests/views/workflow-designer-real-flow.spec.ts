@@ -137,3 +137,27 @@ it('invalid node JSON is repairable or explicitly discarded, never silently lost
   expect(wrapper.get('[data-testid="node-config-close"]').attributes('disabled')).toBeUndefined()
   wrapper.unmount()
 })
+it('commits a mixed real/input/note drag once, preserving layout extensions, and undoes it atomically', async () => {
+  const initial = cloneWorkflow(richWorkflow)
+  initial.ui_layout.pseudo = { input: Object.assign({ x: -320, y: 0 }, { opaque: false }) }
+  initial.ui_layout.comments = [Object.assign({ id: 'note', x: 1, y: 2, width: 200, height: 120, text: 'Note' }, { opaque: { keep: true } })]
+  api.getWorkflow.mockResolvedValueOnce(initial)
+  const w = mount(WorkflowDesignerView as Component); await flushPromises()
+  const flow = w.findComponent(VueFlow)
+  flow.vm.$emit('nodesChange', [
+    { id: 'fetch', type: 'position', position: { x: 110, y: 120 }, dragging: true },
+    { id: '__io_input__', type: 'position', position: { x: -220, y: 100 }, dragging: true },
+    { id: '__note_note', type: 'position', position: { x: 101, y: 102 }, dragging: true },
+  ])
+  await flushPromises()
+  const read = () => JSON.parse((w.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value)
+  expect(read()).toEqual(initial)
+  flow.vm.$emit('nodesChange', [{ id: 'fetch', type: 'position', dragging: false }, { id: '__io_input__', type: 'position', dragging: false }, { id: '__note_note', type: 'position', dragging: false }])
+  await flushPromises()
+  expect(read().ui_layout.pseudo.input).toEqual({ x: -220, y: 100, opaque: false })
+  expect(read().ui_layout.comments[0]).toMatchObject({ x: 101, y: 102, opaque: { keep: true } })
+  await w.get('[data-testid="editor-undo"]').trigger('click'); await flushPromises()
+  expect(read()).toEqual(initial)
+  expect(w.get('[data-testid="editor-undo"]').attributes('disabled')).toBeDefined()
+  w.unmount()
+})

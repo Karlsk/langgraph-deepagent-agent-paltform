@@ -82,3 +82,19 @@ it('opens task dialog only via the task action', async () => {
   await wrapper.get('[data-testid="open-task"]').trigger('click')
   expect(wrapper.get('[data-testid="task-dialog"]').text()).toBe('rich')
 })
+it('ignores a previous workflow publication response while the new workflow is publishing', async () => {
+  let releaseA!: (value: unknown) => void
+  let releaseB!: (value: unknown) => void
+  api.publishWorkflow.mockReturnValueOnce(new Promise(resolve => { releaseA = resolve })).mockReturnValueOnce(new Promise(resolve => { releaseB = resolve }))
+  const wrapper = mountActions()
+  await wrapper.get('[data-testid="publish-workflow"]').trigger('click')
+  await wrapper.setProps({ definition: { ...richWorkflow, workflow_id: 'B' } })
+  await wrapper.get('[data-testid="publish-workflow"]').trigger('click')
+  releaseA({ version: 8, published_at: '2026-10-16' }); await flushPromises()
+  expect(wrapper.emitted('published')).toBeUndefined()
+  expect(wrapper.get('[data-testid="publish-workflow"]').attributes('disabled')).toBeDefined()
+  releaseB({ version: 9, published_at: '2026-10-16' }); await flushPromises()
+  expect(wrapper.emitted('published')).toHaveLength(1)
+  expect(wrapper.text()).toContain('v9')
+  wrapper.unmount()
+})

@@ -4,6 +4,8 @@ import { notifySuccess } from '@/utils/notify'
 import { applyV2Graph, definitionToV2Graph, type V2GraphEdge, type V2GraphNode } from '@/workflow/v2Graph'
 import type { SnippetPatchDTO } from '@/workflow/v2Snippet'
 import { cloneV2Value, cloneWorkflow, createBlankWorkflow, type VariableCatalogDTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import { createEditorHistory, commitEditorHistory, undoEditorHistory, redoEditorHistory, replaceEditorHistoryPresent, type EditorHistoryState } from '@/workflow/editorHistory'
+import { assembleEditorDocument } from '@/workflow/editorDocument'
 import { documentStructureIssue, editableFingerprint, getEditableContent } from '@/workflow/editorDocument'
 import { issuesFromV2Error, mapV2Issues, type LocatedV2Issue } from '@/workflow/v2Issues'
 
@@ -55,10 +57,13 @@ export function useWorkflowDesignerV2() {
   const previewDefinition = shallowRef<WorkflowDefinitionV2DTO | null>(null)
   const previewWarnings = shallowRef<unknown[]>([])
   const isValidating = ref(false)
+  const history = shallowRef<EditorHistoryState | null>(null)
+  const publicationRefreshRequired = ref(false)
   const revision = ref(0)
   let requestRevision = 0
   let validationSequence = 0
   let loadRevision = 0
+  function savedStamp(value: WorkflowDefinitionV2DTO): string { return JSON.stringify([value.workflow_id, value.kind, value.version, value.status, editableFingerprint(getEditableContent(value))]) }
   let savedDefinition: string | null = null
   let cleanContent: string | null = null
   function invalidateCatalog(): void {
@@ -77,7 +82,7 @@ export function useWorkflowDesignerV2() {
   const isSaving = ref(false)
   const fieldIssues = ref<LocatedV2Issue[]>([])
   const graphConflict = ref(false)
-  const canSave = computed(() => definition.value !== null && !isLoading.value && !isSaving.value && !isValidating.value && !graphConflict.value)
+  const canSave = computed(() => definition.value !== null && !isLoading.value && !isSaving.value && !isValidating.value && !graphConflict.value && !publicationRefreshRequired.value)
   const selectedNode = computed(() => nodes.value.find((node) => node.id === selectedNodeId.value) ?? null)
 
   function project(next: WorkflowDefinitionV2DTO): void {
@@ -103,6 +108,8 @@ export function useWorkflowDesignerV2() {
     const blank = createBlankWorkflow(init?.workflowId ?? '', init?.kind ?? 'task')
     if (init?.name) blank.name = init.name
     if (init?.description) blank.description = init.description
+    publicationRefreshRequired.value = false
+    history.value = createEditorHistory(getEditableContent(blank))
     project(blank)
     cleanContent = editableFingerprint(getEditableContent(blank))
     isDirty.value = false
@@ -112,12 +119,14 @@ export function useWorkflowDesignerV2() {
   async function load(workflowId: string, clearBeforeLoad = false): Promise<void> {
     if (isSaving.value) return
     const currentLoad = ++loadRevision
+    publicationRefreshRequired.value = false
     validationSequence++
     isValidating.value = false
     invalidateCatalog()
     const startedRevision = requestRevision
     isLoading.value = true
     if (clearBeforeLoad) {
+      history.value = null
       definition.value = null
       savedDefinition = null
       cleanContent = null
@@ -132,12 +141,14 @@ export function useWorkflowDesignerV2() {
       const result = await getWorkflow(workflowId, 'json')
       if (currentLoad !== loadRevision || startedRevision !== requestRevision) return
       if (!isV2Definition(result)) throw new Error('invalid_v2_definition')
+      history.value = createEditorHistory(getEditableContent(result))
       project(result)
-      savedDefinition = JSON.stringify(result)
+      savedDefinition = savedStamp(result)
       cleanContent = editableFingerprint(getEditableContent(result))
       isDirty.value = false
     } catch {
       if (currentLoad !== loadRevision || startedRevision !== requestRevision) return
+      history.value = null
       definition.value = null
       nodes.value = []
       edges.value = []
@@ -149,12 +160,14 @@ export function useWorkflowDesignerV2() {
   }
 
   function commitDocument(next: WorkflowDefinitionV2DTO): boolean {
-    if (isSaving.value || !isV2Definition(next)) return false
+    if (isSaving.value || publicationRefreshRequired.value || !isV2Definition(next)) return false
     const issue = documentStructureIssue(next, false)
     if (issue) { fieldIssues.value = mapV2Issues([issue], definition.value); return false }
     const fingerprint = editableFingerprint(getEditableContent(next))
     if (!graphConflict.value && definition.value && fingerprint === editableFingerprint(getEditableContent(definition.value))
       && next.workflow_id === definition.value.workflow_id && next.kind === definition.value.kind) { fieldIssues.value = []; return true }
+    const sameContext = definition.value?.workflow_id === next.workflow_id && definition.value?.kind === next.kind
+    history.value = history.value && sameContext ? commitEditorHistory(history.value, getEditableContent(next)) : createEditorHistory(getEditableContent(next))
     project(next)
     isDirty.value = fingerprint !== cleanContent
     fieldIssues.value = []
@@ -258,7 +271,7 @@ export function useWorkflowDesignerV2() {
 
   async function loadCatalog(): Promise<boolean> {
     if (!definition.value || isDirty.value || isSaving.value || isLoading.value || isValidating.value
-      || savedDefinition !== JSON.stringify(definition.value)) return false
+      || savedDefinition !== savedStamp(definition.value)) return false
     invalidateCatalog()
     const startedRevision = requestRevision
     const sequence = ++validationSequence
@@ -275,7 +288,7 @@ export function useWorkflowDesignerV2() {
   }
 
   async function save(): Promise<boolean> {
-    if (isSaving.value || isValidating.value || isLoading.value) return false
+    if (isSaving.value || isValidating.value || isLoading.value || publicationRefreshRequired.value) return false
     invalidateCatalog()
     if (!definition.value || graphConflict.value) {
       if (graphConflict.value) return false
@@ -293,8 +306,8 @@ export function useWorkflowDesignerV2() {
       await validateWorkflow({ definition: submitted })
       const saved = await saveWorkflow(submitted.workflow_id, submitted)
       if (!isV2Definition(saved)) throw new Error('invalid_saved_definition')
-      project(saved)
-      savedDefinition = JSON.stringify(saved)
+      installCanonical(saved)
+      savedDefinition = savedStamp(saved)
       cleanContent = editableFingerprint(getEditableContent(saved))
       isDirty.value = false
       notifySuccess('保存成功')
@@ -308,7 +321,47 @@ export function useWorkflowDesignerV2() {
     }
   }
 
-  return { revision, commitDocument, catalog, previewDefinition, previewWarnings, isValidating, invalidateCatalog, preflight, loadCatalog, definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
+  function installCanonical(saved: WorkflowDefinitionV2DTO): void {
+    const content = getEditableContent(saved)
+    history.value = history.value ? replaceEditorHistoryPresent(history.value, content) : createEditorHistory(content)
+    project(saved)
+    cleanContent = editableFingerprint(content)
+    savedDefinition = savedStamp(saved)
+    isDirty.value = false
+  }
+  const historyLocked = computed(() => isSaving.value || isLoading.value || isValidating.value || graphConflict.value || publicationRefreshRequired.value)
+  const canUndo = computed(() => !historyLocked.value && !!history.value?.past.length)
+  const canRedo = computed(() => !historyLocked.value && !!history.value?.future.length)
+  function restoreHistory(direction: 'undo' | 'redo'): boolean {
+    if (!definition.value || !history.value || !(direction === 'undo' ? canUndo.value : canRedo.value)) return false
+    history.value = direction === 'undo' ? undoEditorHistory(history.value) : redoEditorHistory(history.value)
+    project(assembleEditorDocument(definition.value, history.value.present))
+    isDirty.value = editableFingerprint(history.value.present) !== cleanContent
+    fieldIssues.value = []
+    return true
+  }
+  function undo(): boolean { return restoreHistory('undo') }
+  function redo(): boolean { return restoreHistory('redo') }
+  async function refreshPublished(): Promise<boolean> {
+    if (!definition.value || isSaving.value || isLoading.value) return false
+    const context = loadRevision
+    const submittedId = definition.value.workflow_id
+    isSaving.value = true
+    publicationRefreshRequired.value = true
+    try {
+      const saved = await getWorkflow(submittedId, 'json')
+      if (loadRevision !== context || !isV2Definition(saved) || saved.workflow_id !== submittedId || saved.kind !== definition.value.kind) throw new Error('invalid_publication_refresh')
+      installCanonical(saved)
+      publicationRefreshRequired.value = false
+      fieldIssues.value = []
+      return true
+    } catch (error) {
+      if (context === loadRevision) fieldIssues.value = issuesFromV2Error(error, definition.value)
+      return false
+    } finally { if (context === loadRevision) isSaving.value = false }
+  }
+
+  return { canUndo, canRedo, undo, redo, refreshPublished, publicationRefreshRequired, revision, commitDocument, catalog, previewDefinition, previewWarnings, isValidating, invalidateCatalog, preflight, loadCatalog, definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
     isSaving, fieldIssues, graphConflict, canSave, startNew, load, save, updateDefinition, replaceDefinition,
     updateNodes, updateEdges, updateNodeJson, applySnippetPatch }
 }

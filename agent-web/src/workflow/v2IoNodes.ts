@@ -18,7 +18,7 @@ export function writeIoLayout(layout: WorkflowDefinitionV2DTO['ui_layout'], p: I
   if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return layout
   const before = readIoLayout(layout)
   if (p.x === before.x && p.y === before.y) return layout
-  return { ...layout, pseudo: { ...layout?.pseudo, input: { ...p } } }
+  return { ...layout, pseudo: { ...layout?.pseudo, input: { ...layout.pseudo?.input, ...p } } }
 }
 export function buildIoNodes(d: WorkflowDefinitionV2DTO) {
   return [{ id: IO_INPUT_NODE_ID, type: 'pseudo' as const, position: readIoLayout(d.ui_layout), deletable: false, selectable: true as const,
@@ -67,7 +67,7 @@ export function addComment(uiLayout: WorkflowDefinitionV2DTO['ui_layout'], posit
 }
 
 export function updateComment(uiLayout: WorkflowDefinitionV2DTO['ui_layout'], id: string, patch: Partial<Pick<CanvasCommentDTO, 'x' | 'y' | 'width' | 'height' | 'text'>>): WorkflowDefinitionV2DTO['ui_layout'] {
-  const comments = readComments(uiLayout).map(comment => comment.id === id ? { ...comment, ...patch } : comment)
+  const comments = (Array.isArray(uiLayout.comments) ? uiLayout.comments : []).map(comment => comment && comment.id === id ? { ...comment, ...patch } : comment)
   return withComments(uiLayout, comments)
 }
 

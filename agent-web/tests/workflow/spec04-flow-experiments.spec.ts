@@ -104,7 +104,7 @@ describe('Spec 04 installed controlled Vue Flow event recipe (synthetic DOM mous
     await mouse(window, 'mouseup', 150, 100)
     expect(r.updates).toHaveLength(count)
   })
-  it.fails('RED Task 4: one continuous drag commits only once', async () => {
+  it('one continuous drag commits only once', async () => {
     const r = await recipe()
     r.store.nodeDragThreshold.value = 0; await nextTick()
     await mouse(r.wrapper.get('[data-id="first"]').element, 'mousedown', 30, 30)
@@ -113,4 +113,30 @@ describe('Spec 04 installed controlled Vue Flow event recipe (synthetic DOM mous
     await mouse(window, 'mouseup', 120, 100)
     expect(r.updates).toHaveLength(1)
   })
+  it('Escape cancels a preview drag without committing and the next drag still works', async () => {
+    const r = await recipe(); r.store.nodeDragThreshold.value = 0; await nextTick()
+    const first = r.wrapper.get('[data-id="first"]').element
+    await mouse(first, 'mousedown', 30, 30)
+    await mouse(window, 'mousemove', 90, 70)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await nextTick()
+    await mouse(window, 'mouseup', 90, 70)
+    expect(r.updates).toEqual([])
+    expect(r.nodes.value[0].position).toEqual({ x: 20, y: 20 })
+    await mouse(first, 'mousedown', 30, 30)
+    await mouse(window, 'mousemove', 60, 60)
+    await mouse(window, 'mouseup', 60, 60)
+    expect(r.updates).toHaveLength(1)
+    expect(r.nodes.value[0].position).toEqual({ x: 50, y: 50 })
+  })
+  it('a readonly transition cancels an in-progress gesture and restores the projection', async () => {
+    const r = await recipe(); r.store.nodeDragThreshold.value = 0; await nextTick()
+    await mouse(r.wrapper.get('[data-id="first"]').element, 'mousedown', 30, 30)
+    await mouse(window, 'mousemove', 90, 70)
+    r.readonly.value = true; await nextTick()
+    await mouse(window, 'mouseup', 90, 70)
+    expect(r.updates).toEqual([])
+    expect(r.store.findNode('first')?.position).toEqual({ x: 20, y: 20 })
+  })
+
 })

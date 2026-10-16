@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRe
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useConfirm } from '@/composables/useConfirm'
+import { useWorkflowEditorShortcuts } from '@/composables/useWorkflowEditorShortcuts'
 import { useWorkflowFieldDrafts } from '@/composables/useWorkflowFieldDrafts'
 import { draftWithin, type DraftOwner } from '@/workflow/fieldDrafts'
 import { planNodeDeletion } from '@/workflow/v2Deletion'
@@ -108,10 +109,11 @@ const saveState = computed(() => {
   return isNewMode.value ? '尚未创建' : '已保存'
 })
 const edgeDialogOpen = ref(false)
-const topologyReadonly = computed(() => !canEdit.value || !definition.value || isSaving.value || nodeFormInvalid.value || nodeJsonInvalid.value || jsonInvalid.value || metaInvalid.value)
+const topologyReadonly = computed(() => designer.publicationRefreshRequired.value || !canEdit.value || !definition.value || isSaving.value || nodeFormInvalid.value || nodeJsonInvalid.value || jsonInvalid.value || metaInvalid.value)
 /** 拓扑被冻结的具体原因；菜单 hint 与提示条共用，替代「存在未提交的草稿修改」这类静态文案。 */
 const draftBlockers = computed<string[]>(() => {
   const blockers: string[] = []
+  if (designer.publicationRefreshRequired.value) blockers.push('发布状态待刷新')
   if (!canEdit.value) blockers.push('当前角色只读')
   if (isSaving.value) blockers.push('正在保存')
   if (jsonInvalid.value) blockers.push('工作流 JSON 有语法错误')
@@ -355,7 +357,7 @@ watch(selectedNode, (value) => {
 }, { immediate: true })
 
 function onDocumentInput(event: Event): void {
-  if (!canEdit.value || isSaving.value) return
+  if (!canEdit.value || isSaving.value || designer.publicationRefreshRequired.value) return
   if (metaInvalid.value || nodeFormInvalid.value) {
     (event.target as HTMLTextAreaElement).value = jsonText.value
     return
@@ -370,7 +372,7 @@ function onDocumentInput(event: Event): void {
 }
 
 function onNodeInput(event: Event): void {
-  if (!canEdit.value || isSaving.value) return
+  if (!canEdit.value || isSaving.value || designer.publicationRefreshRequired.value) return
   if (activeFormInvalid.value) { (event.target as HTMLTextAreaElement).value = selectedNodeText.value; return }
   invalidateCatalog()
   selectedNodeText.value = (event.target as HTMLTextAreaElement).value
@@ -596,6 +598,9 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
   if (edgeDialogOpen.value || isDirty.value || jsonInvalid.value || nodeJsonInvalid.value || metaInvalid.value || nodeFormInvalid.value) event.preventDefault()
 }
 
+const composingInput = ref(false)
+const historyBlocked = computed(() => composingInput.value || topologyReadonly.value || edgeDialogOpen.value || nodeConfigOpen.value || propertiesOpen.value || pendingDeletion.value !== null || snippet.visible.value)
+useWorkflowEditorShortcuts({ composing: composingInput, blocked: () => historyBlocked.value, canUndo: () => designer.canUndo.value, canRedo: () => designer.canRedo.value, undo: designer.undo, redo: designer.redo })
 onMounted(() => { window.addEventListener('beforeunload', onBeforeUnload); document.addEventListener('keydown', onDeleteKey) })
 onBeforeUnmount(() => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('keydown', onDeleteKey) })
 onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
@@ -619,6 +624,8 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
         <router-link data-testid="designer-nav-monitoring" :to="`/workflow/${definition.workflow_id}/monitoring`">监测</router-link>
       </nav>
       <div class="designer-toolbar__actions">
+        <button data-testid="editor-undo" class="app-btn app-btn--secondary" :disabled="!designer.canUndo.value || historyBlocked" @click="designer.undo()">撤销</button>
+        <button data-testid="editor-redo" class="app-btn app-btn--secondary" :disabled="!designer.canRedo.value || historyBlocked" @click="designer.redo()">重做</button>
         <button v-if="canEdit" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady || !selectedNodeKeys.length" @click="snippet.open('copy')">复制选区</button>
         <button v-if="canEdit" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady" @click="openSnippetPaste()">粘贴片段</button>
         <button data-testid="properties-button" class="designer-toolbar__btn" @click="propertiesOpen = true">属性</button>
@@ -639,14 +646,15 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
         {{ issue.field }}: {{ issue.message }}
       </button>
     </div>
+    <p v-if="designer.publicationRefreshRequired.value" role="alert" data-testid="publication-refresh-required">发布已完成，正文状态待刷新。<button class="app-btn app-btn--secondary" :disabled="isSaving" @click="designer.refreshPublished()">重试刷新</button></p>
     <p v-if="descriptorState.error.value" data-testid="descriptors-error" role="status" class="designer-draft-blockers">{{ descriptorState.error.value }} <button type="button" class="app-btn app-btn--secondary" data-testid="descriptors-retry" @click="descriptorState.refresh()">重试</button></p>
     <p v-else-if="descriptorState.loading.value" data-testid="descriptors-loading" role="status" class="designer-draft-blockers">正在加载节点配置…</p>
     <p v-if="draftBlockers.length" data-testid="draft-blockers" role="status" class="designer-draft-blockers">编辑暂不可用：{{ draftBlockersText }}。处理完成后即可继续添加节点、连线或保存。</p>
     <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
-    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="load(definition.workflow_id)" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @loaded="completedInstances = $event" @select-node="onSelectNode" />
     <div class="designer-body">
-      <WorkflowCanvas ref="canvas" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu" />
+      <WorkflowCanvas ref="canvas" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="designer.publicationRefreshRequired.value || edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu" />
       <section class="designer-json-panel" data-workflow-draft>
         <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
           <strong>边 · 按声明顺序</strong>
@@ -670,7 +678,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
         <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
         <p>完整 DSL v2 JSON；状态和版本由服务器管理。</p>
         <div v-if="selectedEdge"><pre data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre><button class="app-btn app-btn--secondary" :disabled="topologyReadonly" @click="edgeDialogOpen = true">编辑边</button><button class="app-btn app-btn--danger" :disabled="topologyReadonly" @click="removeEdge">删除边</button></div>
-        <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onDocumentInput" />
+        <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" spellcheck="false" @input="onDocumentInput" />
       </section>
     </div>
     <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" :node-names="definition ? Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)])) : null" />
@@ -693,7 +701,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       </NodeConfigPanel>
       <button v-if="nodeConfigCloseBlocked && !legacyFormInvalid" type="button" class="app-btn app-btn--secondary" data-testid="keep-node-draft" @click="keepNodeDraft">保留草稿并关闭</button>
       <button v-if="nodeConfigCloseBlocked" type="button" class="app-btn app-btn--secondary" data-testid="discard-node-draft" @click="discardNodeDraft">放弃无效草稿</button>
-      <textarea v-if="selectedNode" class="designer-node-json" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving" spellcheck="false" @input="onNodeInput" />
+      <textarea v-if="selectedNode" class="designer-node-json" data-testid="node-json" :value="selectedNodeText" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" spellcheck="false" @input="onNodeInput" />
     </NodeConfigDialog>
     <DslPreviewDialog ref="dslPreview" :json="jsonText" :filename="`${definition?.workflow_id || 'workflow'}.json`" />
     <DslImportDialog ref="dslImport" @import="onImportDsl" />
@@ -709,7 +717,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       </div>
       <WorkflowMetaPanelV2 v-if="definition" :key="isNewMode ? 'new-document' : `saved:${definition.workflow_id}`" :definition="definition" :issues="fieldIssues" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" :kind-locked="!isNewMode" @patch="onMetaPatch" @draft-validity="onMetaValidity('workflow', $event)" />
     </WorkflowPropertiesDialog>
-    <WorkflowSecretsDialog ref="secretsDialog" :secrets="definition?.secrets ?? {}" :readonly="!canEdit || isSaving" @patch="value => onMetaPatch({ secrets: value })" />
+    <WorkflowSecretsDialog ref="secretsDialog" :secrets="definition?.secrets ?? {}" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" @patch="value => onMetaPatch({ secrets: value })" />
     <IoSchemaDialog v-if="definition" ref="ioSchemaDialog" :definition="definition" :catalog="catalog" :readonly="!canEdit || isSaving || jsonInvalid || nodeJsonInvalid" @patch="onMetaPatch" @semantic-validity="outputSemanticInvalid = $event" @draft-validity="onMetaValidity('io', $event)" />
   </div>
 </template>

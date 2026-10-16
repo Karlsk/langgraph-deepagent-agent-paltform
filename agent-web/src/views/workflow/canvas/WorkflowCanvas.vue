@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, markRaw, shallowRef, useId, watch } from 'vue'
+import { computed, markRaw, onBeforeUnmount, onMounted, shallowRef, useId, watch } from 'vue'
 import { VueFlow, useVueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
@@ -28,7 +28,8 @@ const flowId = `workflow-canvas-${useId()}`
 const flow = shallowRef<VueFlowStore | null>(useVueFlow(flowId))
 const localNodes = shallowRef<Node[]>(cloneV2Value(props.nodes))
 const localEdges = shallowRef<Edge[]>(cloneV2Value(props.edges))
-watch(() => props.nodes, (value) => { localNodes.value = cloneV2Value(value) })
+watch(() => props.nodes, (value) => { if (dragOrigin) cancelDrag(); localNodes.value = cloneV2Value(value) })
+watch(() => props.readonly, value => { if (value && dragOrigin) cancelDrag() })
 watch(() => props.edges, (value) => { localEdges.value = cloneV2Value(value) })
 
 const emit = defineEmits<{
@@ -124,22 +125,60 @@ function onEdgesUpdate(edges: Edge[]): void {
   if (!props.readonly) emit('update:edges', cloneV2Value(edges))
 }
 
+let dragOrigin: Node[] | null = null
+let dragCancelled = false
+function startDrag(): void {
+  if (props.readonly || dragOrigin) return
+  dragOrigin = cloneV2Value(props.nodes)
+  dragCancelled = false
+}
+function positionsChanged(before: Node[], after: Node[]): boolean {
+  return before.length !== after.length || after.some(node => {
+    const original = before.find(item => item.id === node.id)
+    return !original || original.position.x !== node.position.x || original.position.y !== node.position.y
+  })
+}
+function finishDrag(): void {
+  if (dragCancelled) { dragCancelled = false; return }
+  if (!dragOrigin) return
+  const origin = dragOrigin
+  dragOrigin = null
+  if (!props.readonly && positionsChanged(origin, localNodes.value)) onNodesUpdate(localNodes.value)
+}
+function cancelDrag(): void {
+  if (!dragOrigin) return
+  dragOrigin = null
+  dragCancelled = true
+  localNodes.value = cloneV2Value(props.nodes)
+  flow.value?.applyNodeChanges(props.nodes.map(node => ({ id: node.id, type: 'position', from: { ...node.position }, position: { ...node.position }, dragging: false })))
+}
+function cancelKey(event: KeyboardEvent): void { if (event.key === 'Escape') cancelDrag() }
+onMounted(() => { document.addEventListener('keydown', cancelKey); document.addEventListener('touchcancel', cancelDrag); document.addEventListener('pointercancel', cancelDrag) })
+onBeforeUnmount(() => { document.removeEventListener('keydown', cancelKey); document.removeEventListener('touchcancel', cancelDrag); document.removeEventListener('pointercancel', cancelDrag) })
 function onNodesChange(changes: NodeChange[]): void {
   flow.value?.applyNodeChanges(changes.filter(change => change.type === 'dimensions'))
   if (props.readonly) return
+  const positions = changes.filter(change => change.type === 'position')
+  if (dragCancelled && positions.length) {
+    if (positions.some(change => change.dragging === false)) dragCancelled = false
+    return
+  }
+  if (positions.some(change => change.dragging === true) && !dragOrigin) startDrag()
   flow.value?.applyNodeChanges(changes.filter(change => change.type !== 'remove' && change.type !== 'dimensions'))
   if (!changes.some(change => ['position', 'add', 'remove', 'replace'].includes(change.type))) return
   const removed = changes.flatMap(change => change.type === 'remove' ? [change.id] : [])
   if (removed.length) { removalPending = true; emit('delete-nodes', removed); queueMicrotask(() => { removalPending = false }); return }
-  let next = cloneV2Value(props.nodes)
+  let next = cloneV2Value(localNodes.value)
   for (const change of changes) {
-    if (change.type === 'position' && change.position) {
-      next = next.map((node) => node.id === change.id ? { ...node, position: { ...change.position! } } : node)
-    } else if (change.type === 'add') {
-      next.push(cloneV2Value(change.item))
-    }
+    if (change.type === 'position' && change.position) next = next.map(node => node.id === change.id ? { ...node, position: { ...change.position! } } : node)
+    else if (change.type === 'add') next.push(cloneV2Value(change.item))
   }
-  onNodesUpdate(next)
+  localNodes.value = next
+  if (dragOrigin) {
+    if (positions.some(change => change.dragging === false)) finishDrag()
+    return
+  }
+  if (positionsChanged(props.nodes, next)) onNodesUpdate(next)
 }
 
 function onEdgesChange(changes: EdgeChange[]): void {
@@ -186,6 +225,10 @@ function onEdgesChange(changes: EdgeChange[]): void {
       @pane-click="onPaneClick"
       @pane-context-menu="onPaneContextMenu"
       @node-context-menu="onNodeContextMenu"
+      @node-drag-start="startDrag"
+      @node-drag-stop="finishDrag"
+      @selection-drag-start="startDrag"
+      @selection-drag-stop="finishDrag"
       @nodes-change="onNodesChange"
       @edges-change="onEdgesChange"
     >
