@@ -140,6 +140,6 @@ defineExpose({ open, close })
 .workflow-secrets__empty { margin: 0; font-size: 13px; color: var(--color-text-tertiary); }
 .workflow-secrets__form { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
 .workflow-secrets__form label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.workflow-secrets__form input, .workflow-secrets__form select { flex: 1; padding: 4px 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
+.workflow-secrets__form input, .workflow-secrets__form select { flex: 1; padding: 4px 8px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); }
 .workflow-secrets__error { margin: 0; font-size: 12px; color: var(--color-danger-600); }
 </style>

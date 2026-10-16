@@ -1,0 +1,444 @@
+[
+  {
+    "name": "login initial light emulated system",
+    "body": "rgb(245, 246, 248)",
+    "height": 900,
+    "scheme": "light",
+    "scrollWidth": 1440,
+    "theme": "light",
+    "width": 1440
+  },
+  {
+    "name": "pre-fix inline button actual browser",
+    "background": "rgba(0, 0, 0, 0)",
+    "class": "el-button el-button--primary el-button--small is-link",
+    "color": "rgb(255, 255, 255)"
+  },
+  {
+    "name": "manual dark",
+    "body": "rgb(15, 20, 28)",
+    "height": 900,
+    "scheme": "dark",
+    "scrollWidth": 1440,
+    "theme": "dark",
+    "width": 1440
+  },
+  {
+    "name": "manual dark after refresh",
+    "body": "rgb(15, 20, 28)",
+    "height": 900,
+    "scheme": "dark",
+    "scrollWidth": 1440,
+    "theme": "dark",
+    "width": 1440
+  },
+  {
+    "name": "cross-tab storage light",
+    "body": "rgb(245, 246, 248)",
+    "height": 900,
+    "scheme": "light",
+    "scrollWidth": 1440,
+    "theme": "light",
+    "width": 1440
+  },
+  {
+    "name": "post-fix inline action",
+    "background": "rgba(0, 0, 0, 0)",
+    "color": "rgb(91, 80, 230)"
+  },
+  {
+    "name": "dark teleported dialog and select",
+    "body": "rgb(15, 20, 28)",
+    "height": 900,
+    "scheme": "dark",
+    "scrollWidth": 1440,
+    "theme": "dark",
+    "width": 1440
+  },
+  {
+    "name": "dialog input survives storage theme",
+    "value": null
+  },
+  {
+    "name": "resource narrow 390 dark",
+    "body": "rgb(15, 20, 28)",
+    "height": 844,
+    "scheme": "dark",
+    "scrollWidth": 390,
+    "theme": "dark",
+    "width": 390
+  },
+  {
+    "name": "resource error dialog light 390",
+    "body": "rgb(245, 246, 248)",
+    "height": 844,
+    "scheme": "light",
+    "scrollWidth": 390,
+    "theme": "light",
+    "width": 390
+  },
+  {
+    "name": "Agent long form text selection focus",
+    "same": true,
+    "before": {
+      "end": 430,
+      "focused": true,
+      "start": 429,
+      "value": "主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。"
+    },
+    "after": {
+      "end": 430,
+      "focused": true,
+      "start": 429,
+      "value": "主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。主题验收：保留长表单草稿。"
+    }
+  },
+  {
+    "name": "invalid JSON focus and selection through header mouse toggle",
+    "same": true,
+    "before": {
+      "end": 1,
+      "focused": true,
+      "start": 0,
+      "value": "{\"unfinished\""
+    },
+    "after": {
+      "end": 1,
+      "focused": true,
+      "start": 0,
+      "value": "{\"unfinished\""
+    }
+  },
+  {
+    "name": "selected node and invalid node JSON survive dark",
+    "selectedTitle": "节点 Theme model",
+    "before": {
+      "tag": "TEXTAREA",
+      "value": "{\"half\""
+    },
+    "after": {
+      "tag": "TEXTAREA",
+      "value": "{\"half\""
+    }
+  },
+  {
+    "name": "undo enabled after actual document edit",
+    "enabled": true
+  },
+  {
+    "name": "undo after theme restores document description",
+    "description": "Local fake data for theme verification only"
+  },
+  {
+    "name": "canvas light 1920",
+    "body": "rgb(245, 246, 248)",
+    "height": 1080,
+    "scheme": "light",
+    "scrollWidth": 1920,
+    "theme": "light",
+    "width": 1920
+  },
+  {
+    "name": "SSE gap replay continued in dark",
+    "body": "rgb(15, 20, 28)",
+    "height": 1080,
+    "scheme": "dark",
+    "scrollWidth": 1920,
+    "theme": "dark",
+    "width": 1920
+  },
+  {
+    "name": "four charts repeated theme",
+    "sameInstances": true,
+    "before": [
+      {
+        "canvas": "zr_0.0",
+        "height": 168,
+        "id": "ec_1792139154894",
+        "width": 295.75
+      },
+      {
+        "canvas": "zr_0.0",
+        "height": 168,
+        "id": "ec_1792139154895",
+        "width": 295.75
+      },
+      {
+        "canvas": "zr_0.0",
+        "height": 168,
+        "id": "ec_1792139154896",
+        "width": 295.75
+      },
+      {
+        "canvas": "zr_0.0",
+        "height": 168,
+        "id": "ec_1792139154897",
+        "width": 295.75
+      }
+    ],
+    "after": [
+      {
+        "canvas": "zr_0.0",
+        "height": 168,
+        "id": "ec_1792139154894",
+        "width": 295.75
+      },
+      {
+        "canvas": "zr_0.0",
+        "height": 168,
+        "id": "ec_1792139154895",
+        "width": 295.75
+      },
+      {
+        "canvas": "zr_0.0",
+        "height": 168,
+        "id": "ec_1792139154896",
+        "width": 295.75
+      },
+      {
+        "canvas": "zr_0.0",
+        "height": 168,
+        "id": "ec_1792139154897",
+        "width": 295.75
+      }
+    ],
+    "extraRequests": "",
+    "totals": [
+      "3",
+      "1",
+      "12",
+      "3"
+    ]
+  },
+  {
+    "name": "monitoring light 1440",
+    "body": "rgb(245, 246, 248)",
+    "height": 900,
+    "scheme": "light",
+    "scrollWidth": 1440,
+    "theme": "light",
+    "width": 1440
+  },
+  {
+    "name": "monitoring dark 1440",
+    "body": "rgb(15, 20, 28)",
+    "height": 900,
+    "scheme": "dark",
+    "scrollWidth": 1440,
+    "theme": "dark",
+    "width": 1440
+  },
+  {
+    "name": "monitoring light 1280",
+    "body": "rgb(245, 246, 248)",
+    "height": 800,
+    "scheme": "light",
+    "scrollWidth": 1280,
+    "theme": "light",
+    "width": 1280
+  },
+  {
+    "name": "monitoring dark 1280",
+    "body": "rgb(15, 20, 28)",
+    "height": 800,
+    "scheme": "dark",
+    "scrollWidth": 1280,
+    "theme": "dark",
+    "width": 1280
+  },
+  {
+    "name": "monitoring light 768",
+    "body": "rgb(245, 246, 248)",
+    "height": 1024,
+    "scheme": "light",
+    "scrollWidth": 768,
+    "theme": "light",
+    "width": 768
+  },
+  {
+    "name": "monitoring dark 768",
+    "body": "rgb(15, 20, 28)",
+    "height": 1024,
+    "scheme": "dark",
+    "scrollWidth": 768,
+    "theme": "dark",
+    "width": 768
+  },
+  {
+    "name": "cross-tab forced dark before remove",
+    "body": "rgb(15, 20, 28)",
+    "height": 1080,
+    "scheme": "dark",
+    "scrollWidth": 1920,
+    "theme": "dark",
+    "width": 1920
+  },
+  {
+    "name": "cross-tab remove returns current system light",
+    "body": "rgb(245, 246, 248)",
+    "height": 1080,
+    "scheme": "light",
+    "scrollWidth": 1920,
+    "theme": "light",
+    "width": 1920
+  },
+  {
+    "name": "registration route inherits dark with denied storage",
+    "scheme": "dark",
+    "theme": "dark"
+  },
+  {
+    "name": "registration direct initial light denied storage",
+    "scheme": "light",
+    "theme": "light"
+  },
+  {
+    "name": "manual toggle works with localStorage getter denied",
+    "scheme": "dark",
+    "theme": "dark"
+  },
+  {
+    "name": "in-memory manual dark persists across route with denied storage",
+    "scheme": "dark",
+    "theme": "dark"
+  },
+  {
+    "name": "existing WorkflowTraceDrawer component harness; no product route added",
+    "light": {
+      "background": "rgb(255, 255, 255)",
+      "color": "rgb(32, 41, 57)",
+      "pre": "rgb(243, 244, 247)"
+    },
+    "dark": {
+      "background": "rgb(28, 37, 51)",
+      "color": "rgb(240, 243, 248)",
+      "pre": "rgb(23, 30, 41)"
+    }
+  },
+  {
+    "name": "dark EP keyboard focus",
+    "outline": "rgb(170, 163, 255) solid 2px",
+    "theme": "dark"
+  },
+  {
+    "name": "dark actual model dialog colors",
+    "buttons": [
+      {
+        "bg": "rgba(0, 0, 0, 0)",
+        "text": "rgb(170, 163, 255)"
+      },
+      {
+        "bg": "rgba(0, 0, 0, 0)",
+        "text": "rgb(255, 154, 171)"
+      }
+    ],
+    "focus": "rgb(170, 163, 255)",
+    "focusStyle": "solid",
+    "focusWidth": "2px",
+    "surface": "rgb(28, 37, 51)",
+    "tags": [
+      {
+        "bg": "rgb(23, 30, 41)",
+        "text": "rgb(192, 201, 216)"
+      }
+    ],
+    "theme": "dark"
+  },
+  {
+    "name": "light actual model dialog colors",
+    "buttons": [
+      {
+        "bg": "rgba(0, 0, 0, 0)",
+        "text": "rgb(91, 80, 230)"
+      },
+      {
+        "bg": "rgba(0, 0, 0, 0)",
+        "text": "rgb(180, 35, 53)"
+      }
+    ],
+    "focus": "rgb(91, 80, 230)",
+    "focusStyle": "solid",
+    "focusWidth": "2px",
+    "surface": "rgb(255, 255, 255)",
+    "tags": [
+      {
+        "bg": "rgb(243, 244, 247)",
+        "text": "rgb(75, 85, 101)"
+      }
+    ],
+    "theme": "light"
+  },
+  {
+    "name": "light native PromptTextarea actual scoped boundary",
+    "bg": "rgb(255, 255, 255)",
+    "border": "rgb(124, 135, 152)",
+    "text": "rgb(32, 41, 57)"
+  },
+  {
+    "name": "dark native PromptTextarea actual scoped boundary",
+    "bg": "rgb(28, 37, 51)",
+    "border": "rgb(128, 144, 168)",
+    "text": "rgb(240, 243, 248)"
+  },
+  {
+    "name": "canvas existing layout dark resize attempt (actual 1920; helper tab was active)",
+    "body": "rgb(15, 20, 28)",
+    "height": 1080,
+    "scheme": "dark",
+    "scrollWidth": 1920,
+    "theme": "dark",
+    "width": 1920
+  },
+  {
+    "name": "canvas existing layout light resize attempt (actual 1920; helper tab was active)",
+    "body": "rgb(245, 246, 248)",
+    "height": 1080,
+    "scheme": "light",
+    "scrollWidth": 1920,
+    "theme": "light",
+    "width": 1920
+  },
+  {
+    "name": "misapplied viewport attempt; actual 1920",
+    "body": "rgb(245, 246, 248)",
+    "height": 1080,
+    "scheme": "light",
+    "scrollWidth": 1920,
+    "theme": "light",
+    "width": 1920
+  },
+  {
+    "name": "misapplied viewport attempt; actual 1920",
+    "body": "rgb(15, 20, 28)",
+    "height": 1080,
+    "scheme": "dark",
+    "scrollWidth": 1920,
+    "theme": "dark",
+    "width": 1920
+  },
+  {
+    "name": "canvas light actual 768 after auxiliary tabs closed",
+    "body": "rgb(245, 246, 248)",
+    "height": 1024,
+    "scheme": "light",
+    "scrollWidth": 768,
+    "theme": "light",
+    "width": 768
+  },
+  {
+    "name": "canvas dark actual 768 after auxiliary tabs closed",
+    "body": "rgb(15, 20, 28)",
+    "height": 1024,
+    "scheme": "dark",
+    "scrollWidth": 768,
+    "theme": "dark",
+    "width": 768
+  },
+  {
+    "name": "cleanup",
+    "logout": "fake login logged out through UI",
+    "theme": "owned origin preference removed through helper UI",
+    "tabs": "6,7,8 and cleanup helper closed",
+    "viewport": "reset"
+  }
+]

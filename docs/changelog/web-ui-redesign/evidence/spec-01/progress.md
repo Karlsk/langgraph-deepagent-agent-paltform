@@ -30,11 +30,11 @@
 - 当前唯一待确认：具体实施计划及其中登记的双主题颜色值；依据rdp-imp §3 / writing-plans handoff，计划实际呈现后等待确认。没有后端契约未决项。
 - 实施前读执行器/TDD要求；每任务专项及FE全量/type/build后commit。最后独立复核与验收分开，先持久化原始证据并验证，再删本任务scratch/测试资源，最后进行分支交付。
 
-## 当前进度
+## 准备阶段进度（历史）
 
 - 计划自检：UI01-A–D/T01-01–05及五类Review Focus均有任务和验证映射；模块接口一致；后续布局spec未纳入。
 - 准备期间两次只读探查路径不存在（tests/setup.ts、旧schema单数路径）已按实际文件定位纠正，不当作“无结果”或产品失败；无源文件变更。
-- 当前：基线完成，计划待审阅，Task1尚未开始。
+- 当时状态：基线完成，计划待审阅，Task1尚未开始。
 - 准备收口：38个计划/基线/导航链接与diff空白检查通过；三份原始基线日志解压逐字一致、manifest核对后，仅删除本任务baseline临时目录；未启动浏览器/服务/数据库。计划已在面板打开，等待确认。
 
 ## 实施（用户2026-10-16确认）
@@ -53,3 +53,10 @@ Task 2: complete (commits 331fd07..e12a845, tests: env NODE_OPTIONS=--require=/U
 - Task3测试准备纠正：authStorage mock补全实际导出、运行按钮改为已有run-task、关闭节点弹窗后才测undo；监测首屏现有loading会先建/卸载一组图，改为加载完成后记录四个活跃实例与初始计数，检查主题切换无新增。上述均为测试夹具/基线修正，不更改业务行为。
 - Task3实现：EChart现有实例setOption更新tooltip/坐标/线，CSS及当前Vue Flow颜色props接token，控件/handle/选中/minimap跟随；13类现有页面只改颜色/阴影，solid文字用text-on-solid。类型检查exit0，全量/生产build和完整相关套件执行中。
 - Task3最终：专项14、完整相关36/7文件、全量1484/163文件（下方原日志耗时为准）、type-check与build（9.39s）通过；原始失败/通过/完整门禁及当前变更源码指纹已保存task3/。开始Task4真实浏览器准备；专用IAB页6（初始about:blank），无真实后端或DB。
+Task 3: complete (commits e12a845..8be2540, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-16-web-ui-redesign-spec-01/node-network-guard.cjs npm --prefix agent-web run test -- tests/components/echart-card.spec.ts tests/views/theme-cross-path.spec.ts tests/theme-color-usage.spec.ts tests/views/workflow-editor-history.spec.ts tests/views/workflow-p6-sse-cross-path.spec.ts tests/views/workflow-monitoring-view.spec.ts tests/views/workflow-designer-real-flow.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  3.01s (transform 1.26s, setup 338ms, collect 2.19s, tests 1.16s, environment 894ms, prepare 296ms))
+- Task4独立整段复核完成：1项P1（solid文字选择器误中link/text）、3项P2（scoped原生边界、EP焦点变量、info语义遗漏）；无Critical/Minor。实际厂商+项目+scoped CSS消费者测试8项全部RED后集中修复，12项专项GREEN。真实浏览器复现白字透明按钮并确认修复，键盘focus为正式2px primary色；不重启整段复核。生产补修仅CSS/三个既有组件边界，不改业务。
+- Task4最终覆盖率门禁已在补修后重跑；前一轮1484覆盖运行作为修复前证据保留。浏览器使用专属loopback fake，仅合成账号/数据；系统颜色通过测试入口模拟，不改OS设置。
+
+- Task4最终：1492/164文件（带coverage61.69s）、type-check/build（8.51s）exit0；20模块语句98.62%/分支87.53%/函数90.03%，useTheme和EChart语句100%。独立4项已修复；真实浏览器完成偏好/拒绝存储/表单/浮层/画布/四图/SSE与视口矩阵。实际12组消费者对比达标。
+- 浏览器范围记录：系统主题和getter拒绝为本任务head模拟；storage为真实跨tab事件；现有WorkflowTraceDrawer用专属组件harness，无产品路由。未操作OS IME。390固定宽度裁切、较窄画布工具栏拥挤是未改的既有布局，交Spec03/07；认证卸载ElForm width警告已完整留档，无未处理JS异常。
+- 资源清理：专用IAB6/7/8/9关闭、viewport reset、fake登录注销及主题remove；owned exec sessions主动退出130，49731/49962确认ECONNREFUSED。ps在默认sandbox被拒绝，没有据此猜测/杀其他进程；资源身份/退出记录已持久化。最终证据解压核对完成，等待Task4任务完成记录及文档提交。

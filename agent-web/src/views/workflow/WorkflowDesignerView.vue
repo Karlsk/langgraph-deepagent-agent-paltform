@@ -922,7 +922,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 .designer-toolbar__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .designer-properties__meta { display: flex; align-items: center; gap: 16px; }
 .designer-properties__meta label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }
-.designer-properties__meta input, .designer-properties__meta select { padding: 4px 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
+.designer-properties__meta input, .designer-properties__meta select { padding: 4px 8px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); }
 .designer-toolbar__btn { padding: 4px 12px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); cursor: pointer; }
 .designer-toolbar__btn:disabled { opacity: .5; cursor: not-allowed; }
 .designer-toolbar__save { border-color: var(--color-primary-500); background: var(--color-primary-500); color: var(--color-text-on-solid); }

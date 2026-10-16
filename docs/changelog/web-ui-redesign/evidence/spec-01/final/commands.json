@@ -1,0 +1,48 @@
+{
+  "cwd": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+  "environment": "NODE_OPTIONS=--require=<owned-workspace>/node-network-guard.cjs; maxWorkers=2; no real network/LLM",
+  "runs": [
+    {
+      "command": ".venv/bin/python -B <owned-workspace>/run_final_fe.py",
+      "log": "executor/task4-final-frontend.log.gz",
+      "exit": 0,
+      "tests": 1492,
+      "files": 164,
+      "seconds": 61.69
+    },
+    {
+      "command": "npm --prefix agent-web run type-check",
+      "log": "executor/task4-final-typecheck.log.gz",
+      "exit": 0
+    },
+    {
+      "command": "npm --prefix agent-web run build",
+      "log": "executor/task4-final-build.log.gz",
+      "exit": 0,
+      "seconds": 8.51
+    },
+    {
+      "command": "NODE_OPTIONS=--require=<owned-workspace>/node-network-guard.cjs npm --prefix agent-web run test -- tests/theme-consumer-contrast.spec.ts --maxWorkers=2",
+      "log": "executor/task4-review-red.log.gz",
+      "exit": 1,
+      "testsFailed": 8
+    },
+    {
+      "command": "NODE_OPTIONS=--require=<owned-workspace>/node-network-guard.cjs npm --prefix agent-web run test -- tests/theme-consumer-contrast.spec.ts tests/theme-contrast.spec.ts tests/theme-color-usage.spec.ts --maxWorkers=2",
+      "log": "executor/task4-review-green.log.gz",
+      "exit": 0,
+      "testsPassed": 12
+    },
+    {
+      "command": "pre-fix full coverage run",
+      "log": "executor/final-frontend.log.gz",
+      "exit": 0,
+      "tests": 1484,
+      "acceptedAsFinal": false
+    }
+  ],
+  "limitations": [
+    "Default sandbox ps denied; owned exec sessions stopped with ctrl-C, ports separately confirmed ECONNREFUSED.",
+    "Browser role ambiguity/AX role mismatch and viewport applied to newest tab were harness operation issues, corrected before acceptance. Original actual dimensions retained in browser-checks.json."
+  ]
+}

@@ -1,0 +1,132 @@
+- complementary:
+  - generic: A
+  - strong: Agent Web
+  - generic: AI Agent Platform
+  - generic "theme@example.test"
+  - menubar:
+    - menuitem "对话":
+      - text: 对话
+    - menuitem "AgentApp 总览":
+      - text: AgentApp 总览
+    - menuitem "工作流管理":
+      - text: 工作流管理
+    - menuitem "Agent 管理":
+      - text: Agent 管理
+    - menuitem "子代理管理":
+      - text: 子代理管理
+    - menuitem "技能管理":
+      - text: 技能管理
+    - menuitem "MCP 管理":
+      - text: MCP 管理
+    - menuitem "模型管理" [expanded]:
+      - generic: 模型管理
+      - menu:
+        - menuitem "活跃提供商"
+        - menuitem "回收站":
+          - text: 回收站
+    - menuitem "系统设置":
+      - generic: 系统设置
+  - button "折叠侧边栏":
+  - generic: v0.1.0
+- button "全屏":
+- button "切换到浅色主题" [pressed]:
+- button "用户信息":
+- navigation "Breadcrumb":
+  - link "首页"
+- strong: 编辑工作流
+- main:
+  - link "返回工作流管理":
+    - /url: /workflow
+    - text: ←
+  - generic: T
+  - strong: Theme demo long workflow
+  - generic: 任务型 · 已保存
+  - generic: draft · v7
+  - navigation "工作流应用导航":
+    - link "访问 API":
+      - /url: /workflow/theme-demo/api
+    - link "日志":
+      - /url: /workflow/theme-demo/logs
+    - link "监测":
+      - /url: /workflow/theme-demo/monitoring
+  - button "添加节点"
+  - button "撤销" [disabled]
+  - button "重做"
+  - button "复制选区"
+  - button "粘贴片段"
+  - button "属性"
+  - button "返回结果"
+  - button "Secrets"
+  - button "预览"
+  - button "导入"
+  - button "预检（不保存）"
+  - button "读取已保存目录"
+  - generic: 暂定候选
+  - button "保存"
+  - region "工作流发布与运行":
+    - textbox "发布备注（可选）"
+    - button "发布已保存版本"
+    - button "版本历史"
+    - button "Task 试运行"
+    - dialog "Task 试运行":
+      - heading "Task 试运行" [level=2]
+      - button "Close this dialog":
+      - paragraph: 运行服务器当前已保存定义（包括草稿）。按声明提供 inputs；object/list/json 使用 JSON。
+      - paragraph: draft · v7
+      - text: question · str · 必填
+      - generic: A long test question
+      - textbox "question · str · 必填 A long test question": A fake theme test
+      - button "运行"
+      - paragraph: 运行 theme-run · v7
+      - heading "执行结果" [level=3]
+      - paragraph: theme-run · v7 · 1000 ms
+      - generic: "{ \"answer\": \"theme stream result\" }"
+      - button "查看运行审计树"
+  - complementary "画布运行实例":
+    - paragraph: 实时过程 · theme-run · v7 · 已停止交付
+    - list:
+      - 'button "Theme model · success · theme-run / e1 { \"response\": \"finished\" }"':
+        - text: Theme model · success · theme-run / e1
+        - generic: "{ \"response\": \"finished\" }"
+    - paragraph: 只读审计 · theme-run · v— · 点击实例定位图节点；非实时状态。
+    - button "读取完成态"
+    - list
+  - complementary:
+    - region "有序分支":
+      - text: 分支来源
+      - combobox "分支来源":
+        - option "Theme model" [selected]
+        - option "Result"
+      - paragraph: 条件从上到下 first-match；全部未命中会报错。多个无条件出口表示并行。
+      - list:
+        - generic: 无条件 → Result
+        - button "上移" [disabled]
+        - button "下移" [disabled]
+        - button "编辑"
+        - button "删除"
+  - strong: 开始
+  - generic: 1 个字段
+  - generic: 用户输入 Schema
+  - generic: 🤖
+  - generic: Theme model
+  - list:
+    - listitem: theme-run / e1 · success
+  - button "在节点旁添加": ＋
+  - generic: 🏁
+  - generic: Result
+  - button "在节点旁添加": ＋
+  - generic: ⏹
+  - generic: END
+  - button:
+  - button:
+  - button:
+  - button:
+  - img "Vue Flow mini map"
+  - navigation "按声明顺序选择边":
+    - strong: 边 · 按声明顺序
+    - list:
+      - button "1 · Theme model → Result · 无条件"
+      - button "2 · Result → END · 无条件"
+  - heading "工作流定义" [level=2]
+  - paragraph: 完整 DSL v2 JSON；状态和版本由服务器管理。
+  - textbox: "{ \"schema_version\": \"2\", \"name\": \"Theme demo long workflow\", \"description\": \"Local fake data for theme verification only\", \"entry_point\": \"llm\", \"inputs\": [ { \"key\": \"question\", \"type\": \"str\", \"required\": true, \"description\": \"A long test question\", \"default\": null } ], \"outputs\": [ { \"key\": \"answer\", \"type\": \"str\", \"required\": true, \"description\": \"Result\", \"default\": null } ], \"features\": { \"memory\": null, \"streaming\": false, \"timeout\": 30, \"allow_private_networks\": false }, \"config\": {}, \"secrets\": {}, \"state\": {}, \"max_cycles\": 10, \"nodes\": [ { \"key\": \"llm\", \"type\": \"llm\", \"name\": \"Theme model\", \"inputs\": { \"prompt\": \"Please answer ${input.question}\" }, \"config\": { \"provider_ref\": \"theme/mock\" }, \"outputs\": [ { \"key\": \"response\", \"type\": \"str\", \"required\": true, \"description\": \"Response\", \"default\": null }, { \"key\": \"model\", \"type\": \"str\", \"required\": true, \"description\": \"Model\", \"default\": null }, { \"key\": \"tokens\", \"type\": \"json\", \"required\": true, \"description\": \"Usage\", \"default\": null } ], \"is_answer\": false }, { \"key\": \"output\", \"type\": \"output\", \"name\": \"Result\", \"inputs\": { \"answer\": { \"ref\": [ \"nodes\", \"llm\", \"outputs\", \"response\" ] } }, \"config\": {}, \"outputs\": [ { \"key\": \"answer\", \"type\": \"str\", \"required\": true, \"description\": \"Result\", \"default\": null } ], \"is_answer\": false } ], \"edges\": [ { \"source\": \"llm\", \"target\": \"output\", \"condition\": null, \"label\": null }, { \"source\": \"output\", \"target\": \"END\", \"condition\": null, \"label\": null } ], \"ui_layout\": { \"nodes\": { \"llm\": { \"x\": 0, \"y\": 0 }, \"output\": { \"x\": 300, \"y\": 160 } } }, \"workflow_id\": \"theme-demo\", \"kind\": \"task\", \"version\": 7, \"status\": \"draft\" }"

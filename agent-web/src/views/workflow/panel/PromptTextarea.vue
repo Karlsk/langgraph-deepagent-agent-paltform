@@ -149,7 +149,7 @@ async function onSelect(value: { ref: string[] } | string): Promise<void> {
 .prompt-textarea__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .prompt-textarea__title { font-size: 12px; font-weight: 600; color: var(--color-text-secondary); }
 .prompt-textarea__count { font-size: 12px; color: var(--color-text-tertiary); }
-.prompt-textarea textarea { min-height: 72px; resize: vertical; padding: 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); font-family: var(--app-font-mono, monospace); font-size: 12px; line-height: 1.6; }
+.prompt-textarea textarea { min-height: 72px; resize: vertical; padding: 8px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-bg-surface); font-family: var(--app-font-mono, monospace); font-size: 12px; line-height: 1.6; }
 .prompt-textarea__ref { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px dashed var(--color-border-default); border-radius: var(--radius-md); }
 .prompt-textarea__ref code { font-size: 12px; color: var(--color-primary-500); }
 .prompt-textarea p[role="alert"] { color: var(--color-danger-600); font-size: 12px; }

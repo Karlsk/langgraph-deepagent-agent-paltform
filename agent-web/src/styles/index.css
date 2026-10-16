@@ -27,6 +27,7 @@
   --color-border-strong: #5d687a;
   --color-focus-ring: #5b50e6;
   --color-primary-rgb: 91, 80, 230;
+  --color-info-rgb: 75, 85, 101;
   --color-success-rgb: 17, 117, 88;
   --color-warning-rgb: 146, 91, 10;
   --color-danger-rgb: 180, 35, 53;
@@ -75,6 +76,14 @@
   --el-color-danger-light-9: color-mix(in srgb, var(--color-danger-600) 10%, var(--color-bg-surface));
   --el-color-danger-dark-2: color-mix(in srgb, var(--color-danger-600) 80%, var(--color-text-primary));
   --el-color-danger-rgb: var(--color-danger-rgb);
+  --el-color-info: var(--color-text-secondary);
+  --el-color-info-light-3: var(--color-text-tertiary);
+  --el-color-info-light-5: var(--color-border-control);
+  --el-color-info-light-7: var(--color-border-default);
+  --el-color-info-light-8: var(--color-border-default);
+  --el-color-info-light-9: var(--color-bg-subtle);
+  --el-color-info-dark-2: var(--color-text-primary);
+  --el-color-info-rgb: var(--color-info-rgb);
   --el-border-color: var(--color-border-control);
   --el-border-color-light: var(--color-border-default);
   --el-border-color-lighter: var(--color-border-default);
@@ -143,6 +152,7 @@
   --color-border-strong: #a0aec0;
   --color-focus-ring: #aaa3ff;
   --color-primary-rgb: 170, 163, 255;
+  --color-info-rgb: 192, 201, 216;
   --color-success-rgb: 103, 214, 172;
   --color-warning-rgb: 246, 199, 106;
   --color-danger-rgb: 255, 154, 171;
@@ -303,14 +313,15 @@ body {
 }
 :where(pre, code) { color: var(--color-text-primary); background: var(--color-bg-subtle); }
 :where(a) { color: var(--color-primary-500); }
-.el-button--primary:not(.is-plain),
-.el-button--success:not(.is-plain),
-.el-button--warning:not(.is-plain),
-.el-button--danger:not(.is-plain) {
+.el-button--primary:not(.is-plain):not(.is-link):not(.is-text),
+.el-button--success:not(.is-plain):not(.is-link):not(.is-text),
+.el-button--warning:not(.is-plain):not(.is-link):not(.is-text),
+.el-button--danger:not(.is-plain):not(.is-link):not(.is-text) {
   --el-button-text-color: var(--color-text-on-solid);
   --el-button-hover-text-color: var(--color-text-on-solid);
   --el-button-active-text-color: var(--color-text-on-solid);
 }
+.el-button { --el-button-outline-color: var(--color-focus-ring); }
 /* Teleported elements inherit these root tokens without depending on the app shell. */
 .el-overlay { background-color: var(--color-overlay-mask); }
 .el-dropdown-menu, .el-select-dropdown, .el-picker-panel, .el-popover.el-popper, .el-popper.is-light {

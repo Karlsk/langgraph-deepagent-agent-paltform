@@ -75,6 +75,8 @@ tests/           # Vitest 测试（design-tokens / router / request / 组件与�
 
 Element Plus 通过 `--el-color-*` 与派生light-3/5/7/8/9、dark-2、rgb映射品牌/语义色；bg/fill/input/menu/overlay/placeholder/disabled/shadow/radius全部读取正式token，Teleport浮层从根继承。`border-default`仅装饰分隔，`border-control`用于操作边界。正文/辅助/语义文字≥4.5:1，控件和焦点≥3:1；solid按钮用text-on-solid，不能把bg-surface当文字色。
 
+实心EP按钮才使用text-on-solid，排除is-link/is-text/is-plain；行内操作保留语义文字色。info系列映射text-secondary/bg-subtle等中性token，按钮outline明确消费focus-ring。原生输入的scoped样式也必须使用border-control，不能覆盖全局边界后退回装饰色。`tests/theme-consumer-contrast.spec.ts`加载实际厂商/项目/编译scoped CSS验证消费者级联，真实浏览器仍是必需验收。
+
 Vue Flow和ECharts消费同一组token；主题变化不得改图/dirty/undo、重挂业务页、初始化新图表或重新请求统计。组件局部样式只引用正式token，不硬编码十六进制/rgb、不留未知旧名或fallback；新增颜色先在index.css定义。
 
 **契约执行者**：`tests/design-tokens.spec.ts`保留EP/画布/shell/动效门禁，`tests/theme-contrast.spec.ts`读取实际CSS计算基础/soft背景及solid按钮对比度；主题行为和真实浏览器验证另行执行，不能用CSS字符串断言代替交互验收。

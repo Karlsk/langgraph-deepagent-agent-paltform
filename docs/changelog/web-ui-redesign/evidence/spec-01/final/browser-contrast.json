@@ -1,0 +1,98 @@
+[
+  {
+    "name": "dark actual model dialog colors keyboard focus",
+    "foreground": "rgb(170, 163, 255)",
+    "background": "rgb(28, 37, 51)",
+    "contrast": 6.8968,
+    "minimum": 3,
+    "pass": true
+  },
+  {
+    "name": "dark actual model dialog colors link text",
+    "foreground": "rgb(170, 163, 255)",
+    "background": "rgb(28, 37, 51)",
+    "contrast": 6.8968,
+    "minimum": 4.5,
+    "pass": true
+  },
+  {
+    "name": "dark actual model dialog colors link text",
+    "foreground": "rgb(255, 154, 171)",
+    "background": "rgb(28, 37, 51)",
+    "contrast": 7.6827,
+    "minimum": 4.5,
+    "pass": true
+  },
+  {
+    "name": "dark actual model dialog colors info tag",
+    "foreground": "rgb(192, 201, 216)",
+    "background": "rgb(23, 30, 41)",
+    "contrast": 10.0366,
+    "minimum": 4.5,
+    "pass": true
+  },
+  {
+    "name": "light actual model dialog colors keyboard focus",
+    "foreground": "rgb(91, 80, 230)",
+    "background": "rgb(255, 255, 255)",
+    "contrast": 5.6226,
+    "minimum": 3,
+    "pass": true
+  },
+  {
+    "name": "light actual model dialog colors link text",
+    "foreground": "rgb(91, 80, 230)",
+    "background": "rgb(255, 255, 255)",
+    "contrast": 5.6226,
+    "minimum": 4.5,
+    "pass": true
+  },
+  {
+    "name": "light actual model dialog colors link text",
+    "foreground": "rgb(180, 35, 53)",
+    "background": "rgb(255, 255, 255)",
+    "contrast": 6.4966,
+    "minimum": 4.5,
+    "pass": true
+  },
+  {
+    "name": "light actual model dialog colors info tag",
+    "foreground": "rgb(75, 85, 101)",
+    "background": "rgb(243, 244, 247)",
+    "contrast": 6.8525,
+    "minimum": 4.5,
+    "pass": true
+  },
+  {
+    "name": "light native PromptTextarea actual scoped boundary boundary",
+    "foreground": "rgb(124, 135, 152)",
+    "background": "rgb(255, 255, 255)",
+    "contrast": 3.6357,
+    "minimum": 3,
+    "pass": true
+  },
+  {
+    "name": "light native PromptTextarea actual scoped boundary text",
+    "foreground": "rgb(32, 41, 57)",
+    "background": "rgb(255, 255, 255)",
+    "contrast": 14.6069,
+    "minimum": 4.5,
+    "pass": true
+  },
+  {
+    "name": "dark native PromptTextarea actual scoped boundary boundary",
+    "foreground": "rgb(128, 144, 168)",
+    "background": "rgb(28, 37, 51)",
+    "contrast": 4.7529,
+    "minimum": 3,
+    "pass": true
+  },
+  {
+    "name": "dark native PromptTextarea actual scoped boundary text",
+    "foreground": "rgb(240, 243, 248)",
+    "background": "rgb(28, 37, 51)",
+    "contrast": 13.8645,
+    "minimum": 4.5,
+    "pass": true
+  }
+]
