@@ -2,6 +2,7 @@
 
 > 状态：已实施、已验收、文档已收口（2026-10-16）。产品尚未上线，无历史版本兼容要求。依赖：[spec 01](spec-01-node-descriptors-consistency.md)、[spec 02](spec-02-output-contract.md)、[spec 03](spec-03-node-forms-references.md)。
 > 目标：所有编辑入口产生相同文档结果，Loop和分支结构可见，用户能够定位、修正和撤销操作。
+> 2026-10-16复验发现的两处S04-03冲突缺陷已修复并补充验收，当前补充结论见[修复报告](evidence/spec-04/conflict-fix/verification-report.md)。
 
 ## 1. 范围与现状
 
@@ -121,3 +122,5 @@ S04-24：history只在会话内，数量上限固定为100项，不做跨页持�
 2026-10-16用户批准九任务计划及§4.22，开始本地当前分支实施。E01已冻结所有权/原子安装规则，并取得已安装Vue Flow合成DOM鼠标事件配方；原生浏览器仍待E10验收。
 
 2026-10-16按用户批准的九任务计划与CONTRACT-v2§4.22完成E01–E10、S04-01–24，独立整段复核、集中修复、七维验收和十类真实浏览器场景均通过。最终unit4460、完整workflow PG402、前端1576/164，workflow覆盖94.225%、受影响前端27模块覆盖99.16%行。中文组合事件为真实浏览器中明确合成的CompositionEvent，未声称操作系统输入法候选窗口验收。没有默认出口或历史兼容层。实现/命令/边界见[最终验收报告](evidence/spec-04/final/verification-report.md)与[唯一账本](evidence/spec-04/progress.md)。
+
+同日用户另行调用rdp-verification，补充复验发现旧图删边与父对象整值替换两处并发修改丢失，S04-03/E02/E03/E10重新打开；用户明确要求修复后，新增13项回归取得9失败/4通过的RED，两个私有检查修复后13/13及相关80/80通过。限定独立复核无遗留问题；最新全量unit4460、前端1589/165及静态/类型/构建通过，workflow覆盖94.225%、受影响前端99.19%行。此前PG402及正常浏览器路径仅按未变化范围复用，未声称本次重跑。两项Major关闭，当前补充验收见[修复报告](evidence/spec-04/conflict-fix/verification-report.md)，此前记录保留其执行时点。

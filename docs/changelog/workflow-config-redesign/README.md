@@ -1,7 +1,7 @@
 # Workflow 配置与编排改造 specs
 
 > 2026-10-14 文档收口。**产品尚未上线，采用一套当前契约，无历史版本兼容要求。**
-> Spec 01–03 已实施、验收并完成文档收口；Spec 04 设计已收口、待实施。
+> Spec 01–04 已实施、验收并完成文档收口；Spec04同日复验的两处冲突缺陷已[修复验收](evidence/spec-04/conflict-fix/verification-report.md)（2026-10-16）。
 > 产品调查基线：Python `workflow-reimp` / `f0ec797b`；Go 对照 `go-hify` / `59d701c`。
 
 ## 1. 产品前提与范围
@@ -56,3 +56,5 @@
 2026-10-15 Spec04已形成[九任务实施计划及拟新增§4.22](../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-04.md)，待用户审阅批准；[唯一账本](evidence/spec-04/progress.md)记录当前准备状态。用户已明确不提供默认出口，沿用手动配置正式output/chat Answer及当前保存校验；产品编码尚未开始。
 
 2026-10-16 Spec04已按获批[九任务计划与§4.22](../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-04.md)完成E01–E10、S04-01–24、一次独立整段复核及集中修复、七维/真实PG/十类浏览器验收。最终unit4460、PG402、前端1576/164通过，后端覆盖94.225%、受影响前端覆盖99.16%行。见[最终报告](evidence/spec-04/final/verification-report.md)、[独立复核](evidence/spec-04/final/review.md)及[唯一账本](evidence/spec-04/progress.md)。全部01–04已实施验收；无默认出口、无历史格式兼容层，未推送/合并/部署。
+
+2026-10-16 Spec04补充复验发现的S04-03两处Major已获用户授权修复：新增13回归RED→GREEN，相关80、最新前端1589/165、unit4460及静态/类型/构建通过；限定独立复核无遗留，E02/E03/E10补充关闭。当前补充结论见[修复报告](evidence/spec-04/conflict-fix/verification-report.md)；PG402及原浏览器正常路径沿用未变化范围证据，未冒充新跑。

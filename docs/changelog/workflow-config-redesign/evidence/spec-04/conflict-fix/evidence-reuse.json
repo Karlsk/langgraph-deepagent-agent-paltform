@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "base_head": "e27477e631dd6bb98db9a1eacee440678f41fdf1",
+  "previous_verified_files": 777,
+  "unchanged_previous_files": 776,
+  "changed_previous_files": [
+    "agent-web/src/workflow/v2Graph.ts"
+  ],
+  "additional_tests": [
+    "agent-web/tests/workflow/concurrent-graph-edits.spec.ts"
+  ],
+  "scope": "Only two private conflict guards; backend, DTOs, schema, locks and configuration unchanged. Prior PG402 applies byte-for-byte to backend; prior browser10 is reused for unchanged ordinary successful UI flows, not claimed as rerun of new stale graph conflicts. New conflicts require fresh real coordinator tests and frontend regression.",
+  "not_claimed": [
+    "fresh PostgreSQL execution",
+    "fresh browser ten-family run",
+    "OS-native IME candidate window",
+    "production load SLA"
+  ]
+}

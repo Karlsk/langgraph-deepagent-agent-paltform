@@ -118,7 +118,8 @@ function mergeKeyedArray(original: unknown[], edited: unknown[], current: unknow
 function mergeChangedPaths(original: unknown, edited: unknown, current: unknown, path: string): unknown {
   if (sameValue(original, edited)) return cloneV2Value(current)
   if (isRecord(original) && isRecord(edited)) {
-    const result: Record<string, unknown> = isRecord(current) ? cloneV2Value(current) : {}
+    if (!isRecord(current)) throw Object.assign(new Error('concurrent_object_edit'), { field: path })
+    const result: Record<string, unknown> = cloneV2Value(current)
     for (const key of new Set([...Object.keys(original), ...Object.keys(edited)])) {
       if (!(key in edited)) {
         if (!sameValue(original[key], result[key])) throw Object.assign(new Error('concurrent_field_delete'), { field: `${path}/${key}` })
@@ -253,6 +254,7 @@ export function applyV2Graph(
       for (const [originalIndex, original] of snapshot.entries()) {
         if (kept.has(originalIndex)) continue
         const index = findCurrentEdge(original, currentEdges, new Set([...used, ...deleted]), unchangedEdges ? originalIndex : undefined)
+        if (!sameValue(original, currentEdges[index])) throw Object.assign(new Error('concurrent_edge_delete'), { field: `edges/${index}` })
         deleted.add(index)
       }
     }

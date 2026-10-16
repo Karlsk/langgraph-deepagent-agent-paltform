@@ -174,3 +174,11 @@
 **Loop与实例**：body由明确成员操作管理，普通位置变化不入/离组；成员变更有预览、确认及取消。容器移动带成员仅改布局，每key一次位移；外层handle连接loop，内部边表达真实执行顺序。跨界/嵌套/共享/body fan-out/回边遵现有限制，不生成隐含边；不完整可保留待修草稿，正式预检不降级。删除复用保留/连同成员删除，失效数据引用保留定位。运行overlay以node_key及准确execution_id/iteration/sub-run展示实例，临时debug准确命名；网络、预检、run、overlay与debug不进编辑history。
 
 **验收**：E01–E10、S04-01–24与Spec04§8十类浏览器场景全部满足；真实Vue Flow鼠标/handle、一次性PG、完整自动门禁、独立整段复核和rdp-verification不可互相替代。冻结DSL、GraphBuilder/NodeDeps/RunResult/RunContext、公共API/DTO/异常族继续以此前条款为准；本节不增加后端公共签名。
+
+## 2026-10-16 S04-03 复验修复补充
+
+用户在独立rdp-verification发现两处Major后授权修复；复用本计划与§4.22，不增加功能或公开接口。E02/E03/E10曾重新打开，修复结果见[补充报告](../../changelog/workflow-config-redesign/evidence/spec-04/conflict-fix/verification-report.md)，唯一进度仍在原账本。
+
+- [x] 新增13项真实helper/coordinator回归，RED 9失败/4通过；定位旧图删边和已替换/删除父对象的嵌套修改丢失。
+- [x] 两处私有guard修复，相关80/80与全量前端1589/165、unit4460、静态/类型/构建通过；冻结签名17通过。
+- [x] 限定独立复核无遗留，补充七维验收与文档同步；PG402和原浏览器正常路径按未变化范围复用并明确标识，未声明新跑。

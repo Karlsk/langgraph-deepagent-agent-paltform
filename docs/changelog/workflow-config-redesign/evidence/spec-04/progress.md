@@ -100,3 +100,21 @@ Task 9: complete (commits a24e6aa..f75a3df, tests: uv run --no-sync python .supe
 
 - Task9 closing: persistent evidence SHA256 and raw-log round trips verified; task9 completion log compared byte-for-byte before scratch deletion. Owned browser logged out/closed, viewport restored; API/Vite stopped; exact labelled tmpfs PG removed and all three ports released. Only this plan workspace removed; source/node_modules, durable evidence and sibling workspaces preserved.
 - Finishing-a-development-branch: following the existing user decision, keep local workflow-reimp and commits; no worktree, push, merge or deployment. Deferred minors: none. All six Rulings and their costs are listed in final/verification-report.md and the user delivery.
+
+## S04-03 复验后修复（2026-10-16）
+
+- 用户在独立验证发现两处 Major 后明确要求“修复”；继续本地 workflow-reimp，无 worktree。修复基准 e27477e6，初始工作区干净。
+- 原 E02/E03/E10 的 S04-03 当前结论重新打开：旧画布删边会丢掉正文的新条件/标签；对象父字段已整值替换/删除后，旧画布嵌套修改会静默重建对象。冻结契约 §4.22 无需变化。
+- 实施顺序：新增真实 pure helper/coordinator 行为回归并确认 RED → 分别修复删边重叠检查、父容器类型变化检查 → 专项及前端全量/type/build、后端规定门禁 → 限定本次修复的独立代码复核 → 七维适用证据与文档收口。
+- 目标代码仅 agent-web/src/workflow/v2Graph.ts；回归 agent-web/tests/workflow/concurrent-graph-edits.spec.ts。失败须保留正文与待修图、revision 不推进、定位到 edges/<index> 或 nodes/<index>/inputs/payload；不改变正常独立修改合并及重复边身份规则。
+- 证据暂存 /private/tmp/spec04-conflict-fix-gafk1sum，清理前持久保存到 evidence/spec-04/conflict-fix/；唯一账本仍为本文件。
+- 当前：回归已加入，等待 RED；未宣布恢复验收。
+- RED：新增13项回归实际9失败/4通过，失败均为预期的“未抛冲突/graphConflict=false”，不是加载错误；父对象guard后定向8通过/5未选中；再加删边guard后完整相关80/80通过。
+- 修复：mergeChangedPaths 对变更中的对象先确认 current 仍是对象；删边解析当前身份后逐值对比再删除，重叠时携带当前文档索引。只新增两处私有guard，公共函数签名、正文成功路径与正常三方合并不变。
+- Ruling: 复用此前PG402与十类浏览器中未受影响的正常路径证据，补充冲突使用本次真实coordinator测试 — 后端/DTO/依赖/配置逐字未改，777份原指纹中仅v2Graph变化且变更限两个失败guard — 成本：这不是本次完整浏览器重跑，不能据此声称已原生操作新的并发冲突；新冲突必须由本次回归直接证明。
+- 前端最终快照1589/165、相关80/5、type-check/build/make check/compileall已通过；受影响27模块99.19%行，v2Graph94.77%行。后端全量仍在执行，独立限定复核进行中。
+- 最终：后端4460/469 deselected/324 warnings，210.48s，workflow94.225%；前端1589/165，65.22s，27模块99.19%行；相关80、新增13、冻结17，全部通过；make check/compileall/vue-tsc/生产构建通过；隔离应用导入4.198s，最慢unit3.26s。
+- 独立限定复核：fresh-context spec04_conflict_fix_review（gpt-6-astra/high），Critical/Important/Minor均无；自行执行52/52及6项内存探针，验证重排后的当前路径和独立sibling修改。Declined to judge为空；无延期Minor；未重启原阶段整段复核。
+- rdp-verification补充验收PASS；S04-03两项Major与E02/E03/E10重新关闭，当前报告conflict-fix/verification-report.md。原final证据保持原字节，本次完整RED/green/门禁/coverage/源码指纹/复核持久保存conflict-fix/。
+- 证据复用检查曾误用系统Python3.9，fastapi元数据不可读；改用项目uv Python3.13.11后验证通过，无产品修改。当前修复未触及真实DB/浏览器资源。
+- 持久化核对：778份当前源码指纹、原final全部223份证据字节及修复文档链接通过；本次logs逐字解压比对后生成manifest。仅删除本次自有/private/tmp/spec04-conflict-fix-gafk1sum，未动此前验证目录、原final或用户数据。保留当前本地分支，按既有计划作单次修复提交；不推送/合并。

@@ -1,0 +1,141 @@
+{
+  "recorded_at": "2026-10-16T06:30:10.601919+00:00",
+  "base_head": "e27477e631dd6bb98db9a1eacee440678f41fdf1",
+  "branch": "workflow-reimp",
+  "worktree": false,
+  "python": "3.13.11",
+  "node": "v25.6.1",
+  "status": "PASS",
+  "commands": [
+    {
+      "name": "red",
+      "exit_code": 1,
+      "expected_red": true,
+      "log": "logs/red.log.gz"
+    },
+    {
+      "name": "parent-green",
+      "exit_code": 0,
+      "expected_red": false,
+      "log": "logs/parent-green.log.gz"
+    },
+    {
+      "name": "targeted-green",
+      "exit_code": 0,
+      "expected_red": false,
+      "log": "logs/targeted-green.log.gz"
+    },
+    {
+      "name": "frontend",
+      "exit_code": 0,
+      "expected_red": false,
+      "log": "logs/frontend.log.gz"
+    },
+    {
+      "name": "backend",
+      "exit_code": 0,
+      "expected_red": false,
+      "log": "logs/backend.log.gz"
+    },
+    {
+      "name": "static",
+      "exit_code": 0,
+      "expected_red": false,
+      "log": "logs/static.log.gz"
+    },
+    {
+      "name": "types",
+      "exit_code": 0,
+      "expected_red": false,
+      "log": "logs/types.log.gz"
+    },
+    {
+      "name": "build",
+      "exit_code": 0,
+      "expected_red": false,
+      "log": "logs/build.log.gz"
+    },
+    {
+      "name": "compile",
+      "exit_code": 0,
+      "expected_red": false,
+      "log": "logs/compile.log.gz"
+    },
+    {
+      "name": "contract",
+      "exit_code": 0,
+      "expected_red": false,
+      "log": "logs/contract.log.gz"
+    },
+    {
+      "name": "import",
+      "exit_code": 0,
+      "expected_red": false,
+      "log": "logs/import.log.gz"
+    },
+    {
+      "name": "evidence-reuse",
+      "exit_code": 0,
+      "expected_red": false,
+      "log": "logs/evidence-reuse.log.gz"
+    }
+  ],
+  "exact_commands": {
+    "red": "NODE_OPTIONS=--require=<tmp>/node-network-guard.cjs npm --prefix agent-web run test -- tests/workflow/concurrent-graph-edits.spec.ts --maxWorkers=1",
+    "parent-green": "NODE_OPTIONS=--require=<tmp>/node-network-guard.cjs npm --prefix agent-web run test -- tests/workflow/concurrent-graph-edits.spec.ts -t 'nested|parent' --maxWorkers=1",
+    "targeted-green": "NODE_OPTIONS=--require=<tmp>/node-network-guard.cjs npm --prefix agent-web run test -- tests/workflow/concurrent-graph-edits.spec.ts tests/workflow/v2-graph.spec.ts tests/workflow/final-review-merge.spec.ts tests/workflow/final-review-provenance.spec.ts tests/composables/use-workflow-designer-v2.spec.ts --maxWorkers=2",
+    "frontend": "python3 <tmp>/run_fe_final.py; exact npm coverage arguments preserved in harness/run_fe_final.py.txt",
+    "backend": "PYTHONPATH=<tmp>:<repo> COVERAGE_FILE=<tmp>/.coverage UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache uv run --no-sync pytest -m unit -p verify_plugin --strict-markers --cov=app/workflow --cov-report=term-missing --cov-report=json:<tmp>/backend-coverage.json --durations=10",
+    "static": "UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache make check",
+    "types": "npm --prefix agent-web run type-check",
+    "build": "npm --prefix agent-web run build -- --outDir <tmp>/build",
+    "compile": "UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache uv run --no-sync python -m compileall -q app/workflow tests",
+    "contract": "PYTHONPATH=<tmp>:<repo> UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache uv run --no-sync pytest tests/unit/workflow/test_p4_signature_contract.py tests/unit/workflow/test_node_descriptors.py -m unit --strict-markers -q",
+    "import": "PYTHONPATH=<tmp>:<repo> LANGFUSE_ENABLED=false LANGFUSE_TRACING_ENABLED=false uv run --no-sync python -X importtime; time.perf_counter measures import app.main with network-denying sitecustomize",
+    "evidence-reuse": "SHA256 compare all prior 777 source files; only v2Graph differs. importlib.metadata verifies installed versions; git diff verifies unchanged backend/DTO/locks/configs. See evidence-reuse.json."
+  },
+  "backend_coverage": {
+    "covered_lines": 7897,
+    "num_statements": 8381,
+    "percent_covered": 94.22503281231357,
+    "percent_covered_display": "94",
+    "missing_lines": 484,
+    "excluded_lines": 42,
+    "percent_statements_covered": 94.22503281231357,
+    "percent_statements_covered_display": "94"
+  },
+  "frontend_coverage": {
+    "lines": {
+      "total": 2745,
+      "covered": 2723,
+      "skipped": 0,
+      "pct": 99.19
+    },
+    "statements": {
+      "total": 2745,
+      "covered": 2723,
+      "skipped": 0,
+      "pct": 99.19
+    },
+    "functions": {
+      "total": 358,
+      "covered": 328,
+      "skipped": 0,
+      "pct": 91.62
+    },
+    "branches": {
+      "total": 2361,
+      "covered": 2147,
+      "skipped": 0,
+      "pct": 90.93
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "network": "Python tuple TCP connect/connect_ex and real httpx transports denied; Node TCP/fetch denied. ASGI/MockTransport allowed. No live LLM/tool calls.",
+  "prior_pg_browser": "Reused only for unchanged scope; see evidence-reuse.json and previous final/ artifacts. Not new PG/browser executions."
+}
