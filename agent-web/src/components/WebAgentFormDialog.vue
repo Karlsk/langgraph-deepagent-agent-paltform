@@ -4,7 +4,7 @@ export type FormDialogMode = 'create' | 'edit'
 </script>
 
 <script setup lang="ts">
-import { nextTick, reactive, ref } from 'vue'
+import { nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
 
 const props = withDefaults(
@@ -27,6 +27,7 @@ const formModel = reactive<Record<string, unknown>>({})
 const submitting = ref(false)
 const mode = ref<FormDialogMode>('create')
 let snapshot: Record<string, unknown> = {}
+let generation = 0
 
 /** 深拷贝（表单数据均为可序列化纯数据），避免外部引用被意外修改 */
 function deepCopy(source: Record<string, unknown>): Record<string, unknown> {
@@ -43,6 +44,7 @@ function assignModel(source: Record<string, unknown>): void {
 
 /** 传 data 为编辑模式，不传为新增模式 */
 function open(data?: Record<string, unknown>): void {
+  generation++
   mode.value = data === undefined ? 'create' : 'edit'
   snapshot = data === undefined ? {} : deepCopy(data)
   assignModel(deepCopy(snapshot))
@@ -51,12 +53,18 @@ function open(data?: Record<string, unknown>): void {
   void nextTick(() => formRef.value?.clearValidate())
 }
 
+function updateVisible(value: boolean): void {
+  if (!value) generation++
+  emit('update:modelValue', value)
+}
+
 function close(): void {
-  emit('update:modelValue', false)
+  updateVisible(false)
 }
 
 /** 关闭时自动重置：恢复 open() 时的初始快照（新增模式为空） */
 function handleClose(): void {
+  generation++
   assignModel(deepCopy(snapshot))
   submitting.value = false
   formRef.value?.clearValidate()
@@ -66,12 +74,14 @@ async function handleConfirm(): Promise<void> {
   if (!formRef.value) {
     return
   }
+  const request = generation
   try {
     await formRef.value.validate()
   } catch {
     // 校验失败不提交
     return
   }
+  if (request !== generation || !props.modelValue) return
   emit('submit', { ...formModel })
 }
 
@@ -88,20 +98,24 @@ function getForm(): Record<string, unknown> {
   return formModel
 }
 
+watch(() => props.modelValue, visible => { if (!visible) generation++ }, { flush: 'sync' })
+onBeforeUnmount(() => { generation++ })
+
 defineExpose({ open, close, setSubmitting, getForm })
 </script>
 
 <template>
   <el-dialog
+    class="web-agent-form-dialog"
     :model-value="props.modelValue"
     :title="props.title"
     :width="props.width"
     append-to-body
     :close-on-click-modal="false"
-    @update:model-value="emit('update:modelValue', $event)"
+    @update:model-value="updateVisible"
     @close="handleClose"
   >
-    <el-form ref="formRef" :model="formModel" :rules="props.rules" label-width="auto">
+    <el-form ref="formRef" class="app-form" :model="formModel" :rules="props.rules" label-position="top">
       <slot :form="formModel" :mode="mode" />
     </el-form>
     <template #footer>

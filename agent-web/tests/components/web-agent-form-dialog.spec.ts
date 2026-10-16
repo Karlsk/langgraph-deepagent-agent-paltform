@@ -192,3 +192,61 @@ describe('WebAgentFormDialog 通用表单弹窗', () => {
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
   })
 })
+
+it('keeps getForm and slot form references stable through edit, cancel and reopen', async () => {
+  const wrapper = mountDialog()
+  const dialog = wrapper.vm as unknown as DialogExposed & { getForm(): Record<string, unknown> }
+  const form = dialog.getForm()
+  dialog.open({ name: 'A', extra: { enabled: false } })
+  await flushPromises()
+  expect(slotProbe?.form).toBe(form)
+  form.name = 'changed'
+  dialog.close()
+  wrapper.findComponent(ElDialogStub).vm.$emit('close')
+  await flushPromises()
+  expect(form).toEqual({ name: 'A', extra: { enabled: false } })
+  dialog.open({ name: 'B' })
+  await flushPromises()
+  expect(dialog.getForm()).toBe(form)
+  expect(slotProbe?.form).toBe(form)
+  expect(form).toEqual({ name: 'B' })
+})
+
+it('restores nested snapshots without mutating the caller', async () => {
+  const wrapper = mountDialog()
+  const dialog = wrapper.vm as unknown as DialogExposed & { getForm(): Record<string, unknown> }
+  const original = { config: { values: [0, false, null] } }
+  dialog.open(original)
+  ;(dialog.getForm().config as { values: unknown[] }).values.push('local')
+  wrapper.findComponent(ElDialogStub).vm.$emit('close')
+  await flushPromises()
+  expect(original).toEqual({ config: { values: [0, false, null] } })
+  expect(dialog.getForm()).toEqual({ config: { values: [0, false, null] } })
+})
+
+it('retains zero, false, null, arrays and JSON values on submit', async () => {
+  const wrapper = mountDialog()
+  ;(wrapper.vm as unknown as DialogExposed).open({ number: 0, flag: false, unset: null, names: [], json: { nested: ['value'] } })
+  await flushPromises()
+  await confirmButton(wrapper).trigger('click')
+  await flushPromises()
+  expect(wrapper.emitted('submit')?.[0]).toEqual([{ number: 0, flag: false, unset: null, names: [], json: { nested: ['value'] } }])
+})
+
+it.each(['close', 'reopen', 'external close'] as const)('ignores validation resolved after %s', async action => {
+  let resolve!: () => void
+  validateMock.mockReturnValueOnce(new Promise<void>(done => { resolve = done }))
+  const wrapper = mountDialog()
+  const dialog = wrapper.vm as unknown as DialogExposed
+  dialog.open({ name: 'A' })
+  await flushPromises()
+  await confirmButton(wrapper).trigger('click')
+  if (action === 'external close') await wrapper.setProps({ modelValue: false })
+  else {
+    dialog.close()
+    if (action === 'reopen') dialog.open({ name: 'B' })
+  }
+  resolve()
+  await flushPromises()
+  expect(wrapper.emitted('submit')).toBeUndefined()
+})

@@ -30,6 +30,24 @@ function page(mode: string) {
   return w
 }
 for (const mode of ['light', 'dark']) {
+  it(`${mode} shared form text, help, errors and input states use readable surfaces`, () => {
+    const w = page(mode)
+    try {
+      w.document.body.innerHTML = '<div class="web-agent-form-dialog el-dialog"><form class="app-form"><label class="el-form-item__label">名称</label><p class="app-form-help">辅助说明</p><div class="el-form-item__error">必填</div><div class="el-input"><div class="el-input__wrapper"><input class="el-input__inner" placeholder="输入名称"></div></div><input readonly value="已发布"><input disabled value="锁定"></form></div>'
+      const root = w.getComputedStyle(w.document.documentElement)
+      const surface = root.getPropertyValue('--color-bg-surface').trim()
+      for (const element of w.document.querySelectorAll('label,p,.el-form-item__error')) {
+        expect(ratio(w.getComputedStyle(element).color, surface), element.outerHTML).toBeGreaterThanOrEqual(4.5)
+      }
+      expect(ratio(root.getPropertyValue('--el-text-color-placeholder').trim(), surface)).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(root.getPropertyValue('--el-border-color').trim(), surface)).toBeGreaterThanOrEqual(3)
+      for (const element of w.document.querySelectorAll('input[readonly],input[disabled]')) {
+        const style = w.getComputedStyle(element)
+        expect(ratio(style.color, style.backgroundColor)).toBeGreaterThanOrEqual(4.5)
+      }
+      expect(ratio(root.getPropertyValue('--color-focus-ring').trim(), surface)).toBeGreaterThanOrEqual(3)
+    } finally { w.happyDOM.abort() }
+  })
   it(`${mode} inline actions retain readable semantic text while solid buttons retain readable ink`, () => {
     const w = page(mode)
     try {

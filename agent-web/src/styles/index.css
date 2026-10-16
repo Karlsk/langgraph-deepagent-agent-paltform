@@ -396,3 +396,64 @@ body {
 .vue-flow__controls-button svg { fill: currentColor; }
 .vue-flow__minimap { background: var(--color-bg-surface); }
 .vue-flow__node.selected > :first-child { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+
+/* Shared resource forms opt into these surfaces; canvas controls stay compact. */
+.web-agent-form-dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: 16px auto;
+  padding: 0;
+  overflow: hidden;
+}
+.web-agent-form-dialog .el-dialog__header {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 20px 52px 16px 20px;
+  overflow-wrap: anywhere;
+}
+.web-agent-form-dialog .el-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 0 20px 20px;
+  overflow: auto;
+}
+.web-agent-form-dialog .el-dialog__footer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--color-border-default);
+}
+.web-agent-form-dialog .el-dialog__footer .el-button + .el-button { margin-left: 0; }
+.web-agent-form-dialog .el-dialog__footer .el-button { min-height: 36px; }
+.app-form {
+  --el-component-size: 36px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+.app-form .el-form-item { min-width: 0; margin-bottom: 20px; }
+.app-form .el-form-item__label { height: auto; font-size: 14px; line-height: 1.5; white-space: normal; }
+.app-form .el-form-item__content { min-width: 0; }
+.app-form .el-form-item__error { position: static; width: 100%; line-height: 1.5; overflow-wrap: anywhere; }
+.app-form .el-input, .app-form .el-select, .app-form .el-textarea { min-width: 0; max-width: 100%; }
+.app-form .el-select__wrapper { min-width: 0; }
+.app-form .el-select__selection, .app-form .el-select__selected-item { min-width: 0; max-width: 100%; }
+.app-form .el-tag__content { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.app-form .el-textarea__inner { overflow-wrap: anywhere; }
+.app-form__control { box-sizing: border-box; min-height: 36px; max-width: 100%; }
+.app-form-section { min-width: 0; padding-top: 20px; border-top: 1px solid var(--color-border-default); }
+.app-form-section + .app-form-section { margin-top: 24px; }
+.app-form-section:first-child { padding-top: 0; border-top: 0; }
+.app-form-section__title { margin: 0 0 12px; color: var(--color-text-primary); font-size: 14px; font-weight: 600; line-height: 1.5; }
+.app-form-help { width: 100%; margin: 4px 0 12px; color: var(--color-text-tertiary); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+@media (max-width: 768px) {
+  .web-agent-form-dialog .el-dialog__header { padding: 16px 48px 16px 16px; }
+  .web-agent-form-dialog .el-dialog__body { padding: 0 16px 16px; }
+  .web-agent-form-dialog .el-dialog__footer { padding: 16px; }
+}
