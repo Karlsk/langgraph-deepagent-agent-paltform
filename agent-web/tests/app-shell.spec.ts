@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { Window } from 'happy-dom'
 /**
  * App 壳层顶栏测试：
  * - 右上角用户按钮为 el-dropdown：触发器为头像按钮，下拉内展示当前用户
@@ -10,11 +11,12 @@
  * el-dropdown 系 stub 用 provide/inject 把 item 点击冒泡为 dropdown 的
  * command 事件（与 chat-view.spec.ts 同款模式）。
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject, provide } from 'vue'
 import { mount } from '@vue/test-utils'
 
 import App from '@/App.vue'
+import { installTheme } from '@/composables/useTheme'
 
 const { logoutMock, notifySuccessMock, replaceMock } = vi.hoisted(() => ({
   logoutMock: vi.fn(),
@@ -129,6 +131,7 @@ function mountApp() {
 }
 
 beforeEach(() => {
+  vi.stubGlobal('localStorage', new Window({ url: 'http://localhost' }).localStorage)
   vi.clearAllMocks()
   currentUserValue = testUser
 })
@@ -190,4 +193,22 @@ describe('App 壳层：右上角用户下拉', () => {
     expect(logoutItem).toBeDefined()
     expect(logoutItem!.attributes('disabled')).toBeDefined()
   })
+})
+
+let disposeTheme: (() => void) | undefined
+afterEach(() => { disposeTheme?.(); localStorage.removeItem('agent-web.theme'); vi.unstubAllGlobals() })
+it('toggles the actual theme button and exposes the current dark state', async () => {
+  localStorage.setItem('agent-web.theme', 'light')
+  disposeTheme = installTheme()
+  const wrapper = mountApp()
+  const button = wrapper.get('button[aria-label="切换到深色主题"]')
+  expect(button.attributes('aria-pressed')).toBe('false')
+  await button.trigger('click')
+  expect(button.attributes('aria-label')).toBe('切换到浅色主题')
+  expect(button.attributes('aria-pressed')).toBe('true')
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+  button.element.dispatchEvent(press)
+  expect(press.defaultPrevented).toBe(true)
+  wrapper.unmount()
 })

@@ -1,7 +1,9 @@
 # Web 界面风格与工作台改造
 
+> 2026-10-16：workflow-config-redesign 01–04已全部实施验收；用户调用rdp-imp启动本目录Spec01，当前基线为`4db17c00`。[主题实施计划](../../superpowers/plans/2026-10-16-web-ui-redesign-spec-01.md)及颜色方案已获用户确认，Spec01实施中；[唯一账本](evidence/spec-01/progress.md)和[基线证据](evidence/spec-01/baseline/README.md)已建立。其他12份spec仍待逐份评审、未实施。
+
 > 日期：2026-10-13。状态：范围获用户确认，规格待逐份 review；产品实现未开始。
-> 本次授权创建文档，不构成产品编码、提交、推送或部署授权。
+> 2026-10-13的文档创建授权不构成产品编码、提交、推送或部署授权；后续各阶段授权单独登记。
 > 调研参考：`workflow-reimp` / `0eeb37f1` 及当前工作区；该时点前置改造仍在进行，不能作为本轮实施基线。
 
 ## 1. 目标与边界

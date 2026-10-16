@@ -1,6 +1,6 @@
 # Spec 01：深浅主题与视觉令牌
 
-> 状态：待 review、未实施；预算：3 人天。前置：[共同门槛](README.md#2-强制前置门槛)；无本目录依赖。
+> 状态：已获批、实施中（2026-10-16）；预算：3 人天。前置：[共同门槛](README.md#2-强制前置门槛)已通过；无本目录依赖。
 
 ## 1. 交付
 
@@ -42,3 +42,9 @@ T01-05：原生 button/input/textarea/select、代码 pre、placeholder、readon
 ## 6. 范围外
 
 第三种主题、主题编辑器、远程偏好服务、品牌资源下载、字体依赖升级和业务页面布局重做。
+
+## 7. 实施准备（2026-10-16）
+
+用户调用rdp-imp启动本spec，沿用本地workflow-reimp、不使用worktree，当前会话逐项实施及最终一次独立复核。四份workflow前置验收、最新单一schema2/描述/consumer DTO、草稿与运行控制入口已登记到[四任务实施计划](../../superpowers/plans/2026-10-16-web-ui-redesign-spec-01.md)。计划含具体双主题token、第三方映射、TDD与真实浏览器矩阵，用户已“确认实施”；不新增后端契约。
+
+基准4db17c00，初始干净。前端基线1453/158、type-check/build通过，详见[基线证据](evidence/spec-01/baseline/README.md)；这不是主题完成验收。当前唯一进度来源为[账本](evidence/spec-01/progress.md)，UI01-A–D保持未完成。

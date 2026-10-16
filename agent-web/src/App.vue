@@ -10,6 +10,7 @@ import {
   FullScreen,
   MagicStick,
   Moon,
+  Sunny,
   Platform,
   Pointer,
   Setting,
@@ -20,6 +21,7 @@ import {
 } from '@element-plus/icons-vue'
 
 import { bootstrap as bootstrapAuth, currentUser, logout as logoutAction } from '@/composables/useAuth'
+import { useTheme } from '@/composables/useTheme'
 import { notifySuccess } from '@/utils/notify'
 
 bootstrapAuth()
@@ -30,6 +32,7 @@ const activeMenu = computed(() => route.path)
 const pageTitle = computed(() => String(route.meta.title ?? ''))
 const user = currentUser()
 
+const { isDark, toggleTheme } = useTheme()
 const collapsed = ref(false)
 function toggleSidebar(): void {
   collapsed.value = !collapsed.value
@@ -159,9 +162,12 @@ function handleUserCommand(command: string): void {
           <button
             class="app-header__icon-btn"
             type="button"
-            aria-label="切换主题"
+            :aria-label="isDark ? '切换到浅色主题' : '切换到深色主题'"
+            :aria-pressed="isDark"
+            @mousedown.prevent
+            @click="toggleTheme"
           >
-            <el-icon><Moon /></el-icon>
+            <el-icon><Sunny v-if="isDark" /><Moon v-else /></el-icon>
           </button>
           <el-dropdown class="app-user" trigger="click" @command="handleUserCommand">
             <button class="app-header__icon-btn" type="button" aria-label="用户信息">

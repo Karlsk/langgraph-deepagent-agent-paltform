@@ -1,0 +1,20 @@
+{
+  "base": "4db17c0029e348f8547f5b59106906db083ebf82",
+  "task": 1,
+  "exits": {
+    "initial": 1,
+    "red": 1,
+    "red-fixed-harness": 1,
+    "red-behavior": 1,
+    "green": 0,
+    "full": 0,
+    "types": 2,
+    "types-fixed": 0,
+    "build": 0
+  },
+  "targeted": "NODE_OPTIONS=--require=<workspace>/node-network-guard.cjs npm --prefix agent-web run test -- tests/composables/use-theme.spec.ts tests/theme-bootstrap.spec.ts tests/app-shell.spec.ts --maxWorkers=2",
+  "full": "same guard; npm --prefix agent-web run test -- --maxWorkers=2 --silent=passed-only",
+  "types": "npm --prefix agent-web run type-check",
+  "build": "npm --prefix agent-web run build -- --outDir <workspace>/build-task1",
+  "red_classification": "Initial missing module and Node25 storage/cleanup harness errors retained separately; final red-behavior has21failed/6passed expected behavior assertions, green27; full1476/160 passed45.21s; build6.83s"
+}

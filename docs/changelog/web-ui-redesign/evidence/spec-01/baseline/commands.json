@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-16",
+  "head": "4db17c0029e348f8547f5b59106906db083ebf82",
+  "branch": "workflow-reimp",
+  "worktree": false,
+  "source_snapshot": "../../../../workflow-config-redesign/evidence/spec-04/joint-closeout/source-sha256.json",
+  "snapshot_files_verified": 763,
+  "production_changes": false,
+  "commands": [
+    {
+      "command": "NODE_OPTIONS=--require=/private/tmp/web-ui-spec01-baseline-5r78p_ws/node-network-guard.cjs npm --prefix agent-web run test -- --maxWorkers=2 --silent=passed-only",
+      "exit_code": 0,
+      "result": "1453 passed / 158 files, 42.17s",
+      "log": "frontend.log.gz"
+    },
+    {
+      "command": "npm --prefix agent-web run type-check",
+      "exit_code": 0,
+      "result": "PASS",
+      "log": "types.log.gz"
+    },
+    {
+      "command": "npm --prefix agent-web run build -- --outDir /private/tmp/web-ui-spec01-baseline-5r78p_ws/build",
+      "exit_code": 0,
+      "result": "PASS, 5.55s; existing >500KB chunk warning",
+      "log": "build.log.gz"
+    }
+  ],
+  "backend_pg_browser": "Not rerun during baseline; no product service or DB started."
+}

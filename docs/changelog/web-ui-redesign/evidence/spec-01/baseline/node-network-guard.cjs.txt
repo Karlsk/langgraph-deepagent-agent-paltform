@@ -1,0 +1,10 @@
+'use strict'
+const net = require('node:net')
+net.Socket.prototype.connect = function () {
+  throw new Error('spec03 offline verification blocked real TCP before I/O')
+}
+if (typeof globalThis.fetch === 'function') {
+  globalThis.fetch = async function () {
+    throw new Error('spec03 offline verification blocked real fetch before I/O')
+  }
+}
