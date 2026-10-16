@@ -1,8 +1,0 @@
-task-5-fix1-focused.log: credential_matches_redacted=0
-task-5-fix1-gates.log: credential_matches_redacted=0
-task-5-fix1-lint.log: credential_matches_redacted=0
-task-5-fix1-pg-red.log: credential_matches_redacted=0
-task-5-fix1-pg.log: credential_matches_redacted=0
-task-5-fix1-typecheck.log: credential_matches_redacted=0
-task-5-fix1-unit-red.log: credential_matches_redacted=0
-task-5-fix1-unit.log: credential_matches_redacted=0

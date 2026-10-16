@@ -1,9 +1,0 @@
-{
-  "argv": [
-    ".venv/bin/python",
-    "docs/changelog/workflow-reimp/evidence/p6-02/controller/task-0-closure-check.py.txt"
-  ],
-  "exit": 0,
-  "checked_utc": "2026-10-03T07:31:41.114227+00:00",
-  "scope": "source-only document check; no app/test imports"
-}

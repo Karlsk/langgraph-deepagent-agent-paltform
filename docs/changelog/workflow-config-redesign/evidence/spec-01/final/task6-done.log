@@ -1,4 +1,0 @@
-........................................................................ [ 83%]
-..............                                                           [100%]
-86 passed in 1.14s
-ledger: Task 6: complete (commits 30eedc3..20e89af, tests: uv run --no-sync pytest tests/unit/workflow/test_node_descriptor_review_regressions.py tests/unit/workflow/test_node_descriptors.py tests/unit/workflow/nodes/test_factory.py tests/unit/workflow/nodes/test_llm_node.py -q → 86 passed in 1.14s)

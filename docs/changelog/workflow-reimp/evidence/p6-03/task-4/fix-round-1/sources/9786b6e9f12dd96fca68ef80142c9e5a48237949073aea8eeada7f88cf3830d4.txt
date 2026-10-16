@@ -1,4 +1,0 @@
-[run]
-source = app.services.workflow.snippet,app.services.workflow.node_admission,app.workflow.api,app.core.config
-[report]
-show_missing = True

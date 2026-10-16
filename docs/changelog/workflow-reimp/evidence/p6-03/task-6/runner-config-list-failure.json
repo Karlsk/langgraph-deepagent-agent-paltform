@@ -1,7 +1,0 @@
-{
-  "status": "HARNESS_SETUP_FAIL",
-  "execution": "downstream PG command NOT_EXECUTED",
-  "reason": "source census attempted nonexistent agent-web/tsconfig.app.json",
-  "runner_sha256": "4eefb12ceaa67a16ed89014c215384ac78643e20dc2052b906c0a583094b8c41",
-  "correction": "use inventoried tsconfig.node.json; no web/app config exists"
-}

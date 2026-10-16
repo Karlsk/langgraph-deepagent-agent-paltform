@@ -1,6 +1,0 @@
-Command: python3 /private/tmp/p6-02-run.py guard-smoke uv run python /private/tmp/p6-02-guard-smoke.py
-Exit: 1 (before the evidence runner launched any wrapper or app process)
-Traceback at /private/tmp/p6-02-run.py:12, evaluating datetime.datetime.now(datetime.UTC):
-AttributeError: module 'datetime' has no attribute 'UTC'
-Root cause: system python3 lacks datetime.UTC. Runner-only repair: datetime.timezone.utc.
-The subsequent guard-smoke command JSON/log is the first actual wrapper invocation.

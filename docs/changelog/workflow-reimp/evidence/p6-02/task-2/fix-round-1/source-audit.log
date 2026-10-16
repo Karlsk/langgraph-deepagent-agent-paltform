@@ -1,7 +1,0 @@
-{
-    'frozen_prepared_dataclass_and_four_private_signatures': True,
-    'only_approved_product_and_test_changed': True,
-    'top_level_imports': True,
-    'local_reader_borrows_caller_connection_without_explicit_transaction_mutatio
-n': True
-}

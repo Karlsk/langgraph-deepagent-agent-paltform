@@ -1,5 +1,0 @@
-app/services/agents/chat_service.py: 107/120 = 89.2%; missed added executable lines [368, 447, 462, 465, 507, 508, 511, 512, 529, 530, 537, 538, 724]
-app/services/agents/chatflow_graph.py: 18/18 = 100.0%; missed added executable lines []
-app/services/agents/runtime.py: 8/9 = 88.9%; missed added executable lines [1345]
-app/api/v1/chat.py: 24/26 = 92.3%; missed added executable lines [104, 196]
-Total: 157/173 = 90.8%

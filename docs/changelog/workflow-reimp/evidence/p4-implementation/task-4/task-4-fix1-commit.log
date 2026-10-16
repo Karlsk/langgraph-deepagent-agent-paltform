@@ -1,7 +1,0 @@
-6bcccc6 fix(workflow): freeze versioned default routes per invocation
- app/workflow/registry.py                    |  83 ++++++++++++-----
- tests/unit/workflow/test_version_pinning.py | 135 +++++++++++++++++++++++++++-
- 2 files changed, 194 insertions(+), 24 deletions(-)
-
-Git status after commit (controller evidence preserved):
-?? docs/changelog/workflow-reimp/evidence/p4-implementation/task-4/

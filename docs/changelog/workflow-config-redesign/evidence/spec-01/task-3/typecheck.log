@@ -1,5 +1,0 @@
-
-> agent-web@0.1.0 type-check
-> vue-tsc -b
-
-src/views/workflow/WorkflowDesignerView.vue(36,20): error TS6133: 'unbindOutputSources' is declared but its value is never read.

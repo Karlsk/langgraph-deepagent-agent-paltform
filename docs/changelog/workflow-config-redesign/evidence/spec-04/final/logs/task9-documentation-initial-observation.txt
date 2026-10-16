@@ -1,4 +1,0 @@
-Initial documentation assertion failed at the unanchored test "- [ ] not in plan".
-Observed output: Traceback (most recent call last): File "<stdin>", line 14, in <module>; AssertionError.
-rg located only line 3: instructional example of checkbox syntax. Actual task checkboxes are all [x].
-Corrected checker anchors to actual task lines; source/spec requirements unchanged.

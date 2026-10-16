@@ -1,9 +1,0 @@
-{
-  "removed": ".superpowers/sdd/2026-10-08-workflow-p6-03-snippet-copy-paste",
-  "manifest_sha256": "38afa170f557dac0d2ff6104566c87f0008b7461cba7081b2fa7a155f081d66f",
-  "verified_file_count": 5462,
-  "durable_bytes": 232214037,
-  "workspace_absent": true,
-  "siblings_unchanged": true,
-  "method": "Byte-identical durable handoff checked immediately before removing only this owned plan directory. No database, container, source checkout or Git deletion."
-}

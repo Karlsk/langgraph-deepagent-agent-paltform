@@ -1,7 +1,0 @@
-Loading environment: Environment.TEST
-(defn: 'WorkflowDefinition', payload: 'dict') -> 'list[FieldError]'
-(defn: 'WorkflowDefinition', output: 'dict') -> 'list[FieldError]'
-(defn: 'WorkflowDefinition', pool_snapshot: 'dict') -> 'str'
-(defn: 'WorkflowDefinition', payload: 'dict[str, Any]', *, secrets_env: 'Mapping[str, str]') -> 'dict[str, Any]'
-['workflow_id', 'run_id', 'output', 'execution_logs', 'started_at', 'finished_at', 'status', 'error_message', 'workflow_version', 'root_run_id']
-True

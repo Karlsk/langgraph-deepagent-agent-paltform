@@ -1,1 +1,0 @@
-PASS threadpool + parallel Send + independent nested invoke [('run-A', 0, 'run-A'), ('run-A', 1, 'run-A'), ('run-A', 2, 'run-A'), ('run-B', 0, 'run-B'), ('run-B', 1, 'run-B'), ('run-B', 2, 'run-B')]

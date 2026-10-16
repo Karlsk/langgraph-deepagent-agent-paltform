@@ -1,9 +1,0 @@
-{
-  "method": "Actual root static audit and archive tool results; no product/test gate rerun. Tool chunks identify immutable session output. Original failed attempts and original helpers remain preserved.",
-  "candidate_document_audit": {"tool_chunk":"2d205d","exit_code":0,"documents":8,"local_links":265,"frozen_python_blocks":21},
-  "archive_workspace": {"tool_chunk":"c38c26","exit_code":0,"files":5462,"bytes":232214037,"new_unique_files":37,"new_unique_bytes":5902009},
-  "cleanup_workspace": {"tool_chunk":"89a929","exit_code":0,"files_verified":5462,"siblings_unchanged":true},
-  "intermediate_closure_document_audit": {"tool_chunk":"ca102a","exit_code":0,"documents":8,"local_links":271,"frozen_python_blocks":21,"note":"Subsequent status typo correction independently rechecked with new final prefix, prior result unchanged."},
-  "final_document_validation": {"tool_chunk":"9f8cb1","exit_code":0,"elapsed_seconds":0.031169958,"documents":8,"local_links":271,"frozen_python_blocks":21},
-  "final_delivery_source_audit": {"tool_chunk":"b293ea","exit_code":0,"elapsed_seconds":1.122688458,"frozen_inputs":613,"current_unchanged_nonstatus_inputs":611,"status_only_inputs":2,"durable_workspace_files_verified":5462}
-}

@@ -1,7 +1,0 @@
-{
-  "type": "task_init",
-  "task_id": "task-1",
-  "seq": 0,
-  "run_id": "root",
-  "workflow_version": 7
-}

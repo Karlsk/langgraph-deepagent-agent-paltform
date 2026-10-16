@@ -1,8 +1,0 @@
-# Open findings, fix round 1
-
-- **I1 — 导出对真实 v2 ui_layout 的节点位置读取错误。** `app/workflow/snippet.py:226` 读取整个 raw.ui_layout，`:234` 把顶层键当 node key 筛选；但实际草稿保存/读取位置在 `ui_layout.nodes[node.key]`（`agent-web/src/workflow/v2Graph.ts:156`、`:250`、`:258`、`:261`）。因此选择普通节点时正常画布坐标丢失，snippet.layout 成为空；合法节点 key 为 `nodes` 时可能把所有节点位置误当该节点的 record 收入片段。该卡 fixture `tests/unit/workflow/snippet_fixtures.py:36` 使用了扁平 ui_layout，`test_snippet_export.py:277` 只覆盖这个测试自造格式，掩盖生产格式错配。修复应复用现有 v2 草稿布局事实，从 ui_layout.nodes 抽取所选节点 map，保留所选记录扩展数据；用真实 v2-shaped draft 覆盖普通导出、loop 扩选、合法 key=nodes、无布局和源隔离。若仍需兼容扁平历史格式，应明确规则并单独测试，不能从测试 fixture 推断正式格式。此项属于当前导出正确性，而非仅 Task5 待做 UI 行为。
-
-
-SPEC reports the same I1 in task-2-spec-review.md; canonical-layout probe is durable reviews/task-2-spec-layout-probe.md. Verify selected complete-loop/ordinary records, coordinates/extras, node key nodes, unrelated metadata exclusion, source isolation, plus the malformed nodes container/type guard introduced within this repair.
-
-M1 existing React warnings and M2 direct output-provider/selected-Python branch suggestions are deferred, not findings claimed repaired. Task4 configuration-admission obligations remain unchanged. No fresh review of untouched source proof/other tasks.

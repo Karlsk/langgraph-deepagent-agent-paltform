@@ -1,9 +1,0 @@
-{
-    'guard_checks': [
-        'socket connect_ex',
-        'httpx real transport',
-        'OpenAI real SDK transport',
-        'async httpx real transport'
-    ],
-    'status': 'PASS'
-}

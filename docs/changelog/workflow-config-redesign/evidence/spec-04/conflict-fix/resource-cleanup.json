@@ -1,7 +1,0 @@
-{
-  "status": "PASS",
-  "owned_temporary_directory": "/private/tmp/spec04-conflict-fix-gafk1sum",
-  "removed": true,
-  "pg_or_browser_created": false,
-  "scope": "Only this repair temporary directory; previous verification directory and all previous final evidence preserved."
-}

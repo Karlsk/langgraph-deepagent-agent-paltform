@@ -1,8 +1,0 @@
-{
-  "failure": "Root assumed json.dumps default separators for worker census identity; actual deterministic compact sorted encoding matches worker identity. Assertion failed before archive/package/cache writes.",
-  "actual_tool_chunk": "84079a",
-  "exit_code": 1,
-  "original_script_sha256": "dce1fb7466a48424ed4bdbbe7187b165c418a724a2315ff727fe64d958792494",
-  "correction": "Only worker census identity recomputation uses separators=(comma,colon); root review identity retains its stated sorted default encoding.",
-  "product_tests_evidence_modified": false
-}

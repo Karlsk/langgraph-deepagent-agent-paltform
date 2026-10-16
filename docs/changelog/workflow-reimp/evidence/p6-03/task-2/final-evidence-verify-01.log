@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "/private/tmp/p6-03-task2-verify-evidence.py", line 43, in <module>
-    assert data['source_changed_during_command']=={},manifest
-KeyError: 'source_changed_during_command'

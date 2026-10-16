@@ -1,4 +1,0 @@
-p='tests/unit/workflow/test_p6_debug_exploration.py'
-s=open(p).read().replace('from app.workflow._audit import _LLM_INVOCATION, _LOOP_AUDIT, _NODE_META, _RUN_CONTEXT\n', 'from app.workflow._audit import _LLM_INVOCATION, _LOOP_AUDIT, _NODE_META, _RUN_CONTEXT\nfrom app.workflow._callbacks import _invocation_config\n')
-s=s.replace('            return RunnableLambda(lambda _: node.build_runnable().invoke(initial, config={"run_name": key})).invoke({}, config={"callbacks": deps.callbacks or [], "run_name": "debug_parent", "metadata": {"probe": label}, "configurable": {"thread_id": label}})', '            config = _invocation_config(deps.callbacks)\n            config.update(run_name="debug_parent", metadata={"probe": label}, configurable={"thread_id": label})\n            return RunnableLambda(lambda _: node.build_runnable().invoke(initial, config={"run_name": key})).invoke({}, config=config)')
-open(p,'w').write(s)

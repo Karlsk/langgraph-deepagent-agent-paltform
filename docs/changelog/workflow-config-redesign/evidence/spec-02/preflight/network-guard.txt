@@ -1,7 +1,0 @@
-import socket
-
-def _blocked(*args, **kwargs):
-    raise RuntimeError("spec02 offline probe blocked TCP")
-
-socket.socket.connect = _blocked
-socket.socket.connect_ex = _blocked

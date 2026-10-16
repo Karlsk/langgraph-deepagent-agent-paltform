@@ -1,4 +1,0 @@
-Command: docker inspect --format '{{.Name}} {{index .Config.Labels "codex.task"}} {{json .NetworkSettings.Ports}}' codex-workflow-p6-db
-Sandbox attempt exit 1: permission denied connecting to Docker AF_UNIX socket.
-Reviewed escalation exit 0:
-/codex-workflow-p6-db workflow-p6-editor {"5432/tcp":[{"HostIp":"127.0.0.1","HostPort":"15449"}]}

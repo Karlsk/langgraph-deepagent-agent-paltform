@@ -1,6 +1,0 @@
-[workflow-reimp e6c6a1a] feat(workflow): audit registry and nested execution
- 12 files changed, 530 insertions(+), 100 deletions(-)
- create mode 100644 app/workflow/_audit.py
- create mode 100644 tests/integration/workflow/test_p3_registry_audit.py
- create mode 100644 tests/unit/workflow/test_registry_concurrency.py
- create mode 100644 tests/unit/workflow/test_registry_recorder.py

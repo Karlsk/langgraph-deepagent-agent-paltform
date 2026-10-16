@@ -1,5 +1,7 @@
 # Workflow 再设计与 Fix-01 实施索引（2026-10-08）
 
+> 2026-10-16：`evidence/` 为本地验收产物，保留在磁盘但不纳入 Git。下文指向该目录的链接仅供本地查阅，新克隆不包含这些文件；阶段结论与重要决策仍以本目录已提交文档为准。
+
 当前最高契约：**CONTRACT v2.6.3；P6-03 获批范围已实现、独立复核并完成七维验收与文档收口（2026-10-10，最终修复 `2334c51b`），8项非阻塞Minor保留**，见[七维报告](evidence/p6-03/verification-report.md)及[验收交接](p6-03-acceptance.md)。P6-02获批范围已[验收](evidence/p6-02/verification-report.md)，六项Minor保留；P6-01A/01B和P3/P4/P5/Fix-01分别以其验收记录为准。
 [8 项实施计划](../../superpowers/plans/2026-09-25-workflow-p3-audit-run-tree.md)、独立复核与正式验证已闭环。
 当前结果和边界见 [P3 验收与交接](p3-acceptance.md)，问题闭环见 [P3 最终审查](p3-final-review.md)。

@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-4/packaging.py.txt", line 20, in <module>
-    assert all(hashlib.sha256((root / path).read_bytes()).hexdigest() == digest for path, digest in sources.items())
-           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError

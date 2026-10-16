@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/private/tmp/p4-formal-verification-20260926/changed_coverage.py", line 28, in <module>
-    covered = sorted(set(info['executed_lines']) & added_executable)
-                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~
-TypeError: unsupported operand type(s) for &: 'set' and 'list'

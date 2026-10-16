@@ -1,9 +1,0 @@
-{
-  "reconstructed_after_capture": true,
-  "source": "controller original root tool read of old runner full bytes",
-  "controller_source": "docs/changelog/workflow-reimp/evidence/p6-02/controller/red-runner-reconstructed.py.txt",
-  "durable_snapshot": "red-source-reconstruction/ffccb9f958416ef2c35c49a70277a930a1541152b8e641605d8030aef52e296d.txt",
-  "bytes": 2986,
-  "sha256": "ffccb9f958416ef2c35c49a70277a930a1541152b8e641605d8030aef52e296d",
-  "matches_recorded_before_hash": true
-}

@@ -1,8 +1,0 @@
-{
-    'endpoint': '127.0.0.1:15449/workflow_fix01_test',
-    'user': 'workflow_test',
-    'container': 'codex-workflow-p6-db',
-    'task_label': 'workflow-p6-editor',
-    'live_revision': 'w9e5c1a7f3d4',
-    'readonly': True
-}

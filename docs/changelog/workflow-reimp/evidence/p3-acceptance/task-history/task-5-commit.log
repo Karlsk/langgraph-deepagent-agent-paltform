@@ -1,6 +1,0 @@
-[workflow-reimp a44edfe] feat(workflow): correlate llm spans with run audit
- 11 files changed, 693 insertions(+), 9 deletions(-)
- create mode 100644 app/core/workflow_tracing.py
- create mode 100644 app/workflow/_callbacks.py
- create mode 100644 tests/integration/workflow/test_p3_langfuse_offline.py
- create mode 100644 tests/unit/workflow/nodes/test_llm_node_callbacks.py

@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/docs/changelog/workflow-reimp/evidence/p6-02/task-7/recover-env.py.txt", line 9, in <module>
-    assert info['Name']=='/codex-workflow-p6-db' and info['State']['Running']
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError

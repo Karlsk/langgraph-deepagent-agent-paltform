@@ -1,5 +1,0 @@
-import base from '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/vite.config'
-export default async (environment: Parameters<typeof base>[0]) => {
-  const config = await base(environment)
-  return { ...config, plugins: [...config.plugins, { name: 'spec04-local-network-policy', configureServer(server: any) { server.middlewares.use((_request: any, response: any, next: any) => { response.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:5179"); next() }) } }] }
-}

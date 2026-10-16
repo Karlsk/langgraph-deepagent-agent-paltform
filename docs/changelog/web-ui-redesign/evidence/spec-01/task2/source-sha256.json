@@ -1,7 +1,0 @@
-{
-  "agent-web/README.md": "008b103547af5e32bf693972b0ff54de35209ce9cb8d9ab3d588ec28d410dc61",
-  "agent-web/src/main.ts": "2362b5b6c1ddf2e417f4130bfbc1390ce65a137d1b9abce56f48e958e4a7a8d3",
-  "agent-web/src/styles/index.css": "19739862f12768ae73d1f1d25e3fcc02f41dd87361ffc169908128e97befead8",
-  "agent-web/tests/design-tokens.spec.ts": "cd615094bc7b2fbea70d84d6d7bc1bd8875610ae1d739759e26245b7b8c28d2f",
-  "agent-web/tests/theme-contrast.spec.ts": "abda59ccd25ba19c40c8e75b6a1164da8fe2a2ac2e7e642daea7d0b27f0d13bf"
-}

@@ -1,1 +1,0 @@
-{'python': '3.13.11', 'packages': {'pytest': '8.3.5', 'pytest-cov': '7.1.0', 'coverage': '7.15.2', 'langgraph': '1.2.11', 'langchain-core': '1.5.4', 'langfuse': '3.9.1', 'sqlalchemy': '2.0.40', 'alembic': '1.18.4', 'psycopg2-binary': '2.9.10'}}

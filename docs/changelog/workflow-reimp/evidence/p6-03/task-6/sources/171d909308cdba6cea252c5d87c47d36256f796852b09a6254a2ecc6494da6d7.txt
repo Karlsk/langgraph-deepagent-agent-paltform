@@ -1,9 +1,0 @@
-#!/bin/bash
-set -eu
-source /private/tmp/p6-01a-test-env.sh
-export APP_ENV=test LANGFUSE_TRACING_ENABLED=false UV_NO_SYNC=1 UV_OFFLINE=1 UV_CACHE_DIR=/private/tmp/p6-uv-cache
-export TIKTOKEN_CACHE_DIR=/Users/gaorenjie/.cache/uv/archive-v0/GV5Rq18WZ6osBZFwmmdFl/llama_index/core/_static/tiktoken_cache
-export NODE_OPTIONS="--require=/private/tmp/p6-03-guard/frontend-guard.cjs"
-export PYTHONPATH="/private/tmp/p6-03-task6-guard:/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent"
-export P6_ALLOW_PG=1
-if [ "$#" -gt 0 ]; then "$@"; fi

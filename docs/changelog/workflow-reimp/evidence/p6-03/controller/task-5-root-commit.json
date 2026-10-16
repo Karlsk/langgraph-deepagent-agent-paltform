@@ -1,9 +1,0 @@
-{
-  "commit": "a62575e9c7d14929e8b4cb23d31d7669393558e8",
-  "parent": "863529ed93c2cdb385b1ccffb093298f9739c663",
-  "exact_paths": 61,
-  "all_staged_committed_hashes_match": true,
-  "current_docs_whitespace_check": 0,
-  "commit_exit_code": 0,
-  "index_empty": true
-}

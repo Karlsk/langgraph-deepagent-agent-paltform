@@ -1,6 +1,0 @@
-{"pid": 8091, "driver": "psycopg2", "schema": "p602_broad_42ad60300c604889bb626247f409e2e5"}
-{"pid": 8094, "driver": "psycopg", "schema": "p602_broad_42ad60300c604889bb626247f409e2e5"}
-{"pid": 8094, "driver": "psycopg2", "schema": "p602_broad_42ad60300c604889bb626247f409e2e5"}
-{"pid": 8094, "driver": "psycopg", "schema": "p602_broad_42ad60300c604889bb626247f409e2e5"}
-{"pid": 8094, "driver": "psycopg_async", "schema": "p602_broad_42ad60300c604889bb626247f409e2e5"}
-{"pid": 8094, "driver": "psycopg_async", "schema": "p602_broad_42ad60300c604889bb626247f409e2e5"}

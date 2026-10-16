@@ -1,1 +1,0 @@
-{"checkpoint_answer": "abc", "client_cursor_after_disconnect": 1, "detached_producer_completed": true, "inner_invocations": 1, "replayed_seq": [1, 2, 3, 4]}

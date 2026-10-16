@@ -1,6 +1,0 @@
-{
-    'budget_samples': 245,
-    'admitted_true_finishes': 220,
-    'actual_plus_reserved_invariant': True,
-    'pending_release': True
-}

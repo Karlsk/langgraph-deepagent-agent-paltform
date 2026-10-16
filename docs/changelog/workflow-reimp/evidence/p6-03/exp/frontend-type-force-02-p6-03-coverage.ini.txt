@@ -1,2 +1,0 @@
-[run]
-include = */test_snippet_exploration.py

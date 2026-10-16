@@ -1,7 +1,0 @@
-PUBLIC REDACTED COMPANION — not raw stdout.
-Actual pytest result: 1 failed, 361 passed in 75.12s.
-Failure: test_cli_subprocess_uses_temporary_mirror_root.
-The child removed PYTHONPATH, executed --dry-run without startup confinement and read retained public fixture rows.
-Dry-run exit 1 due to a retained definition preflight issue. The test assertion stopped its for-loop before --apply; no apply launched.
-Retained table/object/sequence fingerprints unchanged: true. Own broad schema cleanup completed.
-Retained-row values omitted. Exact original raw is kept in the local ignored archive referenced by privacy-relocations.json.

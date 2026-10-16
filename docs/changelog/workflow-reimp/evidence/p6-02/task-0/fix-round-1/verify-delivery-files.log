@@ -1,6 +1,0 @@
-PASS: 53/55 original consumed-source hashes unchanged; only authorized 
-test/exploration changed.
-PASS: 56 final consumed sources hashed, including SDK 
-prompt-cache/resource-manager; original source-hashes.json preserved.
-PASS: durable and handoff reports identical; static stdlib+Rich only, no 
-app/test imports.

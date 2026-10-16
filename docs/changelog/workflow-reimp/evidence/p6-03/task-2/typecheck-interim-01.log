@@ -1,7 +1,0 @@
-uv run pyright
-/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/snippet.py
-  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/snippet.py:114:85 - error: Argument of type "tuple[WorkflowDefinition, frozenset[str], tuple[str, str], Literal[False]]" cannot be assigned to parameter "object" of type "tuple[WorkflowDefinition, frozenset[str], tuple[str], bool]" in function "append"
-    "tuple[str, str]" is not assignable to "tuple[str]"
-      Tuple size mismatch; expected 1 but received 2 (reportArgumentType)
-1 error, 0 warnings, 0 informations
-make: *** [typecheck] Error 1

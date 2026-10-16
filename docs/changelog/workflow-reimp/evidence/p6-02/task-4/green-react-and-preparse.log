@@ -1,9 +1,0 @@
-........................................................................ [ 94%]
-....                                                                     [100%]
-=============================== warnings summary ===============================
-tests/unit/workflow/test_single_node_execution.py::test_actual_react_graph_with_fake_model_and_tool
-  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/nodes/react_node.py:132: LangGraphDeprecatedSinceV10: create_react_agent has been moved to `langchain.agents`. Please update your import to `from langchain.agents import create_agent`. Deprecated in LangGraph V1.0 to be removed in V2.0.
-    agent = create_react_agent(
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-76 passed, 1 warning in 9.27s

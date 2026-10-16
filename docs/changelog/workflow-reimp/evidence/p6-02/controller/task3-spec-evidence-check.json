@@ -1,9 +1,0 @@
-{
-  "candidate_head": "1c7e7be22ac4b998886e74d00e282d094b4708c3",
-  "probe_sources_verified": 340,
-  "probe_exit": 0,
-  "unchanged_after": true,
-  "durable_relocation_files_verified": 348,
-  "raw_log_sha256": "6429c6a9c43d5d175fb4487d4d57a6d3c3f38bc639a77866c335bef7661d3341",
-  "test_suites_rerun": false
-}

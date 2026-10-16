@@ -1,5 +1,0 @@
-[workflow-reimp da66132] feat(workflow): validate and pin subworkflows atomically on save
- 20 files changed, 1227 insertions(+), 126 deletions(-)
- create mode 100644 tests/integration/workflow/legacy_fixtures.py
- create mode 100644 tests/integration/workflow/test_p4_save_contract.py
- create mode 100644 tests/unit/workflow/test_subworkflow_validation.py

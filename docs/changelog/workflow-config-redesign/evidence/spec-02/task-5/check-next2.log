@@ -1,9 +1,0 @@
-uv run ruff check .
-All checks passed!
-uv run pyright
-/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py
-  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py:265:12 - error: Index 0 is out of range for type tuple[()] (reportGeneralTypeIssues)
-  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py:265:64 - error: Index 1 is out of range for type tuple[()] (reportGeneralTypeIssues)
-  /Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/app/workflow/validation.py:265:64 - error: Index 1 is out of range for type tuple[str] (reportGeneralTypeIssues)
-3 errors, 0 warnings, 0 informations
-make: *** [typecheck] Error 1

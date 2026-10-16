@@ -1,5 +1,0 @@
-uv run ruff check .
-All checks passed!
-uv run pyright
-0 errors, 0 warnings, 0 informations
-All checks passed

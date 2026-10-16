@@ -1,4 +1,0 @@
-<script setup lang="ts">
-defineProps<{ definition: unknown; nodeKey: string; canEdit: boolean; draftInvalid: boolean }>()
-</script>
-<template><section><button data-testid="debug-prepare">准备输入</button></section></template>

@@ -1,2 +1,0 @@
-[run]
-include = app/workflow/snippet_models.py,app/schemas/workflow_snippet.py,app/workflow/validation.py

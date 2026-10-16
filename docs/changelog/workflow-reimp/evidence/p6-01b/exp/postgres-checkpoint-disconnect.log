@@ -1,1 +1,0 @@
-{"detached_producer_completed": true, "fresh_connection_checkpoint_answer": "abc", "guarded_local_postgres": true, "inner_invocations": 1, "persisted_checkpoint_answer": "abc", "replay_cursor": 1, "replay_sequence": [1, 2, 3, 4]}

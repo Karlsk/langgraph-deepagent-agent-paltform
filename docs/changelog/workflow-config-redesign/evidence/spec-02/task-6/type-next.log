@@ -1,6 +1,0 @@
-
-> agent-web@0.1.0 type-check
-> vue-tsc -b
-
-tests/components/output-node-form.spec.ts(6,10): error TS2724: '"@/composables/useNodeDescriptors"' has no exported member named 'NODE_DESCRIPTORS_KEY'. Did you mean 'NODE_DESCRIPTORS_CONTEXT'?
-tests/workflow/v2-outputs.spec.ts(10,10): error TS6133: 'field' is declared but its value is never read.

@@ -1,1 +1,0 @@
-{"exit_code": 1, "cause": "analysis read attempted before coverage command completed; no coverage calculations or mutations began", "product_test_failure": false, "raw_output_file": "coverage-calculation-early.log"}

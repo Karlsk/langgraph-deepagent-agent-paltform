@@ -1,3 +1,0 @@
-{"head": "76e23c7931b19d438352ad0f2ce691ea54b68b25", "commands": 30, "references": 1077351, "unique_blobs": 33770, "compressed_verified": 18, "scoped_differences": 5}
-Current gate inputs [('unit-delivery', 37153), ('product-final-escalated', 37149), ('broad-final', 37149), ('performance-final', 37150), ('lint-delivery', 37153), ('typecheck-delivery', 37153), ('compile-delivery', 37153), ('source-audit-delivery', 37154), ('frontend-applicability', 37152), ('pg-postcheck', 37151)]
-Evidence-only evolutions 5

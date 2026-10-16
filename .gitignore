@@ -22,6 +22,9 @@ wheels/
 
 # Reports
 evals/reports/
+# Local validation evidence (logs, screenshots, coverage, snapshots and ledgers).
+# Keep on disk, but never track or force-add these directories.
+**/evidence/
 .qoder
 .coverage*
 

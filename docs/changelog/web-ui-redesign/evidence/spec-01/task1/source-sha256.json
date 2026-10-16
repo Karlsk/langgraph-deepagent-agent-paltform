@@ -1,9 +1,0 @@
-{
-  "agent-web/src/composables/useTheme.ts": "f77b5cd2a23ef89a2b1bb5d2bd618f176c03cffa3630d36d1ea7bcbb9fbce940",
-  "agent-web/src/main.ts": "3345c1628ff4f7cfd449932fc7e72665ed389b05fa44f62a07b72057845a2e18",
-  "agent-web/src/App.vue": "379e3f36c8ca75a254b7ce2f6968a751d0c688b8c8b39540f99de970b51715a1",
-  "agent-web/tests/composables/use-theme.spec.ts": "f44bd7fae63ae8e0ef0ca400f54468d177de7cf9433e3519340253202dff6b7f",
-  "agent-web/tests/theme-bootstrap.spec.ts": "4147df7c7f09ed06f2bc41b63a1d30fc75df8b4178dfdf46433a8362c1976c1d",
-  "agent-web/tests/app-shell.spec.ts": "3203a8aa4f30ceba8d4a9e1a974c4b8a66722abf0af294adff925e3f1c86fa21",
-  "agent-web/tsconfig.test.json": "68484422a642f9cb9bc428a8a616cf48bd3ab5593f9661ba69d6d7f8fb0a2560"
-}

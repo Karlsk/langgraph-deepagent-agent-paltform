@@ -1,6 +1,0 @@
-
-> agent-web@0.1.0 type-check
-> vue-tsc -b --force
-
-tests/views/workflow-snippet-cross-path.spec.ts(9,1): error TS6133: 'WorkflowCanvas' is declared but its value is never read.
-tests/views/workflow-snippet-cross-path.spec.ts(12,20): error TS6307: File '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/tests/fixtures/workflow-snippet.json' is not listed within the file list of project '/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/agent-web/tsconfig.test.json'. Projects must list all files or use an 'include' pattern.

@@ -1,7 +1,0 @@
-# Bounded authority check: ports.py package import
-
-CONTRACT-v2.md §3 line 169 says `ports.py` imports no modules from `app.workflow`; §4.12 line 842 repeats the prohibition. `app/workflow/ports.py:20` contains `from app.workflow.registry import RunResult` inside `if TYPE_CHECKING:`. It is a static import from the prohibited package, although that branch does not execute at runtime. The same line exists in approved P4 base `3f22711` (`git show 3f22711:app/workflow/ports.py`).
-
-The bounded search read spec-p3-audit-run-tree.md §3 (which freezes `RunRecorder.finish_run(..., result: RunResult)` but supplies no import exception), P3 acceptance verification-report.md, task-history/final-review.md, task-history/acceptance-handoff.md, and task-3-review.md. Those documents checked public signatures and host-package imports; none explicitly approved a `ports.py` import from `app.workflow.registry`. A prior verifier gate excluded imports under `TYPE_CHECKING` based on the source docstring and incorrectly reported PASS. That gate's output and script remain archived as failed verification logic, and the corrected literal AST check exits 1.
-
-The discrepancy predates P4 source changes and has no observed runtime dependency. It nevertheless fails the frozen literal dependency rule; no source or contract was changed in this verification task. Controller/user disposition is required before P4's red-line/DoD gate can pass.

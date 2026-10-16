@@ -1,3 +1,0 @@
-from rich.console import Console
-from app.schemas.workflow_snippet import SnippetExportResponse
-Console().print_json(data=SnippetExportResponse.model_json_schema(mode='serialization'))

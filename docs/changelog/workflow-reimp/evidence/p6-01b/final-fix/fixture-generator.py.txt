@@ -1,9 +1,0 @@
-# Run from repository root through the complete p6-task8-env.sh wrapper.
-import json
-from pathlib import Path
-from rich import print
-from app.services.agents.task_buffer import StreamTaskInit, initial_stream_event
-
-frame = initial_stream_event(StreamTaskInit('task-1', 5, None, 'rich', 'root', 7))
-Path('agent-web/tests/fixtures/workflow-task-init.json').write_text(json.dumps(frame, indent=2) + '\n')
-print('Backend initial_stream_event serialized into shared frontend fixture.')

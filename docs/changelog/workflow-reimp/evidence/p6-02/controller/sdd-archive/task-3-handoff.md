@@ -1,9 +1,0 @@
-# Task 3 source-only handoff
-
-Task1 consumer conditions: debug DTO full wire codec retains absent/default-null; use DebugContext.model_dump(exclude_unset=True) later. Deferred indexed include/exclude serializer Minor remains for final review, do not crop DTO indexes. No Task4 execution/result-combination implementation in Task3.
-
-Formal DbRunRecorder._sanitize recursively calls arbitrary str on nonJSON keys/objects and fully visits data. Do not apply it to an unbounded arbitrary payload first. Formal text path is redact(_mask_text(value), max_len=...) and secret keys use _SECRET_KEY_RE, _REDACTED; _mask_text masks more forms than logging_conf.redact text (which merely truncates). Reuse the exact text/key rules in bounded safe traversal, preserving db_run_recorder exports and semantics if extracting pure helper. Code/literal snapshot sanitizer is unrelated; debug process must not copy full definition_snapshot.
-
-Formal ordinary node identity is app.workflow.nodes.base._NODE_META; loops use app.workflow._audit._LOOP_ACTIVATION temporarily around both recorder methods; loop finish sets meta.execution_id to activation. DbRunRecorder only has ContextVar ordinary pending list and lock+activation map for loop. New memory recorder needs actual identities, bounded locks/pairing and rejected identities cannot form growing sets. Frozen four RunRecorder methods remain unchanged.
-
-DebugProcessSnapshot and all HTTP DTOs are single-source app/schemas/workflow_debug.py. Capacity includes runs/nodes/tokens/meta/errors/issues and records updated at finish; root actual outcome is separately bounded later in Task4. Do not invent terminal statuses when finish is absent or collector fails. Tiny positive budgets may force complete payload omission; no infinite issue/path list or root full-error bypass. These are source observations, not executed verification or new requirements.

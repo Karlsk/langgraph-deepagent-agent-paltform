@@ -12,6 +12,20 @@ version pins, run audit, chat history, and user draft preservation remain produc
 features. Development fixtures may be updated with the current contract; a
 request to edit documentation does not authorize changing code or deleting data.
 
+## Local Test Evidence
+
+User confirmed on 2026-10-16: all `evidence/` directories are local artifacts,
+ignored by Git through `**/evidence/`. Preserve their files on disk when removing
+them from Git tracking; do not delete local evidence or rewrite Git history
+without a separate explicit request. Never use `git add -f` to bypass this rule.
+
+Keep raw logs, screenshots, coverage, source snapshots, command records and local
+progress ledgers in ignored artifact directories. Test source and necessary
+fixtures remain versioned in their normal source directories. Put concise,
+shareable acceptance conclusions and important decisions outside `evidence/`
+when they need to be committed. Existing links into `evidence/` refer to local
+artifacts and are not guaranteed to resolve in a fresh clone.
+
 ## Quick Commands
 
 ```bash

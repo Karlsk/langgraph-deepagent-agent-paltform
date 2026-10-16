@@ -1,8 +1,0 @@
-{
-  "manifests": 12,
-  "snapshot_references": 286,
-  "snapshot_hashes_match": true,
-  "final_four_owned_source_hashes_match": true,
-  "unchanged_old_evidence_files": 85,
-  "validation_byte_unchanged_from_repair_base": true
-}

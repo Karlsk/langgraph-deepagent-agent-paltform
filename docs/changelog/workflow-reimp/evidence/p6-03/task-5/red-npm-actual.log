@@ -1,4 +1,0 @@
-
-> agent-web@0.1.0 test
-> vitest run tests/workflow/v2-snippet.spec.ts tests/composables/use-workflow-snippet.spec.ts tests/components/workflow-snippet-dialog.spec.ts tests/views/workflow-snippet-real-flow.spec.ts --maxWorkers=2
-

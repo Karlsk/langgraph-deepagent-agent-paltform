@@ -1,9 +1,0 @@
-{
-  "artifact_count": 262,
-  "decoded_private_credential_matches": 0,
-  "artifact_hashes": "verified",
-  "raw_log_lossless_hashes": "verified",
-  "final_source_snapshot_files": 65,
-  "final_source_hashes": "verified",
-  "max_artifact_bytes": 512000
-}

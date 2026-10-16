@@ -1,6 +1,0 @@
-"""Guarded pytest entry; collection-time artifact routing preserves coverage start order."""
-import sys
-import pytest
-import p6_snippet_fix1_artifacts_v2
-
-raise SystemExit(pytest.main(sys.argv[1:], plugins=[p6_snippet_fix1_artifacts_v2]))
