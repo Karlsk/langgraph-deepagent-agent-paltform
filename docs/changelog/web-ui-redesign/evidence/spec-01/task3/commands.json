@@ -1,0 +1,18 @@
+{
+  "task": 3,
+  "base": "e12a8457497d53d35f948a4ded18b38fe2bdc178",
+  "exits": {
+    "red": 1,
+    "red-fixed-harness": 1,
+    "red-behavior": 1,
+    "green": 0,
+    "related": 0,
+    "full": 0,
+    "types": 0,
+    "build": 0
+  },
+  "unit_guard": "NODE_OPTIONS=--require=<workspace>/node-network-guard.cjs",
+  "full": "npm --prefix agent-web run test -- --maxWorkers=2 --silent=passed-only",
+  "types": "npm --prefix agent-web run type-check",
+  "build": "npm --prefix agent-web run build -- --outDir <workspace>/build-task3"
+}

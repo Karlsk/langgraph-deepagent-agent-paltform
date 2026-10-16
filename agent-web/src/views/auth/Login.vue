@@ -176,16 +176,12 @@ async function handleSubmit(): Promise<void> {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: linear-gradient(
-    135deg,
-    var(--color-primary-500),
-    var(--color-accent-500)
-  );
-  color: var(--color-bg-surface);
+  background: var(--color-primary-500);
+  color: var(--color-text-on-solid);
   font-family: var(--app-font-display);
   font-size: 24px;
   font-weight: 700;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+  box-shadow: var(--shadow-md);
 }
 .auth-page__brand-title {
   margin: 0;
@@ -226,7 +222,7 @@ async function handleSubmit(): Promise<void> {
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-lg);
   padding: 32px;
-  box-shadow: var(--shadow-card, 0 2px 8px rgba(15, 23, 42, 0.06));
+  box-shadow: var(--shadow-sm);
 }
 .auth-card__header {
   display: flex;
@@ -258,7 +254,7 @@ async function handleSubmit(): Promise<void> {
   height: 40px;
   background: var(--color-primary-500);
   border-color: var(--color-primary-500);
-  color: var(--color-bg-surface);
+  color: var(--color-text-on-solid);
   font-weight: 600;
 }
 .auth-card__submit:hover {

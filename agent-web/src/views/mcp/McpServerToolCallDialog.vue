@@ -254,7 +254,7 @@ void namespacedName
 }
 
 .mcp-call-dialog__header {
-  border-bottom: 1px solid var(--color-border-light, #e5e7eb);
+  border-bottom: 1px solid var(--color-border-default);
   padding-bottom: 8px;
 }
 
@@ -268,15 +268,15 @@ void namespacedName
 .mcp-call-dialog__namespaced {
   font-family: var(--app-font-mono, monospace);
   font-size: 13px;
-  color: var(--color-primary-600, #2563eb);
-  background: var(--color-bg-subtle, #f8fafc);
+  color: var(--color-primary-600);
+  background: var(--color-bg-subtle);
   padding: 2px 8px;
   border-radius: var(--radius-sm, 4px);
 }
 
 .mcp-call-dialog__desc {
   font-size: 12px;
-  color: var(--color-text-secondary, #475569);
+  color: var(--color-text-secondary);
   line-height: 1.5;
 }
 
@@ -289,13 +289,13 @@ void namespacedName
 .mcp-call-dialog__label {
   font-weight: 500;
   font-size: 13px;
-  color: var(--color-text-primary, #0f172a);
+  color: var(--color-text-primary);
 }
 
 .mcp-call-dialog__hint {
   margin: 0;
   font-size: 12px;
-  color: var(--color-text-secondary, #475569);
+  color: var(--color-text-secondary);
 }
 
 .mcp-call-dialog__control {
@@ -311,7 +311,7 @@ void namespacedName
   display: block;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-danger-600, #dc2626);
+  color: var(--color-danger-600);
   margin-bottom: 4px;
 }
 
@@ -319,7 +319,7 @@ void namespacedName
   display: block;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-success-600, #16a34a);
+  color: var(--color-success-600);
   margin-bottom: 4px;
 }
 
@@ -336,14 +336,14 @@ void namespacedName
 }
 
 .mcp-call-dialog__result--ok {
-  background: rgba(22, 163, 74, 0.06);
-  border: 1px solid rgba(22, 163, 74, 0.25);
-  color: var(--color-text-primary, #0f172a);
+  background: var(--color-success-50);
+  border: 1px solid var(--color-success-600);
+  color: var(--color-text-primary);
 }
 
 .mcp-call-dialog__result--err {
-  background: rgba(220, 38, 38, 0.06);
-  border: 1px solid rgba(220, 38, 38, 0.25);
-  color: var(--color-text-primary, #0f172a);
+  background: var(--color-danger-50);
+  border: 1px solid var(--color-danger-600);
+  color: var(--color-text-primary);
 }
 </style>

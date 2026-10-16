@@ -236,12 +236,8 @@ function handleUserCommand(command: string): void {
   height: 34px;
   flex-shrink: 0;
   border-radius: var(--radius-md);
-  background: linear-gradient(
-    135deg,
-    var(--color-primary-500),
-    var(--color-accent-500)
-  );
-  color: var(--color-bg-surface);
+  background: var(--color-primary-500);
+  color: var(--color-text-on-solid);
   font-family: var(--app-font-display);
   font-size: 16px;
   font-weight: 700;

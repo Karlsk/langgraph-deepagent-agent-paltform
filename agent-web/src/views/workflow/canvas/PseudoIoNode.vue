@@ -31,9 +31,9 @@ const fieldCount = computed(() => props.data.fields.length)
   gap: 2px;
   min-width: 148px;
   padding: 10px 14px;
-  border: 1.5px dashed var(--color-border-default);
+  border: 1.5px dashed var(--color-border-control);
   border-radius: var(--radius-lg);
-  background: var(--color-bg-elevated);
+  background: var(--color-bg-raised);
   color: var(--color-text-secondary);
   font-size: 12px;
 }

@@ -73,7 +73,7 @@ function onResizeStart(event: PointerEvent): void {
   min-width: 120px;
   border: 1px solid var(--color-warning-600);
   border-radius: var(--radius-md);
-  background: var(--color-bg-elevated);
+  background: var(--color-bg-raised);
   overflow: hidden;
 }
 .canvas-note--empty { border-style: dashed; }

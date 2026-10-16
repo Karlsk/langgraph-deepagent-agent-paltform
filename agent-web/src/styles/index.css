@@ -362,3 +362,26 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Vue Flow vendor styles load first; SVG colors also inherit the current root tokens. */
+.vue-flow {
+  --vf-node-bg: var(--color-bg-surface);
+  --vf-node-color: var(--color-text-primary);
+  --vf-node-border: var(--color-border-control);
+  --vf-edge-color: var(--color-edge-default);
+  --vf-handle: var(--color-border-control);
+  --vf-connection-path: var(--color-primary-500);
+}
+.vue-flow__edge-path { stroke: var(--color-edge-default); }
+.vue-flow__edge.selected .vue-flow__edge-path { stroke-width: 3; }
+.vue-flow__handle { background: var(--color-border-control); border-color: var(--color-bg-surface); }
+.vue-flow__controls { box-shadow: var(--shadow-md); }
+.vue-flow__controls-button {
+  background: var(--color-bg-raised);
+  color: var(--color-text-primary);
+  border-bottom: 1px solid var(--color-border-control);
+}
+.vue-flow__controls-button:hover { background: var(--color-bg-subtle); }
+.vue-flow__controls-button svg { fill: currentColor; }
+.vue-flow__minimap { background: var(--color-bg-surface); }
+.vue-flow__node.selected > :first-child { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }

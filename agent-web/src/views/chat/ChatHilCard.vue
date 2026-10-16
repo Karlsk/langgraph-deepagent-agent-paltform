@@ -90,7 +90,7 @@ function submit(): void {
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--color-border-default);
-  border-left: 3px solid var(--color-primary, #3b82f6);
+  border-left: 3px solid var(--color-primary-500);
   border-radius: var(--radius-md, 8px);
   background: var(--color-bg-surface);
 }
@@ -142,7 +142,7 @@ function submit(): void {
   padding: 6px 8px;
   max-height: 200px;
   overflow: auto;
-  background: var(--color-bg-secondary, #f2f4f7);
+  background: var(--color-bg-subtle);
   border-radius: var(--radius-sm, 6px);
   font-size: 12px;
   white-space: pre-wrap;

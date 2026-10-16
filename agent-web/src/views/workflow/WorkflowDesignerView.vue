@@ -925,7 +925,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 .designer-properties__meta input, .designer-properties__meta select { padding: 4px 8px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); }
 .designer-toolbar__btn { padding: 4px 12px; border: 1px solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-surface); cursor: pointer; }
 .designer-toolbar__btn:disabled { opacity: .5; cursor: not-allowed; }
-.designer-toolbar__save { border-color: var(--color-primary-500); background: var(--color-primary-500); color: var(--color-bg-surface); }
+.designer-toolbar__save { border-color: var(--color-primary-500); background: var(--color-primary-500); color: var(--color-text-on-solid); }
 .designer-toolbar__save:disabled { border-color: var(--color-border-default); background: var(--color-bg-subtle); color: var(--color-text-tertiary); }
 .designer-toolbar__version { font-size: 12px; color: var(--color-text-secondary); }
 .designer-field-errors { padding: 6px 16px; background: var(--el-color-danger-light-9); color: var(--color-danger-600); }

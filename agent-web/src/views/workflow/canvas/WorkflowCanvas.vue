@@ -282,9 +282,9 @@ function onEdgesChange(changes: EdgeChange[]): void {
       @nodes-change="onNodesChange"
       @edges-change="onEdgesChange"
     >
-      <Background />
+      <Background color="var(--color-border-control)" />
       <Controls />
-      <MiniMap />
+      <MiniMap node-color="var(--color-border-control)" node-stroke-color="var(--color-text-secondary)" mask-color="var(--color-minimap-mask)" mask-stroke-color="var(--color-primary-500)" />
     </VueFlow>
   </div>
 </template>

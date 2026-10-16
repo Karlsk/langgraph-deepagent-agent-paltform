@@ -236,6 +236,6 @@ function pick(event: 'api' | 'execute' | 'remove'): void {
 .workflow-app-card__action.is-primary {
   border-color: var(--color-primary-500);
   background: var(--color-primary-500);
-  color: var(--color-bg-surface);
+  color: var(--color-text-on-solid);
 }
 </style>

@@ -178,7 +178,7 @@ function isExpanded(index: number): boolean {
 }
 
 .chat-message-list__row--user .chat-message-list__bubble {
-  background: var(--color-primary-soft, #eef4ff);
+  background: var(--color-primary-50);
   border-color: transparent;
 }
 
@@ -190,7 +190,7 @@ function isExpanded(index: number): boolean {
   padding: 8px 12px;
   border: 1px dashed var(--color-border-default);
   border-radius: var(--radius-md, 8px);
-  background: var(--color-bg-subtle, #f8f9fb);
+  background: var(--color-bg-subtle);
   cursor: pointer;
   text-align: left;
   font: inherit;
@@ -198,21 +198,21 @@ function isExpanded(index: number): boolean {
 }
 
 .chat-message-list__run:hover {
-  border-color: var(--color-primary, #3b82f6);
+  border-color: var(--color-primary-500);
 }
 
 .chat-message-list__run-badge {
   font-size: 12px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--color-primary-soft, #eef4ff);
-  color: var(--color-primary, #3b82f6);
+  background: var(--color-primary-50);
+  color: var(--color-primary-500);
   white-space: nowrap;
 }
 
 .chat-message-list__run-status--running {
   font-size: 12px;
-  color: var(--color-primary, #3b82f6);
+  color: var(--color-primary-500);
   white-space: nowrap;
   animation: chat-message-list-blink 1.2s steps(2) infinite;
 }
@@ -322,7 +322,7 @@ function isExpanded(index: number): boolean {
   border-radius: 999px;
   font-size: 12px;
   color: var(--color-text-secondary);
-  background: var(--color-bg-secondary, #f2f4f7);
+  background: var(--color-bg-subtle);
 }
 
 .chat-message-list__process {

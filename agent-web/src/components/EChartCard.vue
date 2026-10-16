@@ -6,6 +6,7 @@
  * 样式表）时回落到 echarts 默认主题，图表依旧可用。
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useTheme } from '@/composables/useTheme'
 import * as echarts from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
@@ -23,6 +24,7 @@ const props = defineProps<{
 
 const host = ref<HTMLDivElement | null>(null)
 let chart: echarts.ECharts | null = null
+const { theme } = useTheme()
 
 function token(name: string): string | undefined {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
@@ -36,7 +38,7 @@ function buildOption(): Record<string, unknown> {
   return {
     color: line === undefined ? undefined : [line],
     grid: { left: 4, right: 8, top: 10, bottom: 0, containLabel: true },
-    tooltip: { trigger: 'axis' },
+    tooltip: { trigger: 'axis', backgroundColor: token('--color-bg-raised'), borderColor: grid, textStyle: { color: token('--color-text-primary') } },
     xAxis: {
       type: 'category',
       boundaryGap: false,
@@ -75,7 +77,7 @@ onMounted(() => {
 })
 
 watch(
-  () => [props.labels, props.values],
+  () => [props.labels, props.values, theme.value],
   () => chart?.setOption(buildOption()),
 )
 

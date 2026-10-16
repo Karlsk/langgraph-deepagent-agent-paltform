@@ -6,10 +6,13 @@
  * 的调用与 option 形状，不做真实 canvas 渲染。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 
 import EChartCard from '@/components/EChartCard.vue'
+import { installTheme, useTheme } from '@/composables/useTheme'
+
+enableAutoUnmount(afterEach)
 
 const { coreMock } = vi.hoisted(() => ({
   coreMock: {
@@ -135,4 +138,31 @@ describe('EChartCard 渲染与生命周期', () => {
     expect(wrapper.find('[data-testid="echart-empty"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="echart-canvas"]').attributes('aria-label')).toBe('运行次数趋势图')
   })
+})
+
+it('recolors the same chart and tooltip without changing data or adding listeners', async () => {
+  const release = installTheme()
+  const adds = vi.spyOn(window, 'addEventListener')
+  const removes = vi.spyOn(window, 'removeEventListener')
+  vi.spyOn(window, 'getComputedStyle').mockImplementation(() => ({
+    getPropertyValue: (name: string) => document.documentElement.dataset.theme === 'dark'
+      ? ({ '--color-primary-500': '#aaa3ff', '--color-bg-raised': '#253247', '--color-text-primary': '#f0f3f8', '--color-border-default': '#344155' }[name] ?? '')
+      : ({ ...TOKENS, '--color-bg-raised': '#ffffff', '--color-text-primary': '#202939' }[name] ?? ''),
+  }) as CSSStyleDeclaration)
+  const wrapper = mountCard()
+  const instance = chart()
+  try {
+    for (let n = 0; n < 5; n++) { useTheme().toggleTheme(); await wrapper.vm.$nextTick() }
+    expect(coreMock.init).toHaveBeenCalledTimes(1)
+    expect(instance.dispose).not.toHaveBeenCalled()
+    expect(instance.setOption).toHaveBeenCalledTimes(6)
+    expect(lastOption().color).toEqual(['#aaa3ff'])
+    expect(lastOption().tooltip).toMatchObject({ backgroundColor: '#253247', borderColor: '#344155', textStyle: { color: '#f0f3f8' } })
+    expect(lastOption().series[0].data).toEqual([2, 3])
+    expect(lastOption().xAxis.data).toEqual(['09-25', '09-26'])
+    expect(adds.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(1)
+    wrapper.unmount()
+    expect(instance.dispose).toHaveBeenCalledTimes(1)
+    expect(removes.mock.calls.filter(([type]) => type === 'resize')).toHaveLength(1)
+  } finally { wrapper.unmount(); release() }
 })

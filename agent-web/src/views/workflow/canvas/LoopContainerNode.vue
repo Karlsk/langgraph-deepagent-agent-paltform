@@ -19,7 +19,7 @@ const mode = computed(() => props.data.node.config.parallel === true ? 'parallel
   </section>
 </template>
 <style scoped>
-.loop-container { box-sizing: border-box; border: 2px dashed var(--color-border-default); border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-bg-surface) 88%, transparent); }
+.loop-container { box-sizing: border-box; border: 2px dashed var(--color-border-control); border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-bg-surface) 88%, transparent); }
 header { padding: 8px; font-size: 12px; max-width: 500px; }
 p { margin: 4px 0; }
 ul { max-height: 100px; overflow: auto; }

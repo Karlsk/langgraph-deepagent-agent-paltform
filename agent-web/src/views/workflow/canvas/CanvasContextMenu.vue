@@ -96,8 +96,8 @@ watch(() => props.visible, (visible) => {
   padding: 4px;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
-  background: var(--color-bg-elevated);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  background: var(--color-bg-raised);
+  box-shadow: var(--shadow-md);
 }
 .canvas-context-menu__item {
   display: flex;

@@ -237,8 +237,8 @@ function handleRunDrawerUpdate(visible: boolean): void {
   margin: 0;
   padding: 6px 12px;
   border-radius: var(--radius-sm, 6px);
-  border: 1px solid var(--color-danger, #ef4444);
-  color: var(--color-danger, #ef4444);
+  border: 1px solid var(--color-danger-600);
+  color: var(--color-danger-600);
   font-size: 12px;
 }
 
@@ -267,7 +267,7 @@ function handleRunDrawerUpdate(visible: boolean): void {
 }
 
 .chat-session__input:focus-visible {
-  outline: 2px solid var(--color-primary, #3b82f6);
+  outline: 2px solid var(--color-primary-500);
   outline-offset: 1px;
 }
 </style>

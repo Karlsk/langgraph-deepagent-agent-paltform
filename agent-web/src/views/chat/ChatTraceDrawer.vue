@@ -326,7 +326,7 @@ function close(): void {
 }
 
 .chat-trace-drawer__event--error {
-  border-color: var(--color-danger, #ef4444);
+  border-color: var(--color-danger-600);
 }
 
 .chat-trace-drawer__event-head {
@@ -352,12 +352,12 @@ function close(): void {
 
 .chat-trace-drawer__event-status {
   font-size: 12px;
-  color: var(--color-success, #22c55e);
+  color: var(--color-success-600);
   white-space: nowrap;
 }
 
 .chat-trace-drawer__event-status--error {
-  color: var(--color-danger, #ef4444);
+  color: var(--color-danger-600);
 }
 
 .chat-trace-drawer__event-body {
@@ -391,8 +391,8 @@ function close(): void {
 .chat-trace-drawer__event-error {
   margin: 6px 0 0;
   padding: 6px 8px;
-  background: var(--color-danger-soft, #fef2f2);
-  color: var(--color-danger, #ef4444);
+  background: var(--color-danger-50);
+  color: var(--color-danger-600);
   border-radius: var(--radius-sm, 6px);
   font-size: 12px;
   white-space: pre-wrap;
@@ -403,7 +403,7 @@ function close(): void {
   font-size: 12px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--color-bg-secondary, #f2f4f7);
+  background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
 }
 
@@ -426,7 +426,7 @@ function close(): void {
   padding: 6px 8px;
   max-height: 220px;
   overflow: auto;
-  background: var(--color-bg-secondary, #f2f4f7);
+  background: var(--color-bg-subtle);
   border-radius: var(--radius-sm, 6px);
   font-size: 12px;
   white-space: pre-wrap;
@@ -437,8 +437,8 @@ function close(): void {
   margin: 8px 0 0;
   padding: 6px 10px;
   border-radius: var(--radius-sm, 6px);
-  background: var(--color-danger-soft, #fef2f2);
-  color: var(--color-danger, #ef4444);
+  background: var(--color-danger-50);
+  color: var(--color-danger-600);
   font-size: 12px;
   word-break: break-word;
 }
