@@ -25,6 +25,8 @@ import IoSchemaDialog from './IoSchemaDialog.vue'
 import CanvasContextMenu from './canvas/CanvasContextMenu.vue'
 import type { ContextMenuItem } from './canvas/CanvasContextMenu.vue'
 import { CANVAS_NOTE_ACTIONS } from './canvas/noteActions'
+import { moveLoopWithMembers, setLoopMembership } from '@/workflow/loopLayout'
+import LoopMembershipDialog from './canvas/LoopMembershipDialog.vue'
 import { reorderSourceBranches } from '@/workflow/branchEdits'
 import BranchPanel from './canvas/BranchPanel.vue'
 import NodeAddPreview from './canvas/NodeAddPreview.vue'
@@ -156,6 +158,28 @@ watch(fieldDrafts.blockingReasons, blockers => {
 function pruneSourceInputs(): void { pendingSourceInputs.value = new Set([...pendingSourceInputs.value].filter(element => element.isConnected)) }
 const selectedNodeKeys = ref<string[]>([])
 const canvas = ref<InstanceType<typeof WorkflowCanvas> | null>(null)
+const adjustLoopKey = ref<string | null>(null)
+const pendingMembership = shallowRef<{ label: string; before: string[]; after: string[]; error: string | null; next: WorkflowDefinitionV2DTO | null; revision: number } | null>(null)
+function adjustLoop(key: string): void {
+  if (topologyReadonly.value || pendingMembership.value || !definition.value?.nodes.some(node => node.key === key && node.type === 'loop')) return
+  adjustLoopKey.value = adjustLoopKey.value === key ? null : key
+}
+function previewMembership(key: string, members: string[], base: WorkflowDefinitionV2DTO): void {
+  if (!definition.value) return
+  let next: WorkflowDefinitionV2DTO | null = null; let error: string | null = null
+  try { next = setLoopMembership(base, key, members, {}) }
+  catch (cause) { error = cause instanceof Error ? `${'field' in cause ? cause.field : 'body'}: ${cause.message}` : '成员调整无效' }
+  const previous = definition.value.nodes.find(node => node.key === key)?.config.body
+  const names = (keys: unknown[]) => keys.map(item => typeof item === 'string' ? nodeLabelOf(definition.value, item) : String(item))
+  pendingMembership.value = { label: nodeLabelOf(definition.value, key), before: names(Array.isArray(previous) ? previous : []), after: names(members), error, next, revision: designer.revision.value }
+}
+function cancelMembership(): void { pendingMembership.value = null; canvas.value?.resetPreview?.() }
+function confirmMembership(): void {
+  const proposal = pendingMembership.value
+  if (!proposal?.next || topologyReadonly.value || proposal.error) return
+  if (proposal.revision !== designer.revision.value) { cancelMembership(); ElMessage.warning('成员预览已过期，请重新调整。'); return }
+  if (designer.commitDocument(proposal.next)) pendingMembership.value = null
+}
 const snippetInputReady = computed(() => !topologyReadonly.value && !edgeDialogOpen.value && !isValidating.value && !designer.graphConflict.value && !pendingSourceInputs.value.size)
 /** 右键「粘贴到这里」暂存锚点；工具栏粘贴走画布中心。 */
 let pendingPasteAnchor: { x: number; y: number } | null = null
@@ -203,6 +227,7 @@ const canvasEdges = computed(() => {
   }, ...mapped]
 })
 function onCanvasNodes(next: typeof nodes.value): void {
+  if (pendingMembership.value) return
   if (topologyReadonly.value) return
   const removed = nodes.value.filter(node => node.id !== 'END' && !next.some(candidate => candidate.id === node.id)).map(node => node.id)
   if (removed.length) { void requestNodeDeletion(removed); return }
@@ -214,6 +239,13 @@ function onCanvasNodes(next: typeof nodes.value): void {
   let nextDocument: WorkflowDefinitionV2DTO
   try { nextDocument = same ? definition.value : applyV2Graph(definition.value, real, edges.value, designer.baseline.value) }
   catch { updateNodes(real); return }
+  const movedLoop = real.find(node => node.data?.node.type === 'loop' && nodes.value.some(previous => previous.id === node.id && (previous.position.x !== node.position.x || previous.position.y !== node.position.y)))
+  if (movedLoop) {
+    const previous = nodes.value.find(node => node.id === movedLoop.id)!
+    const movingKeys = real.filter(node => nodes.value.some(item => item.id === node.id && (item.position.x !== node.position.x || item.position.y !== node.position.y))).map(node => node.id)
+    const moved = moveLoopWithMembers(definition.value, movedLoop.id, { x: movedLoop.position.x - previous.position.x, y: movedLoop.position.y - previous.position.y }, movingKeys)
+    nextDocument.ui_layout = { ...nextDocument.ui_layout, nodes: moved.ui_layout.nodes }
+  }
   let uiLayout = nextDocument.ui_layout
   const inputNode = next.find(candidate => candidate.id === IO_INPUT_NODE_ID)
   if (inputNode) uiLayout = writeIoLayout(uiLayout, inputNode.position)
@@ -221,7 +253,25 @@ function onCanvasNodes(next: typeof nodes.value): void {
     const noteId = noteIdOf(node.id)
     if (noteId !== null) uiLayout = updateComment(uiLayout, noteId, { x: node.position.x, y: node.position.y })
   }
-  designer.commitDocument({ ...nextDocument, ui_layout: uiLayout })
+  const complete = { ...nextDocument, ui_layout: uiLayout }
+  if (adjustLoopKey.value && !movedLoop) {
+    const key = adjustLoopKey.value
+    const loop = definition.value.nodes.find(node => node.key === key && node.type === 'loop')
+    const bounds = canvas.value?.getLoopBounds?.(key)
+    if (loop && bounds && Array.isArray(loop.config.body)) {
+      const members = [...loop.config.body] as string[]
+      for (const node of real) {
+        const previous = nodes.value.find(item => item.id === node.id)
+        if (!previous || node.data?.node.type === 'loop' || (node.position.x === previous.position.x && node.position.y === previous.position.y)) continue
+        const inside = node.position.x + 80 >= bounds.x && node.position.x + 80 <= bounds.x + bounds.width && node.position.y + 35 >= bounds.y && node.position.y + 35 <= bounds.y + bounds.height
+        const at = members.indexOf(node.id)
+        if (inside && at < 0) members.push(node.id)
+        if (!inside && at >= 0) members.splice(at, 1)
+      }
+      if (JSON.stringify(members) !== JSON.stringify(loop.config.body)) { previewMembership(key, members, complete); return }
+    }
+  }
+  designer.commitDocument(complete)
 }
 function onCanvasEdges(next: typeof edges.value): void {
   updateEdges(edgesFromCanvas(next))
@@ -464,6 +514,10 @@ function onIssueClick(nodeKey?: string, edgeId?: string): void {
 function onNodePatch(patch: Partial<NodeV2DTO>): void {
   if (!selectedNode.value || !canEdit.value || isSaving.value || nodeJsonInvalid.value || jsonInvalid.value) return
   const next = patchWorkflowNode(definition.value!, selectedNode.value.key, patch)
+  if (selectedNode.value.type === 'loop') {
+    const body = next.nodes.find(node => node.key === selectedNode.value!.key)!.config.body
+    if (Array.isArray(body) && body.every(key => typeof key === 'string') && JSON.stringify(body) !== JSON.stringify(selectedNode.value.config.body)) { previewMembership(selectedNode.value.key, body as string[], next); return }
+  }
   if (selectedNode.value.type === 'output') next.outputs = mergeTaskOutputFields(next, descriptorState.collection.value)
   designer.commitDocument(next)
 }
@@ -654,6 +708,8 @@ function resetRouteDraft(): void {
   propertiesOpen.value = false
   pendingPasteAnchor = null
   pendingAdd.value = null
+  pendingMembership.value = null
+  adjustLoopKey.value = null
   adjacentSource.value = null
   pickerOpen.value = false
   completedRunId.value = null
@@ -675,7 +731,7 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 }
 
 const composingInput = ref(false)
-const historyBlocked = computed(() => composingInput.value || topologyReadonly.value || edgeDialogOpen.value || nodeConfigOpen.value || propertiesOpen.value || pendingDeletion.value !== null || snippet.visible.value || pickerOpen.value || pendingAdd.value !== null)
+const historyBlocked = computed(() => composingInput.value || topologyReadonly.value || edgeDialogOpen.value || nodeConfigOpen.value || propertiesOpen.value || pendingDeletion.value !== null || snippet.visible.value || pickerOpen.value || pendingAdd.value !== null || pendingMembership.value !== null)
 useWorkflowEditorShortcuts({ composing: composingInput, blocked: () => historyBlocked.value, canUndo: () => designer.canUndo.value, canRedo: () => designer.canRedo.value, undo: designer.undo, redo: designer.redo })
 onMounted(() => { window.addEventListener('beforeunload', onBeforeUnload); document.addEventListener('keydown', onDeleteKey) })
 onBeforeUnmount(() => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('keydown', onDeleteKey) })
@@ -731,7 +787,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @loaded="completedInstances = $event" @select-node="onSelectNode" />
     <div class="designer-body">
-      <WorkflowCanvas ref="canvas" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="designer.publicationRefreshRequired.value || edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
+      <WorkflowCanvas ref="canvas" :adjust-loop-key="adjustLoopKey" @adjust-loop="adjustLoop" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="!!pendingMembership || designer.publicationRefreshRequired.value || edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
         <template #branches><BranchPanel v-if="definition" :definition="definition" :revision="designer.revision.value" :source="selectedNodeId" :readonly="topologyReadonly || edgeDialogOpen || nodeConfigOpen || !!pendingAdd" @reorder="reorderBranches" @edit="editBranch" @remove="removeBranch" /></template>
       </WorkflowCanvas>
       <section class="designer-json-panel" data-workflow-draft>
@@ -763,6 +819,8 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" :node-names="definition ? Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)])) : null" />
     <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :definition="definition ?? undefined" :catalog="catalog" :consumer="{ node_key: selectedEdge.source, field_path: ['edges', selectedEdgeId?.replace('v2-edge-', '') ?? '', 'condition'], phase: 'edge-condition', binding_mode: 'ref' }" :node-names="definition?.nodes.map(n => ({ key: n.key, name: nodeLabelOf(definition, n.key) })) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
     <CanvasContextMenu :visible="menuVisible" :x="menuX" :y="menuY" :items="menuItems" @action="onMenuAction" @close="closeContextMenu" />
+    <p v-if="adjustLoopKey" role="status" class="designer-draft-blockers">正在调整 {{ nodeLabelOf(definition, adjustLoopKey) }} 的成员；拖入或移出会先预览。<button class="app-btn app-btn--secondary" :disabled="!!pendingMembership" @click="adjustLoopKey = null">结束调整</button></p>
+    <LoopMembershipDialog :preview="pendingMembership" :readonly="topologyReadonly" @confirm="confirmMembership" @cancel="cancelMembership" />
     <NodeAddPreview :proposal="pendingAdd" :readonly="topologyReadonly" @confirm="confirmAdjacentAdd" @cancel="pendingAdd = null" />
     <NodePickerDialog @visibility-change="pickerOpen = $event" ref="nodePicker" :workflow-kind="definition?.kind ?? 'task'" :types-ready="descriptorState.authoritative.value" :available-types="descriptorState.descriptors.value.map(item => item.type)" @pick="onAddNode" />
     <section v-if="pendingDeletion" data-testid="loop-deletion-choice" role="dialog" aria-label="删除 Loop" class="designer-draft-blockers">

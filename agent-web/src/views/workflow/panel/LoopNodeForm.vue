@@ -39,7 +39,7 @@ function applyMode(): void {
 }
 const otherMembers = computed(() => new Set(props.definition?.nodes.filter(n => n.type === 'loop' && n.key !== props.nodeKey).flatMap(n => Array.isArray(n.config.body) ? n.config.body : []) ?? []))
 function patch(value: Record<string, unknown>): void { if (!props.readonly) { emit('draft-change'); emit('update:config', { ...props.config, ...value }) } }
-function member(key: string, event: Event): void { patch({ body: (event.target as HTMLInputElement).checked ? [...body.value, key] : body.value.filter(k => k !== key) }) }
+function member(key: string, event: Event): void { const input = event.target as HTMLInputElement; const checked = input.checked; input.checked = body.value.includes(key); patch({ body: checked ? [...body.value, key] : body.value.filter(k => k !== key) }) }
 </script>
 <template>
   <div class="loop-node-form">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, markRaw, onBeforeUnmount, onMounted, shallowRef, useId, watch } from 'vue'
+import { computed, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { VueFlow, useVueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
@@ -8,6 +8,7 @@ import type { Node, Edge, Connection, NodeMouseEvent, EdgeMouseEvent, NodeChange
 import { cloneV2Value } from '@/workflow/v2Model'
 import { isIoNodeId, isNoteNodeId } from '@/workflow/v2IoNodes'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
+import LoopContainerNode from './LoopContainerNode.vue'
 import WorkflowNode from './WorkflowNode.vue'
 import EndNode from './EndNode.vue'
 import PseudoIoNode from './PseudoIoNode.vue'
@@ -18,11 +19,13 @@ interface Props {
   edges: Edge[]
   executions?: CanvasExecution[]
   readonly?: boolean
+  adjustLoopKey?: string | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
   readonly: false,
 })
+const measurementRevision = ref(0)
 let removalPending = false
 const flowId = `workflow-canvas-${useId()}`
 const flow = shallowRef<VueFlowStore | null>(useVueFlow(flowId))
@@ -38,6 +41,7 @@ const emit = defineEmits<{
   'selection-change': [keys: string[]]
   'select-node': [id: string | null]
   'select-edge': [id: string]
+  'adjust-loop': [key: string]
   'adjacent-add': [payload: { source: string; position: { x: number; y: number } }]
   'connect': [edge: { source: string; target: string }]
   'remove-node': [id: string]
@@ -66,7 +70,15 @@ function focusNode(key: string): void {
   flow.value.addSelectedNodes([node])
   void flow.value.fitView({ nodes: [key], maxZoom: 1, padding: 0.5, duration: 150 })
 }
-defineExpose({ getAnchor, getFlowPosition, focusNode })
+function resetPreview(): void {
+  localNodes.value = cloneV2Value(props.nodes)
+  flow.value?.applyNodeChanges(props.nodes.map(node => ({ id: node.id, type: 'position', from: { ...node.position }, position: { ...node.position }, dragging: false })))
+}
+function getLoopBounds(key: string) {
+  const node = props.nodes.find(item => item.id === key)
+  return node?.data?.loopBounds ? { x: node.position.x, y: node.position.y, ...measuredLoopBounds(node) } : null
+}
+defineExpose({ getAnchor, getFlowPosition, focusNode, resetPreview, getLoopBounds })
 
 const loops = computed(() => props.nodes.filter(n => n.data?.node?.type === 'loop').map(n => {
   const body: string[] = Array.isArray(n.data.node.config.body) ? n.data.node.config.body.filter((k: unknown): k is string => typeof k === 'string') : []
@@ -81,13 +93,28 @@ const loops = computed(() => props.nodes.filter(n => n.data?.node?.type === 'loo
 const nameOf = (id: string): string => props.nodes.find(node => node.id === id)?.data?.node?.name || id
 const branches = computed(() => props.nodes.filter(n => props.edges.filter(e => e.source === n.id && !e.data?.edge?.condition).length > 1).map(n => n.id))
 const joins = computed(() => props.nodes.filter(n => new Set(props.edges.filter(e => e.target === n.id).map(e => e.source)).size > 1).map(n => n.id))
+function measuredLoopBounds(node: Node): { width: number; height: number } {
+  void measurementRevision.value
+  const origin = props.nodes.find(item => item.id === node.id) ?? node
+  const body: unknown[] = Array.isArray(node.data?.node?.config.body) ? node.data.node.config.body : []
+  let width = node.data?.loopBounds?.width ?? 260; let height = node.data?.loopBounds?.height ?? 180
+  for (const key of body) {
+    if (typeof key !== 'string') continue
+    const member = props.nodes.find(item => item.id === key)
+    const dimensions = flow.value?.findNode(key)?.dimensions
+    if (member) { width = Math.max(width, member.position.x - origin.position.x + (dimensions?.width || 180) + 30); height = Math.max(height, member.position.y - origin.position.y + (dimensions?.height || 100) + 30) }
+  }
+  return { width, height }
+}
 const displayNodes = computed(() => localNodes.value.map(node => ({ ...node, data: {
   ...node.data,
+  ...(node.data?.node?.type === 'loop' ? { loopBounds: measuredLoopBounds(node), adjusting: props.adjustLoopKey === node.id, onAdjust: props.readonly ? undefined : () => emit('adjust-loop', node.id) } : {}),
   ...(props.executions?.length ? { executionInstances: props.executions.filter(instance => instance.canvas_key === node.id) } : {}),
   ...(node.data?.node && !props.readonly && node.id !== 'END' && !isIoNodeId(node.id) && !isNoteNodeId(node.id) ? { onAdd: () => emit('adjacent-add', { source: node.id, position: { x: node.position.x + 240, y: node.position.y } }) } : node.data?.node ? { onAdd: undefined } : {}),
 } })))
 const nodeTypes = {
   workflow: markRaw(WorkflowNode),
+  loop: markRaw(LoopContainerNode),
   end: markRaw(EndNode),
   pseudo: markRaw(PseudoIoNode),
   note: markRaw(NoteNode),
@@ -168,6 +195,7 @@ onMounted(() => { document.addEventListener('keydown', cancelKey); document.addE
 onBeforeUnmount(() => { document.removeEventListener('keydown', cancelKey); document.removeEventListener('touchcancel', cancelDrag); document.removeEventListener('pointercancel', cancelDrag) })
 function onNodesChange(changes: NodeChange[]): void {
   flow.value?.applyNodeChanges(changes.filter(change => change.type === 'dimensions'))
+  if (changes.some(change => change.type === 'dimensions')) measurementRevision.value++
   if (props.readonly) return
   const positions = changes.filter(change => change.type === 'position')
   if (dragCancelled && positions.length) {
@@ -183,6 +211,15 @@ function onNodesChange(changes: NodeChange[]): void {
   for (const change of changes) {
     if (change.type === 'position' && change.position) next = next.map(node => node.id === change.id ? { ...node, position: { ...change.position! } } : node)
     else if (change.type === 'add') next.push(cloneV2Value(change.item))
+  }
+  const origin = dragOrigin ?? props.nodes
+  for (const change of positions) {
+    const loop = origin.find(node => node.id === change.id && node.data?.node?.type === 'loop')
+    if (!loop || !change.position || !Array.isArray(loop.data.node.config.body)) continue
+    const delta = { x: change.position.x - loop.position.x, y: change.position.y - loop.position.y }
+    const body = new Set(loop.data.node.config.body)
+    next = next.map(node => { const previous = origin.find(item => item.id === node.id); return previous && body.has(node.id) ? { ...node, position: { x: previous.position.x + delta.x, y: previous.position.y + delta.y } } : node })
+    flow.value?.applyNodeChanges(next.filter(node => body.has(node.id)).map(node => ({ id: node.id, type: 'position', from: { ...node.position }, position: { ...node.position }, dragging: change.dragging })))
   }
   localNodes.value = next
   if (dragOrigin) {
@@ -225,6 +262,7 @@ function onEdgesChange(changes: EdgeChange[]): void {
       multi-selection-key-code="Control"
       :delete-key-code="null"
       :apply-default="false"
+      :elevate-nodes-on-select="false"
       :nodes="displayNodes"
       :edges="localEdges"
       :node-types="nodeTypes"

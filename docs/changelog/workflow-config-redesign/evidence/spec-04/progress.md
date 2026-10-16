@@ -38,7 +38,7 @@
 | E05 | editorHistory、shortcuts、规范保存 | S04-20..24 | 自动回归PASS，原生浏览器待E10 | task4 |
 | E06 | 添加预览、picker、issues/labels | S04-07..09 | 自动回归PASS，浏览器待E10 | task5 |
 | E07 | branchEdits/BranchPanel、条件控件与实际图运行 | S04-11..14 | 自动回归PASS，浏览器待E10 | task6 |
-| E08 | loopLayout/容器/成员预览、统一删除 | S04-15..18 | NOT_RUN | Task7待建立 |
+| E08 | loopLayout/容器/成员预览、统一删除 | S04-15..18 | 自动回归PASS，浏览器待E10 | task7 |
 | E09 | overlay/debug/审计实例与history隔离 | S04-10/19 | NOT_RUN | Task8待建立 |
 | E10 | 独立复核、七维、PG、十浏览器场景、状态导航 | 全部DoD | NOT_RUN | Task9/final待建立 |
 
@@ -76,3 +76,6 @@ Task 4: complete (commits 3eaef6e..18ac843, tests: env NODE_OPTIONS=--require=/U
 Task 5: complete (commits 18ac843..09bf62f, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/node-network-guard.cjs npm --prefix agent-web run test -- tests/views/workflow-editor-add.spec.ts tests/workflow/v2-issues.spec.ts tests/workflow/v2-graph.spec.ts tests/components/workflow-canvas.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  1.94s (transform 1.01s, setup 273ms, collect 1.48s, tests 489ms, environment 408ms, prepare 180ms))
 
 - Task6: full unit4460, FE1544/158, make check and type-check/build pass. Actual graph reverse-order comparisons change selected target; existing no-match raises ConditionNotMatchedError. Six real preview/PUT cases reject missing task outputs/provider or chat Answer, leaving no saved asset. Source-slot reorder preserves duplicate declarations/other sources; stale edge modal rejected. No fallback/constant-true branch generation. Evidence task6/; initial mistyped pytest class selected zero tests and is retained as a command error, corrected 16/16 passed.
+Task 6: complete (commits 09bf62f..6139d6f, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/node-network-guard.cjs npm --prefix agent-web run test -- tests/workflow/branch-edits.spec.ts tests/views/workflow-branches.spec.ts tests/components/condition-edge-dialog.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  1.97s (transform 1.01s, setup 176ms, collect 2.20s, tests 234ms, environment 445ms, prepare 131ms))
+
+- Task7: full FE1561/160, targeted35/4 + initial60/3, type-check/build pass. Real custom Loop renderer DOM/d3 drag commits once and outer handles retain Loop identity. Container+selected body move once, multi-loop/fallback/opaque layout tests pass; ordinary movement retains body; explicit entry/exit/form changes preview, confirm one history item, cancel restores projection. Shared/nested/output/crossing/fanout/cycle guards locate paths; incomplete topology remains a draft. No implicit execution edges or DSL parentNode fields. Existing keep/delete-member paths still shared. Native browser/actual serial-parallel execution remains E10. Evidence task7/.

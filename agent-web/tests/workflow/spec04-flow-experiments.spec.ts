@@ -32,8 +32,8 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-async function recipe() {
-  const nodes = ref(['first', 'second'].map((id, i) => ({ id, type: 'workflow', position: { x: 20 + i * 180, y: 20 }, data: { node: { key: id, type: 'loop', name: id, config: { body: [] }, inputs: {}, outputs: [], is_answer: false } } })))
+async function recipe(container = false) {
+  const nodes = ref(['first', 'second'].map((id, i) => ({ id, type: container ? 'loop' : 'workflow', position: { x: 20 + i * 180, y: 20 }, data: { ...(container ? { loopBounds: { width: 260, height: 180 } } : {}), node: { key: id, type: 'loop', name: id, config: { body: [] }, inputs: {}, outputs: [], is_answer: false } } })))
   const updates: unknown[] = []
   const readonly = ref(false)
   const Harness = defineComponent({ setup: () => () => h(WorkflowCanvas as Component, {
@@ -137,6 +137,19 @@ describe('Spec 04 installed controlled Vue Flow event recipe (synthetic DOM mous
     await mouse(window, 'mouseup', 90, 70)
     expect(r.updates).toEqual([])
     expect(r.store.findNode('first')?.position).toEqual({ x: 20, y: 20 })
+  })
+
+  it('drags the installed custom Loop renderer once and binds outer handles to the Loop identity', async () => {
+    const r = await recipe(true); r.store.nodeDragThreshold.value = 0; await nextTick()
+    expect(r.wrapper.find('[data-testid="loop-container-first"]').exists()).toBe(true)
+    const handles = r.wrapper.findAll('[data-id="first"] .vue-flow__handle')
+    expect(handles).toHaveLength(2)
+    expect(handles.every(handle => handle.attributes('data-nodeid') === 'first')).toBe(true)
+    await mouse(r.wrapper.get('[data-testid="loop-container-first"] header').element, 'mousedown', 30, 30)
+    await mouse(window, 'mousemove', 90, 70)
+    await mouse(window, 'mouseup', 90, 70)
+    expect(r.updates).toHaveLength(1)
+    expect(r.nodes.value[0].position).toEqual({ x: 80, y: 60 })
   })
 
 })

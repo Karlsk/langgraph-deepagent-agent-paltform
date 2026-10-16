@@ -1,9 +1,12 @@
+import { loopContainerGeometry, readWorkflowPosition, WORKFLOW_GRID_SPACING } from './loopLayout'
 import { nodeLabelOf } from './labels'
 import type { Edge, Node } from '@vue-flow/core'
 import { cloneV2Value, cloneWorkflow, type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from './v2Model'
 
 export interface V2GraphNodeData {
   node: NodeV2DTO
+  layoutAnchor?: { x: number; y: number }
+  loopBounds?: { width: number; height: number }
   displayLabel?: string
   loopOwners?: string[]
   /** loopOwners 对应的展示名（uuid key 不可读）。 */
@@ -21,7 +24,7 @@ export interface V2GraphEdgeData {
 export type V2GraphNode = Node<V2GraphNodeData>
 export type V2GraphEdge = Edge<V2GraphEdgeData>
 
-const GRID_SPACING = 200
+const GRID_SPACING = WORKFLOW_GRID_SPACING
 
 function defaultPosition(index: number): { x: number; y: number } {
   return { x: (index % 4) * GRID_SPACING, y: Math.floor(index / 4) * GRID_SPACING }
@@ -159,13 +162,15 @@ function findCurrentEdge(original: EdgeV2DTO, current: EdgeV2DTO[], used: Set<nu
 
 export function definitionToV2Graph(def: WorkflowDefinitionV2DTO): { nodes: V2GraphNode[]; edges: V2GraphEdge[]; baseline: WorkflowDefinitionV2DTO } {
   const originalNodeKeys = def.nodes.map((node) => node.key)
-  const nodes: V2GraphNode[] = def.nodes.map((dto, index) => {
+  const nodes: V2GraphNode[] = def.nodes.map((dto) => {
     const layout = def.ui_layout.nodes
     const stored = layout && Object.hasOwn(layout, dto.key) ? layout[dto.key] : undefined
-    const position = stored ?? defaultPosition(index)
+    const anchor = readWorkflowPosition(def, dto.key)
+    const bounds = dto.type === 'loop' ? loopContainerGeometry(def, dto.key) : null
+    const position = bounds ? { x: bounds.x, y: bounds.y } : { ...stored, ...anchor }
     return {
-      id: dto.key, type: 'workflow', position: { ...position },
-      data: { node: cloneV2Value(dto), displayLabel: nodeLabelOf(def, dto.key), loopOwners: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.key), loopOwnerNames: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.name || n.key), originalNode: cloneV2Value(dto), originalNodeKeys, originalPosition: { ...position } },
+      id: dto.key, type: bounds ? 'loop' : 'workflow', zIndex: bounds ? 0 : 1, position: { ...position },
+      data: { node: cloneV2Value(dto), ...(bounds ? { loopBounds: bounds, layoutAnchor: anchor } : {}), displayLabel: nodeLabelOf(def, dto.key), loopOwners: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.key), loopOwnerNames: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.name || n.key), originalNode: cloneV2Value(dto), originalNodeKeys, originalPosition: { ...position } },
     }
   })
   if (def.edges.some((edge) => edge.target === 'END') || def.nodes.some(node => node.type === 'output')) {
@@ -268,7 +273,9 @@ export function applyV2Graph(
     if (!liveKeys.has(node.id)) continue
     const original = node.data?.originalPosition
     if (!original || node.position.x !== original.x || node.position.y !== original.y) {
-      layoutNodes[node.id] = { ...(layoutNodes[node.id] ?? {}), x: node.position.x, y: node.position.y }
+      const anchor = node.data?.layoutAnchor && original ? readWorkflowPosition(next, node.id) : null
+      const position = anchor && original ? { x: anchor.x + node.position.x - original.x, y: anchor.y + node.position.y - original.y } : node.position
+      layoutNodes[node.id] = { ...(layoutNodes[node.id] ?? {}), x: position.x, y: position.y }
     }
   }
   if (Object.keys(layoutNodes).length || 'nodes' in next.ui_layout) next.ui_layout.nodes = layoutNodes

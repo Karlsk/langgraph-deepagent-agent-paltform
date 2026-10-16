@@ -1,0 +1,33 @@
+{
+  "task7-build.log": {
+    "sha256": "ab33b52eb3f492bdbd2314ce97fc4b2e2887da92a18d8b3042f24bf8f6a94183",
+    "bytes": 13297
+  },
+  "task7-full.log": {
+    "sha256": "de2a3b217112b206b5220dd1a0fb297e9cab07a4a9c3248da16703898e2cf312",
+    "bytes": 19701
+  },
+  "task7-red.log": {
+    "sha256": "ed027c5b6255c4bd2caf75ef0d0673333299df2155b2e7387256ac25e6a2711d",
+    "bytes": 3416
+  },
+  "task7-target.log": {
+    "sha256": "fb270c282b3d1d2d7dfe396402f2964f1497c92bb0f6eca24b811fb04e139d14",
+    "bytes": 961
+  },
+  "task7-target2.log": {
+    "sha256": "8707e0c8d85b8c559ae7d3c7358178d8cfbe445d4fb89d8ad6c1e6d6eb4cfdf2",
+    "bytes": 1085
+  },
+  "task7-type.log": {
+    "sha256": "b8ee705ba348b861ac08b577d0590c5e7cb4056ead97f250af50c167e1c793b2",
+    "bytes": 44
+  },
+  "task7-type2.log": {
+    "sha256": "d8227050cc131c578683cab80f94c0433657841d55163f49dca40352ddccbf1c",
+    "bytes": 143
+  },
+  "source-sha256.json": {
+    "sha256": "9b936019bd8bbda546649078c1fb0313c99989ffda15d0db49fdd79f632e01f5"
+  }
+}
