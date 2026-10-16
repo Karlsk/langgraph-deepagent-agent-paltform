@@ -30,6 +30,14 @@ function page(mode: string) {
   return w
 }
 for (const mode of ['light', 'dark']) {
+  it(`${mode} shared selects use 36px without enlarging canvas selects`, () => {
+    const w = page(mode)
+    try {
+      w.document.body.innerHTML = '<form class="app-form"><div class="el-select"><div class="el-select__wrapper"></div></div></form><div class="el-select"><div class="el-select__wrapper" id="canvas-select"></div></div>'
+      expect(w.getComputedStyle(w.document.querySelector('.app-form .el-select__wrapper')!).minHeight).toBe('36px')
+      expect(w.getComputedStyle(w.document.getElementById('canvas-select')!).minHeight).toBe('32px')
+    } finally { w.happyDOM.abort() }
+  })
   it(`${mode} shared form text, help, errors and input states use readable surfaces`, () => {
     const w = page(mode)
     try {
