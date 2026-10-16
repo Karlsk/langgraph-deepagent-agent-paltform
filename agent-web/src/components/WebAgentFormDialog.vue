@@ -62,6 +62,16 @@ function close(): void {
   updateVisible(false)
 }
 
+/** 新一轮打开从首字段开始；正文独立滚动，不由 ElDialog 的根滚动复位覆盖。 */
+function handleOpen(): void {
+  void nextTick(() => {
+    const body = formRef.value?.$el.parentElement as HTMLElement | undefined
+    if (!body) return
+    body.scrollTop = 0
+    body.scrollLeft = 0
+  })
+}
+
 /** 关闭时自动重置：恢复 open() 时的初始快照（新增模式为空） */
 function handleClose(): void {
   generation++
@@ -113,6 +123,7 @@ defineExpose({ open, close, setSubmitting, getForm })
     append-to-body
     :close-on-click-modal="false"
     @update:model-value="updateVisible"
+    @open="handleOpen"
     @close="handleClose"
   >
     <el-form ref="formRef" class="app-form" :model="formModel" :rules="props.rules" label-position="top">

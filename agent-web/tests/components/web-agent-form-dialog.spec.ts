@@ -13,7 +13,7 @@ import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
 const ElDialogStub = defineComponent({
   name: 'ElDialog',
   props: { modelValue: Boolean, title: String, width: String },
-  emits: ['update:modelValue', 'close'],
+  emits: ['update:modelValue', 'close', 'open'],
   setup(props, { slots }) {
     return () =>
       props.modelValue
@@ -21,7 +21,7 @@ const ElDialogStub = defineComponent({
             'div',
             { class: 'el-dialog-stub', 'data-title': props.title },
             [
-              slots.default ? slots.default() : undefined,
+              h('div', { class: 'el-dialog__body' }, slots.default ? slots.default() : undefined),
               slots.footer ? slots.footer() : undefined,
             ],
           )
@@ -249,4 +249,30 @@ it.each(['close', 'reopen', 'external close'] as const)('ignores validation reso
   resolve()
   await flushPromises()
   expect(wrapper.emitted('submit')).toBeUndefined()
+})
+
+it.each(['create', 'edit'] as const)('starts a reopened %s form at the top without changing another dialog', async mode => {
+  const wrapper = mountDialog()
+  const other = mountDialog()
+  const dialog = wrapper.vm as unknown as DialogExposed & { getForm(): Record<string, unknown> }
+  dialog.open({ name: 'A' })
+  await flushPromises()
+  const form = dialog.getForm()
+  const body = wrapper.get('.el-dialog__body').element as HTMLElement
+  const otherBody = other.get('.el-dialog__body').element as HTMLElement
+  body.scrollTop = 700
+  body.scrollLeft = 20
+  otherBody.scrollTop = 300
+  dialog.close()
+  wrapper.getComponent(ElDialogStub).vm.$emit('close')
+  dialog.open(mode === 'create' ? undefined : { name: 'B' })
+  wrapper.getComponent(ElDialogStub).vm.$emit('open')
+  await flushPromises()
+  expect(body.scrollTop).toBe(0)
+  expect(body.scrollLeft).toBe(0)
+  expect(otherBody.scrollTop).toBe(300)
+  expect(dialog.getForm()).toBe(form)
+  expect(form).toEqual(mode === 'create' ? {} : { name: 'B' })
+  wrapper.unmount()
+  other.unmount()
 })
