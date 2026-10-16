@@ -2,7 +2,7 @@
 
 > 2026-10-16：`evidence/` 为本地验收产物，保留在磁盘但不纳入 Git。下文指向该目录的链接仅供本地查阅，新克隆不包含这些文件；阶段结论与重要决策仍以本目录已提交文档为准。
 
-> 2026-10-16：workflow-config-redesign 01–04已全部实施验收；本目录Spec01深浅主题已实施并通过[七维验收](evidence/spec-01/final/verification-report.md)（1492项、type-check/build、coverage及真实浏览器），四项独立复核缺陷已修复。[实施计划](../../superpowers/plans/2026-10-16-web-ui-redesign-spec-01.md)、[唯一账本](evidence/spec-01/progress.md)与[证据](evidence/spec-01/final/verification-report.md)已收口。Spec02已完成最新代码探索，[实施计划](../../superpowers/plans/2026-10-16-web-ui-redesign-spec-02.md)已获批、实施中；其余11份spec仍待逐份评审、未实施；既有窄屏表单/画布布局由03/07负责。
+> 2026-10-16：workflow-config-redesign 01–04已全部实施验收；本目录Spec01深浅主题已实施并通过[七维验收](evidence/spec-01/final/verification-report.md)（1492项、type-check/build、coverage及真实浏览器），四项独立复核缺陷已修复。[实施计划](../../superpowers/plans/2026-10-16-web-ui-redesign-spec-01.md)、[唯一账本](evidence/spec-01/progress.md)与[证据](evidence/spec-01/final/verification-report.md)已收口。Spec02已实施并通过[七维验收](spec-02-verification.md)（1537项、type-check/build、40组合双主题浏览器），[实施计划](../../superpowers/plans/2026-10-16-web-ui-redesign-spec-02.md)已收口；其余11份spec仍待逐份评审、未实施；既有窄屏表单/画布布局由03/07负责。
 
 > 初始记录（2026-10-13）：范围获用户确认，规格待逐份 review；当时产品实现未开始。当前完成状态以上方2026-10-16记录为准。
 > 2026-10-13的文档创建授权不构成产品编码、提交、推送或部署授权；后续各阶段授权单独登记。

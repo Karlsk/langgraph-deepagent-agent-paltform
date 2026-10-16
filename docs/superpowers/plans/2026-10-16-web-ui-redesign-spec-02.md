@@ -1,7 +1,7 @@
 # Web UI Spec02 平台导航与工作流应用壳 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-> 状态：用户已确认四任务计划，2026-10-16开始实施。继承上一阶段的当前会话实施、最后一次fresh-context整段独立复核安排；不逐任务派发实施者。
+> 状态：四任务已实施并验收，2026-10-16完成，结论见[验收报告](../../changelog/web-ui-redesign/spec-02-verification.md)。继承上一阶段的当前会话实施、最后一次fresh-context整段独立复核安排；不逐任务派发实施者。
 
 **Goal:** 完成UI02-A–D/T02-01–06：平台共用顶部导航，工作流四页及新建共用一份应用侧栏，保留认证、草稿、运行与路由身份。
 
@@ -115,13 +115,13 @@ WorkflowAppShell改为纯布局，props为`identity: WorkflowAppIdentity`、`act
 
 **Interfaces:** 无新生产接口。继承当前会话实施+最后一次fresh-context整段review；不为本任务再问执行方式或在任务间要求“继续”。
 
-- [ ] 最终全量test/type-check/build；一次全量同时采集新Header/identity/Shell/受影响视图覆盖，新增行为核心≥80%，CSS由实际浏览器几何/级联证明。核对diff仅前端/文档、19路由与API/依赖契约保留；git ls-files中evidence为0。
-- [ ] 真实浏览器加载当前前端+专属loopback fake，1440×900/1280×800/1920×1080、768与390双主题。逐个到达11旧入口，直达工作流/回退/认证redirect，四页同身份，新建禁用→实际保存→canonical路由；宽度、scrollHeight/clientHeight、canvas边界、导航focus/Tab/Escape/resize及用户菜单同时取截图/数值。
-- [ ] 浏览器deferred A/B结果与dirty取消、长标题/失败身份/接口错误；SSE接收时改变视口或导航，实例/游标继续；统计页导航开闭不追加请求或chart初始化。原生IME若只合成则明确标注；不操作真实模型/DB/有副作用工具。
-- [ ] 全段独立复核一次，输入四任务、五类Review Focus、裁决与原始证据；重要问题集中一次RED→GREEN修复及受影响门禁复跑，不无理由重启同范围review。随后按rdp-verification七维适用验收，区分旧证据/N/A/未验证，不以截图或测试数量替代逐项DoD。
-- [ ] 先将必要raw输出、实际退出码、review、截图与清理记录持久保存本地并核对，再删除本任务scratch/停专属服务/关闭页与reset视口。只保存简短源码/环境指纹，不复制整仓源码或递归产物。
-- [ ] 原spec任务、导航状态、前端规范与简洁spec-02-verification.md同步；evidence不stage/force-add。全部必需项PASS后本地常规提交，保留workflow-reimp，不push/merge/deploy；其余11份spec仍待实施。
+- [x] 最终全量test/type-check/build；一次全量同时采集新Header/identity/Shell/受影响视图覆盖，新增行为核心≥80%，CSS由实际浏览器几何/级联证明。核对diff仅前端/文档、19路由与API/依赖契约保留；git ls-files中evidence为0。
+- [x] 真实浏览器加载当前前端+专属loopback fake，1440×900/1280×800/1920×1080、768与390双主题。逐个到达11旧入口，直达工作流/回退/认证redirect，四页同身份，新建禁用→实际保存→canonical路由；宽度、scrollHeight/clientHeight、canvas边界、导航focus/Tab/Escape/resize及用户菜单同时取截图/数值。
+- [x] 浏览器deferred A/B结果与dirty取消、长标题/失败身份/接口错误；SSE接收时改变视口或导航，实例/游标继续；统计页导航开闭不追加请求或chart初始化。原生IME若只合成则明确标注；不操作真实模型/DB/有副作用工具。
+- [x] 全段独立复核一次，输入四任务、五类Review Focus、裁决与原始证据；重要问题集中一次RED→GREEN修复及受影响门禁复跑，不无理由重启同范围review。随后按rdp-verification七维适用验收，区分旧证据/N/A/未验证，不以截图或测试数量替代逐项DoD。
+- [x] 先将必要raw输出、实际退出码、review、截图与清理记录持久保存本地并核对，再删除本任务scratch/停专属服务/关闭页与reset视口。只保存简短源码/环境指纹，不复制整仓源码或递归产物。
+- [x] 原spec任务、导航状态、前端规范与简洁spec-02-verification.md同步；evidence不stage/force-add。全部必需项PASS后本地常规提交，保留workflow-reimp，不push/merge/deploy；其余11份spec仍待实施。
 
 ## 自检与交接
 
-UI02-A→Task1/2；B→Task1/2；C→Task2/3；D→Task3/4。T02-01/03→Task1/4，02/04→Task2/4，05→Task2/3/4，06→Task3/4。五类Review Focus均有明确拥有者及自动/浏览器检查。Task1路由meta→Task2布局与identity→Task3纯导航开闭接口一致，无未定产品语义或后端契约。准备仅写计划/本地记录，不代表已经实施；等待用户审阅此具体计划。
+UI02-A→Task1/2；B→Task1/2；C→Task2/3；D→Task3/4。T02-01/03→Task1/4，02/04→Task2/4，05→Task2/3/4，06→Task3/4。五类Review Focus均有明确拥有者及自动/浏览器检查。Task1路由meta→Task2布局与identity→Task3纯导航开闭接口一致，无未定产品语义或后端契约。用户已批准并完成四任务；最终实现4024acb3，1537项回归及七维验收已收口。

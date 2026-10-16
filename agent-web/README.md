@@ -69,7 +69,7 @@ tests/           # Vitest 测试（design-tokens / router / request / 组件与�
 | danger-600 / danger-50 | #b42335 / #fff0f2 | #ff9aab / #422631 |
 | focus-ring | #5b50e6 | #aaa3ff |
 
-原侧栏保持明确的深色语义：bg-dark=#0b0f16、bg-dark-raised=#161b26、text-on-dark=#f1f1f6、text-on-dark-muted=#9a9ab0；本阶段不改变导航布局。RGB令牌随主/成功/警告/危险色变化。圆角sm/md/lg/xl仍为6/8/12/16px，动效fast/base/slow为120/180/240ms。
+深色区域保留以下语义令牌：bg-dark=#0b0f16、bg-dark-raised=#161b26、text-on-dark=#f1f1f6、text-on-dark-muted=#9a9ab0；Spec01仅交付主题，当前导航布局见文末Spec02规范。RGB令牌随主/成功/警告/危险色变化。圆角sm/md/lg/xl仍为6/8/12/16px，动效fast/base/slow为120/180/240ms。
 
 阴影sm/md/lg分别为浅色 `0 1px 2px rgb(23 23 37 / 5%)`、`0 8px 24px rgb(23 23 37 / 10%)`、`0 20px 48px rgb(23 23 37 / 16%)`；深色为 `0 1px 3px rgb(0 0 0 / 24%)`、`0 8px 24px rgb(0 0 0 / 32%)`、`0 20px 48px rgb(0 0 0 / 40%)`。overlay-mask为黑色48%/68%，minimap-mask为canvas颜色70%；均只在全局CSS声明。
 
