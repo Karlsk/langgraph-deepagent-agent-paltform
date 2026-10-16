@@ -11,6 +11,7 @@ export interface V2GraphNodeData {
   loopOwners?: string[]
   /** loopOwners 对应的展示名（uuid key 不可读）。 */
   loopOwnerNames?: string[]
+  originalNodes?: NodeV2DTO[]
   originalNode?: NodeV2DTO
   originalNodeKeys?: string[]
   originalPosition?: { x: number; y: number }
@@ -96,9 +97,15 @@ function mergeKeyedArray(original: unknown[], edited: unknown[], current: unknow
     const oldItem = before.get(key)
     const editItem = canvas.get(key)
     const currentItem = latest.get(key)
-    if (oldItem && !editItem) return [] // explicit canvas deletion
+    if (oldItem && !editItem) {
+      if (currentItem && !sameValue(oldItem, currentItem)) throw Object.assign(new Error('concurrent_field_delete'), { field: `${path}/${current.indexOf(currentItem)}` })
+      return []
+    }
     if (!editItem) return currentItem ? [cloneV2Value(currentItem)] : []
-    if (!oldItem) return [cloneV2Value(editItem)] // canvas addition
+    if (!oldItem) {
+      if (currentItem && !sameValue(editItem, currentItem)) throw Object.assign(new Error('concurrent_field_add'), { field: `${path}/${current.indexOf(currentItem)}` })
+      return [cloneV2Value(editItem)]
+    }
     if (!currentItem) {
       if (!sameValue(oldItem, editItem)) throw new Error('concurrent_array_edit')
       return [] // later document deletion
@@ -161,6 +168,7 @@ function findCurrentEdge(original: EdgeV2DTO, current: EdgeV2DTO[], used: Set<nu
 }
 
 export function definitionToV2Graph(def: WorkflowDefinitionV2DTO): { nodes: V2GraphNode[]; edges: V2GraphEdge[]; baseline: WorkflowDefinitionV2DTO } {
+  const originalNodes = cloneV2Value(def.nodes)
   const originalNodeKeys = def.nodes.map((node) => node.key)
   const nodes: V2GraphNode[] = def.nodes.map((dto) => {
     const layout = def.ui_layout.nodes
@@ -170,7 +178,7 @@ export function definitionToV2Graph(def: WorkflowDefinitionV2DTO): { nodes: V2Gr
     const position = bounds ? { x: bounds.x, y: bounds.y } : { ...stored, ...anchor }
     return {
       id: dto.key, type: bounds ? 'loop' : 'workflow', zIndex: bounds ? 0 : 1, position: { ...position },
-      data: { node: cloneV2Value(dto), ...(bounds ? { loopBounds: bounds, layoutAnchor: anchor } : {}), displayLabel: nodeLabelOf(def, dto.key), loopOwners: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.key), loopOwnerNames: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.name || n.key), originalNode: cloneV2Value(dto), originalNodeKeys, originalPosition: { ...position } },
+      data: { node: cloneV2Value(dto), ...(bounds ? { loopBounds: bounds, layoutAnchor: anchor } : {}), displayLabel: nodeLabelOf(def, dto.key), loopOwners: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.key), loopOwnerNames: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.name || n.key), originalNodes, originalNode: cloneV2Value(dto), originalNodeKeys, originalPosition: { ...position } },
     }
   })
   if (def.edges.some((edge) => edge.target === 'END') || def.nodes.some(node => node.type === 'output')) {
@@ -195,28 +203,26 @@ export function applyV2Graph(
 ): WorkflowDefinitionV2DTO {
   const next = cloneWorkflow(def)
   const realNodes = nodes.filter((node) => node.id !== 'END')
-  const originalNodeKeys = baseline?.nodes.map((node) => node.key)
+  const sourceNodes = realNodes.find(node => node.data?.originalNodes)?.data?.originalNodes ?? baseline?.nodes
+  const originalNodeKeys = sourceNodes?.map(node => node.key)
     ?? realNodes.find((node) => node.data?.originalNodeKeys)?.data?.originalNodeKeys
   if (!originalNodeKeys && next.nodes.length > 0) throw new Error('missing_graph_baseline')
-  const projectedNodes = realNodes.flatMap((node) => {
-    if (!node.data?.node) throw new Error('missing_graph_node_data')
-    const original = node.data.originalNode
-    const current = original ? next.nodes.find((item) => item.key === original.key) : undefined
-    if (original && !current) {
-      if (!sameValue(original, node.data.node) || (node.data.originalPosition && !sameValue(node.position, node.data.originalPosition))) throw Object.assign(new Error('concurrent_node_delete'), { field: `nodes/${node.id}` })
-      return []
-    }
-    const merged = original && current
-      ? mergeChangedPaths(original, node.data.node, current, `nodes/${next.nodes.findIndex(item => item.key === current.key)}`) as NodeV2DTO
-      : cloneV2Value(node.data.node)
-    return [{ ...merged, key: node.id }]
+  const originalNodes = sourceNodes ?? (originalNodeKeys ?? []).flatMap(key => {
+    const original = realNodes.find(node => node.data?.originalNode?.key === key)?.data?.originalNode
+      ?? next.nodes.find(node => node.key === key)
+    return original ? [original] : []
   })
-  const currentOnlyNodes = originalNodeKeys
-    ? next.nodes.filter((node) => !originalNodeKeys.includes(node.key))
-    : []
-  next.nodes = [...projectedNodes, ...currentOnlyNodes]
+  const editedNodes = realNodes.map(node => {
+    if (!node.data?.node) throw new Error('missing_graph_node_data')
+    if (node.data.originalNode && !next.nodes.some(item => item.key === node.id)
+      && node.data.originalPosition && !sameValue(node.position, node.data.originalPosition)) {
+      throw Object.assign(new Error('concurrent_node_delete'), { field: `nodes/${node.id}` })
+    }
+    return { ...cloneV2Value(node.data.node), key: node.id }
+  })
+  next.nodes = mergeKeyedArray(originalNodes, editedNodes, next.nodes, 'nodes') as unknown as NodeV2DTO[]
 
-  const snapshot = baseline?.edges ?? edges.find((edge) => edge.data?.originalEdges)?.data?.originalEdges
+  const snapshot = edges.find((edge) => edge.data?.originalEdges)?.data?.originalEdges ?? baseline?.edges
   if (!snapshot && next.edges.length > 0) throw new Error('missing_graph_baseline')
   const originalOrder = edges.flatMap((edge) => edge.data?.originalIndex === undefined ? [] : [edge.data.originalIndex])
   const canvasOrderChanged = originalOrder.some((index, position) => position > 0 && index < originalOrder[position - 1])
@@ -273,9 +279,12 @@ export function applyV2Graph(
     if (!liveKeys.has(node.id)) continue
     const original = node.data?.originalPosition
     if (!original || node.position.x !== original.x || node.position.y !== original.y) {
-      const anchor = node.data?.layoutAnchor && original ? readWorkflowPosition(next, node.id) : null
-      const position = anchor && original ? { x: anchor.x + node.position.x - original.x, y: anchor.y + node.position.y - original.y } : node.position
-      layoutNodes[node.id] = { ...(layoutNodes[node.id] ?? {}), x: position.x, y: position.y }
+      const anchor = node.data?.layoutAnchor
+      const before = anchor ?? (original ? { x: original.x, y: original.y } : undefined)
+      const edited = anchor && original ? { x: anchor.x + node.position.x - original.x, y: anchor.y + node.position.y - original.y } : { x: node.position.x, y: node.position.y }
+      const current = readWorkflowPosition(def, node.id)
+      const position = before ? mergeChangedPaths(before, edited, current, `ui_layout/nodes/${node.id}`) as { x: number; y: number } : edited
+      layoutNodes[node.id] = { ...(layoutNodes[node.id] ?? {}), ...position }
     }
   }
   if (Object.keys(layoutNodes).length || 'nodes' in next.ui_layout) next.ui_layout.nodes = layoutNodes

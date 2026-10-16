@@ -313,6 +313,12 @@ const menuNodeId = ref<string | null>(null)
 const nodePicker = ref<InstanceType<typeof NodePickerDialog> | null>(null)
 const dslPreview = ref<InstanceType<typeof DslPreviewDialog> | null>(null)
 const dslImport = ref<InstanceType<typeof DslImportDialog> | null>(null)
+let importContext: { workflowId: string; revision: number } | null = null
+function openImportDsl(): void {
+  if (!definition.value || topologyReadonly.value || edgeDialogOpen.value) return
+  importContext = { workflowId: definition.value.workflow_id, revision: designer.revision.value }
+  dslImport.value?.open()
+}
 const secretsDialog = ref<InstanceType<typeof WorkflowSecretsDialog> | null>(null)
 const ioSchemaDialog = ref<InstanceType<typeof IoSchemaDialog> | null>(null)
 const propertiesOpen = ref(false)
@@ -369,7 +375,7 @@ function onMenuAction(id: string): void {
   if (id === 'add-comment') { onAddComment(); return }
   if (id === 'paste-here') { openSnippetPaste(menuFlowPos.value); return }
   if (id === 'export-dsl') { dslPreview.value?.open(); return }
-  if (id === 'import-dsl') { dslImport.value?.open(); return }
+  if (id === 'import-dsl') { openImportDsl(); return }
   if (!nodeId) return
   if (id === 'configure') { onSelectNode(nodeId); return }
   if (id === 'test-run') { onSelectNode(nodeId); if (selectedNodeId.value === nodeId) onOpenDebug(); return }
@@ -382,6 +388,8 @@ function onAddComment(): void {
 }
 function onImportDsl(text: string): void {
   if (!definition.value || !canEdit.value || isSaving.value) return
+  const context = importContext; importContext = null
+  if (!context || context.workflowId !== definition.value.workflow_id || context.revision !== designer.revision.value) { ElMessage.warning('导入已过期，请重新打开。'); return }
   if (metaInvalid.value || nodeFormInvalid.value) return
   try {
     jsonText.value = text
@@ -692,6 +700,9 @@ onBeforeRouteLeave(confirmDiscard)
 onBeforeRouteUpdate(confirmDiscard)
 
 function resetRouteDraft(): void {
+  actionsBusy.value = false
+  importContext = null
+  dslImport.value?.close()
   cancelNodeDeletion()
   deletionIssues.value = []
   fieldDrafts.reset()
@@ -765,7 +776,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
         <button data-testid="results-button" class="designer-toolbar__btn" :disabled="!definition || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="ioSchemaDialog?.open('output')">{{ definition?.kind === 'chat' ? 'Answer 出口' : '返回结果' }}</button>
         <button data-testid="secrets-button" class="designer-toolbar__btn" @click="secretsDialog?.open()">Secrets</button>
         <button data-testid="yaml-preview-button" class="designer-toolbar__btn" @click="dslPreview?.open()">预览</button>
-        <button v-if="canEdit" data-testid="dsl-import-button" class="designer-toolbar__btn" :disabled="topologyReadonly || edgeDialogOpen" @click="dslImport?.open()">导入</button>
+        <button v-if="canEdit" data-testid="dsl-import-button" class="designer-toolbar__btn" :disabled="topologyReadonly || edgeDialogOpen" @click="openImportDsl">导入</button>
         <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
         <button v-if="!isNewMode" data-testid="catalog-button" class="designer-toolbar__btn" :disabled="edgeDialogOpen || isDirty || isSaving || isValidating || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="loadCatalog">读取已保存目录</button>
         <span data-testid="catalog-status">{{ catalog ? '权威目录' : '暂定候选' }}</span>
@@ -802,7 +813,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
                 :aria-current="selectedEdgeId === edge.id ? 'true' : undefined"
                 @click="onSelectEdge(edge.id)"
               >
-                {{ index + 1 }} · {{ edge.source }} → {{ edge.target }}
+                {{ index + 1 }} · {{ nodeLabelOf(definition, edge.source) }} → {{ nodeLabelOf(definition, edge.target) }}
                 · {{ edge.data?.edge.condition?.op ?? '无条件' }}
                 <span v-if="edge.data?.edge.label != null"> · {{ edge.data.edge.label }}</span>
               </button>

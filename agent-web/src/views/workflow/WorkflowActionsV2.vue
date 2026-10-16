@@ -99,7 +99,7 @@ function openExecute(): void {
   if (props.definition.kind !== 'task' || props.blocked || publishing.value) return
   executeVisible.value = true
 }
-onBeforeUnmount(() => { generation++ })
+onBeforeUnmount(() => { generation++; if (publishing.value) { publishing.value = false; emit('busy', false) } })
 defineExpose({ openExecute })
 </script>
 

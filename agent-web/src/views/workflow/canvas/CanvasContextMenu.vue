@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 export interface ContextMenuItem {
   id: string
@@ -18,6 +18,17 @@ interface Props {
 
 const props = defineProps<Props>()
 const emit = defineEmits<{ action: [id: string]; close: [] }>()
+const menu = ref<HTMLElement | null>(null)
+const position = ref({ x: props.x, y: props.y })
+function fitViewport(): void {
+  if (!props.visible || !menu.value) return
+  const bounds = menu.value.getBoundingClientRect()
+  position.value = { x: Math.max(8, Math.min(props.x, window.innerWidth - bounds.width - 8)), y: Math.max(8, Math.min(props.y, window.innerHeight - bounds.height - 8)) }
+}
+watch([() => props.visible, () => props.x, () => props.y, () => props.items], async () => {
+  await nextTick()
+  fitViewport()
+}, { immediate: true, deep: true, flush: 'post' })
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape' && props.visible) emit('close')
@@ -30,15 +41,18 @@ function onPointerdown(event: PointerEvent): void {
 }
 watch(() => props.visible, (visible) => {
   if (!visible) return
+  window.addEventListener('resize', fitViewport)
   document.addEventListener('keydown', onKeydown)
   document.addEventListener('pointerdown', onPointerdown, true)
 }, { immediate: true, flush: 'post' })
 onBeforeUnmount(() => {
+  window.removeEventListener('resize', fitViewport)
   document.removeEventListener('keydown', onKeydown)
   document.removeEventListener('pointerdown', onPointerdown, true)
 })
 watch(() => props.visible, (visible) => {
   if (visible) return
+  window.removeEventListener('resize', fitViewport)
   document.removeEventListener('keydown', onKeydown)
   document.removeEventListener('pointerdown', onPointerdown, true)
 })
@@ -47,10 +61,11 @@ watch(() => props.visible, (visible) => {
 <template>
   <div
     v-if="visible"
+    ref="menu"
     class="canvas-context-menu"
     data-testid="canvas-context-menu"
     role="menu"
-    :style="{ left: `${x}px`, top: `${y}px` }"
+    :style="{ left: `${position.x}px`, top: `${position.y}px` }"
   >
     <button
       v-for="item in items"
@@ -73,7 +88,11 @@ watch(() => props.visible, (visible) => {
 .canvas-context-menu {
   position: fixed;
   z-index: 30;
-  min-width: 168px;
+  box-sizing: border-box;
+  min-width: min(168px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
   padding: 4px;
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);

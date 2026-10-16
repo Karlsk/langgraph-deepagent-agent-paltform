@@ -2,8 +2,8 @@
 /**
  * CanvasContextMenu 组件测试：项渲染、action emit、Escape / 外点关闭、disabled 项。
  */
-import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
 import type { Component } from 'vue'
 
 import CanvasContextMenu from '@/views/workflow/canvas/CanvasContextMenu.vue'
@@ -68,4 +68,29 @@ describe('CanvasContextMenu 画布右键菜单', () => {
     document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
     expect(wrapper.emitted('close')).toBeUndefined()
   })
+})
+
+it('keeps all actions inside the viewport at a bottom corner and after resize', async () => {
+  const width = Object.getOwnPropertyDescriptor(window, 'innerWidth')!
+  const height = Object.getOwnPropertyDescriptor(window, 'innerHeight')!
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 320 })
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 240 })
+  const bounds = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width: 200, height: 160 }))
+  const wrapper = mountMenu(false)
+  try {
+    await wrapper.setProps({ visible: true, x: 315, y: 235 })
+    await flushPromises()
+    const style = () => wrapper.get('[role="menu"]').attributes('style')
+    expect(style()).toContain('left: 112px')
+    expect(style()).toContain('top: 72px')
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 180 })
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 100 })
+    window.dispatchEvent(new Event('resize')); await flushPromises()
+    expect(style()).toContain('left: 8px')
+    expect(style()).toContain('top: 8px')
+  } finally {
+    wrapper.unmount(); bounds.mockRestore()
+    Object.defineProperty(window, 'innerWidth', width)
+    Object.defineProperty(window, 'innerHeight', height)
+  }
 })

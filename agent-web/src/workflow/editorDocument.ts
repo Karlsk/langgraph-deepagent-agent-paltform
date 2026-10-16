@@ -44,7 +44,9 @@ export function documentStructureIssue(definition: WorkflowDefinitionV2DTO, chec
   }
   // Ref syntax is interpreted only in the DSL binding slots, not opaque layout/config metadata.
   for (const [i, node] of definition.nodes.entries()) {
-    for (const section of ['inputs', 'config'] as const) { const issue = visit(node[section], `nodes/${i}/${section}`); if (issue) return issue }
+    const inputIssue = visit(node.inputs, `nodes/${i}/inputs`); if (inputIssue) return inputIssue
+    const configKeys = node.type === 'loop' ? ['items', 'exit_when', 'while'] : node.type === 'subworkflow' ? ['inputs_mapping'] : []
+    for (const key of configKeys) { const issue = visit(node.config[key], `nodes/${i}/config/${key}`); if (issue) return issue }
   }
   for (const [i, edge] of definition.edges.entries()) { const issue = visit(edge.condition, `edges/${i}/condition`); if (issue) return issue }
   return null
