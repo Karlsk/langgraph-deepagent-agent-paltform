@@ -1722,6 +1722,21 @@ def read_version_contract(
 自动pin先列表最高一项再精确contract，保留draft.version=null；不跳坏最高版、不跳非task。preview/PUT仍各自重新选择最新快照，参数表显示差异；缓存不能绕过服务端校验，A→B切换后A结果不可回写。成功保存才统一安装实际pin与正规化正文，预览不改原稿；App/运行闭包不自动升级。
 
 
+### 4.22 Spec 04 编辑状态与编排交互
+
+**Spec 04 编辑状态与编排交互**：DSL文档是唯一可提交真源。所有入口先计算完整next，再原子安装并更新revision；失败保留正式文档和待修输入。画布为受控投影，保留现有baseline/provenance与未知合法字段/声明顺序，不新增持久化图或通用命令总线。新建UUID，显示名非身份；单节点不改key，全文替换不按位置猜身份。
+
+**草稿与请求**：语法原文按node key/字段path/弹窗source归属，活动注册卸载仅解除该注册；用户选择保留的原文及其待修原因独立保留，不能无条件false清别的来源。语义错误允许继续修复。请求按文档上下文、revision、请求序号隔离；迟到结果不得覆盖后来编辑。保存期间遵现有锁；失败不改history/clean baseline，成功安装规范可编辑内容及服务端元信息。preview/catalog不写正文、不改pin。
+
+**history**：只保存当前格式的可编辑内容，workflow_id/kind/version/status单独管理。数量固定最多100个快照（含当前项），无跨页/跨schema持久化；新操作清redo。一个拖拽、批量删除、片段应用或全文替换是一项，嵌套值隔离。保存/发布成功替换当前内容项并清redo，保留较早用户项；clean baseline取同一规范内容。undo/redo不能回退服务器version/status或撤销快照创建；redo恢复保存后的实际pin/派生outputs。输入/代码焦点原生undo优先，弹窗/组合输入/无效语法草稿下不跨越未提交内容。
+
+**添加与分支**：工具栏/右键/节点旁同一描述和原子操作，添加后选中配置。节点旁先预览，已有分支/Loop约束不猜替换。条件按edges声明顺序first-match，重复边保留来源身份；普通无条件fan-out独立表达。没有默认出口，不自动生成恒真兜底、结束节点或隐含连线。task手动配置正式output，chat沿现行Answer出口规则，缺失时由现有保存门禁拒绝。条件全部不命中沿ConditionNotMatchedError；不新增节点、AND/OR或后端路由策略接口。
+
+**Loop与实例**：body由明确成员操作管理，普通位置变化不入/离组；成员变更有预览、确认及取消。容器移动带成员仅改布局，每key一次位移；外层handle连接loop，内部边表达真实执行顺序。跨界/嵌套/共享/body fan-out/回边遵现有限制，不生成隐含边；不完整可保留待修草稿，正式预检不降级。删除复用保留/连同成员删除，失效数据引用保留定位。运行overlay以node_key及准确execution_id/iteration/sub-run展示实例，临时debug准确命名；网络、预检、run、overlay与debug不进编辑history。
+
+**验收**：E01–E10、S04-01–24与Spec04§8十类浏览器场景全部满足；真实Vue Flow鼠标/handle、一次性PG、完整自动门禁、独立整段复核和rdp-verification不可互相替代。冻结DSL、GraphBuilder/NodeDeps/RunResult/RunContext、公共API/DTO/异常族继续以此前条款为准；本节不增加后端公共签名。
+
+
 ## 5. 异常族契约（单点定义于 `app/workflow/models.py`，v1+v2 共用）
 
 ```python

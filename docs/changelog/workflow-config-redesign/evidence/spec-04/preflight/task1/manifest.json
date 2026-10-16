@@ -1,0 +1,30 @@
+{
+  "task1-unit.log": {
+    "sha256": "d09bf38c5406c768eb3ae8e05ee04d91c5dfa4f961f3a154c8bd53f93b5056d5",
+    "bytes": 20892
+  },
+  "task1-fe.log": {
+    "sha256": "83cf309a07c95c6960d37665faab507d2bd29135c13951b480d9726cf1f827a9",
+    "bytes": 11821605
+  },
+  "task1-check.log": {
+    "sha256": "abb5aea54f6ba93be606db481e0a8e561f5cd7f20b7dc89e50cca859b005fab0",
+    "bytes": 109
+  },
+  "task1-build.log": {
+    "sha256": "9d04b552939790b23167618822653659d3e98dcfadc4614e65ed4c13c1409f06",
+    "bytes": 1765
+  },
+  "task1-build-isolated.log": {
+    "sha256": "dac63459c4edaa75b9da781a8896166a8ec5b99690b7b7b8eb637f92f412050b",
+    "bytes": 13298
+  },
+  "task1-red.log": {
+    "sha256": "9b473f442b0e2bf2f51706886638dab988fbf32f0b4b1b278b24eedc0ad88aea",
+    "bytes": 3466
+  },
+  "task1-probes-final.log": {
+    "sha256": "5fc31f5c0e2374119e92d89b88dcdaaf39c5e861bdd7630456d3cee754c30e52",
+    "bytes": 3248
+  }
+}

@@ -52,3 +52,5 @@
 2026-10-14 Spec02已按获批[计划](../../superpowers/plans/2026-10-14-workflow-config-redesign-spec-02.md)与CONTRACT§4.20完成实施、复核及验收；[账本](evidence/spec-02/progress.md)和[最终报告](evidence/spec-02/final/verification-report.md)是当前状态与证据来源。
 
 2026-10-15 Spec03已按获批[十任务计划与§4.21](../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-03.md)完成实施、独立复核与七维验收；[账本](evidence/spec-03/progress.md)和[最终报告](evidence/spec-03/final/verification-report.md)为当前进度与证据来源。Spec04仍待实施。
+
+2026-10-15 Spec04已形成[九任务实施计划及拟新增§4.22](../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-04.md)，待用户审阅批准；[唯一账本](evidence/spec-04/progress.md)记录当前准备状态。用户已明确不提供默认出口，沿用手动配置正式output/chat Answer及当前保存校验；产品编码尚未开始。

@@ -1,0 +1,99 @@
+{
+  "status": "BASELINE_ONLY; not Spec04 acceptance",
+  "recorded_at": "2026-10-15T10:19:57.583768+00:00",
+  "source_head": "35069cb997c0baa42744c18b8b36d384b5a0a690",
+  "branch": "workflow-reimp",
+  "execution": "Reused immediately preceding rdp-verification run; source/test/lock bytes unchanged. No new execution claimed.",
+  "unit": {
+    "passed": 4452,
+    "deselected": 469,
+    "warnings": 329,
+    "seconds": 296.21,
+    "exit_code": 0,
+    "coverage": 94.26345609065156,
+    "slowest_seconds": 4.4
+  },
+  "frontend": {
+    "passed": 1486,
+    "files": 147,
+    "seconds": 68.43,
+    "exit_code": 0,
+    "core_lines_coverage": 98.73
+  },
+  "checks": {
+    "make_check": 0,
+    "compileall": 0,
+    "typecheck_and_build": 0,
+    "interface_annotations": 0,
+    "isolated_import": 0
+  },
+  "network": "Python blocks all real HTTP transport and TCP; Node blocks real fetch and TCP. LLM/tools fake.",
+  "known_observations": [
+    "SQLite connection ResourceWarnings and SDK deprecations; Vite chunk warning and component-stub test warnings",
+    "Existing store72.13% and sandbox_worker40% unit coverage; workflow aggregate meets80%",
+    "Prior Spec03 report S03-18/19 evidence descriptions swapped; no implementation defect"
+  ],
+  "old_pg_browser": "Previous402 workflow integration and8 browser families are completed prerequisite evidence only; Spec04 requires its own final applicable acceptance.",
+  "locks": {
+    "uv.lock": "79a3639d7f89f533dfa30fffbca847257652d11b07d1fc633e66c9f37e3ca109",
+    "agent-web/package-lock.json": "2774dd391bc74524e1aaab2d40aaec60f29db2ed119ad35ef92c6dfaeb4472d9"
+  },
+  "files": {
+    "annotations.log.gz": {
+      "sha256": "f688c1d7c616dc1ddfd6e418419e9433043c2f496a7c34381e4cdca3c69bea90",
+      "bytes": 161
+    },
+    "backend-coverage.json.gz": {
+      "sha256": "32c921ce38133ad2d925ee98faeaa9205436131dbb2a027f6b6dd779c4a5a284",
+      "bytes": 42106
+    },
+    "build.log.gz": {
+      "sha256": "76aeeb9cf0d9996a036f3dc51e469bdfc8c910a15536e64a607cceab3a99fd49",
+      "bytes": 2078
+    },
+    "check.log.gz": {
+      "sha256": "c6909ad2c6f992b981faf681e414e0f6466c0f1510d16674a105d2aa0e83c96a",
+      "bytes": 100
+    },
+    "compile.log.gz": {
+      "sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+      "bytes": 20
+    },
+    "frontend-coverage-summary.json": {
+      "sha256": "7affa9a9cdc89760cf30cdccad5e7d5128be2e8652289031ee66ee116dc42386",
+      "bytes": 4942
+    },
+    "frontend.log.gz": {
+      "sha256": "e4fdacdbf5fb16dc67de0be5a5135534715ac2222c310f8aff6bc73d743400dc",
+      "bytes": 169211
+    },
+    "import-repeat.log.gz": {
+      "sha256": "3e637e27e7925aeba14b9e184f9bd3f2eb84ee736189b09283b0a1d98a9cf67b",
+      "bytes": 66290
+    },
+    "import.log.gz": {
+      "sha256": "e5eb388aeb88d35d9fa8e5a0067f7f3979acc0b3076b6be36cee5fda46b82220",
+      "bytes": 65173
+    },
+    "interface.log.gz": {
+      "sha256": "3a7d19569ac406d7bc2fb395cfe023beb9e0c2a96656b3bf362dabd15b2f310a",
+      "bytes": 627
+    },
+    "node-network-guard.cjs.txt": {
+      "sha256": "a37fb4e313f38cea8e4f01e6d2fd53cd21ff488f357b74527aa113d7f879591a",
+      "bytes": 343
+    },
+    "sitecustomize.py.txt": {
+      "sha256": "db16abe867db871faa3f8377dcac33a0c4b81ae0bb20ab3d172ad7e85755e64d",
+      "bytes": 1737
+    },
+    "unit.log.gz": {
+      "sha256": "6f5122af91d0cfdcfecfc66686d96a8395131705804f2b0d07fc5d7ef89e81a3",
+      "bytes": 12347
+    },
+    "verify_plugin.py.txt": {
+      "sha256": "2cc1354557c225386ce37c0989461490854a354d0f2101948db43fc906c9e647",
+      "bytes": 648
+    }
+  }
+}
