@@ -1,8 +1,10 @@
+import { nodeLabelOf } from './labels'
 import type { Edge, Node } from '@vue-flow/core'
 import { cloneV2Value, cloneWorkflow, type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from './v2Model'
 
 export interface V2GraphNodeData {
   node: NodeV2DTO
+  displayLabel?: string
   loopOwners?: string[]
   /** loopOwners 对应的展示名（uuid key 不可读）。 */
   loopOwnerNames?: string[]
@@ -42,7 +44,7 @@ function keyedItems(value: unknown[]): Map<string, Record<string, unknown>> | nu
   return result
 }
 
-function mergeKeyedArray(original: unknown[], edited: unknown[], current: unknown[]): unknown[] | null {
+function mergeKeyedArray(original: unknown[], edited: unknown[], current: unknown[], path: string): unknown[] | null {
   const before = keyedItems(original)
   const canvas = keyedItems(edited)
   const latest = keyedItems(current)
@@ -98,34 +100,36 @@ function mergeKeyedArray(original: unknown[], edited: unknown[], current: unknow
       if (!sameValue(oldItem, editItem)) throw new Error('concurrent_array_edit')
       return [] // later document deletion
     }
-    return [mergeChangedPaths(oldItem, editItem, currentItem)]
+    return [mergeChangedPaths(oldItem, editItem, currentItem, `${path}/${current.indexOf(currentItem)}`)]
   })
 }
 
 /** Apply only paths changed by the canvas to the latest document value. */
-function mergeChangedPaths(original: unknown, edited: unknown, current: unknown): unknown {
+function mergeChangedPaths(original: unknown, edited: unknown, current: unknown, path: string): unknown {
   if (sameValue(original, edited)) return cloneV2Value(current)
   if (isRecord(original) && isRecord(edited)) {
     const result: Record<string, unknown> = isRecord(current) ? cloneV2Value(current) : {}
     for (const key of new Set([...Object.keys(original), ...Object.keys(edited)])) {
       if (!(key in edited)) {
+        if (!sameValue(original[key], result[key])) throw Object.assign(new Error('concurrent_field_delete'), { field: `${path}/${key}` })
         delete result[key]
       } else if (!(key in original)) {
+        if (key in result && !sameValue(edited[key], result[key])) throw Object.assign(new Error('concurrent_field_add'), { field: `${path}/${key}` })
         result[key] = cloneV2Value(edited[key])
       } else {
-        result[key] = mergeChangedPaths(original[key], edited[key], result[key])
+        result[key] = mergeChangedPaths(original[key], edited[key], result[key], `${path}/${key}`)
       }
     }
     return result
   }
   if (Array.isArray(original) && Array.isArray(edited)) {
     if (!Array.isArray(current)) throw new Error('concurrent_array_edit')
-    const keyed = mergeKeyedArray(original, edited, current)
+    const keyed = mergeKeyedArray(original, edited, current, path)
     if (keyed) return keyed
     if (!sameValue(original, current)) throw new Error('concurrent_array_edit')
     return cloneV2Value(edited)
   }
-  if (!sameValue(original, current) && !sameValue(edited, current)) throw new Error('concurrent_scalar_edit')
+  if (!sameValue(original, current) && !sameValue(edited, current)) throw Object.assign(new Error('concurrent_scalar_edit'), { field: path })
   return cloneV2Value(edited)
 }
 
@@ -161,7 +165,7 @@ export function definitionToV2Graph(def: WorkflowDefinitionV2DTO): { nodes: V2Gr
     const position = stored ?? defaultPosition(index)
     return {
       id: dto.key, type: 'workflow', position: { ...position },
-      data: { node: cloneV2Value(dto), loopOwners: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.key), loopOwnerNames: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.name || n.key), originalNode: cloneV2Value(dto), originalNodeKeys, originalPosition: { ...position } },
+      data: { node: cloneV2Value(dto), displayLabel: nodeLabelOf(def, dto.key), loopOwners: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.key), loopOwnerNames: def.nodes.filter(n => n.type === 'loop' && Array.isArray(n.config.body) && n.config.body.includes(dto.key)).map(n => n.name || n.key), originalNode: cloneV2Value(dto), originalNodeKeys, originalPosition: { ...position } },
     }
   })
   if (def.edges.some((edge) => edge.target === 'END') || def.nodes.some(node => node.type === 'output')) {
@@ -189,14 +193,18 @@ export function applyV2Graph(
   const originalNodeKeys = baseline?.nodes.map((node) => node.key)
     ?? realNodes.find((node) => node.data?.originalNodeKeys)?.data?.originalNodeKeys
   if (!originalNodeKeys && next.nodes.length > 0) throw new Error('missing_graph_baseline')
-  const projectedNodes = realNodes.map((node) => {
+  const projectedNodes = realNodes.flatMap((node) => {
     if (!node.data?.node) throw new Error('missing_graph_node_data')
     const original = node.data.originalNode
     const current = original ? next.nodes.find((item) => item.key === original.key) : undefined
+    if (original && !current) {
+      if (!sameValue(original, node.data.node) || (node.data.originalPosition && !sameValue(node.position, node.data.originalPosition))) throw Object.assign(new Error('concurrent_node_delete'), { field: `nodes/${node.id}` })
+      return []
+    }
     const merged = original && current
-      ? mergeChangedPaths(original, node.data.node, current) as NodeV2DTO
+      ? mergeChangedPaths(original, node.data.node, current, `nodes/${next.nodes.findIndex(item => item.key === current.key)}`) as NodeV2DTO
       : cloneV2Value(node.data.node)
-    return { ...merged, key: node.id }
+    return [{ ...merged, key: node.id }]
   })
   const currentOnlyNodes = originalNodeKeys
     ? next.nodes.filter((node) => !originalNodeKeys.includes(node.key))
@@ -226,7 +234,7 @@ export function applyV2Graph(
       used.add(index)
       graphToCurrent.set(edge.id, index)
       const edited = { ...edge.data.edge, source: edge.source, target: edge.target }
-      updates.set(index, mergeChangedPaths(original, edited, currentEdges[index]) as EdgeV2DTO)
+      updates.set(index, mergeChangedPaths(original, edited, currentEdges[index], `edges/${index}`) as EdgeV2DTO)
     }
     const deleted = new Set<number>()
     if (snapshot) {
@@ -252,11 +260,12 @@ export function applyV2Graph(
   }
 
   const layoutNodes = { ...(next.ui_layout.nodes ?? {}) }
-  const liveKeys = new Set(realNodes.map((node) => node.id))
+  const liveKeys = new Set(next.nodes.map((node) => node.key))
   for (const key of originalNodeKeys ?? def.nodes.map((node) => node.key)) {
     if (!liveKeys.has(key)) delete layoutNodes[key]
   }
   for (const node of realNodes) {
+    if (!liveKeys.has(node.id)) continue
     const original = node.data?.originalPosition
     if (!original || node.position.x !== original.x || node.position.y !== original.y) {
       layoutNodes[node.id] = { ...(layoutNodes[node.id] ?? {}), x: node.position.x, y: node.position.y }

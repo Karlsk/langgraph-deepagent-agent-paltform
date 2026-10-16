@@ -77,7 +77,10 @@ describe('v2 graph projection', () => {
         config: { ...node.data!.node.config, plugin_setting: { enabled: true } },
       } } }
       : node)
-    const afterDelete = applyV2Graph(current, deleted, graph.edges)
+    // Delete an unchanged leaf while retaining the independent document-only sibling.
+    const nonOverlapping = structuredClone(current)
+    ;(nonOverlapping.nodes[0].config.plugin_setting as Record<string, unknown>).count = 2
+    const afterDelete = applyV2Graph(nonOverlapping, deleted, graph.edges)
     expect(afterDelete.nodes[0].config.plugin_setting).toEqual({ enabled: true, later: 'keep' })
   })
 

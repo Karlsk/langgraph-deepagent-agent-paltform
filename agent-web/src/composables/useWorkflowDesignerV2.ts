@@ -191,13 +191,13 @@ export function useWorkflowDesignerV2() {
     if (isSaving.value || !definition.value || !baseline.value) return
     try {
       commitDocument(applyV2Graph(definition.value, nextNodes, nextEdges, baseline.value))
-    } catch {
+    } catch (error) {
       // Both inputs remain available while the conflict is repaired.
       nodes.value = nextNodes
       edges.value = nextEdges
       isDirty.value = true
       graphConflict.value = true
-      fieldIssues.value = mapV2Issues([{ field: 'edges', message: '画布与文档的编辑发生冲突或缺少来源，请检查后重试' }], definition.value)
+      fieldIssues.value = mapV2Issues([{ field: error instanceof Error && 'field' in error && typeof error.field === 'string' ? error.field : 'edges', message: '画布与文档的编辑发生冲突或缺少来源，请检查后重试' }], definition.value)
     }
   }
 

@@ -109,7 +109,7 @@ async function onSelect(value: { ref: string[] } | string): Promise<void> {
 }
 </script>
 <template>
-  <div class="prompt-textarea" :data-testid="testId ? `${testId}-card` : undefined">
+  <div class="prompt-textarea" :data-workflow-field-owner="JSON.stringify(owner)" :data-testid="testId ? `${testId}-card` : undefined">
     <div class="prompt-textarea__head">
       <span class="prompt-textarea__title"><slot name="title">{{ title }}</slot></span>
       <span v-if="mode === 'text'" class="prompt-textarea__count" :data-testid="testId ? `${testId}-count` : undefined">{{ text.length }}</span>

@@ -1,0 +1,61 @@
+{
+  "task5-build-release.log": {
+    "sha256": "0fbd4009498a956fda530cd7d7bca704cc1029e9b3595760e1044a246367ad42",
+    "bytes": 13778
+  },
+  "task5-build.log": {
+    "sha256": "6e09450b3ef3f1b75c1ea3d4ee730047886f98109e80f29cb85e7b5859b18f69",
+    "bytes": 401
+  },
+  "task5-final-target.log": {
+    "sha256": "456791e42e86390eba2daec6dd2f0710273ca819e8693b5ee9241ed62b2a6694",
+    "bytes": 876
+  },
+  "task5-full.log": {
+    "sha256": "c54a5059c534e552bb9c938e6586d61114a7c5acadcec5e7fba23e411d090c85",
+    "bytes": 30110
+  },
+  "task5-issues-red.log": {
+    "sha256": "d42f4cf4fe4b5130eaaa9279429aa50c3129daff6b33b1bccf00f05a431d136a",
+    "bytes": 4596
+  },
+  "task5-navigation.log": {
+    "sha256": "2a6ad3e1bbf6d93706242861d869caa8ccabfe6f06b690810be1fe512058c936",
+    "bytes": 8708
+  },
+  "task5-overlap-red.log": {
+    "sha256": "6f39bb010d4390924585b9a10c1cce535815a9254eaf8dfb5e6b281548ab17e6",
+    "bytes": 3291
+  },
+  "task5-pre-release.log": {
+    "sha256": "fe4f2e8d2c1d45e905fb1093224879713411594235ce1a36bc3a6f1923f1c244",
+    "bytes": 792
+  },
+  "task5-red.log": {
+    "sha256": "62e3005ac994891bad991bc13beeb731cca54d5bb3b2a7f66aa660be52a22fad",
+    "bytes": 227562
+  },
+  "task5-release.log": {
+    "sha256": "814b99a22fb1d2ea622911fc76f0e2ace0769328c7dba3000c798524d032a225",
+    "bytes": 23549
+  },
+  "task5-target.log": {
+    "sha256": "cdaba592c2bc8c60076732be955bcc2dc7333ab435ce232dfe9c0692dbd0f90c",
+    "bytes": 594856
+  },
+  "task5-target2.log": {
+    "sha256": "4ad70062680a8ff92b6c53521bcc0e5e0e833369e6466572208c65539701c599",
+    "bytes": 1474
+  },
+  "task5-type.log": {
+    "sha256": "b8ee705ba348b861ac08b577d0590c5e7cb4056ead97f250af50c167e1c793b2",
+    "bytes": 44
+  },
+  "task5-type2.log": {
+    "sha256": "b8ee705ba348b861ac08b577d0590c5e7cb4056ead97f250af50c167e1c793b2",
+    "bytes": 44
+  },
+  "source-sha256.json": {
+    "sha256": "01f43db40efd10c654ccbddeb9931f301b1a8986150d634296aec602b9bc6e12"
+  }
+}

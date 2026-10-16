@@ -25,19 +25,21 @@ import IoSchemaDialog from './IoSchemaDialog.vue'
 import CanvasContextMenu from './canvas/CanvasContextMenu.vue'
 import type { ContextMenuItem } from './canvas/CanvasContextMenu.vue'
 import { CANVAS_NOTE_ACTIONS } from './canvas/noteActions'
+import NodeAddPreview from './canvas/NodeAddPreview.vue'
 import NodePickerDialog from './canvas/NodePickerDialog.vue'
 import DslPreviewDialog from './DslPreviewDialog.vue'
 import DslImportDialog from './DslImportDialog.vue'
 import ConditionEdgeDialog from './canvas/ConditionEdgeDialog.vue'
 import { nextNodeDisplayName, nextNodeKey, type NodePickerPick } from './canvas/nodeCatalog'
 import { type EdgeV2DTO, type NodeV2DTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import { isCurrentV2Issue, type LocatedV2Issue } from '@/workflow/v2Issues'
 import { nodeLabelOf } from '@/workflow/labels'
 import { useNodeDescriptors, NODE_DESCRIPTORS_CONTEXT } from '@/composables/useNodeDescriptors'
 import { createNodeDefaults } from '@/workflow/nodeDescriptors'
 import {
   IO_ENTRY_EDGE_ID, IO_INPUT_NODE_ID, addComment, buildIoNodes, buildNoteNodes,
   canBeEntryPoint, edgesFromCanvas, ioIdOf, isIoNodeId, isNoteNodeId,
-  noteIdOf, realCanvasNodes, removeComment, updateComment, writeIoLayout,
+  loopBodyMembers, noteIdOf, realCanvasNodes, removeComment, updateComment, writeIoLayout,
 } from '@/workflow/v2IoNodes'
 import { addWorkflowNode, patchWorkflowNode } from '@/workflow/documentEdits'
 import { applyV2Graph } from '@/workflow/v2Graph'
@@ -297,7 +299,7 @@ function closeContextMenu(): void {
 function onMenuAction(id: string): void {
   const nodeId = menuNodeId.value
   closeContextMenu()
-  if (id === 'add-node') { nodePicker.value?.open(menuFlowPos.value); return }
+  if (id === 'add-node') { openNodePicker(menuFlowPos.value); return }
   if (id === 'add-comment') { onAddComment(); return }
   if (id === 'paste-here') { openSnippetPaste(menuFlowPos.value); return }
   if (id === 'export-dsl') { dslPreview.value?.open(); return }
@@ -339,6 +341,7 @@ function onDraftInputCapture(event: Event): void {
 }
 watch(definition, () => {
   invalidateDebug()
+  document.querySelectorAll('[data-issue-focused]').forEach(element => element.removeAttribute('data-issue-focused'))
   // A synchronous input handler already committed this element; @change-only fields wait.
   if (sourceInputTarget) {
     const pending = new Set(pendingSourceInputs.value); pending.delete(sourceInputTarget); pendingSourceInputs.value = pending
@@ -415,11 +418,28 @@ function onSelectNode(id: string | null): void {
   selectedNodeId.value = id
 }
 
+async function onLocatedIssueClick(issue: LocatedV2Issue): Promise<void> {
+  if (!definition.value || !isCurrentV2Issue(issue, definition.value)) { ElMessage.warning('定位已过期，请重新预检。'); return }
+  onIssueClick(issue.nodeKey, issue.edgeId)
+  if (issue.nodeKey) canvas.value?.focusNode?.(issue.nodeKey)
+  await nextTick()
+  const relative = issue.field.replace(/^\//, '').split('/').slice(2)
+  const candidates = Array.from(document.querySelectorAll<HTMLElement>('[data-workflow-field-owner]'))
+  const target = candidates.find(element => {
+    try { const owner = JSON.parse(element.dataset.workflowFieldOwner ?? '{}'); return owner.nodeKey === issue.nodeKey && relative.every((part, i) => owner.fieldPath?.[i] === part) } catch { return false }
+  }) ?? (issue.nodeKey ? document.querySelector<HTMLElement>(relative[0] === 'name' ? '[data-testid="node-name"]' : '[data-testid="node-json"]') : null)
+  if (target) {
+    target.setAttribute('data-issue-focused', 'true')
+    target.scrollIntoView?.({ block: 'nearest' })
+    const input = target.matches('input,textarea,select,button') ? target : target.querySelector<HTMLElement>('input,textarea,select,button')
+    input?.focus()
+  }
+}
 function onIssueClick(nodeKey?: string, edgeId?: string): void {
   if (edgeDialogOpen.value || nodeJsonInvalid.value || metaInvalid.value || activeFormInvalid.value) return
   if (edgeId) {
     selectedNodeId.value = null
-    selectedEdgeId.value = edgeId
+    if (definition.value?.edges[Number(edgeId.replace('v2-edge-', ''))]) { selectedEdgeId.value = edgeId; edgeDialogOpen.value = true }
   } else {
     onSelectNode(nodeKey ?? null)
   }
@@ -479,6 +499,29 @@ async function discardNodeDraft(): Promise<void> {
     selectedNodeId.value = null
   }, { successMessage: '无效草稿已放弃' })()
 }
+const pickerOpen = ref(false)
+const adjacentSource = shallowRef<{ key: string; revision: number } | null>(null)
+const pendingAdd = shallowRef<{ node: NodeV2DTO; position: { x: number; y: number }; source: string; sourceLabel: string; revision: number; canConnect: boolean; reason: string } | null>(null)
+function openNodePicker(position: { x: number; y: number }, source?: string): void {
+  if (topologyReadonly.value || edgeDialogOpen.value || pendingAdd.value) return
+  adjacentSource.value = source ? { key: source, revision: designer.revision.value } : null
+  nodePicker.value?.open(position)
+}
+function onAdjacentAdd(payload: { source: string; position: { x: number; y: number } }): void { openNodePicker(payload.position, payload.source) }
+function selectAddedNode(key: string): void {
+  selectedEdgeId.value = null
+  selectedNodeId.value = key
+  selectedNodeKeys.value = [key]
+  void nextTick(() => canvas.value?.focusNode?.(key))
+}
+function confirmAdjacentAdd(connect: boolean): void {
+  const proposal = pendingAdd.value
+  if (!proposal || !definition.value || topologyReadonly.value) return
+  if (proposal.revision !== designer.revision.value) { pendingAdd.value = null; ElMessage.warning('添加预览已过期，请重新选择。'); return }
+  const next = addWorkflowNode(definition.value, proposal.node, proposal.position)
+  if (connect && proposal.canConnect) next.edges.push({ source: proposal.source, target: proposal.node.key, condition: null, label: null })
+  if (designer.commitDocument(next)) { pendingAdd.value = null; selectAddedNode(proposal.node.key) }
+}
 function onAddNode(payload: NodePickerPick): void {
   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
   const type = payload.kind === 'output' ? 'output' : payload.type
@@ -491,7 +534,19 @@ function onAddNode(payload: NodePickerPick): void {
   const position = requested && Number.isFinite(requested.x) && Number.isFinite(requested.y)
     ? { x: requested.x, y: requested.y }
     : { x: 100 + definition.value.nodes.length % 4 * 200, y: 100 + Math.floor(definition.value.nodes.length / 4) * 180 }
-  designer.commitDocument(addWorkflowNode(definition.value, node, position))
+  const source = adjacentSource.value
+  adjacentSource.value = null
+  if (source) {
+    if (source.revision !== designer.revision.value) { ElMessage.warning('添加位置已过期，请重新选择。'); return }
+    const next = addWorkflowNode(definition.value, node, position)
+    const verdict = canConnectTaskNodes(next, source.key, node.key)
+    const conditional = definition.value.edges.some(edge => edge.source === source.key && edge.condition !== null)
+    const loopBoundary = definition.value.nodes.find(item => item.key === source.key)?.type === 'loop' || node.type === 'loop' || loopBodyMembers(definition.value).has(source.key)
+    const reason = !verdict.ok ? verdict.hint : conditional ? '已有条件分支；本次仅添加，分支连线请显式编辑。' : loopBoundary ? '涉及循环边界；本次仅添加，请显式配置成员和连线。' : ''
+    pendingAdd.value = { node, position, source: source.key, sourceLabel: nodeLabelOf(definition.value, source.key), revision: source.revision, canConnect: !reason, reason }
+    return
+  }
+  if (designer.commitDocument(addWorkflowNode(definition.value, node, position))) selectAddedNode(node.key)
 }
 function onConnect(edge: { source: string; target: string }): void {
   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return
@@ -580,6 +635,9 @@ function resetRouteDraft(): void {
   closeContextMenu()
   propertiesOpen.value = false
   pendingPasteAnchor = null
+  pendingAdd.value = null
+  adjacentSource.value = null
+  pickerOpen.value = false
   completedRunId.value = null
   completedInstances.value = []
 }
@@ -599,7 +657,7 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 }
 
 const composingInput = ref(false)
-const historyBlocked = computed(() => composingInput.value || topologyReadonly.value || edgeDialogOpen.value || nodeConfigOpen.value || propertiesOpen.value || pendingDeletion.value !== null || snippet.visible.value)
+const historyBlocked = computed(() => composingInput.value || topologyReadonly.value || edgeDialogOpen.value || nodeConfigOpen.value || propertiesOpen.value || pendingDeletion.value !== null || snippet.visible.value || pickerOpen.value || pendingAdd.value !== null)
 useWorkflowEditorShortcuts({ composing: composingInput, blocked: () => historyBlocked.value, canUndo: () => designer.canUndo.value, canRedo: () => designer.canRedo.value, undo: designer.undo, redo: designer.redo })
 onMounted(() => { window.addEventListener('beforeunload', onBeforeUnload); document.addEventListener('keydown', onDeleteKey) })
 onBeforeUnmount(() => { window.removeEventListener('beforeunload', onBeforeUnload); document.removeEventListener('keydown', onDeleteKey) })
@@ -624,6 +682,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
         <router-link data-testid="designer-nav-monitoring" :to="`/workflow/${definition.workflow_id}/monitoring`">监测</router-link>
       </nav>
       <div class="designer-toolbar__actions">
+        <button v-if="canEdit" data-testid="editor-add-node" class="app-btn app-btn--secondary" :disabled="topologyReadonly || edgeDialogOpen || pickerOpen || !!pendingAdd" @click="openNodePicker(canvas?.getAnchor?.() ?? { x: 0, y: 0 })">添加节点</button>
         <button data-testid="editor-undo" class="app-btn app-btn--secondary" :disabled="!designer.canUndo.value || historyBlocked" @click="designer.undo()">撤销</button>
         <button data-testid="editor-redo" class="app-btn app-btn--secondary" :disabled="!designer.canRedo.value || historyBlocked" @click="designer.redo()">重做</button>
         <button v-if="canEdit" data-testid="snippet-copy-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady || !selectedNodeKeys.length" @click="snippet.open('copy')">复制选区</button>
@@ -642,7 +701,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <div v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid" data-testid="field-errors" class="designer-field-errors">
       <div v-if="jsonInvalid">JSON 解析失败、嵌套结构不可编辑或不是完整 v2 定义；请修正原文。</div>
       <div v-if="nodeJsonInvalid">节点 JSON 结构无效或 key 无法原子改写；请修正原文</div>
-      <button v-for="(issue, index) in fieldIssues" :key="index" class="designer-field-errors__item" @click="onIssueClick(issue.nodeKey, issue.edgeId)">
+      <button v-for="(issue, index) in fieldIssues" :key="index" class="designer-field-errors__item" @click="onLocatedIssueClick(issue)">
         {{ issue.field }}: {{ issue.message }}
       </button>
     </div>
@@ -651,10 +710,10 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <p v-else-if="descriptorState.loading.value" data-testid="descriptors-loading" role="status" class="designer-draft-blockers">正在加载节点配置…</p>
     <p v-if="draftBlockers.length" data-testid="draft-blockers" role="status" class="designer-draft-blockers">编辑暂不可用：{{ draftBlockersText }}。处理完成后即可继续添加节点、连线或保存。</p>
     <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
-    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+    <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @loaded="completedInstances = $event" @select-node="onSelectNode" />
     <div class="designer-body">
-      <WorkflowCanvas ref="canvas" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="designer.publicationRefreshRequired.value || edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu" />
+      <WorkflowCanvas ref="canvas" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="designer.publicationRefreshRequired.value || edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu" />
       <section class="designer-json-panel" data-workflow-draft>
         <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
           <strong>边 · 按声明顺序</strong>
@@ -684,7 +743,8 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" :node-names="definition ? Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)])) : null" />
     <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :definition="definition ?? undefined" :catalog="catalog" :consumer="{ node_key: selectedEdge.source, field_path: ['edges', selectedEdgeId?.replace('v2-edge-', '') ?? '', 'condition'], phase: 'edge-condition', binding_mode: 'ref' }" :node-names="definition?.nodes.map(n => ({ key: n.key, name: nodeLabelOf(definition, n.key) })) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
     <CanvasContextMenu :visible="menuVisible" :x="menuX" :y="menuY" :items="menuItems" @action="onMenuAction" @close="closeContextMenu" />
-    <NodePickerDialog ref="nodePicker" :workflow-kind="definition?.kind ?? 'task'" :types-ready="descriptorState.authoritative.value" :available-types="descriptorState.descriptors.value.map(item => item.type)" @pick="onAddNode" />
+    <NodeAddPreview :proposal="pendingAdd" :readonly="topologyReadonly" @confirm="confirmAdjacentAdd" @cancel="pendingAdd = null" />
+    <NodePickerDialog @visibility-change="pickerOpen = $event" ref="nodePicker" :workflow-kind="definition?.kind ?? 'task'" :types-ready="descriptorState.authoritative.value" :available-types="descriptorState.descriptors.value.map(item => item.type)" @pick="onAddNode" />
     <section v-if="pendingDeletion" data-testid="loop-deletion-choice" role="dialog" aria-label="删除 Loop" class="designer-draft-blockers">
       <p>删除 Loop 时如何处理成员节点？</p>
       <button type="button" class="app-btn app-btn--secondary" data-testid="loop-delete-keep" @click="chooseLoopDeletion('keep-members')">保留成员</button>
@@ -696,7 +756,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <NodeConfigDialog :open="nodeConfigOpen" :title="selectedNode ? `节点 ${selectedNode.name || selectedNode.key}` : '节点配置'" :close-blocked="nodeConfigCloseBlocked" @request-close="onRequestCloseNodeDialog">
       <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :contract-refresh-revision="contractRefreshRevision" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :lastrun-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @update:flow-outputs="onMetaPatch({ outputs: $event })" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
         <template #lastrun>
-          <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || edgeDialogOpen" @close="closeDebug" @issue="onIssueClick($event.nodeKey, $event.edgeId)" />
+          <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || edgeDialogOpen" @close="closeDebug" @issue="onLocatedIssueClick($event)" />
         </template>
       </NodeConfigPanel>
       <button v-if="nodeConfigCloseBlocked && !legacyFormInvalid" type="button" class="app-btn app-btn--secondary" data-testid="keep-node-draft" @click="keepNodeDraft">保留草稿并关闭</button>
@@ -723,6 +783,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 </template>
 
 <style scoped>
+.workflow-designer-view :deep([data-issue-focused]) { outline: 2px solid var(--color-danger-600); outline-offset: 2px; }
 .workflow-designer-view { display: flex; flex-direction: column; height: 100%; background: var(--color-bg-surface); }
 .designer-toolbar { display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--color-border-default); }
 .designer-toolbar__identity { display: flex; align-items: center; gap: 10px; min-width: 0; }

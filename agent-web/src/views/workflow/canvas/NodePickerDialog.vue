@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { WorkflowNodeType } from '@/api/workflow'
 import {
   OUTPUT_PALETTE_ITEM, OUTPUT_PICKER_DISABLED_HINT, PALETTE_CATEGORIES, PALETTE_ITEMS, type NodePickerPick,
 } from './nodeCatalog'
 
 const props = withDefaults(defineProps<{ workflowKind: 'chat' | 'task'; typesReady?: boolean; availableTypes?: string[] }>(), { typesReady: true })
-const emit = defineEmits<{ pick: [payload: NodePickerPick] }>()
+const emit = defineEmits<{ pick: [payload: NodePickerPick]; 'visibility-change': [visible: boolean] }>()
 
 const visible = ref(false)
+watch(visible, value => emit('visibility-change', value), { flush: 'sync' })
 const search = ref('')
 const position = ref({ x: 0, y: 0 })
 

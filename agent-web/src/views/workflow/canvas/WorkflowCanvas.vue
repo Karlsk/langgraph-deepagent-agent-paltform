@@ -38,6 +38,7 @@ const emit = defineEmits<{
   'selection-change': [keys: string[]]
   'select-node': [id: string | null]
   'select-edge': [id: string]
+  'adjacent-add': [payload: { source: string; position: { x: number; y: number } }]
   'connect': [edge: { source: string; target: string }]
   'remove-node': [id: string]
   'delete-nodes': [ids: string[]]
@@ -59,7 +60,13 @@ function getFlowPosition(clientX: number, clientY: number): { x: number; y: numb
   const converted = flow.value?.screenToFlowCoordinate({ x: clientX, y: clientY })
   return converted && Number.isFinite(converted.x) && Number.isFinite(converted.y) ? converted : { x: 0, y: 0 }
 }
-defineExpose({ getAnchor, getFlowPosition })
+function focusNode(key: string): void {
+  const node = flow.value?.findNode(key)
+  if (!node || !flow.value) return
+  flow.value.addSelectedNodes([node])
+  void flow.value.fitView({ nodes: [key], maxZoom: 1, padding: 0.5, duration: 150 })
+}
+defineExpose({ getAnchor, getFlowPosition, focusNode })
 
 const loops = computed(() => props.nodes.filter(n => n.data?.node?.type === 'loop').map(n => {
   const body: string[] = Array.isArray(n.data.node.config.body) ? n.data.node.config.body.filter((k: unknown): k is string => typeof k === 'string') : []
@@ -74,7 +81,11 @@ const loops = computed(() => props.nodes.filter(n => n.data?.node?.type === 'loo
 const nameOf = (id: string): string => props.nodes.find(node => node.id === id)?.data?.node?.name || id
 const branches = computed(() => props.nodes.filter(n => props.edges.filter(e => e.source === n.id && !e.data?.edge?.condition).length > 1).map(n => n.id))
 const joins = computed(() => props.nodes.filter(n => new Set(props.edges.filter(e => e.target === n.id).map(e => e.source)).size > 1).map(n => n.id))
-const displayNodes = computed(() => !props.executions?.length ? localNodes.value : localNodes.value.map(node => ({ ...node, data: { ...node.data, executionInstances: props.executions!.filter(instance => instance.canvas_key === node.id) } })))
+const displayNodes = computed(() => localNodes.value.map(node => ({ ...node, data: {
+  ...node.data,
+  ...(props.executions?.length ? { executionInstances: props.executions.filter(instance => instance.canvas_key === node.id) } : {}),
+  ...(node.data?.node && !props.readonly && node.id !== 'END' && !isIoNodeId(node.id) && !isNoteNodeId(node.id) ? { onAdd: () => emit('adjacent-add', { source: node.id, position: { x: node.position.x + 240, y: node.position.y } }) } : node.data?.node ? { onAdd: undefined } : {}),
+} })))
 const nodeTypes = {
   workflow: markRaw(WorkflowNode),
   end: markRaw(EndNode),
