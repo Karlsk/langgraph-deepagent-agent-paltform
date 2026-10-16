@@ -4,8 +4,13 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { richWorkflow } from '../fixtures/workflow-v2'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import descriptors from '../fixtures/node-descriptors.json'
+import { debugDraft, preparedFixture, resultFixture } from '../fixtures/node-debug'
+import { projectLiveInstance } from '@/workflow/v2RunOverlay'
+import WorkflowActionsV2 from '@/views/workflow/WorkflowActionsV2.vue'
+import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
+import NodeConfigDialog from '@/views/workflow/NodeConfigDialog.vue'
 import WorkflowDesignerView from '@/views/workflow/WorkflowDesignerView.vue'
-const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listNodeDescriptors: vi.fn() }))
+const api = vi.hoisted(() => ({ getWorkflow: vi.fn(), getWorkflowCapabilities: vi.fn(), listNodeDescriptors: vi.fn(), prepareNodeDebug: vi.fn(), executeNodeDebug: vi.fn(), getWorkflowRunTree: vi.fn(), getWorkflowRun: vi.fn() }))
 vi.mock('@/api/workflow', () => api)
 vi.mock('vue-router', () => ({ useRoute: () => ({ name: 'workflow-design', params: { workflowId: 'rich' } }), useRouter: () => ({}), onBeforeRouteLeave: vi.fn(), onBeforeRouteUpdate: vi.fn() }))
 vi.mock('element-plus', () => ({ ElMessage: vi.fn(), ElMessageBox: { confirm: vi.fn() } }))
@@ -35,4 +40,30 @@ it.each(['MacIntel', 'Linux x86_64'])('uses platform history keys and preserves 
   await w.get('[data-testid="editor-undo"]').trigger('click')
   expect(JSON.parse((raw.element as HTMLTextAreaElement).value).name).toBe('Rich')
   w.unmount(); vi.restoreAllMocks()
+})
+
+it('debug, live events and completed audit reads never create document history', async () => {
+  api.getWorkflow.mockResolvedValueOnce(debugDraft())
+  api.prepareNodeDebug.mockResolvedValue(preparedFixture())
+  api.executeNodeDebug.mockResolvedValue(resultFixture())
+  api.getWorkflowRunTree.mockResolvedValue([{ run_id: 'run', workflow_id: 'rich', workflow_version: 7, parent_run_id: null, parent_node_key: null, status: 'success' }])
+  api.getWorkflowRun.mockResolvedValue({ nodes: [{ id: 1, run_id: 'run', node_key: 'fetch', node_type: 'python', status: 'success', iteration_index: 0, sub_run_id: null }] })
+  const w = mount(WorkflowDesignerView, { attachTo: document.body }); await flushPromises()
+  const read = () => (w.get('[data-testid="workflow-json"]').element as HTMLTextAreaElement).value
+  const original = read()
+  w.getComponent(WorkflowCanvas).vm.$emit('select-node', 'fetch'); await flushPromises()
+  await w.get('[data-testid="open-node-debug"]').trigger('click'); await flushPromises()
+  await w.get('[data-testid="debug-prepare"]').trigger('click'); await flushPromises()
+  await w.get('[data-testid="debug-binding-0"]').setValue('{"text":"sample"}')
+  await w.get('[data-testid="debug-execute"]').trigger('click'); await flushPromises()
+  expect(w.get('[data-testid="debug-result"]').text()).toContain('42')
+  w.getComponent(NodeConfigDialog).vm.$emit('request-close'); await flushPromises()
+  const execution = projectLiveInstance({ type: 'node_finished', run_id: 'run', execution_id: 'e1', node_key: 'fetch', node_type: 'python', status: 'success', iteration_index: 0 })!
+  w.getComponent(WorkflowActionsV2).vm.$emit('live', { instances: [execution], runId: 'run', workflowVersion: 7, active: false }); await flushPromises()
+  w.getComponent(WorkflowActionsV2).vm.$emit('executed', { run_id: 'run' }); await flushPromises()
+  await w.get('[data-testid="load-overlay"]').trigger('click'); await flushPromises()
+  expect(w.findAll('[data-testid="audit-instance"]')).toHaveLength(1)
+  expect(read()).toBe(original)
+  expect(w.get('[data-testid="editor-undo"]').attributes('disabled')).toBeDefined()
+  w.unmount()
 })

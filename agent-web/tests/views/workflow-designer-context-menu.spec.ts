@@ -117,7 +117,7 @@ describe('画布右键菜单', () => {
     expect(wrapper.get('[data-testid="ctx-item-test-run"]').text()).toContain('该节点类型暂不支持临时调试')
   })
 
-  it('测试运行 → 选中节点并切到 lastrun 调试面板', async () => {
+  it('测试运行 → 选中节点并切到 debug 调试面板', async () => {
     const wrapper = mountView()
     await flushPromises()
     const canvas = canvasOf(wrapper)

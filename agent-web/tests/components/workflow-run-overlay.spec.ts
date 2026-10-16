@@ -50,3 +50,21 @@ it('ignores stale completed reads after switching runs', async () => {
   expect(wrapper.findAll('[data-testid="audit-instance"]')).toHaveLength(0)
   expect(wrapper.text()).toContain('new')
 })
+it('shows the persisted root version instead of the current editor/live version', async () => {
+  api.getWorkflowRunTree.mockResolvedValue([{ run_id: 'past', workflow_id: 'flow', workflow_version: 7, status: 'success', parent_run_id: null, parent_node_key: null }])
+  api.getWorkflowRun.mockResolvedValue({ nodes: [] })
+  const w = mount(WorkflowRunOverlay, { props: { workflowId: 'flow', runId: 'past', liveVersion: 99 } })
+  await w.get('[data-testid="load-overlay"]').trigger('click'); await flushPromises()
+  expect(w.text()).toContain('v7')
+  expect(w.text()).not.toContain('v99')
+  w.unmount()
+})
+it('never delivers an old audit read after the overlay unmounts', async () => {
+  let release!: (value: unknown) => void
+  api.getWorkflowRunTree.mockReturnValueOnce(new Promise(resolve => { release = resolve }))
+  const w = mount(WorkflowRunOverlay, { props: { workflowId: 'flow', runId: 'past' } })
+  await w.get('[data-testid="load-overlay"]').trigger('click')
+  w.unmount()
+  release([]); await flushPromises()
+  expect(w.emitted('loaded')).toBeUndefined()
+})

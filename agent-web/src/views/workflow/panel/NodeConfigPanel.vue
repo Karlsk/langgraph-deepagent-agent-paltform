@@ -15,9 +15,9 @@ import LoopNodeForm from './LoopNodeForm.vue'
 import OutputNodeForm from './OutputNodeForm.vue'
 import { WORKFLOW_FIELD_CONTEXT } from '@/workflow/fieldDrafts'
 const descriptors = useNodeDescriptorContext()
-const props = withDefaults(defineProps<{ node: NodeV2DTO | null; readonly?: boolean; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null; issues?: LocatedV2Issue[]; previewNode?: NodeV2DTO; activeTab?: 'settings' | 'lastrun'; lastrunAvailable?: boolean; contractRefreshRevision?: number }>(), { readonly: false, catalog: null, issues: () => [], activeTab: 'settings', lastrunAvailable: true, contractRefreshRevision: 0 })
+const props = withDefaults(defineProps<{ node: NodeV2DTO | null; readonly?: boolean; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null; issues?: LocatedV2Issue[]; previewNode?: NodeV2DTO; activeTab?: 'settings' | 'debug'; debugAvailable?: boolean; contractRefreshRevision?: number }>(), { readonly: false, catalog: null, issues: () => [], activeTab: 'settings', debugAvailable: true, contractRefreshRevision: 0 })
 provide(WORKFLOW_FIELD_CONTEXT, { nodeKey: computed(() => props.node?.key ?? ''), definition: computed(() => props.definition) })
-const emit = defineEmits<{ 'update:node': [patch: Partial<NodeV2DTO>]; 'update:flowOutputs': [fields: FieldDefDTO[]]; 'remove-node': [key: string]; 'draft-validity': [invalid: boolean, owner?: string, managed?: boolean]; 'draft-change': []; debug: []; 'update:activeTab': [tab: 'settings' | 'lastrun'] }>()
+const emit = defineEmits<{ 'update:node': [patch: Partial<NodeV2DTO>]; 'update:flowOutputs': [fields: FieldDefDTO[]]; 'remove-node': [key: string]; 'draft-validity': [invalid: boolean, owner?: string, managed?: boolean]; 'draft-change': []; debug: []; 'update:activeTab': [tab: 'settings' | 'debug'] }>()
 const forms = { llm: LlmNodeForm, http: HttpNodeForm, python: PythonNodeForm, react: ReactNodeForm, subworkflow: SubWorkflowNodeForm, loop: LoopNodeForm }
 const form = computed(() => forms[props.node?.type as keyof typeof forms])
 const errors = ref<Record<string, boolean>>({})
@@ -54,9 +54,9 @@ const outputContract = computed(() => {
   expand(effectiveOutputs(node, descriptors.value))
   return entries
 })
-function selectTab(tab: 'settings' | 'lastrun'): void {
+function selectTab(tab: 'settings' | 'debug'): void {
   emit('update:activeTab', tab)
-  if (tab === 'lastrun') emit('debug')
+  if (tab === 'debug') emit('debug')
 }
 </script>
 <template>
@@ -65,7 +65,7 @@ function selectTab(tab: 'settings' | 'lastrun'): void {
     <template v-else>
       <nav class="node-config-panel__tabs" aria-label="节点面板视图">
         <button data-testid="node-panel-tab-settings" type="button" :class="['node-config-panel__tab', { 'is-active': activeTab === 'settings' }]" @click="selectTab('settings')">设置</button>
-        <button data-testid="open-node-debug" type="button" :class="['node-config-panel__tab', { 'is-active': activeTab === 'lastrun' }]" :disabled="!lastrunAvailable" title="保存工作流后可调试与查看运行" @click="selectTab('lastrun')">上次运行</button>
+        <button data-testid="open-node-debug" type="button" :class="['node-config-panel__tab', { 'is-active': activeTab === 'debug' }]" :disabled="!debugAvailable" title="保存工作流后可临时调试" @click="selectTab('debug')">临时调试</button>
       </nav>
       <div v-show="activeTab === 'settings'" class="node-config-panel__settings">
         <div v-if="issues.length" data-testid="node-issues" role="alert"><p v-for="issue in issues" :key="issue.field">{{ issue.code }} · {{ issue.field }}: {{ issue.message }}</p></div>
@@ -90,8 +90,8 @@ function selectTab(tab: 'settings' | 'lastrun'): void {
         </section>
         <button v-if="!readonly" class="app-btn app-btn--danger node-config-panel__delete-btn" type="button" @click="emit('remove-node', node.key)">删除节点</button>
       </div>
-      <div v-show="activeTab === 'lastrun'" class="node-config-panel__lastrun">
-        <slot name="lastrun" />
+      <div v-show="activeTab === 'debug'" class="node-config-panel__debug">
+        <slot name="debug" />
       </div>
     </template>
   </div>
@@ -104,7 +104,7 @@ function selectTab(tab: 'settings' | 'lastrun'): void {
 .node-config-panel__tab { padding: 6px 12px; border: 0; background: none; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; border-bottom: 2px solid transparent; }
 .node-config-panel__tab.is-active { color: var(--color-primary-500); border-bottom-color: var(--color-primary-500); font-weight: 600; }
 .node-config-panel__tab:disabled { opacity: .5; cursor: not-allowed; }
-.node-config-panel__settings, .node-config-panel__lastrun { display: flex; flex-direction: column; gap: 8px; }
+.node-config-panel__settings, .node-config-panel__debug { display: flex; flex-direction: column; gap: 8px; }
 .node-config-panel__basic { border: 1px solid var(--color-border-default); border-radius: var(--radius-md); padding: 8px; }
 .node-config-panel__basic legend { font-size: 12px; font-weight: 600; color: var(--color-text-secondary); padding: 0 4px; }
 .node-config-panel__outputs { border: 1px solid var(--color-border-default); border-radius: var(--radius-md); padding: 8px; }

@@ -12,7 +12,7 @@ const mode = computed(() => props.data.node.config.parallel === true ? 'parallel
       <button v-if="data.onAdjust" class="app-btn app-btn--secondary nodrag nopan" :data-testid="`loop-adjust-${data.node.key}`" @click.stop="data.onAdjust()">{{ data.adjusting ? '结束调整成员' : '调整成员' }}</button>
       <button v-if="data.onAdd" class="app-btn app-btn--secondary nodrag nopan" :data-testid="`node-add-${data.node.key}`" @click.stop="data.onAdd()">＋</button>
       <p>成员由显式 body 声明；内部执行顺序由连线决定。</p>
-      <ul v-if="data.executionInstances?.length"><li v-for="instance in data.executionInstances" :key="instance.instance_id" :data-instance-id="instance.instance_id">{{ instance.status }} · 执行 {{ instance.execution_id }}<span v-if="instance.iteration_index !== null"> · 轮次 {{ instance.iteration_index }}</span></li></ul>
+      <ul v-if="data.executionInstances?.length"><li v-for="instance in data.executionInstances" :key="instance.instance_id" :data-instance-id="instance.instance_id">{{ instance.status }} · {{ instance.run_id }} / {{ instance.execution_id }}<span v-if="instance.iteration_index !== null"> · 轮次 {{ instance.iteration_index }}</span><span v-if="instance.sub_run_id"> · 子流 {{ instance.sub_run_id }}</span><span v-if="instance.parent_run_id"> · 子流 · 上级 {{ instance.parent_run_id }}</span></li></ul>
     </header>
     <Handle type="target" :position="Position.Top" />
     <Handle type="source" :position="Position.Bottom" />

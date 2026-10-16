@@ -296,14 +296,14 @@ function onRequestCloseNodeDialog(): void {
   selectedNodeId.value = null
 }
 const debugVisible = ref(false)
-const panelTab = ref<'settings' | 'lastrun'>('settings')
+const panelTab = ref<'settings' | 'debug'>('settings')
 const debugPanel = ref<InstanceType<typeof NodeDebugPanel> | null>(null)
 function invalidateDebug(): void { debugPanel.value?.invalidate() }
 function closeDebug(): void { invalidateDebug(); debugVisible.value = false; panelTab.value = 'settings' }
-function onOpenDebug(): void { debugVisible.value = true; panelTab.value = 'lastrun' }
-function onPanelTab(tab: 'settings' | 'lastrun'): void {
+function onOpenDebug(): void { debugVisible.value = true; panelTab.value = 'debug' }
+function onPanelTab(tab: 'settings' | 'debug'): void {
   panelTab.value = tab
-  if (tab === 'lastrun' && !isNewMode.value) debugVisible.value = true
+  if (tab === 'debug' && !isNewMode.value) debugVisible.value = true
 }
 const menuVisible = ref(false)
 const menuX = ref(0)
@@ -832,8 +832,8 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <p v-if="definition && !definition.nodes.some(node => node.key === definition?.entry_point)" data-testid="entry-point-required" role="status" class="designer-draft-blockers">请选择入口节点。<button type="button" class="app-btn app-btn--secondary" @click="propertiesOpen = true">选择入口</button></p>
     <p v-if="deletionIssues.length" data-testid="deletion-issues" role="status" class="designer-draft-blockers">以下引用仍保留，请修复：{{ deletionIssues.join('；') }}</p>
     <NodeConfigDialog :open="nodeConfigOpen" :title="selectedNode ? `节点 ${selectedNode.name || selectedNode.key}` : '节点配置'" :close-blocked="nodeConfigCloseBlocked" @request-close="onRequestCloseNodeDialog">
-      <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :contract-refresh-revision="contractRefreshRevision" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :lastrun-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @update:flow-outputs="onMetaPatch({ outputs: $event })" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
-        <template #lastrun>
+      <NodeConfigPanel v-if="selectedNode" :key="selectedNode.key" :node="selectedNode" :contract-refresh-revision="contractRefreshRevision" :issues="selectedNodeIssues" :preview-node="previewDefinition?.nodes.find(node => node.key === selectedNode?.key)" :definition="definition ?? undefined" :catalog="catalog" :readonly="!canEdit || isSaving || nodeJsonInvalid || jsonInvalid" :active-tab="panelTab" :debug-available="!isNewMode" @update:active-tab="onPanelTab" @update:node="onNodePatch" @update:flow-outputs="onMetaPatch({ outputs: $event })" @remove-node="onRemoveNode" @draft-validity="onDraftValidity" @draft-change="onDraftChange" @debug="onOpenDebug">
+        <template #debug>
           <NodeDebugPanel v-if="debugVisible && selectedNode && definition && !isNewMode" ref="debugPanel" :definition="definition" :node-key="selectedNode.key" :can-edit="canEdit" :draft-invalid="isSaving || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid || edgeDialogOpen" @close="closeDebug" @issue="onLocatedIssueClick($event)" />
         </template>
       </NodeConfigPanel>

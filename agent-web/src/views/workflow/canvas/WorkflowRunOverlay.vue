@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { getWorkflowRun, getWorkflowRunTree } from '@/api/workflow'
 import { projectAuditInstances, type CanvasExecution } from '@/workflow/v2RunOverlay'
 const props = withDefaults(defineProps<{ workflowId: string; runId: string; liveInstances?: CanvasExecution[]; liveVersion?: number | null; liveActive?: boolean; nodeNames?: Record<string, string> | null }>(), { liveInstances: () => [], liveVersion: null, liveActive: false, nodeNames: null })
 const emit = defineEmits<{ 'select-node': [key: string]; loaded: [instances: CanvasExecution[]] }>()
 const nameOf = (key: string | null): string => (key !== null && props.nodeNames?.[key]) || key || '—'
 const instances = ref<CanvasExecution[]>([])
+const auditVersion = ref<number | null>(null)
 const loading = ref(false)
 const error = ref('')
 let generation = 0
-watch([() => props.workflowId, () => props.runId], () => { generation++; instances.value = []; error.value = ''; loading.value = false })
+watch([() => props.workflowId, () => props.runId], () => { generation++; auditVersion.value = null; instances.value = []; error.value = ''; loading.value = false })
 async function load(): Promise<void> {
   if (loading.value) return
   const current = generation
@@ -19,12 +20,14 @@ async function load(): Promise<void> {
     const tree = await getWorkflowRunTree(props.workflowId, props.runId)
     const details = await Promise.all(tree.map(run => getWorkflowRun(run.workflow_id, run.run_id)))
     if (current === generation) {
+      auditVersion.value = tree.find(run => run.run_id === props.runId)?.workflow_version ?? null
       instances.value = projectAuditInstances(props.runId, tree, details.flatMap(detail => detail.nodes ?? []))
       emit('loaded', instances.value)
     }
   } catch { if (current === generation) error.value = '无法读取节点审计，请重试。' }
   finally { if (current === generation) loading.value = false }
 }
+onBeforeUnmount(() => { generation++ })
 </script>
 <template>
   <aside class="run-overlay" aria-label="画布运行实例">
@@ -40,7 +43,7 @@ async function load(): Promise<void> {
         <span v-if="instance.error">{{ instance.error }}</span>
       </button>
     </li></ul>
-    <p>只读审计 · {{ runId }} · 点击实例定位图节点；非实时状态。</p>
+    <p>只读审计 · {{ runId }} · v{{ auditVersion ?? '—' }} · 点击实例定位图节点；非实时状态。</p>
     <button class="app-btn app-btn--secondary" data-testid="load-overlay" :disabled="loading" @click="load">读取完成态</button>
     <p v-if="error" role="alert">{{ error }}</p>
     <ul><li v-for="instance in instances" :key="instance.instance_id">

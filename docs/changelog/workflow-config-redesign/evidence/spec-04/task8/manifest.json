@@ -1,0 +1,41 @@
+{
+  "task8-audit-red.log": {
+    "sha256": "56d4b10fe51cc885762ffb270ed077f87fe9ceb6960102406916af0d8a01132c",
+    "bytes": 1953
+  },
+  "task8-build-release.log": {
+    "sha256": "1319739ff1f7cdac80c6c09f3ef1e465a9d00073a45437c0b674079bd9d60af5",
+    "bytes": 13778
+  },
+  "task8-build.log": {
+    "sha256": "da1278fece3081c88b062b6c034c6370ea0be1497180958ed92479bf64dbf6ed",
+    "bytes": 13298
+  },
+  "task8-full.log": {
+    "sha256": "a61225ee87b25bf92402bfed6d5905bb20097ff8134c3a91b1df8613c1ac9a3b",
+    "bytes": 23613
+  },
+  "task8-red.log": {
+    "sha256": "3186c3286cfdc7b918ceed6fdf6ce1b0fa63e1a3e964c7287b9ab3215ab32a31",
+    "bytes": 3580
+  },
+  "task8-release.log": {
+    "sha256": "cd70a9dedae55d8c9d45b54b5098149d5ad3516e61b494978147f22d52b31bab",
+    "bytes": 20859
+  },
+  "task8-target-final.log": {
+    "sha256": "39c25b01452d5ee84814f2ad43bbb304bcab6df6d65d590bbb54fa1339592ac2",
+    "bytes": 992
+  },
+  "task8-target.log": {
+    "sha256": "ccc8f0fef4e18d0764ff5774243bd526777c9371fed2bf1bde21fe954d23e6e0",
+    "bytes": 1343
+  },
+  "task8-type.log": {
+    "sha256": "b8ee705ba348b861ac08b577d0590c5e7cb4056ead97f250af50c167e1c793b2",
+    "bytes": 44
+  },
+  "source-sha256.json": {
+    "sha256": "557bc0d38149cca57c925065f984cb2d610914eab52b621b4d99f7d85ef923ee"
+  }
+}

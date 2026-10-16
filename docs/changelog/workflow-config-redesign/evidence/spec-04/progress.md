@@ -39,7 +39,7 @@
 | E06 | 添加预览、picker、issues/labels | S04-07..09 | 自动回归PASS，浏览器待E10 | task5 |
 | E07 | branchEdits/BranchPanel、条件控件与实际图运行 | S04-11..14 | 自动回归PASS，浏览器待E10 | task6 |
 | E08 | loopLayout/容器/成员预览、统一删除 | S04-15..18 | 自动回归PASS，浏览器待E10 | task7 |
-| E09 | overlay/debug/审计实例与history隔离 | S04-10/19 | NOT_RUN | Task8待建立 |
+| E09 | overlay/debug/审计实例与history隔离 | S04-10/19 | 自动回归PASS，浏览器待E10 | task8 |
 | E10 | 独立复核、七维、PG、十浏览器场景、状态导航 | 全部DoD | NOT_RUN | Task9/final待建立 |
 
 ## 下一步
@@ -79,3 +79,6 @@ Task 5: complete (commits 18ac843..09bf62f, tests: env NODE_OPTIONS=--require=/U
 Task 6: complete (commits 09bf62f..6139d6f, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/node-network-guard.cjs npm --prefix agent-web run test -- tests/workflow/branch-edits.spec.ts tests/views/workflow-branches.spec.ts tests/components/condition-edge-dialog.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  1.97s (transform 1.01s, setup 176ms, collect 2.20s, tests 234ms, environment 445ms, prepare 131ms))
 
 - Task7: full FE1561/160, targeted35/4 + initial60/3, type-check/build pass. Real custom Loop renderer DOM/d3 drag commits once and outer handles retain Loop identity. Container+selected body move once, multi-loop/fallback/opaque layout tests pass; ordinary movement retains body; explicit entry/exit/form changes preview, confirm one history item, cancel restores projection. Shared/nested/output/crossing/fanout/cycle guards locate paths; incomplete topology remains a draft. No implicit execution edges or DSL parentNode fields. Existing keep/delete-member paths still shared. Native browser/actual serial-parallel execution remains E10. Evidence task7/.
+Task 7: complete (commits 6139d6f..2657971, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/node-network-guard.cjs npm --prefix agent-web run test -- tests/views/workflow-loop-containers.spec.ts tests/workflow/loop-layout.spec.ts tests/workflow/spec04-flow-experiments.spec.ts tests/views/workflow-designer-real-flow.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  4.14s (transform 1.88s, setup 338ms, collect 4.62s, tests 1.46s, environment 743ms, prepare 277ms))
+
+- Task8: full FE1567/161, targeted25/6 + history/audit11/3, type-check/build pass. Temporary debug label/tab now accurate; run/execution/iteration/sub-run instances remain separate and persisted overlay displays its actual root version. Debug result, live events and completed audit reads leave document/history unchanged. Prior unmount suppression test already passed before guard change (characterization, not RED); new generation guard preserves lifecycle isolation. Evidence task8/.
