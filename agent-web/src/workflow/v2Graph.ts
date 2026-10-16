@@ -125,6 +125,7 @@ function mergeChangedPaths(original: unknown, edited: unknown, current: unknown)
     if (!sameValue(original, current)) throw new Error('concurrent_array_edit')
     return cloneV2Value(edited)
   }
+  if (!sameValue(original, current) && !sameValue(edited, current)) throw new Error('concurrent_scalar_edit')
   return cloneV2Value(edited)
 }
 

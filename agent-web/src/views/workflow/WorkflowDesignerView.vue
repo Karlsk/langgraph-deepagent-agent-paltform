@@ -38,6 +38,8 @@ import {
   canBeEntryPoint, edgesFromCanvas, ioIdOf, isIoNodeId, isNoteNodeId,
   noteIdOf, realCanvasNodes, removeComment, updateComment, writeIoLayout,
 } from '@/workflow/v2IoNodes'
+import { addWorkflowNode, patchWorkflowNode } from '@/workflow/documentEdits'
+import { applyV2Graph } from '@/workflow/v2Graph'
 import { canConnectTaskNodes, mergeTaskOutputFields } from '@/workflow/taskOutputs'
 
 const route = useRoute()
@@ -188,16 +190,18 @@ function onCanvasNodes(next: typeof nodes.value): void {
   const previous = nodes.value.filter(node => node.id !== 'END')
   const same = real.length === previous.length
     && real.every((node, index) => node.id === previous[index].id && node.position.x === previous[index].position.x && node.position.y === previous[index].position.y)
-  if (!same) updateNodes(real)
-  if (!definition.value) return
-  let uiLayout = definition.value.ui_layout
+  if (!definition.value || !designer.baseline.value) return
+  let nextDocument: WorkflowDefinitionV2DTO
+  try { nextDocument = same ? definition.value : applyV2Graph(definition.value, real, edges.value, designer.baseline.value) }
+  catch { updateNodes(real); return }
+  let uiLayout = nextDocument.ui_layout
   const inputNode = next.find(candidate => candidate.id === IO_INPUT_NODE_ID)
   if (inputNode) uiLayout = writeIoLayout(uiLayout, inputNode.position)
   for (const node of next) {
     const noteId = noteIdOf(node.id)
     if (noteId !== null) uiLayout = updateComment(uiLayout, noteId, { x: node.position.x, y: node.position.y })
   }
-  if (uiLayout !== definition.value.ui_layout) updateDefinition({ ...definition.value, ui_layout: uiLayout })
+  designer.commitDocument({ ...nextDocument, ui_layout: uiLayout })
 }
 function onCanvasEdges(next: typeof edges.value): void {
   updateEdges(edgesFromCanvas(next))
@@ -310,8 +314,8 @@ function onImportDsl(text: string): void {
   if (!definition.value || !canEdit.value || isSaving.value) return
   if (metaInvalid.value || nodeFormInvalid.value) return
   try {
-    replaceDefinition(JSON.parse(text) as WorkflowDefinitionV2DTO)
-    jsonInvalid.value = fieldIssues.value.some((issue) => issue.field === 'schema_version')
+    jsonText.value = text
+    jsonInvalid.value = !replaceDefinition(JSON.parse(text))
   } catch { jsonInvalid.value = true }
 }
 const metaErrors = ref<Record<string, boolean>>({})
@@ -359,8 +363,7 @@ function onDocumentInput(event: Event): void {
   invalidateCatalog()
   jsonText.value = (event.target as HTMLTextAreaElement).value
   try {
-    replaceDefinition(JSON.parse(jsonText.value))
-    jsonInvalid.value = fieldIssues.value.some((issue) => issue.field === 'schema_version')
+    jsonInvalid.value = !replaceDefinition(JSON.parse(jsonText.value))
   } catch {
     jsonInvalid.value = true
   }
@@ -422,11 +425,9 @@ function onIssueClick(nodeKey?: string, edgeId?: string): void {
 
 function onNodePatch(patch: Partial<NodeV2DTO>): void {
   if (!selectedNode.value || !canEdit.value || isSaving.value || nodeJsonInvalid.value || jsonInvalid.value) return
-  const outputNode = selectedNode.value.type === 'output'
-  const changed = updateNodeJson(selectedNode.value.key, { ...selectedNode.value, ...patch })
-  if (changed && outputNode && definition.value) {
-    updateDefinition({ ...definition.value, outputs: mergeTaskOutputFields(definition.value, descriptorState.collection.value) })
-  }
+  const next = patchWorkflowNode(definition.value!, selectedNode.value.key, patch)
+  if (selectedNode.value.type === 'output') next.outputs = mergeTaskOutputFields(next, descriptorState.collection.value)
+  designer.commitDocument(next)
 }
 let deletionGeneration = 0
 const pendingDeletion = ref<{ keys: string[]; fingerprint: string; routeGeneration: number; generation: number } | null>(null)
@@ -488,7 +489,7 @@ function onAddNode(payload: NodePickerPick): void {
   const position = requested && Number.isFinite(requested.x) && Number.isFinite(requested.y)
     ? { x: requested.x, y: requested.y }
     : { x: 100 + definition.value.nodes.length % 4 * 200, y: 100 + Math.floor(definition.value.nodes.length / 4) * 180 }
-  replaceDefinition({ ...definition.value, nodes: [...definition.value.nodes, node], entry_point: definition.value.entry_point || node.key, ui_layout: { ...definition.value.ui_layout, nodes: { ...definition.value.ui_layout.nodes, [node.key]: position } } })
+  designer.commitDocument(addWorkflowNode(definition.value, node, position))
 }
 function onConnect(edge: { source: string; target: string }): void {
   if (edgeDialogOpen.value || topologyReadonly.value || !definition.value) return

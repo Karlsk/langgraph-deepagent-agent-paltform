@@ -330,3 +330,13 @@ it('deletes every exact duplicate with an explicit baseline and preserves unrela
   expect(next.edges).toEqual([])
   expect(next.description).toBe('new metadata')
 })
+
+it('rejects overlapping scalar edits while keeping independent sibling changes mergeable', () => {
+  const graph = definitionToV2Graph(richWorkflow)
+  const current = structuredClone(richWorkflow)
+  current.nodes[0].name = 'Document rename'
+  graph.nodes[0].data!.node.name = 'Canvas rename'
+  expect(() => applyV2Graph(current, graph.nodes, graph.edges, graph.baseline)).toThrow(/concurrent/)
+  expect(current.nodes[0].name).toBe('Document rename')
+  expect(graph.nodes[0].data!.node.name).toBe('Canvas rename')
+})

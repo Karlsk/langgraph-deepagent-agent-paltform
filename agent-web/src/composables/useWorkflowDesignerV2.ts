@@ -4,6 +4,7 @@ import { notifySuccess } from '@/utils/notify'
 import { applyV2Graph, definitionToV2Graph, type V2GraphEdge, type V2GraphNode } from '@/workflow/v2Graph'
 import type { SnippetPatchDTO } from '@/workflow/v2Snippet'
 import { cloneV2Value, cloneWorkflow, createBlankWorkflow, type VariableCatalogDTO, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
+import { documentStructureIssue, editableFingerprint, getEditableContent } from '@/workflow/editorDocument'
 import { issuesFromV2Error, mapV2Issues, type LocatedV2Issue } from '@/workflow/v2Issues'
 
 export interface NewWorkflowInit {
@@ -57,6 +58,7 @@ export function useWorkflowDesignerV2() {
   let revision = 0
   let loadRevision = 0
   let savedDefinition: string | null = null
+  let cleanContent: string | null = null
   function invalidateCatalog(): void {
     revision++
     catalog.value = null
@@ -97,6 +99,7 @@ export function useWorkflowDesignerV2() {
     if (init?.name) blank.name = init.name
     if (init?.description) blank.description = init.description
     project(blank)
+    cleanContent = editableFingerprint(getEditableContent(blank))
     isDirty.value = false
     fieldIssues.value = []
   }
@@ -122,6 +125,7 @@ export function useWorkflowDesignerV2() {
       if (!isV2Definition(result)) throw new Error('invalid_v2_definition')
       project(result)
       savedDefinition = JSON.stringify(result)
+      cleanContent = editableFingerprint(getEditableContent(result))
       isDirty.value = false
     } catch {
       if (currentLoad !== loadRevision) return
@@ -135,38 +139,38 @@ export function useWorkflowDesignerV2() {
     }
   }
 
-  function updateDefinition(next: WorkflowDefinitionV2DTO): void {
-    if (isSaving.value) return
-    invalidateCatalog()
-    definition.value = cloneWorkflow(next)
-    isDirty.value = true
-    if (!graphConflict.value) fieldIssues.value = []
+  function commitDocument(next: WorkflowDefinitionV2DTO): boolean {
+    if (isSaving.value || !isV2Definition(next)) return false
+    const issue = documentStructureIssue(next, false)
+    if (issue) { fieldIssues.value = mapV2Issues([issue], definition.value); return false }
+    const fingerprint = editableFingerprint(getEditableContent(next))
+    if (!graphConflict.value && definition.value && fingerprint === editableFingerprint(getEditableContent(definition.value))
+      && next.workflow_id === definition.value.workflow_id && next.kind === definition.value.kind) { fieldIssues.value = []; return true }
+    project(next)
+    isDirty.value = fingerprint !== cleanContent
+    fieldIssues.value = []
+    return true
   }
 
-  function replaceDefinition(value: unknown): void {
-    if (isSaving.value) return
-    invalidateCatalog()
+  function updateDefinition(next: WorkflowDefinitionV2DTO): void { commitDocument(next) }
+
+  function replaceDefinition(value: unknown): boolean {
+    if (isSaving.value) return false
     if (!isV2Definition(value)) {
       fieldIssues.value = mapV2Issues([{ field: 'schema_version', message: 'JSON 解析失败或不是完整 v2 定义' }], definition.value)
-      return
+      return false
     }
-    project(definition.value
-      ? { ...value, status: definition.value.status, version: definition.value.version }
-      : value)
-    isDirty.value = true
-    fieldIssues.value = []
+    const issue = documentStructureIssue(value)
+    if (issue) { fieldIssues.value = mapV2Issues([issue], definition.value); return false }
+    return commitDocument(definition.value ? { ...value, status: definition.value.status, version: definition.value.version } : value)
   }
 
   function applyGraph(nextNodes: V2GraphNode[], nextEdges: V2GraphEdge[]): void {
     if (isSaving.value || !definition.value || !baseline.value) return
-    invalidateCatalog()
     try {
-      const next = applyV2Graph(definition.value, nextNodes, nextEdges, baseline.value)
-      project(next)
-      isDirty.value = true
-      fieldIssues.value = []
+      commitDocument(applyV2Graph(definition.value, nextNodes, nextEdges, baseline.value))
     } catch {
-      // Retain the user's canvas changes and the document for manual resolution.
+      // Both inputs remain available while the conflict is repaired.
       nodes.value = nextNodes
       edges.value = nextEdges
       isDirty.value = true
@@ -206,15 +210,7 @@ export function useWorkflowDesignerV2() {
       layout[position.key] = { ...position.record, x, y }
     }
     next.ui_layout = { ...next.ui_layout, nodes: layout }
-    const graph = definitionToV2Graph(next)
-    const document = cloneWorkflow(next)
-    // All fallible construction is complete before mutating any editor state.
-    invalidateCatalog()
-    definition.value = document
-    nodes.value = graph.nodes
-    edges.value = graph.edges
-    baseline.value = graph.baseline
-    isDirty.value = true
+    if (documentStructureIssue(next) || !commitDocument(next)) throw new Error('片段结构无效，请重新准备。')
   }
 
   function updateNodes(value: V2GraphNode[]): void { applyGraph(value, edges.value) }
@@ -226,9 +222,8 @@ export function useWorkflowDesignerV2() {
       fieldIssues.value = mapV2Issues([{ field: 'nodes', message: '节点 key 是系统生成的稳定标识，不可修改' }], definition.value)
       return false
     }
-    updateNodes(nodes.value.map((node) => node.id === oldKey
-      ? { ...node, data: { ...node.data, node: edited } } : node))
-    return !graphConflict.value
+    if (!definition.value.nodes.some(node => node.key === oldKey)) return false
+    return commitDocument({ ...definition.value, nodes: definition.value.nodes.map(node => node.key === oldKey ? cloneV2Value(edited) : node) })
   }
 
   async function preflight(): Promise<boolean> {
@@ -289,6 +284,7 @@ export function useWorkflowDesignerV2() {
       if (!isV2Definition(saved)) throw new Error('invalid_saved_definition')
       project(saved)
       savedDefinition = JSON.stringify(saved)
+      cleanContent = editableFingerprint(getEditableContent(saved))
       isDirty.value = false
       notifySuccess('保存成功')
       return true
@@ -301,7 +297,7 @@ export function useWorkflowDesignerV2() {
     }
   }
 
-  return { catalog, previewDefinition, previewWarnings, isValidating, invalidateCatalog, preflight, loadCatalog, definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
+  return { commitDocument, catalog, previewDefinition, previewWarnings, isValidating, invalidateCatalog, preflight, loadCatalog, definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
     isSaving, fieldIssues, graphConflict, canSave, startNew, load, save, updateDefinition, replaceDefinition,
     updateNodes, updateEdges, updateNodeJson, applySnippetPatch }
 }

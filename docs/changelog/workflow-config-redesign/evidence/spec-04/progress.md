@@ -32,7 +32,7 @@
 
 | 原任务 | 实现/测试位置 | 验收项 | 状态 | 证据位置 |
 |---|---|---|---|---|
-| E01 | 所有权表、§4.22、真实Flow事件探针 | S04-01/02/20前置 | 计划/调查完成；任务未实施 | preflight、计划 |
+| E01 | 所有权表、§4.22、真实Flow事件探针 | S04-01/02/20前置 | PASS（原生浏览器属E10） | preflight、计划 |
 | E02/E03 | editorDocument/documentEdits、designer/Canvas、v2Graph、片段/删除 | S04-01..03/20/21 | NOT_RUN | Task2待建立 |
 | E04 | 草稿controller、请求、保存/路由 | S04-04..06 | NOT_RUN | Task3待建立 |
 | E05 | editorHistory、shortcuts、规范保存 | S04-20..24 | NOT_RUN | Task4待建立 |
@@ -60,3 +60,5 @@
 - Task 1/2: Ruling: independent Task2 regression preparation proceeded during Task1 gates — Vue Flow prerequisite was already measured; commits select files per task — risk: mutable-source intermediate runs cannot serve as final snapshot evidence.
 - Global: Ruling: reuse backend unit/static evidence for frontend-only tasks while backend/tests/locks remain unchanged — developer instruction prohibits redundant testing without relevant changes; final snapshot still runs all prescribed gates — risk: unrelated environment drift, checked again at final acceptance.
 - Task2 RED: immediate projection, four invalid replacements, overlapping scalar conflict (actual assertion failures); helper first run was module assembly failure only, not behavioral RED. Single-node malformed ref falsely reports success: actual RED, fixed by returning commit result.
+Task 1: complete (commits 35069cb..cb2e8d6, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/node-network-guard.cjs npm --prefix agent-web run test -- --maxWorkers=2 →    Duration  146.98s (transform 13.23s, setup 14.05s, collect 55.47s, tests 122.48s, environment 37.73s, prepare 11.44s))
+- Task2: implemented and verified: full FE1501/150, targeted173/7, type-check/build pass; backend unchanged against Task1 unit4452/check evidence. Failed intermediate RPC timeout retained, subsequent full run had no unhandled errors. Awaiting local commit, then completion marker.

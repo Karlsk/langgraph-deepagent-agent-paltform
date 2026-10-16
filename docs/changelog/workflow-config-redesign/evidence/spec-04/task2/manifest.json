@@ -1,0 +1,54 @@
+{
+  "task2-build.log": {
+    "sha256": "16df14500c15ea56c37d5be8d8ccd3f358445b5dd943ad2d6ffb05becc2a3d25",
+    "bytes": 13298
+  },
+  "task2-target-final2.log": {
+    "sha256": "dd70bfbad418283dae231ed2a29503b8fe869a520654e73fdcdc855ec59e3edf",
+    "bytes": 10581156
+  },
+  "task2-node-red.log": {
+    "sha256": "4100722f4e3759053828c0a048ea0bfe4c376ce28bf8cf941bf23f2408c861d8",
+    "bytes": 2221
+  },
+  "task2-red.log": {
+    "sha256": "c054be825efbe7b981e17c7ba9d134bfbfc641e59ba1589c94dd6cdbbb6eb2d7",
+    "bytes": 4781
+  },
+  "task2-merge-red.log": {
+    "sha256": "d92139d7c8c4cad5deda439624fa2e97fdafbf2105bbd87e477d26b6b007e67f",
+    "bytes": 5541
+  },
+  "task2-build-final.log": {
+    "sha256": "b2fde2f2b4d5216a4aef599fc798aa9e793aa676927f78b714fa129f3f48cc2c",
+    "bytes": 13658
+  },
+  "task2-helpers-green.log": {
+    "sha256": "a8363eee0cda601a45cf0617b5a5100b8e0b292f9c86ae9d8d597cbadfec0bdc",
+    "bytes": 418
+  },
+  "task2-target.log": {
+    "sha256": "2bed87347eb7f9e651bab7196871e6367003a290cdb4fc43830677db53e39716",
+    "bytes": 191106
+  },
+  "task2-helpers-red.log": {
+    "sha256": "62d614465f7deb90454ad6eff4982e62e13867720faf441e88245099e431b04c",
+    "bytes": 1398
+  },
+  "task2-target-final.log": {
+    "sha256": "7901ea3c76ad9a84593355d68086682294323b9e4f5baca269fd660a01b96681",
+    "bytes": 10580984
+  },
+  "task2-type-final.log": {
+    "sha256": "b8ee705ba348b861ac08b577d0590c5e7cb4056ead97f250af50c167e1c793b2",
+    "bytes": 44
+  },
+  "task-1-tests.log": {
+    "sha256": "515858ce62a170ea71c1c0d0d1222cbc100db513df9b71ee4a565bf70f4dff75",
+    "bytes": 11814552
+  },
+  "task-2-tests.log": {
+    "sha256": "2713800d8e6a63a2c9e4db56b139fdfff2ef71c898640a7fc5535c5e03452062",
+    "bytes": 1545
+  }
+}
