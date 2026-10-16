@@ -53,32 +53,31 @@ tests/           # Vitest 测试（design-tokens / router / request / 组件与�
 
 ### 4.1 设计令牌体系
 
-所有视觉变量集中在 `src/styles/index.css` 的 `:root`，分四类：
+所有视觉变量集中在 `src/styles/index.css`。2026-10-16 用户确认的双主题方案如下；根 `data-theme="light|dark"` 与 `color-scheme` 控制主题，无第三种主题。无偏好时跟随系统，手动选择仅保存 `localStorage["agent-web.theme"]`；登录/注册在 mount 前同样生效。
 
-| 类别 | 令牌示例 | 值 |
+| 令牌（省略 `--color-`） | light | dark |
 |---|---|---|
-| 品牌/语义色 | `--color-primary-500` | `#635bff` |
-| | `--color-primary-50` / `-600` | `#f1f0ff` / `#5248e8` |
-| | `--color-accent-500` | `#36d6b0` |
-| | `--color-success-600` / `-warning-600` / `-danger-600` | `#168b69` / `#b86808` / `#c93d55` |
-| 背景/文字/边框 | `--color-bg-canvas` / `-subtle` / `-surface` | `#f8f8fc` / `#f1f1f6` / `#ffffff` |
-| | `--color-bg-dark` / `-dark-raised` | `#0b0f16` / `#161b26`（深色侧边栏与暗色主题预留） |
-| | `--color-text-primary` / `-secondary` / `-tertiary` | `#24242e` / `#666674` / `#90909d` |
-| | `--color-text-on-dark` / `-muted` | `#f1f1f6` / `#9a9ab0` |
-| | `--color-border-default` / `-strong` | `#e4e4ec` / `#d2d2df` |
-| 圆角/阴影/动效 | `--radius-sm/md/lg/xl` | 6 / 8 / 12 / 16px |
-| | `--shadow-sm/md/lg` | 三档阴影 |
-| | `--duration-fast/base/slow`、`--ease-standard` | 120 / 180 / 240ms、`cubic-bezier(.2,.8,.2,1)` |
+| primary-500 / primary-600 / primary-50 | #5b50e6 / #4c40d1 / #eeecff | #aaa3ff / #bdb7ff / #302b55 |
+| accent-500 | #117558 | #67d6ac |
+| bg-canvas / bg-subtle | #f5f6f8 / #f3f4f7 | #0f141c / #171e29 |
+| bg-surface / bg-raised | #ffffff / #ffffff | #1c2533 / #253247 |
+| text-primary / text-secondary / text-tertiary | #202939 / #4b5565 / #5d687a | #f0f3f8 / #c0c9d8 / #a0aec0 |
+| text-on-solid | #ffffff | #101828 |
+| border-default / border-control / border-strong | #d0d5dd / #7c8798 / #5d687a | #344155 / #8090a8 / #a0aec0 |
+| success-600 / success-50 | #117558 / #e8f5ee | #67d6ac / #173c33 |
+| warning-600 / warning-50 | #925b0a / #fff3da | #f6c76a / #3e321b |
+| danger-600 / danger-50 | #b42335 / #fff0f2 | #ff9aab / #422631 |
+| focus-ring | #5b50e6 | #aaa3ff |
 
-Element Plus 主题映射：`index.css` 用 `color-mix(in srgb, ...)` 从语义令牌派生全套
-`--el-color-*`（light-3/5/7/8/9、dark-2、rgb），并映射边框、背景、文字变量，使
-`el-button`、`el-table`、`el-dialog` 等组件自动继承平台主题。
+原侧栏保持明确的深色语义：bg-dark=#0b0f16、bg-dark-raised=#161b26、text-on-dark=#f1f1f6、text-on-dark-muted=#9a9ab0；本阶段不改变导航布局。RGB令牌随主/成功/警告/危险色变化。圆角sm/md/lg/xl仍为6/8/12/16px，动效fast/base/slow为120/180/240ms。
 
-**颜色唯一来源约束**：禁止在组件中硬编码十六进制/rgb 色值；新增颜色必须先在
-`:root` 定义语义令牌，再按需映射 `--el-*`。
+阴影sm/md/lg分别为浅色 `0 1px 2px rgb(23 23 37 / 5%)`、`0 8px 24px rgb(23 23 37 / 10%)`、`0 20px 48px rgb(23 23 37 / 16%)`；深色为 `0 1px 3px rgb(0 0 0 / 24%)`、`0 8px 24px rgb(0 0 0 / 32%)`、`0 20px 48px rgb(0 0 0 / 40%)`。overlay-mask为黑色48%/68%，minimap-mask为canvas颜色70%；均只在全局CSS声明。
 
-**契约执行者**：`tests/design-tokens.spec.ts` 以字符串断言锁定令牌值、`--el-*`
-映射与 App.vue shell 结构。改动令牌或 shell 布局时，必须同步更新该测试。
+Element Plus 通过 `--el-color-*` 与派生light-3/5/7/8/9、dark-2、rgb映射品牌/语义色；bg/fill/input/menu/overlay/placeholder/disabled/shadow/radius全部读取正式token，Teleport浮层从根继承。`border-default`仅装饰分隔，`border-control`用于操作边界。正文/辅助/语义文字≥4.5:1，控件和焦点≥3:1；solid按钮用text-on-solid，不能把bg-surface当文字色。
+
+Vue Flow和ECharts消费同一组token；主题变化不得改图/dirty/undo、重挂业务页、初始化新图表或重新请求统计。组件局部样式只引用正式token，不硬编码十六进制/rgb、不留未知旧名或fallback；新增颜色先在index.css定义。
+
+**契约执行者**：`tests/design-tokens.spec.ts`保留EP/画布/shell/动效门禁，`tests/theme-contrast.spec.ts`读取实际CSS计算基础/soft背景及solid按钮对比度；主题行为和真实浏览器验证另行执行，不能用CSS字符串断言代替交互验收。
 
 ### 4.2 页面骨架
 
@@ -97,7 +96,7 @@ Element Plus 主题映射：`index.css` 用 `color-mix(in srgb, ...)` 从语义�
 </div>
 ```
 
-- `.content-card`：白底、1px 边框、`--radius-lg` 圆角、`--shadow-sm`、20px 内边距
+- `.content-card`：surface背景、1px 边框、`--radius-lg` 圆角、`--shadow-sm`、20px 内边距
 - `.page-view__body`：`min-height: 320px`
 - 可选 `.page-view__eyebrow`：品牌色小标签（大写、0.18em 字距）
 
@@ -107,9 +106,9 @@ Element Plus 主题映射：`index.css` 用 `color-mix(in srgb, ...)` 从语义�
 
 | 类 | 外观 |
 |---|---|
-| `app-btn app-btn--primary` | 品牌渐变（primary → accent）、白字、hover 提亮 |
-| `app-btn app-btn--secondary` | 白底描边，hover 变品牌色描边+文字 |
-| `app-btn app-btn--danger` | danger 实心，hover 提亮 |
+| `app-btn app-btn--primary` | 单色primary底、text-on-solid文字、hover使用primary-600 |
+| `app-btn app-btn--secondary` | surface背景、control描边，hover变品牌色描边+文字 |
+| `app-btn app-btn--danger` | danger实心、text-on-solid文字，hover保留清晰反馈 |
 
 表格行内操作使用 `el-button link`（`type="primary"` / `type="danger"`）。
 

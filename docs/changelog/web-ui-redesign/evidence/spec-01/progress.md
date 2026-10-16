@@ -45,3 +45,6 @@
 - Task1：新增19项主题状态、3项启动和1项按钮测试；首轮缺模块收集失败单列，接口骨架后Node25全局localStorage遮蔽happy-dom的环境错误已用真实happy-dom Storage隔离。随后实际21失败/6通过的行为RED，完成后27/27 GREEN。storage getter拒绝测试清理问题先修正，失败日志均保留。当前全量/type/build执行中。
 - Task1: Ruling: 将env.d.ts与src/main.ts纳入现有test TypeScript project — 真实启动测试首次导入main，原composite文件清单缺main且未包含Vite HMR类型，导致TS6307/TS2339 — 成本：测试类型检查范围包含启动层；保持strict JSON与现有类型严格度，不改依赖。
 - Task1最终：专项27/27，FE全量1476/160（45.21s），type-check修正后exit0，build exit0（6.83s）；失败/通过原始日志与7份源码摘要已持久保存task1/，确认后提交。
+Task 1: complete (commits 4db17c0..331fd07, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-16-web-ui-redesign-spec-01/node-network-guard.cjs npm --prefix agent-web run test -- tests/composables/use-theme.spec.ts tests/theme-bootstrap.spec.ts tests/app-shell.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  918ms (transform 141ms, setup 182ms, collect 114ms, tests 158ms, environment 483ms, prepare 136ms))
+- Task2：实际RED5失败/5通过，包含浅色弱文字对比2.976不足4.5、缺dark palette、渐变主按钮与旧画布边映射；实现后10/10 GREEN。root双主题、EP/原生控件映射、独立control边界、single色按钮与color-scheme到位，设计规范已同步。main仅按计划调整厂商CSS先加载/平台CSS后加载。组件旧引用仍按Task3明确范围待迁移；不冒充全仓清零。
+- Task2最终：专项10/10，全量1479/161（46.94s），type-check/build exit0（build6.85s）；原始RED/GREEN/完整门禁与源码指纹持久保存task2/，无新增业务接口或数据持久化。

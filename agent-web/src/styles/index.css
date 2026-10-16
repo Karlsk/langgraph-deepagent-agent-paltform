@@ -1,39 +1,48 @@
 :root {
-  --color-primary-50: #f1f0ff;
-  --color-primary-500: #635bff;
-  --color-primary-600: #5248e8;
-  --color-primary-rgb: 99, 91, 255;
-  --color-accent-500: #36d6b0;
-  --color-success-600: #168b69;
-  --color-success-rgb: 22, 139, 105;
-  --color-warning-600: #b86808;
-  --color-warning-rgb: 184, 104, 8;
-  --color-danger-600: #c93d55;
-  --color-danger-rgb: 201, 61, 85;
-  --color-bg-canvas: #f8f8fc;
-  --color-bg-subtle: #f1f1f6;
+  color-scheme: light;
+  --color-primary-50: #eeecff;
+  --color-primary-500: #5b50e6;
+  --color-primary-600: #4c40d1;
+  --color-accent-500: #117558;
+  --color-success-600: #117558;
+  --color-success-50: #e8f5ee;
+  --color-warning-600: #925b0a;
+  --color-warning-50: #fff3da;
+  --color-danger-600: #b42335;
+  --color-danger-50: #fff0f2;
+  --color-bg-canvas: #f5f6f8;
+  --color-bg-subtle: #f3f4f7;
   --color-bg-surface: #ffffff;
+  --color-bg-raised: #ffffff;
   --color-bg-dark: #0b0f16;
   --color-bg-dark-raised: #161b26;
   --color-text-on-dark: #f1f1f6;
   --color-text-on-dark-muted: #9a9ab0;
-  --color-text-primary: #24242e;
-  --color-text-secondary: #666674;
-  --color-text-tertiary: #90909d;
-  --color-border-default: #e4e4ec;
-  --color-border-strong: #d2d2df;
+  --color-text-primary: #202939;
+  --color-text-secondary: #4b5565;
+  --color-text-tertiary: #5d687a;
+  --color-text-on-solid: #ffffff;
+  --color-border-default: #d0d5dd;
+  --color-border-control: #7c8798;
+  --color-border-strong: #5d687a;
+  --color-focus-ring: #5b50e6;
+  --color-primary-rgb: 91, 80, 230;
+  --color-success-rgb: 17, 117, 88;
+  --color-warning-rgb: 146, 91, 10;
+  --color-danger-rgb: 180, 35, 53;
+  --color-overlay-mask: rgb(0 0 0 / 48%);
+  --color-minimap-mask: rgb(245 246 248 / 70%);
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
-  --shadow-sm: 0 1px 2px rgba(23, 23, 37, 0.05);
-  --shadow-md: 0 8px 24px rgba(23, 23, 37, 0.1);
-  --shadow-lg: 0 20px 48px rgba(23, 23, 37, 0.16);
+  --shadow-sm: 0 1px 2px rgb(23 23 37 / 5%);
+  --shadow-md: 0 8px 24px rgb(23 23 37 / 10%);
+  --shadow-lg: 0 20px 48px rgb(23 23 37 / 16%);
   --duration-fast: 120ms;
   --duration-base: 180ms;
   --duration-slow: 240ms;
   --ease-standard: cubic-bezier(.2, .8, .2, 1);
-
   --el-color-primary: var(--color-primary-500);
   --el-color-primary-light-3: color-mix(in srgb, var(--color-primary-500) 70%, var(--color-bg-surface));
   --el-color-primary-light-5: color-mix(in srgb, var(--color-primary-500) 50%, var(--color-bg-surface));
@@ -66,27 +75,82 @@
   --el-color-danger-light-9: color-mix(in srgb, var(--color-danger-600) 10%, var(--color-bg-surface));
   --el-color-danger-dark-2: color-mix(in srgb, var(--color-danger-600) 80%, var(--color-text-primary));
   --el-color-danger-rgb: var(--color-danger-rgb);
-  --el-border-color: var(--color-border-default);
+  --el-border-color: var(--color-border-control);
   --el-border-color-light: var(--color-border-default);
+  --el-border-color-lighter: var(--color-border-default);
+  --el-border-color-extra-light: var(--color-border-default);
+  --el-border-color-dark: var(--color-border-strong);
+  --el-border-color-darker: var(--color-border-strong);
   --el-bg-color: var(--color-bg-surface);
+  --el-bg-color-page: var(--color-bg-canvas);
+  --el-bg-color-overlay: var(--color-bg-raised);
+  --el-fill-color: var(--color-bg-subtle);
   --el-fill-color-light: var(--color-bg-subtle);
+  --el-fill-color-lighter: var(--color-bg-subtle);
+  --el-fill-color-extra-light: var(--color-bg-subtle);
+  --el-fill-color-dark: var(--color-bg-raised);
+  --el-fill-color-darker: var(--color-bg-raised);
+  --el-fill-color-blank: var(--color-bg-surface);
   --el-text-color-primary: var(--color-text-primary);
   --el-text-color-regular: var(--color-text-secondary);
   --el-text-color-secondary: var(--color-text-tertiary);
-
-  /* ---------------------------------------------------------------- */
-  /* 画布语义 token（spec-08；复用 A-palette，不引入新色值）                */
-  /* ---------------------------------------------------------------- */
+  --el-text-color-placeholder: var(--color-text-tertiary);
+  --el-text-color-disabled: var(--color-text-tertiary);
+  --el-disabled-bg-color: var(--color-bg-subtle);
+  --el-disabled-text-color: var(--color-text-tertiary);
+  --el-disabled-border-color: var(--color-border-default);
+  --el-mask-color: var(--color-overlay-mask);
+  --el-mask-color-extra-light: var(--color-overlay-mask);
+  --el-box-shadow: var(--shadow-lg);
+  --el-box-shadow-light: var(--shadow-md);
+  --el-box-shadow-lighter: var(--shadow-sm);
+  --el-box-shadow-dark: var(--shadow-lg);
+  --el-border-radius-base: var(--radius-md);
+  --el-border-radius-small: var(--radius-sm);
   --color-node-llm: var(--color-primary-500);
   --color-node-http: var(--color-accent-500);
   --color-node-python: var(--color-danger-600);
   --color-node-subworkflow: var(--color-success-600);
-  --color-edge-default: var(--color-border-default);
+  --color-edge-default: var(--color-border-control);
   --color-edge-conditional: var(--color-warning-600);
   --color-canvas-bg: var(--color-bg-canvas);
-
   --app-font-display: 'Sora', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC',
     'Microsoft YaHei', sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-primary-50: #302b55;
+  --color-primary-500: #aaa3ff;
+  --color-primary-600: #bdb7ff;
+  --color-accent-500: #67d6ac;
+  --color-success-600: #67d6ac;
+  --color-success-50: #173c33;
+  --color-warning-600: #f6c76a;
+  --color-warning-50: #3e321b;
+  --color-danger-600: #ff9aab;
+  --color-danger-50: #422631;
+  --color-bg-canvas: #0f141c;
+  --color-bg-subtle: #171e29;
+  --color-bg-surface: #1c2533;
+  --color-bg-raised: #253247;
+  --color-text-primary: #f0f3f8;
+  --color-text-secondary: #c0c9d8;
+  --color-text-tertiary: #a0aec0;
+  --color-text-on-solid: #101828;
+  --color-border-default: #344155;
+  --color-border-control: #8090a8;
+  --color-border-strong: #a0aec0;
+  --color-focus-ring: #aaa3ff;
+  --color-primary-rgb: 170, 163, 255;
+  --color-success-rgb: 103, 214, 172;
+  --color-warning-rgb: 246, 199, 106;
+  --color-danger-rgb: 255, 154, 171;
+  --color-overlay-mask: rgb(0 0 0 / 68%);
+  --color-minimap-mask: rgb(15 20 28 / 70%);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 24%);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 32%);
+  --shadow-lg: 0 20px 48px rgb(0 0 0 / 40%);
 }
 
 html,
@@ -190,59 +254,69 @@ body {
 /* ---------------------------------------------------------------- */
 /* 按钮规范（作用于 el-button，统一圆角与动效）                          */
 /* ---------------------------------------------------------------- */
-.el-button.app-btn {
+.app-btn {
   border-radius: var(--radius-md);
   font-weight: 600;
-  transition: all var(--duration-base) var(--ease-standard);
+  transition: background var(--duration-base) var(--ease-standard), border-color var(--duration-base) var(--ease-standard);
 }
-
-.el-button.app-btn--primary {
-  border: none;
-  background: linear-gradient(
-    135deg,
-    var(--color-primary-500),
-    var(--color-accent-500)
-  );
-  color: var(--color-bg-surface);
+.app-btn--primary {
+  border: 1px solid var(--color-primary-500);
+  background: var(--color-primary-500);
+  color: var(--color-text-on-solid);
 }
-
-.el-button.app-btn--primary:hover,
-.el-button.app-btn--primary:focus {
-  border: none;
-  background: linear-gradient(
-    135deg,
-    var(--color-primary-500),
-    var(--color-accent-500)
-  );
-  color: var(--color-bg-surface);
-  filter: brightness(1.08);
+.app-btn--primary:not(:disabled):hover,
+.app-btn--primary:not(:disabled):focus-visible {
+  border-color: var(--color-primary-600);
+  background: var(--color-primary-600);
+  color: var(--color-text-on-solid);
 }
-
-.el-button.app-btn--secondary {
-  border: 1px solid var(--color-border-default);
+.app-btn--secondary {
+  border: 1px solid var(--color-border-control);
   background: var(--color-bg-surface);
   color: var(--color-text-primary);
 }
-
-.el-button.app-btn--secondary:hover,
-.el-button.app-btn--secondary:focus {
+.app-btn--secondary:not(:disabled):hover {
   border-color: var(--color-primary-500);
-  background: var(--color-bg-surface);
   color: var(--color-primary-500);
 }
-
-.el-button.app-btn--danger {
-  border-color: var(--color-danger-600);
+.app-btn--danger {
+  border: 1px solid var(--color-danger-600);
   background: var(--color-danger-600);
-  color: var(--color-bg-surface);
+  color: var(--color-text-on-solid);
 }
-
-.el-button.app-btn--danger:hover,
-.el-button.app-btn--danger:focus {
-  border-color: var(--color-danger-600);
-  background: var(--color-danger-600);
-  color: var(--color-bg-surface);
-  filter: brightness(1.08);
+.app-btn--danger:not(:disabled):hover { box-shadow: var(--shadow-sm); }
+:where(button, input, textarea, select) { font: inherit; }
+:where(button, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), textarea, select) {
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-control);
+}
+:where(button:not(:disabled)) { cursor: pointer; }
+:where(input, textarea, select) { accent-color: var(--color-primary-500); }
+:where(input, textarea)::placeholder { color: var(--color-text-tertiary); opacity: 1; }
+:where(input, textarea)[readonly] { background: var(--color-bg-subtle); }
+:where(button, input, textarea, select):disabled {
+  color: var(--color-text-tertiary);
+  background: var(--color-bg-subtle);
+  border-color: var(--color-border-default);
+  cursor: not-allowed;
+}
+:where(pre, code) { color: var(--color-text-primary); background: var(--color-bg-subtle); }
+:where(a) { color: var(--color-primary-500); }
+.el-button--primary:not(.is-plain),
+.el-button--success:not(.is-plain),
+.el-button--warning:not(.is-plain),
+.el-button--danger:not(.is-plain) {
+  --el-button-text-color: var(--color-text-on-solid);
+  --el-button-hover-text-color: var(--color-text-on-solid);
+  --el-button-active-text-color: var(--color-text-on-solid);
+}
+/* Teleported elements inherit these root tokens without depending on the app shell. */
+.el-overlay { background-color: var(--color-overlay-mask); }
+.el-dropdown-menu, .el-select-dropdown, .el-picker-panel, .el-popover.el-popper, .el-popper.is-light {
+  background: var(--color-bg-raised);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-default);
 }
 
 @media (max-width: 768px) {
@@ -274,7 +348,7 @@ body {
 }
 
 :where(button, a, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-primary-500);
+  outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 

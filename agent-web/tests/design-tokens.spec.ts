@@ -36,18 +36,18 @@ describe('design tokens', () => {
     }
   })
 
-  it('defines the approved A-palette semantic tokens', () => {
-    expect(stylesheet).toContain('--color-primary-500: #635bff;')
-    expect(stylesheet).toContain('--color-accent-500: #36d6b0;')
-    expect(stylesheet).toContain('--color-bg-canvas: #f8f8fc;')
+  it('defines the approved theme palette semantic tokens', () => {
+    expect(stylesheet).toContain('--color-primary-500: #5b50e6;')
+    expect(stylesheet).toContain('--color-accent-500: #117558;')
+    expect(stylesheet).toContain('--color-bg-canvas: #f5f6f8;')
   })
 
-  it('defines canvas semantic tokens referencing the A-palette', () => {
+  it('defines canvas semantic tokens referencing the theme palette', () => {
     expect(stylesheet).toContain('--color-node-llm: var(--color-primary-500);')
     expect(stylesheet).toContain('--color-node-http: var(--color-accent-500);')
     expect(stylesheet).toContain('--color-node-python: var(--color-danger-600);')
     expect(stylesheet).toContain('--color-node-subworkflow: var(--color-success-600);')
-    expect(stylesheet).toContain('--color-edge-default: var(--color-border-default);')
+    expect(stylesheet).toContain('--color-edge-default: var(--color-border-control);')
     expect(stylesheet).toContain('--color-edge-conditional: var(--color-warning-600);')
     expect(stylesheet).toContain('--color-canvas-bg: var(--color-bg-canvas);')
   })
