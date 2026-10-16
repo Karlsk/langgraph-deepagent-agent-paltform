@@ -15,22 +15,22 @@ import {
   fetchTaskStreamUpdates,
   publishWorkflow,
   getWorkflowRunTree,
+  getWorkflowRun,
+  listWorkflowRuns,
+  getWorkflowStatistics,
+  getWorkflowVersionContract,
   getWorkflow,
   getWorkflowCapabilities,
   listWorkflows,
   listWorkflowVersions,
   saveWorkflow,
   validateWorkflow,
-  type EdgeDTO,
-  type NodeDTO,
-  type StateFieldDTO,
-  type UiLayoutDTO,
   type WorkflowCapabilities,
-  type WorkflowDefinitionDTO,
   type WorkflowTaskResult,
   type WorkflowSummary,
 } from '@/api/workflow'
 import { richWorkflow } from '../fixtures/workflow-v2'
+import { cloneWorkflow, type WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 
 const requestMock = vi.hoisted(() => ({
   get: vi.fn(),
@@ -57,16 +57,8 @@ function summaryFixture(overrides: Partial<WorkflowSummary> = {}): WorkflowSumma
   }
 }
 
-function definitionFixture(overrides: Partial<WorkflowDefinitionDTO> = {}): WorkflowDefinitionDTO {
-  return {
-    workflow_id: 'demo-flow',
-    entry_point: 'start',
-    nodes: [{ name: 'start', type: 'llm', config: { prompt: 'hello' } } satisfies NodeDTO],
-    edges: [{ source: 'start', target: 'end' } satisfies EdgeDTO],
-    state_schema: { messages: { type: 'list', reducer: 'add' } satisfies StateFieldDTO },
-    ui_layout: { nodes: { start: { x: 0, y: 0 } } } satisfies UiLayoutDTO,
-    ...overrides,
-  }
+function definitionFixture(overrides: Partial<WorkflowDefinitionV2DTO> = {}): WorkflowDefinitionV2DTO {
+  return cloneWorkflow({ ...richWorkflow, workflow_id: 'demo-flow', ...overrides })
 }
 
 describe('@/api/workflow 列表与详情', () => {
@@ -200,4 +192,31 @@ it('prepare sends full unsaved draft and cancellation signal through the shared 
   const controller = new AbortController()
   await prepareNodeDebug('id/test', 'node/key', richWorkflow, controller.signal)
   expect(requestMock.post).toHaveBeenCalledWith('/workflows/id%2Ftest/nodes/node%2Fkey/debug/prepare', { definition: richWorkflow }, expect.objectContaining({ signal: controller.signal, allowAuthReplay: false }))
+})
+
+it('keeps all audit filters and encodes workflow identity without changing their wire names', async () => {
+  requestMock.get.mockResolvedValueOnce({ items: [], total: 0, page: 2, pageSize: 10 })
+  await listWorkflowRuns('flow/id', { page: 2, pageSize: 10, status: 'failed', q: 'sample', startTime: 'start', endTime: 'end' })
+  expect(requestMock.get).toHaveBeenCalledWith('/workflows/flow%2Fid/runs', {
+    params: { page: 2, pageSize: 10, status: 'failed', q: 'sample', start_time: 'start', end_time: 'end' },
+  })
+})
+
+it('loads the exact run and propagates a missing or unauthorized audit error', async () => {
+  const error = new Error('audit unavailable')
+  requestMock.get.mockRejectedValueOnce(error)
+  await expect(getWorkflowRun('flow/id', 'run/id')).rejects.toBe(error)
+  expect(requestMock.get).toHaveBeenCalledWith('/workflows/flow%2Fid/runs/run%2Fid')
+})
+
+it('keeps the requested statistics window', async () => {
+  await getWorkflowStatistics('flow/id', 30)
+  expect(requestMock.get).toHaveBeenCalledWith('/workflows/flow%2Fid/statistics', { params: { days: 30 } })
+})
+
+it('requests the exact immutable version contract without falling back after failure', async () => {
+  const error = new Error('invalid snapshot')
+  requestMock.get.mockRejectedValueOnce(error)
+  await expect(getWorkflowVersionContract('flow/id', 7)).rejects.toBe(error)
+  expect(requestMock.get).toHaveBeenCalledExactlyOnceWith('/workflows/flow%2Fid/versions/7/contract')
 })

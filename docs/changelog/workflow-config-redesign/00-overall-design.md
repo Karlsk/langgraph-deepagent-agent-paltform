@@ -1,5 +1,7 @@
 # Workflow 配置与编排改造：总设计
 
+> 2026-10-16 联合复验补修已完成：纠正S03-18/19报告映射、清理不可达旧编辑链并补充有效覆盖；当前验收见[联合补修报告](evidence/spec-04/joint-closeout/verification-report.md)。
+
 > 状态：总体设计已收口（2026-10-14）；Spec 01–04 已实施并验收（最终收口2026-10-16）；创建日期：2026-10-13；产品调查基线：`f0ec797b`。
 > 产品尚未上线，采用一套当前契约，无历史版本兼容要求。02/03/04已分别同步§4.20/4.21/4.22并完成实施，当前接口见[权威契约](../workflow-reimp/CONTRACT-v2.md)，导航与实施状态见[README](README.md)。
 > Spec04同日复验的两处S04-03并发冲突缺陷已修复，最新补充验收见[修复报告](evidence/spec-04/conflict-fix/verification-report.md)。

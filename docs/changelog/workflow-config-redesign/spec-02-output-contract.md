@@ -1,5 +1,7 @@
 # Spec 02：正式输出映射与 LLM 结构化结果
 
+> 2026-10-16 联合复验补修已完成：纠正S03-18/19报告映射、清理不可达旧编辑链并补充有效覆盖；当前验收见[联合补修报告](evidence/spec-04/joint-closeout/verification-report.md)。
+
 > 状态：已实施、独立复核、验收并完成文档收口（2026-10-14）；O01–O12完成。产品尚未上线，无历史版本兼容要求。依赖：[总设计](00-overall-design.md) D01–D04、[spec 01](spec-01-node-descriptors-consistency.md)。
 > 本阶段直接统一当前task执行契约，继续使用schema_version="2"格式标识。output节点、输出检查和结构化LLM按本文实施；权威契约§4.20已同步受影响接口与V-23规则，不保留旧投影解释器。
 

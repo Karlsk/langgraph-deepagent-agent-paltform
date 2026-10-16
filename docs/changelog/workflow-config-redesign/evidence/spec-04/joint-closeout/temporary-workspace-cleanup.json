@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "deleted_directory": "/private/tmp/spec01-04-cleanup-jfwvovlp",
+  "owned_workspace_only": true,
+  "raw_logs_preserved_before_deletion": true,
+  "generated_credentials_not_archived": true,
+  "other_workspaces_preserved": true
+}

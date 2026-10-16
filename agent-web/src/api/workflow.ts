@@ -34,40 +34,8 @@ export interface WorkflowSummary {
   status?: 'draft' | 'published'
 }
 
-export interface StateFieldDTO {
-  type: string
-  default?: unknown
-  description?: string
-  reducer?: 'add' | 'last' | null
-}
-
 /** S18 节点类型白名单的前端镜像（安全边界在后端，此处仅用于编排体验与预校验）。 */
 export type WorkflowNodeType = 'llm' | 'http' | 'python' | 'subworkflow' | 'react' | 'loop' | 'output'
-
-export interface NodeDTO {
-  name: string
-  type: WorkflowNodeType
-  config: Record<string, unknown>
-}
-
-export interface EdgeDTO {
-  source: string
-  target: string
-  condition?: string | null
-}
-
-export interface UiLayoutDTO {
-  nodes?: Record<string, { x: number; y: number }>
-}
-
-export interface WorkflowDefinitionDTO {
-  workflow_id: string
-  entry_point: string
-  nodes: NodeDTO[]
-  edges: EdgeDTO[]
-  state_schema: Record<string, StateFieldDTO>
-  ui_layout?: UiLayoutDTO
-}
 
 export interface ExecutionLogView {
   node_name: string
@@ -90,8 +58,8 @@ export function listWorkflows(): Promise<WorkflowSummary[]> {
 export function getWorkflow(
   id: string,
   format: 'json' | 'yaml' = 'json',
-): Promise<WorkflowDefinitionDTO | WorkflowDefinitionV2DTO | { yaml_text: string }> {
-  return get<WorkflowDefinitionDTO | WorkflowDefinitionV2DTO | { yaml_text: string }>('/workflows/' + id, {
+): Promise<WorkflowDefinitionV2DTO | { yaml_text: string }> {
+  return get<WorkflowDefinitionV2DTO | { yaml_text: string }>('/workflows/' + id, {
     params: { format },
   })
 }
@@ -102,9 +70,9 @@ export function getWorkflowCapabilities(): Promise<WorkflowCapabilities> {
 
 export function saveWorkflow(
   id: string,
-  definition: WorkflowDefinitionDTO | WorkflowDefinitionV2DTO,
-): Promise<WorkflowDefinitionDTO | WorkflowDefinitionV2DTO> {
-  return put<WorkflowDefinitionDTO | WorkflowDefinitionV2DTO>('/workflows/' + id, definition)
+  definition: WorkflowDefinitionV2DTO,
+): Promise<WorkflowDefinitionV2DTO> {
+  return put<WorkflowDefinitionV2DTO>('/workflows/' + id, definition)
 }
 
 export interface WorkflowValidationPreview {

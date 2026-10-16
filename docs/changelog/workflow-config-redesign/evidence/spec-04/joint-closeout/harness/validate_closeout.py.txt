@@ -1,0 +1,61 @@
+import gzip
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+root=Path.cwd()
+tmp=Path(__file__).parent
+base=root/'docs/changelog/workflow-config-redesign'
+out=base/'evidence/spec-04/joint-closeout'
+def entry(data):return {'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)}
+def write(path,value):path.write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n')
+# Preserve baseline counts' actual raw source, with its own historical boundary.
+old=Path('/private/tmp/spec01-04-verification-44yo2ycn/frontend.log').read_bytes()
+(out/'logs/baseline-frontend.log.gz').write_bytes(gzip.compress(old,mtime=0))
+assert gzip.decompress((out/'logs/baseline-frontend.log.gz').read_bytes())==old
+# Recheck every pre-existing evidence byte, including the explicitly corrected S03 record.
+manifest_counts={}
+for name,filename,nested in [('spec-03/final','evidence-manifest.json',True),('spec-04/final','manifest.json',False),('spec-04/conflict-fix','manifest.json',False)]:
+    directory=base/'evidence'/name
+    manifest=json.loads((directory/filename).read_text())
+    if nested:manifest=manifest['files']
+    for path,expected in manifest.items():
+        assert entry((directory/path).read_bytes())==expected,(name,path)
+    manifest_counts[name]=len(manifest)
+# Current source snapshot is independent of the historical snapshot.
+sources=json.loads((out/'source-sha256.json').read_text())
+for path,digest in sources.items():assert hashlib.sha256((root/path).read_bytes()).hexdigest()==digest,path
+for path in json.loads((out/'deleted-paths.json').read_text()):assert not (root/path).exists(),path
+# Validate actual local Markdown links in changed/current documents.
+changed=subprocess.check_output(['git','diff','--name-only','--diff-filter=ACMRT','ec6a42a4']).decode().splitlines()
+docs=[root/p for p in changed if p.endswith('.md')]
+docs+=list(out.glob('*.md'))
+links=0
+for doc in docs:
+    for href in re.findall(r'\[[^\]]*\]\(([^)]+)\)',doc.read_text()):
+        href=href.split('#',1)[0]
+        if not href or '://' in href or href.startswith('mailto:'):continue
+        assert (doc.parent/href).exists(),(doc.relative_to(root),href)
+        links+=1
+# No generated credential env files or their values may enter the archive.
+passwords=[]
+for filename in ['pg.env','pg-container.env']:
+    for line in (tmp/filename).read_text().splitlines():
+        if '=' in line:
+            name,value=line.split('=',1)
+            if 'PASSWORD' in name and value:passwords.append(value.encode())
+assert passwords
+for path in out.rglob('*'):
+    if not path.is_file():continue
+    assert path.suffix!='.env'
+    data=path.read_bytes()
+    if path.suffix=='.gz':data=gzip.decompress(data)
+    for password in passwords:assert password not in data,('credential leaked',path.name)
+    assert path.stat().st_size<500_000,('precommit size limit',path)
+subprocess.run(['git','diff','--check'],check=True)
+result={'status':'PASS','current_source_files':len(sources),'deleted_paths':16,'historical_evidence_files_verified':manifest_counts,'current_markdown_links_verified':links,'generated_pg_credentials_absent':True,'gzip_roundtrips_verified':True,'diff_check':'PASS','remaining_issues':[]}
+write(out/'closeout-checks.json',result)
+write(out/'manifest.json',{str(p.relative_to(out)):entry(p.read_bytes()) for p in sorted(out.rglob('*')) if p.is_file() and p.name!='manifest.json'})
+print(json.dumps(result,ensure_ascii=False))

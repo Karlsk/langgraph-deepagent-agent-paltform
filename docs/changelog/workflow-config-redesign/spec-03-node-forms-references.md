@@ -1,5 +1,7 @@
 # Spec 03：节点专用表单与上下文引用
 
+> 2026-10-16 联合复验补修已完成：纠正S03-18/19报告映射、清理不可达旧编辑链并补充有效覆盖；当前验收见[联合补修报告](evidence/spec-04/joint-closeout/verification-report.md)。
+
 > 状态：已实施、已验收、文档已收口（2026-10-15）。产品尚未上线，无历史版本兼容要求。依赖：[spec 01](spec-01-node-descriptors-consistency.md) 的节点描述、[spec 02](spec-02-output-contract.md) 的统一输出/参数契约；共享规则见 [总设计](00-overall-design.md)。
 > 目标：常用节点配置通过业务表单完成；变量候选与当前字段的类型、执行位置、作用域一致。
 
@@ -101,7 +103,7 @@ S03-24：目录请求不构造runtime、不读执行样本、不发网络模型�
 
 ## 6. 实现触点与任务
 
-触点：panel六类表单、NodeConfigPanel、NodePorts/NodeValueFields、PromptTextarea、VariablePicker、FieldDef/OutputFields编辑器；workflow labels/catalog/param types/model；useProviderModels；api/workflow与types；后端catalog/api/store安全快照入口与ValidationContext。先复用FieldDefEditor与现有资源API，避免重复CRUD或跨模块直接store访问。
+触点：panel六类表单、NodeConfigPanel、BoundValueField/StructuredValueEditor、PromptTextarea、VariablePicker、FieldDef/OutputFields编辑器；workflow labels/catalog/param types/model；useProviderModels；api/workflow与types；后端catalog/api/store安全快照入口与ValidationContext。先复用FieldDefEditor与现有资源API，避免重复CRUD或跨模块直接store访问。
 
 - [x] F01：将描述/变量/快照DTO同步权威契约，核对单一当前编辑契约与资源能力。
 - [x] F02：RED覆盖共同值控件、字段validity、unknown保真、目录竞态、同名标签。

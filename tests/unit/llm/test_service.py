@@ -22,6 +22,7 @@ from openai import (
     RateLimitError,
 )
 from tenacity import wait_none
+from pydantic import BaseModel
 
 from app.core.config import settings
 from app.services.llm.registry import LLMRegistry
@@ -176,3 +177,81 @@ def test_fallback_retries_transient_error_before_advancing(two_model_service: tu
     assert result.content == "ok"
     assert failing.calls == settings.MAX_LLM_CALL_RETRIES
     assert ok.calls == 1
+
+
+class BusinessResult(BaseModel):
+    """Distinct structured result used to detect fallback losing its schema."""
+
+    value: str
+
+
+@pytest.mark.parametrize("structured", [False, True])
+def test_one_off_fallback_preserves_overrides_without_changing_the_default(
+    monkeypatch: pytest.MonkeyPatch, two_model_service: tuple, structured: bool
+) -> None:
+    """Temporary model/schema overrides survive fallback without mutating shared agent state."""
+    service, original, _ = two_model_service
+    resolutions: list[tuple[str, dict[str, Any]]] = []
+
+    class Model(FakeLLM):
+        def with_structured_output(self, schema: type[BaseModel]) -> FakeLLM:
+            return FakeLLM(result=schema(value="m2"), error=self._error)
+
+    def resolve(name: str, **kwargs: Any) -> Model:
+        resolutions.append((name, kwargs))
+        error = _http_error(BadRequestError, 400) if name == "m1" else None
+        return Model(result=AIMessage(content="m2"), error=error)
+
+    monkeypatch.setattr(LLMRegistry, "get", resolve)
+    result = asyncio.run(
+        service.call(_MESSAGES, model_name="m1", response_format=BusinessResult if structured else None, temperature=0)
+    )
+    if structured:
+        assert result == BusinessResult(value="m2")
+    else:
+        assert isinstance(result, AIMessage)
+        assert result.content == "m2"
+    assert resolutions == [("m1", {"temperature": 0}), ("m2", {"temperature": 0})]
+    assert service.get_llm() is original
+    assert service._current_model_index == 0
+
+
+def test_tool_binding_survives_default_model_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Switching a failed agent model preserves the tools used by its replacement."""
+
+    class ToolModel(FakeLLM):
+        def bind_tools(self, tools: list[str]) -> FakeLLM:
+            return FakeLLM(result=AIMessage(content=",".join(tools)), error=self._error)
+
+    monkeypatch.setattr(settings, "DEFAULT_LLM_MODEL", "m1")
+    monkeypatch.setattr(
+        LLMRegistry,
+        "LLMS",
+        [
+            {"name": "m1", "llm": ToolModel(error=_http_error(BadRequestError, 400))},
+            {"name": "m2", "llm": ToolModel(result=AIMessage(content="unbound"))},
+        ],
+    )
+    service = LLMService().bind_tools(["local_tool"])
+    result = asyncio.run(service.call(_MESSAGES))
+    assert result.content == "local_tool"
+
+
+def test_total_timeout_cancels_the_running_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An expired total budget cancels pending inference rather than leaving it running."""
+    cancelled: list[bool] = []
+
+    class WaitingModel:
+        async def ainvoke(self, _messages: Any) -> None:
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled.append(True)
+
+    monkeypatch.setattr(settings, "DEFAULT_LLM_MODEL", "waiting")
+    monkeypatch.setattr(settings, "LLM_TOTAL_TIMEOUT", 0.01)
+    monkeypatch.setattr(LLMRegistry, "LLMS", [{"name": "waiting", "llm": WaitingModel()}])
+    service = LLMService()
+    with pytest.raises(RuntimeError, match="total budget"):
+        asyncio.run(service.call(_MESSAGES))
+    assert cancelled == [True]

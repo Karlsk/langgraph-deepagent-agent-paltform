@@ -1,5 +1,7 @@
 # Spec 04：编辑状态与编排交互
 
+> 2026-10-16 联合复验补修已完成：纠正S03-18/19报告映射、清理不可达旧编辑链并补充有效覆盖；当前验收见[联合补修报告](evidence/spec-04/joint-closeout/verification-report.md)。
+
 > 状态：已实施、已验收、文档已收口（2026-10-16）。产品尚未上线，无历史版本兼容要求。依赖：[spec 01](spec-01-node-descriptors-consistency.md)、[spec 02](spec-02-output-contract.md)、[spec 03](spec-03-node-forms-references.md)。
 > 目标：所有编辑入口产生相同文档结果，Loop和分支结构可见，用户能够定位、修正和撤销操作。
 > 2026-10-16复验发现的两处S04-03冲突缺陷已修复并补充验收，当前补充结论见[修复报告](evidence/spec-04/conflict-fix/verification-report.md)。

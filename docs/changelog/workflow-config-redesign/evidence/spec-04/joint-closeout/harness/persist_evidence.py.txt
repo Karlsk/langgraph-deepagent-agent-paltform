@@ -1,0 +1,132 @@
+import gzip
+import hashlib
+import json
+import re
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+root = Path.cwd()
+tmp = Path(__file__).parent
+out = root / 'docs/changelog/workflow-config-redesign/evidence/spec-04/joint-closeout'
+out.mkdir(exist_ok=True)
+
+def dump(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
+
+def archive(source, relative, compressed=False):
+    data = source.read_bytes()
+    dest = out / relative
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(gzip.compress(data, mtime=0) if compressed else data)
+    assert (gzip.decompress(dest.read_bytes()) if compressed else dest.read_bytes()) == data
+
+for p in sorted(tmp.glob('*.log')):
+    archive(p, 'logs/' + p.name + '.gz', True)
+for name in ['unit', 'pg', 'combined', 'targeted']:
+    archive(tmp / (name + '-coverage.json'), name + '-coverage.json.gz', True)
+archive(tmp / 'fe-coverage-final/coverage-summary.json', 'frontend-coverage-summary.json')
+archive(tmp / 'fe-coverage-final/coverage-final.json', 'frontend-coverage-final.json.gz', True)
+for name in ['pg-cleanup.json', 'pg-resource.json']:
+    archive(tmp / name, name)
+for directory in ['unit-performance', 'pg-observations']:
+    for p in sorted((tmp / directory).glob('*.json')):
+        archive(p, directory + '/' + p.name + '.gz', True)
+for name in ['sitecustomize.py', 'node-network-guard.cjs', 'verify_plugin.py', 'run_fe_all.py', 'run_pg.py', 'cleanup_pg.py', 'check_contract.py', 'pg-runtime/sitecustomize.py']:
+    archive(tmp / name, 'harness/' + name + '.txt')
+# Retain native coverage databases so the merge can be independently repeated.
+for name in ['unit', 'pg', 'combined']:
+    archive(tmp / ('.coverage-' + name), 'coverage-data/' + name + '.sqlite.gz', True)
+
+old = root / 'docs/changelog/workflow-config-redesign/evidence/spec-04/conflict-fix/source-sha256.json'
+prior = json.loads(old.read_text())
+deleted = subprocess.check_output(['git','diff','--name-only','--diff-filter=D','ec6a42a4']).decode().splitlines()
+current = {name: hashlib.sha256((root/name).read_bytes()).hexdigest() for name in prior if (root/name).is_file()}
+changed = subprocess.check_output(['git','diff','--name-only','--diff-filter=ACMRT','ec6a42a4','--','app','agent-web/src','agent-web/tests','tests']).decode().splitlines()
+changed += ['tests/unit/workflow/test_sandbox_worker_protocol.py']
+for name in changed:
+    current[name] = hashlib.sha256((root/name).read_bytes()).hexdigest()
+dump(out / 'source-sha256.json', dict(sorted(current.items())))
+dump(out / 'deleted-paths.json', deleted)
+archive(old, 'prior-source-sha256.json')
+backend_changes = subprocess.check_output(['git','diff','--name-only','ec6a42a4','--','app']).decode().splitlines()
+assert not backend_changes
+source_delta = {n: {'prior': prior.get(n), 'current': current[n]} for n in current if prior.get(n) != current[n]}
+dump(out/'evidence-reuse.json', {
+    'base_head': subprocess.check_output(['git','rev-parse','ec6a42a4']).decode().strip(),
+    'prior_current_snapshot': '../conflict-fix/source-sha256.json',
+    'unchanged_files': sum(n in current and current[n] == h for n,h in prior.items()),
+    'changed_or_added': source_delta, 'deleted': deleted,
+    'backend_production_changes': backend_changes,
+    'new_pg_execution': True,
+    'browser': {'new_execution': False, 'prior': '../final/verification-report.md',
+                'scope': 'Historical native-browser evidence for unchanged normal interactions only. Current full Vue Flow and coordinator tests executed; no claim of a fresh browser run.'},
+    'contract_and_exception_implementations': 'Backend production files, lockfiles and runtime config unchanged from the previously verified snapshot; 15 frozen signatures and 10 DTO field sets additionally checked now.'
+})
+
+unit = json.loads((tmp/'unit-coverage.json').read_text())
+pg = json.loads((tmp/'pg-coverage.json').read_text())
+combined = json.loads((tmp/'combined-coverage.json').read_text())
+fe = json.loads((tmp/'fe-coverage-final/coverage-summary.json').read_text())
+assert len(fe)-1 == 65
+assert all(v['lines']['pct'] >= 80 for n,v in fe.items() if n != 'total')
+coverage = {'backend_unit_total': unit['totals'], 'backend_combined_total': combined['totals'], 'frontend_total': fe['total'], 'frontend_modules':len(fe)-1}
+for file in ['app/workflow/sandbox_worker.py', 'app/services/llm/service.py', 'app/workflow/store.py']:
+    coverage[file] = {label:data['files'][file]['summary'] for label,data in [('unit',unit),('pg',pg),('combined',combined)] if file in data['files']}
+workflow = [v['summary'] for n,v in unit['files'].items() if n.startswith('app/workflow/')]
+coverage['workflow_unit_pct'] = 100*sum(v['covered_lines'] for v in workflow)/sum(v['num_statements'] for v in workflow)
+dump(out/'coverage-summary.json', coverage)
+
+baseline = Path('/private/tmp/spec01-04-verification-44yo2ycn')
+baseline_values = {}
+for path in ['backend-coverage.json','host-full-coverage.json']:
+    data=json.loads((baseline/path).read_text())
+    for name in ['app/workflow/sandbox_worker.py','app/workflow/store.py','app/services/llm/service.py']:
+        if name in data['files']:
+            baseline_values[name] = {'summary':data['files'][name]['summary'],'missing_lines':data['files'][name]['missing_lines']}
+oldfe=json.loads((baseline/'fe-coverage-final/coverage-summary.json').read_text())
+for name,value in oldfe.items():
+    if name.endswith(('api/workflow.ts','canvas/nodeCatalog.ts','composables/useWorkflowDesigner.ts','panel/NodePortsFormV2.vue')):
+        baseline_values[name] = value
+baseline_values['source'] = 'Prior joint verification at ec6a42a4, 2026-10-16; baseline values only, not new execution.'
+dump(out/'coverage-baseline.json', baseline_values)
+
+matrix=json.loads((root/'docs/changelog/workflow-config-redesign/evidence/spec-04/final/acceptance-matrix.json').read_text())
+for item in matrix['semantics']:
+    if item['id']=='S04-06':
+        item['tests'] = ['agent-web/tests/composables/use-workflow-designer-v2.spec.ts','agent-web/tests/composables/use-workflow-editor-history.spec.ts','agent-web/tests/workflow-designer-save.spec.ts']
+    if item['id']=='S04-03':
+        item['tests'] = list(dict.fromkeys(item['tests'] + ['agent-web/tests/workflow/concurrent-graph-edits.spec.ts']))
+    for test in item['tests']:
+        assert (root/test).is_file(), test
+    item['evidence']=['logs/frontend.log.gz','logs/unit.log.gz','logs/pg.log.gz','verification-report.md']
+# Other categories retain their original browser/PG scope, with explicit historical links.
+for key,items in matrix.items():
+    if key=='semantics': continue
+    for item in items:
+        for ekey in ['evidence']:
+            if ekey in item:
+                item[ekey]=['../final/'+p for p in item[ekey]]
+matrix['note']='Current S04 semantic test mapping; historical native-browser evidence stays in ../final. S04-06 old-only test replaced by current coordinator coverage. Earlier spec task/semantic mappings remain in their dated reports listed in verification-report.md.'
+dump(out/'acceptance-matrix.json',matrix)
+
+common='PYTHONPATH=<tmp>:<repo> UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache'
+commands = [
+ ('frontend-targeted',0,'NODE_OPTIONS=--require=<tmp>/node-network-guard.cjs npm --prefix agent-web run test -- tests/api/workflow.spec.ts tests/components/workflow-canvas.spec.ts tests/components/node-picker-dialog.spec.ts --maxWorkers=2','47 passed / 3 files; 1.23s'),
+ ('backend-targeted',2,common+' uv run --no-sync pytest tests/unit/workflow/test_sandbox_worker_protocol.py tests/unit/workflow/test_sandbox.py tests/unit/llm/test_service.py --cov=app.workflow.sandbox_worker --cov=app.services.llm.service --cov-report=term-missing --cov-report=json:<tmp>/targeted-coverage.json','Initial collection error: reserved parameter request; not behavioral RED'),
+ ('backend-targeted-fixed',0,common+' COVERAGE_FILE=<tmp>/.coverage-targeted uv run --no-sync pytest tests/unit/workflow/test_sandbox_worker_protocol.py tests/unit/workflow/test_sandbox.py tests/unit/llm/test_service.py --cov=app.workflow.sandbox_worker --cov=app.services.llm.service --cov-report=term-missing --cov-report=json:<tmp>/targeted-coverage.json','139 passed; 1.05s'),
+ ('frontend',0,'python3 <tmp>/run_fe_all.py; complete npm arguments in harness/run_fe_all.py.txt','1453 passed / 158 files; 73.55s'),
+ ('unit',0,common+' COVERAGE_FILE=<tmp>/.coverage-unit uv run --no-sync pytest -m unit -p verify_plugin --strict-markers --cov=app.workflow --cov=app.services.llm --cov=app.services.workflow.node_admission --cov=app.services.workflow.version_contract --cov=app.schemas.workflow_editor --cov-report=term-missing --cov-report=json:<tmp>/unit-coverage.json --durations=10','4474 passed / 469 deselected / 332 warnings; 220.82s'),
+ ('migrate',0,'python3 <tmp>/run_pg.py alembic upgrade head','Owned tmpfs DB migrated to w9e5c1a7f3d4'),
+ ('pg',0,'python3 <tmp>/run_pg.py pytest tests/integration/workflow -p verify_plugin --strict-markers --cov=app.workflow.store --cov-report=term-missing --cov-report=json:<tmp>/pg-coverage.json','402 passed / 2 warnings; 136.05s'),
+ ('static',0,'UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache make check','ruff pass; pyright 0 errors, 0 warnings'),
+ ('types',0,'npm --prefix agent-web run type-check','PASS'),
+ ('build',0,'npm --prefix agent-web run build -- --outDir <tmp>/build','PASS; 10.64s; existing chunk-size warning'),
+ ('compile',0,'UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache uv run --no-sync python -m compileall -q app tests','PASS'),
+ ('contracts',0,common+' uv run --no-sync python <tmp>/check_contract.py','15 signatures + 10 DTO field sets, AST exact compare'),
+ ('import',0,common+' LANGFUSE_ENABLED=false LANGFUSE_TRACING_ENABLED=false uv run --no-sync python -X importtime -c "import time; started=time.perf_counter(); import app.main; print(dict(isolated_app_import_ok=True, seconds=time.perf_counter()-started))"','PASS; isolated import 3.674737s'),
+ ('combine',0,'coverage combine --keep <tmp>/.coverage-unit <tmp>/.coverage-pg; coverage json -o <tmp>/combined-coverage.json; coverage report --include=app/workflow/store.py,app/workflow/sandbox_worker.py,app/services/llm/service.py (project uv runtime, COVERAGE_FILE=<tmp>/.coverage-combined)','Each step exit 0; actual line union, not average'),
+]
+dump(out/'commands.json', {'date':'2026-10-16','base_head':subprocess.check_output(['git','rev-parse','ec6a42a4']).decode().strip(), 'branch':'workflow-reimp','worktree':False,'working_directory':str(root),'temporary_workspace':str(tmp),'python':'3.13.11','node':'v25.6.1', 'command_notation':'Environment and paths normalized with <tmp>/<repo>; command records reconstructed from executed operations, logs and preserved harness. Capture time is log mtime, not wall-clock start.', 'commands':[{'name':name,'exit_code':code,'command':command,'result':result,'log':'logs/'+name+'.log.gz','log_completed_utc':datetime.fromtimestamp((tmp/(name+'.log')).stat().st_mtime,timezone.utc).isoformat()} for name,code,command,result in commands], 'network':'Python TCP and real httpx transports denied; PG run permits only owned endpoint 127.0.0.1:15449; Node TCP/fetch denied; no real LLM/tool calls.', 'status':'PASS; initial test collection failure corrected and retained.'})
+print('Archived logs/coverage, verified gzip round trips, current source snapshot and acceptance mapping.')

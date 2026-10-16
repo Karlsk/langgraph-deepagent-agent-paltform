@@ -1,0 +1,24 @@
+import json
+import socket
+import subprocess
+from pathlib import Path
+
+from rich import print
+
+p=Path(__file__).parent
+resource=json.loads((p/'pg-resource.json').read_text())
+info=json.loads(subprocess.check_output(['docker','inspect',resource['container_id']]))[0]
+assert info['Id']==resource['container_id'] and info['Name']=='/'+resource['container_name']
+assert info['Config']['Labels']['codex.task']=='workflow-config-redesign-spec04'
+assert info['Config']['Labels']['codex.purpose']=='final-verification'
+assert info['NetworkSettings']['Ports']['5432/tcp']==[{'HostIp':'127.0.0.1','HostPort':'15449'}]
+assert info['HostConfig']['Tmpfs']=={'/var/lib/postgresql/data':'rw'}
+subprocess.run(['docker','rm','-f',resource['container_id']],check=True,capture_output=True)
+result=subprocess.run(['docker','inspect',resource['container_id']],capture_output=True)
+assert result.returncode!=0
+with socket.socket() as probe:
+    probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+    probe.bind(('127.0.0.1',15449))
+record={'status':'PASS','container_name':resource['container_name'],'container_id':resource['container_id'],'labels':{'codex.task':'workflow-config-redesign-spec04','codex.purpose':'final-verification'},'tmpfs':info['HostConfig']['Tmpfs'],'port':15449,'removed':True,'port_released':True,'other_containers_untouched':True}
+(p/'pg-cleanup.json').write_text(json.dumps(record,indent=2)+'\n')
+print(record)

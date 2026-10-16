@@ -118,3 +118,22 @@ Task 9: complete (commits a24e6aa..f75a3df, tests: uv run --no-sync python .supe
 - rdp-verification补充验收PASS；S04-03两项Major与E02/E03/E10重新关闭，当前报告conflict-fix/verification-report.md。原final证据保持原字节，本次完整RED/green/门禁/coverage/源码指纹/复核持久保存conflict-fix/。
 - 证据复用检查曾误用系统Python3.9，fastapi元数据不可读；改用项目uv Python3.13.11后验证通过，无产品修改。当前修复未触及真实DB/浏览器资源。
 - 持久化核对：778份当前源码指纹、原final全部223份证据字节及修复文档链接通过；本次logs逐字解压比对后生成manifest。仅删除本次自有/private/tmp/spec04-conflict-fix-gafk1sum，未动此前验证目录、原final或用户数据。保留当前本地分支，按既有计划作单次修复提交；不推送/合并。
+
+## Spec01–04 联合复验后补修（2026-10-16）
+
+- 用户在联合复验后明确“修复”；基准ec6a42a4，本地workflow-reimp、初始干净，不使用worktree。范围：S03-18/19报告编号、联合覆盖建议及已证实不可达的旧编辑链；不更改冻结DSL/后端接口、不触碰业务数据。
+- 实施：核对完整引用闭包后删除旧editor/图转换/state_schema控件及其专属测试，API与Node渲染仅保留当前契约；补现有有效API路径、沙箱协议和LLM回退行为测试；独占PG采集存储覆盖；完整门禁/限定独立复核/证据持久化/文档收口后当前分支commit。
+- Ruling: 删除只被旧编辑链及其测试引用的完整闭包，而非给未使用组件补空测试 — 产品未上线、单一当前契约，无路由或产品消费者 — 成本：移除旧模块的内部导出；以类型检查、模块引用检查和现行编辑器全量回归防止误删。
+- 补测是已有行为刻画；不为制造RED而改坏产品。当前真实不足80%的覆盖是基线，修复以相同范围的新覆盖与行为断言为依据。所有真实LLM/外网阻断；PG须独占资源身份门禁。
+- 清理实际闭包：8个未被路由或当前页面引用的源模块（useWorkflowDesigner/useWorkflowGraph/useExecuteForm、s7Condition/workflowErrors、StateSchemaPanel/ExecuteInputFields/NodePortsFormV2）及8个专属测试/夹具；保留现行workflow全部行为测试。API只接受当前WorkflowDefinitionV2DTO，WorkflowNode只读data.node，删除仅旧链使用的nextNodeName。
+- 新增API测试覆盖审计筛选wire键、run错误透传、统计时间窗及精确快照失败不回退；当前API测试夹具改为真实完整schema2。相关47/3与前端type-check通过。
+- 已有行为补测139项通过：sandbox_worker98.82%、LLM service90.43%；协议成功/编译错误/运行错误/非dict/序列化错误/坏stdin/受限import/limit独立拒绝，临时模型参数与schema回退隔离、工具绑定保持、超时取消。首轮因pytest保留参数名request收集失败，改为payload；未冒充行为RED。新测试docstring门禁问题已纠正。
+- 一次性PG：独占pml-spec04-final-pg-aa845c2b，ID9bf2efb5289088244f259529d1c2d354bf1bc78f6491af77b8727b7709814977，127.0.0.1:15449，tmpfs，无持久业务数据。严格fixture身份/迁移门禁后完整workflow集成402/402（136.05s）通过；store单PG覆盖86.72%，待最终unit合并，不伪装成unit覆盖。生产后端代码未改。
+- 前端全量1453/158文件通过（73.55s）；相比1589减去140条已删除旧实现专属测试、增加4条有效API测试，现行编辑器测试未删。65个现存受影响模块99.38%行，全部模块≥80%；api/workflow与nodeCatalog均100%。make check零错误/警告，生产构建/类型通过。
+
+- 最终：unit4474/469 deselected/332 warnings，220.82s，目标包94.65%、workflow94.82%；store unit72.13%/真实PG86.72%/原生执行数据合并91.31%，合并目标包95.96%。worker98.82%、LLM service90.43%。compileall/app.main隔离导入3.675s/15冻结签名+10DTO字段通过，最慢unit3.62s。
+- 限定独立复核joint_cleanup_review（fresh-context gpt-6-astra/high）PASS，无Critical/Important/Minor；独立复跑后端27、前端40，通过；Declined to judge为空（限定代码范围，未将主代理全量/PG数字冒充独立执行）。
+- rdp-verification七维补充验收PASS；原S03报告仅纠正编号并在manifest保留原hash/更正链，原Spec04 final/conflict-fix证据不改写。当前S04-06映射改为现行coordinator/历史/保存测试，原旧矩阵作为历史保留。
+- 资源：独占PG精确ID/name/双标签/15449/tmpfs复核后已移除，端口可绑定；其他容器和业务数据未动。浏览器本轮未重跑，沿用未改正常路径历史证据，完整Vue Flow/画布/coordinator测试本轮重跑，不冒充原生浏览器新证据。
+- 本次证据持久保存joint-closeout/，含原始失败/通过日志、unit/PG/combined覆盖和原生合并数据、当前源码指纹、删除清单、复核和验收映射；只清理本次自有临时目录，保留本地workflow-reimp作一次常规提交，无push/merge/deploy。
+- 持久化最终核对：763份当前源码指纹、16条删除路径、123个文档链接通过；原S03更正后338份、原S04 final223份/conflict-fix26份证据均匹配manifest。所有本次日志逐字解压核对且确认无生成PG凭据后，仅删除/private/tmp/spec01-04-cleanup-jfwvovlp；此前联合验证目录保留。收口脚本曾误用系统Python导致UTF-8解析错误，改用项目Python后通过，无产品修改。

@@ -39,21 +39,7 @@ export const OUTPUT_PALETTE_ITEM = {
 }
 export const OUTPUT_PICKER_DISABLED_HINT = 'chat 是固定流式出口（answer），不声明输出字段'
 
-export function nextNodeName(type: WorkflowNodeType, existingNames: string[]): string {
-  const prefix = type
-  const existingNumbers = existingNames
-    .filter(name => name.startsWith(`${prefix}_`))
-    .map(name => parseInt(name.split('_')[1], 10))
-    .filter(n => !isNaN(n))
-
-  let counter = 1
-  while (existingNumbers.includes(counter)) {
-    counter++
-  }
-  return `${prefix}_${counter}`
-}
-
-/** 节点身份 key：前端生成的 uuid4，创建后不可变（后端 NODE_KEY_RE 双形态兼容）。 */
+/** 新节点身份使用uuid4；当前DSL同时接受slug与UUID。 */
 export function nextNodeKey(): string {
   return crypto.randomUUID()
 }

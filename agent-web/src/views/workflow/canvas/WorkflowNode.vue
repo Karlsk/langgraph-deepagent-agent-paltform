@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { Handle, Position } from '@vue-flow/core'
-import type { WorkflowNodeType } from '@/api/workflow'
 import type { NodeV2DTO } from '@/workflow/v2Model'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 import { computed } from 'vue'
 
 interface Props {
-  data: ({ name: string; type: WorkflowNodeType; config: Record<string, unknown> } | { node: NodeV2DTO; loopOwners?: string[]; loopOwnerNames?: string[]; executionInstances?: CanvasExecution[] }) & { displayLabel?: string; onAdd?: () => void }
+  data: { node: NodeV2DTO; loopOwners?: string[]; loopOwnerNames?: string[]; executionInstances?: CanvasExecution[]; displayLabel?: string; onAdd?: () => void }
 }
 
 const props = defineProps<Props>()
-const node = computed(() => 'node' in props.data ? props.data.node : props.data)
+const node = computed(() => props.data.node)
 </script>
 
 <template>

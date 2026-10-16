@@ -1345,12 +1345,27 @@
       "bytes": 263
     },
     "verification-report.md": {
-      "sha256": "9cec833e69ef1898d3cfcfbb12e52e138229738e53efda43478b1e922f5ce9cf",
-      "bytes": 14280
+      "sha256": "0b5054497683efc161039419a0b7d6e303310a30feefaf9b25d093a4440764d0",
+      "bytes": 14536
     },
     "verify_plugin.py.txt": {
       "sha256": "2cc1354557c225386ce37c0989461490854a354d0f2101948db43fc906c9e647",
       "bytes": 648
     }
-  }
+  },
+  "documentation_corrections": [
+    {
+      "date": "2026-10-16",
+      "file": "verification-report.md",
+      "reason": "Correct S03-18/19 mapping only; original test results and dates unchanged.",
+      "original": {
+        "sha256": "9cec833e69ef1898d3cfcfbb12e52e138229738e53efda43478b1e922f5ce9cf",
+        "bytes": 14280
+      },
+      "corrected": {
+        "sha256": "0b5054497683efc161039419a0b7d6e303310a30feefaf9b25d093a4440764d0",
+        "bytes": 14536
+      }
+    }
+  ]
 }

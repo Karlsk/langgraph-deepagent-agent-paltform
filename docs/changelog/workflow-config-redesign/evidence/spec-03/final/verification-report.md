@@ -2,6 +2,8 @@
 
 验证日期：2026-10-15。结论：**PASS**。F01–F09、S03-01–24及§7八类场景均已完成；无未解决 Critical / Important，无本次 deferred Minor。Spec 04 仍待实施。
 
+> 2026-10-16仅纠正下表S03-18/19的编号映射，执行结果仍属于2026-10-15；原hash与纠正记录见evidence-manifest.json的documentation_corrections。当前联合补修见[补充报告](../../spec-04/joint-closeout/verification-report.md)。
+
 基准：[Spec03](../../../spec-03-node-forms-references.md)、[总设计](../../../00-overall-design.md)、[权威契约§4.21](../../../../workflow-reimp/CONTRACT-v2.md)、项目 AGENTS.md 与已批准[计划](../../../../../superpowers/plans/2026-10-15-workflow-config-redesign-spec-03.md)。本地 `workflow-reimp`，未使用 worktree。实现范围 `4ce948e7..fc331678e1ff28b2d2788bcc3127742866ac270c`；各任务提交与原始 RED/GREEN 见[唯一账本](../progress.md)。当前产品未上线，采用单一 schema_version="2"；未添加历史解释器、转换器或历史数据迁移。
 
 ## 七维结果
@@ -55,8 +57,8 @@
 | S03-15 | 高级工具值保留，轮数/MCP/采样各自修改 | react-node-form失败/禁用/高级值用例；task8 | PASS |
 | S03-16 | 精确快照hash/身份/schema；401/404/422/500/503分类 | API17 +版本既有6、真实只读PG、full integration | PASS |
 | S03-17 | 自动先最高列表再精确contract，首次参数独立于完整预检 | use-subworkflow-contract、form tests、offline-subflow-auto | PASS |
-| S03-18 | 必填/可选/默认与省略、不注null；映射问题可见 | 子流字段/缺省保真/保存竞态与PG | PASS |
-| S03-19 | id/version/hash/revision缓存身份、迟到响应丢弃、显式升级 | reader缓存篡改/竞态测试、offline-subflow-race-settled | PASS |
+| S03-18 | id/version/hash/revision缓存身份、迟到响应丢弃 | reader缓存篡改/竞态测试、offline-subflow-race-settled | PASS |
+| S03-19 | 必填/可选/默认与省略、不注null；映射保留、显式升级pin | 子流字段/缺省保真/保存竞态与PG | PASS |
 | S03-20 | input/edge/Loop initial/late复用正式作用域证明 | candidate/Loop119专项、workflow-loop-consumers、offline-loop-scope | PASS |
 | S03-21 | 结构坏时暂定候选与原因，已有失效ref保留 | picker/candidate tests；offline-invalid-ref-retained | PASS |
 | S03-22 | ref类型过滤、template字符串化、int→float、json黑盒 | variable_candidates、BoundValueField及DTO/API | PASS |

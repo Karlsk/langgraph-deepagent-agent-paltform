@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "container_name": "pml-spec04-final-pg-aa845c2b",
+  "container_id": "9bf2efb5289088244f259529d1c2d354bf1bc78f6491af77b8727b7709814977",
+  "labels": {
+    "codex.task": "workflow-config-redesign-spec04",
+    "codex.purpose": "final-verification"
+  },
+  "tmpfs": {
+    "/var/lib/postgresql/data": "rw"
+  },
+  "port": 15449,
+  "removed": true,
+  "port_released": true,
+  "other_containers_untouched": true
+}

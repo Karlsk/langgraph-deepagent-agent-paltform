@@ -224,7 +224,7 @@ describe('WorkflowCanvas 画布容器', () => {
 describe('WorkflowNode 自定义节点', () => {
   function mountNode(data: { name: string; type: WorkflowNodeType; config: Record<string, unknown> }) {
     return mount(WorkflowNode as Component, {
-      props: { data },
+      props: { data: { node: { key: 'sample', inputs: {}, outputs: [], is_answer: false, ...data } } },
     })
   }
 
