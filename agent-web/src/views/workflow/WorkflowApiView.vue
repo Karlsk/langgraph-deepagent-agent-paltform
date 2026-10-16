@@ -7,22 +7,37 @@
  *   - chat 型：task 端点返回 409，必须经已发布 AgentApp 会话运行；
  *   - 发布（POST /workflows/{id}/publish）只固定版本快照，供 App pin 使用。
  */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-import WorkflowAppShell from '@/views/workflow/WorkflowAppShell.vue'
 import { getWorkflow } from '@/api/workflow'
-import { useRequest } from '@/composables/useRequest'
+import { useWorkflowIdentitySource } from '@/composables/useWorkflowAppIdentity'
 import type { FieldDefDTO, WorkflowDefinitionV2DTO } from '@/workflow/v2Model'
 
 const route = useRoute()
 const workflowId = computed(() => String(route.params.workflowId ?? ''))
-const { data, loading, error, execute } = useRequest((id: string) => getWorkflow(id, 'json'), { immediate: true, defaultParams: [workflowId.value] })
-
-const definition = computed<WorkflowDefinitionV2DTO | null>(() => {
-  const value = data.value
-  return value && 'nodes' in value && !('yaml_text' in value) ? (value as WorkflowDefinitionV2DTO) : null
-})
+const definition = ref<WorkflowDefinitionV2DTO | null>(null)
+const loading = ref(false)
+const error = ref<unknown>(null)
+let generation = 0
+let loadedId: string | null = null
+async function loadDefinition(id: string): Promise<void> {
+  const current = ++generation
+  if (loadedId !== id) definition.value = null
+  loadedId = id
+  loading.value = true
+  error.value = null
+  try {
+    const value = await getWorkflow(id, 'json')
+    if (current !== generation) return
+    if ('yaml_text' in value || value.workflow_id !== id) throw new Error('unexpected workflow definition')
+    definition.value = value
+  } catch (failure) { if (current === generation) error.value = failure }
+  finally { if (current === generation) loading.value = false }
+}
+watch(workflowId, id => { void loadDefinition(id) }, { immediate: true })
+onBeforeUnmount(() => { generation++ })
+useWorkflowIdentitySource(computed(() => { const d = definition.value; return d ? { workflowId: d.workflow_id, name: d.name, kind: d.kind, status: d.status, version: d.version } : null }))
 const isChat = computed(() => (definition.value?.kind ?? 'chat') === 'chat')
 const statusText = computed(() => {
   const current = definition.value
@@ -56,7 +71,6 @@ const publishCurl = computed(() =>
 </script>
 
 <template>
-  <WorkflowAppShell :workflow-id="workflowId" active="api">
     <section class="workflow-api" data-testid="workflow-api-view">
       <header class="workflow-api__head">
         <div>
@@ -66,7 +80,7 @@ const publishCurl = computed(() =>
             <span v-if="definition"> · 入口 {{ definition.entry_point || '未设置' }}</span>
           </p>
         </div>
-        <button type="button" class="workflow-api__reload" data-testid="api-reload" :disabled="loading" @click="execute(workflowId)">
+        <button type="button" class="workflow-api__reload" data-testid="api-reload" :disabled="loading" @click="loadDefinition(workflowId)">
           {{ loading ? '加载中…' : '重新读取' }}
         </button>
       </header>
@@ -116,7 +130,6 @@ const publishCurl = computed(() =>
         </template>
       </template>
     </section>
-  </WorkflowAppShell>
 </template>
 
 <style scoped>

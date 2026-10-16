@@ -3,8 +3,13 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { bootstrap as bootstrapAuth } from '@/composables/useAuth'
 import PlatformHeader from '@/components/layout/PlatformHeader.vue'
+import WorkflowAppShell from '@/views/workflow/WorkflowAppShell.vue'
+import { provideWorkflowAppIdentity, type WorkflowAppSection } from '@/composables/useWorkflowAppIdentity'
 bootstrapAuth()
 const route = useRoute()
+const { identity } = provideWorkflowAppIdentity(route)
+const isWorkflow = computed(() => route.meta.layout === 'workflow')
+const section = computed(() => route.meta.workflowSection as WorkflowAppSection)
 const pageTitle = computed(() => String(route.meta.title ?? ''))
 </script>
 
@@ -16,7 +21,8 @@ const pageTitle = computed(() => String(route.meta.title ?? ''))
       <el-breadcrumb separator="/"><el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item></el-breadcrumb>
       <strong class="app-crumb-bar__title">{{ pageTitle }}</strong>
     </div>
-    <main class="app-main" :class="{ 'app-main--workflow': route.meta.layout === 'workflow' }"><router-view /></main>
+    <WorkflowAppShell v-if="isWorkflow" :identity="identity" :active="section" :is-new="route.name === 'workflow-new-design'"><router-view /></WorkflowAppShell>
+    <main v-else class="app-main"><router-view /></main>
   </div>
 </template>
 
@@ -25,6 +31,5 @@ const pageTitle = computed(() => String(route.meta.title ?? ''))
 .app-crumb-bar { display: flex; align-items: center; gap: 12px; height: 48px; flex: 0 0 48px; padding: 0 24px; background: var(--color-bg-subtle); }
 .app-crumb-bar__title { color: var(--color-text-primary); font-size: 14px; font-weight: 600; }
 .app-main { flex: 1; min-height: 0; min-width: 0; padding: 24px; overflow-y: auto; }
-.app-main--workflow { padding: 0; overflow: hidden; }
-@media (max-width: 768px) { .app-main:not(.app-main--workflow) { padding: 16px; } }
+@media (max-width: 768px) { .app-main { padding: 16px; } }
 </style>

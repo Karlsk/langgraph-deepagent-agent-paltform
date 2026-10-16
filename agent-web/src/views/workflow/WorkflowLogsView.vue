@@ -8,7 +8,6 @@
 import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-import WorkflowAppShell from '@/views/workflow/WorkflowAppShell.vue'
 import WorkflowRunTracePanel from '@/views/workflow/panel/WorkflowRunTracePanel.vue'
 import { useWorkflowRuns, type RunRangeFilter, type RunStatusFilter } from '@/composables/useWorkflowRuns'
 import type { WorkflowRunSummary } from '@/api/workflow'
@@ -80,7 +79,6 @@ function rowLabel(row: WorkflowRunSummary): string {
 </script>
 
 <template>
-  <WorkflowAppShell :workflow-id="workflowId" active="logs">
     <section class="workflow-logs" data-testid="workflow-logs-view">
       <header class="workflow-logs__head">
         <div>
@@ -190,7 +188,6 @@ function rowLabel(row: WorkflowRunSummary): string {
         </div>
       </div>
     </section>
-  </WorkflowAppShell>
 </template>
 
 <style scoped>

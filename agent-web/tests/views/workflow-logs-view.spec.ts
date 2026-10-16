@@ -2,7 +2,7 @@
 /**
  * WorkflowLogsView「日志」页测试：筛选条、run 列表、分页与右侧轨迹联动。
  *
- * mock `@/api/workflow`（listWorkflows 供页壳，listWorkflowRuns 供列表，
+ * mock `@/api/workflow`（共享页壳由 App 集成测试覆盖，listWorkflowRuns 供列表，
  * getWorkflowRun/getWorkflowRunTree 供轨迹面板）；真实 RouterLink + memory router。
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -68,12 +68,9 @@ beforeEach(() => {
 })
 
 describe('WorkflowLogsView 首屏', () => {
-  it('套页壳、高亮日志导航并按默认分页读取 run 列表', async () => {
+  it('按默认分页读取 run 列表', async () => {
     const wrapper = await mountView()
 
-    expect(wrapper.get('[data-testid="shell-title"]').text()).toBe('Rich 巡检')
-    expect(wrapper.get('[data-testid="shell-nav-logs"]').classes()).toContain('is-active')
-    expect(wrapper.get('[data-testid="shell-nav-logs"]').attributes('href')).toBe('/workflow/rich/logs')
     expect(apiMock.listWorkflowRuns).toHaveBeenCalledWith('rich', { page: 1, pageSize: PAGE_SIZE })
     expect(wrapper.findAll('[data-testid^="run-list-item-"]')).toHaveLength(2)
     expect(wrapper.get('[data-testid="run-list-item-r-2"]').text()).toContain('upstream timeout 504')

@@ -2,7 +2,7 @@
 /**
  * WorkflowMonitoringView「监测」页测试：页壳、窗口切换、四张指标卡与三态。
  *
- * mock `@/api/workflow`（listWorkflows 供页壳，getWorkflowStatistics 供图表）与
+ * mock `@/api/workflow`（共享页壳由 App 集成测试覆盖，getWorkflowStatistics 供图表）与
  * `echarts/*`（只验挂载，不做真实 canvas 渲染）；真实 RouterLink + memory router。
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -71,12 +71,9 @@ beforeEach(() => {
 })
 
 describe('WorkflowMonitoringView 首屏', () => {
-  it('套页壳、高亮监测导航并按 7 天窗口拉取统计', async () => {
+  it('按 7 天窗口拉取统计', async () => {
     const wrapper = await mountView()
 
-    expect(wrapper.get('[data-testid="shell-title"]').text()).toBe('Rich 巡检')
-    expect(wrapper.get('[data-testid="shell-nav-monitoring"]').classes()).toContain('is-active')
-    expect(wrapper.get('[data-testid="shell-nav-monitoring"]').attributes('href')).toBe('/workflow/rich/monitoring')
     expect(apiMock.getWorkflowStatistics).toHaveBeenCalledWith('rich', 7)
     expect(wrapper.get('[data-testid="monitoring-range-7"]').attributes('aria-pressed')).toBe('true')
   })

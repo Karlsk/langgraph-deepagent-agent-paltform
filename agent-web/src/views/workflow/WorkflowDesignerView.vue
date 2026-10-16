@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useWorkflowIdentitySource } from '@/composables/useWorkflowAppIdentity'
 import { useConfirm } from '@/composables/useConfirm'
 import { useWorkflowEditorShortcuts } from '@/composables/useWorkflowEditorShortcuts'
 import { useWorkflowFieldDrafts } from '@/composables/useWorkflowFieldDrafts'
@@ -59,6 +60,7 @@ const designer = useWorkflowDesignerV2()
 const { definition, nodes, edges, selectedNodeId, isDirty, isSaving: saving, isLoading, fieldIssues, canSave,
   catalog, previewDefinition, previewWarnings, isValidating, preflight, loadCatalog, invalidateCatalog,
   startNew, load, save, replaceDefinition, updateDefinition, updateNodes, updateEdges, updateNodeJson } = designer
+useWorkflowIdentitySource(computed(() => { const d = definition.value; return d ? { workflowId: d.workflow_id || null, name: d.name, kind: d.kind, status: d.status, version: d.version } : null }))
 const completedInstances = ref<CanvasExecution[]>([])
 const completedRunId = ref<string | null>(null)
 const liveInstances = ref<CanvasExecution[]>([])
@@ -86,9 +88,6 @@ const actionsBusy = ref(false)
 const isSaving = computed(() => saving.value || isLoading.value || actionsBusy.value)
 const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
 const isNewMode = computed(() => route.name === 'workflow-new-design')
-const designerTitle = computed(() => definition.value?.name?.trim() || definition.value?.workflow_id || '新建工作流')
-const monogram = computed(() => designerTitle.value.trim().charAt(0).toUpperCase() || 'W')
-const kindLabel = computed(() => ((definition.value?.kind ?? 'task') === 'chat' ? '对话型' : '任务型'))
 /** 创建弹窗经 query 传入初始文档字段；缺省时保持无参 startNew() 的旧行为。 */
 function newInitFromQuery(): { workflowId?: string; kind?: 'chat' | 'task'; name?: string; description?: string } | undefined {
   const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
@@ -752,20 +751,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 <template>
   <div class="workflow-designer-view" @input.capture="onDraftInputCapture" @change.capture="onDraftInputCapture">
     <div class="designer-toolbar">
-      <div class="designer-toolbar__identity">
-        <router-link class="designer-toolbar__back" data-testid="designer-back" to="/workflow" aria-label="返回工作流管理">←</router-link>
-        <span class="designer-toolbar__monogram" aria-hidden="true">{{ monogram }}</span>
-        <div class="designer-toolbar__titles">
-          <strong class="designer-toolbar__title" data-testid="designer-title">{{ designerTitle }}</strong>
-          <span class="designer-toolbar__sub">{{ kindLabel }} · <span data-testid="designer-save-state" :class="{ 'is-dirty': hasBlockingDraft }">{{ saveState }}</span></span>
-        </div>
-        <span v-if="definition" class="designer-toolbar__version">{{ definition.status }} · v{{ definition.version }}</span>
-      </div>
-      <nav v-if="!isNewMode && definition" class="designer-toolbar__nav" aria-label="工作流应用导航">
-        <router-link data-testid="designer-nav-api" :to="`/workflow/${definition.workflow_id}/api`">访问 API</router-link>
-        <router-link data-testid="designer-nav-logs" :to="`/workflow/${definition.workflow_id}/logs`">日志</router-link>
-        <router-link data-testid="designer-nav-monitoring" :to="`/workflow/${definition.workflow_id}/monitoring`">监测</router-link>
-      </nav>
+      <span data-testid="designer-save-state" :class="{ 'is-dirty': hasBlockingDraft }">{{ saveState }}</span>
       <div class="designer-toolbar__actions">
         <button v-if="canEdit" data-testid="editor-add-node" class="app-btn app-btn--secondary" :disabled="topologyReadonly || edgeDialogOpen || pickerOpen || !!pendingAdd" @click="openNodePicker(canvas?.getAnchor?.() ?? { x: 0, y: 0 })">添加节点</button>
         <button data-testid="editor-undo" class="app-btn app-btn--secondary" :disabled="!designer.canUndo.value || historyBlocked" @click="designer.undo()">撤销</button>
@@ -875,50 +861,8 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 .workflow-designer-view :deep([data-issue-focused]) { outline: 2px solid var(--color-danger-600); outline-offset: 2px; }
 .workflow-designer-view { display: flex; flex-direction: column; height: 100%; background: var(--color-bg-surface); }
 .designer-toolbar { display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-bottom: 1px solid var(--color-border-default); }
-.designer-toolbar__identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.designer-toolbar__back {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-md);
-  color: var(--color-text-secondary);
-  font-size: 15px;
-  text-decoration: none;
-}
-.designer-toolbar__back:hover { background: var(--color-bg-subtle); color: var(--color-text-primary); }
-.designer-toolbar__monogram {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-primary-50);
-  color: var(--color-primary-600);
-  font-family: var(--app-font-display);
-  font-size: 14px;
-  font-weight: 600;
-}
-.designer-toolbar__titles { display: flex; flex-direction: column; min-width: 0; }
-.designer-toolbar__title {
-  overflow: hidden;
-  color: var(--color-text-primary);
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.designer-toolbar__sub { color: var(--color-text-tertiary); font-size: 12px; }
-.designer-toolbar__sub .is-dirty { color: var(--color-warning-600); }
-.designer-toolbar__nav { display: flex; align-items: center; gap: 4px; }
-.designer-toolbar__nav a {
-  padding: 4px 10px;
-  border-radius: var(--radius-md);
-  color: var(--color-text-secondary);
-  font-size: 12px;
-  text-decoration: none;
-}
-.designer-toolbar__nav a:hover { background: var(--color-bg-subtle); color: var(--color-text-primary); }
+.designer-toolbar [data-testid="designer-save-state"] { font-size: 12px; color: var(--color-text-secondary); white-space: nowrap; }
+.designer-toolbar .is-dirty { color: var(--color-warning-600); }
 .designer-toolbar__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .designer-properties__meta { display: flex; align-items: center; gap: 16px; }
 .designer-properties__meta label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-secondary); }

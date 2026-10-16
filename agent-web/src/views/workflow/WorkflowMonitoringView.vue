@@ -9,7 +9,6 @@ import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import EChartCard from '@/components/EChartCard.vue'
-import WorkflowAppShell from '@/views/workflow/WorkflowAppShell.vue'
 import { MONITORING_RANGES, useWorkflowMonitoring } from '@/composables/useWorkflowMonitoring'
 
 const route = useRoute()
@@ -29,7 +28,6 @@ watch(workflowId, () => {
 </script>
 
 <template>
-  <WorkflowAppShell :workflow-id="workflowId" active="monitoring">
     <section class="workflow-monitoring" data-testid="workflow-monitoring-view">
       <header class="workflow-monitoring__head">
         <div>
@@ -89,7 +87,6 @@ watch(workflowId, () => {
         </div>
       </div>
     </section>
-  </WorkflowAppShell>
 </template>
 
 <style scoped>

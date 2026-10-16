@@ -92,11 +92,11 @@ WorkflowAppShell改为纯布局，props为`identity: WorkflowAppIdentity`、`act
 
 **Interfaces:** 实现上节identity类型/两个hook；Shell纯props，无API请求。Designer投影现有definition；API的`loadDefinition(id: string): Promise<void>`局部watch ID+请求generation，在ID变化前清旧data、卸载失效，重复读取latest-wins，不改共享useRequest/API函数签名。日志/监测业务请求与运行控制不改。
 
-- [ ] RED：真实App+memory router下仅一份应用侧栏/用户菜单，无全局侧栏/工作流crumb；new填写ID后辅助入口仍disabled、有“请先创建”说明、无无效href，保存失败不开放、成功原router.replace后显示canonical版本。所有平台目的地与侧栏返回使用原守卫。
-- [ ] RED：deferred A/B/再次A、失败A晚到、同ID旧summary晚于保存v8、旧publisher卸载、退出后的晚响应均不覆盖当前身份；API的样例/正文随当前ID，旧success/error/finally不覆盖新请求。summary缺失降级仍渲染正文，同ID子页不重复标题请求，设计器/API无新增getWorkflow。
-- [ ] 保真回归：dirty/无效草稿经顶部、应用链接、切ID、浏览器回退取消后route/fullPath/文本/选中不变；readonly元信息绝不写definition/history。旧页面标题/导航断言移动到真实App集成层，curl、发布状态、草稿/undo等有效断言全部保留；不为测试留重复Shell。
-- [ ] 实现App工作流分支持有单一Shell+未keyed RouterView；四子页移除自带壳/重复身份与菜单，保留保存状态和业务内容/控制生命周期。落实source优先级/清理和generation，不加KeepAlive，不把summary当可编辑真源。
-- [ ] 专项：`npm --prefix agent-web run test -- tests/composables/use-workflow-app-identity.spec.ts tests/views/workflow-app-shell.spec.ts tests/views/workflow-layout-cross-path.spec.ts tests/views/workflow-api-view.spec.ts tests/views/workflow-logs-view.spec.ts tests/views/workflow-monitoring-view.spec.ts tests/views/workflow-designer-route-reuse.spec.ts tests/views/theme-cross-path.spec.ts --maxWorkers=2` GREEN；全量test/type-check/build exit0；提交`feat(web): share workflow layout and current application identity`。
+- [x] RED：真实App+memory router下仅一份应用侧栏/用户菜单，无全局侧栏/工作流crumb；new填写ID后辅助入口仍disabled、有“请先创建”说明、无无效href，保存失败不开放、成功原router.replace后显示canonical版本。所有平台目的地与侧栏返回使用原守卫。
+- [x] RED：deferred A/B/再次A、失败A晚到、同ID旧summary晚于保存v8、旧publisher卸载、退出后的晚响应均不覆盖当前身份；API的样例/正文随当前ID，旧success/error/finally不覆盖新请求。summary缺失降级仍渲染正文，同ID子页不重复标题请求，设计器/API无新增getWorkflow。
+- [x] 保真回归：dirty/无效草稿经顶部、应用链接、切ID、浏览器回退取消后route/fullPath/文本/选中不变；readonly元信息绝不写definition/history。旧页面标题/导航断言移动到真实App集成层，curl、发布状态、草稿/undo等有效断言全部保留；不为测试留重复Shell。
+- [x] 实现App工作流分支持有单一Shell+未keyed RouterView；四子页移除自带壳/重复身份与菜单，保留保存状态和业务内容/控制生命周期。落实source优先级/清理和generation，不加KeepAlive，不把summary当可编辑真源。
+- [x] 专项：`npm --prefix agent-web run test -- tests/composables/use-workflow-app-identity.spec.ts tests/views/workflow-app-shell.spec.ts tests/views/workflow-layout-cross-path.spec.ts tests/views/workflow-api-view.spec.ts tests/views/workflow-logs-view.spec.ts tests/views/workflow-monitoring-view.spec.ts tests/views/workflow-designer-route-reuse.spec.ts tests/views/theme-cross-path.spec.ts --maxWorkers=2` GREEN；全量test/type-check/build exit0；提交`feat(web): share workflow layout and current application identity`。
 
 ## Task 3：高度、滚动与覆盖导航可访问性（UI02-C/D；T02-05/06）
 

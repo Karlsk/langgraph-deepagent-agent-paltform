@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
  * WorkflowApiView「访问 API」页测试：
- * - mock `@/api/workflow` 的 getWorkflow / listWorkflows（后者由页壳消费）；
+ * - mock `@/api/workflow` 的 getWorkflow（共享页壳由 App 集成测试覆盖）；
  * - 真实 RouterLink + memory router 提供 route.params.workflowId；
  * - 断言 task / chat 两种口径、输入契约示例与读取失败降级。
  */
@@ -60,13 +60,11 @@ beforeEach(() => {
 })
 
 describe('WorkflowApiView 展示', () => {
-  it('挂载即读定义（json），并套页壳展示名称与状态', async () => {
+  it('挂载即读定义（json），并展示定义状态', async () => {
     const wrapper = await mountView()
 
     expect(apiMock.getWorkflow).toHaveBeenCalledWith('rich', 'json')
     expect(wrapper.find('[data-testid="workflow-api-view"]').exists()).toBe(true)
-    expect(wrapper.get('[data-testid="shell-title"]').text()).toBe('Rich 巡检')
-    expect(wrapper.get('[data-testid="shell-nav-api"]').classes()).toContain('is-active')
     expect(flatText(wrapper)).toContain('rich · 已发布 · v7 · 入口 fetch')
   })
 
