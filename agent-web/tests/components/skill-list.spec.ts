@@ -949,3 +949,59 @@ describe('SkillList 技能管理页（task-4e6 CRUD 前端适配）', () => {
     expect(elMessageFn).not.toHaveBeenCalled()
   })
 })
+// Deferred automatic content reads must never replace a draft in another edit context.
+describe.each(['success', 'failure'] as const)('late skill body %s', outcome => {
+  function pendingRead() {
+    let resolve!: (value: SkillContentRead) => void
+    let reject!: (reason: Error) => void
+    apiMock.getSkillContent.mockImplementationOnce(() => new Promise<SkillContentRead>((done, fail) => { resolve = done; reject = fail }))
+    return () => outcome === 'success' ? resolve({ name: 'pdf-reader', content: 'late server body' }) : reject(new Error('late failure'))
+  }
+  it.each(['manual body', '加载中…'])('preserves a user edit even when it ends as %s', async finalBody => {
+    const settle = pendingRead()
+    const wrapper = mountPage()
+    await flushPromises()
+    await findRowButton(wrapper, '编辑', 0).trigger('click')
+    const body = wrapper.findAll('textarea')[1]!
+    await body.setValue('user typed then reconsidered')
+    await body.setValue(finalBody)
+    settle()
+    await flushPromises()
+    expect(body.element).toHaveProperty('value', finalBody)
+    expect(apiMock.patchSkill).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+  it.each(['another edit', 'create', 'close', 'unmount'] as const)('discards a response after %s', async action => {
+    const settle = pendingRead()
+    const wrapper = mountPage()
+    await flushPromises()
+    await findRowButton(wrapper, '编辑', 0).trigger('click')
+    const form = wrapper.findComponent({ name: 'WebAgentFormDialog' }).vm.getForm() as Record<string, unknown>
+    if (action === 'unmount') wrapper.unmount()
+    else {
+      await findButton(wrapper, '取消').trigger('click')
+      if (action === 'another edit') {
+        await findRowButton(wrapper, '编辑', 1).trigger('click')
+        await flushPromises()
+      } else if (action === 'create') {
+        await findButton(wrapper, '新建技能').trigger('click')
+        await wrapper.findAll('textarea')[1]!.setValue('new create draft')
+      }
+    }
+    const before = JSON.parse(JSON.stringify(form))
+    settle()
+    await flushPromises()
+    expect(form).toEqual(before)
+    expect(apiMock.createSkill).not.toHaveBeenCalled()
+    if (action !== 'unmount') wrapper.unmount()
+  })
+})
+it('clears the untouched loading placeholder when the current body request fails', async () => {
+  apiMock.getSkillContent.mockRejectedValueOnce(new Error('read unavailable'))
+  const wrapper = mountPage()
+  await flushPromises()
+  await findRowButton(wrapper, '编辑', 0).trigger('click')
+  await flushPromises()
+  expect(wrapper.findAll('textarea')[1]!.element).toHaveProperty('value', '')
+  wrapper.unmount()
+})

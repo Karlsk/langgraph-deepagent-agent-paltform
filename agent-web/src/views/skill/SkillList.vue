@@ -8,11 +8,9 @@
  *
  * 表单（共用 WebAgentFormDialog）：
  * - 创建态（mode='create'）：name / description / body 三个必填字段；
- * - 编辑态（mode='edit'）：name 字段 disabled，仅修改 description（与后端
- *   PATCH `description-only` 语义一致；body 是大段 markdown，单独走
- *   查看正文弹窗只读展示，避免一次性回填大段内容导致误改/丢失）。
+ * - 编辑态（mode='edit'）：name 字段 disabled，自动读取 body 后可编辑正文与描述。
  */
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import type { FormRules } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 
@@ -81,6 +79,11 @@ const tableRef = ref<{ refresh: () => void }>()
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const dialogVisible = ref(false)
 const editingName = ref<string | null>(null)
+let contentGeneration = 0
+let bodyRevision = 0
+watch(() => dialogRef.value?.getForm().body, () => { bodyRevision++ }, { flush: 'sync' })
+watch(dialogVisible, visible => { if (!visible) contentGeneration++ }, { flush: 'sync' })
+onBeforeUnmount(() => { contentGeneration++ })
 
 /** 查看正文弹窗状态 */
 const contentDialogVisible = ref(false)
@@ -186,6 +189,7 @@ const rules: FormRules = {
 }
 
 function handleCreate(): void {
+  contentGeneration++
   editingName.value = null
   currentDescription.value = ''
   dialogRef.value?.open()
@@ -196,6 +200,7 @@ function handleCreate(): void {
  * 避免大段 markdown 一次性手动复制到表单。错误由统一拦截器提示。
  */
 async function handleEdit(row: SkillRow): Promise<void> {
+  const request = ++contentGeneration
   editingName.value = row.name
   currentDescription.value = row.description
   dialogRef.value?.open({
@@ -203,16 +208,18 @@ async function handleEdit(row: SkillRow): Promise<void> {
     description: row.description,
     body: '加载中…',
   } satisfies SkillFormShape)
+  const revision = bodyRevision
+  const canApply = () => request === contentGeneration && dialogVisible.value && revision === bodyRevision
   try {
     const content = await getSkillContent(row.name)
     const form = dialogRef.value?.getForm()
-    if (form) {
+    if (form && canApply()) {
       form.body = content.content
     }
   } catch {
     // 拉取失败：清空 body 让用户手动重试（错误提示已由全局拦截器弹）
     const form = dialogRef.value?.getForm()
-    if (form) {
+    if (form && canApply()) {
       form.body = ''
     }
   }

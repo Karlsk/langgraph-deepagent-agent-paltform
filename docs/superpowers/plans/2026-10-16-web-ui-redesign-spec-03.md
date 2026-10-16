@@ -78,9 +78,9 @@ Task3技能读取采用本页私有 request generation + body编辑revision（fl
 
 **Interfaces:** 继续四个原方法；仅SkillList自动getSkillContent回填新增私有generation/revision保护，不更改生成API、generated事件、提交payload或业务loading。
 
-- [ ] RED：正文读取开始后用户手输，迟到success/error都不覆盖；A→关闭→B、edit→create、卸载后的迟到响应不写新表单；连续输入又回到原占位文字仍算已编辑。正常未编辑仍回填，失败仍按旧逻辑清占位。
-- [ ] 实现上节保护；既有“自动生成→getForm回填→手动修改→创建/patch”、setSubmitting、MCP transport watch及模型/工作流默认值回填全部保真。新控制仅丢弃过期自动读取，不接管生成流程或引入其他资源重排。
-- [ ] `npm --prefix agent-web run test -- tests/components/skill-list.spec.ts tests/components/mcp-list.spec.ts tests/components/provider-list.spec.ts tests/components/provider-model-dialog.spec.ts tests/components/subagent-list.spec.ts tests/components/workflow-create-dialog.spec.ts tests/components/web-agent-form-dialog.spec.ts --maxWorkers=2` GREEN，全量test/type-check/build exit0；提交 `fix(web): preserve form drafts during late skill content reads`。
+- [x] RED：正文读取开始后用户手输，迟到success/error都不覆盖；A→关闭→B、edit→create、卸载后的迟到响应不写新表单；连续输入又回到原占位文字仍算已编辑。正常未编辑仍回填，失败仍按旧逻辑清占位。
+- [x] 实现上节保护；既有“自动生成→getForm回填→手动修改→创建/patch”、setSubmitting、MCP transport watch及模型/工作流默认值回填全部保真。新控制仅丢弃过期自动读取，不接管生成流程或引入其他资源重排。
+- [x] `npm --prefix agent-web run test -- tests/components/skill-list.spec.ts tests/components/mcp-list.spec.ts tests/components/provider-list.spec.ts tests/components/provider-model-dialog.spec.ts tests/components/subagent-list.spec.ts tests/components/workflow-create-dialog.spec.ts tests/components/web-agent-form-dialog.spec.ts --maxWorkers=2` GREEN，全量test/type-check/build exit0；提交 `fix(web): preserve form drafts during late skill content reads`。
 
 ## Task 4：整段复核、七维验收与文档（UI03-D；T03-01–05）
 
