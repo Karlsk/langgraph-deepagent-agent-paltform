@@ -174,7 +174,7 @@ expose: {
 - 关闭自动重置回 `open()` 时的初始快照（新增为空、编辑为原始数据）
 - 提交方异步流程范式：`setSubmitting(true)` → 请求 → `setSubmitting(false)` → `close()` → `notifySuccess` → 表格 `refresh()`
 
-公共外观采用顶部标签、36px普通控件和14px正文，说明使用 `.app-form-help`（13px）。`WebAgentFormSection` 只接受 `title`、可选 `description` 与默认插槽，生成有名称的语义分区；不管理值、校验或请求。长内容在弹窗正文独立滚动，底部操作区保持可见，窄屏仍保留16px边距。原生字段可以显式使用 `.app-form` / `.app-form__control`，画布紧凑控件不自动迁移。
+公共外观采用顶部标签、36px普通控件和14px正文，说明使用 `.app-form-help`（13px）。`WebAgentFormSection` 只接受 `title`、可选 `description` 与默认插槽，生成有名称的语义分区；不管理值、校验或请求。长内容在弹窗正文独立滚动，每次打开从首字段开始，底部操作区保持可见，窄屏仍保留16px边距。原生字段可以显式使用 `.app-form` / `.app-form__control`，画布紧凑控件不自动迁移。
 
 本阶段结构样板是 Agent 的基础信息、模型与提示词、资源、权限四区，以及权限组的基础信息、审批规则两区。其余资源先继承容器外观，分区随各资源spec实施；现有详情、生成、发现模型等高级弹窗保留。分区不创建第二份模型，不修改 prop/rules、隐藏字段、未知合法值、API payload 或业务 loading。自动异步回填需要独立请求身份及用户编辑保护，不能用稳定的 getForm 对象识别打开上下文；显式生成回填沿原流程。
 

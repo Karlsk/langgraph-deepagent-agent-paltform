@@ -1,7 +1,7 @@
 # Web UI Spec03 公共表单与浮层外观 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-> 状态：用户于2026-10-17确认实施，四任务按计划执行。沿用当前会话实施、最后一次整段独立复核，不逐任务派发代理。
+> 状态：用户于2026-10-17确认实施，四任务已完成并通过范围内验收，见Spec03验证报告。沿用当前会话实施、最后一次整段独立复核，不逐任务派发代理。
 
 **Goal:** 完成 UI03-A–D/T03-01–05，统一共享表单容器，交付 Agent 长表单与权限组短表单样板，保持值、校验、回填及提交契约。
 
@@ -88,13 +88,13 @@ Task3技能读取采用本页私有 request generation + body编辑revision（fl
 
 **Interfaces:** 无新生产接口；继承inline + 最后一次fresh-context整段review，任务间连续推进，不重复询问执行方式。
 
-- [ ] 最终一次全量同时采集受影响覆盖率，核心≥80%；type-check/build exit0。核对生产diff仅前端、接口/依赖/DSL无改动、evidence跟踪数0；所有命令保留真实退出码。
-- [ ] 新建本轮专属loopback fake与浏览器页；1440×900/1280×800/1920×1080、768×900、390×844双主题，Agent/权限组新建与编辑、长提示词/说明/标签/错误、readonly/禁用/必填、真实Teleport下拉。测量dialog/client/scroll/footer/控件36px、横向边界，Tab到操作区、下拉Escape先关闭自身、表单Escape按原规则恢复快照。
-- [ ] 另检390×600 footer边界；异步正文用本地deferred且保留用户文字；技能显式生成回填/loading仅模拟API，不调用真实模型。上下文切换、原生数值/布尔/JSON不转换由集成回归证明；未实际验证原生IME时明确限制。其余独立详情/生成/发现弹窗不作为已迁移样板。
-- [ ] 单次fresh-context整段独立复核，交付本计划、Spec、五类Review Focus、所有裁决与raw证据；按影响重新分级，重要问题集中一次RED→GREEN修复、全量门禁重跑，不另开同范围review。保留未处理minor及所有裁决。
-- [ ] **先持久保存并核对**日志、基准/最终简短指纹、任务映射、裁决、复核及浏览器证据；临时scratch不能是唯一证据。交回rdp-verification完成七维适用验收、原spec状态/DoD/共享导航/简洁报告一致，不改契约迎合实现；本任务完成记录落盘后才删除本任务scratch。
-- [ ] 最后进入finishing-a-development-branch，沿用保留本地当前分支；不push/merge。关闭专属页/reset视口/停止专属服务，保留本地evidence。全部必需检查PASS后提交 `docs(web): close shared form surfaces verification`；其余资源与画布spec仍未实施。
+- [x] 最终一次全量同时采集受影响覆盖率，核心≥80%；type-check/build exit0。核对生产diff仅前端、接口/依赖/DSL无改动、evidence跟踪数0；所有命令保留真实退出码。
+- [x] 新建本轮专属loopback fake与浏览器页；1440×900/1280×800/1920×1080、768×900、390×844双主题，Agent/权限组新建与编辑、长提示词/说明/标签/错误、readonly/禁用/必填、真实Teleport下拉。测量dialog/client/scroll/footer/控件36px、横向边界，Tab到操作区、下拉Escape先关闭自身、表单Escape按原规则恢复快照。
+- [x] 另检390×600 footer边界；异步正文用本地deferred且保留用户文字；技能显式生成回填/loading仅模拟API，不调用真实模型。上下文切换、原生数值/布尔/JSON不转换由集成回归证明；未实际验证原生IME时明确限制。其余独立详情/生成/发现弹窗不作为已迁移样板。
+- [x] 单次fresh-context整段独立复核，交付本计划、Spec、五类Review Focus、所有裁决与raw证据；按影响重新分级，重要问题集中一次RED→GREEN修复、全量门禁重跑，不另开同范围review。保留未处理minor及所有裁决。
+- [x] **先持久保存并核对**日志、基准/最终简短指纹、任务映射、裁决、复核及浏览器证据；临时scratch不能是唯一证据。交回rdp-verification完成七维适用验收、原spec状态/DoD/共享导航/简洁报告一致，不改契约迎合实现；本任务完成记录落盘后才删除本任务scratch。
+- [x] 最后进入finishing-a-development-branch，沿用保留本地当前分支；不push/merge。关闭专属页/reset视口/停止专属服务，保留本地evidence。全部必需检查PASS后提交 `docs(web): close shared form surfaces verification`；其余资源与画布spec仍未实施。
 
 ## 自检与交接
 
-UI03-A→Task1/3；B→Task1；C→Task2/3；D→Task4。T03-01/02→Task1/2/4，03→Task2/4，04→Task1/2/3/4，05→Task1/2/4。公共四方法与Section接口在各任务一致；五类Review Focus均有测试或真实浏览器归属。计划准备不授权生产修改，等待用户审阅后沿用当前执行方式开始。
+UI03-A→Task1/3；B→Task1；C→Task2/3；D→Task4。T03-01/02→Task1/2/4，03→Task2/4，04→Task1/2/3/4，05→Task1/2/4。公共四方法与Section接口在各任务一致；五类Review Focus均有测试或真实浏览器归属。用户已确认实施；四任务沿用上述执行方式完成。
