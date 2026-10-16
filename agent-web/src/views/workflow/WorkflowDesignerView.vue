@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { useWorkflowIdentitySource } from '@/composables/useWorkflowAppIdentity'
+import { useWorkflowIdentitySource, type WorkflowAppIdentity } from '@/composables/useWorkflowAppIdentity'
 import { useConfirm } from '@/composables/useConfirm'
 import { useWorkflowEditorShortcuts } from '@/composables/useWorkflowEditorShortcuts'
 import { useWorkflowFieldDrafts } from '@/composables/useWorkflowFieldDrafts'
@@ -60,7 +60,18 @@ const designer = useWorkflowDesignerV2()
 const { definition, nodes, edges, selectedNodeId, isDirty, isSaving: saving, isLoading, fieldIssues, canSave,
   catalog, previewDefinition, previewWarnings, isValidating, preflight, loadCatalog, invalidateCatalog,
   startNew, load, save, replaceDefinition, updateDefinition, updateNodes, updateEdges, updateNodeJson } = designer
-useWorkflowIdentitySource(computed(() => { const d = definition.value; return d ? { workflowId: d.workflow_id || null, name: d.name, kind: d.kind, status: d.status, version: d.version } : null }))
+const documentIdentity = computed<WorkflowAppIdentity | null>(() => {
+  const d = definition.value
+  return d ? { workflowId: d.workflow_id || null, name: d.name, kind: d.kind, status: d.status, version: d.version } : null
+})
+const savedIdentity = shallowRef<WorkflowAppIdentity | null>(null)
+const leavingIdentity = ref(false)
+watch(() => route.fullPath, () => { leavingIdentity.value = false })
+// Only retain the small display projection; the editor remains the document authority.
+watch([documentIdentity, isDirty], ([identity, dirty]) => {
+  if (!dirty) savedIdentity.value = identity
+}, { immediate: true })
+useWorkflowIdentitySource(computed(() => leavingIdentity.value ? savedIdentity.value : documentIdentity.value))
 const completedInstances = ref<CanvasExecution[]>([])
 const completedRunId = ref<string | null>(null)
 const liveInstances = ref<CanvasExecution[]>([])
@@ -695,7 +706,11 @@ async function confirmDiscard(): Promise<boolean> {
   } catch { return false }
 }
 
-onBeforeRouteLeave(confirmDiscard)
+onBeforeRouteLeave(async () => {
+  const allowed = await confirmDiscard()
+  if (allowed) leavingIdentity.value = true
+  return allowed
+})
 onBeforeRouteUpdate(confirmDiscard)
 
 function resetRouteDraft(): void {

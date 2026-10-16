@@ -108,3 +108,14 @@ it('keeps designer, actions, running dialog and stream alive through navigation 
  const raw=wrapper.get('[data-testid="workflow-json"]');await raw.setValue('{unfinished');const element=raw.element
  await wrapper.get('[aria-label="打开工作流导航"]').trigger('click');await flushPromises();await wrapper.get('[data-testid="shell-nav-api"]').trigger('click');await flushPromises();expect(wrapper.get('aside').attributes('aria-modal')).toBe('true');await wrapper.get('[data-testid="workflow-navigation-close"]').trigger('click');await flushPromises();expect(wrapper.get('[data-testid="workflow-json"]').element).toBe(element);expect(raw.element).toHaveProperty('value','{unfinished')
 })
+it('restores saved identity after confirming discard, while cancellation retains the draft identity',async()=>{
+ const {wrapper,router}=await renderAt('/workflow/A/design')
+ await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify({...doc('A'),name:'Discarded edit'}));expect(wrapper.get('[data-testid="shell-title"]').text()).toBe('Discarded edit')
+ await router.push('/workflow/A/logs');await flushPromises();expect(router.currentRoute.value.name).toBe('workflow-design');expect(wrapper.get('[data-testid="shell-title"]').text()).toBe('Discarded edit')
+ confirm.mockResolvedValueOnce('confirm');await router.push('/workflow/A/logs');await flushPromises();expect(wrapper.get('[data-testid="shell-title"]').text()).toBe('Name A');await router.push('/workflow/A/monitoring');await flushPromises();expect(wrapper.get('[data-testid="shell-title"]').text()).toBe('Name A');expect(api.listWorkflows).not.toHaveBeenCalled()
+})
+it('continues projecting edits after new-to-saved route reuse',async()=>{
+ const {wrapper,router}=await renderAt('/workflow/new/design?workflowId=created&name=New')
+ await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify(doc('created')));await wrapper.get('[data-testid="save-button"]').trigger('click');await flushPromises();expect(router.currentRoute.value.name).toBe('workflow-design')
+ await wrapper.get('[data-testid="workflow-json"]').setValue(JSON.stringify({...server.created!,name:'New edit after creation'}));expect(wrapper.get('[data-testid="shell-title"]').text()).toBe('New edit after creation')
+})

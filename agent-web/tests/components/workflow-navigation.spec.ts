@@ -37,3 +37,6 @@ it('lets a foreground confirmation dialog receive focus and Escape',async()=>{
 it('moves focus out of the trigger when it becomes hidden on desktop',async()=>{
  const {wrapper,media}=await render();const trigger=wrapper.get('[data-testid="trigger"]');trigger.element.setAttribute('aria-controls','workflow-application-navigation');(trigger.element as HTMLElement).focus();media.resize(true);await flushPromises();expect(wrapper.get('aside').element.contains(document.activeElement)).toBe(true)
 })
+it('restores the narrow trigger when CSS hides and blurs the focused desktop sidebar before media dispatch',async()=>{
+ const {wrapper,media}=await render(true);const link=wrapper.get('[data-testid="shell-nav-design"]').element as HTMLElement;link.focus();link.blur();media.resize(false);await flushPromises();expect(document.activeElement).toBe(wrapper.get('[data-testid="trigger"]').element)
+})

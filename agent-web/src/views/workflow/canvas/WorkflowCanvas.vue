@@ -290,10 +290,20 @@ function onEdgesChange(changes: EdgeChange[]): void {
 </template>
 
 <style scoped>
-.workflow-canvas__topology { font-size: 12px; padding: 8px; border-bottom: 1px solid var(--color-border-default); }
+.workflow-canvas__topology { flex: 0 1 auto; max-height: 40%; overflow: auto; font-size: 12px; padding: 8px; border-bottom: 1px solid var(--color-border-default); }
 .workflow-canvas {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   width: 100%;
   height: 100%;
   background: var(--color-canvas-bg);
+}
+.workflow-canvas :deep(.vue-flow) {
+  flex: 1;
+  min-height: 0;
+  height: auto;
 }
 </style>

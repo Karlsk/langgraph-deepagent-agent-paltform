@@ -13,6 +13,7 @@ const hidden = computed(() => !wide.value && !props.navigationOpen)
 let media: MediaQueryList | undefined
 let backgroundHeader: HTMLElement | null = null
 let headerWasInert = false
+let lastFocused: Element | null = null
 function releaseHeader(): void {
   if (backgroundHeader) backgroundHeader.inert = headerWasInert
   backgroundHeader = null
@@ -52,11 +53,14 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 function onFocus(event: FocusEvent): void {
+  if (event.target instanceof Element && event.target !== document.body) lastFocused = event.target
   if (modal.value && !isForegroundDialog(event.target) && !side.value?.contains(event.target as Node)) focusNavigation()
 }
 function onMediaChange(event: MediaQueryListEvent): void {
-  const focusedInside = !!side.value?.contains(document.activeElement)
-  const focusedTrigger = document.activeElement?.getAttribute('aria-controls') === 'workflow-application-navigation'
+  // CSS may hide and blur the sidebar before the media event is dispatched.
+  const focused = document.activeElement === document.body ? lastFocused : document.activeElement
+  const focusedInside = !!side.value?.contains(focused)
+  const focusedTrigger = focused?.getAttribute('aria-controls') === 'workflow-application-navigation'
   wide.value = event.matches
   emit('update:navigationOpen', false)
   void nextTick(() => {
