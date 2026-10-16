@@ -1,0 +1,41 @@
+{
+  "task6-api-runtime-fixed.log": {
+    "sha256": "d338cbd3076158126a3af74f0992e3d008567de228cef741997638ac920c4706",
+    "bytes": 567
+  },
+  "task6-api-runtime.log": {
+    "sha256": "ee971b0d10b202d0490eae8cb29c4520e80e14a276255e16abe711c95bfe922b",
+    "bytes": 606
+  },
+  "task6-build.log": {
+    "sha256": "650abbfce87ec56352ed97638b1f1dd908ee3ea8a24585ae500b742302f47e35",
+    "bytes": 13298
+  },
+  "task6-check.log": {
+    "sha256": "abb5aea54f6ba93be606db481e0a8e561f5cd7f20b7dc89e50cca859b005fab0",
+    "bytes": 109
+  },
+  "task6-full.log": {
+    "sha256": "e7804c69b30b7fa10ca85517839064787feb7d42d0332a3ac89ac97583676512",
+    "bytes": 21389
+  },
+  "task6-red.log": {
+    "sha256": "1c43e8bdc0e3a75879ec055fbf760acaf00308db926723945d290bb1acf83c87",
+    "bytes": 2999
+  },
+  "task6-target.log": {
+    "sha256": "acd0c9496c9e7e2e2a98f05edc7cf8942d8a2cff0770bdae17a2095f9aa5444e",
+    "bytes": 954
+  },
+  "task6-type.log": {
+    "sha256": "b8ee705ba348b861ac08b577d0590c5e7cb4056ead97f250af50c167e1c793b2",
+    "bytes": 44
+  },
+  "task6-unit.log": {
+    "sha256": "21cc1f8f21c8f5a04d510c882a78aaad49dd98b3baa95cd3c22512138ef6e6fd",
+    "bytes": 20972
+  },
+  "source-sha256.json": {
+    "sha256": "627083bb7207cc12bb1ba6823190febb46495fe820110125bcc353136177453a"
+  }
+}

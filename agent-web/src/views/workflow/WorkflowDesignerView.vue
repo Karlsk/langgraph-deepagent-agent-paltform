@@ -25,6 +25,8 @@ import IoSchemaDialog from './IoSchemaDialog.vue'
 import CanvasContextMenu from './canvas/CanvasContextMenu.vue'
 import type { ContextMenuItem } from './canvas/CanvasContextMenu.vue'
 import { CANVAS_NOTE_ACTIONS } from './canvas/noteActions'
+import { reorderSourceBranches } from '@/workflow/branchEdits'
+import BranchPanel from './canvas/BranchPanel.vue'
 import NodeAddPreview from './canvas/NodeAddPreview.vue'
 import NodePickerDialog from './canvas/NodePickerDialog.vue'
 import DslPreviewDialog from './DslPreviewDialog.vue'
@@ -111,6 +113,20 @@ const saveState = computed(() => {
   return isNewMode.value ? '尚未创建' : '已保存'
 })
 const edgeDialogOpen = ref(false)
+let edgeDialogRevision = -1
+watch(edgeDialogOpen, open => { if (open) edgeDialogRevision = designer.revision.value }, { flush: 'sync' })
+function reorderBranches(payload: { source: string; orderedIndexes: number[]; revision: number }): void {
+  if (!definition.value || topologyReadonly.value || edgeDialogOpen.value || payload.revision !== designer.revision.value) return
+  try { if (designer.commitDocument(reorderSourceBranches(definition.value, payload.source, payload.orderedIndexes))) selectedEdgeId.value = null }
+  catch { ElMessage.warning('分支声明已变化，请重新选择。') }
+}
+function editBranch(payload: { index: number; revision: number }): void {
+  if (payload.revision === designer.revision.value && definition.value?.edges[payload.index]) onSelectEdge(`v2-edge-${payload.index}`)
+}
+function removeBranch(payload: { index: number; revision: number }): void {
+  if (!definition.value || topologyReadonly.value || edgeDialogOpen.value || payload.revision !== designer.revision.value || !definition.value.edges[payload.index]) return
+  if (designer.commitDocument({ ...definition.value, edges: definition.value.edges.filter((_, index) => index !== payload.index) })) selectedEdgeId.value = null
+}
 const topologyReadonly = computed(() => designer.publicationRefreshRequired.value || !canEdit.value || !definition.value || isSaving.value || nodeFormInvalid.value || nodeJsonInvalid.value || jsonInvalid.value || metaInvalid.value)
 /** 拓扑被冻结的具体原因；菜单 hint 与提示条共用，替代「存在未提交的草稿修改」这类静态文案。 */
 const draftBlockers = computed<string[]>(() => {
@@ -571,8 +587,10 @@ function onSelectEdge(id: string): void {
 }
 function onEdgeConfirm(patch: Pick<EdgeV2DTO, 'target' | 'condition' | 'label'>): void {
   if (topologyReadonly.value || !definition.value || !selectedEdgeId.value) return
+  if (edgeDialogRevision !== designer.revision.value) { ElMessage.warning('分支编辑已过期，请重新打开。'); return }
   const index = Number(selectedEdgeId.value.replace('v2-edge-', ''))
   const original = definition.value.edges[index]
+  if (!original) return
   const verdict = canConnectTaskNodes({ ...definition.value, edges: definition.value.edges.filter((_, i) => i !== index) }, original.source, patch.target)
   if (!verdict.ok) { ElMessage.warning(verdict.hint); return }
   const edges = definition.value.edges.map((edge, i) => i === index ? { ...edge, ...patch } : edge)
@@ -713,7 +731,9 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @loaded="completedInstances = $event" @select-node="onSelectNode" />
     <div class="designer-body">
-      <WorkflowCanvas ref="canvas" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="designer.publicationRefreshRequired.value || edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu" />
+      <WorkflowCanvas ref="canvas" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="designer.publicationRefreshRequired.value || edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
+        <template #branches><BranchPanel v-if="definition" :definition="definition" :revision="designer.revision.value" :source="selectedNodeId" :readonly="topologyReadonly || edgeDialogOpen || nodeConfigOpen || !!pendingAdd" @reorder="reorderBranches" @edit="editBranch" @remove="removeBranch" /></template>
+      </WorkflowCanvas>
       <section class="designer-json-panel" data-workflow-draft>
         <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
           <strong>边 · 按声明顺序</strong>

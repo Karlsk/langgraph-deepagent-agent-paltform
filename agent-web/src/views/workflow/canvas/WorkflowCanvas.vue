@@ -208,6 +208,7 @@ function onEdgesChange(changes: EdgeChange[]): void {
 <template>
   <div class="workflow-canvas">
     <aside class="workflow-canvas__topology">
+      <slot name="branches" />
       <p v-if="branches.length">fan-out：{{ branches.map(nameOf).join(', ') }}；实际汇合由服务端校验</p>
       <p v-if="joins.length">汇合候选：{{ joins.map(nameOf).join(', ') }}</p>
       <div v-for="loop in loops" :key="loop.key" :data-testid="`loop-boundary-${loop.key}`">

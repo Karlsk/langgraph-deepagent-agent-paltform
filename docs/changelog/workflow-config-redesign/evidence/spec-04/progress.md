@@ -37,7 +37,7 @@
 | E04 | 草稿controller、请求、保存/路由 | S04-04..06 | 自动回归PASS，最终验收待E10 | task3 |
 | E05 | editorHistory、shortcuts、规范保存 | S04-20..24 | 自动回归PASS，原生浏览器待E10 | task4 |
 | E06 | 添加预览、picker、issues/labels | S04-07..09 | 自动回归PASS，浏览器待E10 | task5 |
-| E07 | branchEdits/BranchPanel、条件控件与实际图运行 | S04-11..14 | NOT_RUN | Task6待建立 |
+| E07 | branchEdits/BranchPanel、条件控件与实际图运行 | S04-11..14 | 自动回归PASS，浏览器待E10 | task6 |
 | E08 | loopLayout/容器/成员预览、统一删除 | S04-15..18 | NOT_RUN | Task7待建立 |
 | E09 | overlay/debug/审计实例与history隔离 | S04-10/19 | NOT_RUN | Task8待建立 |
 | E10 | 独立复核、七维、PG、十浏览器场景、状态导航 | 全部DoD | NOT_RUN | Task9/final待建立 |
@@ -73,3 +73,6 @@ Task 4: complete (commits 3eaef6e..18ac843, tests: env NODE_OPTIONS=--require=/U
 
 - Task5: full FE1536/156, targeted127/5 and final navigation/canvas37/3, type-check/build pass. Three add entries select/configure a fresh UUID; adjacent preview supports explicit safe connection, cancel, conditional/Loop add-only and revision rejection. Current issue targets highlight Prompt/Bound fields; invalid indices and stale document tokens rejected. Scalar/add/delete conflicts carry node leaf paths; old projections do not resurrect document-deleted nodes. Evidence task5/.
 - Task5: Ruling: prior graph regression expected deleting a leaf even after the document changed that same leaf; revised its fixture to a truly independent deletion and added explicit overlapping-delete rejection — approved §4.22 requires retaining both sides on conflict — risk: concurrent edits now require explicit manual resolution instead of silently choosing the canvas.
+Task 5: complete (commits 18ac843..09bf62f, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/node-network-guard.cjs npm --prefix agent-web run test -- tests/views/workflow-editor-add.spec.ts tests/workflow/v2-issues.spec.ts tests/workflow/v2-graph.spec.ts tests/components/workflow-canvas.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  1.94s (transform 1.01s, setup 273ms, collect 1.48s, tests 489ms, environment 408ms, prepare 180ms))
+
+- Task6: full unit4460, FE1544/158, make check and type-check/build pass. Actual graph reverse-order comparisons change selected target; existing no-match raises ConditionNotMatchedError. Six real preview/PUT cases reject missing task outputs/provider or chat Answer, leaving no saved asset. Source-slot reorder preserves duplicate declarations/other sources; stale edge modal rejected. No fallback/constant-true branch generation. Evidence task6/; initial mistyped pytest class selected zero tests and is retained as a command error, corrected 16/16 passed.
