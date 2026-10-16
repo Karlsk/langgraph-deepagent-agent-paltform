@@ -7,7 +7,7 @@
 - 执行方式：继承Spec03已批准的当前会话实施，最后一次独立整段复核；不逐任务派实施者/复核者。计划批准前仅调查与文档准备。
 - 产品未上线，当前schema_version="2"；无旧版兼容/转换/迁移。保留快照/hash/pin/审计/SSE/chat history/草稿。
 - 前置：Spec01–03已实施；刚完成同源复验unit4452/FE1486、静态/构建通过，[基线日志/摘要](preflight/baseline.json)已持久保存。此前真实PG402/浏览器八场景仅作为已完成前置，不代替Spec04验收。Spec03原报告S03-18/19映射写反为已知文档Minor，不在本次暗改。
-- 当前：调查/计划准备完成；计划及§4.22已批准，Task 1实施中。其余E任务仍未实施，不把基线测试记成Spec04通过。
+- 当前：Task1–8实现与自动门禁完成；Task9独立复核、真实PG/浏览器及最终七维验收进行中，尚未宣称Spec04整体完成。
 
 ## 确认与未决
 
@@ -82,3 +82,6 @@ Task 6: complete (commits 09bf62f..6139d6f, tests: env NODE_OPTIONS=--require=/U
 Task 7: complete (commits 6139d6f..2657971, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/node-network-guard.cjs npm --prefix agent-web run test -- tests/views/workflow-loop-containers.spec.ts tests/workflow/loop-layout.spec.ts tests/workflow/spec04-flow-experiments.spec.ts tests/views/workflow-designer-real-flow.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  4.14s (transform 1.88s, setup 338ms, collect 4.62s, tests 1.46s, environment 743ms, prepare 277ms))
 
 - Task8: full FE1567/161, targeted25/6 + history/audit11/3, type-check/build pass. Temporary debug label/tab now accurate; run/execution/iteration/sub-run instances remain separate and persisted overlay displays its actual root version. Debug result, live events and completed audit reads leave document/history unchanged. Prior unmount suppression test already passed before guard change (characterization, not RED); new generation guard preserves lifecycle isolation. Evidence task8/.
+Task 8: complete (commits 2657971..a24e6aa, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/node-network-guard.cjs npm --prefix agent-web run test -- tests/components/workflow-instance-labels.spec.ts tests/components/workflow-run-overlay.spec.ts tests/views/workflow-editor-history.spec.ts tests/views/workflow-p6-sse-cross-path.spec.ts tests/views/workflow-p6-node-debug-cross-path.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  3.31s (transform 985ms, setup 293ms, collect 2.29s, tests 329ms, environment 1.00s, prepare 232ms))
+
+- Task9 preparation: one owned PG tmpfs container, exact identity/name/labels/15449 endpoint; migrated to w9e5c1a7f3d4. Retained-PG fixture permits suite04 while retaining all existing strict identity assertions. Initial empty random-port resource was verified and replaced, no unrelated container touched. Resource IDs/logs remain in plan workspace until final evidence persistence.

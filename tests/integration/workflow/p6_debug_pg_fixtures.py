@@ -55,7 +55,7 @@ def retained_identity() -> Any:
     container = os.environ.get("WORKFLOW_TEST_CONTAINER_NAME")
     identity = os.environ.get("WORKFLOW_TEST_CONTAINER_ID")
     suite = os.environ.get("WORKFLOW_TEST_SPEC", "02")
-    assert suite in {"02", "03"}
+    assert suite in {"02", "03", "04"}
     assert container and re.fullmatch(rf"pml-spec{suite}-final-pg-[a-f0-9]{{8}}", container)
     assert identity and re.fullmatch(r"[a-f0-9]{64}", identity)
     info = json.loads(subprocess.check_output(["docker", "inspect", container]))[0]  # noqa: S603,S607 — validated read-only argv

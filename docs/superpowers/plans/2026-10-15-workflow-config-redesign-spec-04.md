@@ -71,82 +71,82 @@
 **Files:** 同步CONTRACT-v2新增§4.22、Spec04；新增`agent-web/tests/workflow/spec04-flow-experiments.spec.ts`，证据`evidence/spec-04/preflight/`。继承EXP-P6-03已关闭事实，补本阶段尚未证明的事件，不重新声明已关闭实验未通过。
 **Interfaces:** 确认安装版本的nodeDragStart/nodeDrag/nodeDragStop、selectionDrag、位置change的dragging=false终态、dimensions/selection事件和screenToFlowCoordinate的实际形状；后续canvas仅按实测配方适配。
 
-- [ ] 使用真实已安装VueFlow挂载，探测多选拖动、Loop自定义renderer与外层handle、取消拖动/只读、父props回投是否触发位置回环；保存实际事件序列。禁止用stub声称原生鼠标已通过。
-- [ ] 对S04-01/20所需的“只有尺寸/选择变化不dirty”和“一次移动只提交一次”写行为RED；确认失败来自现有adapter而非依赖加载；产品修复归Task2/4。
-- [ ] 用户批准后同步末尾§4.22，固定前置记录和E01所有权表；unit/make check、FE原有全量/type-check/build，commit `docs(workflow): freeze spec 04 editor contract`。实验未证实则只阻断依赖它的canvas任务。
+- [x] 使用真实已安装VueFlow挂载，探测多选拖动、Loop自定义renderer与外层handle、取消拖动/只读、父props回投是否触发位置回环；保存实际事件序列。禁止用stub声称原生鼠标已通过。
+- [x] 对S04-01/20所需的“只有尺寸/选择变化不dirty”和“一次移动只提交一次”写行为RED；确认失败来自现有adapter而非依赖加载；产品修复归Task2/4。
+- [x] 用户批准后同步末尾§4.22，固定前置记录和E01所有权表；unit/make check、FE原有全量/type-check/build，commit `docs(workflow): freeze spec 04 editor contract`。实验未证实则只阻断依赖它的canvas任务。
 
 ## Task 2: E02/E03 原子文档操作与受控画布
 
 **Files:** 新editorDocument/documentEdits及`tests/workflow/editor-document.spec.ts`、`document-edits.spec.ts`；修改v2Graph、designer composable/View/Canvas；扩展现有v2-graph、designer-real-flow、保存/片段测试。
 **Interfaces:** 产出上表纯helper及`commitDocument(next): boolean`；所有成功内容安装重新建立baseline/provenance并仅一次revision。失败保留正式文档和待修冲突投影。
 
-- [ ] RED `one_action_installs_one_complete_document`：output字段+流outputs、真实/伪节点/便签移动、批量删除均一次安装；失败不得仅更新半份；no-op不dirty。表单、全文、图入口对同一合法编辑得到同一内容。
-- [ ] RED `projection_keeps_unknown_presence_order_and_duplicate_edges`：未知合法嵌套字段、缺省/null/0/false、两个逐字相同边、声明顺序、body数组与布局扩展键保真；并行全文/旧图独立修改合并，重叠冲突有定位且两份输入均保留。
-- [ ] RED `replacement_and_snippet_are_atomic`：重复/非法节点key、悬空边、非法ref形状拒绝并保留原稿；删除产生的语义缺失引用可留待修草稿；片段冲突/溢出失败零安装，成功一项；全文不按旧位置认节点。
-- [ ] 实现纯next计算和唯一commit；结构/引用语法边界与保存语义区分，正式校验仍调用原validate API。保留baseline三方合并，不添加另一份持久化图或执行校验器。
-- [ ] 运行上述专项确认RED→GREEN，再每任务门禁；commit `refactor(web): commit workflow document edits atomically`。
+- [x] RED `one_action_installs_one_complete_document`：output字段+流outputs、真实/伪节点/便签移动、批量删除均一次安装；失败不得仅更新半份；no-op不dirty。表单、全文、图入口对同一合法编辑得到同一内容。
+- [x] RED `projection_keeps_unknown_presence_order_and_duplicate_edges`：未知合法嵌套字段、缺省/null/0/false、两个逐字相同边、声明顺序、body数组与布局扩展键保真；并行全文/旧图独立修改合并，重叠冲突有定位且两份输入均保留。
+- [x] RED `replacement_and_snippet_are_atomic`：重复/非法节点key、悬空边、非法ref形状拒绝并保留原稿；删除产生的语义缺失引用可留待修草稿；片段冲突/溢出失败零安装，成功一项；全文不按旧位置认节点。
+- [x] 实现纯next计算和唯一commit；结构/引用语法边界与保存语义区分，正式校验仍调用原validate API。保留baseline三方合并，不添加另一份持久化图或执行校验器。
+- [x] 运行上述专项确认RED→GREEN，再每任务门禁；commit `refactor(web): commit workflow document edits atomically`。
 
 ## Task 3: E04 草稿登记、请求隔离与保存baseline
 
 **Files:** 新useWorkflowEditorDrafts；修改fieldDrafts/useWorkflowFieldDrafts、designer composable/View、相关弹窗及snippet；新`tests/composables/use-workflow-editor-drafts.spec.ts`，扩展route-reuse/field-drafts/save测试。
 **Interfaces:** 按nodeKey/fieldPath/弹窗source登记原文及阻断原因；活动注册释放与用户选择保留原文分离。load/save/preflight带文档上下文代次、revision及独立请求序号。
 
-- [ ] RED `unmount_releases_only_its_registration`：A卸载不清B，旧token的false不清新挂载错误；保留关闭重开原文，修复/放弃只清本来源；被删节点草稿可定位但不漂移到新UUID。
-- [ ] RED `late_requests_never_replace_later_edits`：A加载后编辑再返回、A→B→A路由、同revision旧请求finally、预检时继续编辑、save期间新编辑被现行锁拒绝；过期结果不安装catalog/正文/错误或解开新请求锁。
-- [ ] GREEN统一语法未提交、语义issue、网络busy、只读状态；语义错误不阻止修复。保存失败保留history/clean baseline与原文，成功安装正规内容，preview不改pin。
-- [ ] 专项命令 `npm --prefix agent-web run test -- tests/composables/use-workflow-editor-drafts.spec.ts tests/views/workflow-field-drafts.spec.ts tests/views/workflow-designer-route-reuse.spec.ts tests/composables/use-workflow-designer-save.spec.ts`；全门禁，commit `fix(web): isolate editor drafts and request lifecycles`。
+- [x] RED `unmount_releases_only_its_registration`：A卸载不清B，旧token的false不清新挂载错误；保留关闭重开原文，修复/放弃只清本来源；被删节点草稿可定位但不漂移到新UUID。
+- [x] RED `late_requests_never_replace_later_edits`：A加载后编辑再返回、A→B→A路由、同revision旧请求finally、预检时继续编辑、save期间新编辑被现行锁拒绝；过期结果不安装catalog/正文/错误或解开新请求锁。
+- [x] GREEN统一语法未提交、语义issue、网络busy、只读状态；语义错误不阻止修复。保存失败保留history/clean baseline与原文，成功安装正规内容，preview不改pin。
+- [x] 专项命令 `npm --prefix agent-web run test -- tests/composables/use-workflow-editor-drafts.spec.ts tests/views/workflow-field-drafts.spec.ts tests/views/workflow-designer-route-reuse.spec.ts tests/composables/use-workflow-designer-save.spec.ts`；全门禁，commit `fix(web): isolate editor drafts and request lifecycles`。
 
 ## Task 4: E05 有界history与交互事务
 
 **Files:** 新editorHistory/useWorkflowEditorShortcuts及对应workflow/composable测试；修改designer/View/Canvas/WorkflowActionsV2。
 **Interfaces:** 产出history纯函数及undo/redo/canUndo/canRedo；drag开始捕获基线，期间只预览，结束一次commit，取消恢复。普通提交清future；保存调用replaceEditorHistoryPresent，不新增用户操作项。
 
-- [ ] RED `history_is_isolated_bounded_and_content_only`：101次编辑总快照≤100、所有嵌套不共享、undo后新操作清redo、回到clean内容不dirty；恢复完整nodes/edges/body/outputs/fields/ui_layout，网络/选择/run不入栈。
-- [ ] RED `save_normalization_survives_undo_redo_and_resave`：保存version8/pin2/派生outputs→undo保留version8/status→redo恢复实际pin2→再保存version9；更早用户项仍可undo，保存失败栈不变；publish元信息同规则，不回退快照编号。
-- [ ] publish当前只emit published再触发load；改为在同一上下文锁内回读当前正文，调用规范保存安装边界替换当前项，不走清history的普通load。回读失败显示状态待刷新并阻断后续保存，不能用陈旧version继续提交；重试成功仍保留较早用户项。
-- [ ] RED真实VueFlow连续位置事件、混合伪节点/便签与多选拖动只一项，原地点击/尺寸事件零项；路由切换、全文切workflow身份或kind清history，不能恢复另一文档/格式。
-- [ ] GREEN接入纯history及事务结束；元信息独立安装。输入/代码/contenteditable/组合输入/弹窗/语法草稿优先保持原生undo，canvas支持平台快捷键及可见按钮。
-- [ ] 专项+全门禁，commit `feat(web): add bounded workflow undo and redo`。
+- [x] RED `history_is_isolated_bounded_and_content_only`：101次编辑总快照≤100、所有嵌套不共享、undo后新操作清redo、回到clean内容不dirty；恢复完整nodes/edges/body/outputs/fields/ui_layout，网络/选择/run不入栈。
+- [x] RED `save_normalization_survives_undo_redo_and_resave`：保存version8/pin2/派生outputs→undo保留version8/status→redo恢复实际pin2→再保存version9；更早用户项仍可undo，保存失败栈不变；publish元信息同规则，不回退快照编号。
+- [x] publish当前只emit published再触发load；改为在同一上下文锁内回读当前正文，调用规范保存安装边界替换当前项，不走清history的普通load。回读失败显示状态待刷新并阻断后续保存，不能用陈旧version继续提交；重试成功仍保留较早用户项。
+- [x] RED真实VueFlow连续位置事件、混合伪节点/便签与多选拖动只一项，原地点击/尺寸事件零项；路由切换、全文切workflow身份或kind清history，不能恢复另一文档/格式。
+- [x] GREEN接入纯history及事务结束；元信息独立安装。输入/代码/contenteditable/组合输入/弹窗/语法草稿优先保持原生undo，canvas支持平台快捷键及可见按钮。
+- [x] 专项+全门禁，commit `feat(web): add bounded workflow undo and redo`。
 
 ## Task 5: E06 三种添加入口与错误定位
 
 **Files:** 新`canvas/NodeAddPreview.vue`；修改picker/View/Canvas/WorkflowNode/v2Issues/labels；新组件和视图`workflow-editor-add.spec.ts`。
 **Interfaces:** 工具栏、右键、节点旁复用描述defaults、UUID及Task2 add/commit；节点旁payload携带source和预览锚点，确认前不改文档。
 
-- [ ] RED `all_add_entries_select_and_open_configuration`：三入口相同defaults，task可手动添加真实output、chat现行Answer配置；新UUID不重用；目录失败刷新保留文档，END不伪装可执行结果节点。
-- [ ] RED `adjacent_add_previews_connection_without_replacing_branches`：普通合法source预览显式连线；已有条件出口/Loop边界时默认只添加或让用户明确选择；取消零变更，确认添加+可选连线一项history。
-- [ ] RED `issue_navigation_uses_current_paths_and_identity`：同名node/重复边、错误索引、迟到issue；高亮/滚动/打开正确字段；失效引用可列举跳转，key仅高级信息可复制。
-- [ ] GREEN接入可见控件、选中新节点及聚焦配置；专项+全门禁，commit `feat(web): unify workflow adding and issue navigation`。
+- [x] RED `all_add_entries_select_and_open_configuration`：三入口相同defaults，task可手动添加真实output、chat现行Answer配置；新UUID不重用；目录失败刷新保留文档，END不伪装可执行结果节点。
+- [x] RED `adjacent_add_previews_connection_without_replacing_branches`：普通合法source预览显式连线；已有条件出口/Loop边界时默认只添加或让用户明确选择；取消零变更，确认添加+可选连线一项history。
+- [x] RED `issue_navigation_uses_current_paths_and_identity`：同名node/重复边、错误索引、迟到issue；高亮/滚动/打开正确字段；失效引用可列举跳转，key仅高级信息可复制。
+- [x] GREEN接入可见控件、选中新节点及聚焦配置；专项+全门禁，commit `feat(web): unify workflow adding and issue navigation`。
 
 ## Task 6: E07 有序条件分支与显式结果
 
 **Files:** 新branchEdits/BranchPanel及`tests/workflow/branch-edits.spec.ts`、`tests/views/workflow-branches.spec.ts`；修改ConditionEdgeDialog/ConditionTreeEditor/Canvas；新`tests/unit/workflow/test_spec04_branch_paths.py`（如现有运行用例不能直接证明排序/无匹配链路）。
 **Interfaces:** 产出reorderSourceBranches；消费Task2 revision和03 consumer DTO。所有分支提交为现有Edge.condition，普通无条件fan-out单独表达；无默认出口UI或配置。
 
-- [ ] RED `identical_and_similar_branches_keep_declaration_identity`：相同target不同条件、逐字相同边、其他source交错；排序只改所选source槽位，reload/全文/snippet保序，过期弹窗确认不改新边。
-- [ ] RED `typed_conditions_and_no_match_follow_runtime`：现有所有运算符、左右值及source完成值候选；单比较无AND/OR；互换两条均可命中条件，真实编译图+fake节点选中不同结果；全部不命中为ConditionNotMatchedError。
-- [ ] RED `missing_authored_result_fails_save`：实际preview/PUT拒绝task缺非空输出/正式提供者，chat缺Answer；不自动创建output、Answer、END连线或恒真边；发布的全成功路径证明仍沿既有门禁。
-- [ ] GREEN可见分支面板及排序/编辑/删除；展示first-match、未命中错误及发布issue，label不参与执行。专项+全门禁，commit `feat(web): edit ordered workflow branches explicitly`。
+- [x] RED `identical_and_similar_branches_keep_declaration_identity`：相同target不同条件、逐字相同边、其他source交错；排序只改所选source槽位，reload/全文/snippet保序，过期弹窗确认不改新边。
+- [x] RED `typed_conditions_and_no_match_follow_runtime`：现有所有运算符、左右值及source完成值候选；单比较无AND/OR；互换两条均可命中条件，真实编译图+fake节点选中不同结果；全部不命中为ConditionNotMatchedError。
+- [x] RED `missing_authored_result_fails_save`：实际preview/PUT拒绝task缺非空输出/正式提供者，chat缺Answer；不自动创建output、Answer、END连线或恒真边；发布的全成功路径证明仍沿既有门禁。
+- [x] GREEN可见分支面板及排序/编辑/删除；展示first-match、未命中错误及发布issue，label不参与执行。专项+全门禁，commit `feat(web): edit ordered workflow branches explicitly`。
 
 ## Task 7: E08 Loop容器与明确成员变更
 
 **Files:** 新loopLayout/LoopContainerNode/LoopMembershipDialog及对应测试；修改Canvas/View/LoopNodeForm/v2Graph；扩展真实Flow/Loop/snippet测试。
 **Interfaces:** 产出上表Loop纯helper。容器投影由已声明body与已有布局计算，保存绝对布局，不向DSL写VueFlow parentNode等字段；普通移动只改布局。
 
-- [ ] RED `container_moves_each_member_once_without_changing_body`：容器+已选成员、多Loop、未知布局字段、缺省坐标、取消/只读/保存锁，内部边和body顺序不变；一个拖动一项history。
-- [ ] RED `membership_changes_require_explicit_preview`：普通跨位置不自动离组；启用“调整成员”后拖入/移出展示完整body/layout预览，确认一次安装，取消恢复；禁止跨界边、共享成员、同图嵌套、body fan-out/回边，定位具体节点/边。
-- [ ] 本地检查只作保守交互反馈，不声明取代后端拓扑证明；内部未接完整可保留待修草稿，不生成执行边；正式预检完整展示错误，不通过过滤总报告伪造通过。
-- [ ] GREEN容器外层handles连接loop身份，成员内部边仍由DSL决定。显示foreach/while/parallel与上限，不把body数组顺序当执行序；删除复用01 keep-members/delete-members，全部入口一致，失效ref保留。
-- [ ] 专项+全门禁，commit `feat(web): orchestrate explicit loop containers and members`。
+- [x] RED `container_moves_each_member_once_without_changing_body`：容器+已选成员、多Loop、未知布局字段、缺省坐标、取消/只读/保存锁，内部边和body顺序不变；一个拖动一项history。
+- [x] RED `membership_changes_require_explicit_preview`：普通跨位置不自动离组；启用“调整成员”后拖入/移出展示完整body/layout预览，确认一次安装，取消恢复；禁止跨界边、共享成员、同图嵌套、body fan-out/回边，定位具体节点/边。
+- [x] 本地检查只作保守交互反馈，不声明取代后端拓扑证明；内部未接完整可保留待修草稿，不生成执行边；正式预检完整展示错误，不通过过滤总报告伪造通过。
+- [x] GREEN容器外层handles连接loop身份，成员内部边仍由DSL决定。显示foreach/while/parallel与上限，不把body数组顺序当执行序；删除复用01 keep-members/delete-members，全部入口一致，失效ref保留。
+- [x] 专项+全门禁，commit `feat(web): orchestrate explicit loop containers and members`。
 
 ## Task 8: E09 运行实例、临时debug与history隔离
 
 **Files:** 修改v2RunOverlay/WorkflowRunOverlay/WorkflowNode/LoopContainerNode/NodeDebugPanel及View；扩展v2-run-overlay、run-tree、task-stream、debug与history视图测试。
 **Interfaces:** 沿现有run_id+execution_id/instance_id、node_key、iteration_index、parent_run_id/sub_run_id。只读overlay及临时debug有各自状态；不改SSE/API或编译执行语义。
 
-- [ ] RED `iterations_and_child_runs_keep_separate_identity`：同名节点、多次迭代、不同run相同node_key、迟到事件/断线补读去重，移动容器仍定位原实例；每次执行分别显示而非最新值覆盖全部。
-- [ ] RED `debug_and_overlay_never_commit_document_or_history`：运行开始/完成/失败/历史详情、debug打开与结果、route/reset均不生成编辑项；新文档不安装旧运行结果，已钉版本标签准确。
-- [ ] GREEN未接历史实例的入口明确命名“临时调试”；已持久化实例入口展示准确run/version，复用当前trace详情与SSE补读。专项+全门禁，commit `fix(web): distinguish run instances from temporary debugging`。
+- [x] RED `iterations_and_child_runs_keep_separate_identity`：同名节点、多次迭代、不同run相同node_key、迟到事件/断线补读去重，移动容器仍定位原实例；每次执行分别显示而非最新值覆盖全部。
+- [x] RED `debug_and_overlay_never_commit_document_or_history`：运行开始/完成/失败/历史详情、debug打开与结果、route/reset均不生成编辑项；新文档不安装旧运行结果，已钉版本标签准确。
+- [x] GREEN未接历史实例的入口明确命名“临时调试”；已持久化实例入口展示准确run/version，复用当前trace详情与SSE补读。专项+全门禁，commit `fix(web): distinguish run instances from temporary debugging`。
 
 ## Task 9: E10 独立复核、七维验收与文档收口
 
