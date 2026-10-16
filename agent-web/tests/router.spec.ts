@@ -153,3 +153,23 @@ describe('认证路由守卫', () => {
     expect(router.currentRoute.value.name).toBe('llm')
   })
 })
+
+describe('workflow layout keeps authentication and route identity', () => {
+  it.each([
+    ['/workflow/new/design', 'design'], ['/workflow/demo/design', 'design'],
+    ['/workflow/demo/api', 'api'], ['/workflow/demo/logs', 'logs'], ['/workflow/demo/monitoring', 'monitoring'],
+  ])('%s uses workflow layout without making the route public', async (path, section) => {
+    hasUserTokenMock.mockReturnValue(false)
+    await router.push(path + '?origin=shell#panel')
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(router.currentRoute.value.query.redirect).toBe(path + '?origin=shell#panel')
+    hasUserTokenMock.mockReturnValue(true)
+    await router.push(path + '?origin=shell#panel')
+    expect(router.currentRoute.value.meta.layout).toBe('workflow')
+    expect(router.currentRoute.value.meta.workflowSection).toBe(section)
+    expect(router.currentRoute.value.meta.hideShell).not.toBe(true)
+  })
+  it('only the existing two authentication pages hide the shell', () => {
+    expect(router.getRoutes().filter(r => r.meta.hideShell).map(r => r.name).sort()).toEqual(['login', 'register'])
+  })
+})

@@ -12,7 +12,7 @@ import { Window } from 'happy-dom'
  * command 事件（与 chat-view.spec.ts 同款模式）。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, inject, provide } from 'vue'
+import { layoutComponents } from './fixtures/layout-components'
 import { mount } from '@vue/test-utils'
 
 import App from '@/App.vue'
@@ -43,89 +43,10 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ replace: (...args: unknown[]) => replaceMock(...args) }),
 }))
 
-/** 透传 stub：只渲染默认插槽，阻断真实 EP 组件渲染 */
-function passThrough(name: string) {
-  return defineComponent({
-    name,
-    inheritAttrs: false,
-    setup(_, { slots }) {
-      return () => h('div', { class: `${name.toLowerCase()}-stub` }, slots.default?.())
-    },
-  })
-}
-
-/** el-dropdown stub：item 点击经 provide/inject 冒泡 command */
-const COMMAND_KEY = Symbol('app-shell-dropdown-command')
-
-const ElDropdownStub = defineComponent({
-  name: 'ElDropdown',
-  emits: ['command'],
-  setup(_, { emit, slots }) {
-    provide(COMMAND_KEY, (command: string) => emit('command', command))
-    return () =>
-      h('div', { class: 'el-dropdown-stub' }, [
-        slots.default ? slots.default() : undefined,
-        slots.dropdown ? slots.dropdown() : undefined,
-      ])
-  },
-})
-
-const ElDropdownMenuStub = defineComponent({
-  name: 'ElDropdownMenu',
-  setup(_, { slots }) {
-    return () => h('div', { class: 'el-dropdown-menu-stub' }, slots.default?.())
-  },
-})
-
-const ElDropdownItemStub = defineComponent({
-  name: 'ElDropdownItem',
-  props: { command: String, disabled: Boolean },
-  setup(props, { slots }) {
-    const emitCommand = inject<(command: string) => void>(COMMAND_KEY)
-    return () =>
-      h(
-        'button',
-        {
-          class: 'el-dropdown-item-stub',
-          disabled: props.disabled,
-          onClick: () => emitCommand?.(props.command ?? ''),
-        },
-        slots.default?.(),
-      )
-  },
-})
-
-/** ElSubMenu 需同时渲染 #title 与默认插槽 */
-const ElSubMenuStub = defineComponent({
-  name: 'ElSubMenu',
-  setup(_, { slots }) {
-    return () =>
-      h('div', { class: 'el-sub-menu-stub' }, [
-        slots.title ? slots.title() : undefined,
-        slots.default ? slots.default() : undefined,
-      ])
-  },
-})
-
 function mountApp() {
   return mount(App, {
     global: {
-      components: {
-        ElContainer: passThrough('ElContainer'),
-        ElAside: passThrough('ElAside'),
-        ElHeader: passThrough('ElHeader'),
-        ElMain: passThrough('ElMain'),
-        ElMenu: passThrough('ElMenu'),
-        ElMenuItem: passThrough('ElMenuItem'),
-        ElSubMenu: ElSubMenuStub,
-        ElIcon: passThrough('ElIcon'),
-        ElAvatar: passThrough('ElAvatar'),
-        ElBreadcrumb: passThrough('ElBreadcrumb'),
-        ElBreadcrumbItem: passThrough('ElBreadcrumbItem'),
-        ElDropdown: ElDropdownStub,
-        ElDropdownMenu: ElDropdownMenuStub,
-        ElDropdownItem: ElDropdownItemStub,
-      },
+      components: layoutComponents,
     },
   })
 }
@@ -145,7 +66,7 @@ describe('App 壳层：右上角用户下拉', () => {
     // 触发器包在 el-dropdown stub 内
     expect(trigger.element.parentElement?.classList.contains('el-dropdown-stub')).toBe(true)
 
-    const menu = wrapper.find('.el-dropdown-menu-stub')
+    const menu = wrapper.find('.app-user .el-dropdown-menu-stub')
     expect(menu.exists()).toBe(true)
     expect(menu.text()).toContain('demo')
     expect(menu.text()).toContain('demo@example.com')
@@ -184,7 +105,7 @@ describe('App 壳层：右上角用户下拉', () => {
     currentUserValue = null
     const wrapper = mountApp()
 
-    const menu = wrapper.find('.el-dropdown-menu-stub')
+    const menu = wrapper.find('.app-user .el-dropdown-menu-stub')
     expect(menu.text()).toContain('未登录')
 
     const logoutItem = wrapper
