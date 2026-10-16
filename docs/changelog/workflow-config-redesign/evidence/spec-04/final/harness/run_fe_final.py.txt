@@ -1,0 +1,13 @@
+from pathlib import Path
+import os
+import subprocess
+
+root = Path.cwd()
+workspace = root / '.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04'
+files = subprocess.check_output(['git', 'diff', '--name-only', '35069cb997c0baa42744c18b8b36d384b5a0a690', '--', 'agent-web/src']).decode().splitlines()
+arguments = ['npm', '--prefix', 'agent-web', 'run', 'test', '--', '--maxWorkers=2', '--silent=passed-only', '--coverage']
+arguments += ['--coverage.include=' + name.removeprefix('agent-web/') for name in files]
+arguments += ['--coverage.reporter=json-summary', '--coverage.reporter=json', '--coverage.reporter=text', '--coverage.reportsDirectory=' + str(workspace / 'fe-coverage-final')]
+environment = os.environ.copy()
+environment['NODE_OPTIONS'] = '--require=' + str(workspace / 'node-network-guard.cjs')
+raise SystemExit(subprocess.call(arguments, env=environment))

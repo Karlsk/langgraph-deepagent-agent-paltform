@@ -1,0 +1,406 @@
+{
+  "before": {
+    "schema_version": "2",
+    "workflow_id": "browser_contract_parent",
+    "kind": "task",
+    "name": "Spec04 子流换版",
+    "description": "",
+    "status": "draft",
+    "entry_point": "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+    "version": 1,
+    "inputs": [],
+    "outputs": [
+      {
+        "key": "summary",
+        "type": "str",
+        "required": true,
+        "default": null,
+        "description": "",
+        "fields": null
+      }
+    ],
+    "features": {
+      "memory": null,
+      "streaming": false,
+      "timeout": 600,
+      "allow_private_networks": true
+    },
+    "config": {},
+    "secrets": {},
+    "state": {},
+    "max_cycles": 25,
+    "nodes": [
+      {
+        "key": "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+        "type": "subworkflow",
+        "name": "绑定子流",
+        "inputs": {},
+        "config": {
+          "workflow_id": "browser_child",
+          "version": 2,
+          "inputs_mapping": {
+            "amount": 0
+          },
+          "timeout": 600
+        },
+        "outputs": [
+          {
+            "key": "summary",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      },
+      {
+        "key": "148ed567-bbd3-4a67-9a77-8d094f17857f",
+        "type": "output",
+        "name": "返回结果",
+        "inputs": {
+          "summary": {
+            "ref": [
+              "nodes",
+              "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+              "outputs",
+              "summary"
+            ]
+          }
+        },
+        "config": {},
+        "outputs": [
+          {
+            "key": "summary",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      }
+    ],
+    "edges": [
+      {
+        "source": "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+        "target": "148ed567-bbd3-4a67-9a77-8d094f17857f",
+        "condition": null,
+        "label": null
+      },
+      {
+        "source": "148ed567-bbd3-4a67-9a77-8d094f17857f",
+        "target": "END",
+        "condition": null,
+        "label": null
+      }
+    ],
+    "ui_layout": {},
+    "metadata": {}
+  },
+  "saved": {
+    "schema_version": "2",
+    "workflow_id": "browser_contract_parent",
+    "kind": "task",
+    "name": "Spec04 子流换版",
+    "description": "pin history browser",
+    "status": "draft",
+    "entry_point": "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+    "version": 2,
+    "inputs": [],
+    "outputs": [
+      {
+        "key": "summary",
+        "type": "str",
+        "required": true,
+        "default": null,
+        "description": "",
+        "fields": null
+      }
+    ],
+    "features": {
+      "memory": null,
+      "streaming": false,
+      "timeout": 600,
+      "allow_private_networks": true
+    },
+    "config": {},
+    "secrets": {},
+    "state": {},
+    "max_cycles": 25,
+    "nodes": [
+      {
+        "key": "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+        "type": "subworkflow",
+        "name": "绑定子流",
+        "inputs": {},
+        "config": {
+          "workflow_id": "browser_child",
+          "version": 2,
+          "inputs_mapping": {
+            "amount": 0
+          },
+          "timeout": 600
+        },
+        "outputs": [
+          {
+            "key": "summary",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      },
+      {
+        "key": "148ed567-bbd3-4a67-9a77-8d094f17857f",
+        "type": "output",
+        "name": "返回结果",
+        "inputs": {
+          "summary": {
+            "ref": [
+              "nodes",
+              "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+              "outputs",
+              "summary"
+            ]
+          }
+        },
+        "config": {},
+        "outputs": [
+          {
+            "key": "summary",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      }
+    ],
+    "edges": [
+      {
+        "source": "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+        "target": "148ed567-bbd3-4a67-9a77-8d094f17857f",
+        "condition": null,
+        "label": null
+      },
+      {
+        "source": "148ed567-bbd3-4a67-9a77-8d094f17857f",
+        "target": "END",
+        "condition": null,
+        "label": null
+      }
+    ],
+    "ui_layout": {},
+    "metadata": {}
+  },
+  "undo": {
+    "schema_version": "2",
+    "name": "Spec04 子流换版",
+    "description": "",
+    "entry_point": "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+    "inputs": [],
+    "outputs": [
+      {
+        "key": "summary",
+        "type": "str",
+        "required": true,
+        "default": null,
+        "description": "",
+        "fields": null
+      }
+    ],
+    "features": {
+      "memory": null,
+      "streaming": false,
+      "timeout": 600,
+      "allow_private_networks": true
+    },
+    "config": {},
+    "secrets": {},
+    "state": {},
+    "max_cycles": 25,
+    "nodes": [
+      {
+        "key": "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+        "type": "subworkflow",
+        "name": "绑定子流",
+        "inputs": {},
+        "config": {
+          "workflow_id": "browser_child",
+          "version": 2,
+          "inputs_mapping": {
+            "amount": 0
+          },
+          "timeout": 600
+        },
+        "outputs": [
+          {
+            "key": "summary",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      },
+      {
+        "key": "148ed567-bbd3-4a67-9a77-8d094f17857f",
+        "type": "output",
+        "name": "返回结果",
+        "inputs": {
+          "summary": {
+            "ref": [
+              "nodes",
+              "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+              "outputs",
+              "summary"
+            ]
+          }
+        },
+        "config": {},
+        "outputs": [
+          {
+            "key": "summary",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      }
+    ],
+    "edges": [
+      {
+        "source": "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+        "target": "148ed567-bbd3-4a67-9a77-8d094f17857f",
+        "condition": null,
+        "label": null
+      },
+      {
+        "source": "148ed567-bbd3-4a67-9a77-8d094f17857f",
+        "target": "END",
+        "condition": null,
+        "label": null
+      }
+    ],
+    "ui_layout": {},
+    "metadata": {},
+    "workflow_id": "browser_contract_parent",
+    "kind": "task",
+    "version": 2,
+    "status": "draft"
+  },
+  "redo": {
+    "schema_version": "2",
+    "name": "Spec04 子流换版",
+    "description": "pin history browser",
+    "entry_point": "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+    "inputs": [],
+    "outputs": [
+      {
+        "key": "summary",
+        "type": "str",
+        "required": true,
+        "default": null,
+        "description": "",
+        "fields": null
+      }
+    ],
+    "features": {
+      "memory": null,
+      "streaming": false,
+      "timeout": 600,
+      "allow_private_networks": true
+    },
+    "config": {},
+    "secrets": {},
+    "state": {},
+    "max_cycles": 25,
+    "nodes": [
+      {
+        "key": "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+        "type": "subworkflow",
+        "name": "绑定子流",
+        "inputs": {},
+        "config": {
+          "workflow_id": "browser_child",
+          "version": 2,
+          "inputs_mapping": {
+            "amount": 0
+          },
+          "timeout": 600
+        },
+        "outputs": [
+          {
+            "key": "summary",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      },
+      {
+        "key": "148ed567-bbd3-4a67-9a77-8d094f17857f",
+        "type": "output",
+        "name": "返回结果",
+        "inputs": {
+          "summary": {
+            "ref": [
+              "nodes",
+              "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+              "outputs",
+              "summary"
+            ]
+          }
+        },
+        "config": {},
+        "outputs": [
+          {
+            "key": "summary",
+            "type": "str",
+            "required": true,
+            "default": null,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      }
+    ],
+    "edges": [
+      {
+        "source": "cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24",
+        "target": "148ed567-bbd3-4a67-9a77-8d094f17857f",
+        "condition": null,
+        "label": null
+      },
+      {
+        "source": "148ed567-bbd3-4a67-9a77-8d094f17857f",
+        "target": "END",
+        "condition": null,
+        "label": null
+      }
+    ],
+    "ui_layout": {},
+    "metadata": {},
+    "workflow_id": "browser_contract_parent",
+    "kind": "task",
+    "version": 2,
+    "status": "draft"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "links": "all changed Markdown targets exist",
+  "tasks": "all actual task lines checked; instructional checkbox example ignored",
+  "semantics": 24,
+  "workspace_removed": true
+}

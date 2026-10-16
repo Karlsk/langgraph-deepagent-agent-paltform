@@ -1,0 +1,185 @@
+{
+  "status": "PASS",
+  "recorded_at": "2026-10-16T06:01:28.780476+00:00",
+  "source_head": "f75a3dfa293c63e989deab85cab39f14d9e6b6b5",
+  "base": "35069cb997c0baa42744c18b8b36d384b5a0a690",
+  "branch": "workflow-reimp",
+  "worktree": false,
+  "python": "3.13.11 | packaged by Anaconda, Inc. | (main, Dec 10 2025, 21:21:08) [Clang 20.1.8 ]",
+  "node": "v25.6.1",
+  "dependencies": {
+    "fastapi": "0.121.0",
+    "langgraph": "1.2.11",
+    "langchain": "1.3.15",
+    "langchain-openai": "1.0.2",
+    "sqlalchemy": "2.0.40",
+    "psycopg2-binary": "2.9.10",
+    "pytest": "8.3.5",
+    "pytest-cov": "7.1.0",
+    "rich": "15.0.0"
+  },
+  "backend_coverage": {
+    "covered_lines": 7897,
+    "num_statements": 8381,
+    "percent_covered": 94.22503281231357,
+    "percent_covered_display": "94",
+    "missing_lines": 484,
+    "excluded_lines": 42,
+    "percent_statements_covered": 94.22503281231357,
+    "percent_statements_covered_display": "94"
+  },
+  "frontend_coverage": {
+    "lines": {
+      "total": 2743,
+      "covered": 2720,
+      "skipped": 0,
+      "pct": 99.16
+    },
+    "statements": {
+      "total": 2743,
+      "covered": 2720,
+      "skipped": 0,
+      "pct": 99.16
+    },
+    "functions": {
+      "total": 358,
+      "covered": 328,
+      "skipped": 0,
+      "pct": 91.62
+    },
+    "branches": {
+      "total": 2355,
+      "covered": 2138,
+      "skipped": 0,
+      "pct": 90.78
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "new_core_line_coverage": 97.11538461538461,
+  "changed_frontend_modules": 27,
+  "commands": [
+    {
+      "name": "backend_unit_coverage_durations",
+      "command": "UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache PYTHONPATH=<workspace>:<repo> COVERAGE_FILE=<workspace>/.coverage-final uv run --no-sync pytest -m unit -p verify_plugin --strict-markers --cov=app/workflow --cov-report=term-missing --cov-report=json:<workspace>/backend-coverage.json --durations=10",
+      "exit_code": 0,
+      "log": "logs/task9-unit-final.log.gz",
+      "result": "4460 passed, 469 deselected, 332 warnings",
+      "seconds": 219.72
+    },
+    {
+      "name": "frontend_all_changed_coverage",
+      "command": "python3 <workspace>/run_fe_final.py; exact npm arguments preserved in harness/run_fe_final.py.txt",
+      "exit_code": 0,
+      "log": "logs/task9-frontend-accepted.log.gz",
+      "result": "1576 passed /164 files",
+      "seconds": 58.68
+    },
+    {
+      "name": "static",
+      "command": "UV_CACHE_DIR=/private/tmp/workflow-config-redesign-uv-cache make check",
+      "exit_code": 0,
+      "log": "logs/task9-check-final.log.gz",
+      "result": "ruff pass; pyright 0 errors, 0 warnings"
+    },
+    {
+      "name": "compile",
+      "command": "uv run --no-sync python -m compileall -q app/workflow tests",
+      "exit_code": 0,
+      "log": "logs/task9-compile-final.log.gz"
+    },
+    {
+      "name": "frontend_type",
+      "command": "npm --prefix agent-web run type-check",
+      "exit_code": 0,
+      "log": "logs/task9-fe-type-accepted.log.gz"
+    },
+    {
+      "name": "production_build",
+      "command": "npm --prefix agent-web run build -- --outDir <workspace>/build-accepted",
+      "exit_code": 0,
+      "log": "logs/task9-build-accepted.log.gz",
+      "result": "Vite production settings; pre-existing >500KB chunk warning"
+    },
+    {
+      "name": "owned_postgres_full",
+      "command": "python3 <workspace>/run_pg.py pytest tests/integration/workflow -p verify_plugin --strict-markers --durations=10",
+      "exit_code": 0,
+      "log": "logs/task9-pg-corrected.log.gz",
+      "result": "402 passed, 2 warnings",
+      "seconds": 125.45
+    },
+    {
+      "name": "owned_postgres_browser_readonly",
+      "command": "python3 <workspace>/run_pg.py python <workspace>/read_browser_pg.py",
+      "exit_code": 0,
+      "log": "logs/task9-pg-browser-assertions2.log.gz",
+      "result": "snapshots1..5/hash/pin; left/right/unmatched;4 loop instances;0 temporary debug audit rows"
+    },
+    {
+      "name": "frozen_public_contract",
+      "command": "uv run --no-sync pytest tests/unit/workflow/test_p4_signature_contract.py tests/unit/workflow/test_node_descriptors.py -m unit --strict-markers -q",
+      "exit_code": 0,
+      "log": "logs/task9-frozen-contract.log.gz",
+      "result": "17 passed",
+      "seconds": 0.18
+    },
+    {
+      "name": "public_surface_bytes",
+      "command": "git diff --exit-code 35069cb9 -- app agent-web/src/api agent-web/src/workflow/v2Model.ts uv.lock agent-web/package-lock.json",
+      "exit_code": 0,
+      "log": "logs/task9-public-surface.log.gz",
+      "result": "unchanged"
+    },
+    {
+      "name": "dependency_direction",
+      "command": "rg -n '^\\s*(from|import) app\\.core' app/workflow --glob '!api.py' --glob '!auth.py' --glob '!security.py'",
+      "search_exit_code": 1,
+      "assert_no_match_exit_code": 0,
+      "log": "logs/task9-dependency-direction.log.gz",
+      "result": "no disallowed imports; existing security adapter unchanged"
+    },
+    {
+      "name": "isolated_import",
+      "command": "PYTHONPATH=<workspace>:<repo> LANGFUSE_ENABLED=false LANGFUSE_TRACING_ENABLED=false uv run --no-sync python -X importtime -c import_app_main",
+      "exit_code": 0,
+      "log": "logs/task9-import-final.log.gz",
+      "result": "isolated_app_import_ok; all TCP and real HTTP transport denied",
+      "seconds": 3.739784
+    },
+    {
+      "name": "real_browser",
+      "command": "Codex in-app browser UI; actual native mouse/keyboard and DOM read-only assertions",
+      "status": "PASS",
+      "evidence": "browser/",
+      "result": "10/10 families; synthetic CompositionEvent explicitly distinguished from OS IME"
+    },
+    {
+      "name": "task9_exact_source_acceptance",
+      "command": "uv run --no-sync python <workspace>/verify_final.py",
+      "exit_code": 0,
+      "log": "task-9-tests.log",
+      "result": "Persisted full-gate outputs and exact source hashes matched; no duplicate full execution claimed"
+    },
+    {
+      "name": "resource_cleanup",
+      "command": "uv run --no-sync python <workspace>/cleanup_pg.py",
+      "exit_code": 0,
+      "log": "logs/task9-resource-cleanup.log.gz",
+      "result": "exact owned container removed; API/Vite stopped;8009/5179/15449 released; owned tab logged out/closed"
+    }
+  ],
+  "evidence_reuse": "Backend production and tests/lock/config unchanged during final FE corrections; final backend run applies byte-for-byte. Frontend rerun after all product corrections. Browser fixtures live in a separate owned schema; no deployment resources.",
+  "network": "Unit: real HTTP/TCP denied. PG/browser Python: only verified loopback15449 allowed; browser CSP self-only, fake model/tool transport.",
+  "not_claimed": [
+    "OS-native IME candidate-window automation",
+    "production load/throughput SLA",
+    "historical DSL compatibility",
+    "live external LLM/tools",
+    "browser MemorySaver as PG checkpoint evidence"
+  ]
+}

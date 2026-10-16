@@ -1,0 +1,280 @@
+{
+  "saved": {
+    "schema_version": "2",
+    "workflow_id": "browser_python",
+    "kind": "task",
+    "name": "Spec04 Python参数",
+    "description": "",
+    "status": "draft",
+    "entry_point": "fdfeef39-e06a-4c47-a2b0-ef330299c401",
+    "version": 2,
+    "inputs": [],
+    "outputs": [
+      {
+        "key": "count",
+        "type": "int",
+        "required": true,
+        "default": null,
+        "description": "",
+        "fields": null
+      },
+      {
+        "key": "flag",
+        "type": "bool",
+        "required": true,
+        "default": null,
+        "description": "",
+        "fields": null
+      }
+    ],
+    "features": {
+      "memory": null,
+      "streaming": false,
+      "timeout": 600,
+      "allow_private_networks": true
+    },
+    "config": {},
+    "secrets": {},
+    "state": {},
+    "max_cycles": 25,
+    "nodes": [
+      {
+        "key": "fdfeef39-e06a-4c47-a2b0-ef330299c401",
+        "type": "python",
+        "name": "Python参数",
+        "inputs": {
+          "count": 0,
+          "flag": false
+        },
+        "config": {
+          "code": "def main(count, flag): return {'count':count, 'flag':flag}",
+          "sandboxed": true
+        },
+        "outputs": [
+          {
+            "key": "count",
+            "type": "int",
+            "required": true,
+            "description": "",
+            "fields": null
+          },
+          {
+            "key": "flag",
+            "type": "bool",
+            "required": true,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      },
+      {
+        "key": "a84d26ed-40f0-4fa1-8f45-5e3c398262bd",
+        "type": "output",
+        "name": "返回结果",
+        "inputs": {
+          "count": {
+            "ref": [
+              "nodes",
+              "fdfeef39-e06a-4c47-a2b0-ef330299c401",
+              "outputs",
+              "count"
+            ]
+          },
+          "flag": {
+            "ref": [
+              "nodes",
+              "fdfeef39-e06a-4c47-a2b0-ef330299c401",
+              "outputs",
+              "flag"
+            ]
+          }
+        },
+        "config": {},
+        "outputs": [
+          {
+            "key": "count",
+            "type": "int",
+            "required": true,
+            "description": "",
+            "fields": null
+          },
+          {
+            "key": "flag",
+            "type": "bool",
+            "required": true,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      }
+    ],
+    "edges": [
+      {
+        "source": "a84d26ed-40f0-4fa1-8f45-5e3c398262bd",
+        "target": "END",
+        "condition": null,
+        "label": null
+      },
+      {
+        "source": "fdfeef39-e06a-4c47-a2b0-ef330299c401",
+        "target": "a84d26ed-40f0-4fa1-8f45-5e3c398262bd",
+        "condition": null,
+        "label": null
+      }
+    ],
+    "ui_layout": {
+      "nodes": {
+        "fdfeef39-e06a-4c47-a2b0-ef330299c401": {
+          "x": 60,
+          "y": 80
+        },
+        "a84d26ed-40f0-4fa1-8f45-5e3c398262bd": {
+          "x": 450,
+          "y": 230
+        }
+      }
+    },
+    "metadata": {}
+  },
+  "reload": {
+    "schema_version": "2",
+    "workflow_id": "browser_python",
+    "kind": "task",
+    "name": "Spec04 Python参数",
+    "description": "",
+    "status": "draft",
+    "entry_point": "fdfeef39-e06a-4c47-a2b0-ef330299c401",
+    "version": 2,
+    "inputs": [],
+    "outputs": [
+      {
+        "key": "count",
+        "type": "int",
+        "required": true,
+        "default": null,
+        "description": "",
+        "fields": null
+      },
+      {
+        "key": "flag",
+        "type": "bool",
+        "required": true,
+        "default": null,
+        "description": "",
+        "fields": null
+      }
+    ],
+    "features": {
+      "memory": null,
+      "streaming": false,
+      "timeout": 600,
+      "allow_private_networks": true
+    },
+    "config": {},
+    "secrets": {},
+    "state": {},
+    "max_cycles": 25,
+    "nodes": [
+      {
+        "key": "fdfeef39-e06a-4c47-a2b0-ef330299c401",
+        "type": "python",
+        "name": "Python参数",
+        "inputs": {
+          "count": 0,
+          "flag": false
+        },
+        "config": {
+          "code": "def main(count, flag): return {'count':count, 'flag':flag}",
+          "sandboxed": true
+        },
+        "outputs": [
+          {
+            "key": "count",
+            "type": "int",
+            "required": true,
+            "description": "",
+            "fields": null
+          },
+          {
+            "key": "flag",
+            "type": "bool",
+            "required": true,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      },
+      {
+        "key": "a84d26ed-40f0-4fa1-8f45-5e3c398262bd",
+        "type": "output",
+        "name": "返回结果",
+        "inputs": {
+          "count": {
+            "ref": [
+              "nodes",
+              "fdfeef39-e06a-4c47-a2b0-ef330299c401",
+              "outputs",
+              "count"
+            ]
+          },
+          "flag": {
+            "ref": [
+              "nodes",
+              "fdfeef39-e06a-4c47-a2b0-ef330299c401",
+              "outputs",
+              "flag"
+            ]
+          }
+        },
+        "config": {},
+        "outputs": [
+          {
+            "key": "count",
+            "type": "int",
+            "required": true,
+            "description": "",
+            "fields": null
+          },
+          {
+            "key": "flag",
+            "type": "bool",
+            "required": true,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      }
+    ],
+    "edges": [
+      {
+        "source": "a84d26ed-40f0-4fa1-8f45-5e3c398262bd",
+        "target": "END",
+        "condition": null,
+        "label": null
+      },
+      {
+        "source": "fdfeef39-e06a-4c47-a2b0-ef330299c401",
+        "target": "a84d26ed-40f0-4fa1-8f45-5e3c398262bd",
+        "condition": null,
+        "label": null
+      }
+    ],
+    "ui_layout": {
+      "nodes": {
+        "fdfeef39-e06a-4c47-a2b0-ef330299c401": {
+          "x": 60,
+          "y": 80
+        },
+        "a84d26ed-40f0-4fa1-8f45-5e3c398262bd": {
+          "x": 450,
+          "y": 230
+        }
+      }
+    },
+    "metadata": {}
+  }
+}

@@ -1,0 +1,250 @@
+- complementary:
+  - generic: A
+  - strong: Agent Web
+  - generic: AI Agent Platform
+  - generic "spec04-browser@example.test"
+  - menubar:
+    - menuitem "对话":
+      - text: 对话
+    - menuitem "AgentApp 总览":
+      - text: AgentApp 总览
+    - menuitem "工作流管理":
+      - text: 工作流管理
+    - menuitem "Agent 管理":
+      - text: Agent 管理
+    - menuitem "子代理管理":
+      - text: 子代理管理
+    - menuitem "技能管理":
+      - text: 技能管理
+    - menuitem "MCP 管理":
+      - text: MCP 管理
+    - menuitem "模型管理":
+      - generic: 模型管理
+    - menuitem "系统设置":
+      - generic: 系统设置
+  - button "折叠侧边栏":
+  - generic: v0.1.0
+- button "全屏":
+- button "切换主题":
+- button "用户信息":
+- navigation "Breadcrumb":
+  - link "首页"
+- strong: 编辑工作流
+- main:
+  - link "返回工作流管理":
+    - /url: /workflow
+    - text: ←
+  - generic: S
+  - strong: Spec04 Python参数
+  - generic: 任务型 · 有未保存修改
+  - generic: draft · v2
+  - navigation "工作流应用导航":
+    - link "访问 API":
+      - /url: /workflow/browser_python/api
+    - link "日志":
+      - /url: /workflow/browser_python/logs
+    - link "监测":
+      - /url: /workflow/browser_python/monitoring
+  - button "添加节点"
+  - button "撤销"
+  - button "重做" [disabled]
+  - button "复制选区" [disabled]
+  - button "粘贴片段"
+  - button "属性"
+  - button "返回结果"
+  - button "Secrets"
+  - button "预览"
+  - button "导入"
+  - button "预检（不保存）"
+  - button "读取已保存目录" [disabled]
+  - generic: 暂定候选
+  - button "保存"
+  - region "工作流发布与运行":
+    - textbox "发布备注（可选）"
+    - button "发布已保存版本" [disabled]
+    - button "版本历史"
+    - button "Task 试运行" [disabled]
+    - paragraph: 请先保存有效的编辑内容，再发布或试运行。
+  - complementary:
+    - region "有序分支":
+      - text: 分支来源
+      - combobox "分支来源":
+        - option "Python参数"
+        - option "步骤 01"
+        - option "步骤 02"
+        - option "步骤 03"
+        - option "步骤 04"
+        - option "步骤 05"
+        - option "步骤 06"
+        - option "步骤 07"
+        - option "步骤 08"
+        - option "步骤 09"
+        - option "步骤 10"
+        - option "步骤 11"
+        - option "步骤 12"
+        - option "步骤 13"
+        - option "步骤 14"
+        - option "步骤 15"
+        - option "步骤 16"
+        - option "步骤 17"
+        - option "步骤 18"
+        - option "步骤 19"
+        - option "步骤 20"
+        - option "步骤 21"
+        - option "步骤 22"
+        - option "步骤 23"
+        - option "步骤 24"
+        - option "步骤 25"
+        - option "步骤 26"
+        - option "步骤 27"
+        - option "步骤 28"
+        - option "返回结果" [selected]
+      - paragraph: 条件从上到下 first-match；全部未命中会报错。多个无条件出口表示并行。
+      - list:
+        - generic: 无条件 → END
+        - button "上移" [disabled]
+        - button "下移" [disabled]
+        - button "编辑"
+        - button "删除"
+  - strong: 开始
+  - generic: 0 个字段
+  - generic: 用户输入 Schema
+  - generic: 🐍
+  - generic: Python参数
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 01
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 02
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 03
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 04
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 05
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 06
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 07
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 08
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 09
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 10
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 11
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 12
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 13
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 14
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 15
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 16
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 17
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 18
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 19
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 20
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 21
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 22
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 23
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 24
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 25
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 26
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 27
+  - button "在节点旁添加": ＋
+  - generic: 🐍
+  - generic: 步骤 28
+  - button "在节点旁添加": ＋
+  - generic: 🏁
+  - generic: 返回结果
+  - button "在节点旁添加": ＋
+  - generic: ⏹
+  - generic: END
+  - button:
+  - button [disabled]:
+  - button:
+  - button:
+  - img "Vue Flow mini map"
+  - navigation "按声明顺序选择边":
+    - strong: 边 · 按声明顺序
+    - list:
+      - button "1 · fdfeef39-e06a-4c47-a2b0-ef330299c401 → f973a049-4afa-4edb-84fd-add527e7fe3c · 无条件"
+      - button "2 · f973a049-4afa-4edb-84fd-add527e7fe3c → c063260e-9730-471c-b769-ad905c1f815c · 无条件"
+      - button "3 · c063260e-9730-471c-b769-ad905c1f815c → 7705a364-967e-4e93-b212-e89a02690af4 · 无条件"
+      - button "4 · 7705a364-967e-4e93-b212-e89a02690af4 → 9e7cd751-c9c0-41bc-b663-568074709493 · 无条件"
+      - button "5 · 9e7cd751-c9c0-41bc-b663-568074709493 → ceda48cc-cbdb-43f8-b25e-ec2357c0eb39 · 无条件"
+      - button "6 · ceda48cc-cbdb-43f8-b25e-ec2357c0eb39 → eeeee92b-a482-4884-8d3d-05473b9f3a11 · 无条件"
+      - button "7 · eeeee92b-a482-4884-8d3d-05473b9f3a11 → fe851b34-2f0b-435c-9fbd-8986a91822f9 · 无条件"
+      - button "8 · fe851b34-2f0b-435c-9fbd-8986a91822f9 → 9a28a8ca-2ccc-46b5-b761-bc6316d2a8b4 · 无条件"
+      - button "9 · 9a28a8ca-2ccc-46b5-b761-bc6316d2a8b4 → 3f0bf4bd-cd75-46b2-b248-3e8130df806c · 无条件"
+      - button "10 · 3f0bf4bd-cd75-46b2-b248-3e8130df806c → 31905192-d73d-4bed-aac7-80ae5adc9475 · 无条件"
+      - button "11 · 31905192-d73d-4bed-aac7-80ae5adc9475 → d93659c5-2930-4a64-b51b-ed7aa0604082 · 无条件"
+      - button "12 · d93659c5-2930-4a64-b51b-ed7aa0604082 → 9765a232-bc7a-4a37-aed7-613ce6caeae4 · 无条件"
+      - button "13 · 9765a232-bc7a-4a37-aed7-613ce6caeae4 → 1ba9701f-381a-4f6c-9afa-61d38d7ff324 · 无条件"
+      - button "14 · 1ba9701f-381a-4f6c-9afa-61d38d7ff324 → 89b6c284-0cbc-4f0c-bd57-550e3ce8799a · 无条件"
+      - button "15 · 89b6c284-0cbc-4f0c-bd57-550e3ce8799a → 3158b072-375b-44a3-b5f9-285d21524549 · 无条件"
+      - button "16 · 3158b072-375b-44a3-b5f9-285d21524549 → 4ad9d183-1679-4148-95b0-09124f5a92c8 · 无条件"
+      - button "17 · 4ad9d183-1679-4148-95b0-09124f5a92c8 → cb5f7fc4-b292-4b17-b040-4e991476161c · 无条件"
+      - button "18 · cb5f7fc4-b292-4b17-b040-4e991476161c → 412c3921-7cc8-434e-bb71-598e5f7e3bb5 · 无条件"
+      - button "19 · 412c3921-7cc8-434e-bb71-598e5f7e3bb5 → 2d8c8110-0ccd-47a2-99be-89dd4afb620a · 无条件"
+      - button "20 · 2d8c8110-0ccd-47a2-99be-89dd4afb620a → a3291bdb-2b33-446d-9e8b-9f1e5bbf6413 · 无条件"
+      - button "21 · a3291bdb-2b33-446d-9e8b-9f1e5bbf6413 → f0d69a58-c671-4dae-8c45-4f6b797c72ce · 无条件"
+      - button "22 · f0d69a58-c671-4dae-8c45-4f6b797c72ce → c40dc786-8939-471d-bb86-4cb0d0ca2b0c · 无条件"
+      - button "23 · c40dc786-8939-471d-bb86-4cb0d0ca2b0c → 607bdfdc-5161-4c7d-b815-780222319d86 · 无条件"
+      - button "24 · 607bdfdc-5161-4c7d-b815-780222319d86 → 1409fa89-c9ba-4431-984f-25da4fa979f9 · 无条件"
+      - button "25 · 1409fa89-c9ba-4431-984f-25da4fa979f9 → 3c6988d8-f103-4168-a7a8-c25bf8d76c17 · 无条件"
+      - button "26 · 3c6988d8-f103-4168-a7a8-c25bf8d76c17 → 4d342798-e0e2-4d90-97f6-e8d585505eb7 · 无条件"
+      - button "27 · 4d342798-e0e2-4d90-97f6-e8d585505eb7 → 231a3071-083b-4bbf-961f-cc627ec078ea · 无条件"
+      - button "28 · 231a3071-083b-4bbf-961f-cc627ec078ea → 373735a9-315e-41b4-ba93-2ff304a7609f · 无条件"
+      - button "29 · 373735a9-315e-41b4-ba93-2ff304a7609f → a84d26ed-40f0-4fa1-8f45-5e3c398262bd · 无条件"
+      - button "30 · a84d26ed-40f0-4fa1-8f45-5e3c398262bd → END · 无条件"
+  - heading "工作流定义" [level=2]
+  - paragraph: 完整 DSL v2 JSON；状态和版本由服务器管理。
+  - textbox: "{ \"schema_version\": \"2\", \"workflow_id\": \"browser_python\", \"kind\": \"task\", \"name\": \"Spec04 Python参数\", \"description\": \"\", \"status\": \"draft\", \"entry_point\": \"fdfeef39-e06a-4c47-a2b0-ef330299c401\", \"version\": 2, \"inputs\": [], \"outputs\": [ { \"key\": \"count\", \"type\": \"int\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null }, { \"key\": \"flag\", \"type\": \"bool\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"features\": { \"memory\": null, \"streaming\": false, \"timeout\": 600, \"allow_private_networks\": true }, \"config\": {}, \"secrets\": {}, \"state\": {}, \"max_cycles\": 25, \"nodes\": [ { \"key\": \"fdfeef39-e06a-4c47-a2b0-ef330299c401\", \"type\": \"python\", \"name\": \"Python参数\", \"inputs\": { \"count\": 0, \"flag\": false }, \"config\": { \"code\": \"def main(count, flag): return {'count':count, 'flag':flag}\", \"sandboxed\": true }, \"outputs\": [ { \"key\": \"count\", \"type\": \"int\", \"required\": true, \"description\": \"\", \"fields\": null }, { \"key\": \"flag\", \"type\": \"bool\", \"required\": true, \"description\": \"\", \"fields\": null } ], \"is_answer\": false }, { \"key\": \"f973a049-4afa-4edb-84fd-add527e7fe3c\", \"type\": \"python\", \"name\": \"步骤 01\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"c063260e-9730-471c-b769-ad905c1f815c\", \"type\": \"python\", \"name\": \"步骤 02\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"7705a364-967e-4e93-b212-e89a02690af4\", \"type\": \"python\", \"name\": \"步骤 03\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"9e7cd751-c9c0-41bc-b663-568074709493\", \"type\": \"python\", \"name\": \"步骤 04\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"ceda48cc-cbdb-43f8-b25e-ec2357c0eb39\", \"type\": \"python\", \"name\": \"步骤 05\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"eeeee92b-a482-4884-8d3d-05473b9f3a11\", \"type\": \"python\", \"name\": \"步骤 06\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"fe851b34-2f0b-435c-9fbd-8986a91822f9\", \"type\": \"python\", \"name\": \"步骤 07\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"9a28a8ca-2ccc-46b5-b761-bc6316d2a8b4\", \"type\": \"python\", \"name\": \"步骤 08\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"3f0bf4bd-cd75-46b2-b248-3e8130df806c\", \"type\": \"python\", \"name\": \"步骤 09\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"31905192-d73d-4bed-aac7-80ae5adc9475\", \"type\": \"python\", \"name\": \"步骤 10\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"d93659c5-2930-4a64-b51b-ed7aa0604082\", \"type\": \"python\", \"name\": \"步骤 11\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"9765a232-bc7a-4a37-aed7-613ce6caeae4\", \"type\": \"python\", \"name\": \"步骤 12\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"1ba9701f-381a-4f6c-9afa-61d38d7ff324\", \"type\": \"python\", \"name\": \"步骤 13\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"89b6c284-0cbc-4f0c-bd57-550e3ce8799a\", \"type\": \"python\", \"name\": \"步骤 14\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"3158b072-375b-44a3-b5f9-285d21524549\", \"type\": \"python\", \"name\": \"步骤 15\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"4ad9d183-1679-4148-95b0-09124f5a92c8\", \"type\": \"python\", \"name\": \"步骤 16\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"cb5f7fc4-b292-4b17-b040-4e991476161c\", \"type\": \"python\", \"name\": \"步骤 17\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"412c3921-7cc8-434e-bb71-598e5f7e3bb5\", \"type\": \"python\", \"name\": \"步骤 18\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"2d8c8110-0ccd-47a2-99be-89dd4afb620a\", \"type\": \"python\", \"name\": \"步骤 19\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"a3291bdb-2b33-446d-9e8b-9f1e5bbf6413\", \"type\": \"python\", \"name\": \"步骤 20\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"f0d69a58-c671-4dae-8c45-4f6b797c72ce\", \"type\": \"python\", \"name\": \"步骤 21\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"c40dc786-8939-471d-bb86-4cb0d0ca2b0c\", \"type\": \"python\", \"name\": \"步骤 22\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"607bdfdc-5161-4c7d-b815-780222319d86\", \"type\": \"python\", \"name\": \"步骤 23\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"1409fa89-c9ba-4431-984f-25da4fa979f9\", \"type\": \"python\", \"name\": \"步骤 24\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"3c6988d8-f103-4168-a7a8-c25bf8d76c17\", \"type\": \"python\", \"name\": \"步骤 25\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"4d342798-e0e2-4d90-97f6-e8d585505eb7\", \"type\": \"python\", \"name\": \"步骤 26\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"231a3071-083b-4bbf-961f-cc627ec078ea\", \"type\": \"python\", \"name\": \"步骤 27\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"373735a9-315e-41b4-ba93-2ff304a7609f\", \"type\": \"python\", \"name\": \"步骤 28\", \"inputs\": {}, \"config\": { \"code\": \"def main(): return {}\" }, \"outputs\": [], \"is_answer\": false }, { \"key\": \"a84d26ed-40f0-4fa1-8f45-5e3c398262bd\", \"type\": \"output\", \"name\": \"返回结果\", \"inputs\": { \"count\": { \"ref\": [ \"nodes\", \"fdfeef39-e06a-4c47-a2b0-ef330299c401\", \"outputs\", \"count\" ] }, \"flag\": { \"ref\": [ \"nodes\", \"fdfeef39-e06a-4c47-a2b0-ef330299c401\", \"outputs\", \"flag\" ] } }, \"config\": {}, \"outputs\": [ { \"key\": \"count\", \"type\": \"int\", \"required\": true, \"description\": \"\", \"fields\": null }, { \"key\": \"flag\", \"type\": \"bool\", \"required\": true, \"description\": \"\", \"fields\": null } ], \"is_answer\": false } ], \"edges\": [ { \"source\": \"fdfeef39-e06a-4c47-a2b0-ef330299c401\", \"target\": \"f973a049-4afa-4edb-84fd-add527e7fe3c\", \"condition\": null, \"label\": null }, { \"source\": \"f973a049-4afa-4edb-84fd-add527e7fe3c\", \"target\": \"c063260e-9730-471c-b769-ad905c1f815c\", \"condition\": null, \"label\": null }, { \"source\": \"c063260e-9730-471c-b769-ad905c1f815c\", \"target\": \"7705a364-967e-4e93-b212-e89a02690af4\", \"condition\": null, \"label\": null }, { \"source\": \"7705a364-967e-4e93-b212-e89a02690af4\", \"target\": \"9e7cd751-c9c0-41bc-b663-568074709493\", \"condition\": null, \"label\": null }, { \"source\": \"9e7cd751-c9c0-41bc-b663-568074709493\", \"target\": \"ceda48cc-cbdb-43f8-b25e-ec2357c0eb39\", \"condition\": null, \"label\": null }, { \"source\": \"ceda48cc-cbdb-43f8-b25e-ec2357c0eb39\", \"target\": \"eeeee92b-a482-4884-8d3d-05473b9f3a11\", \"condition\": null, \"label\": null }, { \"source\": \"eeeee92b-a482-4884-8d3d-05473b9f3a11\", \"target\": \"fe851b34-2f0b-435c-9fbd-8986a91822f9\", \"condition\": null, \"label\": null }, { \"source\": \"fe851b34-2f0b-435c-9fbd-8986a91822f9\", \"target\": \"9a28a8ca-2ccc-46b5-b761-bc6316d2a8b4\", \"condition\": null, \"label\": null }, { \"source\": \"9a28a8ca-2ccc-46b5-b761-bc6316d2a8b4\", \"target\": \"3f0bf4bd-cd75-46b2-b248-3e8130df806c\", \"condition\": null, \"label\": null }, { \"source\": \"3f0bf4bd-cd75-46b2-b248-3e8130df806c\", \"target\": \"31905192-d73d-4bed-aac7-80ae5adc9475\", \"condition\": null, \"label\": null }, { \"source\": \"31905192-d73d-4bed-aac7-80ae5adc9475\", \"target\": \"d93659c5-2930-4a64-b51b-ed7aa0604082\", \"condition\": null, \"label\": null }, { \"source\": \"d93659c5-2930-4a64-b51b-ed7aa0604082\", \"target\": \"9765a232-bc7a-4a37-aed7-613ce6caeae4\", \"condition\": null, \"label\": null }, { \"source\": \"9765a232-bc7a-4a37-aed7-613ce6caeae4\", \"target\": \"1ba9701f-381a-4f6c-9afa-61d38d7ff324\", \"condition\": null, \"label\": null }, { \"source\": \"1ba9701f-381a-4f6c-9afa-61d38d7ff324\", \"target\": \"89b6c284-0cbc-4f0c-bd57-550e3ce8799a\", \"condition\": null, \"label\": null }, { \"source\": \"89b6c284-0cbc-4f0c-bd57-550e3ce8799a\", \"target\": \"3158b072-375b-44a3-b5f9-285d21524549\", \"condition\": null, \"label\": null }, { \"source\": \"3158b072-375b-44a3-b5f9-285d21524549\", \"target\": \"4ad9d183-1679-4148-95b0-09124f5a92c8\", \"condition\": null, \"label\": null }, { \"source\": \"4ad9d183-1679-4148-95b0-09124f5a92c8\", \"target\": \"cb5f7fc4-b292-4b17-b040-4e991476161c\", \"condition\": null, \"label\": null }, { \"source\": \"cb5f7fc4-b292-4b17-b040-4e991476161c\", \"target\": \"412c3921-7cc8-434e-bb71-598e5f7e3bb5\", \"condition\": null, \"label\": null }, { \"source\": \"412c3921-7cc8-434e-bb71-598e5f7e3bb5\", \"target\": \"2d8c8110-0ccd-47a2-99be-89dd4afb620a\", \"condition\": null, \"label\": null }, { \"source\": \"2d8c8110-0ccd-47a2-99be-89dd4afb620a\", \"target\": \"a3291bdb-2b33-446d-9e8b-9f1e5bbf6413\", \"condition\": null, \"label\": null }, { \"source\": \"a3291bdb-2b33-446d-9e8b-9f1e5bbf6413\", \"target\": \"f0d69a58-c671-4dae-8c45-4f6b797c72ce\", \"condition\": null, \"label\": null }, { \"source\": \"f0d69a58-c671-4dae-8c45-4f6b797c72ce\", \"target\": \"c40dc786-8939-471d-bb86-4cb0d0ca2b0c\", \"condition\": null, \"label\": null }, { \"source\": \"c40dc786-8939-471d-bb86-4cb0d0ca2b0c\", \"target\": \"607bdfdc-5161-4c7d-b815-780222319d86\", \"condition\": null, \"label\": null }, { \"source\": \"607bdfdc-5161-4c7d-b815-780222319d86\", \"target\": \"1409fa89-c9ba-4431-984f-25da4fa979f9\", \"condition\": null, \"label\": null }, { \"source\": \"1409fa89-c9ba-4431-984f-25da4fa979f9\", \"target\": \"3c6988d8-f103-4168-a7a8-c25bf8d76c17\", \"condition\": null, \"label\": null }, { \"source\": \"3c6988d8-f103-4168-a7a8-c25bf8d76c17\", \"target\": \"4d342798-e0e2-4d90-97f6-e8d585505eb7\", \"condition\": null, \"label\": null }, { \"source\": \"4d342798-e0e2-4d90-97f6-e8d585505eb7\", \"target\": \"231a3071-083b-4bbf-961f-cc627ec078ea\", \"condition\": null, \"label\": null }, { \"source\": \"231a3071-083b-4bbf-961f-cc627ec078ea\", \"target\": \"373735a9-315e-41b4-ba93-2ff304a7609f\", \"condition\": null, \"label\": null }, { \"source\": \"373735a9-315e-41b4-ba93-2ff304a7609f\", \"target\": \"a84d26ed-40f0-4fa1-8f45-5e3c398262bd\", \"condition\": null, \"label\": null }, { \"source\": \"a84d26ed-40f0-4fa1-8f45-5e3c398262bd\", \"target\": \"END\", \"condition\": null, \"label\": null } ], \"ui_layout\": { \"nodes\": { \"fdfeef39-e06a-4c47-a2b0-ef330299c401\": { \"x\": 0, \"y\": 120 }, \"f973a049-4afa-4edb-84fd-add527e7fe3c\": { \"x\": 250, \"y\": 270 }, \"c063260e-9730-471c-b769-ad905c1f815c\": { \"x\": 500, \"y\": 120 }, \"7705a364-967e-4e93-b212-e89a02690af4\": { \"x\": 750, \"y\": 270 }, \"9e7cd751-c9c0-41bc-b663-568074709493\": { \"x\": 1000, \"y\": 120 }, \"ceda48cc-cbdb-43f8-b25e-ec2357c0eb39\": { \"x\": 1250, \"y\": 270 }, \"eeeee92b-a482-4884-8d3d-05473b9f3a11\": { \"x\": 1500, \"y\": 120 }, \"fe851b34-2f0b-435c-9fbd-8986a91822f9\": { \"x\": 1750, \"y\": 270 }, \"9a28a8ca-2ccc-46b5-b761-bc6316d2a8b4\": { \"x\": 2000, \"y\": 120 }, \"3f0bf4bd-cd75-46b2-b248-3e8130df806c\": { \"x\": 2250, \"y\": 270 }, \"31905192-d73d-4bed-aac7-80ae5adc9475\": { \"x\": 2500, \"y\": 120 }, \"d93659c5-2930-4a64-b51b-ed7aa0604082\": { \"x\": 2750, \"y\": 270 }, \"9765a232-bc7a-4a37-aed7-613ce6caeae4\": { \"x\": 3000, \"y\": 120 }, \"1ba9701f-381a-4f6c-9afa-61d38d7ff324\": { \"x\": 3250, \"y\": 270 }, \"89b6c284-0cbc-4f0c-bd57-550e3ce8799a\": { \"x\": 3500, \"y\": 120 }, \"3158b072-375b-44a3-b5f9-285d21524549\": { \"x\": 3750, \"y\": 270 }, \"4ad9d183-1679-4148-95b0-09124f5a92c8\": { \"x\": 4000, \"y\": 120 }, \"cb5f7fc4-b292-4b17-b040-4e991476161c\": { \"x\": 4250, \"y\": 270 }, \"412c3921-7cc8-434e-bb71-598e5f7e3bb5\": { \"x\": 4500, \"y\": 120 }, \"2d8c8110-0ccd-47a2-99be-89dd4afb620a\": { \"x\": 4750, \"y\": 270 }, \"a3291bdb-2b33-446d-9e8b-9f1e5bbf6413\": { \"x\": 5000, \"y\": 120 }, \"f0d69a58-c671-4dae-8c45-4f6b797c72ce\": { \"x\": 5250, \"y\": 270 }, \"c40dc786-8939-471d-bb86-4cb0d0ca2b0c\": { \"x\": 5500, \"y\": 120 }, \"607bdfdc-5161-4c7d-b815-780222319d86\": { \"x\": 5750, \"y\": 270 }, \"1409fa89-c9ba-4431-984f-25da4fa979f9\": { \"x\": 6000, \"y\": 120 }, \"3c6988d8-f103-4168-a7a8-c25bf8d76c17\": { \"x\": 6250, \"y\": 270 }, \"4d342798-e0e2-4d90-97f6-e8d585505eb7\": { \"x\": 6500, \"y\": 120 }, \"231a3071-083b-4bbf-961f-cc627ec078ea\": { \"x\": 6750, \"y\": 270 }, \"373735a9-315e-41b4-ba93-2ff304a7609f\": { \"x\": 7000, \"y\": 120 }, \"a84d26ed-40f0-4fa1-8f45-5e3c398262bd\": { \"x\": 7250, \"y\": 270 } } }, \"metadata\": {} }"
+  - menu:
+    - menuitem "添加节点"
+    - menuitem "添加注释"
+    - menuitem "粘贴到这里"
+    - menuitem "导出 DSL"
+    - menuitem "导入 DSL"

@@ -1,0 +1,439 @@
+{
+  "semantics": [
+    {
+      "id": "S04-01",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/workflow/editor-document.spec.ts",
+        "agent-web/tests/workflow/document-edits.spec.ts",
+        "agent-web/tests/views/workflow-designer-real-flow.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-02",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/workflow/loop-layout.spec.ts",
+        "agent-web/tests/workflow/v2-graph.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-03",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/workflow/editor-document.spec.ts",
+        "agent-web/tests/workflow/final-review-merge.spec.ts",
+        "agent-web/tests/workflow/final-review-provenance.spec.ts",
+        "agent-web/tests/workflow/v2-graph.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-04",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/views/workflow-field-drafts.spec.ts",
+        "agent-web/tests/composables/use-workflow-editor-drafts.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-05",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/workflow/field-drafts.spec.ts",
+        "agent-web/tests/views/workflow-designer-route-reuse.spec.ts",
+        "agent-web/tests/views/workflow-final-review-route.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-06",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/composables/use-workflow-designer-save.spec.ts",
+        "agent-web/tests/composables/use-workflow-editor-history.spec.ts",
+        "agent-web/tests/workflow-designer-save.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-07",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/views/workflow-editor-add.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-08",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/views/workflow-editor-add.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-09",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/workflow/v2-issues.spec.ts",
+        "agent-web/tests/views/workflow-editor-add.spec.ts",
+        "agent-web/tests/views/workflow-branches.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-10",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/components/workflow-instance-labels.spec.ts",
+        "agent-web/tests/views/workflow-p6-node-debug-cross-path.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-11",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/views/workflow-branches.spec.ts",
+        "agent-web/tests/workflow/branch-edits.spec.ts",
+        "tests/unit/workflow/test_spec04_branch_paths.py"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-12",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/workflow/branch-edits.spec.ts",
+        "agent-web/tests/workflow/v2-graph.spec.ts",
+        "agent-web/tests/workflow/v2-snippet.spec.ts",
+        "tests/unit/workflow/test_spec04_branch_paths.py"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-13",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/components/condition-edge-dialog.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-14",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/views/workflow-branches.spec.ts",
+        "tests/unit/workflow/test_spec04_branch_paths.py"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-15",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/views/workflow-loop-containers.spec.ts",
+        "agent-web/tests/views/workflow-designer-real-flow.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-16",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/workflow/loop-layout.spec.ts",
+        "agent-web/tests/views/workflow-loop-containers.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-17",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/components/loop-node-form.spec.ts",
+        "agent-web/tests/views/workflow-loop-consumers.spec.ts",
+        "tests/unit/workflow/test_spec04_branch_paths.py"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-18",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/workflow/v2-deletion.spec.ts",
+        "agent-web/tests/views/workflow-designer-context-menu.spec.ts",
+        "agent-web/tests/views/workflow-loop-containers.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-19",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/components/workflow-instance-labels.spec.ts",
+        "agent-web/tests/components/workflow-run-overlay.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-20",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/workflow/editor-history.spec.ts",
+        "agent-web/tests/workflow/spec04-flow-experiments.spec.ts",
+        "agent-web/tests/views/workflow-designer-real-flow.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-21",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/workflow/editor-history.spec.ts",
+        "agent-web/tests/views/workflow-designer-route-reuse.spec.ts",
+        "agent-web/tests/views/workflow-snippet-real-flow.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-22",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/composables/use-workflow-editor-history.spec.ts",
+        "agent-web/tests/workflow-publish-v2.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-23",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/views/workflow-editor-history.spec.ts",
+        "agent-web/tests/composables/use-workflow-editor-history.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    },
+    {
+      "id": "S04-24",
+      "status": "PASS",
+      "tests": [
+        "agent-web/tests/workflow/editor-history.spec.ts"
+      ],
+      "evidence": [
+        "logs/task9-frontend-accepted.log.gz",
+        "logs/task9-unit-final.log.gz",
+        "verification-report.md"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "E01",
+      "status": "PASS",
+      "evidence": "verification-report.md"
+    },
+    {
+      "id": "E02",
+      "status": "PASS",
+      "evidence": "verification-report.md"
+    },
+    {
+      "id": "E03",
+      "status": "PASS",
+      "evidence": "verification-report.md"
+    },
+    {
+      "id": "E04",
+      "status": "PASS",
+      "evidence": "verification-report.md"
+    },
+    {
+      "id": "E05",
+      "status": "PASS",
+      "evidence": "verification-report.md"
+    },
+    {
+      "id": "E06",
+      "status": "PASS",
+      "evidence": "verification-report.md"
+    },
+    {
+      "id": "E07",
+      "status": "PASS",
+      "evidence": "verification-report.md"
+    },
+    {
+      "id": "E08",
+      "status": "PASS",
+      "evidence": "verification-report.md"
+    },
+    {
+      "id": "E09",
+      "status": "PASS",
+      "evidence": "verification-report.md"
+    },
+    {
+      "id": "E10",
+      "status": "PASS",
+      "evidence": "verification-report.md"
+    }
+  ],
+  "browser": [
+    {
+      "spec_section": "8",
+      "scenario": 1,
+      "status": "PASS",
+      "evidence": "verification-report.md#十类真实浏览器检查"
+    },
+    {
+      "spec_section": "8",
+      "scenario": 2,
+      "status": "PASS",
+      "evidence": "verification-report.md#十类真实浏览器检查"
+    },
+    {
+      "spec_section": "8",
+      "scenario": 3,
+      "status": "PASS",
+      "evidence": "verification-report.md#十类真实浏览器检查"
+    },
+    {
+      "spec_section": "8",
+      "scenario": 4,
+      "status": "PASS",
+      "evidence": "verification-report.md#十类真实浏览器检查"
+    },
+    {
+      "spec_section": "8",
+      "scenario": 5,
+      "status": "PASS",
+      "evidence": "verification-report.md#十类真实浏览器检查"
+    },
+    {
+      "spec_section": "8",
+      "scenario": 6,
+      "status": "PASS",
+      "evidence": "verification-report.md#十类真实浏览器检查"
+    },
+    {
+      "spec_section": "8",
+      "scenario": 7,
+      "status": "PASS",
+      "evidence": "verification-report.md#十类真实浏览器检查"
+    },
+    {
+      "spec_section": "8",
+      "scenario": 8,
+      "status": "PASS",
+      "evidence": "verification-report.md#十类真实浏览器检查"
+    },
+    {
+      "spec_section": "8",
+      "scenario": 9,
+      "status": "PASS",
+      "evidence": "verification-report.md#十类真实浏览器检查"
+    },
+    {
+      "spec_section": "8",
+      "scenario": 10,
+      "status": "PASS",
+      "evidence": "verification-report.md#十类真实浏览器检查"
+    }
+  ]
+}

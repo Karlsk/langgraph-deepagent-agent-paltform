@@ -1,0 +1,112 @@
+- complementary:
+  - generic: A
+  - strong: Agent Web
+  - generic: AI Agent Platform
+  - generic "spec04-browser@example.test"
+  - menubar:
+    - menuitem "对话":
+      - text: 对话
+    - menuitem "AgentApp 总览":
+      - text: AgentApp 总览
+    - menuitem "工作流管理":
+      - text: 工作流管理
+    - menuitem "Agent 管理":
+      - text: Agent 管理
+    - menuitem "子代理管理":
+      - text: 子代理管理
+    - menuitem "技能管理":
+      - text: 技能管理
+    - menuitem "MCP 管理":
+      - text: MCP 管理
+    - menuitem "模型管理":
+      - generic: 模型管理
+    - menuitem "系统设置":
+      - generic: 系统设置
+  - button "折叠侧边栏":
+  - generic: v0.1.0
+- button "全屏":
+- button "切换主题":
+- button "用户信息":
+- navigation "Breadcrumb":
+  - link "首页"
+- strong: 编辑工作流
+- main:
+  - link "返回工作流管理":
+    - /url: /workflow
+    - text: ←
+  - generic: S
+  - strong: Spec04 子流换版
+  - generic: 任务型 · 有未保存修改
+  - generic: draft · v1
+  - navigation "工作流应用导航":
+    - link "访问 API":
+      - /url: /workflow/browser_contract_parent/api
+    - link "日志":
+      - /url: /workflow/browser_contract_parent/logs
+    - link "监测":
+      - /url: /workflow/browser_contract_parent/monitoring
+  - button "添加节点"
+  - button "撤销"
+  - button "重做" [disabled]
+  - button "复制选区" [disabled]
+  - button "粘贴片段"
+  - button "属性"
+  - button "返回结果"
+  - button "Secrets"
+  - button "预览"
+  - button "导入"
+  - button "预检（不保存）"
+  - button "读取已保存目录" [disabled]
+  - generic: 暂定候选
+  - button "保存"
+  - region "工作流发布与运行":
+    - textbox "发布备注（可选）"
+    - button "发布已保存版本" [disabled]
+    - button "版本历史"
+    - button "Task 试运行" [disabled]
+    - paragraph: 请先保存有效的编辑内容，再发布或试运行。
+  - complementary:
+    - region "有序分支":
+      - text: 分支来源
+      - combobox "分支来源":
+        - option "绑定子流" [selected]
+        - option "返回结果"
+      - paragraph: 条件从上到下 first-match；全部未命中会报错。多个无条件出口表示并行。
+      - list:
+        - generic: 无条件 → 返回结果
+        - button "上移" [disabled]
+        - button "下移" [disabled]
+        - button "编辑"
+        - button "删除"
+  - strong: 开始
+  - generic: 0 个字段
+  - generic: 用户输入 Schema
+  - generic: 🧩
+  - generic: 绑定子流
+  - button "在节点旁添加": ＋
+  - generic: 🏁
+  - generic: 返回结果
+  - button "在节点旁添加": ＋
+  - generic: ⏹
+  - generic: END
+  - button:
+  - button:
+  - button:
+  - button:
+  - img "Vue Flow mini map"
+  - navigation "按声明顺序选择边":
+    - strong: 边 · 按声明顺序
+    - list:
+      - button "1 · cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24 → 148ed567-bbd3-4a67-9a77-8d094f17857f · 无条件"
+      - button "2 · 148ed567-bbd3-4a67-9a77-8d094f17857f → END · 无条件"
+  - heading "工作流定义" [level=2]
+  - paragraph: 完整 DSL v2 JSON；状态和版本由服务器管理。
+  - textbox: "{ \"schema_version\": \"2\", \"workflow_id\": \"browser_contract_parent\", \"kind\": \"task\", \"name\": \"Spec04 子流换版\", \"description\": \"pin history browser\", \"status\": \"draft\", \"entry_point\": \"cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24\", \"version\": 1, \"inputs\": [], \"outputs\": [ { \"key\": \"summary\", \"type\": \"str\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"features\": { \"memory\": null, \"streaming\": false, \"timeout\": 600, \"allow_private_networks\": true }, \"config\": {}, \"secrets\": {}, \"state\": {}, \"max_cycles\": 25, \"nodes\": [ { \"key\": \"cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24\", \"type\": \"subworkflow\", \"name\": \"绑定子流\", \"inputs\": {}, \"config\": { \"workflow_id\": \"browser_child\", \"version\": 2, \"inputs_mapping\": { \"amount\": 0 }, \"timeout\": 600 }, \"outputs\": [ { \"key\": \"summary\", \"type\": \"str\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"is_answer\": false }, { \"key\": \"148ed567-bbd3-4a67-9a77-8d094f17857f\", \"type\": \"output\", \"name\": \"返回结果\", \"inputs\": { \"summary\": { \"ref\": [ \"nodes\", \"cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24\", \"outputs\", \"summary\" ] } }, \"config\": {}, \"outputs\": [ { \"key\": \"summary\", \"type\": \"str\", \"required\": true, \"default\": null, \"description\": \"\", \"fields\": null } ], \"is_answer\": false } ], \"edges\": [ { \"source\": \"cd1ba62a-ca5c-4d3a-a5e0-cde789a6fb24\", \"target\": \"148ed567-bbd3-4a67-9a77-8d094f17857f\", \"condition\": null, \"label\": null }, { \"source\": \"148ed567-bbd3-4a67-9a77-8d094f17857f\", \"target\": \"END\", \"condition\": null, \"label\": null } ], \"ui_layout\": {}, \"metadata\": {} }"
+- dialog "未保存提示":
+  - generic: 未保存提示
+  - button "Close this dialog":
+  - paragraph: 有未保存的修改，确定要离开吗？
+  - button "取消":
+    - generic: 取消
+  - button "确定离开" [active]:
+    - generic: 确定离开

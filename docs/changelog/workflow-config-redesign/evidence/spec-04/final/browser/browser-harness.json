@@ -1,0 +1,28 @@
+{
+  "schema": "spec04_browser_850382dc75154083bf623fa51aaf3b66",
+  "backend_port": 8009,
+  "frontend_port": 5179,
+  "real_routes": true,
+  "real_postgresql": true,
+  "model_transport": "actual ChatOpenAI + httpx.MockTransport; zero network",
+  "http": "explicit mock_enabled",
+  "checkpoint": "MemorySaver for browser; PG checkpoint regression separate",
+  "background_lifespan": "isolated offline replacement; no production startup jobs",
+  "workflow_ids": [
+    "browser_text",
+    "browser_structured",
+    "browser_parent",
+    "browser_http",
+    "browser_exclusive",
+    "browser_missing",
+    "browser_parallel",
+    "browser_loop",
+    "browser_chat"
+  ],
+  "user": "task-owned disposable test user",
+  "agent_app_id": 1,
+  "single_current_DSL": true,
+  "MCP": "actual host resolver + in-process catalog and fake tools",
+  "memory_add": "explicit no-op at AgentAppRuntime._fire_memory_add; L2 append hook unchanged",
+  "data_root": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/browser-runtime/data"
+}

@@ -1,0 +1,488 @@
+{
+  "before": {
+    "schema_version": "2",
+    "workflow_id": "browser_loop",
+    "kind": "task",
+    "name": "Spec04 循环结果",
+    "description": "",
+    "status": "draft",
+    "entry_point": "f0ee8126-b5ce-4b40-af2b-2e072147a4be",
+    "version": 1,
+    "inputs": [],
+    "outputs": [
+      {
+        "key": "rows",
+        "type": "list",
+        "required": true,
+        "default": null,
+        "description": "",
+        "fields": null
+      }
+    ],
+    "features": {
+      "memory": null,
+      "streaming": false,
+      "timeout": 600,
+      "allow_private_networks": true
+    },
+    "config": {},
+    "secrets": {},
+    "state": {},
+    "max_cycles": 25,
+    "nodes": [
+      {
+        "key": "f0ee8126-b5ce-4b40-af2b-2e072147a4be",
+        "type": "loop",
+        "name": "顺序循环",
+        "inputs": {},
+        "config": {
+          "items": [
+            "one",
+            "two"
+          ],
+          "body": [
+            "7ea2211a-6d61-4ecb-ba48-b07ac5c47313"
+          ]
+        },
+        "outputs": [],
+        "is_answer": false
+      },
+      {
+        "key": "7ea2211a-6d61-4ecb-ba48-b07ac5c47313",
+        "type": "python",
+        "name": "循环体",
+        "inputs": {
+          "item": {
+            "ref": [
+              "sys",
+              "iteration_item"
+            ]
+          }
+        },
+        "config": {
+          "code": "def main(item): return {'item':item}"
+        },
+        "outputs": [
+          {
+            "key": "item",
+            "type": "str",
+            "required": true,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      },
+      {
+        "key": "b29553aa-7d81-495f-82b0-ad41636c9d69",
+        "type": "output",
+        "name": "返回结果",
+        "inputs": {
+          "rows": {
+            "ref": [
+              "nodes",
+              "f0ee8126-b5ce-4b40-af2b-2e072147a4be",
+              "outputs",
+              "collected"
+            ]
+          }
+        },
+        "config": {},
+        "outputs": [
+          {
+            "key": "rows",
+            "type": "list",
+            "required": true,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      }
+    ],
+    "edges": [
+      {
+        "source": "f0ee8126-b5ce-4b40-af2b-2e072147a4be",
+        "target": "b29553aa-7d81-495f-82b0-ad41636c9d69",
+        "condition": null,
+        "label": null
+      },
+      {
+        "source": "b29553aa-7d81-495f-82b0-ad41636c9d69",
+        "target": "END",
+        "condition": null,
+        "label": null
+      }
+    ],
+    "ui_layout": {
+      "nodes": {
+        "f0ee8126-b5ce-4b40-af2b-2e072147a4be": {
+          "x": 0,
+          "y": 0
+        },
+        "7ea2211a-6d61-4ecb-ba48-b07ac5c47313": {
+          "x": 100,
+          "y": 130
+        },
+        "b29553aa-7d81-495f-82b0-ad41636c9d69": {
+          "x": 550,
+          "y": 80
+        }
+      }
+    },
+    "metadata": {}
+  },
+  "after": {
+    "schema_version": "2",
+    "workflow_id": "browser_loop",
+    "kind": "task",
+    "name": "Spec04 循环结果",
+    "description": "",
+    "status": "draft",
+    "entry_point": "f0ee8126-b5ce-4b40-af2b-2e072147a4be",
+    "version": 1,
+    "inputs": [],
+    "outputs": [
+      {
+        "key": "rows",
+        "type": "list",
+        "required": true,
+        "default": null,
+        "description": "",
+        "fields": null
+      }
+    ],
+    "features": {
+      "memory": null,
+      "streaming": false,
+      "timeout": 600,
+      "allow_private_networks": true
+    },
+    "config": {},
+    "secrets": {},
+    "state": {},
+    "max_cycles": 25,
+    "nodes": [
+      {
+        "key": "f0ee8126-b5ce-4b40-af2b-2e072147a4be",
+        "type": "loop",
+        "name": "顺序循环",
+        "inputs": {},
+        "config": {
+          "items": [
+            "one",
+            "two"
+          ],
+          "body": [
+            "7ea2211a-6d61-4ecb-ba48-b07ac5c47313"
+          ]
+        },
+        "outputs": [],
+        "is_answer": false
+      },
+      {
+        "key": "7ea2211a-6d61-4ecb-ba48-b07ac5c47313",
+        "type": "python",
+        "name": "循环体",
+        "inputs": {
+          "item": {
+            "ref": [
+              "sys",
+              "iteration_item"
+            ]
+          }
+        },
+        "config": {
+          "code": "def main(item): return {'item':item}"
+        },
+        "outputs": [
+          {
+            "key": "item",
+            "type": "str",
+            "required": true,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      },
+      {
+        "key": "b29553aa-7d81-495f-82b0-ad41636c9d69",
+        "type": "output",
+        "name": "返回结果",
+        "inputs": {
+          "rows": {
+            "ref": [
+              "nodes",
+              "f0ee8126-b5ce-4b40-af2b-2e072147a4be",
+              "outputs",
+              "collected"
+            ]
+          }
+        },
+        "config": {},
+        "outputs": [
+          {
+            "key": "rows",
+            "type": "list",
+            "required": true,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      },
+      {
+        "key": "8da7fd5a-fcbd-43bd-9693-e77556fd82dd",
+        "type": "loop",
+        "name": "顺序循环",
+        "inputs": {},
+        "config": {
+          "items": [
+            "one",
+            "two"
+          ],
+          "body": [
+            "b9f687f3-de05-4520-9fe3-11cf1d56d762"
+          ]
+        },
+        "outputs": [],
+        "is_answer": false
+      },
+      {
+        "key": "b9f687f3-de05-4520-9fe3-11cf1d56d762",
+        "type": "python",
+        "name": "循环体",
+        "inputs": {
+          "item": {
+            "ref": [
+              "sys",
+              "iteration_item"
+            ]
+          }
+        },
+        "config": {
+          "code": "def main(item): return {'item':item}"
+        },
+        "outputs": [
+          {
+            "key": "item",
+            "type": "str",
+            "required": true,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      },
+      {
+        "key": "0ce24424-88aa-4c9b-a76e-30042ce3a34e",
+        "type": "output",
+        "name": "返回结果",
+        "inputs": {
+          "rows": {
+            "ref": [
+              "nodes",
+              "8da7fd5a-fcbd-43bd-9693-e77556fd82dd",
+              "outputs",
+              "collected"
+            ]
+          }
+        },
+        "config": {},
+        "outputs": [
+          {
+            "key": "rows",
+            "type": "list",
+            "required": true,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      }
+    ],
+    "edges": [
+      {
+        "source": "f0ee8126-b5ce-4b40-af2b-2e072147a4be",
+        "target": "b29553aa-7d81-495f-82b0-ad41636c9d69",
+        "condition": null,
+        "label": null
+      },
+      {
+        "source": "b29553aa-7d81-495f-82b0-ad41636c9d69",
+        "target": "END",
+        "condition": null,
+        "label": null
+      },
+      {
+        "source": "8da7fd5a-fcbd-43bd-9693-e77556fd82dd",
+        "target": "0ce24424-88aa-4c9b-a76e-30042ce3a34e",
+        "condition": null,
+        "label": null
+      }
+    ],
+    "ui_layout": {
+      "nodes": {
+        "f0ee8126-b5ce-4b40-af2b-2e072147a4be": {
+          "x": 0,
+          "y": 0
+        },
+        "7ea2211a-6d61-4ecb-ba48-b07ac5c47313": {
+          "x": 100,
+          "y": 130
+        },
+        "b29553aa-7d81-495f-82b0-ad41636c9d69": {
+          "x": 550,
+          "y": 80
+        },
+        "8da7fd5a-fcbd-43bd-9693-e77556fd82dd": {
+          "x": 416.5,
+          "y": 380.5
+        },
+        "b9f687f3-de05-4520-9fe3-11cf1d56d762": {
+          "x": 516.5,
+          "y": 510.5
+        },
+        "0ce24424-88aa-4c9b-a76e-30042ce3a34e": {
+          "x": 966.5,
+          "y": 460.5
+        }
+      }
+    },
+    "metadata": {}
+  },
+  "undo": {
+    "schema_version": "2",
+    "name": "Spec04 循环结果",
+    "description": "",
+    "entry_point": "f0ee8126-b5ce-4b40-af2b-2e072147a4be",
+    "inputs": [],
+    "outputs": [
+      {
+        "key": "rows",
+        "type": "list",
+        "required": true,
+        "default": null,
+        "description": "",
+        "fields": null
+      }
+    ],
+    "features": {
+      "memory": null,
+      "streaming": false,
+      "timeout": 600,
+      "allow_private_networks": true
+    },
+    "config": {},
+    "secrets": {},
+    "state": {},
+    "max_cycles": 25,
+    "nodes": [
+      {
+        "key": "f0ee8126-b5ce-4b40-af2b-2e072147a4be",
+        "type": "loop",
+        "name": "顺序循环",
+        "inputs": {},
+        "config": {
+          "items": [
+            "one",
+            "two"
+          ],
+          "body": [
+            "7ea2211a-6d61-4ecb-ba48-b07ac5c47313"
+          ]
+        },
+        "outputs": [],
+        "is_answer": false
+      },
+      {
+        "key": "7ea2211a-6d61-4ecb-ba48-b07ac5c47313",
+        "type": "python",
+        "name": "循环体",
+        "inputs": {
+          "item": {
+            "ref": [
+              "sys",
+              "iteration_item"
+            ]
+          }
+        },
+        "config": {
+          "code": "def main(item): return {'item':item}"
+        },
+        "outputs": [
+          {
+            "key": "item",
+            "type": "str",
+            "required": true,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      },
+      {
+        "key": "b29553aa-7d81-495f-82b0-ad41636c9d69",
+        "type": "output",
+        "name": "返回结果",
+        "inputs": {
+          "rows": {
+            "ref": [
+              "nodes",
+              "f0ee8126-b5ce-4b40-af2b-2e072147a4be",
+              "outputs",
+              "collected"
+            ]
+          }
+        },
+        "config": {},
+        "outputs": [
+          {
+            "key": "rows",
+            "type": "list",
+            "required": true,
+            "description": "",
+            "fields": null
+          }
+        ],
+        "is_answer": false
+      }
+    ],
+    "edges": [
+      {
+        "source": "f0ee8126-b5ce-4b40-af2b-2e072147a4be",
+        "target": "b29553aa-7d81-495f-82b0-ad41636c9d69",
+        "condition": null,
+        "label": null
+      },
+      {
+        "source": "b29553aa-7d81-495f-82b0-ad41636c9d69",
+        "target": "END",
+        "condition": null,
+        "label": null
+      }
+    ],
+    "ui_layout": {
+      "nodes": {
+        "f0ee8126-b5ce-4b40-af2b-2e072147a4be": {
+          "x": 0,
+          "y": 0
+        },
+        "7ea2211a-6d61-4ecb-ba48-b07ac5c47313": {
+          "x": 100,
+          "y": 130
+        },
+        "b29553aa-7d81-495f-82b0-ad41636c9d69": {
+          "x": 550,
+          "y": 80
+        }
+      }
+    },
+    "metadata": {},
+    "workflow_id": "browser_loop",
+    "kind": "task",
+    "version": 1,
+    "status": "draft"
+  }
+}

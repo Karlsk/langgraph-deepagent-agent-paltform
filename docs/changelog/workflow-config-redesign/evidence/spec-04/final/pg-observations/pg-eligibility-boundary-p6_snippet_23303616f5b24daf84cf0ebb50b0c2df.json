@@ -1,0 +1,357 @@
+{
+  "label": "eligibility-boundary",
+  "schema": "p6_snippet_23303616f5b24daf84cf0ebb50b0c2df",
+  "requests": [
+    {
+      "name": "prepare-missing-no-facts",
+      "facts_required": false,
+      "sql": [],
+      "effective_transactions": []
+    }
+  ],
+  "auxiliary_sql": [
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SET",
+      "table": ""
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "pg_catalog"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "agent_app"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "mcp_server_config"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "model_config"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "permission_group"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "provider"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "provider_health"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "refresh_token"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "session"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "skill_asset"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "subagent_config"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "subagent_trace"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "user"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "user_agent_app_association"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflow_edges"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflow_node_runs"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflow_nodes"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflow_reference"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflow_runs"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflow_version"
+    },
+    {
+      "phase": "eligibility-boundary",
+      "request": null,
+      "connection": "connection-1",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflows"
+    }
+  ],
+  "before": {
+    "agent_app": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "mcp_server_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "model_config": {
+      "count": 2,
+      "sha256": "9cedfeb45c12a3758ccda490c165d855e8f78c84a425583b53b00b916f7a2fdb"
+    },
+    "permission_group": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provider": {
+      "count": 1,
+      "sha256": "f9900e732b0c3004f7e6a0da9d3d5940c3a1259ccda0f9c78f839947ab7ee7af"
+    },
+    "provider_health": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "refresh_token": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "session": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skill_asset": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_trace": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user_agent_app_association": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_edges": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_node_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_nodes": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_reference": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_version": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflows": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "contrast_writer": false,
+  "after": {
+    "agent_app": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "mcp_server_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "model_config": {
+      "count": 2,
+      "sha256": "9cedfeb45c12a3758ccda490c165d855e8f78c84a425583b53b00b916f7a2fdb"
+    },
+    "permission_group": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provider": {
+      "count": 1,
+      "sha256": "f9900e732b0c3004f7e6a0da9d3d5940c3a1259ccda0f9c78f839947ab7ee7af"
+    },
+    "provider_health": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "refresh_token": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "session": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skill_asset": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_trace": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user_agent_app_association": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_edges": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_node_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_nodes": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_reference": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_version": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflows": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "status": "PASS",
+  "failures": []
+}

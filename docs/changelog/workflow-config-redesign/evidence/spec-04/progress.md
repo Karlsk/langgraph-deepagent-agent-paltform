@@ -7,7 +7,7 @@
 - 执行方式：继承Spec03已批准的当前会话实施，最后一次独立整段复核；不逐任务派实施者/复核者。计划批准前仅调查与文档准备。
 - 产品未上线，当前schema_version="2"；无旧版兼容/转换/迁移。保留快照/hash/pin/审计/SSE/chat history/草稿。
 - 前置：Spec01–03已实施；刚完成同源复验unit4452/FE1486、静态/构建通过，[基线日志/摘要](preflight/baseline.json)已持久保存。此前真实PG402/浏览器八场景仅作为已完成前置，不代替Spec04验收。Spec03原报告S03-18/19映射写反为已知文档Minor，不在本次暗改。
-- 当前：Task1–8实现与自动门禁完成；Task9独立复核、真实PG/浏览器及最终七维验收进行中，尚未宣称Spec04整体完成。
+- 当前：Task1–9全部完成；最终产品源码f75a3dfa的独立复核、真实PG/十类浏览器及七维验收PASS；持久证据校验及任务自有资源/临时workspace清理完成。
 
 ## 确认与未决
 
@@ -40,7 +40,7 @@
 | E07 | branchEdits/BranchPanel、条件控件与实际图运行 | S04-11..14 | 自动回归PASS，浏览器待E10 | task6 |
 | E08 | loopLayout/容器/成员预览、统一删除 | S04-15..18 | 自动回归PASS，浏览器待E10 | task7 |
 | E09 | overlay/debug/审计实例与history隔离 | S04-10/19 | 自动回归PASS，浏览器待E10 | task8 |
-| E10 | 独立复核、七维、PG、十浏览器场景、状态导航 | 全部DoD | NOT_RUN | Task9/final待建立 |
+| E10 | 独立复核、七维、PG、十浏览器场景、状态导航 | 全部DoD | PASS | final/verification-report.md |
 
 ## 下一步
 
@@ -85,3 +85,18 @@ Task 7: complete (commits 6139d6f..2657971, tests: env NODE_OPTIONS=--require=/U
 Task 8: complete (commits 2657971..a24e6aa, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/node-network-guard.cjs npm --prefix agent-web run test -- tests/components/workflow-instance-labels.spec.ts tests/components/workflow-run-overlay.spec.ts tests/views/workflow-editor-history.spec.ts tests/views/workflow-p6-sse-cross-path.spec.ts tests/views/workflow-p6-node-debug-cross-path.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  3.31s (transform 985ms, setup 293ms, collect 2.29s, tests 329ms, environment 1.00s, prepare 232ms))
 
 - Task9 preparation: one owned PG tmpfs container, exact identity/name/labels/15449 endpoint; migrated to w9e5c1a7f3d4. Retained-PG fixture permits suite04 while retaining all existing strict identity assertions. Initial empty random-port resource was verified and replaced, no unrelated container touched. Resource IDs/logs remain in plan workspace until final evidence persistence.
+
+- Task9 final snapshot: f75a3dfa293c63e989deab85cab39f14d9e6b6b5. Unit4460/469deselected/219.72s, workflow94.225%; full PG402/125.45s; FE1576/164/58.68s, changed27 modules99.16% lines/new7 core97.11%; compileall/make check/vue-tsc/production build/frozen17/import/dependency gates exit0. Raw outputs and source digests persisted in final/. Backend source/test/lock/config bytes unchanged during final FE-only corrections; no stale frontend result reused.
+- Final review: one fresh-context gpt-6-astra/high reviewer, base35069cb9..b67b6f13; necessary limited fix checks through f75a3dfa, no second whole-range dispatch. Declined to judge: empty.
+- Final: fixed publish route busy ownership, stale import ownership, static config false ref, keyed declaration delete overlap, coordinate overlap, node declaration order — six actual RED→GREEN assertions, then full suite1576/1576.
+- Final: fixed provenance regression introduced during the same concentrated fix pass — actual coordinator RED→GREEN; original6+new1 external reproductions7/7; same final full suite green.
+- Final: Ruling: ordinary edge UUID grade changed from reviewer Minor to Important — users cannot identify endpoints in the ordinary list and S04-09 requires names/disambiguation; fixed with actual RED→GREEN — cost: display strings change, stable identity/DSL and advanced JSON retained.
+- Final: fixed browser-discovered bottom context menu outside viewport — native bottom1152.5 at height1000 before fix, actual regression RED→GREEN; after fix bottom992 and resize1000x700 right992/bottom692. Final full suite1576/1576. No deferred Minor remains.
+- Task9 real browser: all ten families PASS; actual native handle, mouse Loop/body moves, Control+Space multi-select/Delete/atomic undo/reload, output7/ref undo, explicit missing-provider save rejection, network500/retryv3, dirty guard, retained bad JSON, collision Loop/ref snippet, actual SSE truncation→cursor1 updates→completion, persistent runv2 versus currentv3. CompositionEvent is explicitly synthetic in real browser, not OS-native IME candidate input.
+- Task9 PG: first run384pass/2fail/16error was private harness psycopg driver mismatch with existing psycopg2 fixture/observer. Corrected environment only,402/402. Read-only browser script initially used DTO execution_id as SQL column; corrected current id alias, then snapshot1..5/hash/pins and actual branch/loop/audit assertions PASS. Failed outputs retained; no product data or identity gates weakened.
+- Task9 test correction: pre-existing stale edge test fabricated an import event without an opened/owned dialog; new ownership correctly rejects it. The test now captures the real coordinator to generate the intended late document update and retains stale edge rejection assertions. TS5097 fixture path copy error corrected before final green build; all failing logs retained.
+- Task9 evidence: final/verification-report.md, commands.json, review.md, browser/, source-sha256.json and per-file manifest. One progress ledger; scratch remains until exact-byte preservation and resource ownership cleanup are verified.
+Task 9: complete (commits a24e6aa..f75a3df, tests: uv run --no-sync python .superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/verify_final.py → public surface verified)
+
+- Task9 closing: persistent evidence SHA256 and raw-log round trips verified; task9 completion log compared byte-for-byte before scratch deletion. Owned browser logged out/closed, viewport restored; API/Vite stopped; exact labelled tmpfs PG removed and all three ports released. Only this plan workspace removed; source/node_modules, durable evidence and sibling workspaces preserved.
+- Finishing-a-development-branch: following the existing user decision, keep local workflow-reimp and commits; no worktree, push, merge or deployment. Deferred minors: none. All six Rulings and their costs are listed in final/verification-report.md and the user delivery.

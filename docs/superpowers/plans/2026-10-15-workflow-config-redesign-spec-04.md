@@ -153,13 +153,13 @@
 **Files:** 持久证据`docs/changelog/workflow-config-redesign/evidence/spec-04/final/`，更新原Spec04、总设计/README、计划任务框及唯一账本。
 **Interfaces:** 将完整变更范围、冻结约束、任务映射、已知裁决与失败/通过输出交给一个fresh-context最终复核者；按executing-plans处理一次集中重要修复，每项真实RED→GREEN，必要限定复核不重新派整段审查。
 
-- [ ] 冻结源码/测试/锁文件摘要，完成独立契约符合性与质量复核；Critical/Important未清零不得宣称完成，Minor逐项列出处置及理由。
-- [ ] 同一最终快照运行完整unit+coverage+durations、make check、compileall、FE全量+新增核心coverage、type-check/build/token、公共签名/依赖/隔离导入检查。原始失败及最终成功都保存，不以旧结果替代新变更检查。
-- [ ] 一次性自有PG跑相关快照/hash/pin/审计及保存→撤销→重做→再保存回归；执行前核对资源身份，禁止访问部署/未知DB。实际SDK为离线传输、工具与HTTP为fake。
-- [ ] 真实浏览器按Spec04§8十条全部执行：三入口添加；真鼠标拖动/handle/批量删undo/reload；组合输入和焦点undo；first-match真实分支与无匹配失败/缺结果保存拒绝；Loop拖入移出/整体移动/串并行；output编辑撤销；保存中/失败/JSON恢复/路由dirty；含Loop/ref冲突snippet及原子undo；run/overlay/debug/历史/SSE；长图/多选/菜单边界/console/network。记录原生或合成IME的实际边界。
-- [ ] 在执行器清理临时workspace前，把所有命令输出、任务/验收映射、裁决、复核结论、源码及证据摘要保存上述持久目录并逐字校验；临时目录不能是唯一证据。持久账本是唯一进度源，执行器workspace只链接该账本。
-- [ ] 回到rdp-imp，读取其acceptance.md后执行rdp-verification，按E01–E10、S04-01–24和浏览器十场景逐项输出PASS/FAIL/BLOCKED/NOT_RUN/N/A；缺必需PG/browser即不完成。
-- [ ] 验收通过后同步Spec04、README、总设计、报告与链接，不改历史实验结论；保存当前分支并按任务作conventional commit。此后才进入finishing-a-development-branch交付；无额外授权不push/merge/deploy。最后仅清理可核验归属的本任务测试资源，保留用户数据和持久证据。
+- [x] 冻结源码/测试/锁文件摘要，完成独立契约符合性与质量复核；Critical/Important未清零不得宣称完成，Minor逐项列出处置及理由。
+- [x] 同一最终快照运行完整unit+coverage+durations、make check、compileall、FE全量+新增核心coverage、type-check/build/token、公共签名/依赖/隔离导入检查。原始失败及最终成功都保存，不以旧结果替代新变更检查。
+- [x] 一次性自有PG跑相关快照/hash/pin/审计及保存→撤销→重做→再保存回归；执行前核对资源身份，禁止访问部署/未知DB。实际SDK为离线传输、工具与HTTP为fake。
+- [x] 真实浏览器按Spec04§8十条全部执行：三入口添加；真鼠标拖动/handle/批量删undo/reload；组合输入和焦点undo；first-match真实分支与无匹配失败/缺结果保存拒绝；Loop拖入移出/整体移动/串并行；output编辑撤销；保存中/失败/JSON恢复/路由dirty；含Loop/ref冲突snippet及原子undo；run/overlay/debug/历史/SSE；长图/多选/菜单边界/console/network。记录原生或合成IME的实际边界。
+- [x] 在执行器清理临时workspace前，把所有命令输出、任务/验收映射、裁决、复核结论、源码及证据摘要保存上述持久目录并逐字校验；临时目录不能是唯一证据。持久账本是唯一进度源，执行器workspace只链接该账本。
+- [x] 回到rdp-imp，读取其acceptance.md后执行rdp-verification，按E01–E10、S04-01–24和浏览器十场景逐项输出PASS/FAIL/BLOCKED/NOT_RUN/N/A；缺必需PG/browser即不完成。
+- [x] 验收通过后同步Spec04、README、总设计、报告与链接，不改历史实验结论；保存当前分支并按任务作conventional commit。此后才进入finishing-a-development-branch交付；无额外授权不push/merge/deploy。最后仅清理可核验归属的本任务测试资源，保留用户数据和持久证据。
 
 ## 已批准 CONTRACT-v2 §4.22（2026-10-16）
 

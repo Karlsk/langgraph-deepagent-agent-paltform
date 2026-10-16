@@ -1,0 +1,31 @@
+from pathlib import Path
+import gzip
+import hashlib
+import json
+import subprocess
+
+from rich import print
+
+root=Path.cwd(); dest=root/'docs/changelog/workflow-config-redesign/evidence/spec-04/final'
+for name, expected in json.loads((dest/'source-sha256.json').read_text()).items():
+    assert hashlib.sha256((root/name).read_bytes()).hexdigest()==expected, name
+expectations={
+ 'task9-unit-final.log.gz':['4460 passed','469 deselected'],
+ 'task9-frontend-accepted.log.gz':['1576 passed','164 passed'],
+ 'task9-pg-corrected.log.gz':['402 passed'],
+ 'task9-check-final.log.gz':['All checks passed','0 errors, 0 warnings'],
+ 'task9-build-accepted.log.gz':['built in'],
+ 'task9-frozen-contract.log.gz':['17 passed'],
+ 'task9-import-final.log.gz':['isolated_app_import_ok'],
+ 'task9-pg-browser-assertions2.log.gz':["'status': 'PASS'"],
+}
+for name, needles in expectations.items():
+    content=gzip.decompress((dest/'logs'/name).read_bytes()).decode()
+    assert all(needle in content for needle in needles), name
+assert json.loads((dest/'commands.json').read_text())['status']=='PASS'
+assert json.loads((dest/'browser/pg-browser-assertions.json').read_text())['status']=='PASS'
+assert json.loads((dest/'frontend-coverage-summary.json').read_text())['total']['lines']['pct']>=80
+assert json.loads((dest/'backend-coverage.json').read_text())['totals']['percent_covered']>=80
+assert subprocess.check_output(['git','branch','--show-current']).decode().strip()=='workflow-reimp'
+subprocess.run(['git','diff','--exit-code','35069cb9','--','app','agent-web/src/api','agent-web/src/workflow/v2Model.ts','uv.lock','agent-web/package-lock.json'],check=True)
+print('PASS: exact-source full gates, real PostgreSQL/browser artifacts and frozen public surface verified')

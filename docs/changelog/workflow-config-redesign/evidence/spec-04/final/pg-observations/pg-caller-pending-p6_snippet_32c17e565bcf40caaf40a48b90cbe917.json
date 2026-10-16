@@ -1,0 +1,451 @@
+{
+  "label": "caller-pending",
+  "schema": "p6_snippet_32c17e565bcf40caaf40a48b90cbe917",
+  "requests": [
+    {
+      "name": "export",
+      "facts_required": true,
+      "sql": [
+        {
+          "phase": "caller-pending",
+          "request": "export",
+          "connection": "connection-1",
+          "role": "service_reader",
+          "verb": "SET",
+          "table": ""
+        },
+        {
+          "phase": "caller-pending",
+          "request": "export",
+          "connection": "connection-1",
+          "role": "service_reader",
+          "verb": "SELECT",
+          "table": "provider"
+        }
+      ],
+      "effective_transactions": [
+        {
+          "phase": "caller-pending",
+          "request": "export",
+          "connection": "connection-1",
+          "sql_index": 0,
+          "role": "transaction_probe",
+          "probe_verbs": [
+            "SHOW",
+            "SHOW"
+          ],
+          "isolation": "repeatable read",
+          "readonly": "on"
+        },
+        {
+          "phase": "caller-pending",
+          "request": "export",
+          "connection": "connection-1",
+          "sql_index": 1,
+          "role": "transaction_probe",
+          "probe_verbs": [
+            "SHOW",
+            "SHOW"
+          ],
+          "isolation": "repeatable read",
+          "readonly": "on"
+        }
+      ]
+    },
+    {
+      "name": "prepare",
+      "facts_required": true,
+      "sql": [
+        {
+          "phase": "caller-pending",
+          "request": "prepare",
+          "connection": "connection-2",
+          "role": "service_reader",
+          "verb": "SET",
+          "table": ""
+        },
+        {
+          "phase": "caller-pending",
+          "request": "prepare",
+          "connection": "connection-2",
+          "role": "service_reader",
+          "verb": "SELECT",
+          "table": "provider"
+        }
+      ],
+      "effective_transactions": [
+        {
+          "phase": "caller-pending",
+          "request": "prepare",
+          "connection": "connection-2",
+          "sql_index": 0,
+          "role": "transaction_probe",
+          "probe_verbs": [
+            "SHOW",
+            "SHOW"
+          ],
+          "isolation": "repeatable read",
+          "readonly": "on"
+        },
+        {
+          "phase": "caller-pending",
+          "request": "prepare",
+          "connection": "connection-2",
+          "sql_index": 1,
+          "role": "transaction_probe",
+          "probe_verbs": [
+            "SHOW",
+            "SHOW"
+          ],
+          "isolation": "repeatable read",
+          "readonly": "on"
+        }
+      ]
+    }
+  ],
+  "auxiliary_sql": [
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SET",
+      "table": ""
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "pg_catalog"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "agent_app"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "mcp_server_config"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "model_config"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "permission_group"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "provider"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "provider_health"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "refresh_token"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "session"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "skill_asset"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "subagent_config"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "subagent_trace"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "user"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "user_agent_app_association"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflow_edges"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflow_node_runs"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflow_nodes"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflow_reference"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflow_runs"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflow_version"
+    },
+    {
+      "phase": "caller-pending",
+      "request": null,
+      "connection": "connection-3",
+      "role": "observer_digest",
+      "verb": "SELECT",
+      "table": "workflows"
+    }
+  ],
+  "before": {
+    "agent_app": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "mcp_server_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "model_config": {
+      "count": 1,
+      "sha256": "00341f01d24a524f28d297e9e6593c2f709c259cbe1e738da5e1a58f7c469df3"
+    },
+    "permission_group": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provider": {
+      "count": 1,
+      "sha256": "dfb957cf49bbee4b9729f0eafb79055fe0eede907242636dfe6d54a510f63004"
+    },
+    "provider_health": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "refresh_token": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "session": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skill_asset": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_trace": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user_agent_app_association": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_edges": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_node_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_nodes": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_reference": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_version": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflows": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "contrast_writer": false,
+  "after": {
+    "agent_app": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "mcp_server_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "model_config": {
+      "count": 1,
+      "sha256": "00341f01d24a524f28d297e9e6593c2f709c259cbe1e738da5e1a58f7c469df3"
+    },
+    "permission_group": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "provider": {
+      "count": 1,
+      "sha256": "dfb957cf49bbee4b9729f0eafb79055fe0eede907242636dfe6d54a510f63004"
+    },
+    "provider_health": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "refresh_token": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "session": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "skill_asset": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_config": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "subagent_trace": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "user_agent_app_association": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_edges": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_node_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_nodes": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_reference": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflow_version": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "workflows": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "status": "PASS",
+  "failures": []
+}

@@ -1,0 +1,15 @@
+{
+  "WORKFLOW_TEST_DATABASE_URL": "postgresql+psycopg2://workflow_test:REDACTED@127.0.0.1:15449/workflow_fix01_test",
+  "SPEC04_PG_PORT": "15449",
+  "POSTGRES_HOST": "127.0.0.1",
+  "POSTGRES_PORT": "15449",
+  "POSTGRES_DB": "workflow_fix01_test",
+  "POSTGRES_USER": "workflow_test",
+  "POSTGRES_PASSWORD": "REDACTED",
+  "WORKFLOW_TEST_CONTAINER_NAME": "pml-spec04-final-pg-2b9d22ef",
+  "WORKFLOW_TEST_CONTAINER_ID": "b03dd33ff4f26c9cf091f145419e0b0c6190b6bdb442cfb694ddb0bac37ac3cc",
+  "WORKFLOW_TEST_SPEC": "04",
+  "P6_ALLOW_PG": "1",
+  "SPEC04_EVIDENCE": "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/browser",
+  "SPEC04_BROWSER_REUSE": "1"
+}
