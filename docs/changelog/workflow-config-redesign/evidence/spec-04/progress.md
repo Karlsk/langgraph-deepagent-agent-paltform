@@ -33,8 +33,8 @@
 | 原任务 | 实现/测试位置 | 验收项 | 状态 | 证据位置 |
 |---|---|---|---|---|
 | E01 | 所有权表、§4.22、真实Flow事件探针 | S04-01/02/20前置 | PASS（原生浏览器属E10） | preflight、计划 |
-| E02/E03 | editorDocument/documentEdits、designer/Canvas、v2Graph、片段/删除 | S04-01..03/20/21 | NOT_RUN | Task2待建立 |
-| E04 | 草稿controller、请求、保存/路由 | S04-04..06 | NOT_RUN | Task3待建立 |
+| E02/E03 | editorDocument/documentEdits、designer/Canvas、v2Graph、片段/删除 | S04-01..03/20/21 | 原子编辑PASS，history属Task4 | task2 |
+| E04 | 草稿controller、请求、保存/路由 | S04-04..06 | 自动回归PASS，最终验收待E10 | task3 |
 | E05 | editorHistory、shortcuts、规范保存 | S04-20..24 | NOT_RUN | Task4待建立 |
 | E06 | 添加预览、picker、issues/labels | S04-07..09 | NOT_RUN | Task5待建立 |
 | E07 | branchEdits/BranchPanel、条件控件与实际图运行 | S04-11..14 | NOT_RUN | Task6待建立 |
@@ -62,3 +62,7 @@
 - Task2 RED: immediate projection, four invalid replacements, overlapping scalar conflict (actual assertion failures); helper first run was module assembly failure only, not behavioral RED. Single-node malformed ref falsely reports success: actual RED, fixed by returning commit result.
 Task 1: complete (commits 35069cb..cb2e8d6, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/node-network-guard.cjs npm --prefix agent-web run test -- --maxWorkers=2 →    Duration  146.98s (transform 13.23s, setup 14.05s, collect 55.47s, tests 122.48s, environment 37.73s, prepare 11.44s))
 - Task2: implemented and verified: full FE1501/150, targeted173/7, type-check/build pass; backend unchanged against Task1 unit4452/check evidence. Failed intermediate RPC timeout retained, subsequent full run had no unhandled errors. Awaiting local commit, then completion marker.
+Task 2: complete (commits cb2e8d6..629d4de, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-15-workflow-config-redesign-spec-04/node-network-guard.cjs npm --prefix agent-web run test -- tests/workflow/editor-document.spec.ts tests/workflow/document-edits.spec.ts tests/workflow/v2-graph.spec.ts tests/composables/use-workflow-designer-v2.spec.ts tests/views/workflow-formal-output.spec.ts tests/views/workflow-designer-real-flow.spec.ts tests/composables/use-workflow-snippet.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  2.78s (transform 1.10s, setup 357ms, collect 2.13s, tests 1.07s, environment 518ms, prepare 267ms))
+
+- Task3: full FE1506/151, targeted21/4, type-check/build pass. Actual RED: load overwrote later edit; old finally released current busy; clean failed save became dirty; missing active registration. Mounted same-owner content update also erased registration (RED), fixed by stable owner ID. Evidence task3/.
+- Task1: Ruling: new Loop renderer and drag-cancellation probes run with their implementation in Tasks4/7 — those adapters do not exist at E01; installed underlying lifecycle/handles already characterized — risk: dependent canvas work cannot be accepted until those probes and native browser checks pass.

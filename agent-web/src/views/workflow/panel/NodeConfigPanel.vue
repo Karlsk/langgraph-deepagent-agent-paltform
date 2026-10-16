@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWorkflowEditorDrafts } from '@/composables/useWorkflowEditorDrafts'
 import { useNodeDescriptorContext } from '@/composables/useNodeDescriptors'
 import type { LocatedV2Issue } from '@/workflow/v2Issues'
 import { computed, onMounted, provide, ref } from 'vue'
@@ -16,13 +17,15 @@ import { WORKFLOW_FIELD_CONTEXT } from '@/workflow/fieldDrafts'
 const descriptors = useNodeDescriptorContext()
 const props = withDefaults(defineProps<{ node: NodeV2DTO | null; readonly?: boolean; definition?: WorkflowDefinitionV2DTO; catalog?: VariableCatalogDTO | null; issues?: LocatedV2Issue[]; previewNode?: NodeV2DTO; activeTab?: 'settings' | 'lastrun'; lastrunAvailable?: boolean; contractRefreshRevision?: number }>(), { readonly: false, catalog: null, issues: () => [], activeTab: 'settings', lastrunAvailable: true, contractRefreshRevision: 0 })
 provide(WORKFLOW_FIELD_CONTEXT, { nodeKey: computed(() => props.node?.key ?? ''), definition: computed(() => props.definition) })
-const emit = defineEmits<{ 'update:node': [patch: Partial<NodeV2DTO>]; 'update:flowOutputs': [fields: FieldDefDTO[]]; 'remove-node': [key: string]; 'draft-validity': [invalid: boolean, owner?: string]; 'draft-change': []; debug: []; 'update:activeTab': [tab: 'settings' | 'lastrun'] }>()
+const emit = defineEmits<{ 'update:node': [patch: Partial<NodeV2DTO>]; 'update:flowOutputs': [fields: FieldDefDTO[]]; 'remove-node': [key: string]; 'draft-validity': [invalid: boolean, owner?: string, managed?: boolean]; 'draft-change': []; debug: []; 'update:activeTab': [tab: 'settings' | 'lastrun'] }>()
 const forms = { llm: LlmNodeForm, http: HttpNodeForm, python: PythonNodeForm, react: ReactNodeForm, subworkflow: SubWorkflowNodeForm, loop: LoopNodeForm }
 const form = computed(() => forms[props.node?.type as keyof typeof forms])
 const errors = ref<Record<string, boolean>>({})
-function validity(section: string, invalid: boolean): void { errors.value[section] = invalid; emit('draft-validity', Object.values(errors.value).some(Boolean), props.node?.key) }
+const registration = useWorkflowEditorDrafts(computed(() => ({ nodeKey: props.node?.key ?? '$panel', fieldPath: ['$panel'] })))
+function publishValidity(): void { const invalid = Object.values(errors.value).some(Boolean); registration.setError(invalid ? '节点表单有未提交的无效草稿' : null); emit('draft-validity', invalid, props.node?.key, true) }
+function validity(section: string, invalid: boolean): void { errors.value[section] = invalid; publishValidity() }
 // Children mount first; publish their aggregate instead of erasing initial errors.
-onMounted(() => { emit('draft-validity', Object.values(errors.value).some(Boolean), props.node?.key) })
+onMounted(publishValidity)
 function patch(value: Partial<NodeV2DTO>): void { if (!props.readonly) { emit('draft-change'); emit('update:node', value) } }
 function configPatch(config: Record<string, unknown>): void {
   const node = props.node

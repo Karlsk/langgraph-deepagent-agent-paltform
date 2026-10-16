@@ -55,12 +55,14 @@ export function useWorkflowDesignerV2() {
   const previewDefinition = shallowRef<WorkflowDefinitionV2DTO | null>(null)
   const previewWarnings = shallowRef<unknown[]>([])
   const isValidating = ref(false)
-  let revision = 0
+  const revision = ref(0)
+  let requestRevision = 0
+  let validationSequence = 0
   let loadRevision = 0
   let savedDefinition: string | null = null
   let cleanContent: string | null = null
   function invalidateCatalog(): void {
-    revision++
+    requestRevision++
     catalog.value = null
     previewDefinition.value = null
     previewWarnings.value = []
@@ -81,6 +83,7 @@ export function useWorkflowDesignerV2() {
   function project(next: WorkflowDefinitionV2DTO): void {
     invalidateCatalog()
     const graph = definitionToV2Graph(next)
+    revision.value++
     definition.value = cloneWorkflow(next)
     nodes.value = graph.nodes
     edges.value = graph.edges
@@ -92,6 +95,8 @@ export function useWorkflowDesignerV2() {
   function startNew(init?: NewWorkflowInit): void {
     if (isSaving.value) return
     loadRevision++
+    validationSequence++
+    isValidating.value = false
     isLoading.value = false
     selectedNodeId.value = null
     savedDefinition = null
@@ -107,11 +112,15 @@ export function useWorkflowDesignerV2() {
   async function load(workflowId: string, clearBeforeLoad = false): Promise<void> {
     if (isSaving.value) return
     const currentLoad = ++loadRevision
+    validationSequence++
+    isValidating.value = false
     invalidateCatalog()
-    savedDefinition = null
+    const startedRevision = requestRevision
     isLoading.value = true
     if (clearBeforeLoad) {
       definition.value = null
+      savedDefinition = null
+      cleanContent = null
       nodes.value = []
       edges.value = []
       baseline.value = null
@@ -121,14 +130,14 @@ export function useWorkflowDesignerV2() {
     fieldIssues.value = []
     try {
       const result = await getWorkflow(workflowId, 'json')
-      if (currentLoad !== loadRevision) return
+      if (currentLoad !== loadRevision || startedRevision !== requestRevision) return
       if (!isV2Definition(result)) throw new Error('invalid_v2_definition')
       project(result)
       savedDefinition = JSON.stringify(result)
       cleanContent = editableFingerprint(getEditableContent(result))
       isDirty.value = false
     } catch {
-      if (currentLoad !== loadRevision) return
+      if (currentLoad !== loadRevision || startedRevision !== requestRevision) return
       definition.value = null
       nodes.value = []
       edges.value = []
@@ -229,42 +238,44 @@ export function useWorkflowDesignerV2() {
   async function preflight(): Promise<boolean> {
     if (!definition.value || isSaving.value || isLoading.value || isValidating.value || graphConflict.value) return false
     invalidateCatalog()
-    const startedRevision = revision
+    const startedRevision = requestRevision
+    const sequence = ++validationSequence
     const submitted = cloneWorkflow(definition.value)
     isValidating.value = true
     fieldIssues.value = []
     try {
       const preview = await validateWorkflow({ definition: submitted })
-      if (revision !== startedRevision) return false
+      if (requestRevision !== startedRevision || sequence !== validationSequence) return false
       catalog.value = preview.catalog
       previewDefinition.value = cloneWorkflow(preview.definition)
       previewWarnings.value = preview.warnings
       return true
     } catch (error) {
-      if (revision === startedRevision) fieldIssues.value = issuesFromV2Error(error, definition.value)
+      if (requestRevision === startedRevision && sequence === validationSequence) fieldIssues.value = issuesFromV2Error(error, definition.value)
       return false
-    } finally { isValidating.value = false }
+    } finally { if (sequence === validationSequence) isValidating.value = false }
   }
 
   async function loadCatalog(): Promise<boolean> {
     if (!definition.value || isDirty.value || isSaving.value || isLoading.value || isValidating.value
       || savedDefinition !== JSON.stringify(definition.value)) return false
     invalidateCatalog()
-    const startedRevision = revision
+    const startedRevision = requestRevision
+    const sequence = ++validationSequence
     isValidating.value = true
     try {
       const result = await getWorkflowCatalog(definition.value.workflow_id)
-      if (revision !== startedRevision) return false
+      if (requestRevision !== startedRevision || sequence !== validationSequence) return false
       catalog.value = result
       return true
     } catch (error) {
-      if (revision === startedRevision) fieldIssues.value = issuesFromV2Error(error, definition.value)
+      if (requestRevision === startedRevision && sequence === validationSequence) fieldIssues.value = issuesFromV2Error(error, definition.value)
       return false
-    } finally { isValidating.value = false }
+    } finally { if (sequence === validationSequence) isValidating.value = false }
   }
 
   async function save(): Promise<boolean> {
-    if (isSaving.value || isValidating.value) return false
+    if (isSaving.value || isValidating.value || isLoading.value) return false
     invalidateCatalog()
     if (!definition.value || graphConflict.value) {
       if (graphConflict.value) return false
@@ -290,14 +301,14 @@ export function useWorkflowDesignerV2() {
       return true
     } catch (error) {
       fieldIssues.value = issuesFromV2Error(error, definition.value)
-      isDirty.value = true
+      isDirty.value = definition.value !== null && editableFingerprint(getEditableContent(definition.value)) !== cleanContent
       return false
     } finally {
       isSaving.value = false
     }
   }
 
-  return { commitDocument, catalog, previewDefinition, previewWarnings, isValidating, invalidateCatalog, preflight, loadCatalog, definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
+  return { revision, commitDocument, catalog, previewDefinition, previewWarnings, isValidating, invalidateCatalog, preflight, loadCatalog, definition, nodes, edges, baseline, selectedNodeId, selectedNode, isDirty, isLoading,
     isSaving, fieldIssues, graphConflict, canSave, startNew, load, save, updateDefinition, replaceDefinition,
     updateNodes, updateEdges, updateNodeJson, applySnippetPatch }
 }

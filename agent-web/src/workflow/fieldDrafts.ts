@@ -11,7 +11,9 @@ export interface FieldDraft {
   kind?: FieldTypeDTO
 }
 export interface DraftBlocker { owner: DraftOwner; error: string }
+export interface FieldDraftRegistration { setError(error: string | null): void; dispose(): void }
 export interface WorkflowFieldDrafts {
+  register(owner: DraftOwner): FieldDraftRegistration
   read(owner: DraftOwner): Readonly<FieldDraft> | null
   write(owner: DraftOwner, draft: FieldDraft): void
   clear(owner: DraftOwner): void

@@ -528,10 +528,10 @@ function removeEdge(): void {
   replaceDefinition({ ...definition.value, edges })
   selectedEdgeId.value = null
 }
-function onDraftValidity(invalid: boolean, owner?: string): void {
+function onDraftValidity(invalid: boolean, owner?: string, managed = false): void {
   if (owner !== undefined && owner !== selectedNodeId.value) return
   invalidateDebug()
-  legacyFormInvalid.value = invalid && !fieldDrafts.blockingReasons.value.some(item => item.owner.nodeKey === selectedNodeId.value)
+  if (!managed) legacyFormInvalid.value = invalid && !fieldDrafts.blockingReasons.value.some(item => item.owner.nodeKey === selectedNodeId.value)
   if (invalid) invalidateCatalog()
 }
 async function onPreflight(): Promise<void> {
