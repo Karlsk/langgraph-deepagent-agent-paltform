@@ -15,6 +15,7 @@ import type { FormRules } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
+import WebAgentFormSection from '@/components/WebAgentFormSection.vue'
 import WebAgentTable from '@/components/WebAgentTable.vue'
 import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
 import {
@@ -240,51 +241,55 @@ function truncatedDescription(text: string): string {
       @submit="handleSubmit"
     >
       <template #default="{ form, mode }">
-        <el-form-item label="名称" prop="name">
-          <el-input
-            v-model="form.name"
-            placeholder="请输入权限组名称"
-            :disabled="mode === 'edit'"
-          />
-        </el-form-item>
-        <el-form-item label="描述" prop="description">
-          <el-input
-            v-model="form.description"
-            type="textarea"
-            :rows="2"
-            placeholder="请输入权限组描述"
-          />
-        </el-form-item>
-        <el-form-item label="审批工具" prop="tool_names">
-          <el-select
-            v-model="form.tool_names"
-            multiple
-            collapse-tags
-            collapse-tags-tooltip
-            filterable
-            clearable
-            :loading="optionsLoading"
-            no-data-text="暂无可用工具"
-            placeholder="选择需要人工审批的工具"
-            style="width: 100%"
-          >
-            <el-option-group
-              v-for="group in (['builtin', 'mcp'] as const)"
-              :key="group"
-              :label="group === 'builtin' ? '内置工具' : 'MCP 工具'"
+        <WebAgentFormSection title="基础信息">
+          <el-form-item label="名称" prop="name">
+            <el-input
+              v-model="form.name"
+              placeholder="请输入权限组名称"
+              :disabled="mode === 'edit'"
+            />
+          </el-form-item>
+          <el-form-item label="描述" prop="description">
+            <el-input
+              v-model="form.description"
+              type="textarea"
+              :rows="2"
+              placeholder="请输入权限组描述"
+            />
+          </el-form-item>
+        </WebAgentFormSection>
+        <WebAgentFormSection title="审批规则">
+          <el-form-item label="审批工具" prop="tool_names">
+            <el-select
+              v-model="form.tool_names"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              filterable
+              clearable
+              :loading="optionsLoading"
+              no-data-text="暂无可用工具"
+              placeholder="选择需要人工审批的工具"
+              style="width: 100%"
             >
-              <el-option
-                v-for="option in toolOptions.filter((item) => item.group === group)"
-                :key="option.value"
-                :label="option.label"
-                :value="option.value"
-              />
-            </el-option-group>
-          </el-select>
-          <div class="agent-form-helptext">
-            选中的工具在 Agent 执行时需人工审批（HIL）；留空表示该权限组不强制任何审批。
-          </div>
-        </el-form-item>
+              <el-option-group
+                v-for="group in (['builtin', 'mcp'] as const)"
+                :key="group"
+                :label="group === 'builtin' ? '内置工具' : 'MCP 工具'"
+              >
+                <el-option
+                  v-for="option in toolOptions.filter((item) => item.group === group)"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
+              </el-option-group>
+            </el-select>
+            <div class="app-form-help">
+              选中的工具在 Agent 执行时需人工审批（HIL）；留空表示该权限组不强制任何审批。
+            </div>
+          </el-form-item>
+        </WebAgentFormSection>
       </template>
     </WebAgentFormDialog>
   </div>

@@ -22,6 +22,7 @@ import type { FormRules } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
+import WebAgentFormSection from '@/components/WebAgentFormSection.vue'
 import WebAgentTable from '@/components/WebAgentTable.vue'
 import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
 import {
@@ -594,238 +595,245 @@ function mcpServerNamesText(row: AgentAppRow): string {
         <div v-if="editingPublished" class="agent-form-hint">
           该应用已发布：保存后将回退为草稿，需重新发布才会生效。
         </div>
-        <el-form-item label="名称" prop="name">
-          <el-input
-            v-model="form.name"
-            placeholder="小写字母、数字、连字符、下划线"
-            :disabled="mode === 'edit'"
-          />
-        </el-form-item>
-        <el-form-item label="引擎类型" prop="engine">
-          <el-select
-            v-model="form.engine"
-            :disabled="mode === 'edit'"
-            placeholder="选择应用引擎"
-            style="width: 100%"
-          >
-            <el-option label="Agent（deepagents）" value="deepagents" />
-            <el-option label="工作流（chatflow）" value="workflow" />
-          </el-select>
-          <div class="agent-form-helptext">
-            引擎创建后不可变。工作流引擎把已注册工作流封装为可对话应用。
-          </div>
-        </el-form-item>
-        <el-form-item
-          v-if="form.engine === 'workflow'"
-          label="绑定工作流"
-          prop="workflow_id"
-        >
-          <el-select
-            v-model="form.workflow_id"
-            filterable
-            clearable
-            :loading="optionsLoading"
-            no-data-text="暂无已注册工作流（请先在 工作流管理 页创建并发布）"
-            placeholder="选择要绑定的工作流"
-            style="width: 100%"
-          >
-            <el-option
-              v-for="option in workflowOptions"
-              :key="option.value"
-              :label="option.label"
-              :value="option.value"
+        <WebAgentFormSection title="基础信息">
+          <el-form-item label="名称" prop="name">
+            <el-input
+              v-model="form.name"
+              placeholder="小写字母、数字、连字符、下划线"
+              :disabled="mode === 'edit'"
             />
-          </el-select>
-        </el-form-item>
-        <el-form-item
-          v-if="form.engine !== 'workflow'"
-          label="系统提示"
-          prop="system_prompt"
-        >
-          <el-input
-            v-model="form.system_prompt"
-            type="textarea"
-            :rows="8"
-            placeholder="Agent 的角色设定与行为约束"
-          />
-        </el-form-item>
-        <el-form-item v-if="form.engine !== 'workflow'" label="允许的工具" prop="allowed_tools">
-          <el-select
-            v-model="form.allowed_tools"
-            multiple
-            collapse-tags
-            collapse-tags-tooltip
-            filterable
-            clearable
-            :loading="optionsLoading"
-            no-data-text="暂无可用工具（请先在 MCP 管理页启用 server 或配置 builtin）"
-            placeholder="留空使用引擎默认工具集"
-            style="width: 100%"
+          </el-form-item>
+          <el-form-item label="引擎类型" prop="engine">
+            <el-select
+              v-model="form.engine"
+              :disabled="mode === 'edit'"
+              placeholder="选择应用引擎"
+              style="width: 100%"
+            >
+              <el-option label="Agent（deepagents）" value="deepagents" />
+              <el-option label="工作流（chatflow）" value="workflow" />
+            </el-select>
+            <div class="app-form-help">
+              引擎创建后不可变。工作流引擎把已注册工作流封装为可对话应用。
+            </div>
+          </el-form-item>
+          <el-form-item
+            v-if="form.engine === 'workflow'"
+            label="绑定工作流"
+            prop="workflow_id"
           >
-            <el-option-group
-              v-for="group in (['builtin', 'mcp'] as const)"
-              :key="group"
-              :label="group === 'builtin' ? '内置工具' : 'MCP 工具'"
+            <el-select
+              v-model="form.workflow_id"
+              filterable
+              clearable
+              :loading="optionsLoading"
+              no-data-text="暂无已注册工作流（请先在 工作流管理 页创建并发布）"
+              placeholder="选择要绑定的工作流"
+              style="width: 100%"
             >
               <el-option
-                v-for="option in toolOptions.filter((item) => item.group === group)"
+                v-for="option in workflowOptions"
                 :key="option.value"
                 :label="option.label"
                 :value="option.value"
               />
-            </el-option-group>
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="form.engine !== 'workflow'" label="MCP 服务" prop="mcp_server_names">
-          <el-select
-            v-model="form.mcp_server_names"
-            multiple
-            collapse-tags
-            collapse-tags-tooltip
-            filterable
-            clearable
-            :loading="optionsLoading"
-            no-data-text="暂无可用 MCP 服务（请先在 MCP 管理页启用 server）"
-            placeholder="选择要关联的 MCP 服务"
-            style="width: 100%"
-          >
-            <el-option
-              v-for="option in mcpServerOptions"
-              :key="option.value"
-              :label="option.label"
-              :value="option.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="form.engine !== 'workflow'" label="模型" prop="model">
-          <el-select
-            v-model="form.model"
-            filterable
-            clearable
-            :loading="optionsLoading"
-            no-data-text="暂无可用模型（请先在 模型管理 页启用 provider 并添加 model）"
-            placeholder="留空使用引擎默认模型"
-            style="width: 100%"
-          >
-            <el-option
-              v-for="option in modelOptions"
-              :key="option.value"
-              :label="option.label"
-              :value="option.value"
-            >
-              <span class="agent-model-option__ref">{{ option.label }}</span>
-              <span class="agent-model-option__provider">{{ option.providerName }}</span>
-            </el-option>
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="form.engine !== 'workflow'" label="关联技能" prop="skill_names">
-          <el-select
-            v-model="form.skill_names"
-            multiple
-            collapse-tags
-            collapse-tags-tooltip
-            filterable
-            clearable
-            :loading="optionsLoading"
-            no-data-text="暂无可用技能（请先在 技能管理 页创建 skill 资产）"
-            placeholder="留空不绑定任何技能"
-            style="width: 100%"
-          >
-            <el-option
-              v-for="option in skillOptions"
-              :key="option.value"
-              :label="option.label"
-              :value="option.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="form.engine !== 'workflow'" label="关联子代理" prop="subagent_names">
-          <el-select
-            v-model="form.subagent_names"
-            multiple
-            collapse-tags
-            collapse-tags-tooltip
-            filterable
-            clearable
-            :loading="optionsLoading"
-            no-data-text="暂无可用子代理（请先在 子代理管理 页创建配置）"
-            placeholder="留空不绑定任何子代理"
-            style="width: 100%"
-          >
-            <el-option
-              v-for="option in subagentOptions"
-              :key="option.value"
-              :label="option.label"
-              :value="option.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="form.engine !== 'workflow'" label="权限预设" prop="permission_preset">
-          <el-select
-            v-model="form.permission_preset"
-            clearable
-            placeholder="留空使用默认策略（全部放行）"
-            style="width: 100%"
-          >
-            <el-option label="none — 全部放行" value="none" />
-            <el-option label="strict — 全部需审批" value="strict" />
-            <el-option label="destructive_only — 仅破坏性操作需审批" value="destructive_only" />
-          </el-select>
-          <div class="agent-form-helptext">
-            全局工具审批策略；若同时绑定了权限组，权限组优先。
-          </div>
-        </el-form-item>
-        <el-form-item v-if="form.engine !== 'workflow'" label="权限组" prop="permission_group_id">
-          <el-select
-            v-model="form.permission_group_id"
-            clearable
-            filterable
-            :loading="optionsLoading"
-            no-data-text="暂无权限组（请先在权限组管理页创建）"
-            placeholder="留空不绑定权限组"
-            style="width: 100%"
-          >
-            <el-option
-              v-for="option in permissionGroupOptions"
-              :key="option.value"
-              :label="option.label"
-              :value="option.value"
-            />
-          </el-select>
-          <div class="agent-form-helptext">
-            绑定的权限组覆盖上方预设（优先级：权限组 &gt; 预设 &gt; 审批工具列表）。
-          </div>
-        </el-form-item>
-        <el-form-item v-if="form.engine !== 'workflow'" label="审批工具" prop="interrupt_on">
-          <el-select
-            v-model="form.interrupt_on"
-            multiple
-            collapse-tags
-            collapse-tags-tooltip
-            filterable
-            clearable
-            :loading="optionsLoading"
-            no-data-text="暂无可用工具（请先在 MCP 管理页启用 server 或配置 builtin）"
-            placeholder="留空表示工具直接执行无需审批"
-            style="width: 100%"
-          >
-            <el-option-group
-              v-for="group in (['builtin', 'mcp'] as const)"
-              :key="group"
-              :label="group === 'builtin' ? '内置工具' : 'MCP 工具'"
+            </el-select>
+          </el-form-item>
+        </WebAgentFormSection>
+        <WebAgentFormSection v-if="form.engine !== 'workflow'" title="模型与提示词">
+          <el-form-item label="模型" prop="model">
+            <el-select
+              v-model="form.model"
+              filterable
+              clearable
+              :loading="optionsLoading"
+              no-data-text="暂无可用模型（请先在 模型管理 页启用 provider 并添加 model）"
+              placeholder="留空使用引擎默认模型"
+              style="width: 100%"
             >
               <el-option
-                v-for="option in toolOptions.filter((item) => item.group === group)"
+                v-for="option in modelOptions"
+                :key="option.value"
+                :label="option.label"
+                :value="option.value"
+              >
+                <span class="agent-model-option__ref">{{ option.label }}</span>
+                <span class="agent-model-option__provider">{{ option.providerName }}</span>
+              </el-option>
+            </el-select>
+          </el-form-item>
+          <el-form-item
+            label="系统提示"
+            prop="system_prompt"
+          >
+            <el-input
+              v-model="form.system_prompt"
+              type="textarea"
+              :rows="8"
+              placeholder="Agent 的角色设定与行为约束"
+            />
+          </el-form-item>
+        </WebAgentFormSection>
+        <WebAgentFormSection v-if="form.engine !== 'workflow'" title="资源">
+          <el-form-item label="允许的工具" prop="allowed_tools">
+            <el-select
+              v-model="form.allowed_tools"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              filterable
+              clearable
+              :loading="optionsLoading"
+              no-data-text="暂无可用工具（请先在 MCP 管理页启用 server 或配置 builtin）"
+              placeholder="留空使用引擎默认工具集"
+              style="width: 100%"
+            >
+              <el-option-group
+                v-for="group in (['builtin', 'mcp'] as const)"
+                :key="group"
+                :label="group === 'builtin' ? '内置工具' : 'MCP 工具'"
+              >
+                <el-option
+                  v-for="option in toolOptions.filter((item) => item.group === group)"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
+              </el-option-group>
+            </el-select>
+          </el-form-item>
+          <el-form-item label="MCP 服务" prop="mcp_server_names">
+            <el-select
+              v-model="form.mcp_server_names"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              filterable
+              clearable
+              :loading="optionsLoading"
+              no-data-text="暂无可用 MCP 服务（请先在 MCP 管理页启用 server）"
+              placeholder="选择要关联的 MCP 服务"
+              style="width: 100%"
+            >
+              <el-option
+                v-for="option in mcpServerOptions"
                 :key="option.value"
                 :label="option.label"
                 :value="option.value"
               />
-            </el-option-group>
-          </el-select>
-          <div class="agent-form-helptext">
-            选中的工具执行前需人工审批（HIL）；留空则所有工具自动执行。
-          </div>
-        </el-form-item>
+            </el-select>
+          </el-form-item>
+          <el-form-item label="关联技能" prop="skill_names">
+            <el-select
+              v-model="form.skill_names"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              filterable
+              clearable
+              :loading="optionsLoading"
+              no-data-text="暂无可用技能（请先在 技能管理 页创建 skill 资产）"
+              placeholder="留空不绑定任何技能"
+              style="width: 100%"
+            >
+              <el-option
+                v-for="option in skillOptions"
+                :key="option.value"
+                :label="option.label"
+                :value="option.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="关联子代理" prop="subagent_names">
+            <el-select
+              v-model="form.subagent_names"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              filterable
+              clearable
+              :loading="optionsLoading"
+              no-data-text="暂无可用子代理（请先在 子代理管理 页创建配置）"
+              placeholder="留空不绑定任何子代理"
+              style="width: 100%"
+            >
+              <el-option
+                v-for="option in subagentOptions"
+                :key="option.value"
+                :label="option.label"
+                :value="option.value"
+              />
+            </el-select>
+          </el-form-item>
+        </WebAgentFormSection>
+        <WebAgentFormSection v-if="form.engine !== 'workflow'" title="权限">
+          <el-form-item label="权限预设" prop="permission_preset">
+            <el-select
+              v-model="form.permission_preset"
+              clearable
+              placeholder="留空使用默认策略（全部放行）"
+              style="width: 100%"
+            >
+              <el-option label="none — 全部放行" value="none" />
+              <el-option label="strict — 全部需审批" value="strict" />
+              <el-option label="destructive_only — 仅破坏性操作需审批" value="destructive_only" />
+            </el-select>
+            <div class="app-form-help">
+              全局工具审批策略；若同时绑定了权限组，权限组优先。
+            </div>
+          </el-form-item>
+          <el-form-item label="权限组" prop="permission_group_id">
+            <el-select
+              v-model="form.permission_group_id"
+              clearable
+              filterable
+              :loading="optionsLoading"
+              no-data-text="暂无权限组（请先在权限组管理页创建）"
+              placeholder="留空不绑定权限组"
+              style="width: 100%"
+            >
+              <el-option
+                v-for="option in permissionGroupOptions"
+                :key="option.value"
+                :label="option.label"
+                :value="option.value"
+              />
+            </el-select>
+            <div class="app-form-help">
+              绑定的权限组覆盖上方预设（优先级：权限组 &gt; 预设 &gt; 审批工具列表）。
+            </div>
+          </el-form-item>
+          <el-form-item label="审批工具" prop="interrupt_on">
+            <el-select
+              v-model="form.interrupt_on"
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              filterable
+              clearable
+              :loading="optionsLoading"
+              no-data-text="暂无可用工具（请先在 MCP 管理页启用 server 或配置 builtin）"
+              placeholder="留空表示工具直接执行无需审批"
+              style="width: 100%"
+            >
+              <el-option-group
+                v-for="group in (['builtin', 'mcp'] as const)"
+                :key="group"
+                :label="group === 'builtin' ? '内置工具' : 'MCP 工具'"
+              >
+                <el-option
+                  v-for="option in toolOptions.filter((item) => item.group === group)"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
+              </el-option-group>
+            </el-select>
+            <div class="app-form-help">
+              选中的工具执行前需人工审批（HIL）；留空则所有工具自动执行。
+            </div>
+          </el-form-item>
+        </WebAgentFormSection>
       </template>
     </WebAgentFormDialog>
   </div>
@@ -858,12 +866,6 @@ function mcpServerNamesText(row: AgentAppRow): string {
   color: var(--color-warning-600);
   line-height: 1.4;
   margin-bottom: 12px;
-}
-.agent-form-helptext {
-  font-size: 12px;
-  color: var(--color-text-tertiary);
-  line-height: 1.4;
-  margin-top: 4px;
 }
 /* el-select option 自定义渲染：左侧 ref、右侧 provider */
 .agent-model-option__ref {

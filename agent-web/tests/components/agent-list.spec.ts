@@ -978,5 +978,76 @@ describe('AgentList 引擎选择器（chatflow / engine=workflow）', () => {
     const formDialog = wrapper.findComponent({ name: 'WebAgentFormDialog' })
     const form = formDialog.vm.getForm() as Record<string, unknown>
     expect(form.workflow_id).toBe('wf-echo')
+    form.workflow_id = 'wf-support'
+    await findButton(wrapper, '确定').trigger('click')
+    await flushPromises()
+    expect(apiMock.patchAgentApp).toHaveBeenCalledExactlyOnceWith(7, { workflow_id: 'wf-support' })
+  })
+})
+
+
+describe('shared form sections and delayed options', () => {
+  it('groups long agent fields into four accessible sections without changing published edit locks', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    await findRowButton(wrapper, '编辑', 0).trigger('click')
+    const sections = wrapper.findAll('.app-form-section')
+    expect(sections.map(section => section.get('h3').text())).toEqual(['基础信息', '模型与提示词', '资源', '权限'])
+    expect(sections.map(section => section.findAll('[data-prop]').map(field => field.attributes('data-prop')))).toEqual([
+      ['name', 'engine'], ['model', 'system_prompt'],
+      ['allowed_tools', 'mcp_server_names', 'skill_names', 'subagent_names'],
+      ['permission_preset', 'permission_group_id', 'interrupt_on'],
+    ])
+    expect(wrapper.text()).toContain('保存后将回退为草稿')
+    expect(wrapper.get('[data-prop="name"] input').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-prop="engine"] .el-select-stub').attributes('data-disabled')).toBe('true')
+    wrapper.unmount()
+  })
+
+  it('keeps hidden drafts through engine round trips and submits the original deepagents payload', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    await findButton(wrapper, '新建 Agent').trigger('click')
+    const form = wrapper.findComponent({ name: 'WebAgentFormDialog' }).vm.getForm() as Record<string, unknown>
+    const prompt = '长提示词' + 'x'.repeat(2000)
+    Object.assign(form, { name: 'draft-app', system_prompt: prompt, model: 'unknown/model', allowed_tools: ['unknown-tool'], skill_names: ['unknown-skill'], permission_group_id: 7, interrupt_on: ['unknown-tool'] })
+    form.engine = 'workflow'
+    form.workflow_id = 'wf-echo'
+    await flushPromises()
+    expect(wrapper.findAll('.app-form-section h3').map(title => title.text())).toEqual(['基础信息'])
+    expect(form.system_prompt).toBe(prompt)
+    form.engine = 'deepagents'
+    await flushPromises()
+    expect(wrapper.get('textarea').element).toHaveProperty('value', prompt)
+    await findButton(wrapper, '确定').trigger('click')
+    await flushPromises()
+    expect(apiMock.createAgentApp).toHaveBeenCalledExactlyOnceWith({
+      name: 'draft-app', system_prompt: prompt, model: 'unknown/model',
+      allowed_tools: ['unknown-tool'], mcp_server_names: [], skill_names: ['unknown-skill'], subagent_names: [],
+      permission_preset: null, permission_group_id: 7, interrupt_on: { 'unknown-tool': true },
+    })
+    wrapper.unmount()
+  })
+
+  it.each(['success', 'failure'] as const)('keeps user values when late options end in %s without a matching option', async outcome => {
+    let resolve!: (value: unknown[]) => void
+    let reject!: (reason: Error) => void
+    providerMock.listAllProviderModels.mockImplementationOnce(() => new Promise((done, fail) => { resolve = done; reject = fail }))
+    const wrapper = mountPage()
+    await flushPromises()
+    await findButton(wrapper, '新建 Agent').trigger('click')
+    const form = wrapper.findComponent({ name: 'WebAgentFormDialog' }).vm.getForm() as Record<string, unknown>
+    Object.assign(form, { system_prompt: '输入中的正文', model: 'missing/model', allowed_tools: ['missing-tool'], permission_group_id: 0 })
+    const before = JSON.parse(JSON.stringify(form))
+    if (outcome === 'success') resolve([])
+    else reject(new Error('options unavailable'))
+    await flushPromises()
+    expect(form).toEqual(before)
+    expect(wrapper.get('textarea').element).toHaveProperty('value', '输入中的正文')
+    expect(wrapper.get('[data-prop="model"] .el-select-stub').attributes('data-value')).toBe('missing/model')
+    expect(providerMock.listAllProviderModels).toHaveBeenCalledTimes(1)
+    expect(mcpMock.listToolCatalog).toHaveBeenCalledTimes(1)
+    expect(apiMock.createAgentApp).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 })

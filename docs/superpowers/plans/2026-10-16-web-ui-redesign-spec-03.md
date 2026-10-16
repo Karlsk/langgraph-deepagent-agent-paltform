@@ -56,10 +56,10 @@ Task3技能读取采用本页私有 request generation + body编辑revision（fl
 
 **Interfaces:** 保持上节四方法/slot；产出上述纯Section与局部样式。标签/滚动不触碰数据转换。私有validate generation无公开接口。
 
-- [ ] 写行为回归：`keeps the same getForm and slot form through open/edit/cancel/reopen`、`restores nested snapshots without mutating caller`、`retains zero false null arrays and JSON values on submit`、`ignores validation resolved after close/reopen`，锁定当前create/edit/invalid/loading业务行为；Section语义标题/default slot不重挂。保真用例原本通过不伪造RED。
-- [ ] 运行 `npm --prefix agent-web run test -- tests/components/web-agent-form-dialog.spec.ts tests/components/web-agent-form-section.spec.ts tests/design-tokens.spec.ts tests/theme-consumer-contrast.spec.ts --maxWorkers=2`；Expected：新增行为缺失产生有效RED，缺模块的collection错误单列，不作为行为RED。
-- [ ] 实现共享顶部标签、样式原语、受控容器和私有校验上下文失效；编译真实vendor+项目CSS检查文字/placeholder/readonly/禁用/边界/焦点，CSS几何留Task4实测。
-- [ ] 同专项GREEN，且全量test/type-check/build exit0；提交 `feat(web): unify shared form surfaces and dialog viewport`。
+- [x] 写行为回归：`keeps the same getForm and slot form through open/edit/cancel/reopen`、`restores nested snapshots without mutating caller`、`retains zero false null arrays and JSON values on submit`、`ignores validation resolved after close/reopen`，锁定当前create/edit/invalid/loading业务行为；Section语义标题/default slot不重挂。保真用例原本通过不伪造RED。
+- [x] 运行 `npm --prefix agent-web run test -- tests/components/web-agent-form-dialog.spec.ts tests/components/web-agent-form-section.spec.ts tests/design-tokens.spec.ts tests/theme-consumer-contrast.spec.ts --maxWorkers=2`；Expected：新增行为缺失产生有效RED，缺模块的collection错误单列，不作为行为RED。
+- [x] 实现共享顶部标签、样式原语、受控容器和私有校验上下文失效；编译真实vendor+项目CSS检查文字/placeholder/readonly/禁用/边界/焦点，CSS几何留Task4实测。
+- [x] 同专项GREEN，且全量test/type-check/build exit0；提交 `feat(web): unify shared form surfaces and dialog viewport`。
 
 ## Task 2：Agent长表单与权限组短样板（UI03-C；T03-03/04）
 
@@ -67,10 +67,10 @@ Task3技能读取采用本页私有 request generation + body编辑revision（fl
 
 **Interfaces:** 消费Task1 Section/样式，原getForm/slot模型不变；不改buildPayload/API。Section仅包裹原字段，无表单实例/数据副本，不引入tabs或收起导致状态丢失。
 
-- [ ] RED锁定四个Agent语义分区、已发布编辑提示与两段权限组样板；保真覆盖引擎来回切换不清隐藏值、编辑name/engine锁定、workflow/deepagents exact payload/null/[]/审批组数值ID、无额外请求。
-- [ ] deferred选项回填不改用户提示词/选择，失败及未命中选项保留已有合法引用；保留required错误与禁用/loading的原业务断言，不把EP stub当真实浏览器几何证明。
-- [ ] 实现四/两分区及相邻说明、可收缩长文/标签；规范登记仅样板迁移，其余资源随各spec迁移，现有独立高级modal保留。普通表单不重复内部inputs/config解释。
-- [ ] `npm --prefix agent-web run test -- tests/components/agent-list.spec.ts tests/components/permission-group-list.spec.ts tests/views/form-surfaces-cross-path.spec.ts tests/components/workflow-create-dialog.spec.ts --maxWorkers=2` GREEN，全量test/type-check/build exit0；提交 `feat(web): section agent and permission group forms`。
+- [x] RED锁定四个Agent语义分区、已发布编辑提示与两段权限组样板；保真覆盖引擎来回切换不清隐藏值、编辑name/engine锁定、workflow/deepagents exact payload/null/[]/审批组数值ID、无额外请求。
+- [x] deferred选项回填不改用户提示词/选择，失败及未命中选项保留已有合法引用；保留required错误与禁用/loading的原业务断言，不把EP stub当真实浏览器几何证明。
+- [x] 实现四/两分区及相邻说明、可收缩长文/标签；规范登记仅样板迁移，其余资源随各spec迁移，现有独立高级modal保留。普通表单不重复内部inputs/config解释。
+- [x] `npm --prefix agent-web run test -- tests/components/agent-list.spec.ts tests/components/permission-group-list.spec.ts tests/views/form-surfaces-cross-path.spec.ts tests/components/workflow-create-dialog.spec.ts --maxWorkers=2` GREEN，全量test/type-check/build exit0；提交 `feat(web): section agent and permission group forms`。
 
 ## Task 3：异步正文与既有调用方保真（UI03-A/C；T03-02/04）
 

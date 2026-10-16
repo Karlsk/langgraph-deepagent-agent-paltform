@@ -527,3 +527,14 @@ describe('PermissionGroupList 权限组管理页（CRUD 前端适配）', () => 
     expect(wrapper.text()).toContain('admin-tools')
   })
 })
+
+
+it('groups the short permission form into basic information and approval rules', async () => {
+  const wrapper = mountPage()
+  await flushPromises()
+  await findButton(wrapper, '新建权限组').trigger('click')
+  const sections = wrapper.findAll('.app-form-section')
+  expect(sections.map(section => section.get('h3').text())).toEqual(['基础信息', '审批规则'])
+  expect(sections.map(section => section.findAll('.el-form-item-stub').length)).toEqual([2, 1])
+  wrapper.unmount()
+})
