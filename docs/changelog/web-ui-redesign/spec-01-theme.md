@@ -1,6 +1,6 @@
 # Spec 01：深浅主题与视觉令牌
 
-> 状态：已获批、实施中（2026-10-16）；预算：3 人天。前置：[共同门槛](README.md#2-强制前置门槛)已通过；无本目录依赖。
+> 状态：已实施并验收（2026-10-16）；预算：3 人天。前置：[共同门槛](README.md#2-强制前置门槛)已通过；无本目录依赖。
 
 ## 1. 交付
 
@@ -26,10 +26,10 @@ T01-05：原生 button/input/textarea/select、代码 pre、placeholder、readon
 
 ## 4. 任务
 
-- [ ] UI01-A：RED 覆盖系统初始、手动覆盖、非法/不可用存储、跨标签页和按钮可访问性。
-- [ ] UI01-B：实现状态与 mount 前安装；用统一 token 建立双主题及三方库映射。
-- [ ] UI01-C：收敛原生控件/浮层/代码色彩，更新设计规范和 token 门禁。
-- [ ] UI01-D：执行自动门禁与浏览器矩阵，登记 token 和未验证项。
+- [x] UI01-A：RED 覆盖系统初始、手动覆盖、非法/不可用存储、跨标签页和按钮可访问性。
+- [x] UI01-B：实现状态与 mount 前安装；用统一 token 建立双主题及三方库映射。
+- [x] UI01-C：收敛原生控件/浮层/代码色彩，更新设计规范和 token 门禁。
+- [x] UI01-D：执行自动门禁与浏览器矩阵，登记 token 和未验证项。
 
 ## 5. 验收
 
@@ -47,4 +47,4 @@ T01-05：原生 button/input/textarea/select、代码 pre、placeholder、readon
 
 用户调用rdp-imp启动本spec，沿用本地workflow-reimp、不使用worktree，当前会话逐项实施及最终一次独立复核。四份workflow前置验收、最新单一schema2/描述/consumer DTO、草稿与运行控制入口已登记到[四任务实施计划](../../superpowers/plans/2026-10-16-web-ui-redesign-spec-01.md)。计划含具体双主题token、第三方映射、TDD与真实浏览器矩阵，用户已“确认实施”；不新增后端契约。
 
-基准4db17c00，初始干净。前端基线1453/158、type-check/build通过，详见[基线证据](evidence/spec-01/baseline/README.md)；这不是主题完成验收。当前唯一进度来源为[账本](evidence/spec-01/progress.md)，UI01-A–D保持未完成。
+基准4db17c00，初始干净。前端基线1453/158、type-check/build通过，详见[基线证据](evidence/spec-01/baseline/README.md)；这不是主题完成验收。当前唯一进度来源为[账本](evidence/spec-01/progress.md)。UI01-A–D已完成；最终1492/164、type-check/build、覆盖及真实浏览器通过，详见[七维验收报告](evidence/spec-01/final/verification-report.md)与[独立复核及修复](evidence/spec-01/final/independent-review.md)。原生OS IME未操作；既有390固定弹窗宽度与窄画布工具栏布局分别留给Spec03/07。

@@ -2,7 +2,7 @@
 
 验证日期：2026-10-16。对象：[Spec01](../../../spec-01-theme.md) UI01-A–D / T01-01–05；依据为原spec、[共享规则](../../../README.md)、AGENTS、获批[四任务计划](../../../../../superpowers/plans/2026-10-16-web-ui-redesign-spec-01.md)及rdp-imp验收规则。**结论：本阶段主题范围通过。** 后续12份spec未实施。
 
-实施基准 `4db17c0029e348f8547f5b59106906db083ebf82`，本地 `workflow-reimp`，没有worktree。前三次实现提交 `331fd07c`、`e12a8457`、`8be2540c`；最终包含集中补修，实际验收快照由[sources.json](sources.json)逐文件SHA256固定，不能只用补修前HEAD代表最终源码。源码、依赖、环境、范围检查见[scope-check.json](scope-check.json)，命令/退出码见[commands.json](commands.json)。
+实施基准 `4db17c0029e348f8547f5b59106906db083ebf82`，本地 `workflow-reimp`，没有worktree。前三次实现提交 `331fd07c`、`e12a8457`、`8be2540c`；集中补修提交 `48afa9d9`。最终实际验收快照由[sources.json](sources.json)逐文件SHA256固定，不能只用补修前HEAD代表最终源码。源码、依赖、环境、范围检查见[scope-check.json](scope-check.json)，命令/退出码见[commands.json](commands.json)。
 
 ## 七维验收
 
@@ -58,3 +58,5 @@ console主页面有1条、storage-denied探查页有3条同类Element Plus `ElFo
 Ruling（全部）：将`env.d.ts`、`src/main.ts`纳入既有test TypeScript project。原因：首次启动测试导入main导致TS6307，缺Vite HMR类型导致TS2339；成本：测试类型检查范围扩大到启动层，保持strict JSON/类型严格度，不增依赖。详见唯一账本及task1失败/修正原始日志。无其他冻结契约变更。
 
 临时服务均由本任务创建并按exec session停止，退出130为主动Ctrl-C；两个端口已验证ECONNREFUSED。默认sandbox拒绝ps，没有凭猜测杀进程。专用标签6/7/8/9已关闭、视口reset、fake账号注销、主题偏好移除；未操作用户业务数据。持久证据核对后仅清理本任务scratch，保留当前本地分支，不推送/合并/部署。
+
+最终任务关闭复跑：主题完整专项59项/9文件通过，见executor/task-4-tests.log.gz（退出0）；这是task-done关闭确认，不替代上方1492全量。

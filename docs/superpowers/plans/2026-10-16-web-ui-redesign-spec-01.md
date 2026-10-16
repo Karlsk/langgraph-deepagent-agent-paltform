@@ -1,7 +1,7 @@
 # Web UI Spec01 深浅主题 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-> 状态：用户2026-10-16确认四任务计划及颜色方案，开始实施。继承当前会话逐项实施、最后一次 fresh-context 独立整段复核，不逐任务分派实施者。
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
+> 状态：用户2026-10-16确认，四任务已完成并验收；详见唯一账本及最终报告。继承当前会话逐项实施、最后一次 fresh-context 独立整段复核，不逐任务分派实施者。
 
 **Goal:** 完成 UI01-A–D / T01-01–05，提供完整 light/dark 主题，保留所有页面、草稿、运行及认证状态。
 
@@ -89,11 +89,11 @@ RGB token 随对应语义色更新；mask、shadow、minimap mask 的透明颜�
 
 **Interfaces:** 提供上节三个导出；App 消费 isDark/toggleTheme；启动层消费 installTheme；后续图表只读取 theme，不访问业务层。
 
-- [ ] 写系统深浅初始/手动覆盖/系统后续变化/非法存储/三类存储异常/storage remove+clear/错误区域事件/重复安装与清理测试；按钮断言 aria-pressed、图标与目标主题名称。启动测试在 createApp.mount 的 spy 中直接断言根 data-theme，包含 hideShell 登录/注册路径。
-- [ ] 专项运行确认 RED，记录每个预期失败；缺模块收集错误单列，不把它当完整行为 RED，最小接口骨架后须观察行为断言失败。
-- [ ] 实现主题状态与安装；顶部按钮接实际行为，鼠标按下避免移走编辑焦点，键盘激活仍保留按钮正常焦点；不新增第三种选择、不改路由/注销。HMR 释放监听。
-- [ ] 专项 GREEN：`npm --prefix agent-web run test -- tests/composables/use-theme.spec.ts tests/theme-bootstrap.spec.ts tests/app-shell.spec.ts --maxWorkers=2`；全量 test/type-check/build 通过。Expected: 全部 exit 0，theme 键以外无新增持久化写入。
-- [ ] 记录账本并常规提交 `feat(web): add persistent light and dark theme state`。
+- [x] 写系统深浅初始/手动覆盖/系统后续变化/非法存储/三类存储异常/storage remove+clear/错误区域事件/重复安装与清理测试；按钮断言 aria-pressed、图标与目标主题名称。启动测试在 createApp.mount 的 spy 中直接断言根 data-theme，包含 hideShell 登录/注册路径。
+- [x] 专项运行确认 RED，记录每个预期失败；缺模块收集错误单列，不把它当完整行为 RED，最小接口骨架后须观察行为断言失败。
+- [x] 实现主题状态与安装；顶部按钮接实际行为，鼠标按下避免移走编辑焦点，键盘激活仍保留按钮正常焦点；不新增第三种选择、不改路由/注销。HMR 释放监听。
+- [x] 专项 GREEN：`npm --prefix agent-web run test -- tests/composables/use-theme.spec.ts tests/theme-bootstrap.spec.ts tests/app-shell.spec.ts --maxWorkers=2`；全量 test/type-check/build 通过。Expected: 全部 exit 0，theme 键以外无新增持久化写入。
+- [x] 记录账本并常规提交 `feat(web): add persistent light and dark theme state`。
 
 ## Task 2：双主题 token 与控件映射（UI01-B/C；T01-03/04/05）
 
@@ -101,11 +101,11 @@ RGB token 随对应语义色更新；mask、shadow、minimap mask 的透明颜�
 
 **Interfaces:** 消费根 data-theme；提供上表正式 token、第三方 CSS 映射及原生控件样式。现有布局 class 和尺寸保持，后续任务引用同一 token。
 
-- [ ] 写 RED：两种主题的正文/placeholder/链接/语义文字对实际基础和 soft 背景≥4.5，控件/焦点≥3，solid 按钮文字≥4.5；本任务涉及的 token 和全局样式不得有缺失引用或旧渐变主按钮，Task3 的组件清单另行迁移。契约断言读取实际 CSS 数值，并保留 Element Plus/画布/reduced-motion 门禁，不删测试绕过改色。
-- [ ] 实现 root/light 与 data-theme=dark，映射所有已用第三方状态；背景/装饰边框与操作边界分开。原生 button/input/textarea/select/pre/code/placeholder/readonly/disabled/focus 统一，Element Plus 内部输入样式不被粗暴全局规则覆盖。
-- [ ] 设计规范登记 token、按钮、color-scheme、浅色侧栏保留深色及第三方映射；不改变表单结构或控件尺寸规划。
-- [ ] 专项 `npm --prefix agent-web run test -- tests/design-tokens.spec.ts tests/theme-contrast.spec.ts --maxWorkers=2` GREEN；Task3 尚未迁移的组件引用检查按明确清单分阶段记录，不假称全仓已清零。全量 test/type-check/build exit 0。
-- [ ] 记录账本并提交 `feat(web): define accessible theme tokens and control surfaces`。
+- [x] 写 RED：两种主题的正文/placeholder/链接/语义文字对实际基础和 soft 背景≥4.5，控件/焦点≥3，solid 按钮文字≥4.5；本任务涉及的 token 和全局样式不得有缺失引用或旧渐变主按钮，Task3 的组件清单另行迁移。契约断言读取实际 CSS 数值，并保留 Element Plus/画布/reduced-motion 门禁，不删测试绕过改色。
+- [x] 实现 root/light 与 data-theme=dark，映射所有已用第三方状态；背景/装饰边框与操作边界分开。原生 button/input/textarea/select/pre/code/placeholder/readonly/disabled/focus 统一，Element Plus 内部输入样式不被粗暴全局规则覆盖。
+- [x] 设计规范登记 token、按钮、color-scheme、浅色侧栏保留深色及第三方映射；不改变表单结构或控件尺寸规划。
+- [x] 专项 `npm --prefix agent-web run test -- tests/design-tokens.spec.ts tests/theme-contrast.spec.ts --maxWorkers=2` GREEN；Task3 尚未迁移的组件引用检查按明确清单分阶段记录，不假称全仓已清零。全量 test/type-check/build exit 0。
+- [x] 记录账本并提交 `feat(web): define accessible theme tokens and control surfaces`。
 
 ## Task 3：当前页面、画布与图表接入（UI01-C；T01-04/05）
 
@@ -113,11 +113,11 @@ RGB token 随对应语义色更新；mask、shadow、minimap mask 的透明颜�
 
 **Interfaces:** 图表消费 useTheme().theme，主题变化只对已有 chart.setOption；Background/MiniMap 用当前库的颜色 props/CSS token，Controls 用统一覆盖，不新建主题状态。editor/debug/SSE 接口不改。
 
-- [ ] 写 RED：同一 chart 上切主题颜色/tooltip 更新、labels/values 不变，init/dispose/resize 监听计数不增长，卸载正确释放；四图页面主题切换不增加 getWorkflowStatistics 次数。
-- [ ] 写跨路径回归：输入半段 JSON/数字并聚焦、保存当前节点选择/definition/dirty/history；切主题后文本/selection/所有权完全相同。Task 接收重复/乱序事件时切主题，继续补读并断言连续游标、实例和终态，与不切换相同；不多一次 streamTask/GET/PUT。
-- [ ] 实现图表现有实例更新、Vue Flow 点阵/边/handle/controls/minimap 状态；移除列出的旧色名及 fallback。所有 solid 背景文字改用 text-on-solid，避免 dark 下拿 bg-surface 充当按钮文字。仅样式变动，不抽取运行控制器、不重构节点表单。
-- [ ] 全仓缺失 color token/组件色值检查此时必须 GREEN。专项运行 `npm --prefix agent-web run test -- tests/components/echart-card.spec.ts tests/views/theme-cross-path.spec.ts tests/views/workflow-editor-history.spec.ts tests/views/workflow-p6-sse-cross-path.spec.ts tests/views/workflow-monitoring-view.spec.ts tests/views/workflow-designer-real-flow.spec.ts --maxWorkers=2`，再全量 test/type-check/build，均 exit 0。
-- [ ] 记录账本并提交 `feat(web): apply themes to charts canvas and existing pages`。
+- [x] 写 RED：同一 chart 上切主题颜色/tooltip 更新、labels/values 不变，init/dispose/resize 监听计数不增长，卸载正确释放；四图页面主题切换不增加 getWorkflowStatistics 次数。
+- [x] 写跨路径回归：输入半段 JSON/数字并聚焦、保存当前节点选择/definition/dirty/history；切主题后文本/selection/所有权完全相同。Task 接收重复/乱序事件时切主题，继续补读并断言连续游标、实例和终态，与不切换相同；不多一次 streamTask/GET/PUT。
+- [x] 实现图表现有实例更新、Vue Flow 点阵/边/handle/controls/minimap 状态；移除列出的旧色名及 fallback。所有 solid 背景文字改用 text-on-solid，避免 dark 下拿 bg-surface 充当按钮文字。仅样式变动，不抽取运行控制器、不重构节点表单。
+- [x] 全仓缺失 color token/组件色值检查此时必须 GREEN。专项运行 `npm --prefix agent-web run test -- tests/components/echart-card.spec.ts tests/views/theme-cross-path.spec.ts tests/views/workflow-editor-history.spec.ts tests/views/workflow-p6-sse-cross-path.spec.ts tests/views/workflow-monitoring-view.spec.ts tests/views/workflow-designer-real-flow.spec.ts --maxWorkers=2`，再全量 test/type-check/build，均 exit 0。
+- [x] 记录账本并提交 `feat(web): apply themes to charts canvas and existing pages`。
 
 ## Task 4：独立复核、七维验收与文档收口（UI01-D；T01-01–05）
 
@@ -125,16 +125,16 @@ RGB token 随对应语义色更新；mask、shadow、minimap mask 的透明颜�
 
 **Interfaces:** 不增加生产接口。验收采用最终源码/依赖/配置摘要，区分本阶段新跑与前置历史证据。
 
-- [ ] 最终全量 test、type-check、生产 build；一次全量运行采集新增主题核心与受影响模块 coverage，目标核心≥80%，低覆盖模块按真实行为核查，不删除有效业务断言。检查最终 diff 的生产文件仅 agent-web；后端/依赖/DTO 逐字保持。
-- [ ] 真实浏览器加载实际前端，后端为本任务拥有的本地 fake；登录、注册、资源长表单、模型/菜单/Teleport、工作流画布与四图两主题。执行1440×900/1280×800/1920×1080、768px、390px既有页面适用矩阵，不把后续布局交付提前纳入。
-- [ ] 浏览器验证系统初始/手动刷新/两个标签页同步/删除偏好；长输入焦点与选中节点；运行过程中切主题且游标不重置；反复切换无额外业务请求/监听；查看 console/network 和实际计算颜色/对比度。截图与数值并存，不只比较截图相似度。组合事件若合成则明确标注，不能声称操作系统原生 IME。
-- [ ] 一次 fresh-context 独立整段复核（按 executing-plans 最终 reviewer 要求）；交完整任务、Review Focus、裁决及证据。重要问题集中修复，每个行为缺陷实际 RED→GREEN并重新执行受影响门禁；不无理由重启整段复核。
-- [ ] 按 rdp-verification 完成七维适用验收：编译/单元/功能/当前接口/覆盖/既有回归/性能。纯前端无后端签名修改及历史格式门禁，注明 N/A 的依据；用前置现有快照证明后端未变化。无必需浏览器证据不得宣称完成。
-- [ ] 将原始命令、实际退出码、失败/通过日志、coverage、token/对比度、浏览器证据、复核、任务/语义映射和源码摘要持久保存并核对，再清理本任务拥有的临时资源；不得先删执行器 workspace。唯一 ledger 与原 spec/导航状态同步，后续 spec 继续待实施。
-- [ ] 全部验收通过后提交最终文档；保留当前本地分支。不 push/merge/deploy，无隐式整合操作。
+- [x] 最终全量 test、type-check、生产 build；一次全量运行采集新增主题核心与受影响模块 coverage，目标核心≥80%，低覆盖模块按真实行为核查，不删除有效业务断言。检查最终 diff 的生产文件仅 agent-web；后端/依赖/DTO 逐字保持。
+- [x] 真实浏览器加载实际前端，后端为本任务拥有的本地 fake；登录、注册、资源长表单、模型/菜单/Teleport、工作流画布与四图两主题。执行1440×900/1280×800/1920×1080、768px、390px既有页面适用矩阵，不把后续布局交付提前纳入。
+- [x] 浏览器验证系统初始/手动刷新/两个标签页同步/删除偏好；长输入焦点与选中节点；运行过程中切主题且游标不重置；反复切换无额外业务请求/监听；查看 console/network 和实际计算颜色/对比度。截图与数值并存，不只比较截图相似度。组合事件若合成则明确标注，不能声称操作系统原生 IME。
+- [x] 一次 fresh-context 独立整段复核（按 executing-plans 最终 reviewer 要求）；交完整任务、Review Focus、裁决及证据。重要问题集中修复，每个行为缺陷实际 RED→GREEN并重新执行受影响门禁；不无理由重启整段复核。
+- [x] 按 rdp-verification 完成七维适用验收：编译/单元/功能/当前接口/覆盖/既有回归/性能。纯前端无后端签名修改及历史格式门禁，注明 N/A 的依据；用前置现有快照证明后端未变化。无必需浏览器证据不得宣称完成。
+- [x] 将原始命令、实际退出码、失败/通过日志、coverage、token/对比度、浏览器证据、复核、任务/语义映射和源码摘要持久保存并核对，再清理本任务拥有的临时资源；不得先删执行器 workspace。唯一 ledger 与原 spec/导航状态同步，后续 spec 继续待实施。
+- [x] 全部验收通过后提交最终文档；保留当前本地分支。不 push/merge/deploy，无隐式整合操作。
 
 ## 交接与自检
 
 UI01-A→Task1；UI01-B→Task1/2；UI01-C→Task2/3；UI01-D→Task4；T01-01/02→Task1，T01-03→Task2/4，T01-04→Task2/3/4，T01-05→Task1/2/3/4。五类 Review Focus 均有对应测试与浏览器检查。
 
-执行顺序 Task1→2→3→4。三方主题/旧引用门禁先限当前交付范围，Task3 后全量收敛，防止 Task2 被尚未迁移引用制造假失败；不降低最终标准。计划不存在未定产品语义或后端契约改动；用户已确认颜色方案与本计划，按Task1开始；准备阶段仅修改文档的边界作为历史记录保留。
+执行顺序 Task1→2→3→4。三方主题/旧引用门禁先限当前交付范围，Task3 后全量收敛，防止 Task2 被尚未迁移引用制造假失败；不降低最终标准。计划不存在未定产品语义或后端契约改动；用户已确认颜色方案与本计划，四任务现已完成；准备阶段仅修改文档的边界作为历史记录保留，最终以账本和七维验收报告为准。

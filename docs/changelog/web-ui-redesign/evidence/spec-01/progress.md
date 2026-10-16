@@ -60,3 +60,7 @@ Task 3: complete (commits e12a845..8be2540, tests: env NODE_OPTIONS=--require=/U
 - Task4最终：1492/164文件（带coverage61.69s）、type-check/build（8.51s）exit0；20模块语句98.62%/分支87.53%/函数90.03%，useTheme和EChart语句100%。独立4项已修复；真实浏览器完成偏好/拒绝存储/表单/浮层/画布/四图/SSE与视口矩阵。实际12组消费者对比达标。
 - 浏览器范围记录：系统主题和getter拒绝为本任务head模拟；storage为真实跨tab事件；现有WorkflowTraceDrawer用专属组件harness，无产品路由。未操作OS IME。390固定宽度裁切、较窄画布工具栏拥挤是未改的既有布局，交Spec03/07；认证卸载ElForm width警告已完整留档，无未处理JS异常。
 - 资源清理：专用IAB6/7/8/9关闭、viewport reset、fake登录注销及主题remove；owned exec sessions主动退出130，49731/49962确认ECONNREFUSED。ps在默认sandbox被拒绝，没有据此猜测/杀其他进程；资源身份/退出记录已持久化。最终证据解压核对完成，等待Task4任务完成记录及文档提交。
+Task 4: complete (commits 8be2540..48afa9d, tests: env NODE_OPTIONS=--require=/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent/.superpowers/sdd/2026-10-16-web-ui-redesign-spec-01/node-network-guard.cjs npm --prefix agent-web run test -- tests/composables/use-theme.spec.ts tests/theme-bootstrap.spec.ts tests/app-shell.spec.ts tests/design-tokens.spec.ts tests/theme-contrast.spec.ts tests/theme-color-usage.spec.ts tests/theme-consumer-contrast.spec.ts tests/components/echart-card.spec.ts tests/views/theme-cross-path.spec.ts --maxWorkers=2 --silent=passed-only →    Duration  3.98s (transform 965ms, setup 687ms, collect 1.55s, tests 1.77s, environment 699ms, prepare 562ms))
+
+- Task4关闭确认：补修48afa9d9，最终专项59/9再次通过；UI01-A–D/T01-01–05均PASS。原spec、导航、获批计划与七维报告同步。无遗留主题阻断问题；当前本地分支保留，不push/merge/deploy。
+- 收口清理完成：53份gzip可读，32份最终前端指纹、12组实际浏览器对比、52个本地链接核对通过；逐字比较原scratch文件与归档后，仅删除本计划scratch，账本symlink目标保持。最终报告与文档状态已收口，随本次本地提交保存。

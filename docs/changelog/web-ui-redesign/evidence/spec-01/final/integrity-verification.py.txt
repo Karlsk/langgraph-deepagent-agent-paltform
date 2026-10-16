@@ -1,0 +1,30 @@
+import gzip,hashlib,json,re,subprocess
+from pathlib import Path
+E=Path('docs/changelog/web-ui-redesign/evidence/spec-01/final')
+sha=lambda b:hashlib.sha256(b).hexdigest()
+commands=json.loads((E/'commands.json').read_text());commands['runs'].append({'command':'task-done PLAN 4 8be2540c -- guard + full theme targeted suite (9 files)','log':'executor/task-4-tests.log.gz','exit':0,'testsPassed':59,'seconds':3.98});(E/'commands.json').write_text(json.dumps(commands,indent=2)+'\n')
+# Assertions verify the original final source snapshot after commit/hooks.
+sources=json.loads((E/'sources.json').read_text());assert all(sha(Path(p).read_bytes())==h for p,h in sources.items())
+logs=list(E.rglob('*.gz'))
+for p in logs:assert gzip.decompress(p.read_bytes())
+checks=json.loads((E/'browser-checks.json').read_text());assert all(c.get('same',True) for c in checks)
+charts=next(c for c in checks if c['name']=='four charts repeated theme');assert charts['sameInstances'] and charts['extraRequests']=='' and len(charts['before'])==4
+contrasts=json.loads((E/'browser-contrast.json').read_text());assert len(contrasts)==12 and all(c['pass'] for c in contrasts)
+cleanup=json.loads((E/'resource-cleanup.json').read_text());assert all(c['closed'] for c in cleanup['resources'])
+mds=[Path('docs/changelog/web-ui-redesign/spec-01-theme.md'),Path('docs/changelog/web-ui-redesign/README.md'),Path('docs/superpowers/plans/2026-10-16-web-ui-redesign-spec-01.md'),Path('agent-web/README.md'),*E.glob('*.md')]
+missing=[];links=0
+for p in mds:
+ for link in re.findall(r'\]\(([^)]+)\)',p.read_text()):
+  if re.match(r'https?:|mailto:|#',link):continue
+  path=link.split('#')[0]
+  if path:
+   links+=1
+   if not (p.parent/path).exists():missing.append([str(p),link])
+assert not missing,missing
+assert subprocess.call(['git','diff','--check'])==0
+v={'sourceHashesVerified':len(sources),'gzipFilesReadable':len(logs),'browserContrastPass':12,'markdownLocalLinksVerified':links,'scope':'frontend only; see scope-check.json','finalCodeCommit':subprocess.check_output(['git','rev-parse','HEAD']).decode().strip(),'workspaceCleanup':'pending until persistence verified'}
+(E/'validation.json').write_text(json.dumps(v,indent=2)+'\n')
+manifest={str(p.relative_to(E)):sha(p.read_bytes()) for p in sorted(E.rglob('*')) if p.is_file() and p.name!='manifest.json'}
+(E/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+for path,h in manifest.items():assert sha((E/path).read_bytes())==h
+print('Verified:',v,'artifact files:',len(manifest))

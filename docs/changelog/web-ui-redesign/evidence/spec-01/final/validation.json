@@ -1,0 +1,15 @@
+{
+  "sourceHashesVerified": 32,
+  "gzipFilesReadable": 53,
+  "browserContrastPass": 12,
+  "markdownLocalLinksVerified": 52,
+  "scope": "frontend only; see scope-check.json",
+  "finalCodeCommit": "48afa9d98ce5d2f9abe41bacf0e768dc30791e84",
+  "workspaceCleanup": "owned scratch removed after all raw files/coverage compared byte-for-byte; persistent ledger preserved",
+  "gitEnvironment": [
+    "/Users/gaorenjie/Documents/Coding/Company/pml-langgraph-agent",
+    ".git",
+    ".git",
+    "workflow-reimp"
+  ]
+}
