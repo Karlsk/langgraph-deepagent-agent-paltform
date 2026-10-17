@@ -172,11 +172,11 @@ expose: {
 - 默认插槽提供作用域 `{ form, mode }`，`form` 为 reactive 表单模型
 - 确定时先 `formRef.validate()`，通过才 emit `submit`（携带 `{ ...formModel }`）
 - 关闭自动重置回 `open()` 时的初始快照（新增为空、编辑为原始数据）
-- 提交方异步流程范式：`setSubmitting(true)` → 请求 → `setSubmitting(false)` → `close()` → `notifySuccess` → 表格 `refresh()`
+- 异步提交方使用 `useFormSubmission(dialogRef, visible, context?)`：通过其 `open(data?)` 打开，`begin()`取得本次身份；请求的`finally`调用`finish()`，成功后先检查`isCurrent()`再关闭、提示、刷新或派发事件。每次打开、关闭、卸载和宿主变化使旧身份失效，旧HTTP完成不能影响新草稿或loading；取消表单不撤销已发出的服务端请求。嵌套表单传入宿主可见性及资源身份，列表读取也需独立身份保护。
 
 公共外观采用顶部标签、36px普通控件和14px正文，说明使用 `.app-form-help`（13px）。`WebAgentFormSection` 只接受 `title`、可选 `description` 与默认插槽，生成有名称的语义分区；不管理值、校验或请求。长内容在弹窗正文独立滚动，每次打开从首字段开始，底部操作区保持可见，窄屏仍保留16px边距。原生字段可以显式使用 `.app-form` / `.app-form__control`，画布紧凑控件不自动迁移。
 
-本阶段结构样板是 Agent 的基础信息、模型与提示词、资源、权限四区，以及权限组的基础信息、审批规则两区。其余资源先继承容器外观，分区随各资源spec实施；现有详情、生成、发现模型等高级弹窗保留。分区不创建第二份模型，不修改 prop/rules、隐藏字段、未知合法值、API payload 或业务 loading。自动异步回填需要独立请求身份及用户编辑保护，不能用稳定的 getForm 对象识别打开上下文；显式生成回填沿原流程。
+本阶段结构样板是 Agent 的基础信息、模型与提示词、资源、权限四区，以及权限组的基础信息、审批规则两区。其余资源先继承容器外观，分区随各资源spec实施；现有详情、生成、发现模型等高级弹窗保留。分区不创建第二份模型，不修改 prop/rules、隐藏字段、未知合法值、API payload 或业务 loading。自动异步回填需要独立请求身份及用户编辑保护，不能用稳定的 getForm 对象识别打开上下文；显式生成回填沿原流程。异步正文的加载文案只作为独立状态展示，不写入正文值；空正文继续按原必填校验拦截，用户填写实际正文后可以保存。
 
 ### 6.3 useConfirm（`src/composables/useConfirm.ts`）
 

@@ -105,7 +105,9 @@ UI03-A→Task1/3；B→Task1；C→Task2/3；D→Task4。T03-01/02→Task1/2/4�
 
 **Files/Interfaces：** 新增局部Vue composable `useFormSubmission`，通过每次open/begin、关闭/卸载及可选宿主上下文建立独立身份；返回open及begin，begin产生isCurrent/finish，仅当前请求可结束loading及执行关闭/成功事件。接入全部九处共享表单异步提交调用方，保留各自业务payload和校验。SkillList自动读正文时model.body为空，独立bodyLoading提示不进入payload；手输实际正文可提交，空正文仍由原required/guard拦截。修正Spec §7历史时态，同步报告/导航的风险状态。
 
-- [ ] RED：真实共享表单+现有调用方，A提交→取消→B打开并提交→A完成，不得清掉B loading、关闭B或发出旧created事件；B完成按原流程收口。覆盖九个接入点，另覆盖close/unmount/同一可见上下文重开及宿主provider变化的身份失效。
-- [ ] RED：技能读取未完成立即保存不发PATCH，真实正文或用户手输后仍按原payload保存；迟到成功/失败不覆盖用户内容。加载状态不作为正文，关闭/重开不保留旧加载态。按最小实现GREEN，原生成流程不改。
-- [ ] 专项GREEN后全量test+coverage（受影响核心行≥80）、type-check/build；单元阻断真实网络/LLM。一次fresh-context独立复核仅补修范围；重要问题单次集中RED→GREEN修复并重跑必需门禁，不重审原四任务。
-- [ ] rdp-verification七维适用验收；保存本地ignored证据后清理仅本任务scratch，更新Spec/报告/导航/前端规范和本次修复记录；提交至本地当前分支，不push/merge。
+- [x] RED：真实共享表单+现有调用方，A提交→取消→B打开并提交→A完成，不得清掉B loading、关闭B或发出旧created事件；B完成按原流程收口。覆盖九个接入点，另覆盖close/unmount/同一可见上下文重开及宿主provider变化的身份失效。
+- [x] RED：技能读取未完成立即保存不发PATCH，真实正文或用户手输后仍按原payload保存；迟到成功/失败不覆盖用户内容。加载状态不作为正文，关闭/重开不保留旧加载态。按最小实现GREEN，原生成流程不改。
+- [x] 专项GREEN后全量test+coverage（受影响核心行≥80）、type-check/build；单元阻断真实网络/LLM。一次fresh-context独立复核仅补修范围；重要问题单次集中RED→GREEN修复并重跑必需门禁，不重审原四任务。
+- [x] rdp-verification七维适用验收；保存本地ignored证据后清理仅本任务scratch，更新Spec/报告/导航/前端规范和本次修复记录；提交至本地当前分支，不push/merge。
+
+补修完成：`c63488e1`及`58714833`；单次定向复核后执行者将模型列表刷新竞态按影响升为Important，两种响应顺序RED→GREEN，集中一次修复后全量1592/171、type-check/build与11模块行覆盖95.83%通过。九处提交集成回归及Agent提交/Skill正文新浏览器用例通过，原48组合视觉证据明确为引用。七维适用验收与当前状态见Spec03报告；请求层/服务端生命周期保留，一项补测建议暂缓，原生IME未手测。
