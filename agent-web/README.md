@@ -309,8 +309,9 @@ default 槽放卡片、create 槽复用原按钮或链接；显示加载、错�
 
 服务端分页列表直接消费 `usePagination`，不再通过 Table 私有状态取数据；保留既有 API
 投影、keyword300ms防抖与删除后 refresh。全量列表使用
-`useLatestList<T>(api, { immediate? })`，返回 rows/loading/error/refresh():Promise<void>，
+`useLatestList<T>(api, { immediate? })`，返回 rows/loading/error/hasLoaded/refresh():Promise<void>，
 默认挂载读取；generation覆盖success/error/finally及卸载，失败保留最近成功数组，不重复toast。
+hasLoaded仅由当前成功响应设置，空数组也算成功，失败保留既有标记；统计首次成功前显示占位，刷新保留数字并独立标注旧统计，不能用过滤后卡片数判断统计是否已加载。
 它不做分页，不修改全局request生命周期。
 
 Workflow 卡显示实体kind/状态/版本/节点数，ID/entry移入已有summary高级信息；
@@ -319,5 +320,5 @@ Agent卡显示App引擎/版本与资源数量或workflow pin。总览 `/apps` �
 workflow_id进入当前图，pin不作为历史画布参数；空绑定、目标缺失、目录失败分别提示。
 deepagents到现有Agent管理页，总览创建仅导航，管理页仍负责原表单/发布/删除。
 
-验收与已知非阻断统计展示建议见
+验收及已关闭的统计展示问题见
 [Spec04报告](../docs/changelog/web-ui-redesign/spec-04-verification.md)。

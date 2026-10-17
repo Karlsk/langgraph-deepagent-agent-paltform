@@ -78,3 +78,24 @@ it.each(['success', 'failure'] as const)('does not install late %s after unmount
   await list.refresh()
   expect(api).toHaveBeenCalledTimes(1)
 })
+
+it('marks only an accepted success as loaded, even if it is empty, and retains that fact across refresh failure', async () => {
+  const { list, api } = host(false)
+  const old = deferred<string[]>(); const current = deferred<string[]>()
+  api.mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise)
+  const first = list.refresh(); const second = list.refresh()
+  old.resolve(['stale'])
+  await first
+  expect(list).toHaveProperty('hasLoaded.value', false)
+  current.reject(new Error('current failure'))
+  await second
+  expect(list).toHaveProperty('hasLoaded.value', false)
+  api.mockResolvedValueOnce([])
+  await list.refresh()
+  expect(list).toHaveProperty('hasLoaded.value', true)
+  expect(list.rows.value).toEqual([])
+  api.mockRejectedValueOnce(new Error('later failure'))
+  await list.refresh()
+  expect(list).toHaveProperty('hasLoaded.value', true)
+  expect(list.rows.value).toEqual([])
+})

@@ -96,3 +96,6 @@ UI04-A→Task1–4；B→Task1/3；C→Task2–4；D→Task5。T04-01→1–4，
 
 
 完成记录（2026-10-17）：Task1–4及Task5完成；04A前置已于98b1b8cb关闭，卡片最终代码cfd64254。唯一独立整段复核无重要/严重问题；一次集中浏览器TDD修复3项焦点回归，1667/179/type/build及9模块行100%通过。最终30布局+20菜单矩阵、分页/状态/绑定/创建/键盘实测完成。报告与唯一裁决见[Spec04验收](../../changelog/web-ui-redesign/spec-04-verification.md)，MinorM1明确保留，D1/D2由执行者完成；证据持久保存后仅清理本轮scratch/服务/页，证据仍本地ignored。
+
+
+后续授权补修（2026-10-17）：用户在联合验证后明确“修复”M1。执行原Task4/5范围的小型修复：hook增加受generation/unmount保护的hasLoaded，统计首次成功前占位，刷新中/失败独立标记旧统计；新增3项RED→GREEN，1670/179、type-check/build、10模块行100%及双主题桌面/窄屏四组合实测通过。M1已关闭；原review/验收记录保持历史时点，当前结论见报告末节。仅本地当前分支，不重派整段review，不扩展API或兼容范围。
