@@ -331,5 +331,5 @@ function handleDelete(row: ModelConfigRow): void {
 .model-dialog__error { color: var(--color-danger-600); margin-bottom: 12px; }
 :global(.provider-model-dialog) { max-height: calc(100dvh - 48px); display: flex; flex-direction: column; margin-bottom: 24px; }
 :global(.provider-model-dialog > .el-dialog__body) { min-height: 0; overflow: auto; }
-:global(.provider-model-editor.web-agent-form-dialog) { margin-top: 88px; max-height: calc(100dvh - 112px); }
+:global(.provider-model-editor.web-agent-form-dialog) { margin-top: 152px; max-height: calc(100dvh - 176px); }
 </style>

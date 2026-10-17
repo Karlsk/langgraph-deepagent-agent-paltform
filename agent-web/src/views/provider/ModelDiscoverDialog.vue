@@ -136,7 +136,7 @@ async function handleCreateSelected(): Promise<void> {
     class="provider-discover-dialog"
     width="min(720px, calc(100vw - 64px))"
     append-to-body
-    top="88px"
+    top="152px"
     @update:model-value="(value: boolean) => { if (!value) handleClose() }"
     @close="handleClose"
   >
@@ -203,7 +203,7 @@ async function handleCreateSelected(): Promise<void> {
   font-family: var(--app-font-display);
 }
 /* Teleported dialog still carries this component's scope id. */
-:global(.provider-discover-dialog) { max-height: calc(100dvh - 112px); display: flex; flex-direction: column; margin-bottom: 24px; }
+:global(.provider-discover-dialog) { max-height: calc(100dvh - 176px); display: flex; flex-direction: column; margin-bottom: 24px; }
 :global(.provider-discover-dialog > .el-dialog__body) { min-height: 0; overflow: auto; }
 :global(.provider-discover-dialog > .el-dialog__footer) { flex-shrink: 0; }
 </style>

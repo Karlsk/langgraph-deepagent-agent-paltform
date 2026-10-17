@@ -191,12 +191,13 @@ async function handleHardDeleteProvider(): Promise<void> {
       :key="`${provider?.id}-${modelTableKey}`"
       v-if="modelValue && provider"
       ref="tableRef"
+      class="provider-trash-model-table"
       :columns="modelColumns"
       :api="modelApi"
       :pagination="false"
     >
       <template #ref="{ row }">
-        <span class="trash-model-ref">{{ (row as DeletedModelConfigRow).ref }}</span>
+        <span class="trash-model-ref" :title="(row as DeletedModelConfigRow).ref">{{ (row as DeletedModelConfigRow).ref }}</span>
       </template>
       <template #deleted="{ row }">
         <el-tag :type="(row as DeletedModelConfigRow).deleted ? 'info' : 'success'" size="small">
@@ -266,4 +267,7 @@ async function handleHardDeleteProvider(): Promise<void> {
 :global(.provider-trash-detail-dialog > .el-dialog__footer) { flex-shrink: 0; }
 .trash-model-ref { overflow-wrap: anywhere; }
 .trash-detail__row { grid-template-columns: 76px minmax(0, 1fr); }
+.provider-trash-model-table { max-height: 44dvh; overflow: auto; }
+.provider-trash-model-table :deep(.el-table) { min-width: 800px; }
+.trash-model-ref { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 </style>

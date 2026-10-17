@@ -166,6 +166,7 @@ async function confirmHardDelete(row: DeletedProviderRow): Promise<void> {
       </div>
 
       <WebAgentTable
+        class="provider-trash-table"
         ref="tableRef"
         :columns="columns"
         :api="api"
@@ -178,7 +179,7 @@ async function confirmHardDelete(row: DeletedProviderRow): Promise<void> {
           <span>{{ TYPE_LABELS[(row as DeletedProviderRow).type] }}</span>
         </template>
         <template #baseUrl="{ row }">
-          <span>{{ (row as DeletedProviderRow).base_url || '—' }}</span>
+          <span class="trash-endpoint" :title="(row as DeletedProviderRow).base_url">{{ (row as DeletedProviderRow).base_url || '—' }}</span>
         </template>
         <template #apiKey="{ row }">
           <span class="trash-api-key">{{ (row as DeletedProviderRow).api_key_masked || '—' }}</span>
@@ -237,4 +238,7 @@ async function confirmHardDelete(row: DeletedProviderRow): Promise<void> {
   color: var(--color-text-secondary);
   letter-spacing: 0.02em;
 }
+.provider-trash-table { overflow-x: auto; }
+.provider-trash-table :deep(.el-table) { min-width: 1040px; }
+.trash-endpoint { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 </style>

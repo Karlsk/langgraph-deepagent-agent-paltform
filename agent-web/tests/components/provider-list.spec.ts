@@ -759,3 +759,9 @@ it.each(['OLLAMA','OPENAI'] as const)('creation credentials for %s do not reuse 
  else {expect(apiMock.createProvider).not.toHaveBeenCalled();expect(elMessageFn).toHaveBeenCalledWith(expect.objectContaining({type:'warning'}))}
  w.unmount()
 })
+it('does not let an invalidated probe finally unlock a newer probe for the same provider',async()=>{
+ const a=deferred<ConnectionTestResult>();const b=deferred<ConnectionTestResult>();apiMock.testProviderConnection.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise)
+ const w=mountPage();await flushPromises();await findRowButton(w,'测试连接',0).trigger('click');await findRowButton(w,'编辑',0).trigger('click');w.getComponent(WebAgentFormDialog).vm.close();await flushPromises();await findRowButton(w,'测试连接',0).trigger('click')
+ a.resolve({status:'UP',latency_ms:1,error_message:null});await flushPromises();expect(findRowButton(w,'测试连接',0).attributes('disabled')).toBeDefined();expect(elMessageFn).not.toHaveBeenCalled()
+ b.resolve({status:'UP',latency_ms:2,error_message:null});await flushPromises();expect(findRowButton(w,'测试连接',0).attributes('disabled')).toBeUndefined();expect(elMessageFn).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({message:'已探测：正常（2ms）'}));w.unmount()
+})

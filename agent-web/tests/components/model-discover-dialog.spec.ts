@@ -415,3 +415,9 @@ it('keeps the already started serial batch on original A and suppresses stale co
 it('invalidates a pending fetch immediately on close even before v-model roundtrip',async()=>{
  const a=deferred<RemoteModelInfo[]>();apiMock.discoverProviderModels.mockReturnValueOnce(a.promise);const w=mountDiscoverDialog('A');await findButton(w,'拉取').trigger('click');await findButton(w,'关闭').trigger('click');a.resolve(CANNED);await flushPromises();expect(w.getComponent(ElTableStub).props('data')).toEqual([]);w.unmount()
 })
+it('reports current total batch failure once and still notifies the owner to refresh',async()=>{
+ apiMock.createProviderModel.mockRejectedValue(new Error('fake create failure'));const w=mountDiscoverDialog('A');await findButton(w,'拉取').trigger('click');await flushPromises();await w.findAll('.select-toggle')[0]!.trigger('click');await findButton(w,'创建 1').trigger('click');await flushPromises();expect(elMessageFn).toHaveBeenCalledWith(expect.objectContaining({type:'error',message:'创建失败：1 个模型均未创建'}));expect(w.emitted('created')).toHaveLength(1);w.unmount()
+})
+it('does not emit a batch completion after unmount',async()=>{
+ const d=deferred<unknown>();apiMock.createProviderModel.mockReturnValueOnce(d.promise);const w=mountDiscoverDialog('A');await findButton(w,'拉取').trigger('click');await flushPromises();await w.findAll('.select-toggle')[0]!.trigger('click');await findButton(w,'创建 1').trigger('click');w.unmount();d.resolve({});await flushPromises();expect(w.emitted('created')).toBeUndefined();expect(elMessageFn).not.toHaveBeenCalled()
+})
