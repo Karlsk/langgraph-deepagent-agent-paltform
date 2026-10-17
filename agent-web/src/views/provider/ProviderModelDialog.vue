@@ -46,10 +46,13 @@ const emit = defineEmits<{
 
 const models = ref<ModelConfigRow[]>([])
 const loading = ref(false)
+const listError = ref(false)
+let hostCycle = 0
+let disposed = false
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const innerDialogVisible = ref(false)
 const formSubmission = useFormSubmission(dialogRef, innerDialogVisible, () => [props.modelValue, props.providerName])
-watch(() => [props.modelValue, props.providerName], () => { innerDialogVisible.value = false }, { flush: 'sync' })
+watch(() => [props.modelValue, props.providerName], () => { hostCycle++; innerDialogVisible.value = false; discoverVisible.value = false }, { flush: 'sync' })
 const editingName = ref<string | null>(null)
 const discoverVisible = ref(false)
 /** ANTHROPIC provider 不支持上游 /models 端点：禁用以避免 422。 */
@@ -75,15 +78,18 @@ const rules: FormRules = {
 }
 
 let listGeneration = 0
-onBeforeUnmount(() => { listGeneration++ })
+onBeforeUnmount(() => { disposed = true; hostCycle++; listGeneration++ })
 
 async function refresh(): Promise<void> {
-  if (!props.modelValue) return
+  if (!props.modelValue || disposed) return
   const request = ++listGeneration
   loading.value = true
+  listError.value = false
   try {
     const rows = await listProviderModels(props.providerName)
     if (request === listGeneration) models.value = rows
+  } catch {
+    if (request === listGeneration) listError.value = true
   } finally {
     if (request === listGeneration) loading.value = false
   }
@@ -96,6 +102,7 @@ watch(
     listGeneration++
     models.value = []
     loading.value = false
+    listError.value = false
     if (open) {
       void refresh()
     }
@@ -104,6 +111,7 @@ watch(
 )
 
 function handleClose(): void {
+  hostCycle++; listGeneration++; innerDialogVisible.value = false; discoverVisible.value = false
   emit('update:modelValue', false)
 }
 
@@ -177,15 +185,20 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
 }
 
 function handleDelete(row: ModelConfigRow): void {
+  const providerName = props.providerName
+  const owner = hostCycle
+  const current = () => !disposed && props.modelValue && owner === hostCycle
   const confirmAndDelete = useConfirm(
     `确定删除模型「${row.name}」吗？`,
     async () => {
-      await deleteProviderModel(props.providerName, row.name)
+      if (!current()) throw new Error('stale model confirmation')
+      await deleteProviderModel(providerName, row.name)
+      if (!current()) throw new Error('stale model deletion result')
     },
     { title: '删除确认', successMessage: '删除成功' },
   )
   void confirmAndDelete().then(async (done) => {
-    if (done) await refresh()
+    if (done && current()) await refresh()
   })
 }
 
@@ -196,8 +209,10 @@ function handleDelete(row: ModelConfigRow): void {
   <el-dialog
     :model-value="modelValue"
     :title="`${providerName} · 模型管理`"
-    width="720px"
-    @update:model-value="emit('update:modelValue', $event)"
+    class="provider-model-dialog"
+    width="min(960px, calc(100vw - 32px))"
+    top="24px"
+    @update:model-value="(value: boolean) => { if (!value) handleClose() }"
     @close="handleClose"
   >
     <div class="model-dialog__toolbar">
@@ -214,15 +229,18 @@ function handleDelete(row: ModelConfigRow): void {
       <span v-if="loading" class="model-dialog__loading">加载中…</span>
     </div>
 
+    <div v-if="listError" role="alert" class="model-dialog__error">模型列表加载失败，请重试。<el-button @click="refresh">重试</el-button></div>
     <el-table
       :data="models"
       v-loading="loading"
-      empty-text="暂无模型"
+      :empty-text="listError ? '加载失败' : '暂无模型'"
+      max-height="min(58dvh, 560px)"
       stripe
       size="small"
     >
       <el-table-column prop="name" label="名称" min-width="120" />
-      <el-table-column prop="model_id" label="Model ID" min-width="200" />
+      <el-table-column prop="model_id" label="模型 ID" min-width="200" />
+      <el-table-column prop="ref" label="模型引用" min-width="200" />
       <el-table-column prop="context_size" label="上下文" width="100">
         <template #default="{ row }">
           {{ (row as ModelConfigRow).context_size ?? '—' }}
@@ -259,6 +277,8 @@ function handleDelete(row: ModelConfigRow): void {
       ref="dialogRef"
       v-model="innerDialogVisible"
       title="模型信息"
+      class="provider-model-editor"
+      width="min(560px, calc(100vw - 64px))"
       :rules="rules"
       @submit="handleSubmit"
     >
@@ -270,7 +290,7 @@ function handleDelete(row: ModelConfigRow): void {
             :disabled="mode === 'edit'"
           />
         </el-form-item>
-        <el-form-item label="Model ID" prop="model_id">
+        <el-form-item label="模型 ID" prop="model_id">
           <el-input v-model="form.model_id" placeholder="请输入模型 ID" />
         </el-form-item>
         <el-form-item label="上下文大小" prop="context_size">
@@ -300,6 +320,7 @@ function handleDelete(row: ModelConfigRow): void {
 .model-dialog__toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 12px;
 }
@@ -307,4 +328,8 @@ function handleDelete(row: ModelConfigRow): void {
   font-size: 12px;
   color: var(--color-text-secondary);
 }
+.model-dialog__error { color: var(--color-danger-600); margin-bottom: 12px; }
+:global(.provider-model-dialog) { max-height: calc(100dvh - 48px); display: flex; flex-direction: column; margin-bottom: 24px; }
+:global(.provider-model-dialog > .el-dialog__body) { min-height: 0; overflow: auto; }
+:global(.provider-model-editor.web-agent-form-dialog) { margin-top: 88px; max-height: calc(100dvh - 112px); }
 </style>

@@ -503,3 +503,30 @@ it.each(['before', 'after'] as const)('ignores a saved provider A list arriving 
   expect(wrapper.find('.model-dialog__loading').exists()).toBe(false)
   wrapper.unmount()
 })
+
+it('shows authoritative model ref and a retryable list failure',async()=>{
+ apiMock.listProviderModels.mockRejectedValueOnce(new Error('fake failure'))
+ const w=mountDialog('A',true);await flushPromises();expect(w.find('[role="alert"]').text()).toContain('加载失败')
+ await findButton(w,'重试').trigger('click');await flushPromises();expect(w.text()).toContain(MODELS[0]!.ref);w.unmount()
+})
+it.each(['provider','close'] as const)('closes discovery when host changes: %s',async mode=>{
+ const w=mountDialog('A',true);await flushPromises();await findButton(w,'从上游发现').trigger('click');await flushPromises()
+ expect(w.getComponent({name:'ModelDiscoverDialog'}).props('modelValue')).toBe(true)
+ await w.setProps(mode==='provider'?{providerName:'B'}:{modelValue:false});if(mode==='close')await w.setProps({modelValue:true})
+ expect(w.getComponent({name:'ModelDiscoverDialog'}).props('modelValue')).toBe(false);w.unmount()
+})
+it('does not send an old model confirmation to a switched provider',async()=>{
+ let accept!:()=>void;confirmMock.mockReturnValueOnce(new Promise<void>(yes=>{accept=yes}))
+ const w=mountDialog('A',true);await flushPromises();await findRowButton(w,'删除',0).trigger('click');await w.setProps({providerName:'B'});accept();await flushPromises();expect(apiMock.deleteProviderModel).not.toHaveBeenCalled();w.unmount()
+})
+it('keeps model identity and explicit zero, null, false in payload without extra_params',async()=>{
+ const w=mountDialog('A',true);await flushPromises();await findRowButton(w,'编辑',0).trigger('click');await flushPromises()
+ const d=w.getComponent({name:'WebAgentFormDialog'});const form=(d.vm as unknown as {getForm:()=>Record<string,unknown>}).getForm();Object.assign(form,{name:MODELS[0]!.name,model_id:'upstream-id',context_size:0,enabled:false})
+ await findButton(w,'确定').trigger('click');await flushPromises();expect(apiMock.updateProviderModel).toHaveBeenCalledWith('A',MODELS[0]!.name,{model_id:'upstream-id',context_size:0,enabled:false})
+ await findRowButton(w,'编辑',0).trigger('click');await flushPromises();Object.assign((w.getComponent({name:'WebAgentFormDialog'}).vm as unknown as {getForm:()=>Record<string,unknown>}).getForm(),{context_size:null})
+ await findButton(w,'确定').trigger('click');await flushPromises();expect(apiMock.updateProviderModel).toHaveBeenLastCalledWith('A',MODELS[0]!.name,expect.objectContaining({context_size:null}));w.unmount()
+})
+it('disables unsupported discovery and closing only the editor preserves parent models',async()=>{
+ const w=mountDialog('A',true);await w.setProps({providerType:'ANTHROPIC'});await flushPromises();expect(findButton(w,'从上游发现').attributes('data-disabled')).toBe('true')
+ await findRowButton(w,'编辑',0).trigger('click');await flushPromises();(w.getComponent({name:'WebAgentFormDialog'}).vm as unknown as {close:()=>void}).close();await flushPromises();expect(apiMock.listProviderModels).toHaveBeenCalledTimes(1);expect(w.getComponent(ElTableStub).props('data')).toEqual(MODELS);w.unmount()
+})

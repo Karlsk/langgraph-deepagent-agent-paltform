@@ -392,3 +392,26 @@ describe('ModelDiscoverDialog 上游发现弹窗', () => {
     expect(tableData).toEqual([])
   })
 })
+function deferred<T>() {let resolve!:(value:T)=>void;let reject!:(cause:unknown)=>void;const promise=new Promise<T>((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}}
+it.each(['success','error'] as const)('does not install old discovery %s or finally over B',async outcome=>{
+ const a=deferred<RemoteModelInfo[]>();const b=deferred<RemoteModelInfo[]>();apiMock.discoverProviderModels.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise)
+ const w=mountDiscoverDialog('A');await findButton(w,'拉取上游模型').trigger('click');await w.setProps({providerName:'B'});await findButton(w,'拉取上游模型').trigger('click')
+ if(outcome==='success')a.resolve(CANNED);else a.reject(new Error('fake A'))
+ await flushPromises();expect(w.getComponent(ElTableStub).props('data')).toEqual([])
+ expect(w.findAllComponents(ElButtonStub).find(b=>b.text().includes('拉取'))!.props('loading')).toBe(true)
+ b.resolve([{id:'only-B',owned_by:null,raw:{}}]);await flushPromises();expect(w.text()).toContain('only-B');expect(w.text()).not.toContain('deepseek');w.unmount()
+})
+it('keeps the already started serial batch on original A and suppresses stale completion',async()=>{
+ const a=deferred<unknown>();apiMock.createProviderModel.mockReturnValueOnce(a.promise)
+ const w=mountDiscoverDialog('A');await findButton(w,'拉取').trigger('click');await flushPromises();await w.findAll('.select-toggle')[0]!.trigger('click');await w.findAll('.select-toggle')[1]!.trigger('click');await findButton(w,'创建 2').trigger('click');await flushPromises()
+ await w.setProps({providerName:'B'});await findButton(w,'拉取').trigger('click');await flushPromises();await w.findAll('.select-toggle')[2]!.trigger('click')
+ const b=deferred<unknown>();apiMock.createProviderModel.mockReturnValueOnce(b.promise);await findButton(w,'创建 1').trigger('click');await flushPromises()
+ expect(apiMock.createProviderModel).toHaveBeenCalledTimes(2)
+ a.resolve({});await flushPromises()
+ expect(apiMock.createProviderModel).toHaveBeenLastCalledWith('A',{name:'deepseek-v4-pro',model_id:'deepseek-v4-pro',enabled:true})
+ expect(w.emitted('created')).toBeUndefined();expect(elMessageFn).not.toHaveBeenCalled();expect(w.findAllComponents(ElButtonStub).find(b=>b.text().includes('创建'))!.props('loading')).toBe(true)
+ b.resolve({});await flushPromises();expect(w.emitted('created')).toHaveLength(1);w.unmount()
+})
+it('invalidates a pending fetch immediately on close even before v-model roundtrip',async()=>{
+ const a=deferred<RemoteModelInfo[]>();apiMock.discoverProviderModels.mockReturnValueOnce(a.promise);const w=mountDiscoverDialog('A');await findButton(w,'拉取').trigger('click');await findButton(w,'关闭').trigger('click');a.resolve(CANNED);await flushPromises();expect(w.getComponent(ElTableStub).props('data')).toEqual([]);w.unmount()
+})
