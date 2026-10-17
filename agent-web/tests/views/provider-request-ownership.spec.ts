@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import {afterEach,beforeEach,it,expect,vi} from 'vitest'
-import {defineComponent,h} from 'vue'
+import {defineComponent,h,provide,inject} from 'vue'
+import type {InjectionKey} from 'vue'
 import {flushPromises,mount} from '@vue/test-utils'
 import {AxiosError} from 'axios'
 import type {InternalAxiosRequestConfig,AxiosResponse} from 'axios'
@@ -23,6 +24,9 @@ let pending:Array<{config:InternalAxiosRequestConfig;reject:(e:unknown)=>void}>
 const remote=[{id:'one',owned_by:null,raw:{}},{id:'two',owned_by:null,raw:{}}]
 function response(config:InternalAxiosRequestConfig,data:unknown):AxiosResponse{return {config,status:200,statusText:'OK',headers:{},data:{code:200,message:'OK',data}}}
 const Table=defineComponent({name:'ElTable',props:{data:{type:Array,default:()=>[]}},emits:['selection-change'],setup(p,{slots}){return()=>h('div',[JSON.stringify(p.data),slots.default?.()])}})
+const rowsKey:InjectionKey<{data:unknown[]}>=Symbol('rows')
+const RowsTable=defineComponent({name:'ElTable',props:{data:{type:Array,default:()=>[]}},setup(p,{slots}){provide(rowsKey,p);return()=>h('div',slots.default?.())}})
+const RowsColumn=defineComponent({props:{prop:String},setup(p,{slots}){const rows=inject(rowsKey)!;return()=>h('div',rows.data.map(row=>slots.default?slots.default({row}):String((row as Record<string,unknown>)[p.prop??'']??'')))}})
 const stubs={...resourceDialogStubs,ElInput:true,ElSelect:true,ElOption:true,ElIcon:true,ElTag:true,ElPagination:true,ElTable:Table,ElTableColumn:true,ElInputNumber:true,ElSwitch:true,ElDivider:true}
 beforeEach(()=>{vi.clearAllMocks();pending=[];request.defaults.adapter=async config=>{
  const url=config.url??''
@@ -66,4 +70,33 @@ it('suppresses an old hard-delete 401 without closing B or replaying auth',async
 it('suppresses a closed provider form HTTP failure at the real interceptor',async()=>{
  request.defaults.adapter=async config=>config.method==='post'?new Promise((_yes,reject)=>{pending.push({config,reject})}):response(config,{items:[providerFixture()],total:1,page:1,pageSize:10})
  const w=mountPage();await flushPromises();await w.findAll('button').find(b=>b.text()==='新增提供商')!.trigger('click');await flushPromises();Object.assign(w.getComponent(WebAgentFormDialog).vm.getForm(),{name:'new-provider',type:'OLLAMA',base_url:'https://fake.invalid',api_key:''});await w.findAll('button').find(b=>b.text()==='确定')!.trigger('click');await flushPromises();expect(pending).toHaveLength(1);w.getComponent(WebAgentFormDialog).vm.close();fail(0);await flushPromises();expect(feedback.message.error).not.toHaveBeenCalled();w.unmount()
+})
+it.each([500,401])('suppresses an older same-detail model refresh %i after a newer read succeeds',async status=>{
+ let reads=0
+ const deleted:string[]=[]
+ const models=[1,2].map(id=>({id,provider_name:'A',name:`model-${id}`,model_id:`upstream-${id}`,ref:`A/model-${id}`,context_size:null,extra_params:{},enabled:false,created_by:null,created_at:null,updated_at:null,deleted:true}))
+ feedback.prompt.mockResolvedValueOnce({value:'model-1'}).mockResolvedValueOnce({value:'model-2'})
+ request.defaults.adapter=async config=>{
+  if(config.method==='delete'){deleted.push(config.url!);return response(config,null)}
+  reads++
+  if(reads===2)return new Promise((_yes,reject)=>{pending.push({config,reject})})
+  return response(config,reads===1?models:[])
+ }
+ const w=mount(ProviderTrashDetailDialog,{props:{modelValue:true,provider:{...providerFixture().provider,name:'A',deleted:true}},global:{stubs:{...stubs,ElTable:RowsTable,ElTableColumn:RowsColumn},directives:{loading:()=>{}}}})
+ try{
+  await flushPromises()
+  const deletes=()=>w.findAll('button').filter(b=>b.text()==='永久删除')
+  await deletes()[0]!.trigger('click');await flushPromises();expect(reads).toBe(2)
+  await deletes()[1]!.trigger('click');await flushPromises();expect(reads).toBe(3)
+  expect(deleted).toEqual(['/providers/A/models/model-1','/providers/A/models/model-2'])
+  expect(w.getComponent(RowsTable).props('data')).toEqual([])
+  fail(0,status);await flushPromises()
+  expect(feedback.message.error).not.toHaveBeenCalled()
+  expect(feedback.refresh).not.toHaveBeenCalled()
+  expect(feedback.clear).not.toHaveBeenCalled()
+  expect(feedback.reset).not.toHaveBeenCalled()
+  expect(feedback.replace).not.toHaveBeenCalled()
+  expect(pending[0]!.config.isCurrent?.()).toBe(false)
+  expect(w.getComponent(RowsTable).props('data')).toEqual([])
+ }finally{w.unmount()}
 })

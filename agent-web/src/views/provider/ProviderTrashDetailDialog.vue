@@ -58,6 +58,7 @@ const modelTableKey = ref(0)
 const tableRef = ref<{ refresh: () => Promise<void> }>()
 const pending = ref(false)
 let generation = 0
+let modelReadGeneration = 0
 let disposed = false
 watch(() => [props.modelValue, props.provider?.id, props.provider?.name], () => {
   generation++
@@ -75,11 +76,12 @@ function deletionOwner(): { name: string; current: () => boolean } | null {
 async function modelApi(
   query: PageQuery,
 ): Promise<PageResult<DeletedModelConfigRow>> {
+  const read = ++modelReadGeneration
   if (!props.provider) {
     return { items: [], total: 0, page: 1, pageSize: 10 }
   }
   const owner = generation
-  const rows = await listDeletedProviderModels(props.provider.name, () => !disposed && props.modelValue && owner === generation)
+  const rows = await listDeletedProviderModels(props.provider.name, () => !disposed && props.modelValue && owner === generation && read === modelReadGeneration)
   const pageSize = query.pageSize ?? 10
   const page = query.page ?? 1
   return {
