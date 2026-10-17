@@ -468,3 +468,38 @@ it.each(['provider', 'visibility'] as const)('closes an inner editor when its ow
   expect(wrapper.findComponent({ name: 'WebAgentFormDialog' }).props('modelValue')).toBe(false)
   wrapper.unmount()
 })
+
+it.each(['before', 'after'] as const)('ignores a saved provider A list arriving %s the provider B list', async order => {
+  let resolveA!: (rows: ModelConfigRow[]) => void
+  let resolveB!: (rows: ModelConfigRow[]) => void
+  apiMock.listProviderModels
+    .mockResolvedValueOnce([...MODELS])
+    .mockImplementationOnce(() => new Promise<ModelConfigRow[]>(resolve => { resolveA = resolve }))
+    .mockImplementationOnce(() => new Promise<ModelConfigRow[]>(resolve => { resolveB = resolve }))
+  const wrapper = mountDialog('openai-prod', true)
+  await flushPromises()
+  await findRowButton(wrapper, '编辑', 0).trigger('click')
+  await findButton(wrapper, '确定').trigger('click')
+  await flushPromises()
+  expect(apiMock.listProviderModels).toHaveBeenCalledTimes(2)
+  await wrapper.setProps({ modelValue: false })
+  await wrapper.setProps({ providerName: 'provider-b', modelValue: true })
+  await flushPromises()
+  expect(apiMock.listProviderModels).toHaveBeenLastCalledWith('provider-b')
+  const rowsB = [{ ...MODELS[0]!, name: 'only-b', provider_name: 'provider-b' }]
+  if (order === 'before') {
+    resolveA([...MODELS])
+    await flushPromises()
+    expect(wrapper.find('.model-dialog__loading').exists()).toBe(true)
+    expect(wrapper.findComponent(ElTableStub).props('data')).toEqual([])
+  }
+  resolveB(rowsB)
+  await flushPromises()
+  if (order === 'after') {
+    resolveA([...MODELS])
+    await flushPromises()
+  }
+  expect(wrapper.findComponent(ElTableStub).props('data')).toEqual(rowsB)
+  expect(wrapper.find('.model-dialog__loading').exists()).toBe(false)
+  wrapper.unmount()
+})

@@ -11,7 +11,7 @@
  * 删除走 useConfirm（与 ProviderList 一致的二次确认语义）；错误由统一请求层
  * 拦截器提示；删除 / 创建 / 编辑 成功后刷新本地 models 数组。
  */
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import type { FormRules } from 'element-plus'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
@@ -74,30 +74,34 @@ const rules: FormRules = {
   model_id: [{ required: true, message: '请输入模型 ID', trigger: 'blur' }],
 }
 
+let listGeneration = 0
+onBeforeUnmount(() => { listGeneration++ })
+
 async function refresh(): Promise<void> {
+  if (!props.modelValue) return
+  const request = ++listGeneration
   loading.value = true
   try {
-    models.value = await listProviderModels(props.providerName)
+    const rows = await listProviderModels(props.providerName)
+    if (request === listGeneration) models.value = rows
   } finally {
-    loading.value = false
+    if (request === listGeneration) loading.value = false
   }
 }
 
-/** 监听 dialog 打开：每次拉一次最新（避免依赖 emit 顺序） */
+/** 关闭或切换宿主时，使旧列表请求失效；新宿主只显示自己的模型。 */
 watch(
-  () => props.modelValue,
-  (open) => {
+  () => [props.modelValue, props.providerName] as const,
+  ([open]) => {
+    listGeneration++
+    models.value = []
+    loading.value = false
     if (open) {
       void refresh()
     }
   },
+  { immediate: true, flush: 'sync' },
 )
-
-onMounted(() => {
-  if (props.modelValue) {
-    void refresh()
-  }
-})
 
 function handleClose(): void {
   emit('update:modelValue', false)
