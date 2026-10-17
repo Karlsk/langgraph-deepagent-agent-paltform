@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
 import WebAgentResourceCard from '@/components/WebAgentResourceCard.vue'
 
+const closeDropdown = vi.fn()
 const Dropdown = defineComponent({
   name: 'ElDropdown', emits: ['command'],
-  setup(_, { slots }) { return () => h('div', [slots.default?.(), slots.dropdown?.()]) },
+  setup(_, { slots, expose }) { expose({ handleClose: closeDropdown }); return () => h('div', [slots.default?.(), slots.dropdown?.()]) },
 })
 const MenuItem = defineComponent({
   name: 'ElDropdownItem', props: ['command', 'disabled', 'divided'],
@@ -60,5 +61,61 @@ it('renders a readonly card without a write menu', () => {
   const wrapper = card({ actions: [] })
   expect(wrapper.text()).toContain('resource-1')
   expect(wrapper.findComponent(Dropdown).exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('returns focus to its trigger before an action opens a modal', async () => {
+  let actionFocus: Element | null = null
+  const wrapper = mount(WebAgentResourceCard, {
+    attachTo: document.body,
+    props: { title: 'modal', identityLabel: '工作流', primaryLabel: '编排', actions: [{ key: 'details', label: '详情' }], onAction: () => { actionFocus = document.activeElement } },
+    global: { stubs: { ElDropdown: Dropdown, ElDropdownMenu: { template: '<ul role="menu"><slot /></ul>' }, ElDropdownItem: MenuItem } },
+  })
+  const trigger = wrapper.get('button[aria-label="更多操作：modal"]')
+  const item = wrapper.get('li').element as HTMLElement
+  item.tabIndex = -1
+  item.focus()
+  wrapper.findComponent(Dropdown).vm.$emit('command', 'details')
+  expect(actionFocus).toBe(trigger.element)
+  wrapper.unmount()
+})
+it('restores closing-menu focus without stealing an outside control focus', async () => {
+  const wrapper = mount(WebAgentResourceCard, {
+    attachTo: document.body,
+    props: { title: 'focus', identityLabel: '工作流', primaryLabel: '编排', actions: [{ key: 'logs', label: '日志' }] },
+    global: { stubs: { ElDropdown: Dropdown, ElDropdownMenu: { template: '<ul role="menu"><slot /></ul>' }, ElDropdownItem: MenuItem } },
+  })
+  const trigger = wrapper.get('button[aria-label="更多操作：focus"]').element as HTMLButtonElement
+  trigger.id = 'focus-trigger'
+  const menu = wrapper.get('ul').element
+  menu.setAttribute('aria-labelledby', trigger.id)
+  const item = wrapper.get('li').element as HTMLElement
+  item.tabIndex = -1
+  item.focus()
+  wrapper.findComponent(Dropdown).vm.$emit('visible-change', false)
+  expect(document.activeElement).toBe(trigger)
+  const outside = document.createElement('button')
+  document.body.append(outside)
+  outside.focus()
+  wrapper.findComponent(Dropdown).vm.$emit('visible-change', false)
+  expect(document.activeElement).toBe(outside)
+  outside.remove()
+  wrapper.unmount()
+})
+
+it('closes the vendor menu on Escape and restores its persistent trigger', async () => {
+  closeDropdown.mockClear()
+  const wrapper = mount(WebAgentResourceCard, {
+    attachTo: document.body,
+    props: { title: 'escape', identityLabel: '工作流', primaryLabel: '编排', actions: [{ key: 'logs', label: '日志' }] },
+    global: { stubs: { ElDropdown: Dropdown, ElDropdownMenu: { template: '<ul role="menu"><slot /></ul>' }, ElDropdownItem: MenuItem } },
+  })
+  const item = wrapper.get('li').element as HTMLElement
+  item.tabIndex = -1
+  item.focus()
+  await wrapper.get('ul').trigger('keydown', { key: 'Escape', code: 'Escape' })
+  expect(closeDropdown).toHaveBeenCalledOnce()
+  expect(document.activeElement).toBe(wrapper.get('button[aria-label="更多操作：escape"]').element)
+  expect(wrapper.emitted('action')).toBeUndefined()
   wrapper.unmount()
 })

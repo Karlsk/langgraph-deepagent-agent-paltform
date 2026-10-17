@@ -10,6 +10,8 @@ export interface ResourceCardAction {
 </script>
 
 <script setup lang="ts">
+import { ref } from 'vue'
+
 const props = withDefaults(defineProps<{
   title: string
   identityLabel: string
@@ -22,10 +24,22 @@ const props = withDefaults(defineProps<{
   actions?: ResourceCardAction[]
 }>(), { actions: () => [] })
 const emit = defineEmits<{ open: []; action: [key: string] }>()
+const menuTrigger = ref<HTMLButtonElement>()
+const dropdown = ref<{ handleClose: () => void }>()
 function open(): void { if (!props.primaryDisabled) emit('open') }
+function closeMenu(): void {
+  dropdown.value?.handleClose()
+  menuTrigger.value?.focus({ preventScroll: true })
+}
+function restoreMenuFocus(visible: boolean): void {
+  const trigger = menuTrigger.value
+  if (!visible && trigger && document.activeElement?.closest('[role="menu"]')?.getAttribute('aria-labelledby') === trigger.id) trigger.focus({ preventScroll: true })
+}
 function pick(command: unknown): void {
   const action = props.actions.find(item => item.key === command)
   if (!action || action.disabled || action.loading) return
+  // Modal focus traps must remember the persistent trigger, not a disappearing menu item.
+  menuTrigger.value?.focus({ preventScroll: true })
   emit('action', action.key)
 }
 </script>
@@ -40,10 +54,10 @@ function pick(command: unknown): void {
           <button type="button" class="web-agent-resource-card__open" :disabled="primaryDisabled" :title="primaryHint || title" :aria-label="`${primaryLabel}：${title}`" @click="open">{{ title }}</button>
         </h2>
       </div>
-      <el-dropdown v-if="actions.length" class="web-agent-resource-card__menu" trigger="click" @command="pick">
-        <button type="button" class="web-agent-resource-card__menu-trigger" :aria-label="`更多操作：${title}`">⋯</button>
+      <el-dropdown v-if="actions.length" ref="dropdown" class="web-agent-resource-card__menu" trigger="click" @command="pick" @visible-change="restoreMenuFocus">
+        <button ref="menuTrigger" type="button" class="web-agent-resource-card__menu-trigger" :aria-label="`更多操作：${title}`">⋯</button>
         <template #dropdown>
-          <el-dropdown-menu>
+          <el-dropdown-menu @keydown.esc.prevent.stop="closeMenu">
             <el-dropdown-item v-for="action in actions" :key="action.key" :command="action.key" :disabled="action.disabled || action.loading" :title="action.hint">
               <span :class="{ 'web-agent-resource-card__danger': action.danger }" :aria-busy="action.loading || undefined">{{ action.label }}<template v-if="action.loading">…</template></span>
             </el-dropdown-item>
