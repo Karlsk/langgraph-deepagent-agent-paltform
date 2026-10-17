@@ -421,3 +421,9 @@ it('reports current total batch failure once and still notifies the owner to ref
 it('does not emit a batch completion after unmount',async()=>{
  const d=deferred<unknown>();apiMock.createProviderModel.mockReturnValueOnce(d.promise);const w=mountDiscoverDialog('A');await findButton(w,'拉取').trigger('click');await flushPromises();await w.findAll('.select-toggle')[0]!.trigger('click');await findButton(w,'创建 1').trigger('click');w.unmount();d.resolve({});await flushPromises();expect(w.emitted('created')).toBeUndefined();expect(elMessageFn).not.toHaveBeenCalled()
 })
+it('uses the current visible selection for the next batch when selection changes during a pending batch',async()=>{
+ const d=deferred<unknown>();apiMock.createProviderModel.mockReturnValueOnce(d.promise)
+ const w=mountDiscoverDialog('A');await findButton(w,'拉取').trigger('click');await flushPromises();await w.findAll('.select-toggle')[0]!.trigger('click');await findButton(w,'创建 1').trigger('click');await flushPromises()
+ await w.findAll('.select-toggle')[0]!.trigger('click');await w.findAll('.select-toggle')[1]!.trigger('click');d.resolve({});await flushPromises();await findButton(w,'创建 1').trigger('click');await flushPromises()
+ expect(apiMock.createProviderModel.mock.calls.map(([,payload])=>payload.name)).toEqual(['deepseek-v4-flash','deepseek-v4-pro']);w.unmount()
+})

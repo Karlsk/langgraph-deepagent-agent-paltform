@@ -77,7 +77,7 @@ async function handleFetch(): Promise<void> {
 }
 
 function handleSelectionChange(rows: RemoteModelInfo[]): void {
-  if (!active || loading.value || creating.value) return
+  if (!active || loading.value) return
   selectedRows.value = rows.filter(row => models.value.includes(row))
 }
 
