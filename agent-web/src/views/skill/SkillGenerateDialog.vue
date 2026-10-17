@@ -11,7 +11,7 @@
  * 子组件 watch 触发并用 props.description 回填 description 输入框；
  * 关闭时重置 description / hint / submitting。
  */
-import { reactive, ref, watch } from 'vue'
+import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
 
 import { generateSkill } from '@/api/assets'
@@ -53,57 +53,50 @@ const rules: FormRules = {
   hint: [],
 }
 
+let generation = 0
+let disposed = false
+onBeforeUnmount(() => { disposed = true; generation++ })
 async function fetchDraft(): Promise<void> {
-  if (!formRef.value) return
-  try {
-    await formRef.value.validate()
-  } catch {
-    return
-  }
+  if (!formRef.value || !props.modelValue || disposed || submitting.value) return
+  const request = ++generation
+  const description = props.description
+  const current = () => !disposed && props.modelValue && props.description === description && request === generation
   submitting.value = true
   try {
-    const result = await generateSkill({
-      description: formModel.description.trim(),
-      hint: formModel.hint.trim(),
-    })
+    await formRef.value.validate()
+    if (!current()) return
+    const result = await generateSkill({ description: formModel.description.trim(), hint: formModel.hint.trim() })
+    if (!current()) return
     emit('generated', result.draft)
     emit('update:modelValue', false)
+  } catch {
+    // Validation and request errors retain the draft inputs; request layer owns notification.
   } finally {
-    submitting.value = false
+    if (current()) submitting.value = false
   }
 }
-
 function handleClose(): void {
-  // 关闭时清空 hint（description 由下次 open 时 props 回填），避免下次打开残留
+  generation++
   formModel.hint = ''
   submitting.value = false
   formRef.value?.clearValidate()
+  emit('update:modelValue', false)
 }
-
-/**
- * watch modelValue → 打开时按 props.description 回填 description 输入框；
- * immediate:true 保证首次 mount 时如果父组件已把 modelValue 置 true 也能回填。
- */
-watch(
-  () => props.modelValue,
-  (visible) => {
-    if (visible) {
-      formModel.description = (props.description ?? '').trim()
-      formModel.hint = ''
-      submitting.value = false
-    }
-  },
-  { immediate: true },
-)
+watch(() => [props.modelValue, props.description], () => {
+  generation++
+  submitting.value = false
+  formModel.description = (props.description ?? '').trim()
+  formModel.hint = ''
+}, { immediate: true, flush: 'sync' })
 </script>
 
 <template>
   <el-dialog
     :model-value="props.modelValue"
     title="自动生成技能正文"
-    width="560px"
+    width="min(560px, calc(100vw - 32px))"
     :close-on-click-modal="false"
-    @update:model-value="emit('update:modelValue', $event)"
+    @update:model-value="handleClose"
     @close="handleClose"
   >
     <el-form ref="formRef" :model="formModel" :rules="rules" label-width="auto">
@@ -124,11 +117,11 @@ watch(
         />
       </el-form-item>
       <p class="skill-generate-tip">
-        生成结果为草稿，不会自动保存；生成后会在「新建技能」弹窗的正文框里展示，可继续手动修改。
+        生成结果为草稿，不会自动保存；生成后会在技能表单的正文框里展示，可继续手动修改。
       </p>
     </el-form>
     <template #footer>
-      <el-button class="app-btn app-btn--secondary" @click="emit('update:modelValue', false)">
+      <el-button class="app-btn app-btn--secondary" @click="handleClose">
         取消
       </el-button>
       <el-button

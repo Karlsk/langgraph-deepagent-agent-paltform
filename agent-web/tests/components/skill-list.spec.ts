@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject, provide } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
+import { resourceCardStubs } from '../helpers/resourceCardStubs'
 import { verifyFormSubmissionRace } from '../helpers/formSubmissionRace'
 
 import SkillList from '@/views/skill/SkillList.vue'
@@ -282,6 +283,7 @@ function mountPage(): VueWrapper {
   return mount(SkillList, {
     global: {
       stubs: {
+        ...resourceCardStubs,
         ElTable: ElTableStub,
         ElTableColumn: ElTableColumnStub,
         ElPagination: ElPaginationStub,
@@ -313,17 +315,9 @@ function findRowButton(
   text: string,
   rowIdx: number,
 ): ReturnType<typeof wrapper.findAll>[number] {
-  const actionsColumn = wrapper
-    .findAll('.el-table-column-stub')
-    .find((col) => col.findAll('button').some((b) => b.text().includes(text)))
-  if (!actionsColumn) {
-    throw new Error(`actions column with button "${text}" not found`)
-  }
-  const candidates = actionsColumn.findAll('button').filter((b) => b.text().includes(text))
-  const target = candidates[rowIdx]
-  if (!target) {
-    throw new Error(`row ${rowIdx} button "${text}" not found`)
-  }
+  const card = wrapper.findAll('[data-testid^="skill-card-"]')[rowIdx]
+  const target = card?.findAll('button').find(b => b.text().includes(text))
+  if (!target) throw new Error(`row ${rowIdx} button "${text}" not found`)
   return target
 }
 
@@ -441,14 +435,13 @@ afterEach(() => {
 })
 
 describe('SkillList 技能管理页（task-4e6 CRUD 前端适配）', () => {
-  it('挂载调 listSkillsPage 并渲染 5 行 × 5 列', async () => {
+  it('挂载调 listSkillsPage 并渲染 5 个技能卡片', async () => {
     const wrapper = mountPage()
     await flushPromises()
 
     expect(apiMock.listSkillsPage).toHaveBeenCalledTimes(1)
 
-    const data = wrapper.findComponent(ElTableStub).props('data') as unknown[]
-    expect(data).toHaveLength(5)
+    expect(wrapper.findAll('[data-testid^="skill-card-"]')).toHaveLength(5)
 
     // 验证所有技能名渲染
     expect(wrapper.text()).toContain('pdf-reader')
@@ -458,7 +451,7 @@ describe('SkillList 技能管理页（task-4e6 CRUD 前端适配）', () => {
     expect(wrapper.text()).toContain('image-tagger')
 
     // 5 列：名称 / 描述 / 版本 / 创建者 / 操作
-    expect(wrapper.findAll('.el-table-column-stub')).toHaveLength(5)
+    expect(wrapper.text()).toContain('v3')
   })
 
   it('关键字输入：debounce 300ms 后触发 listSkillsPage 重查（带 keyword 参数）', async () => {
@@ -1041,4 +1034,24 @@ it('never submits a loading indicator as skill body and allows a real manually s
     await flushPromises()
     wrapper.unmount()
   }
+})
+
+it('preserves a manually changed parent body when an in-flight generation returns',async()=>{
+ let finish!:(v:unknown)=>void;apiMock.generateSkill.mockImplementationOnce(()=>new Promise(r=>finish=r))
+ const w=mountPage();await flushPromises();await findButton(w,'新建技能').trigger('click');await flushPromises()
+ await w.find('input[placeholder="请输入技能名称"]').setValue('manual-skill');await w.find('textarea[placeholder="请输入技能描述"]').setValue('description manual')
+ await findButton(w,'自动生成').trigger('click');await flushPromises();await findButton(w,'生成草稿').trigger('click');await flushPromises()
+ const body=w.find('textarea[placeholder^="请输入 SKILL.md 正文"]');await body.setValue('manual draft');finish({draft:'OVERWRITE'});await flushPromises()
+ expect((body.element as HTMLTextAreaElement).value).toBe('manual draft');expect(w.text()).toContain('已保留');expect(apiMock.createSkill).not.toHaveBeenCalled();w.unmount()
+})
+it('owns per-name syncing and shows only the latest requested shared report',async()=>{
+ let a!:(v:unknown)=>void;let b!:(v:unknown)=>void;apiMock.refreshSkill.mockImplementationOnce(()=>new Promise(r=>a=r)).mockImplementationOnce(()=>new Promise(r=>b=r))
+ const w=mountPage();await flushPromises();await findRowButton(w,'同步',0).trigger('click');await findRowButton(w,'同步',1).trigger('click');await flushPromises()
+ const cards=w.findAll('[data-testid^="skill-card-"]');expect(cards[0]!.findAll('button').find(b=>b.text().includes('同步'))!.attributes('disabled')).toBeDefined()
+ const report=(name:string)=>({items:[{name,action:'unchanged'}],total:1,rewritten:0,unchanged:1,backfilled:0,missing:0})
+ b(report('LATEST_REPORT'));await flushPromises();a(report('STALE_REPORT'));await flushPromises();expect(w.text()).toContain('LATEST_REPORT');expect(w.text()).not.toContain('STALE_REPORT');w.unmount()
+})
+it('opens the original edit and generation flow from the card menu without saving',async()=>{
+ const w=mountPage();await flushPromises();expect(w.findAll('[data-testid^="skill-card-"]')).toHaveLength(5)
+ await findRowButton(w,'生成正文',0).trigger('click');await flushPromises();expect(w.findAllComponents(ElDialogStub).some(d=>d.attributes('data-title')==='自动生成技能正文')).toBe(true);expect(apiMock.getSkillContent).toHaveBeenCalledWith('pdf-reader');expect(apiMock.patchSkill).not.toHaveBeenCalled();w.unmount()
 })

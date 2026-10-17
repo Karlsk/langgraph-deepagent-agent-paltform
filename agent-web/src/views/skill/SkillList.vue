@@ -10,14 +10,16 @@
  * - 创建态（mode='create'）：name / description / body 三个必填字段；
  * - 编辑态（mode='edit'）：name 字段 disabled，自动读取 body 后可编辑正文与描述。
  */
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 import type { FormRules } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
 import { useFormSubmission } from '@/composables/useFormSubmission'
-import WebAgentTable from '@/components/WebAgentTable.vue'
-import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
+import WebAgentResourceGrid from '@/components/WebAgentResourceGrid.vue'
+import WebAgentFormSection from '@/components/WebAgentFormSection.vue'
+import SkillResourceCard from './SkillResourceCard.vue'
+import { usePagination } from '@/composables/usePagination'
 import SkillContentDialog from '@/views/skill/SkillContentDialog.vue'
 import SkillGenerateDialog from '@/views/skill/SkillGenerateDialog.vue'
 import SkillRefreshReportDialog from '@/views/skill/SkillRefreshReportDialog.vue'
@@ -39,20 +41,11 @@ import {
   type SkillSyncReport,
 } from '@/api/assets'
 import { useConfirm } from '@/composables/useConfirm'
-import { useRequest } from '@/composables/useRequest'
 import { notifySuccess } from '@/utils/notify'
 import type { PageQuery, PageResult } from '@/types'
 
 /** Skill 名规则：与后端 `_name_field` 共享（与 SubAgent/AgentApp/McpServer 一致） */
 const NAME_RE = /^[a-z0-9][a-z0-9_-]*$/
-
-const columns: TableColumnConfig[] = [
-  { label: '名称', prop: 'name', width: 180, slot: 'name' },
-  { label: '描述', prop: 'description', slot: 'description' },
-  { label: '版本', prop: 'version', width: 80 },
-  { label: '创建者', prop: 'created_by', width: 140 },
-  { label: '操作', prop: 'actions', width: 320, slot: 'actions' },
-]
 
 /** 表格数据源：直接透传到 listSkillsPage，由后端做分页 / 关键字过滤 */
 async function api(query: PageQuery): Promise<PageResult<SkillRow>> {
@@ -76,7 +69,8 @@ watch(keyword, (value) => {
   }, 300)
 })
 
-const tableRef = ref<{ refresh: () => void }>()
+const { rows, total, page, pageSize, loading, error, setPage, setPageSize, refresh } = usePagination({ api, query: queryPayload })
+let disposed = false
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const dialogVisible = ref(false)
 const formSubmission = useFormSubmission(dialogRef, dialogVisible)
@@ -86,9 +80,9 @@ let contentGeneration = 0
 let bodyRevision = 0
 watch(() => dialogRef.value?.getForm().body, () => { bodyRevision++ }, { flush: 'sync' })
 watch(dialogVisible, visible => {
-  if (!visible) { contentGeneration++; bodyLoading.value = false }
+  if (!visible) { contentGeneration++; bodyLoading.value = false; generateDialogVisible.value = false }
 }, { flush: 'sync' })
-onBeforeUnmount(() => { contentGeneration++ })
+onBeforeUnmount(() => { disposed = true; contentGeneration++; reportGeneration++; syncGeneration++; if (debounceTimer !== null) clearTimeout(debounceTimer) })
 
 /** 查看正文弹窗状态 */
 const contentDialogVisible = ref(false)
@@ -96,77 +90,69 @@ const contentDialogName = ref<string | null>(null)
 
 /** 自动生成正文弹窗状态 */
 const generateDialogVisible = ref(false)
+const generationHint = ref('')
+let generationSnapshot: { target: string | null; generation: number; revision: number } | null = null
 
 /** 磁盘同步报告弹窗状态：report 先写入再开弹窗（v-if 保证弹窗拿到非空报告） */
 const refreshDialogVisible = ref(false)
 const refreshReport = ref<SkillRefreshReport | null>(null)
 
-/**
- * 同步请求托管：loading/error 由 useRequest 收敛，execute 失败返回 null
- * 不外抛（错误提示由统一请求层拦截器弹出）。
- */
-const { execute: executeRefreshAll, loading: refreshingAll } = useRequest(() => refreshAllSkills())
-const { execute: executeRefreshRow } = useRequest((name: string) => refreshSkill(name))
-
-/** 目录对账弹窗状态：report 先写入再开弹窗（v-if 保证弹窗拿到非空报告） */
+const refreshingAll = ref(false)
+const syncing = reactive<Record<string, number>>({})
+let reportGeneration = 0
+let syncSequence = 0
 const syncDialogVisible = ref(false)
 const syncReport = ref<SkillSyncReport | null>(null)
 const syncMode = ref<'preview' | 'applied'>('preview')
-
-/** 对账请求托管：syncPlanning 接工具栏按钮 loading；apply 后弹窗原位切换为执行结果 */
-const { execute: executePlanSync, loading: syncPlanning } = useRequest(() =>
-  planSkillWorkspaceSync(),
-)
-const { execute: executeApplySync } = useRequest(() => applySkillWorkspaceSync())
-
-/**
- * 打开报告弹窗（全量 / 单条共用）：先写报告再开弹窗。
- * 关闭时保留 report（v-if 已卸载弹窗，下次打开前必然被新报告覆盖）。
- */
-function openRefreshReport(report: SkillRefreshReport): void {
-  refreshReport.value = report
-  refreshDialogVisible.value = true
-}
-
-/** 工具栏「同步磁盘」：全量从 DB 刷新磁盘副本并展示报告 */
+const syncPlanning = ref(false)
+const syncApplying = ref(false)
+let syncGeneration = 0
+watch(syncDialogVisible, visible => { if (!visible) { syncGeneration++; syncApplying.value = false; syncPlanning.value = false } }, {flush:'sync'})
 async function handleRefreshAll(): Promise<void> {
-  const report = await executeRefreshAll()
-  if (report) {
-    openRefreshReport(report)
-  }
+  if (refreshingAll.value) return
+  const request = ++reportGeneration
+  refreshingAll.value = true
+  try {
+    const report = await refreshAllSkills()
+    if (!disposed && request === reportGeneration) { refreshReport.value = report; refreshDialogVisible.value = true }
+  } catch { /* request layer owns error notification */ }
+  finally { if (!disposed) refreshingAll.value = false }
 }
-
-/** 行内「同步」：单条从 DB 刷新磁盘副本并展示报告 */
 async function handleRefreshRow(row: SkillRow): Promise<void> {
-  const report = await executeRefreshRow(row.name)
-  if (report) {
-    openRefreshReport(report)
-  }
+  if (syncing[row.name]) return
+  const token = ++syncSequence
+  const request = ++reportGeneration
+  syncing[row.name] = token
+  try {
+    const report = await refreshSkill(row.name)
+    if (!disposed && request === reportGeneration) { refreshReport.value = report; refreshDialogVisible.value = true }
+  } catch { /* request layer owns error notification */ }
+  finally { if (!disposed && syncing[row.name] === token) delete syncing[row.name] }
 }
-
-/** 工具栏「目录对账」：dry-run 预览（零写入）并打开对账弹窗 */
 async function handleWorkspaceSyncPreview(): Promise<void> {
-  const report = await executePlanSync()
-  if (report) {
-    syncReport.value = report
-    syncMode.value = 'preview'
-    syncDialogVisible.value = true
-  }
+  if (syncPlanning.value || syncApplying.value) return
+  const request = ++syncGeneration
+  syncPlanning.value = true
+  try {
+    const report = await planSkillWorkspaceSync()
+    if (!disposed && request === syncGeneration) { syncReport.value = report; syncMode.value = 'preview'; syncDialogVisible.value = true }
+  } catch { /* retain the previous report on failure */ }
+  finally { if (!disposed && request === syncGeneration) syncPlanning.value = false }
 }
-
-/** 对账弹窗「应用同步」：执行对账，弹窗原位切换为执行结果并刷新列表（导入会产生新行） */
 async function handleWorkspaceSyncApply(): Promise<void> {
-  const report = await executeApplySync()
-  if (report) {
+  if (syncApplying.value || !syncDialogVisible.value || syncMode.value !== 'preview') return
+  const request = ++syncGeneration
+  syncApplying.value = true
+  try {
+    const report = await applySkillWorkspaceSync()
+    if (disposed || request !== syncGeneration || !syncDialogVisible.value) return
     syncReport.value = report
     syncMode.value = 'applied'
-    tableRef.value?.refresh()
-    notifySuccess(
-      `目录对账完成：重建 ${report.rewritten} / 导入 ${report.imported} / 无效 ${report.invalid}`,
-    )
-  }
+    void refresh()
+    notifySuccess(`目录对账完成：重建 ${report.rewritten} / 导入 ${report.imported} / 无效 ${report.invalid}`)
+  } catch { /* preserve preview so an explicit retry remains possible */ }
+  finally { if (!disposed && request === syncGeneration) syncApplying.value = false }
 }
-
 /** 创建场景下当前填写的 description（用于「自动生成」按钮回填 LLM 输入） */
 const currentDescription = ref('')
 
@@ -196,6 +182,7 @@ const rules: FormRules = {
 function handleCreate(): void {
   contentGeneration++
   bodyLoading.value = false
+  generationHint.value = ''
   editingName.value = null
   currentDescription.value = ''
   formSubmission.open()
@@ -207,6 +194,8 @@ function handleCreate(): void {
  */
 async function handleEdit(row: SkillRow): Promise<void> {
   const request = ++contentGeneration
+  generationHint.value = ''
+  generateDialogVisible.value = false
   bodyLoading.value = true
   editingName.value = row.name
   currentDescription.value = row.description
@@ -237,6 +226,8 @@ async function handleEdit(row: SkillRow): Promise<void> {
 /** 打开 LLM 草稿生成弹窗：把当前 description 输入回填给生成弹窗 */
 function handleOpenGenerate(currentDesc: string): void {
   currentDescription.value = (currentDesc ?? '').trim()
+  generationHint.value = ''
+  generationSnapshot = { target: editingName.value, generation: contentGeneration, revision: bodyRevision }
   generateDialogVisible.value = true
 }
 
@@ -246,10 +237,17 @@ function handleOpenGenerate(currentDesc: string): void {
  * 配合 v-model="form.body" 的双向绑定立即触发 textarea 重渲染。
  */
 function handleGenerateDraft(draft: string): void {
+  const snapshot = generationSnapshot
+  if (!snapshot || !dialogVisible.value || snapshot.target !== editingName.value || snapshot.generation !== contentGeneration) return
+  if (snapshot.revision !== bodyRevision) { generationHint.value = '正文已修改，已保留当前草稿；请确认后重新生成。'; return }
   const form = dialogRef.value?.getForm()
-  if (form) {
-    form.body = draft
-  }
+  if (form) form.body = draft
+}
+async function handleGenerate(row: SkillRow): Promise<void> {
+  const reading = handleEdit(row)
+  const request = contentGeneration
+  await reading
+  if (!disposed && request === contentGeneration && dialogVisible.value && editingName.value === row.name) handleOpenGenerate(String(dialogRef.value?.getForm().description ?? row.description))
 }
 
 function handleViewContent(row: SkillRow): void {
@@ -290,7 +288,7 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
   if (!submission.isCurrent()) return
   dialogRef.value?.close()
   notifySuccess(`已保存：${name}`)
-  tableRef.value?.refresh()
+  void refresh()
 }
 
 function handleDelete(row: SkillRow): void {
@@ -302,15 +300,10 @@ function handleDelete(row: SkillRow): void {
     { title: '删除技能', successMessage: '已删除' },
   )
   void confirmAndDelete().then((done) => {
-    if (done) tableRef.value?.refresh()
+    if (done) void refresh()
   })
 }
 
-/** 描述列截断展示：超过 120 字符显示省略号（鼠标 hover 看 title 完整内容） */
-function truncatedDescription(text: string): string {
-  if (text.length <= 120) return text
-  return `${text.slice(0, 120)}…`
-}
 </script>
 
 <template>
@@ -353,37 +346,14 @@ function truncatedDescription(text: string): string {
         >
           目录对账
         </el-button>
+        <el-button class="app-btn app-btn--secondary" :loading="loading" @click="refresh">刷新</el-button>
       </div>
 
-      <WebAgentTable
-        ref="tableRef"
-        :columns="columns"
-        :api="api"
-        :query="queryPayload"
-      >
-        <template #name="{ row }">
-          <span class="skill-name">{{ (row as SkillRow).name }}</span>
-        </template>
-        <template #description="{ row }">
-          <span :title="(row as SkillRow).description">
-            {{ truncatedDescription((row as SkillRow).description) || '—' }}
-          </span>
-        </template>
-        <template #actions="{ row }">
-          <el-button link type="primary" size="small" @click="handleViewContent(row as SkillRow)">
-            查看正文
-          </el-button>
-          <el-button link type="primary" size="small" @click="handleEdit(row as SkillRow)">
-            编辑
-          </el-button>
-          <el-button link type="success" size="small" @click="handleRefreshRow(row as SkillRow)">
-            同步
-          </el-button>
-          <el-button link type="danger" size="small" @click="handleDelete(row as SkillRow)">
-            删除
-          </el-button>
-        </template>
-      </WebAgentTable>
+      <WebAgentResourceGrid :loading="loading" :error="error" :has-data="rows.length > 0" :filtered="!!queryPayload.keyword" empty-message="还没有技能，点击新建开始配置。" @retry="refresh">
+        <template #create><button type="button" @click="handleCreate">新建技能</button></template>
+        <SkillResourceCard v-for="row in rows" :key="row.name" :skill="row" :syncing="!!syncing[row.name]" @edit="handleEdit(row)" @content="handleViewContent(row)" @generate="handleGenerate(row)" @sync="handleRefreshRow(row)" @remove="handleDelete(row)" />
+      </WebAgentResourceGrid>
+      <el-pagination class="skill-pagination" :current-page="page" :page-size="pageSize" :total="total" layout="total, sizes, prev, pager, next" @current-change="setPage" @size-change="setPageSize" />
     </section>
 
     <WebAgentFormDialog
@@ -394,6 +364,7 @@ function truncatedDescription(text: string): string {
       @submit="handleSubmit"
     >
       <template #default="{ form, mode }">
+        <WebAgentFormSection title="基础信息">
         <el-form-item label="名称" prop="name">
           <el-input
             v-model="form.name"
@@ -409,7 +380,10 @@ function truncatedDescription(text: string): string {
             placeholder="请输入技能描述"
           />
         </el-form-item>
+        </WebAgentFormSection>
+        <WebAgentFormSection title="正文与生成">
         <el-form-item label="正文" prop="body">
+          <p v-if="generationHint" class="app-form-help" role="status">{{ generationHint }}</p>
           <p v-if="bodyLoading" class="app-form-help" role="status">正文加载中，可直接填写正文。</p>
           <div class="skill-body-toolbar">
             <span class="skill-body-toolbar__tip">
@@ -432,6 +406,7 @@ function truncatedDescription(text: string): string {
             placeholder="请输入 SKILL.md 正文（Markdown 格式）"
           />
         </el-form-item>
+        </WebAgentFormSection>
       </template>
     </WebAgentFormDialog>
 
@@ -458,6 +433,7 @@ function truncatedDescription(text: string): string {
       v-model="syncDialogVisible"
       :report="syncReport"
       :mode="syncMode"
+      :applying="syncApplying"
       @apply="handleWorkspaceSyncApply"
     />
   </div>
@@ -471,17 +447,19 @@ function truncatedDescription(text: string): string {
 .skill-toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   justify-content: flex-start;
   margin-bottom: 16px;
 }
 .skill-toolbar__search {
-  width: 280px;
+  width: min(280px, 100%);
 }
 .skill-toolbar__refresh {
-  margin-left: 12px;
+  margin-left: 0;
 }
 .skill-toolbar__sync {
-  margin-left: 12px;
+  margin-left: 0;
 }
 .skill-body-toolbar {
   display: flex;
@@ -497,4 +475,5 @@ function truncatedDescription(text: string): string {
   color: var(--color-text-secondary);
   line-height: 1.4;
 }
+.skill-pagination { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 </style>

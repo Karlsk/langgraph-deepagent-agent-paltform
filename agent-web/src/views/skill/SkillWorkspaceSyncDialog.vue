@@ -20,6 +20,7 @@ const props = defineProps<{
   report: SkillSyncReport
   /** preview = dry-run 预览（footer 可应用）；applied = 执行结果 */
   mode: 'preview' | 'applied'
+  applying?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -62,7 +63,7 @@ function reasonOf(entry: { action: SkillSyncAction; reason?: string | null }): s
   <el-dialog
     :model-value="props.modelValue"
     :title="props.mode === 'preview' ? '目录对账预览（未写入）' : '目录对账结果'"
-    width="640px"
+    width="min(640px, calc(100vw - 32px))"
     :close-on-click-modal="false"
     @update:model-value="emit('update:modelValue', $event)"
   >
@@ -98,7 +99,8 @@ function reasonOf(entry: { action: SkillSyncAction; reason?: string | null }): s
       <el-button
         v-if="props.mode === 'preview'"
         class="app-btn app-btn--primary"
-        @click="emit('apply')"
+        :loading="applying"
+        @click="!applying && emit('apply')"
       >
         应用同步
       </el-button>

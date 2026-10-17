@@ -10,10 +10,9 @@
  * `contentDialogVisible.value = true`；弹窗 watch modelValue 变化异步拉取。
  * 关闭时清空 content，避免下次打开闪烁旧内容。
  */
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 
 import { getSkillContent } from '@/api/assets'
-import { useRequest } from '@/composables/useRequest'
 
 const props = defineProps<{
   /** v-model 控制显隐 */
@@ -28,35 +27,37 @@ const emit = defineEmits<{
 
 const content = ref('')
 
-/**
- * 内容拉取：useRequest 托管 loading/error；错误提示交给统一请求层全局拦截器。
- */
-const { execute, loading } = useRequest((skillName: string) => getSkillContent(skillName))
-
-async function fetchContent(name: string): Promise<void> {
-  const result = await execute(name)
-  if (result) {
-    content.value = result.content
+const loading = ref(false)
+const error = ref(false)
+let generation = 0
+let disposed = false
+onBeforeUnmount(() => { disposed = true; generation++ })
+async function fetchContent(): Promise<void> {
+  if (!props.modelValue || disposed) return
+  const request = ++generation
+  const name = props.name
+  const current = () => !disposed && props.modelValue && props.name === name && request === generation
+  loading.value = true
+  error.value = false
+  try {
+    const result = await getSkillContent(name)
+    if (current()) content.value = result.content
+  } catch {
+    if (current()) error.value = true
+  } finally {
+    if (current()) loading.value = false
   }
 }
-
-/** 监听 modelValue 变化：开启则拉取，关闭则清空
- *  - immediate: true 让组件 mount 时（如 modelValue 已为 true）也执行一次回调，
- *    避免「点击查看正文 → 父组件同步设置 name+visible → 子组件 mount 时 props
- *    已是 true，但默认 lazy watch 不触发」导致的拉取缺失 */
-watch(
-  () => props.modelValue,
-  (visible) => {
-    if (visible) {
-      void fetchContent(props.name)
-    } else {
-      content.value = ''
-    }
-  },
-  { immediate: true },
-)
-
+watch(() => [props.modelValue, props.name], () => {
+  generation++
+  content.value = ''
+  error.value = false
+  loading.value = false
+  if (props.modelValue) void fetchContent()
+}, { immediate: true, flush: 'sync' })
 function handleClose(): void {
+  generation++
+  loading.value = false
   emit('update:modelValue', false)
 }
 </script>
@@ -65,14 +66,16 @@ function handleClose(): void {
   <el-dialog
     :model-value="props.modelValue"
     title="技能正文"
-    width="720px"
+    width="min(720px, calc(100vw - 32px))"
     :close-on-click-modal="false"
-    @update:model-value="emit('update:modelValue', $event)"
+    @update:model-value="handleClose"
     @close="handleClose"
   >
     <div v-loading="loading" class="skill-content-wrapper">
+      <p v-if="loading" role="status">正文加载中…</p>
+      <div v-if="error" role="alert">正文加载失败。<el-button @click="fetchContent">重试</el-button></div>
       <pre v-if="content" class="skill-content">{{ content }}</pre>
-      <el-empty v-else-if="!loading" description="暂无正文" />
+      <el-empty v-else-if="!loading && !error" description="暂无正文" />
     </div>
   </el-dialog>
 </template>

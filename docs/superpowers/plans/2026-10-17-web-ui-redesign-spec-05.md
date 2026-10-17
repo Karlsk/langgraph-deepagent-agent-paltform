@@ -48,11 +48,11 @@
 
 **Interfaces:** SkillResourceCard props `{skill:SkillRow;syncing?:boolean}`，emit `edit/content/generate/sync/remove:[]`；primary编辑。SkillContentDialog/GenerateDialog既有props/emits及`generated:[draft:string]`不变；生成菜单只编排原handleEdit→生成入口。报告仍由现有SkillRefreshReport/SkillSyncReport DTO驱动。
 
-- [ ] RED：原CRUD/生成/同步/目录报告/草稿及提交身份测试保留；卡片description/version/技能身份，菜单互斥、创建入口、分页直接消费。正文加载中仍可见status，失败为error/retry不当空正文；查看/编辑切目标或卸载不安装旧body，既有bodyRevision手写保护不退化。
-- [ ] RED：生成点击后取消/换目标/卸载，不emit旧draft或清新pending；父编辑目标/可见周期/bodyRevision变化时不覆盖新草稿，保留正文并给可读提示，正常生成仍自动回填待保存。期望：`expect(body.value).toBe('manual draft'); expect(createSkill).not.toHaveBeenCalled()`；新生成请求结束前旧finally不得解锁。
-- [ ] RED：单条同步按name pending，最近报告操作身份决定共享报告；磁盘全量/单条四态、目录五分支、预览取消不apply、apply失败保留预览、成功切applied并共享refresh，payload不扩展。报告刷新不丢当前列表query。
-- [ ] 最小实现Card/Grid/usePagination，补timer卸载清理、刷新和创建卡；表单分“基础信息”“正文与生成”，保留原body加载/手动输入。仅为现有dialog补局部identity/generation，报告保原容器；不把全文当列表description、不改生成模型或同步策略。
-- [ ] GREEN：`npm --prefix agent-web run test -- tests/components/skill-resource-card.spec.ts tests/components/skill-list.spec.ts tests/components/skill-content-dialog.spec.ts tests/components/skill-generate-dialog.spec.ts tests/views/form-surfaces-cross-path.spec.ts --maxWorkers=2`、`run type-check` exit0；提交`feat(web): migrate skill resources to cards`。
+- [x] RED：原CRUD/生成/同步/目录报告/草稿及提交身份测试保留；卡片description/version/技能身份，菜单互斥、创建入口、分页直接消费。正文加载中仍可见status，失败为error/retry不当空正文；查看/编辑切目标或卸载不安装旧body，既有bodyRevision手写保护不退化。
+- [x] RED：生成点击后取消/换目标/卸载，不emit旧draft或清新pending；父编辑目标/可见周期/bodyRevision变化时不覆盖新草稿，保留正文并给可读提示，正常生成仍自动回填待保存。期望：`expect(body.value).toBe('manual draft'); expect(createSkill).not.toHaveBeenCalled()`；新生成请求结束前旧finally不得解锁。
+- [x] RED：单条同步按name pending，最近报告操作身份决定共享报告；磁盘全量/单条四态、目录五分支、预览取消不apply、apply失败保留预览、成功切applied并共享refresh，payload不扩展。报告刷新不丢当前列表query。
+- [x] 最小实现Card/Grid/usePagination，补timer卸载清理、刷新和创建卡；表单分“基础信息”“正文与生成”，保留原body加载/手动输入。仅为现有dialog补局部identity/generation，报告保原容器；不把全文当列表description、不改生成模型或同步策略。
+- [x] GREEN：`npm --prefix agent-web run test -- tests/components/skill-resource-card.spec.ts tests/components/skill-list.spec.ts tests/components/skill-content-dialog.spec.ts tests/components/skill-generate-dialog.spec.ts tests/views/form-surfaces-cross-path.spec.ts --maxWorkers=2`、`run type-check` exit0；提交`feat(web): migrate skill resources to cards`。
 
 ## Task 3：子代理卡片、搜索与原测试/追踪（UI05-A/C；T05-01/02/05/06）
 
