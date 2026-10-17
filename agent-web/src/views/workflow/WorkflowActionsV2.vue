@@ -155,4 +155,8 @@ defineExpose({ openExecute })
 .workflow-actions__panel p { margin: 0 0 8px; }
 .workflow-actions__panel ul { margin: 4px 0 8px; padding-left: 18px; }
 .workflow-actions__feedback { color: var(--color-text-secondary); }
+@media (max-width: 1100px) {
+  .workflow-actions__popover { position: static; }
+  .workflow-actions__panel { left: 12px; right: 12px; top: 100%; width: auto; }
+}
 </style>

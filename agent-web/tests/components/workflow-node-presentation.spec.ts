@@ -33,3 +33,12 @@ it('keeps start and END as presentation nodes with one outward or inward horizon
  expect(start.findAll('.test-handle')).toHaveLength(1); expect(end.findAll('.test-handle')).toHaveLength(1)
  start.unmount(); end.unmount()
 })
+it.each([WorkflowNode, LoopNode])('marks a fully successful invocation group without treating an empty group as success', component => {
+ const data = { node: { ...node, type: 'loop' }, loopBounds: { width: 700, height: 400 }, executionInstances: [{ status: 'success' } as CanvasExecution] }
+ const w = mount(component, { props: { data } })
+ expect(w.classes()).toContain('all-success')
+ expect(w.get('[data-testid="node-execution-summary"]').text()).toContain('✓')
+ w.unmount()
+ const empty = mount(component, { props: { data: { ...data, executionInstances: [] } } })
+ expect(empty.classes()).not.toContain('all-success'); empty.unmount()
+})

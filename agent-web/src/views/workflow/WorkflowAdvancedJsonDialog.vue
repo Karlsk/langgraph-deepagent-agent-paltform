@@ -1,9 +1,9 @@
 <script setup lang="ts">
 const props = defineProps<{ open: boolean; text: string; readonly: boolean; invalid: boolean }>()
-const emit = defineEmits<{ 'request-close': []; input: [event: Event]; 'draft-input': [event: Event]; 'draft-change': [event: Event] }>()
+const emit = defineEmits<{ 'request-close': []; 'restore-focus': []; input: [event: Event]; 'draft-input': [event: Event]; 'draft-change': [event: Event] }>()
 </script>
 <template>
-  <el-dialog :model-value="props.open" title="高级工作流 JSON" width="min(960px, calc(100vw - 32px))" top="24px" :close-on-click-modal="false" data-testid="workflow-advanced-json-dialog" class="workflow-advanced-json-dialog" @update:model-value="(value: boolean) => { if (!value) emit('request-close') }">
+  <el-dialog :model-value="props.open" title="高级工作流 JSON" width="min(960px, calc(100vw - 32px))" top="24px" :close-on-click-modal="false" data-testid="workflow-advanced-json-dialog" class="workflow-advanced-json-dialog" @update:model-value="(value: boolean) => { if (!value) emit('request-close') }" @closed="emit('restore-focus')">
     <div class="advanced-json-body" data-workflow-draft @input.capture="emit('draft-input', $event)" @change.capture="emit('draft-change', $event)">
       <p>完整 DSL v2 JSON；状态和版本由服务器管理。关闭保留原文，无效草稿仍阻止保存。</p>
       <p v-if="invalid" role="alert">JSON 解析或结构校验失败，请修正原文。</p>

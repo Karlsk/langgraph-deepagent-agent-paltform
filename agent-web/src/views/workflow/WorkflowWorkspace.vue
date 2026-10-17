@@ -15,11 +15,25 @@ const viewportWidth = ref(window.innerWidth)
 const rightWidth = ref(380)
 const bottomHeight = ref(240)
 const layout = computed(() => workspaceLayout({ width: width.value, height: height.value, viewportWidth: viewportWidth.value, rightOpen: props.rightOpen, bottomOpen: props.bottomOpen && props.bottomAvailable, rightWidth: rightWidth.value, bottomHeight: bottomHeight.value }))
+let disposed = false
 let observer: ResizeObserver | undefined
 let lastOpened: 'right' | 'bottom' = 'right'
 let rightFocus: HTMLElement | null = null
 let bottomFocus: HTMLElement | null = null
 let stopResize: (() => void) | undefined
+function restoreFocus(panel: HTMLElement | undefined, previous: HTMLElement | null, trigger: HTMLButtonElement | undefined): void {
+  if (disposed) return
+  const active = document.activeElement
+  if (active && active !== document.body && !panel?.contains(active)) return
+  let available = !!previous?.isConnected && !panel?.contains(previous)
+  for (let element = previous; available && element; element = element.parentElement) {
+    const style = getComputedStyle(element)
+    if (element.inert || element.getAttribute('aria-hidden') === 'true' || style.display === 'none' || style.visibility === 'hidden') available = false
+    if (element instanceof HTMLDetailsElement && !element.open && !element.querySelector('summary')?.contains(previous)) available = false
+  }
+  if (available) previous?.focus()
+  else trigger?.focus()
+}
 watch(() => [props.rightOpen, props.bottomOpen], (value, old) => {
   if (value[1] && !old[1]) lastOpened = 'bottom'
   else if (value[0] && !old[0]) lastOpened = 'right'
@@ -34,11 +48,10 @@ watch(() => [props.rightOpen, layout.value.rightOverlay], async ([open, overlay]
   if (open && overlay && (!previous?.[0] || !previous?.[1])) {
     rightFocus = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
     await nextTick()
-    if (props.rightOpen && layout.value.rightOverlay) right.value?.querySelector<HTMLButtonElement>('button[data-close]')?.focus()
+    if (!disposed && props.rightOpen && layout.value.rightOverlay) right.value?.querySelector<HTMLButtonElement>('button[data-close]')?.focus()
   } else if (!open && previous?.[0]) {
     await nextTick()
-    if (rightFocus?.isConnected) rightFocus.focus()
-    else rightTrigger.value?.focus()
+    restoreFocus(right.value, rightFocus, rightTrigger.value)
     rightFocus = null
   }
 }, { immediate: true })
@@ -46,11 +59,10 @@ watch(() => [props.bottomOpen, layout.value.bottomOverlay], async ([open, overla
   if (open && overlay && (!previous?.[0] || !previous?.[1])) {
     bottomFocus = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
     await nextTick()
-    if (props.bottomOpen && layout.value.bottomOverlay) bottom.value?.querySelector<HTMLButtonElement>('button[data-close]')?.focus()
+    if (!disposed && props.bottomOpen && layout.value.bottomOverlay) bottom.value?.querySelector<HTMLButtonElement>('button[data-close]')?.focus()
   } else if (!open && previous?.[0]) {
     await nextTick()
-    if (bottomFocus?.isConnected) bottomFocus.focus()
-    else bottomTrigger.value?.focus()
+    restoreFocus(bottom.value, bottomFocus, bottomTrigger.value)
     bottomFocus = null
   }
 }, { immediate: true })
@@ -102,7 +114,7 @@ onMounted(() => {
   window.addEventListener('resize', onWindowResize)
   document.addEventListener('keydown', escape)
 })
-onBeforeUnmount(() => { observer?.disconnect(); stopResize?.(); window.removeEventListener('resize', onWindowResize); document.removeEventListener('keydown', escape) })
+onBeforeUnmount(() => { disposed = true; observer?.disconnect(); stopResize?.(); window.removeEventListener('resize', onWindowResize); document.removeEventListener('keydown', escape) })
 </script>
 
 <template>

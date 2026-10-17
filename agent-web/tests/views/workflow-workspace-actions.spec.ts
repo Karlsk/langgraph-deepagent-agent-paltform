@@ -6,6 +6,7 @@ import Designer from '@/views/workflow/WorkflowDesignerView.vue'
 import Canvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import Workspace from '@/views/workflow/WorkflowWorkspace.vue'
 import WorkflowSnippetDialog from '@/views/workflow/WorkflowSnippetDialog.vue'
+import AdvancedJsonDialog from '@/views/workflow/WorkflowAdvancedJsonDialog.vue'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import { richWorkflow } from '../fixtures/workflow-v2'
 import descriptors from '../fixtures/node-descriptors.json'
@@ -16,7 +17,7 @@ vi.mock('@/api/workflow', () => api)
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replace: hooks.replace }), onBeforeRouteLeave: hooks.leave, onBeforeRouteUpdate: hooks.update }))
 vi.mock('element-plus', () => ({ ElMessage: vi.fn(), ElMessageBox: { confirm: hooks.confirm } }))
 vi.mock('@/views/workflow/canvas/WorkflowCanvas.vue', () => ({ default: { props: ['nodes', 'edges', 'readonly'], template: '<div data-testid="fake-canvas"><slot name="branches" /></div>' } }))
-const Dialog = defineComponent({ inheritAttrs: false, props: ['modelValue'], emits: ['update:modelValue'], setup(p, { slots, attrs }) { return () => h(Teleport, { to: 'body' }, h('section', { ...attrs, role: 'dialog', 'aria-hidden': !p.modelValue || undefined, style: { display: p.modelValue ? '' : 'none' } }, [slots.default?.(), slots.footer?.()])) } })
+const Dialog = defineComponent({ inheritAttrs: false, props: ['modelValue'], emits: ['update:modelValue', 'closed'], setup(p, { slots, attrs }) { return () => h(Teleport, { to: 'body' }, h('section', { ...attrs, role: 'dialog', 'aria-hidden': !p.modelValue || undefined, style: { display: p.modelValue ? '' : 'none' } }, [slots.default?.(), slots.footer?.()])) } })
 const wrappers: VueWrapper[] = []
 beforeEach(() => { vi.clearAllMocks(); route.name = 'workflow-design'; route.params.workflowId = 'rich'; api.getWorkflow.mockResolvedValue(cloneWorkflow(richWorkflow)); api.listNodeDescriptors.mockResolvedValue(descriptors); api.validateWorkflow.mockImplementation(async ({ definition }) => ({ definition, catalog: {}, warnings: [] })); api.saveWorkflow.mockImplementation(async (_id, d) => ({ ...cloneWorkflow(d), version: 8 })); hooks.confirm.mockRejectedValue('cancel') })
 afterEach(() => { wrappers.splice(0).forEach(w => w.unmount()); document.body.innerHTML = '' })
@@ -79,4 +80,13 @@ it('captures a late teleported input before parsing and closes a now-stale snipp
  await typeJson('{')
  expect(w.findComponent(WorkflowSnippetDialog).exists()).toBe(false)
  expect(w.get('[data-testid="save-button"]').attributes('disabled')).toBeDefined()
+})
+it('restores a closed advanced dialog to its stable menu trigger instead of a hidden menu item', async () => {
+ const w = await render(); const summary = w.get('details.designer-advanced > summary').element as HTMLElement
+ await w.get('[data-testid="advanced-json-button"]').trigger('click'); await flushPromises()
+ await typeJson('{'); editor().focus()
+ document.querySelector<HTMLButtonElement>('[data-testid="advanced-json-close"]')!.click(); await flushPromises()
+ const dialog = w.getComponent(AdvancedJsonDialog).getComponent(Dialog)
+ dialog.vm.$emit('closed'); await flushPromises()
+ expect(document.activeElement).toBe(summary)
 })

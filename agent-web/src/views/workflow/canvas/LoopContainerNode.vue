@@ -9,7 +9,7 @@ const summary = computed(() => nodeSummary(props.data.node))
 const executions = computed(() => executionSummary(props.data.executionInstances ?? []))
 </script>
 <template>
-  <section class="loop-container" :class="{ 'has-failed': executions.failed > 0, 'is-running': executions.running > 0 }" :data-testid="`loop-container-${data.node.key}`" :style="{ width: `${data.loopBounds.width}px`, height: `${data.loopBounds.height}px` }">
+  <section class="loop-container" :class="{ 'has-failed': executions.failed > 0, 'is-running': executions.running > 0, 'all-success': executions.total > 0 && executions.success === executions.total }" :data-testid="`loop-container-${data.node.key}`" :style="{ width: `${data.loopBounds.width}px`, height: `${data.loopBounds.height}px` }">
     <header>
       <strong :title="data.displayLabel || data.node.name">↻ {{ data.displayLabel || data.node.name }}</strong>
       <p class="loop-summary" :title="summary">{{ summary }}</p>
@@ -17,7 +17,7 @@ const executions = computed(() => executionSummary(props.data.executionInstances
         <button v-if="data.onAdjust" class="app-btn app-btn--secondary nodrag nopan" :data-testid="`loop-adjust-${data.node.key}`" @click.stop="data.onAdjust()">{{ data.adjusting ? '结束调整成员' : '调整成员' }}</button>
         <button v-if="data.onAdd" class="app-btn app-btn--secondary nodrag nopan" :data-testid="`node-add-${data.node.key}`" aria-label="在循环旁添加" @click.stop="data.onAdd()">＋</button>
       </div>
-      <span v-if="executions.total" data-testid="node-execution-summary" role="status">{{ executions.failed ? '×' : executions.running ? '◷' : '○' }} {{ executions.total }} 次 · 失败 {{ executions.failed }} · 运行中 {{ executions.running }} · 成功 {{ executions.success }}<span v-if="executions.other"> · 其他 {{ executions.other }}</span></span>
+      <span v-if="executions.total" data-testid="node-execution-summary" role="status">{{ executions.failed ? '×' : executions.running ? '◷' : executions.success === executions.total ? '✓' : '○' }} {{ executions.total }} 次 · 失败 {{ executions.failed }} · 运行中 {{ executions.running }} · 成功 {{ executions.success }}<span v-if="executions.other"> · 其他 {{ executions.other }}</span></span>
     </header>
     <Handle type="target" :position="Position.Left" />
     <Handle type="source" :position="Position.Right" />
@@ -32,6 +32,7 @@ p { margin: 4px 0; color: var(--color-text-secondary); }
 .loop-actions { display: flex; gap: 4px; }
 .loop-actions .app-btn { min-height: 20px; padding: 1px 6px; font-size: 11px; }
 [role="status"] { display: block; margin-top: 4px; font-size: 10px; }
+.loop-container.all-success { border-color: var(--color-success-600); }
 .loop-container.is-running { border-color: var(--color-primary-500); }
 .loop-container.has-failed { border-color: var(--color-danger-600); }
 </style>

@@ -30,6 +30,8 @@ const measurementRevision = ref(0)
 let removalPending = false
 const flowId = `workflow-canvas-${useId()}`
 const flow = shallowRef<VueFlowStore | null>(useVueFlow(flowId))
+const interactive = computed(() => flow.value?.nodesDraggable.value ?? !props.readonly)
+function toggleInteraction(): void { if (!props.readonly) flow.value?.setInteractive(!interactive.value) }
 const localNodes = shallowRef<Node[]>(cloneV2Value(props.nodes))
 const localEdges = shallowRef<Edge[]>(cloneV2Value(props.edges))
 watch(() => props.nodes, (value) => { if (dragOrigin) cancelDrag(); localNodes.value = cloneV2Value(value) })
@@ -127,6 +129,7 @@ function onConnect(connection: Connection) {
 }
 
 function onNodeClick(nodeMouseEvent: NodeMouseEvent) {
+  if (nodeMouseEvent.event.ctrlKey || nodeMouseEvent.event.metaKey) return
   emit('select-node', nodeMouseEvent.node.id)
 }
 
@@ -262,7 +265,7 @@ function onEdgesChange(changes: EdgeChange[]): void {
     <VueFlow
       :id="flowId"
       @init="flow = $event"
-      multi-selection-key-code="Control"
+      :multi-selection-key-code="['Control', 'Meta']"
       :delete-key-code="null"
       :apply-default="false"
       :elevate-nodes-on-select="false"
@@ -286,7 +289,12 @@ function onEdgesChange(changes: EdgeChange[]): void {
       @edges-change="onEdgesChange"
     >
       <Background color="var(--color-border-control)" />
-      <Controls />
+      <Controls>
+        <template #icon-zoom-in><span aria-hidden="true">＋</span><span class="canvas-control-label">放大</span></template>
+        <template #icon-zoom-out><span aria-hidden="true">−</span><span class="canvas-control-label">缩小</span></template>
+        <template #icon-fit-view><span aria-hidden="true">⛶</span><span class="canvas-control-label">适应画布</span></template>
+        <template #control-interactive><button type="button" class="vue-flow__controls-button" data-testid="canvas-interaction" :disabled="readonly" :aria-label="interactive ? '锁定画布' : '解锁画布'" :title="interactive ? '锁定画布' : '解锁画布'" @click="toggleInteraction">{{ interactive ? '🔓' : '🔒' }}</button></template>
+      </Controls>
       <MiniMap node-color="var(--color-border-control)" node-stroke-color="var(--color-text-secondary)" mask-color="var(--color-minimap-mask)" mask-stroke-color="var(--color-primary-500)" />
     </VueFlow>
   </div>
@@ -313,4 +321,11 @@ function onEdgesChange(changes: EdgeChange[]): void {
 
 <style scoped>
 .workflow-canvas__topology.is-docked { max-height: none; padding: 0; border: 0; }
+</style>
+
+<style scoped>
+.workflow-canvas :deep(.vue-flow__controls) { display: flex; flex-direction: column; }
+.workflow-canvas :deep(.vue-flow__controls-button) { box-sizing: border-box; display: flex; justify-content: center; align-items: center; width: 28px; height: 28px; padding: 4px; border: 0; border-bottom: 1px solid var(--color-border-default); font-size: 16px; cursor: pointer; }
+.workflow-canvas :deep(.vue-flow__controls-button:disabled) { opacity: 0.5; cursor: not-allowed; }
+.canvas-control-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

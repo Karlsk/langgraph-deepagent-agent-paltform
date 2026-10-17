@@ -98,6 +98,21 @@ watch([() => definition.value?.workflow_id, () => definition.value?.version, isD
   completedRunId.value = null; completedInstances.value = []
 }, { flush: 'sync' })
 const advancedJsonOpen = ref(false)
+const advancedMenu = ref<HTMLDetailsElement | null>(null)
+let advancedOrigin: HTMLElement | null = null
+function openAdvancedJson(event?: Event): void {
+  const origin = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null
+  advancedOrigin = origin?.closest('details.designer-advanced')?.querySelector<HTMLElement>('summary') ?? origin
+  advancedJsonOpen.value = true
+}
+function restoreAdvancedFocus(): void {
+  void nextTick(() => {
+    if (advancedJsonOpen.value || !advancedMenu.value) return
+    const visible = advancedOrigin?.isConnected && !advancedOrigin.closest('[hidden], [inert], [aria-hidden="true"]') && getComputedStyle(advancedOrigin).display !== 'none'
+    const target = visible ? advancedOrigin : advancedMenu.value.querySelector<HTMLElement>('summary')
+    target?.focus()
+  })
+}
 const lastSaveFailed = ref(false)
 const issuesExpanded = ref(false)
 const topologyTarget = ref<HTMLElement | null>(null)
@@ -142,7 +157,7 @@ const saveState = computed(() => {
   if (isLoading.value) return '加载中…'
   if (saving.value) return '保存中…'
   if (actionsBusy.value) return '发布中…'
-  if (lastSaveFailed.value) return '保存失败'
+  if (lastSaveFailed.value) return hasBlockingDraft.value ? '保存失败 · 有未保存修改' : '保存失败'
   if (hasBlockingDraft.value) return '有未保存修改'
   return isNewMode.value ? '尚未创建' : '已保存'
 })
@@ -526,7 +541,7 @@ function onSelectNode(id: string | null): void {
 
 async function onLocatedIssueClick(issue: LocatedV2Issue): Promise<void> {
   if (!definition.value || !isCurrentV2Issue(issue, definition.value)) { ElMessage.warning('定位已过期，请重新预检。'); return }
-  if (!issue.nodeKey && !issue.edgeId) advancedJsonOpen.value = true
+  if (!issue.nodeKey && !issue.edgeId) openAdvancedJson()
   onIssueClick(issue.nodeKey, issue.edgeId)
   if (issue.nodeKey) canvas.value?.focusNode?.(issue.nodeKey)
   await nextTick()
@@ -806,7 +821,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
         <button v-if="canEdit" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady" @click="openSnippetPaste()">粘贴片段</button>
         <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
         <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn designer-toolbar__save" :disabled="isSaving || !canSave || outputSemanticInvalid || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
-        <details class="designer-advanced" data-testid="designer-advanced" @click="closeAdvancedMenu" @keydown="closeAdvancedMenu">
+        <details ref="advancedMenu" class="designer-advanced" data-testid="designer-advanced" @click="closeAdvancedMenu" @keydown="closeAdvancedMenu">
           <summary>更多操作</summary><div class="designer-advanced__menu" aria-label="工作流高级操作">
         <button data-testid="properties-button" class="designer-toolbar__btn" @click="propertiesOpen = true">属性</button>
         <button data-testid="results-button" class="designer-toolbar__btn" :disabled="!definition || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="ioSchemaDialog?.open('output')">{{ definition?.kind === 'chat' ? 'Answer 出口' : '返回结果' }}</button>
@@ -815,7 +830,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
         <button v-if="canEdit" data-testid="dsl-import-button" class="designer-toolbar__btn" :disabled="topologyReadonly || edgeDialogOpen" @click="openImportDsl">导入</button>
         <button v-if="!isNewMode" data-testid="catalog-button" class="designer-toolbar__btn" :disabled="edgeDialogOpen || isDirty || isSaving || isValidating || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="loadCatalog">读取已保存目录</button>
         <span data-testid="catalog-status">{{ catalog ? '权威目录' : '暂定候选' }}</span>
-        <button data-testid="advanced-json-button" class="app-btn app-btn--secondary" @click="advancedJsonOpen = true">高级工作流 JSON</button>
+        <button data-testid="advanced-json-button" class="app-btn app-btn--secondary" @click="openAdvancedJson">高级工作流 JSON</button>
           </div>
         </details>
       </div>
@@ -838,7 +853,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
       <template #right>
       <details :open="issuesExpanded" class="designer-problem-details" @toggle="issuesExpanded = ($event.target as HTMLDetailsElement).open"><summary>问题与编辑状态</summary>
     <div v-if="fieldIssues.length || jsonInvalid || nodeJsonInvalid" data-testid="field-errors" class="designer-field-errors">
-      <div v-if="jsonInvalid"><button class="app-btn app-btn--secondary" @click="advancedJsonOpen = true">打开高级 JSON 修复</button>JSON 解析失败、嵌套结构不可编辑或不是完整 v2 定义；请修正原文。</div>
+      <div v-if="jsonInvalid"><button class="app-btn app-btn--secondary" @click="openAdvancedJson">打开高级 JSON 修复</button>JSON 解析失败、嵌套结构不可编辑或不是完整 v2 定义；请修正原文。</div>
       <div v-if="nodeJsonInvalid">节点 JSON 结构无效或 key 无法原子改写；请修正原文</div>
       <button v-for="(issue, index) in fieldIssues" :key="index" class="designer-field-errors__item" @click="onLocatedIssueClick(issue)">
         {{ issue.field }}: {{ issue.message }}
@@ -873,7 +888,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @loaded="completedInstances = $event" @select-node="onSelectNode" />
       </template>
     </WorkflowWorkspace>
-    <WorkflowAdvancedJsonDialog :open="advancedJsonOpen" :text="jsonText" :invalid="jsonInvalid" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" @request-close="advancedJsonOpen = false" @input="onDocumentInput" @draft-input="onDraftInputCapture" @draft-change="onDraftInputCapture">
+    <WorkflowAdvancedJsonDialog :open="advancedJsonOpen" :text="jsonText" :invalid="jsonInvalid" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" @request-close="advancedJsonOpen = false" @restore-focus="restoreAdvancedFocus" @input="onDocumentInput" @draft-input="onDraftInputCapture" @draft-change="onDraftInputCapture">
       <details v-if="previewDefinition"><summary>预检规范化副本（未保存）</summary><pre>{{ JSON.stringify(previewDefinition, null, 2) }}</pre><pre>{{ JSON.stringify(previewWarnings, null, 2) }}</pre></details>
     </WorkflowAdvancedJsonDialog>
     <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" :node-names="definition ? Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)])) : null" />
@@ -944,7 +959,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 </style>
 
 <style scoped>
-.designer-toolbar { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+.designer-toolbar { position: relative; flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
 .designer-toolbar__actions { gap: 6px; margin-left: auto; }
 .designer-toolbar__actions > .app-btn, .designer-toolbar__btn { white-space: nowrap; }
 .designer-advanced { position: relative; font-size: 12px; }
@@ -956,5 +971,9 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 .designer-topology-target { margin-bottom: 12px; }
 .designer-problem-details .designer-field-errors { padding: 6px; overflow-wrap: anywhere; }
 .designer-problem-details .designer-draft-blockers { padding: 6px; overflow-wrap: anywhere; }
-@media (max-width: 1100px) { .designer-toolbar__actions { flex-wrap: wrap; margin-left: 0; } }
+@media (max-width: 1100px) {
+  .designer-toolbar__actions { flex-wrap: wrap; margin-left: 0; }
+  .designer-advanced { position: static; }
+  .designer-advanced__menu { left: 12px; right: 12px; top: 100%; width: auto; }
+}
 </style>

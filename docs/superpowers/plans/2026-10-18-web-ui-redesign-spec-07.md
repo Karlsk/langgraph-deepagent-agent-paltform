@@ -56,7 +56,7 @@
 
 **Files:** 改 `WorkflowDesignerView.vue`、`WorkflowActionsV2.vue`、`canvas/WorkflowCanvas.vue`；新 `WorkflowAdvancedJsonDialog.vue`、`tests/views/workflow-workspace-actions.spec.ts`；补现有 `tests/views/workflow-designer-view.spec.ts`、`workflow-layout-cross-path.spec.ts`、`tests/workflow-publish-v2.spec.ts`和必要dialog测试stub。
 
-**Interfaces:** 复用Task1 slots/v-model。Actions原props `{definition,canEdit,blocked}`、emits executed/live/taskClosed/published/busy/issue及公开`openExecute():void`不变。高级JSON wrapper props `{open:boolean;text:string;readonly:boolean;invalid:boolean}`，emits `request-close`、`input(Event)`、`draft-input(Event)`、`draft-change(Event)`；父页面仍持有jsonText/jsonInvalid和onDocumentInput，不产生第二份文档。preview/warnings原内容放父方slot。
+**Interfaces:** 复用Task1 slots/v-model。Actions原props `{definition,canEdit,blocked}`、emits executed/live/taskClosed/published/busy/issue及公开`openExecute():void`不变。高级JSON wrapper props `{open:boolean;text:string;readonly:boolean;invalid:boolean}`，emits `request-close`、`restore-focus`（EP closed 后恢复可见触发器）、`input(Event)`、`draft-input(Event)`、`draft-change(Event)`；父页面仍持有jsonText/jsonInvalid和onDocumentInput，不产生第二份文档。preview/warnings原内容放父方slot。
 
 - [x] RED：新工作台动作测试覆盖保存/预检/发布/测试/版本与高级菜单：dirty、各草稿invalid、保存/发布中、publicationRefreshRequired、只读及新建模式禁用规则；通过真实菜单命令证明隐藏按钮不能绕守卫。保留原属性/IO/Secrets/目录/预览导出/导入/复制粘贴/右键入口。
 - [x] RED：真实Teleport路径输入错JSON→关闭→打开原文仍在，保存/拓扑/离页继续阻断；修正后恢复原保真全文替换和一次history。capture先于input使debug/snippet失效；中文composition、文本undo不转成图undo。问题折叠仅隐藏列表，严重计数/状态仍可见；点击stable issue展开正确区域并聚焦可见字段，不focus隐藏JSON。
