@@ -14,7 +14,12 @@ const emit = defineEmits<{ executed: [result: WorkflowTaskResult]; live: [state:
 const router = useRouter()
 const comment = ref('')
 const historyMenu = ref<HTMLDetailsElement>()
-function showHistory(): void { if (historyLoading.value) return; if (historyMenu.value) historyMenu.value.open = true; void loadVersions(1) }
+function showHistory(): void {
+  const menu = historyMenu.value
+  if (!menu) return
+  menu.open = !menu.open
+  if (menu.open && !historyLoading.value) void loadVersions(1)
+}
 function closePopover(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.isComposing || event.key !== 'Escape' || !(event.target instanceof Element)) return
   const panel = event.target.closest('details')
@@ -118,7 +123,7 @@ defineExpose({ openExecute })
         <details class="workflow-actions__popover" data-testid="publish-options"><summary>发布选项</summary><div class="workflow-actions__panel"><label>发布备注（可选）<input v-model="comment" data-testid="publish-comment" maxlength="512" placeholder="发布备注（可选）" :disabled="publishing" /></label></div></details>
         <button class="app-btn app-btn--primary" data-testid="publish-workflow" :disabled="blocked || publishing" @click="publish">{{ publishing ? '发布中…' : '发布已保存版本' }}</button>
       </template>
-      <details ref="historyMenu" class="workflow-actions__popover"><summary @click.prevent="showHistory"><button class="app-btn app-btn--secondary" data-testid="version-history" :disabled="historyLoading" @click.stop.prevent="showHistory">版本历史</button></summary><div class="workflow-actions__panel"><p v-if="historyLoading">正在读取版本…</p>
+      <details ref="historyMenu" class="workflow-actions__popover"><summary @click.prevent="showHistory"><button class="app-btn app-btn--secondary" data-testid="version-history" @click.stop.prevent="showHistory">版本历史</button></summary><div class="workflow-actions__panel"><p v-if="historyLoading">正在读取版本…</p>
         <section v-if="versions !== null" aria-label="只读版本历史">
           <p>历史快照只读；编辑器始终编辑当前定义。</p>
           <ul><li v-for="version in versions" :key="version.version">v{{ version.version }} · {{ version.kind }} · {{ version.status }} · {{ version.created_at }} · {{ version.comment ?? '—' }}</li></ul>

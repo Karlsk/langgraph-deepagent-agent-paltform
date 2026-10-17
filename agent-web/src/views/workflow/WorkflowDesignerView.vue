@@ -821,7 +821,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
         <button v-if="canEdit" data-testid="snippet-paste-button" class="app-btn app-btn--secondary" :disabled="!snippetInputReady" @click="openSnippetPaste()">粘贴片段</button>
         <button v-if="canEdit" data-testid="preflight-button" class="designer-toolbar__btn" :disabled="!canSave || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onPreflight">{{ isValidating ? '预检中...' : '预检（不保存）' }}</button>
         <button v-if="canEdit" data-testid="save-button" class="designer-toolbar__btn designer-toolbar__save" :disabled="isSaving || !canSave || outputSemanticInvalid || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="onSave">{{ isSaving ? '保存中...' : '保存' }}</button>
-        <details ref="advancedMenu" class="designer-advanced" data-testid="designer-advanced" @click="closeAdvancedMenu" @keydown="closeAdvancedMenu">
+        <details ref="advancedMenu" class="designer-advanced" data-testid="designer-advanced" @click.capture="closeAdvancedMenu" @keydown="closeAdvancedMenu">
           <summary>更多操作</summary><div class="designer-advanced__menu" aria-label="工作流高级操作">
         <button data-testid="properties-button" class="designer-toolbar__btn" @click="propertiesOpen = true">属性</button>
         <button data-testid="results-button" class="designer-toolbar__btn" :disabled="!definition || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @click="ioSchemaDialog?.open('output')">{{ definition?.kind === 'chat' ? 'Answer 出口' : '返回结果' }}</button>

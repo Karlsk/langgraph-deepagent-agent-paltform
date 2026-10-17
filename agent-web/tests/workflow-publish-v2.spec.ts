@@ -72,6 +72,7 @@ it('pages backwards, refreshes open history after publish and shows safe history
   await wrapper.get('[data-testid="publish-workflow"]').trigger('click')
   await flushPromises()
   expect(api.listWorkflowVersions).toHaveBeenCalledTimes(3)
+  await wrapper.get('[data-testid="version-history"]').trigger('click') // close without a request
   api.listWorkflowVersions.mockRejectedValueOnce(new Error('private'))
   await wrapper.get('[data-testid="version-history"]').trigger('click')
   await flushPromises()
@@ -105,4 +106,20 @@ it('keeps optional publication metadata inside a popover without changing the pu
   await w.get('[data-testid="publish-comment"]').setValue('kept metadata')
   await w.get('[data-testid="publish-workflow"]').trigger('click'); await flushPromises()
   expect(api.publishWorkflow).toHaveBeenCalledWith('rich', 'kept metadata')
+})
+
+it('lets pointer users close version history during loading without requesting another page', async () => {
+ const wrapper = mountActions(); let release!: (value: unknown) => void
+ api.listWorkflowVersions.mockReturnValueOnce(new Promise(resolve => { release = resolve }))
+ const button = wrapper.get('[data-testid="version-history"]'); const menu = button.element.closest('details')!
+ await button.trigger('click'); expect(menu.open).toBe(true)
+ expect(button.attributes('disabled')).toBeUndefined()
+ await button.trigger('click'); expect(menu.open).toBe(false)
+ expect(api.listWorkflowVersions).toHaveBeenCalledTimes(1)
+ release({ items: [], total: 0, page: 1, pageSize: 20 }); await flushPromises()
+ expect(menu.open).toBe(false)
+ await button.trigger('click'); await flushPromises(); expect(menu.open).toBe(true)
+ await button.trigger('click'); expect(menu.open).toBe(false)
+ expect(api.listWorkflowVersions).toHaveBeenCalledTimes(2)
+ wrapper.unmount()
 })

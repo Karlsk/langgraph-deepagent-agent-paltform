@@ -6,6 +6,7 @@ import Designer from '@/views/workflow/WorkflowDesignerView.vue'
 import Canvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
 import Workspace from '@/views/workflow/WorkflowWorkspace.vue'
 import WorkflowSnippetDialog from '@/views/workflow/WorkflowSnippetDialog.vue'
+import SecretsDialog from '@/views/workflow/WorkflowSecretsDialog.vue'
 import AdvancedJsonDialog from '@/views/workflow/WorkflowAdvancedJsonDialog.vue'
 import { cloneWorkflow } from '@/workflow/v2Model'
 import { richWorkflow } from '../fixtures/workflow-v2'
@@ -89,4 +90,15 @@ it('restores a closed advanced dialog to its stable menu trigger instead of a hi
  const dialog = w.getComponent(AdvancedJsonDialog).getComponent(Dialog)
  dialog.vm.$emit('closed'); await flushPromises()
  expect(document.activeElement).toBe(summary)
+})
+
+it('closes the advanced menu and establishes the stable focus origin before opening an existing dialog', async () => {
+ const w = await render(); const menu = w.get('details.designer-advanced').element as HTMLDetailsElement
+ const summary = menu.querySelector('summary')!; const button = w.get('[data-testid="secrets-button"]').element as HTMLButtonElement
+ const exposed = w.getComponent(SecretsDialog).vm.$.exposed as { open: () => void }
+ const original = exposed.open; let origin: Element | null = null; let closedBeforeOpen = false
+ vi.spyOn(exposed, 'open').mockImplementation(() => { origin = document.activeElement; closedBeforeOpen = !menu.open; original() })
+ menu.open = true; button.focus(); button.click(); await flushPromises()
+ expect(closedBeforeOpen).toBe(true); expect(origin).toBe(summary)
+ expect(w.getComponent(SecretsDialog).getComponent(Dialog).props('modelValue')).toBe(true)
 })
