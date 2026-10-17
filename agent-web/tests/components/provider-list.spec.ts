@@ -8,12 +8,14 @@
  * - 422 / 401 等错误由 mock throw，统一拦截器提示路径在 request.spec.ts 覆盖，
  *   本视图只断言 useConfirm 调用、刷新策略与通知文案。
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, inject, provide } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { verifyFormSubmissionRace } from '../helpers/formSubmissionRace'
 
+import { resourceCardStubs } from '../helpers/resourceCardStubs'
+import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
 import ProviderList from '@/views/provider/ProviderList.vue'
 import type {
   ConnectionTestResult,
@@ -311,6 +313,7 @@ function mountPage(): VueWrapper {
   return mount(ProviderList, {
     global: {
       stubs: {
+        ...resourceCardStubs,
         ElTable: ElTableStub,
         ElTableColumn: ElTableColumnStub,
         ElPagination: ElPaginationStub,
@@ -344,17 +347,9 @@ function findRowButton(
   text: string,
   rowIdx: number,
 ): ReturnType<typeof wrapper.findAll>[number] {
-  const actionsColumn = wrapper
-    .findAll('.el-table-column-stub')
-    .find((col) => col.findAll('button').some((b) => b.text().includes(text)))
-  if (!actionsColumn) {
-    throw new Error(`actions column with button "${text}" not found`)
-  }
-  const candidates = actionsColumn.findAll('button').filter((b) => b.text().includes(text))
+  const candidates = wrapper.findAll('.web-agent-resource-card').map(card => card.findAll('button').find(b => b.text().includes(text)))
   const target = candidates[rowIdx]
-  if (!target) {
-    throw new Error(`row ${rowIdx} button "${text}" not found`)
-  }
+  if (!target) throw new Error(`row ${rowIdx} button "${text}" not found`)
   return target
 }
 
@@ -443,7 +438,7 @@ describe('ProviderList 模型提供商管理页（task-023 真实 API 版）', (
 
     expect(apiMock.listProvidersPage).toHaveBeenCalledTimes(1)
 
-    const data = wrapper.findComponent(ElTableStub).props('data') as unknown[]
+    const data = wrapper.findAll('.web-agent-resource-card')
     expect(data).toHaveLength(5)
 
     // 所有 provider.name 渲染（验证嵌套字段读取）
@@ -503,7 +498,7 @@ describe('ProviderList 模型提供商管理页（task-023 真实 API 版）', (
 
     await findRowButton(wrapper, '删除', 0).trigger('click')
     expect(confirmMock).toHaveBeenCalledWith(
-      '确定软删除提供商「openai-prod」吗？该操作不会物理清除数据，名称仍占用唯一索引；如需重建同名请先到回收站永久清理。',
+      '确定软删除提供商「openai-prod」吗？可在回收站查看并永久清理。创建同名提供商会自动清理旧数据。',
       '软删除确认',
       expect.anything(),
     )
@@ -566,16 +561,10 @@ describe('ProviderList 模型提供商管理页（task-023 真实 API 版）', (
     const wrapper = mountPage()
     await flushPromises()
 
-    const data2 = (
-      wrapper.findComponent(ElTableStub).props('data') as Array<{
-        provider: { name: string; enabled: boolean }
-      }>
-    )[2]
-    expect(data2.provider.name).toBe('openai-compatible-lab')
-    expect(data2.provider.enabled).toBe(false)
+    expect(wrapper.findAll('.web-agent-resource-card')[2]!.text()).toContain('openai-compatible-lab')
 
     const testButton = findRowButton(wrapper, '测试连接', 2)
-    expect(testButton.attributes('data-disabled')).toBe('true')
+    expect(testButton.attributes('disabled')).toBeDefined()
     expect(apiMock.testProviderConnection).not.toHaveBeenCalled()
   })
 
@@ -699,7 +688,7 @@ describe('ProviderList 软删除文案与回收站入口（task-4e6 前端适配
     )
     const message = confirmMock.mock.calls[0]?.[0] as string
     expect(message).toContain('回收站')
-    expect(message).toContain('唯一索引')
+    expect(message).toContain('创建同名')
   })
 
   it('「回收站」按钮跳转 /llm/trash', async () => {
@@ -721,4 +710,52 @@ it('keeps the newer form and its HTTP loading when an older submit completes', a
     valuesA: {}, valuesB: { name: 'new-b', type: 'OLLAMA', base_url: 'http://localhost:11434', api_key: '' },
     resultA: ROWS[0]!.provider, resultB: ROWS[0]!.provider,
   })
+})
+
+function deferred<T>() { let resolve!: (value:T)=>void; let reject!: (value:unknown)=>void; const promise = new Promise<T>((yes,no)=>{resolve=yes;reject=no}); return {promise,resolve,reject} }
+afterEach(() => vi.useRealTimers())
+it('independent probe pending prevents duplicate dispatch and disabled programmatic dispatch', async () => {
+  const a=deferred<ConnectionTestResult>(); const b=deferred<ConnectionTestResult>()
+  apiMock.testProviderConnection.mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise)
+  const w=mountPage(); await flushPromises()
+  await findRowButton(w,'测试连接',0).trigger('click'); await findRowButton(w,'测试连接',1).trigger('click')
+  expect(findRowButton(w,'测试连接',0).attributes('disabled')).toBeDefined()
+  expect(findRowButton(w,'测试连接',1).attributes('disabled')).toBeDefined()
+  const cards=w.findAllComponents({name:'ProviderResourceCard'})
+  cards[2]!.vm.$emit('test'); cards[0]!.vm.$emit('test'); await flushPromises()
+  expect(apiMock.testProviderConnection).toHaveBeenCalledTimes(2)
+  a.resolve({status:'UP',latency_ms:0,error_message:null}); await flushPromises()
+  expect(findRowButton(w,'测试连接',0).attributes('disabled')).toBeUndefined()
+  expect(findRowButton(w,'测试连接',1).attributes('disabled')).toBeDefined()
+  b.reject(new Error('fake')); await flushPromises(); expect(findRowButton(w,'测试连接',1).attributes('disabled')).toBeUndefined(); w.unmount()
+})
+it.each(['edit','remove','config','identity','unmount'])('ignores a stale probe after %s', async mode => {
+  const d=deferred<ConnectionTestResult>(); apiMock.testProviderConnection.mockReturnValueOnce(d.promise)
+  const w=mountPage(); await flushPromises(); await findRowButton(w,'测试连接',0).trigger('click')
+  if(mode==='edit') await findRowButton(w,'编辑',0).trigger('click')
+  if(mode==='remove') { await findRowButton(w,'软删除',0).trigger('click'); await flushPromises() }
+  if(mode==='config'||mode==='identity') {
+    apiMock.listProvidersPage.mockResolvedValueOnce({items:ROWS.map((r,i)=>i? r:{...r,provider:{...r.provider,...(mode==='config'?{base_url:'https://changed.invalid'}:{id:999})}}),total:5,page:1,pageSize:10})
+    await findButton(w,'刷新').trigger('click'); await flushPromises()
+  }
+  if(mode==='unmount')w.unmount()
+  elMessageFn.mockClear(); const reads=apiMock.listProvidersPage.mock.calls.length
+  d.resolve({status:'UP',latency_ms:12,error_message:null}); await flushPromises()
+  expect(elMessageFn).not.toHaveBeenCalled(); expect(apiMock.listProvidersPage).toHaveBeenCalledTimes(reads)
+  if(mode!=='unmount')w.unmount()
+})
+it('debounces keyword and clears timer on unmount', async()=> {
+  vi.useFakeTimers();const w=mountPage();await flushPromises()
+  await w.get('input[placeholder="搜索提供商名称"]').setValue('lab')
+  await vi.advanceTimersByTimeAsync(299);expect(apiMock.listProvidersPage).toHaveBeenCalledTimes(1)
+  await vi.advanceTimersByTimeAsync(1);await flushPromises();expect(apiMock.listProvidersPage).toHaveBeenLastCalledWith({page:1,pageSize:10,keyword:'lab'})
+  await w.get('input[placeholder="搜索提供商名称"]').setValue('late');w.unmount();await vi.advanceTimersByTimeAsync(300);expect(apiMock.listProvidersPage).toHaveBeenCalledTimes(2)
+})
+it.each(['OLLAMA','OPENAI'] as const)('creation credentials for %s do not reuse masked values',async type=> {
+ const w=mountPage();await flushPromises();await findButton(w,'新增提供商').trigger('click');await flushPromises()
+ const dialog=w.getComponent(WebAgentFormDialog);Object.assign(dialog.vm.getForm(),{name:'new-one',type,base_url:'http://fake.invalid',api_key:'  '})
+ await findButton(w,'确定').trigger('click');await flushPromises()
+ if(type==='OLLAMA') expect(apiMock.createProvider).toHaveBeenCalledWith({name:'new-one',type:'OLLAMA',base_url:'http://fake.invalid',auth_config:undefined,enabled:true})
+ else {expect(apiMock.createProvider).not.toHaveBeenCalled();expect(elMessageFn).toHaveBeenCalledWith(expect.objectContaining({type:'warning'}))}
+ w.unmount()
 })
