@@ -1,6 +1,6 @@
 # Spec 04A：公共分页与表格兼容
 
-> 状态：已探索，待实施计划确认、未实施；预算：2–3 人天。前置：[共同门槛](README.md#2-强制前置门槛)、[spec 03](spec-03-form-surfaces.md)。交付后才能实施应用卡片04。
+> 状态：已实施并验收（2026-10-17）；预算：2–3 人天。前置：[共同门槛](README.md#2-强制前置门槛)、[spec 03](spec-03-form-surfaces.md)。交付后才能实施应用卡片04。
 
 ## 1. 交付
 
@@ -20,10 +20,10 @@ P04-04：refresh()仍可由现有调用方不await使用，可返回Promise<void
 
 `components/WebAgentTable.vue`、轻量分页composable及组件测试；核对Agent/MCP等服务端分页、ProviderTrash等本地分页、AgentApp pagination=false、Chat及权限页面消费者。不建设通用列表配置引擎。
 
-- [ ] UI04P-A：RED冻结props/slot/immediate/refresh和三类消费者契约。
-- [ ] UI04P-B：提取分页，覆盖竞态、失败状态和一次末页归一。
-- [ ] UI04P-C：适配WebAgentTable并验证旧调用方无需payload变化。
-- [ ] UI04P-D：全门禁和真实分页/快速筛选/错误重试浏览器验收。
+- [x] UI04P-A：RED冻结props/slot/immediate/refresh和三类消费者契约。
+- [x] UI04P-B：提取分页，覆盖竞态、失败状态和一次末页归一。
+- [x] UI04P-C：适配WebAgentTable并验证旧调用方无需payload变化。
+- [x] UI04P-D：全门禁和真实分页/快速筛选/错误重试浏览器验收。
 
 ## 4. 验收
 
@@ -43,4 +43,8 @@ P04-04：refresh()仍可由现有调用方不await使用，可返回Promise<void
 
 [三任务实施计划](../../superpowers/plans/2026-10-17-web-ui-redesign-spec-04a.md)包含共享分页、现有表格/三类消费者及单独验收；拟提取usePagination并保留原props/slot/API投影，增加请求身份和最多一次末页补读。失败保留最近成功数据并明确错误，不另弹toast；refresh可不await，完成表示处理结束，业务成功由error/结果状态判断。产品未上线，不添加历史兼容层；现有调用方行为保真仍要验证。
 
-沿用当前会话实施及阶段末尾一次独立整段复核、本地当前分支、不使用worktree。当前仅准备计划，产品代码未改；等待用户审阅确认。04A必须先完整验收，再启动[Spec04](spec-04-application-cards.md)卡片产品编码。
+沿用当前会话实施及阶段末尾一次独立整段复核、本地当前分支、不使用worktree。该段为确认前准备记录；用户随后确认并已实施，当前状态见§7。04A必须先完整验收，再启动[Spec04](spec-04-application-cards.md)卡片产品编码。
+
+## 7. 实施与验收（2026-10-17）
+
+用户已确认计划，UI04P-A–D完成。实现快照`3bc769d9`；最终1626项/173文件、type-check/build通过，三个受影响模块行覆盖100%。一次独立复核发现的总览统计旁路竞态已两项RED→GREEN集中修复；双主题五视口分页与真实删除末页/延迟筛选/错误重试/键盘/全量消费者验证通过。详见[验收报告](spec-04a-verification.md)的逐项证据、六项范围裁决与未测边界。证据继续本地保留、Git忽略。04A编码门禁关闭，可继续已批准的Spec04。

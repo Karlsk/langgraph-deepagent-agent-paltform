@@ -62,13 +62,13 @@
 
 **Interfaces:** 无新产品接口；输出已验收Task1接口、当前源/测试/依赖摘要和共享表格协议，作为Spec04编码门禁。
 
-- [ ] 最终全量同时采V8覆盖（usePagination/WebAgentTable核心行≥80，逐模块记录）；type-check/build与范围/参数/依赖审计。Python编译/真实DB/模型不适用于本次纯前端；历史兼容N/A。命令/退出码/耗时保留，错误不计通过。
-- [ ] 自建专属loopback假API+前端+浏览器页，真实EP分页、快速关键词/页码/pageSize和延迟响应、删除末页一次归一、补读继续超界错误提示、失败重试及既有slot操作。两主题1440×900/1280×800/1920×1080/768×900/390×844，核验无横向溢出、分页可键盘到达及焦点；额外覆盖本地回收站与单页全量，总览无分页器。fake全为合成数据，不连真实服务。
-- [ ] 仅一次fresh-context04A整段复核（含全部五类Review Focus、账本裁决、API投影），重要问题按影响集中一次TDD修复并重跑门禁，不同范围复核不重复。未处理Minor/Declined逐条裁决及成本保存。
-- [ ] 删除本计划scratch前保存并核对证据、任务映射、复核、裁决及指纹；rdp-verification七维适用验收后同步Spec/导航/报告/README，必需项全PASS才关闭UI04P-A–D。仅清理本轮自建页/视口/服务，保留evidence；本地提交`docs(web): verify shared pagination delivery`，不push/merge。04A验收关闭后继续已获批准的Spec04计划。
+- [x] 最终全量同时采V8覆盖（usePagination/WebAgentTable核心行≥80，逐模块记录）；type-check/build与范围/参数/依赖审计。Python编译/真实DB/模型不适用于本次纯前端；历史兼容N/A。命令/退出码/耗时保留，错误不计通过。
+- [x] 自建专属loopback假API+前端+浏览器页，真实EP分页、快速关键词/页码/pageSize和延迟响应、删除末页一次归一、补读继续超界错误提示、失败重试及既有slot操作。两主题1440×900/1280×800/1920×1080/768×900/390×844，核验无横向溢出、分页可键盘到达及焦点；额外覆盖本地回收站与单页全量，总览无分页器。fake全为合成数据，不连真实服务。
+- [x] 仅一次fresh-context04A整段复核（含全部五类Review Focus、账本裁决、API投影），重要问题按影响集中一次TDD修复并重跑门禁，不同范围复核不重复。未处理Minor/Declined逐条裁决及成本保存。
+- [x] 删除本计划scratch前保存并核对证据、任务映射、复核、裁决及指纹；rdp-verification七维适用验收后同步Spec/导航/报告/README，必需项全PASS才关闭UI04P-A–D。仅清理本轮自建页/视口/服务，保留evidence；本地提交`docs(web): verify shared pagination delivery`，不push/merge。04A验收关闭后继续已获批准的Spec04计划。
 
 ## 自检与批准门禁
 
-UI04P-A→Task1/2，B→Task1，C→Task2，D→Task3；P04-01–04均有RED、正常/失败/竞态及浏览器归属。共享hook返回签名与Table/Spec04消费一致。此计划由writing-plans自检，不另派计划评审代理；当前仅准备文档和只读基线，尚无产品改动。等待用户审阅本计划及关联Spec04计划，确认后沿用inline执行。
+UI04P-A→Task1/2，B→Task1，C→Task2，D→Task3；P04-01–04均有RED、正常/失败/竞态及浏览器归属。共享hook返回签名与Table/Spec04消费一致。此计划由writing-plans自检，不另派计划评审代理；准备记录形成于用户确认前；其后已获批准并沿用inline完成，当前状态见勾选任务及Spec04A验收报告。
 
 批准记录：用户于2026-10-17明确“确认实施”，两份计划依04A→04顺序执行，沿用inline及阶段末尾一次独立复核，不再重复请求实施批准。
