@@ -445,3 +445,11 @@ it('paginates a full trash list locally without adding server parameters', async
   expect(requestMock.get).toHaveBeenLastCalledWith('/providers/deleted')
   wrapper.unmount()
 })
+it.each([404,422,500])('retains the trash list after %i deletion failure',async status=>{
+ promptMock.mockResolvedValueOnce({value:'openai-old'});requestMock.del.mockRejectedValueOnce(new Error(String(status)));const w=mountPage();await flushPromises();await findRowButton(w,'永久删除',0).trigger('click');await flushPromises();expect(w.text()).toContain('openai-old');expect(elMessageFn).not.toHaveBeenCalled();expect(requestMock.get).toHaveBeenCalledTimes(1);w.unmount()
+})
+it('does not close a new detail after the old hard-deleted membership check',async()=>{
+ const w=mountPage();await flushPromises();await findRowButton(w,'查看详情',0).trigger('click');await flushPromises()
+ let resolve!:(v:DeletedProviderRow[])=>void;requestMock.get.mockResolvedValueOnce(TRASH_ROWS).mockReturnValueOnce(new Promise<DeletedProviderRow[]>(yes=>{resolve=yes}))
+ w.getComponent({name:'ProviderTrashDetailDialog'}).vm.$emit('hard-deleted');await flushPromises();await findRowButton(w,'查看详情',1).trigger('click');await flushPromises();resolve([]);await flushPromises();expect(w.getComponent({name:'ProviderTrashDetailDialog'}).props('modelValue')).toBe(true);w.unmount()
+})

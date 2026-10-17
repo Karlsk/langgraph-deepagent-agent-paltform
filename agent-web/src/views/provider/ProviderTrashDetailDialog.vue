@@ -8,7 +8,7 @@
  * - 硬删成功后 emit('hard-deleted') 通知父组件刷新回收站列表；
  *   provider 级硬删同时关闭弹窗。
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
 
 import WebAgentTable from '@/components/WebAgentTable.vue'
@@ -43,26 +43,34 @@ const TYPE_LABELS: Record<string, string> = {
 
 const visible = computed({
   get: () => props.modelValue,
-  set: (value: boolean) => emit('update:modelValue', value),
+  set: (value: boolean) => { if (!value) { generation++; pending.value = false }; emit('update:modelValue', value) },
 })
 
 const modelColumns: TableColumnConfig[] = [
   { label: '模型名', prop: 'name', width: 140 },
-  { label: 'Model ID', prop: 'model_id', width: 160 },
+  { label: '模型 ID', prop: 'model_id', width: 160 },
   { label: '引用', prop: 'ref', slot: 'ref' },
   { label: '墓碑状态', prop: 'deleted', width: 100, slot: 'deleted' },
   { label: '操作', prop: 'actions', width: 110, slot: 'actions' },
 ]
 
-/** 弹窗打开时重置子表格，让 WebAgentTable 重新挂载拉取当前 provider 的 models */
 const modelTableKey = ref(0)
-
-watch(
-  () => props.modelValue,
-  (open) => {
-    if (open) modelTableKey.value += 1
-  },
-)
+const tableRef = ref<{ refresh: () => Promise<void> }>()
+const pending = ref(false)
+let generation = 0
+let disposed = false
+watch(() => [props.modelValue, props.provider?.id, props.provider?.name], () => {
+  generation++
+  pending.value = false
+  if (props.modelValue) modelTableKey.value++
+}, { flush: 'sync' })
+onBeforeUnmount(() => { disposed = true; generation++ })
+function deletionOwner(): { name: string; current: () => boolean } | null {
+  if (!props.provider || !props.modelValue || disposed || pending.value) return null
+  const name = props.provider.name
+  const owner = generation
+  return { name, current: () => !disposed && props.modelValue && owner === generation }
+}
 
 async function modelApi(
   query: PageQuery,
@@ -109,23 +117,40 @@ async function confirmHardDelete(
 }
 
 async function handleHardDeleteModel(row: DeletedModelConfigRow): Promise<void> {
-  if (!props.provider) return
-  const confirmed = await confirmHardDelete('model', row.name)
-  if (!confirmed) return
-  await hardDeleteProviderModel(props.provider.name, row.name)
-  notifySuccess(`已永久删除模型：${row.name}`)
-  emit('hard-deleted')
+  const owner = deletionOwner()
+  if (!owner) return
+  const modelName = row.name
+  pending.value = true
+  try {
+    if (!await confirmHardDelete('model', modelName) || !owner.current()) return
+    await hardDeleteProviderModel(owner.name, modelName)
+    if (!owner.current()) return
+    notifySuccess(`已永久删除模型：${modelName}`)
+    void tableRef.value?.refresh()
+    emit('hard-deleted')
+  } catch {
+    // The request interceptor owns HTTP error presentation; retain rows on failure.
+  } finally {
+    if (owner.current()) pending.value = false
+  }
 }
 
 async function handleHardDeleteProvider(): Promise<void> {
-  if (!props.provider) return
-  const name = props.provider.name
-  const confirmed = await confirmHardDelete('provider', name)
-  if (!confirmed) return
-  await hardDeleteProvider(name)
-  notifySuccess(`已永久删除提供商：${name}`)
-  emit('hard-deleted')
-  visible.value = false
+  const owner = deletionOwner()
+  if (!owner) return
+  pending.value = true
+  try {
+    if (!await confirmHardDelete('provider', owner.name) || !owner.current()) return
+    await hardDeleteProvider(owner.name)
+    if (!owner.current()) return
+    notifySuccess(`已永久删除提供商：${owner.name}`)
+    emit('hard-deleted')
+    visible.value = false
+  } catch {
+    // Preserve the visible tombstone on a failed request.
+  } finally {
+    if (owner.current()) pending.value = false
+  }
 }
 </script>
 
@@ -133,7 +158,9 @@ async function handleHardDeleteProvider(): Promise<void> {
   <el-dialog
     v-model="visible"
     :title="`回收站详情：${provider?.name ?? ''}`"
-    width="640px"
+    class="provider-trash-detail-dialog"
+    width="min(880px, calc(100vw - 32px))"
+    top="24px"
   >
     <div v-if="provider" class="trash-detail">
       <div class="trash-detail__row">
@@ -145,11 +172,11 @@ async function handleHardDeleteProvider(): Promise<void> {
         <span class="trash-detail__value">{{ TYPE_LABELS[provider.type] ?? provider.type }}</span>
       </div>
       <div class="trash-detail__row">
-        <span class="trash-detail__label">Base URL</span>
+        <span class="trash-detail__label">接入地址</span>
         <span class="trash-detail__value">{{ provider.base_url || '—' }}</span>
       </div>
       <div class="trash-detail__row">
-        <span class="trash-detail__label">API Key</span>
+        <span class="trash-detail__label">API密钥</span>
         <span class="trash-detail__value trash-detail__value--mono">{{ provider.api_key_masked || '—' }}</span>
       </div>
       <div class="trash-detail__row">
@@ -161,7 +188,9 @@ async function handleHardDeleteProvider(): Promise<void> {
     <el-divider content-position="left">模型清单（墓碑）</el-divider>
 
     <WebAgentTable
-      :key="modelTableKey"
+      :key="`${provider?.id}-${modelTableKey}`"
+      v-if="modelValue && provider"
+      ref="tableRef"
       :columns="modelColumns"
       :api="modelApi"
       :pagination="false"
@@ -175,7 +204,7 @@ async function handleHardDeleteProvider(): Promise<void> {
         </el-tag>
       </template>
       <template #actions="{ row }">
-        <el-button link type="danger" size="small" @click="handleHardDeleteModel(row as DeletedModelConfigRow)">
+        <el-button link type="danger" size="small" :disabled="pending" @click="handleHardDeleteModel(row as DeletedModelConfigRow)">
           永久删除
         </el-button>
       </template>
@@ -186,6 +215,7 @@ async function handleHardDeleteProvider(): Promise<void> {
       <el-button
         class="app-btn app-btn--danger"
         type="danger"
+        :disabled="pending"
         @click="handleHardDeleteProvider"
       >
         永久删除此提供商
@@ -231,4 +261,9 @@ async function handleHardDeleteProvider(): Promise<void> {
   font-family: var(--app-font-display);
   color: var(--color-text-secondary);
 }
+:global(.provider-trash-detail-dialog) { display: flex; flex-direction: column; max-height: calc(100dvh - 48px); margin-bottom: 24px; }
+:global(.provider-trash-detail-dialog > .el-dialog__body) { min-height: 0; overflow: auto; }
+:global(.provider-trash-detail-dialog > .el-dialog__footer) { flex-shrink: 0; }
+.trash-model-ref { overflow-wrap: anywhere; }
+.trash-detail__row { grid-template-columns: 76px minmax(0, 1fr); }
 </style>

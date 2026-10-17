@@ -9,9 +9,9 @@
  *   确认后走 hardDeleteProvider（?hard=true + X-Confirm-Hard-Delete）；
  * - 详情弹窗（ProviderTrashDetailDialog）内可查看墓碑下的 model 清单
  *   并执行 model 级硬删；
- * - 不提供恢复按钮：后端未交付 restore 端点，同名重建需先在此硬删清墓碑。
+ * - 不提供恢复按钮：后端未交付 restore 端点，同名创建按原后端规则自动清墓碑。
  */
-import { ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
 
 import WebAgentTable from '@/components/WebAgentTable.vue'
@@ -44,8 +44,8 @@ const TYPE_LABELS: Record<ProviderType, string> = {
 const columns: TableColumnConfig[] = [
   { label: '名称', prop: 'name', width: 160, slot: 'name' },
   { label: '类型', prop: 'type', width: 130, slot: 'type' },
-  { label: 'Base URL', prop: 'base_url', slot: 'baseUrl' },
-  { label: 'API Key', prop: 'api_key_masked', width: 150, slot: 'apiKey' },
+  { label: '接入地址', prop: 'base_url', slot: 'baseUrl' },
+  { label: 'API密钥', prop: 'api_key_masked', width: 150, slot: 'apiKey' },
   { label: '删除时间', prop: 'updated_at', width: 180, slot: 'deletedAt' },
   { label: '操作', prop: 'actions', width: 180, slot: 'actions' },
 ]
@@ -81,6 +81,10 @@ async function api(query: PageQuery): Promise<PageResult<DeletedProviderRow>> {
 
 const detailVisible = ref(false)
 const detailRow = ref<DeletedProviderRow | null>(null)
+let detailGeneration = 0
+let disposed = false
+watch(() => [detailVisible.value, detailRow.value?.id], () => { detailGeneration++ }, { flush: 'sync' })
+onBeforeUnmount(() => { disposed = true; detailGeneration++ })
 
 function openDetail(row: DeletedProviderRow): void {
   detailRow.value = row
@@ -90,12 +94,12 @@ function openDetail(row: DeletedProviderRow): void {
 /** 详情弹窗内硬删成功后：刷新列表；若当前详情行已被删掉则同步关闭 */
 function handleHardDeleted(): void {
   tableRef.value?.refresh()
-  if (detailRow.value) {
+  if (detailRow.value && detailVisible.value) {
+    const id = detailRow.value.id
+    const owner = detailGeneration
     void listDeletedProviders().then((rows) => {
-      if (!rows.some((row) => row.name === detailRow.value?.name)) {
-        detailVisible.value = false
-      }
-    })
+      if (!disposed && owner === detailGeneration && !rows.some(row => row.id === id)) detailVisible.value = false
+    }).catch(() => { /* Keep current detail if the membership check fails. */ })
   }
 }
 
@@ -113,11 +117,12 @@ async function confirmHardDelete(row: DeletedProviderRow): Promise<void> {
         type: 'warning',
       },
     )
-    if (value !== row.name) return
+    if (value !== row.name || disposed) return
   } catch {
     return
   }
-  await hardDeleteProvider(row.name)
+  try { await hardDeleteProvider(row.name) } catch { return }
+  if (disposed) return
   notifySuccess(`已永久删除：${row.name}`)
   tableRef.value?.refresh()
 }
@@ -129,7 +134,7 @@ async function confirmHardDelete(row: DeletedProviderRow): Promise<void> {
       <div>
         <h1 class="page-view__title">提供商回收站</h1>
         <p class="page-view__desc">
-          列出已软删但仍占用唯一名称的提供商；永久删除后同名即可重建。
+          查看已软删除的提供商与模型，按需永久清理数据。
         </p>
       </div>
       <div class="page-view__actions">
@@ -209,6 +214,7 @@ async function confirmHardDelete(row: DeletedProviderRow): Promise<void> {
 <style scoped>
 .trash-toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 16px;
 }
