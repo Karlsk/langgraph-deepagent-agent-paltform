@@ -1,6 +1,6 @@
 # Web UI Spec04A 公共分页 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. 沿用当前会话实施、每份spec末尾一次fresh-context独立整段复核；不逐任务派发代理。
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking. 沿用当前会话实施、每份spec末尾一次fresh-context独立整段复核；不逐任务派发代理。
 
 **Goal:** 提取可供表格和卡片使用的小型分页状态，隔离请求竞态并完成一次末页归一，保持所有现有调用方协议。
 
@@ -40,10 +40,10 @@
 
 **Interfaces:** `usePagination<T>(options: UsePaginationOptions<T>)`；options为`api:(query:PageQuery)=>Promise<PageResult<T>>`、`query?:MaybeRefOrGetter<Record<string,unknown>|undefined>`、`pagination?:MaybeRefOrGetter<boolean>`、`immediate?:boolean`、`defaultPageSize?:number`。返回`rows:Ref<T[]>`、`total/page/pageSize:Ref<number>`、`loading:Ref<boolean>`、`error:Ref<unknown>`、`setPage(page:number):void`、`setPageSize(size:number):void`、`refresh():Promise<void>`。defaults与原Table一致，生命周期仅在Vue setup调用。Table与Agent卡片直接消费；不依赖views/API资源模块或全局store。
 
-- [ ] RED行为测试：初始1/10；immediate=false挂载零请求且显式refresh可await；setPage保留过滤、setPageSize重置1；深层query原地变化重置1、等值/键顺序不同对象替换不重置。deferred矩阵覆盖query/page/pageSize/refresh的晚成功及晚失败、finally不清B loading；卸载失效；api捕获参数不会随后变化。缺模块collection单列，不计行为RED。
-- [ ] RED末页：page3/size10响应total11→只补page2；两次均超界→停止且error/刷新提示；page3 total0→page1/空rows无补读；补读期间切B→旧补读不安装也不继续；失败保留上次成功数据/error，不回page1、不toast。pagination=false全量items不切片、不归一。重复相同page/pageSize事件不读，显式refresh始终新请求。
-- [ ] 最小实现私有generation、参数结构快照/等值检测、成功超界的一次有界补读；当前请求才结束loading。无无限retry/实体缓存/后台新参数。响应page/pageSize不夺取当前请求身份。
-- [ ] `npm --prefix agent-web run test -- tests/composables/use-pagination.spec.ts --maxWorkers=2` GREEN；`npm --prefix agent-web run type-check` exit0。提交`feat(web): extract guarded pagination state`。
+- [x] RED行为测试：初始1/10；immediate=false挂载零请求且显式refresh可await；setPage保留过滤、setPageSize重置1；深层query原地变化重置1、等值/键顺序不同对象替换不重置。deferred矩阵覆盖query/page/pageSize/refresh的晚成功及晚失败、finally不清B loading；卸载失效；api捕获参数不会随后变化。缺模块collection单列，不计行为RED。
+- [x] RED末页：page3/size10响应total11→只补page2；两次均超界→停止且error/刷新提示；page3 total0→page1/空rows无补读；补读期间切B→旧补读不安装也不继续；失败保留上次成功数据/error，不回page1、不toast。pagination=false全量items不切片、不归一。重复相同page/pageSize事件不读，显式refresh始终新请求。
+- [x] 最小实现私有generation、参数结构快照/等值检测、成功超界的一次有界补读；当前请求才结束loading。无无限retry/实体缓存/后台新参数。响应page/pageSize不夺取当前请求身份。
+- [x] `npm --prefix agent-web run test -- tests/composables/use-pagination.spec.ts --maxWorkers=2` GREEN；`npm --prefix agent-web run type-check` exit0。提交`feat(web): extract guarded pagination state`。
 
 ## Task 2：表格适配与三类消费者（UI04P-A/C；P04-01–04）
 
