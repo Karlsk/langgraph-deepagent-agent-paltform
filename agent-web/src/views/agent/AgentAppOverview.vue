@@ -11,7 +11,7 @@
  *
  * 发布 / 编辑 / 删除等写操作不在本页，归各引擎管理页。
  */
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import WebAgentTable from '@/components/WebAgentTable.vue'
@@ -35,11 +35,14 @@ const columns: TableColumnConfig[] = [
  * 单一数据源避免统计与清单双份请求不一致。
  */
 const allRows = ref<AgentAppRow[]>([])
+let statisticsGeneration = 0
+onBeforeUnmount(() => { statisticsGeneration++ })
 
 /** 表格数据源：GET /apps 全量本地分页（紧凑只读清单，无搜索、强制单页） */
 async function api(query: PageQuery): Promise<PageResult<AgentAppRow>> {
+  const request = ++statisticsGeneration
   const rows = await listAgentApps()
-  allRows.value = rows
+  if (request === statisticsGeneration) allRows.value = rows
   return paginateLocal(rows, { ...query, page: 1, pageSize: Math.max(rows.length, 1) })
 }
 

@@ -316,3 +316,28 @@ it('keeps all25 rows and full statistics in the paginationfalse overview', async
   expect(apiMock.listAgentApps).toHaveBeenCalledTimes(1)
   wrapper.unmount()
 })
+
+it.each(['success', 'failure'] as const)('does not let an older read overwrite statistics after a newer %s', async outcome => {
+  let resolveA!: (rows: AgentAppRow[]) => void
+  let resolveB!: (rows: AgentAppRow[]) => void
+  let rejectB!: (error: Error) => void
+  apiMock.listAgentApps
+    .mockResolvedValueOnce([{ ...ROWS[0]!, status: 'published' }])
+    .mockImplementationOnce(() => new Promise<AgentAppRow[]>(resolve => { resolveA = resolve }))
+    .mockImplementationOnce(() => new Promise<AgentAppRow[]>((resolve, reject) => { resolveB = resolve; rejectB = reject }))
+  const wrapper = mountPage()
+  await flushPromises()
+  await findButton(wrapper, '刷新').trigger('click')
+  await findButton(wrapper, '刷新').trigger('click')
+  await flushPromises()
+  if (outcome === 'success') resolveB([{ ...ROWS[0]!, id: 777, name: 'new-b', status: 'published' }])
+  else rejectB(new Error('new failure'))
+  await flushPromises()
+  const acceptedRows = wrapper.findComponent(ElTableStub).props('data')
+  expect(wrapper.findAll('.overview-stats__value').map(item => item.text())).toEqual(['1', '1', '0'])
+  resolveA([{ ...ROWS[0]!, status: 'draft' }, { ...ROWS[1]!, status: 'draft' }])
+  await flushPromises()
+  expect(wrapper.findComponent(ElTableStub).props('data')).toEqual(acceptedRows)
+  expect(wrapper.findAll('.overview-stats__value').map(item => item.text())).toEqual(['1', '1', '0'])
+  wrapper.unmount()
+})
