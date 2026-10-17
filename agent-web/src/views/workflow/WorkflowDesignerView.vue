@@ -13,6 +13,7 @@ import WorkflowSnippetDialog from './WorkflowSnippetDialog.vue'
 import { useWorkflowDesignerV2 } from '@/composables/useWorkflowDesignerV2'
 import { useWorkflowCapabilities } from '@/composables/useWorkflowCapabilities'
 import WorkflowCanvas from '@/views/workflow/canvas/WorkflowCanvas.vue'
+import WorkflowWorkspace from './WorkflowWorkspace.vue'
 import type { CanvasExecution } from '@/workflow/v2RunOverlay'
 import WorkflowRunOverlay from './canvas/WorkflowRunOverlay.vue'
 import WorkflowActionsV2 from './WorkflowActionsV2.vue'
@@ -95,6 +96,8 @@ watch([() => definition.value?.workflow_id, () => definition.value?.version, isD
   if (applyingSnippet) return
   completedRunId.value = null; completedInstances.value = []
 }, { flush: 'sync' })
+const rightOpen = ref(true)
+const bottomOpen = ref(false)
 const actionsBusy = ref(false)
 const isSaving = computed(() => saving.value || isLoading.value || actionsBusy.value)
 const { canEdit, refresh: refreshCapabilities } = useWorkflowCapabilities()
@@ -798,10 +801,13 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
     <p v-if="isNewMode" data-testid="debug-create-first">临时调试前请先创建并保存工作流一次。</p>
     <WorkflowActionsV2 v-if="definition && !isNewMode && routeReady" :definition="definition" :can-edit="canEdit" :blocked="designer.publicationRefreshRequired.value || isDirty || isSaving || isValidating || edgeDialogOpen || jsonInvalid || nodeJsonInvalid || metaInvalid || nodeFormInvalid" @executed="completedRunId = $event.run_id" @live="updateLive" @task-closed="clearLive" @busy="actionsBusy = $event" @published="designer.refreshPublished()" @issue="onLocatedIssueClick($event)" />
     <WorkflowRunOverlay v-if="(completedRunId || liveRunId) && definition" :workflow-id="definition.workflow_id" :run-id="completedRunId ?? liveRunId!" :live-instances="liveInstances" :live-version="liveVersion" :live-active="liveActive" :node-names="Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)]))" @loaded="completedInstances = $event" @select-node="onSelectNode" />
-    <div class="designer-body">
+    <WorkflowWorkspace v-model:right-open="rightOpen" v-model:bottom-open="bottomOpen" :bottom-available="false">
+      <template #canvas>
       <WorkflowCanvas ref="canvas" :adjust-loop-key="adjustLoopKey" @adjust-loop="adjustLoop" @adjacent-add="onAdjacentAdd" @selection-change="onSelectionChange" :executions="liveInstances.length ? liveInstances : completedInstances" :nodes="canvasNodes" :edges="canvasEdges" :readonly="!!pendingMembership || designer.publicationRefreshRequired.value || edgeDialogOpen || !canEdit || !definition || isSaving || nodeFormInvalid || nodeJsonInvalid || jsonInvalid || metaInvalid" @delete-nodes="requestNodeDeletion" @update:nodes="onCanvasNodes" @update:edges="onCanvasEdges" @select-node="onSelectNode" @select-edge="onSelectEdge" @connect="onConnect" @pane-context-menu="onPaneContextMenu" @node-context-menu="onNodeContextMenu">
         <template #branches><BranchPanel v-if="definition" :definition="definition" :revision="designer.revision.value" :source="selectedNodeId" :readonly="topologyReadonly || edgeDialogOpen || nodeConfigOpen || !!pendingAdd" @reorder="reorderBranches" @edit="editBranch" @remove="removeBranch" /></template>
       </WorkflowCanvas>
+      </template>
+      <template #right>
       <section class="designer-json-panel" data-workflow-draft>
         <nav v-if="edges.length" class="designer-edge-list" aria-label="按声明顺序选择边">
           <strong>边 · 按声明顺序</strong>
@@ -827,7 +833,8 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
         <div v-if="selectedEdge"><pre data-testid="edge-json">{{ JSON.stringify(selectedEdge, null, 2) }}</pre><button class="app-btn app-btn--secondary" :disabled="topologyReadonly" @click="edgeDialogOpen = true">编辑边</button><button class="app-btn app-btn--danger" :disabled="topologyReadonly" @click="removeEdge">删除边</button></div>
         <textarea v-else data-testid="workflow-json" :value="jsonText" :readonly="!canEdit || isSaving || designer.publicationRefreshRequired.value" spellcheck="false" @input="onDocumentInput" />
       </section>
-    </div>
+      </template>
+    </WorkflowWorkspace>
     <WorkflowSnippetDialog v-if="snippet.visible.value" :state="snippet" :node-names="definition ? Object.fromEntries(definition.nodes.map(node => [node.key, nodeLabelOf(definition, node.key)])) : null" />
     <ConditionEdgeDialog v-if="selectedEdge && edgeDialogOpen" v-model="edgeDialogOpen" :edge="selectedEdge" :definition="definition ?? undefined" :catalog="catalog" :consumer="{ node_key: selectedEdge.source, field_path: ['edges', selectedEdgeId?.replace('v2-edge-', '') ?? '', 'condition'], phase: 'edge-condition', binding_mode: 'ref' }" :node-names="definition?.nodes.map(n => ({ key: n.key, name: nodeLabelOf(definition, n.key) })) ?? []" :readonly="topologyReadonly" @confirm="onEdgeConfirm" />
     <CanvasContextMenu :visible="menuVisible" :x="menuX" :y="menuY" :items="menuItems" @action="onMenuAction" @close="closeContextMenu" />
@@ -891,7 +898,7 @@ onMounted(() => { void refreshCapabilities(); void descriptorState.load() })
 .designer-field-errors__item { display: block; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
 .designer-draft-blockers { position: relative; margin: 0; padding: 6px 16px; font-size: 12px; background: var(--color-bg-subtle); color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border-default); }
 .designer-body { isolation: isolate; display: flex; flex: 1; min-height: 0; }
-.designer-json-panel { width: 420px; overflow-y: auto; display: flex; flex-direction: column; padding: 12px; border-left: 1px solid var(--color-border-default); }
+.designer-json-panel { box-sizing: border-box; height: 100%; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; }
 .designer-edge-list { max-height: 200px; overflow-y: auto; font-size: 12px; margin-bottom: 12px; }
 .designer-edge-list ol { list-style: none; padding: 0; }
 .designer-edge-list button { width: 100%; text-align: left; margin-bottom: 4px; }
