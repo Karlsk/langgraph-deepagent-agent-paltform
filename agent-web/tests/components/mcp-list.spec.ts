@@ -1,3 +1,4 @@
+import { resourceCardStubs } from '../helpers/resourceCardStubs'
 // @vitest-environment happy-dom
 /**
  * McpList 视图测试（task-ccc MCP 前端适配）：
@@ -313,6 +314,7 @@ function mountPage(): VueWrapper {
   return mount(McpList, {
     global: {
       stubs: {
+        ...resourceCardStubs,
         ElTable: ElTableStub,
         ElTableColumn: ElTableColumnStub,
         ElPagination: ElPaginationStub,
@@ -347,17 +349,8 @@ function findRowButton(
   text: string,
   rowIdx: number,
 ): ReturnType<typeof wrapper.findAll>[number] {
-  const actionsColumn = wrapper
-    .findAll('.el-table-column-stub')
-    .find((col) => col.findAll('button').some((b) => b.text().includes(text)))
-  if (!actionsColumn) {
-    throw new Error(`actions column with button "${text}" not found`)
-  }
-  const candidates = actionsColumn.findAll('button').filter((b) => b.text().includes(text))
-  const target = candidates[rowIdx]
-  if (!target) {
-    throw new Error(`row ${rowIdx} button "${text}" not found`)
-  }
+  const target = wrapper.findAll('[data-testid^="mcp-card-"]')[rowIdx]?.findAll('button').find(button => button.text().includes(text))
+  if (!target) throw new Error(`row ${rowIdx} button "${text}" not found`)
   return target
 }
 
@@ -470,26 +463,11 @@ describe('McpList MCP 管理页（task-ccc 前端适配）', () => {
 
     expect(apiMock.listMcpServersPage).toHaveBeenCalledTimes(1)
 
-    const data = wrapper.findComponent(ElTableStub).props('data') as unknown[]
-    expect(data).toHaveLength(3)
-
-    // 三种 server 名称全部渲染
-    expect(wrapper.text()).toContain('stdio-demo')
-    expect(wrapper.text()).toContain('echo-sse')
-    expect(wrapper.text()).toContain('remote-http')
-
-    // 6 列：名称 / 传输 / 状态 / 描述 / 创建者 / 操作
-    expect(wrapper.findAll('.el-table-column-stub')).toHaveLength(6)
-
-    // transport 三态 tag：stdio=info, sse=success, http=warning
-    const transportTags = wrapper
-      .findAll('.el-tag-stub')
-      .filter((t) => ['stdio', 'sse', 'http'].includes(t.text().trim()))
-    expect(transportTags).toHaveLength(3)
-    const types = transportTags.map((t) => t.attributes('data-type'))
-    expect(types).toContain('info')
-    expect(types).toContain('success')
-    expect(types).toContain('warning')
+    expect(wrapper.findAll('[data-testid^="mcp-card-"]')).toHaveLength(3)
+    for (const name of ['stdio-demo','echo-sse','remote-http']) expect(wrapper.text()).toContain(name)
+    for (const transport of ['stdio','sse','http']) expect(wrapper.text()).toContain(transport)
+    expect(wrapper.get('[data-testid="mcp-card-remote-http"]').text()).toContain('禁用')
+    expect(wrapper.text()).toContain('未探测')
   })
 
   it('关键字搜索：debounce 300ms 后触发 listMcpServersPage 重查（带 keyword 参数）', async () => {
@@ -729,4 +707,39 @@ it('keeps the newer form and its HTTP loading when an older submit completes', a
     valuesA: { description: 'A changed' }, valuesB: { name: 'new-b', transport: 'stdio', command: 'python', args: [], env: {}, enabled: true },
     resultA: ROWS[0], resultB: ROWS[0],
   })
+})
+
+it('renders safe resource cards without automatically probing tools', async()=>{
+ const wrapper=mountPage();await flushPromises()
+ expect(wrapper.findAll('[data-testid^="mcp-card-"]')).toHaveLength(3)
+ expect(apiMock.listMcpServerTools).not.toHaveBeenCalled()
+ expect(wrapper.get('[data-testid="mcp-card-stdio-demo"]').text()).toContain('工具数未读取')
+ wrapper.unmount()
+})
+it('owns probe loading and successful zero tool counts per server',async()=>{
+ const wrapper=mountPage();await flushPromises()
+ let finishA!: (tools:McpToolInfo[])=>void;let finishB!: (tools:McpToolInfo[])=>void
+ apiMock.listMcpServerTools.mockImplementationOnce(()=>new Promise<McpToolInfo[]>(r=>{finishA=r})).mockImplementationOnce(()=>new Promise<McpToolInfo[]>(r=>{finishB=r}))
+ await findRowButton(wrapper,'测试连接',0).trigger('click');await findRowButton(wrapper,'测试连接',1).trigger('click');await flushPromises()
+ expect(wrapper.get('[data-testid="mcp-card-stdio-demo"]').find('button[disabled]').text()).toContain('测试连接')
+ finishA([]);await flushPromises()
+ expect(wrapper.get('[data-testid="mcp-card-stdio-demo"]').text()).toContain('0 工具')
+ expect(wrapper.get('[data-testid="mcp-card-echo-sse"]').find('button[disabled]').text()).toContain('测试连接')
+ finishB([]);await flushPromises();expect(wrapper.get('[data-testid="mcp-card-echo-sse"]').text()).toContain('0 工具');wrapper.unmount()
+})
+it('discards a probe after a refreshed configuration hash changes and after editing',async()=>{
+ const wrapper=mountPage();await flushPromises()
+ let finish!: (tools:McpToolInfo[])=>void
+ apiMock.listMcpServerTools.mockReturnValueOnce(new Promise<McpToolInfo[]>(yes=>{finish=yes}))
+ await findRowButton(wrapper,'测试连接',0).trigger('click')
+ apiMock.listMcpServersPage.mockResolvedValueOnce({items:ROWS.map(row=>({...row,content_hash:'new-hash'})),total:3,page:1,pageSize:10})
+ await findButton(wrapper,'刷新').trigger('click');await flushPromises()
+ finish([]);await flushPromises()
+ expect(wrapper.get('[data-testid="mcp-card-stdio-demo"]').text()).toContain('未探测')
+ expect(elMessageFn.mock.calls.some(([x])=>x.type==='success'&&x.message.includes('已探测'))).toBe(false)
+ await findRowButton(wrapper,'测试连接',0).trigger('click');await flushPromises()
+ await findRowButton(wrapper,'编辑',0).trigger('click');await flushPromises()
+ const description=wrapper.get('textarea[placeholder="可选：MCP server 用途说明"]');await description.setValue('Changed configuration')
+ await findButton(wrapper,'确定').trigger('click');await flushPromises()
+ expect(wrapper.get('[data-testid="mcp-card-stdio-demo"]').text()).toContain('未探测');wrapper.unmount()
 })

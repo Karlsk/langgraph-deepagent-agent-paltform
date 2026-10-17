@@ -22,14 +22,16 @@
  *   - 504：超时
  * 全部由 request.ts 拦截器统一 toast；本地不弹重复错误。
  */
-import { reactive, ref, watch } from 'vue'
+import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 import type { FormRules } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 
 import WebAgentFormDialog from '@/components/WebAgentFormDialog.vue'
 import { useFormSubmission } from '@/composables/useFormSubmission'
-import WebAgentTable from '@/components/WebAgentTable.vue'
-import type { TableColumnConfig } from '@/components/WebAgentTable.vue'
+import WebAgentResourceGrid from '@/components/WebAgentResourceGrid.vue'
+import WebAgentFormSection from '@/components/WebAgentFormSection.vue'
+import McpResourceCard, { type McpHealthView } from '@/views/mcp/McpResourceCard.vue'
+import { usePagination } from '@/composables/usePagination'
 import McpServerToolsDialog from '@/views/mcp/McpServerToolsDialog.vue'
 import {
   createMcpServer,
@@ -60,24 +62,7 @@ const TRANSPORT_LABELS: Record<McpTransport, string> = {
   http: 'http',
 }
 
-/** transport → el-tag type（与现有 enabled/health tag 调色板一致） */
-const TRANSPORT_TAG: Record<McpTransport, 'info' | 'success' | 'warning'> = {
-  stdio: 'info',
-  sse: 'success',
-  http: 'warning',
-}
-
-/** 健康状态：行级缓存（key=serverName → 最近一次探活结果） */
-interface HealthSnapshot {
-  status: 'up' | 'down' | 'timeout' | 'unknown'
-  message: string
-}
-const HEALTH_TAG: Record<HealthSnapshot['status'], { type: 'success' | 'danger' | 'warning' | 'info'; label: string }> = {
-  up: { type: 'success', label: '正常' },
-  down: { type: 'danger', label: '不可达' },
-  timeout: { type: 'warning', label: '超时' },
-  unknown: { type: 'info', label: '未探测' },
-}
+interface HealthSnapshot { status: 'up' | 'down' | 'timeout' | 'unknown'; message: string }
 
 /** transport 切换时清空对端字段（避免误传 command 给 sse 或 url 给 stdio 触发 422） */
 function clearOpposingFields(form: McpFormShape, transport: McpTransport): void {
@@ -94,15 +79,6 @@ function clearOpposingFields(form: McpFormShape, transport: McpTransport): void 
 // ---------------------------------------------------------------------------
 // 表格列定义
 // ---------------------------------------------------------------------------
-
-const columns: TableColumnConfig[] = [
-  { label: '名称', prop: 'name', width: 180, slot: 'name' },
-  { label: '传输', prop: 'transport', width: 100, slot: 'transport' },
-  { label: '状态', prop: 'enabled', width: 140, slot: 'status' },
-  { label: '描述', prop: 'description', slot: 'description' },
-  { label: '创建者', prop: 'created_by', width: 140 },
-  { label: '操作', prop: 'actions', width: 360, slot: 'actions' },
-]
 
 async function api(query: PageQuery): Promise<PageResult<McpServerRow>> {
   return listMcpServersPage(query)
@@ -127,7 +103,9 @@ watch(keyword, (value) => {
 // 引用与状态
 // ---------------------------------------------------------------------------
 
-const tableRef = ref<{ refresh: () => void }>()
+const { rows, page, pageSize, total, loading, error, setPage, setPageSize, refresh } = usePagination({ api, query: queryPayload })
+let disposed = false
+onBeforeUnmount(() => { disposed = true; if (debounceTimer !== null) clearTimeout(debounceTimer) })
 const dialogRef = ref<InstanceType<typeof WebAgentFormDialog>>()
 const dialogVisible = ref(false)
 const formSubmission = useFormSubmission(dialogRef, dialogVisible)
@@ -144,7 +122,10 @@ const previewDialogVisible = ref(false)
 const previewReport = ref<StdioSyncReport | null>(null)
 
 /** 行级健康状态缓存（key=serverName） */
-const healthMap = reactive<Record<string, HealthSnapshot>>({})
+const healthMap = reactive<Record<string, McpHealthView & { hash: string }>>({})
+const probes = reactive<Record<string, { id: number; hash: string }>>({})
+let probeSequence = 0
+function invalidateProbe(name: string): void { delete healthMap[name]; delete probes[name] }
 
 /** env / header 新增输入框临时值（form 外本地状态，避免污染 snapshot diff） */
 const newEnvKey = ref('')
@@ -414,28 +395,32 @@ function handleViewTools(row: McpServerRow): void {
  * 维护成功/失败的健康状态映射。
  */
 async function handleTestConnection(row: McpServerRow): Promise<void> {
+  if (probes[row.name]?.hash === row.content_hash) return
+  const id = ++probeSequence
+  probes[row.name] = { id, hash: row.content_hash }
+  const current = () => !disposed && probes[row.name]?.id === id && (!rows.value.some(item => item.name === row.name) || rows.value.some(item => item.name === row.name && item.content_hash === row.content_hash))
+  let accepted = false
   try {
-    await listMcpServerTools(row.name)
-    healthMap[row.name] = { status: 'up', message: '正常' }
+    const tools = await listMcpServerTools(row.name)
+    if (!current()) return
+    healthMap[row.name] = { status: 'up', message: '正常', toolCount: tools.length, hash: row.content_hash }
+    accepted = true
     notifySuccess(`已探测：${row.name}  正常`)
   } catch (err: unknown) {
-    // 拦截器已 toast；这里根据 axios 状态码推断更精确的健康 tag 文案
+    if (!current()) return
     let status: HealthSnapshot['status'] = 'down'
     let message = '不可达'
     if (err && typeof err === 'object' && 'response' in err) {
-      const statusCode = (err as { response?: { status?: number } }).response?.status
-      if (statusCode === 504) {
-        status = 'timeout'
-        message = '超时'
-      } else if (statusCode === 422) {
-        status = 'down'
-        message = '配置错误'
-      }
+      const code = (err as { response?: { status?: number } }).response?.status
+      if (code === 504) { status = 'timeout'; message = '超时' }
+      else if (code === 422) message = '配置错误'
     }
-    healthMap[row.name] = { status, message }
+    healthMap[row.name] = { status, message, hash: row.content_hash }
+    accepted = true
+  } finally {
+    if (probes[row.name]?.id === id) delete probes[row.name]
   }
-  // 刷新列表以触发行级 tag 重渲染（rows.value 引用未变，需 forceUpdate）
-  tableRef.value?.refresh()
+  if (accepted) void refresh()
 }
 
 // ---------------------------------------------------------------------------
@@ -452,8 +437,8 @@ function handleDelete(row: McpServerRow): void {
   )
   void confirmAndDelete().then((done) => {
     if (done) {
-      delete healthMap[row.name]
-      tableRef.value?.refresh()
+      invalidateProbe(row.name)
+      void refresh()
     }
   })
 }
@@ -579,7 +564,8 @@ async function handleSubmit(data: Record<string, unknown>): Promise<void> {
   if (!submission.isCurrent()) return
   dialogRef.value?.close()
   editSnapshot.value = null
-  tableRef.value?.refresh()
+  invalidateProbe(name)
+  void refresh()
 }
 
 // ---------------------------------------------------------------------------
@@ -601,7 +587,7 @@ async function handleSyncManifests(): Promise<void> {
     notifySuccess(
       `同步完成：新建 ${report.created.length} / 更新 ${report.updated.length} / 跳过 ${report.skipped.length} / 无效 ${report.invalid.length}`,
     )
-    tableRef.value?.refresh()
+    void refresh()
   } catch {
     // 拦截器已提示错误
   }
@@ -617,13 +603,9 @@ async function handleApplySync(): Promise<void> {
 // 展示辅助
 // ---------------------------------------------------------------------------
 
-function healthFor(name: string): HealthSnapshot {
-  return healthMap[name] ?? { status: 'unknown', message: '未探测' }
-}
-
-function truncatedDescription(text: string): string {
-  if (text.length <= 80) return text
-  return `${text.slice(0, 80)}…`
+function healthFor(row: McpServerRow): McpHealthView {
+  const cached = healthMap[row.name]
+  return cached?.hash === row.content_hash ? cached : { status: 'unknown', message: '未探测' }
 }
 </script>
 
@@ -659,63 +641,14 @@ function truncatedDescription(text: string): string {
             <el-icon><Search /></el-icon>
           </template>
         </el-input>
+        <el-button class="app-btn app-btn--secondary" :disabled="loading" @click="refresh()">刷新</el-button>
       </div>
 
-      <WebAgentTable
-        ref="tableRef"
-        :columns="columns"
-        :api="api"
-        :query="queryPayload"
-      >
-        <template #name="{ row }">
-          <span class="mcp-name">{{ (row as McpServerRow).name }}</span>
-        </template>
-        <template #transport="{ row }">
-          <el-tag :type="TRANSPORT_TAG[(row as McpServerRow).transport]" size="small">
-            {{ TRANSPORT_LABELS[(row as McpServerRow).transport] }}
-          </el-tag>
-        </template>
-        <template #status="{ row }">
-          <div class="mcp-status-cell">
-            <el-tag
-              :type="(row as McpServerRow).enabled ? 'success' : 'info'"
-              size="small"
-            >
-              {{ (row as McpServerRow).enabled ? '启用' : '禁用' }}
-            </el-tag>
-            <el-tag
-              :type="HEALTH_TAG[healthFor((row as McpServerRow).name).status].type"
-              size="small"
-            >
-              {{ HEALTH_TAG[healthFor((row as McpServerRow).name).status].label }}
-            </el-tag>
-          </div>
-        </template>
-        <template #description="{ row }">
-          <span :title="(row as McpServerRow).description">
-            {{ truncatedDescription((row as McpServerRow).description) || '—' }}
-          </span>
-        </template>
-        <template #actions="{ row }">
-          <el-button link type="primary" size="small" @click="handleViewTools(row as McpServerRow)">
-            查看工具
-          </el-button>
-          <el-button
-            link
-            type="primary"
-            size="small"
-            @click="handleTestConnection(row as McpServerRow)"
-          >
-            测试连接
-          </el-button>
-          <el-button link type="primary" size="small" @click="handleEdit(row as McpServerRow)">
-            编辑
-          </el-button>
-          <el-button link type="danger" size="small" @click="handleDelete(row as McpServerRow)">
-            删除
-          </el-button>
-        </template>
-      </WebAgentTable>
+      <WebAgentResourceGrid :loading="loading" :error="error" :has-data="rows.length > 0" :filtered="!!queryPayload.keyword" empty-message="还没有 MCP 服务，点击新建开始配置。" @retry="refresh">
+        <template #create><button type="button" @click="handleCreate">＋ 新建 MCP</button></template>
+        <McpResourceCard v-for="row in rows" :key="row.name" :server="row" :health="healthFor(row)" :testing="probes[row.name]?.hash === row.content_hash" @edit="handleEdit(row)" @tools="handleViewTools(row)" @test="handleTestConnection(row)" @remove="handleDelete(row)" />
+      </WebAgentResourceGrid>
+      <el-pagination class="mcp-pagination" :current-page="page" :page-size="pageSize" :total="total" layout="total, sizes, prev, pager, next" @current-change="setPage" @size-change="setPageSize" />
     </section>
 
     <!-- 创建 / 编辑弹窗 -->
@@ -728,6 +661,7 @@ function truncatedDescription(text: string): string {
       @submit="handleSubmit"
     >
       <template #default="{ form, mode }">
+        <WebAgentFormSection title="基础信息">
         <el-form-item label="名称" prop="name">
           <el-input
             v-model="form.name"
@@ -757,14 +691,18 @@ function truncatedDescription(text: string): string {
           <el-switch v-model="form.enabled" />
         </el-form-item>
 
+        </WebAgentFormSection>
         <!-- ===== stdio 条件字段 ===== -->
         <template v-if="form.transport === 'stdio'">
+          <WebAgentFormSection title="连接">
           <el-form-item label="command" prop="command">
             <el-input
               v-model="form.command"
               placeholder="例如：python（basename 必须在 MCP_STDIO_ALLOWED_COMMANDS 白名单）"
             />
           </el-form-item>
+          </WebAgentFormSection>
+          <WebAgentFormSection title="高级参数">
           <el-form-item label="args">
             <div class="mcp-kv-rows">
               <div v-for="(_, i) in form.args" :key="`arg-${i}`" class="mcp-kv-rows__row">
@@ -833,16 +771,20 @@ function truncatedDescription(text: string): string {
               </div>
             </div>
           </el-form-item>
+          </WebAgentFormSection>
         </template>
 
         <!-- ===== sse / http 条件字段 ===== -->
         <template v-else>
+          <WebAgentFormSection title="连接">
           <el-form-item label="url" prop="url">
             <el-input
               v-model="form.url"
               :placeholder="form.transport === 'sse' ? '例如：http://127.0.0.1:9375/sse' : '例如：http://host:port/mcp'"
             />
           </el-form-item>
+          </WebAgentFormSection>
+          <WebAgentFormSection title="高级参数">
           <el-form-item label="headers">
             <div class="mcp-kv-rows">
               <div
@@ -886,6 +828,7 @@ function truncatedDescription(text: string): string {
               </div>
             </div>
           </el-form-item>
+          </WebAgentFormSection>
         </template>
       </template>
     </WebAgentFormDialog>
@@ -970,6 +913,8 @@ function truncatedDescription(text: string): string {
 </template>
 
 <style scoped>
+.mcp-pagination { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.mcp-toolbar { flex-wrap: wrap; gap: 12px; }
 .mcp-name {
   font-weight: 600;
   color: var(--color-text-primary);

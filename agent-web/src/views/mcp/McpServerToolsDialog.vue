@@ -10,7 +10,7 @@
  *
  * 错误处理：失败时由 request.ts 拦截器统一 toast；本地只清空表格避免遗留状态。
  */
-import { onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 
 import McpServerToolCallDialog from '@/views/mcp/McpServerToolCallDialog.vue'
 import { listMcpServerTools, type McpToolInfo } from '@/api/mcp'
@@ -38,49 +38,40 @@ function resetResults(): void {
   callDialogVisible.value = false
 }
 
-watch(
-  [() => props.modelValue, () => props.serverName],
-  () => resetResults(),
-)
+let generation = 0
+let disposed = false
+onBeforeUnmount(() => { disposed = true; generation++ })
 
 async function handleFetch(): Promise<void> {
+  if (!props.modelValue || disposed) return
+  const request = ++generation
+  const name = props.serverName
+  const current = () => !disposed && request === generation && props.modelValue && props.serverName === name
   resetResults()
   loading.value = true
   try {
-    tools.value = await listMcpServerTools(props.serverName)
+    const result = await listMcpServerTools(name)
+    if (current()) tools.value = result
   } catch {
-    // 统一请求层拦截器已提示错误；本地仅清空表格避免遗留状态。
-    resetResults()
+    if (current()) resetResults()
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 
 function handleClose(): void {
+  generation++
+  loading.value = false
   resetResults()
   emit('update:modelValue', false)
 }
 
-/**
- * 监听弹窗打开：每次 modelValue 切换为 true 时拉取（避免每次切 tab 都点刷新）。
- * 关闭重置状态由 `watch([modelValue, serverName])` 完成；onMounted 仅在
- * McpList 的 `v-if` 首次创建本组件时触发，确保初始挂载即拉取（因为 watch
- * 默认不在 initial 值触发）。
- */
-onMounted(() => {
-  if (props.modelValue) {
-    void handleFetch()
-  }
-})
-
-watch(
-  () => props.modelValue,
-  (open) => {
-    if (open) {
-      void handleFetch()
-    }
-  },
-)
+watch([() => props.modelValue, () => props.serverName], ([open]) => {
+  generation++
+  loading.value = false
+  resetResults()
+  if (open) void handleFetch()
+}, { immediate: true, flush: 'sync' })
 
 /** 行「调用」按钮：把当前 tool 传给独立弹窗并打开 */
 function handleCallClick(row: McpToolInfo): void {
@@ -103,7 +94,7 @@ function formatSchema(schema: Record<string, unknown>): string {
   <el-dialog
     :model-value="modelValue"
     :title="`MCP 工具列表 — ${serverName}`"
-    width="900px"
+    width="min(900px, calc(100vw - 32px))"
     @update:model-value="emit('update:modelValue', $event)"
     @close="handleClose"
   >
@@ -182,6 +173,7 @@ function formatSchema(schema: Record<string, unknown>): string {
 
 <style scoped>
 .mcp-tools-dialog__toolbar {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 12px;

@@ -16,7 +16,7 @@
  * （[Codegen node is missing for element/if/for node]）。回退到 JSON 文本框后稳定。
  * 「根据 JSON Schema 自动生成表单」作为后续 UX 迭代项保留。
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 import { callMcpServerTool, type McpToolInfo } from '@/api/mcp'
 import { notifyError, notifySuccess } from '@/utils/notify'
@@ -56,9 +56,14 @@ const requiredFields = computed<string[]>(() => {
 /*  生命周期                                                                   */
 /* -------------------------------------------------------------------------- */
 
+let generation = 0
+let disposed = false
+onBeforeUnmount(() => { disposed = true; generation++ })
 watch(
-  () => props.tool,
-  (next) => {
+  [() => props.tool, () => props.serverName, () => props.modelValue, () => props.tool?.name],
+  ([next]) => {
+    generation++
+    submitting.value = false
     argsText.value = ''
     result.value = null
     errorMessage.value = null
@@ -82,7 +87,7 @@ watch(
       }
     }
   },
-  { immediate: true },
+  { immediate: true, flush: 'sync' },
 )
 
 /* -------------------------------------------------------------------------- */
@@ -90,10 +95,13 @@ watch(
 /* -------------------------------------------------------------------------- */
 
 function closeDialog(): void {
+  generation++
+  submitting.value = false
   emit('update:modelValue', false)
 }
 
 function handleModelUpdate(value: boolean): void {
+  if (!value) { generation++; submitting.value = false }
   emit('update:modelValue', value)
 }
 
@@ -155,7 +163,7 @@ function handleReset(): void {
 }
 
 async function handleSubmit(): Promise<void> {
-  if (!props.tool) return
+  if (!props.tool || !props.modelValue || disposed || submitting.value) return
   const v = parseAndValidate()
   if (!v.ok) {
     validationError.value = v.error
@@ -163,17 +171,23 @@ async function handleSubmit(): Promise<void> {
     return
   }
   validationError.value = null
+  const request = ++generation
+  const server = props.serverName
+  const toolName = props.tool.name
+  const current = () => !disposed && request === generation && props.modelValue && props.serverName === server && props.tool?.name === toolName
   submitting.value = true
   result.value = null
   errorMessage.value = null
   try {
-    const response = await callMcpServerTool(props.serverName, {
-      tool_name: props.tool.name,
+    const response = await callMcpServerTool(server, {
+      tool_name: toolName,
       arguments: v.parsed,
     })
+    if (!current()) return
     result.value = response.result
-    notifySuccess(`已调用：${props.tool.name}`)
+    notifySuccess(`已调用：${toolName}`)
   } catch (err: unknown) {
+    if (!current()) return
     const message =
       err && typeof err === 'object' && 'response' in err
         ? JSON.stringify(
@@ -188,7 +202,7 @@ async function handleSubmit(): Promise<void> {
           : '调用失败'
     errorMessage.value = typeof message === 'string' ? message : JSON.stringify(message, null, 2)
   } finally {
-    submitting.value = false
+    if (current()) submitting.value = false
   }
 }
 
@@ -202,7 +216,7 @@ void namespacedName
 </script>
 
 <template>
-  <el-dialog :model-value="modelValue" :title="`调试调用 — ${tool?.name ?? ''}`" width="640px" :close-on-click-modal="false" @update:model-value="handleModelUpdate">
+  <el-dialog :model-value="modelValue" :title="`调试调用 — ${tool?.name ?? ''}`" width="min(640px, calc(100vw - 32px))" :close-on-click-modal="false" @update:model-value="handleModelUpdate">
     <div v-if="tool" class="mcp-call-dialog">
       <div class="mcp-call-dialog__header">
         <div class="mcp-call-dialog__title-line">

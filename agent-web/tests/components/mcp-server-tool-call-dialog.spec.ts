@@ -319,3 +319,13 @@ describe('McpServerToolCallDialog', () => {
     expect(wrapper.html()).toContain('result（成功）')
   })
 })
+it.each(['success','failure'] as const)('ignores old %s after changing server while a newer tool call is pending',async outcome=>{
+ let finish!: (result:McpToolCallResult)=>void;let reject!: (error:Error)=>void;let finishNew!: (result:McpToolCallResult)=>void
+ apiMock.callMcpServerTool.mockReturnValueOnce(new Promise<McpToolCallResult>((yes,no)=>{finish=yes;reject=no})).mockReturnValueOnce(new Promise<McpToolCallResult>(yes=>{finishNew=yes}))
+ const wrapper=mountDialog();await wrapper.get('textarea').setValue('{"text":"old"}')
+ const submit=()=>wrapper.findAll('button').find(b=>b.text().includes('执行调用'))!
+ await submit().trigger('click');await wrapper.setProps({serverName:'current-server'});await wrapper.get('textarea').setValue('{"text":"new"}');await submit().trigger('click');await flushPromises()
+ if(outcome==='success')finish({server:'old',tool_name:'echo',result:'STALE_CALL'});else reject(new Error('STALE_ERROR'))
+ await flushPromises();expect(wrapper.text()).not.toContain('STALE_');expect(submit().attributes('data-loading')).toBe('true')
+ finishNew({server:'current-server',tool_name:'echo',result:'CURRENT_CALL'});await flushPromises();expect(wrapper.text()).toContain('CURRENT_CALL');wrapper.unmount()
+})

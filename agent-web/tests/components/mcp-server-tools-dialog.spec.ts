@@ -248,3 +248,17 @@ describe('McpServerToolsDialog', () => {
 // stub provider 用：导出一个 ref 变量避免 TS 报"未使用"
 const _stubRef = ref(0)
 void _stubRef
+it('reloads on server change and ignores the old response', async()=>{
+ let finish!: (tools:McpToolInfo[])=>void
+ apiMock.listMcpServerTools.mockReturnValueOnce(new Promise<McpToolInfo[]>(r=>{finish=r})).mockResolvedValueOnce([{...TOOLS[0]!,name:'current-tool'}])
+ const wrapper=mountDialog();await flushPromises();await wrapper.setProps({serverName:'new-server'});await flushPromises()
+ expect(apiMock.listMcpServerTools).toHaveBeenLastCalledWith('new-server')
+ finish([{...TOOLS[0]!,name:'stale-tool'}]);await flushPromises()
+ expect(wrapper.text()).toContain('current-tool');expect(wrapper.text()).not.toContain('stale-tool');wrapper.unmount()
+})
+it('does not reopen old tool results after close and a new open',async()=>{
+ let finish!: (tools:McpToolInfo[])=>void
+ apiMock.listMcpServerTools.mockReturnValueOnce(new Promise<McpToolInfo[]>(yes=>{finish=yes})).mockResolvedValueOnce([{...TOOLS[0]!,name:'new-open'}])
+ const wrapper=mountDialog();await flushPromises();await wrapper.setProps({modelValue:false});await wrapper.setProps({modelValue:true});await flushPromises()
+ finish([{...TOOLS[0]!,name:'old-open'}]);await flushPromises();expect(wrapper.text()).toContain('new-open');expect(wrapper.text()).not.toContain('old-open');wrapper.unmount()
+})

@@ -37,10 +37,10 @@
 
 **Interfaces:** McpResourceCard props `{server:McpServerRow;health?:McpHealthView;testing?:boolean}`，导出`McpHealthView {status:'up'|'down'|'timeout'|'unknown';message:string;toolCount?:number}`，emit `edit/tools/test/remove:[]`；primary编辑，menu四动作。Page缓存hash/request token为私有实现，不进入API/卡片展示。工具dialog对外接口不变。
 
-- [ ] RED：迁移原13项测试的Table选择器到真实卡片，保留payload/diff/transport/env/header/manifests/confirm断言；新增卡片安全摘要、enabled与health独立、未知数量/成功0、两卡探活及晚请求跨编辑/删除/hash变化、取消不触发编辑。期望示例：`expect(card.text()).toContain('未探测'); expect(card.text()).toContain('工具数未读取'); expect(card.text()).not.toContain('SECRET_MARKER')`；探测空工具后`expect(card.text()).toContain('0 工具')`。
-- [ ] RED：ToolsDialog A→B/关后重开及卸载丢弃旧工具目录；CallDialog server/tool切换/关闭丢弃晚success/error/finally，当前JSON必填/default/false/0校验保持，POST仍仅`{tool_name,arguments}`。不新增自动调用。所有RED须实际失败于行为，不以stub渲染异常代替。
-- [ ] 最小实现Card+Grid+共享分页/300ms搜索timer清理/刷新；探活请求捕获name/hash并管理per-name pending，成功缓存工具数、错误数量未知；配置变动与删除失效。移除旧Table列/truncation但保留业务函数。MCP表单用WebAgentFormSection分“基础信息”“连接”“高级参数”，维持transport切换清对端字段、args/env/header动态行及patch diff。
-- [ ] GREEN：`npm --prefix agent-web run test -- tests/components/mcp-resource-card.spec.ts tests/components/mcp-list.spec.ts tests/components/mcp-server-tools-dialog.spec.ts tests/components/mcp-server-tool-call-dialog.spec.ts --maxWorkers=2`、`run type-check` exit0；提交`feat(web): migrate MCP resources to cards`。
+- [x] RED：迁移原13项测试的Table选择器到真实卡片，保留payload/diff/transport/env/header/manifests/confirm断言；新增卡片安全摘要、enabled与health独立、未知数量/成功0、两卡探活及晚请求跨编辑/删除/hash变化、取消不触发编辑。期望示例：`expect(card.text()).toContain('未探测'); expect(card.text()).toContain('工具数未读取'); expect(card.text()).not.toContain('SECRET_MARKER')`；探测空工具后`expect(card.text()).toContain('0 工具')`。
+- [x] RED：ToolsDialog A→B/关后重开及卸载丢弃旧工具目录；CallDialog server/tool切换/关闭丢弃晚success/error/finally，当前JSON必填/default/false/0校验保持，POST仍仅`{tool_name,arguments}`。不新增自动调用。所有RED须实际失败于行为，不以stub渲染异常代替。
+- [x] 最小实现Card+Grid+共享分页/300ms搜索timer清理/刷新；探活请求捕获name/hash并管理per-name pending，成功缓存工具数、错误数量未知；配置变动与删除失效。移除旧Table列/truncation但保留业务函数。MCP表单用WebAgentFormSection分“基础信息”“连接”“高级参数”，维持transport切换清对端字段、args/env/header动态行及patch diff。
+- [x] GREEN：`npm --prefix agent-web run test -- tests/components/mcp-resource-card.spec.ts tests/components/mcp-list.spec.ts tests/components/mcp-server-tools-dialog.spec.ts tests/components/mcp-server-tool-call-dialog.spec.ts --maxWorkers=2`、`run type-check` exit0；提交`feat(web): migrate MCP resources to cards`。
 
 ## Task 2：技能卡片、正文/生成及同步入口（UI05-A/C；T05-01/02/04/06）
 
@@ -81,4 +81,4 @@
 
 UI05-A→Task1–3，B→1，C→2/3，D→4；T05-01/02/06→1–4，03→1，04→2，05→3。三个页面稳定key=name，Card事件与各Task的消费者一致；分页只消费04A，表单只用03，API字段来自当前DTO。没有新增公开后端协议/业务状态机。四任务约原预算3人天；执行时若超预算，先记录并缩小/拆分而非删除验收。计划已自检，不派额外计划review。
 
-当前仅探索及实施准备，**尚未产品编码**。用户已选择的inline、当前分支、无worktree、末尾一次独立复核继续有效；请审阅这份具体计划并确认后实施。
+用户已于2026-10-17确认实施，当前执行获批计划。用户已选择的inline、当前分支、无worktree、末尾一次独立复核继续有效；请审阅这份具体计划并确认后实施。
