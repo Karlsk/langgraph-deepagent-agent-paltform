@@ -4,6 +4,8 @@
 
 > 2026-10-17：workflow-config-redesign 01–04已全部实施验收；本目录Spec01深浅主题已实施并通过[七维验收](evidence/spec-01/final/verification-report.md)（1492项、type-check/build、coverage及真实浏览器），四项独立复核缺陷已修复。[实施计划](../../superpowers/plans/2026-10-16-web-ui-redesign-spec-01.md)、[唯一账本](evidence/spec-01/progress.md)与[证据](evidence/spec-01/final/verification-report.md)已收口。Spec02已实施并通过[七维验收](spec-02-verification.md)（1537项、type-check/build、40组合双主题浏览器），[实施计划](../../superpowers/plans/2026-10-16-web-ui-redesign-spec-02.md)已收口；Spec03已于2026-10-17实施并通过[范围内七维验收](spec-03-verification.md)（补修后1592项、type-check/build、行覆盖率95.83%；首次48组合浏览器及补修提交/正文实测，两项原提交流程风险及模型列表竞态已修复，明确限制见报告），[实施计划](../../superpowers/plans/2026-10-16-web-ui-redesign-spec-03.md)已收口；其余10份spec仍待逐份评审、未实施；共享表单已按03验收，专用画布布局仍由07负责。
 
+> 2026-10-17本轮准备：04A公共分页及04应用卡片已完成当前代码探索，分别形成[04A三任务计划](../../superpowers/plans/2026-10-17-web-ui-redesign-spec-04a.md)和[04五任务计划](../../superpowers/plans/2026-10-17-web-ui-redesign-spec-04.md)，待用户审阅确认；两份均未实施。确认后先单独交付并验收04A，再实施04；继续本地当前分支、无worktree、证据仅本地忽略。
+
 > 初始记录（2026-10-13）：范围获用户确认，规格待逐份 review；当时产品实现未开始。当前完成状态以上方2026-10-17记录为准。
 > 2026-10-13的文档创建授权不构成产品编码、提交、推送或部署授权；后续各阶段授权单独登记。
 > 调研参考：`workflow-reimp` / `0eeb37f1` 及当前工作区；该时点前置改造仍在进行，不能作为本轮实施基线。

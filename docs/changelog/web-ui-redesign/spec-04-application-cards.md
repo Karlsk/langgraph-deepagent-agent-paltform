@@ -1,6 +1,6 @@
 # Spec 04：工作流与应用卡片入口
 
-> 状态：待 review、未实施；预算：3 人天。前置：[共同门槛](README.md#2-强制前置门槛)、[spec 02](spec-02-navigation-shell.md)、[spec 03](spec-03-form-surfaces.md)、[spec 04A](spec-04a-pagination.md)。
+> 状态：已探索，待实施计划确认、未实施；预算：3 人天。前置：[共同门槛](README.md#2-强制前置门槛)、[spec 02](spec-02-navigation-shell.md)、[spec 03](spec-03-form-surfaces.md)、[spec 04A](spec-04a-pagination.md)。
 
 ## 1. 交付
 
@@ -43,3 +43,11 @@ T04-06：直接消费04A已验收的分页composable及表格兼容协议，不�
 ## 6. 范围外
 
 标签、编辑时间、所有者过滤、上传图标、统一应用后端、App自动发布/升级pin、服务端列表新筛选。
+
+## 7. 实施准备（2026-10-17）
+
+与04A共同完成最新代码探索，准备基线`workflow-reimp`/`96b7c22f`，前置Web02/03及workflow-config01–04已验收；04A尚待实施，**本spec编码门禁未关闭**。基线检查与359份指纹见[04A准备记录](spec-04a-pagination.md#6-实施准备2026-10-17)。
+
+[五任务实施计划](../../superpowers/plans/2026-10-17-web-ui-redesign-spec-04.md)包含公共Card/Grid与全量读取保护、工作流精简、Agent分页卡片、只读总览及独立验收；直接消费04A，不重写表格分页。Agent当前无description字段，显示“暂无描述”，不复用system_prompt；工作流ID/entry放已有summary的高级信息。总览使用全量/apps统计，并至多一份全量/workflows核对全部绑定，不N+1读取详情；App pin与图当前版本独立显示，不新增历史画布或pin升级。
+
+菜单采用现有Element Plus成熟浮层；创建/发布/编辑/删除/试运行仍沿已有API和流程。deepagents总览仅到现有Agent列表，当前无实体选中编辑机制，不新造接口或query。沿用当前会话实施、每份spec一次末尾独立整段复核、本地当前分支、无worktree；证据仅本地ignored `evidence/spec-04/`。当前待用户审阅两份计划，确认后先实施并验收04A，再顺序实施本spec。

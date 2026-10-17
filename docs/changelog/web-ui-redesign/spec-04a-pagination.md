@@ -1,6 +1,6 @@
 # Spec 04A：公共分页与表格兼容
 
-> 状态：待 review、未实施；预算：2–3 人天。前置：[共同门槛](README.md#2-强制前置门槛)、[spec 03](spec-03-form-surfaces.md)。交付后才能实施应用卡片04。
+> 状态：已探索，待实施计划确认、未实施；预算：2–3 人天。前置：[共同门槛](README.md#2-强制前置门槛)、[spec 03](spec-03-form-surfaces.md)。交付后才能实施应用卡片04。
 
 ## 1. 交付
 
@@ -36,3 +36,11 @@ P04-04：refresh()仍可由现有调用方不await使用，可返回Promise<void
 ## 5. 范围外
 
 业务筛选扩展、后端分页、排序、无限加载、列表实体缓存和卡片渲染。
+
+## 6. 实施准备（2026-10-17）
+
+当前本地`workflow-reimp`/`96b7c22f`，干净基线；前置workflow-config01–04和Web01–03已验收，Spec03补修结论见[报告](spec-03-verification.md)。359份源/测试/配置/依赖指纹匹配已验收快照；同代码最近全量1592/171为引用证据。本次新跑消费者172项/13文件、type-check/build通过，原始输出仅本地`evidence/spec-04a/`。
+
+[三任务实施计划](../../superpowers/plans/2026-10-17-web-ui-redesign-spec-04a.md)包含共享分页、现有表格/三类消费者及单独验收；拟提取usePagination并保留原props/slot/API投影，增加请求身份和最多一次末页补读。失败保留最近成功数据并明确错误，不另弹toast；refresh可不await，完成表示处理结束，业务成功由error/结果状态判断。产品未上线，不添加历史兼容层；现有调用方行为保真仍要验证。
+
+沿用当前会话实施及阶段末尾一次独立整段复核、本地当前分支、不使用worktree。当前仅准备计划，产品代码未改；等待用户审阅确认。04A必须先完整验收，再启动[Spec04](spec-04-application-cards.md)卡片产品编码。
